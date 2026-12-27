@@ -11,9 +11,14 @@
 // fonts have come, as on a slow line where it comes last: until then the theme button of the header is not seen, and
 // what site.js changes then may move no element of the header. Without the hold site.js came after the first paint in
 // some loads and before it in others; when after, the theme button it shows moved the menu button 46 px on a phone,
-// and the load gave CLS 0.029 at 390 px instead of 0.000 (27.12.2026). The sum of these late loads is printed and not
-// held to the limit: the main button, named then for the visitor's platform, can take a row more (0.113 on /ru/ at
-// 390 px). Last, /downloads/, a page without site.js: its theme button, which nothing shows, takes no place there.
+// and the load gave CLS 0.029 at 390 px instead of 0.000 (27.12.2026). These late loads are held to the limit too.
+// The label of the main button and the line under the buttons name the visitor's platform: in every load they are
+// those of the platform site.js puts first in the download list, not empty, and in a late load the same when site.js
+// comes as after it; and the words the page carries for every platform, hidden but one, are those of its row in the
+// list. Until 27.12.2026 site.js wrote them when it came, and on /ru/ at 390 px the longer label took a row more and
+// moved what is below it (0.113). At 390 px a late load takes the agent of a phone, Android on the first page and an
+// iPhone on the next, by turns; the other loads keep the browser's own. Last, /downloads/, a page without site.js:
+// its theme button, which nothing shows, takes no place there.
 //
 // The pages, the browser and where it runs: scripts/site-edge.mjs. Under two minutes.
 //
@@ -33,6 +38,13 @@ const VIEWS = {
           network: { offline: false, latency: 40, downloadThroughput: 10 * 1024 * 1024 / 8, uploadThroughput: 10 * 1024 * 1024 / 8 },
           cpu: 1 },
 };
+// The agents of phones the late loads at 390 px take by turns, as the browsers of those phones name themselves.
+const PHONES = [
+  { name: "Android", platform: "Linux armv8l", userAgent: "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 " +
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36" },
+  { name: "iPhone", platform: "iPhone", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) " +
+    "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" },
+];
 // Runs in the page before anything else: every layout shift, with the elements that moved and how, and apart those
 // of the header with both coordinates (they move sideways).
 const OBSERVER = `(() => {
@@ -63,13 +75,33 @@ const BUTTON = `(() => {
   return { seen: style.display !== "none" && style.visibility === "visible", hidden: button.hidden,
            width: Math.round(button.getBoundingClientRect().width) };
 })()`;
-// Null until the page has painted; then, once its fonts have come and a frame has been drawn with them, the time and
-// the theme button. A late run lets site.js come at that time.
+// The label of the first band's main button and the line under its buttons as they are shown, and the words of the
+// platform site.js has put first in the download list (null until it has). Also each platform's words the band
+// carries for the script in the head to choose (data-for-platform, hidden but one) that are not those of the
+// platform's row in the list. Null on a page without that button.
+const ACTIONS = `(() => {
+  const button = document.querySelector("[data-hero-cta]");
+  if (!button) return null;
+  const words = (text) => (text || "").replace(/[\\s\\u00a0]+/g, " ").trim();
+  const line = [...document.querySelectorAll(".hero-facts")].filter((p) => p.getClientRects().length)
+    .map((p) => words(p.innerText)).join(" / ");
+  const yours = document.querySelector("[data-dl-list] .is-yours");
+  const unlike = [...document.querySelectorAll("[data-for-platform]")].filter((el) => {
+    const platform = el.getAttribute("data-for-platform");
+    const row = document.querySelector('[data-dl-list] [data-platform="' + platform + '"]');
+    return !row || words(el.textContent) !== words(row.getAttribute(button.contains(el) ? "data-cta" : "data-note"));
+  }).map((el) => el.getAttribute("data-for-platform") + (button.contains(el) ? " label" : " line"));
+  const theirs = yours && { label: words(yours.getAttribute("data-cta")),
+                            line: words(yours.getAttribute("data-note")) };
+  return { label: words(button.innerText), line, unlike, yours: theirs };
+})()`;
+// Null until the page has painted; then, once its fonts have come and a frame has been drawn with them, the time, the
+// theme button, the main button and the line under the buttons. A late run lets site.js come at that time.
 const READY = `(async () => {
   if (!performance.getEntriesByName("first-paint").length) return null;
   await document.fonts.ready;
   await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 500); });
-  return { at: Math.round(performance.now()), button: ${BUTTON} };
+  return { at: Math.round(performance.now()), button: ${BUTTON}, actions: ${ACTIONS} };
 })()`;
 
 function parseArgs(argv) {
@@ -87,7 +119,40 @@ function parseArgs(argv) {
   return args;
 }
 
-async function measure(cdp, origin, address, width, theme, late) {
+// Two texts for a message, each cut to 44 characters around the place where they first differ.
+function quotePair(one, other) {
+  let same = 0;
+  while (same < one.length && same < other.length && one[same] === other[same]) {
+    same += 1;
+  }
+  const cut = (text) => {
+    const start = Math.max(0, Math.min(same - 16, text.length - 44));
+    return `"${start > 0 ? "..." : ""}${text.slice(start, start + 44)}${start + 44 < text.length ? "..." : ""}"`;
+  };
+  return [cut(one), cut(other)];
+}
+
+// What is wrong with the main button's label and the line under the buttons: after as the load ended, before as
+// site.js came in a late load (null in the others).
+function actionProblems(where, before, after) {
+  const problems = [];
+  for (const [key, what] of [["label", "the main button's label"], ["line", "the line under the buttons"]]) {
+    if (!after[key]) {
+      problems.push(`${where}: ${what} is empty`);
+    }
+    else if (before && before[key] !== after[key]) {
+      const [was, is] = quotePair(before[key], after[key]);
+      problems.push(`${where}: ${what} changed as site.js came: ${was} -> ${is}`);
+    }
+    else if (after.yours && after.yours[key] !== after[key]) {
+      const [is, theirs] = quotePair(after[key], after.yours[key]);
+      problems.push(`${where}: ${what} is ${is}, not that of the platform put first, ${theirs}`);
+    }
+  }
+  return problems;
+}
+
+async function measure(cdp, origin, address, width, theme, late, agent) {
   const { browserContextId } = await cdp.send("Target.createBrowserContext");
   try {
     const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank", browserContextId });
@@ -102,6 +167,9 @@ async function measure(cdp, origin, address, width, theme, late) {
     await page.send("Emulation.setCPUThrottlingRate", { rate: VIEWS[width].cpu });
     await page.send("Emulation.setDeviceMetricsOverride", VIEWS[width].metrics);
     await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+    if (agent) {
+      await page.send("Emulation.setUserAgentOverride", { userAgent: agent.userAgent, platform: agent.platform });
+    }
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: OBSERVER });
     let held = null;
     const ready = async () => {
@@ -119,7 +187,8 @@ async function measure(cdp, origin, address, width, theme, late) {
     await sleep(5000);
     const shifts = await page.evaluate("window.__shifts");
     const button = await page.evaluate(BUTTON);
-    return { cls: shifts.reduce((sum, shift) => sum + shift.value, 0), shifts, held, button };
+    const actions = await page.evaluate(ACTIONS);
+    return { cls: shifts.reduce((sum, shift) => sum + shift.value, 0), shifts, held, button, actions };
   }
   finally {
     await cdp.send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
@@ -142,23 +211,27 @@ async function main() {
       }
     }
   }
-  for (const address of pages) {
+  pages.forEach((address, index) => {
     for (const width of [390, 1440]) {
-      runs.push({ address, width, theme: "light", late: true });
+      const agent = width === 390 ? PHONES[index % PHONES.length] : null;
+      runs.push({ address, width, theme: "light", late: true, agent });
     }
-  }
+  });
   runs.push({ address: "/downloads/", width: 1440, theme: "light", late: false });
   const lines = [];
   let worst = 0;
   const problems = [];
+  const unlikeSeen = new Set();
   try {
     const cdp = await Cdp.connect(await chrome.endpoint);
-    for (const { address, width, theme, late } of runs) {
-      const { cls, shifts, held, button } = await measure(cdp, origin, address, width, theme, late);
-      const where = `${address} at ${width} px, ${theme}${late ? ", site.js late" : ""}`;
-      worst = late ? worst : Math.max(worst, cls);
-      lines.push(`${address} ${width} px ${theme}${late ? " late" : ""}: ${cls.toFixed(3)}`);
-      if (!late && cls >= limit) {
+    for (const { address, width, theme, late, agent } of runs) {
+      const { cls, shifts, held, button, actions } = await measure(cdp, origin, address, width, theme, late, agent);
+      const how = `${late ? " late" : ""}${agent ? ` ${agent.name}` : ""}`;
+      const where = `${address} at ${width} px, ${theme}${late ? ", site.js late" : ""}` +
+                    `${agent ? `, ${agent.name}` : ""}`;
+      worst = Math.max(worst, cls);
+      lines.push(`${address} ${width} px ${theme}${how}: ${cls.toFixed(3)}`);
+      if (cls >= limit) {
         const moved = shifts.filter((s) => s.value >= 0.01).slice(0, 3)
           .map((s) => `${s.value.toFixed(3)} at ${s.at} ms (${s.moved.slice(0, 4).join(", ")})`);
         problems.push(`${where}: CLS ${cls.toFixed(3)}, not under ${limit}: ${moved.join("; ")}`);
@@ -176,6 +249,14 @@ async function main() {
       if (button && button.hidden && button.width > 0) {
         problems.push(`${where}: the theme button takes ${button.width} px, though nothing shows it`);
       }
+      if (actions) {
+        problems.push(...actionProblems(where, late && held ? held.actions : null, actions));
+      }
+      if (actions && actions.unlike.length && !unlikeSeen.has(address)) {
+        unlikeSeen.add(address);
+        problems.push(`${address}: the words the first band carries for ${actions.unlike.join(", ")} are not ` +
+                      "those of the download list");
+      }
     }
     cdp.close();
   }
@@ -184,12 +265,12 @@ async function main() {
     server.close();
   }
   if (problems.length) {
-    console.error("ERROR: the pages move as they load:");
+    console.error("ERROR: the pages move or change as they load:");
     problems.forEach((line) => console.error(`  ${line}`));
     process.exit(1);
   }
-  console.log(`ok: CLS under ${limit} (at most ${worst.toFixed(3)}; late loads not held to it), the header still as ` +
-              `site.js comes late: ${lines.join("; ")}`);
+  console.log(`ok: CLS under ${limit} (at most ${worst.toFixed(3)}), the header, the main button and the line ` +
+              `under it still as site.js comes late: ${lines.join("; ")}`);
 }
 
 main().catch((err) => {

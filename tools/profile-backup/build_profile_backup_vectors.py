@@ -725,6 +725,44 @@ def v1_cases() -> dict:
 
 # ---- the whole file --------------------------------------------------------------------------------------------------
 
+def topic_drafts_lines() -> list:
+    """Chat lines of a group with the drafts of its topics (GRP-16, topicDrafts) and what a reader keeps of each: 1 to
+    100 topics, each by its id (16 hexadecimal digits in upper case, not all 0) to its words (a text of 1 byte to
+    64 KiB), the words together at most 64 KiB, on a group's line alone; kept whole or left out whole, never refused."""
+    group = {"chat": "group", "key": CHAT_ID, "draft": "Bring the charger"}
+    one, two = "0A1B2C3D4E5F6071", "7F00000000000001"
+    many = ["%016X" % (i + 1) for i in range(ref.TOPIC_DRAFTS_MAX + 1)]
+    cases = [
+        ("two topics", dict(group, topicDrafts={one: "Tickets for the train", two: "Photos from the trip"})),
+        ("a line feed and a word in Arabic", dict(group, topicDrafts={one: "Two points:\nملاحظة"})),
+        ("without a draft of General", {"chat": "group", "key": CHAT_ID, "topicDrafts": {two: "Photos from the trip"}}),
+        ("100 topics", dict(group, topicDrafts={topic: "x" for topic in many[:ref.TOPIC_DRAFTS_MAX]})),
+        ("101 topics: left out", dict(group, topicDrafts={topic: "x" for topic in many})),
+        ("one topic of 64 KiB", dict(group, topicDrafts={one: "a" * ref.DRAFT_MAX})),
+        ("64 KiB and 1 byte together: left out",
+         dict(group, topicDrafts={one: "a" * (ref.DRAFT_MAX // 2), two: "b" * (ref.DRAFT_MAX // 2 + 1)})),
+        ("no topic: left out", dict(group, topicDrafts={})),
+        ("an id in small letters: left out", dict(group, topicDrafts={one.lower(): "Tickets for the train"})),
+        ("an id of 15 digits: left out", dict(group, topicDrafts={one[:15]: "Tickets for the train"})),
+        ("an id of 17 digits: left out", dict(group, topicDrafts={one + "0": "Tickets for the train"})),
+        ("an id of 16 zeros: left out", dict(group, topicDrafts={ref.ZERO_TOPIC: "Tickets for the train"})),
+        ("empty words: left out", dict(group, topicDrafts={one: ""})),
+        ("words that are not text: left out", dict(group, topicDrafts={one: 7})),
+        ("one topic that does not read leaves out all",
+         dict(group, topicDrafts={one: "Tickets for the train", two: ""})),
+        ("a list, not an object: left out",
+         dict(group, topicDrafts=[{"topic": one, "draft": "Tickets for the train"}])),
+        ("on a person's line: left out",
+         {"chat": "person", "key": BILAL, "topicDrafts": {one: "Tickets for the train"}}),
+        ("in Saved Messages: left out", {"chat": "saved", "topicDrafts": {one: "Tickets for the train"}}),
+    ]
+    out = []
+    for case, obj in cases:
+        line = ref.dump(obj)
+        out.append({"case": case, "section": "chat", "line": line.decode("utf-8"), "reads": ref.read_chat_header(line)})
+    return out
+
+
 def build(slow: bool) -> dict:
     x = ref.keys(PASSWORD, SALT, T, M)["x"]
     writer_case, writer_password, writer_salt, wt, wm, writer_x = WRITER
@@ -759,6 +797,8 @@ def build(slow: bool) -> dict:
             "and what a reader keeps of it ('reads'): only the JSON value true; any other value is left out.",
             "onlineSeenBy (docs/DESIGN-online-badge.md 12.9): lines: a line of the profile section with onlineSeenBy "
             "and what a reader keeps of it ('reads'): everyone, contacts or nobody; any other value is left out.",
+            "topicDrafts (GRP-16, docs/PROFILE-BACKUP.md 4.7): lines: a group's chat line with the drafts of its "
+            "topics and what a reader keeps of it ('reads'): the key whole when it reads, else none of it.",
         ],
         "sealedWith": {"password": PASSWORD, "salt": SALT.hex(), "prefix": PREFIX.hex(), "t": T, "m": M,
                        "x": x.hex()},
@@ -796,6 +836,7 @@ def build(slow: bool) -> dict:
         "fileSent": {"lines": file_sent_lines()},
         "textWritten": {"lines": text_written_lines()},
         "onlineSeenBy": {"lines": online_seen_by_lines()},
+        "topicDrafts": {"lines": topic_drafts_lines()},
     }
 
 
@@ -843,12 +884,13 @@ def main(argv: list) -> int:
     sodium = sodium_checks(vectors)
     target = Path(files[0])
     summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line, %d community "
-               "hint line, %d file sent line, %d text written line, %d online seen by line cases; %d checked against "
-               "libsodium") % (
+               "hint line, %d file sent line, %d text written line, %d online seen by line, %d topic drafts line "
+               "cases; %d checked against libsodium") % (
         len(vectors["kdf"]), len(vectors["chunks"]), len(vectors["backups"]), len(vectors["refusals"]),
         len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]),
         len(vectors["communityHint"]["lines"]), len(vectors["fileSent"]["lines"]),
-        len(vectors["textWritten"]["lines"]), len(vectors["onlineSeenBy"]["lines"]), sodium)
+        len(vectors["textWritten"]["lines"]), len(vectors["onlineSeenBy"]["lines"]),
+        len(vectors["topicDrafts"]["lines"]), sodium)
     if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
             print("%s is not what the reference makes: run without --check" % target.name)

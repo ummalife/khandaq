@@ -642,6 +642,8 @@ Android follows them first, then iOS and the desktop.
     answers (rules 57 and 58). The field of the feed made again while the app runs (another theme, any other remake of
     its screen) shows what it held, the reply begun too, in the same opening (rule 58); after the system has ended the
     app, the feed opens anew.
+    A profile's backup carries the draft of each topic by the topic's id, its words without the reply begun
+    (docs/PROFILE-BACKUP.md 4.7, `topicDrafts`); one restored before its topic comes again (rule 21) waits for it.
 48. **The row of the group** in the list of chats shows the newest message of any place, a topic's as "Topic › Author:
     words", General's as today (decision 4), and General's draft (decision 5). Its count, `@` and reaction are those of
     every place together, the reaction the one that came last; so are the feed's. A mark seen in the feed is seen in

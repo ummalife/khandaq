@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedMap;
 
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
@@ -531,12 +532,15 @@ final class AndroidBackupSource implements BackupExport.Source
                 h.put("favourite", true);
             }
             putText(h, "draft", ChatDraftHelper.load_group_draft(gid), BackupContent.TEXT_MAX);
+            // KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of its topics; General's is "draft".
+            putTopicDrafts(h, ChatDraftHelper.topic_drafts_of(gid));
             // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): our own auto-delete timer in the group.
             final long own = AutoDeleteGroup.ownPeriod(gid);
             if (own > 0)
             {
                 h.put("autoDeleteOwn", own);
             }
+            fitTopicDrafts(h);
             return h;
         }
 
@@ -848,6 +852,64 @@ final class AndroidBackupSource implements BackupExport.Source
         else if (mutedUntil * 1000L > now)
         {
             h.put("muted", mutedUntil * 1000L);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): "topicDrafts", the drafts of a group's topics, the smallest id
+     * first, by their ids in upper case: at most 100; a draft longer than 64 KiB, or one that would take their words
+     * past 64 KiB together, is left out whole and the next ones still go. No key when none goes.
+     */
+    static void putTopicDrafts(final Map<String, Object> h, final SortedMap<String, String> drafts)
+    {
+        final Map<String, Object> written = new LinkedHashMap<>();
+        int bytes = 0;
+        for (final Map.Entry<String, String> draft : drafts.entrySet())
+        {
+            if (written.size() == BackupContent.TOPIC_DRAFTS_MAX)
+            {
+                break;
+            }
+            final String words = draft.getValue();
+            if (!BackupContent.text(words, BackupContent.TEXT_MAX, false))
+            {
+                continue;
+            }
+            final int size = words.getBytes(StandardCharsets.UTF_8).length;
+            if (bytes + size > BackupContent.TEXT_MAX)
+            {
+                continue;
+            }
+            written.put(draft.getKey().toUpperCase(Locale.ROOT), words);
+            bytes += size;
+        }
+        if (!written.isEmpty())
+        {
+            h.put("topicDrafts", written);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): a reader reads a chat line of at most 256 KiB; the drafts of the
+     * topics of the greatest ids go until the line is that long, the key with the last of them.
+     */
+    static void fitTopicDrafts(final Map<String, Object> h)
+    {
+        final Object value = h.get("topicDrafts");
+        if (!(value instanceof Map))
+        {
+            return;
+        }
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> drafts = (Map<String, Object>) value;
+        final List<String> ids = new ArrayList<>(drafts.keySet());
+        while (!ids.isEmpty() && BackupContent.json(h).length > BackupContent.LINE_MAX)
+        {
+            drafts.remove(ids.remove(ids.size() - 1));
+            if (drafts.isEmpty())
+            {
+                h.remove("topicDrafts");
+            }
         }
     }
 

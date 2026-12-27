@@ -269,8 +269,9 @@ vectors".
 iOS already asks with the choice of Forward (`ActiveSessionCoordinator.swift:784-812`); it gets this picker and its
 many chats. Android's share screen (`FriendSelectSingleActivity`) gives way to this picker (G7). One chat chosen: it
 opens as each client opens it today (iOS sends through that chat's composer, Android puts the text in the field). On
-Android a group with topics asks for its place (§8): a text opens that place with the text in its field, and files
-go there at once, as to several chats, without the preview of one chat (26.12.2026).
+Android a group with topics asks for its place (§8), and that place opens: with a text in its field (26.12.2026), or
+once files go there as to a group without topics, through the preview of one chat with its caption and Group or
+after the question of a send of more than 15 minutes (27.12.2026).
 Several: the shared text, link or files go to each as in §5, with the comment first. A file opened in Khandaq on iOS
 asks Send to contact or Send to group instead; the groups of Send to group are those of §4, so not one we left (G11).
 
@@ -364,6 +365,9 @@ log of the copy said only that no file of its name was there.
   chosen opens on its place, the list of topics under it. What is forwarded from a topic of another group never
   carries that topic: its words are read without the block, and its files take new ids (5.1). The picker of another
   verb (AUTO-DELETE.md section 10) asks for no place. iOS and the desktop forward into General until they have it.
+  Files shared from another app to one group with topics (section 7) go into the place chosen as to one chat,
+  through its preview or the question of a long send; a topic closed to us since it was chosen takes none of them,
+  and the place opens with "The topic is closed" under its field.
 
 ## 9. Strings, tests, PARITY, order
 

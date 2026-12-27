@@ -811,6 +811,15 @@ jobs:
       # nothing failed, because the header check verifies the headers rather than the pages under them.
       - name: Page assets must survive the site's own CSP
         run: python3 scripts/check-site-csp-assets.py
+      # KHANDAQ (inbox #250, 27.12.2026): the dot beside the members online pulsed without end. It painted nothing,
+      # yet a running animation keeps the browser making frames while the page is open, and on a phone of the low end
+      # the page stopped answering until its tab was closed. Every animation of the site runs a number of times, then
+      # stands still; the self-test gives the gate each case it is there to catch.
+      - name: No animation of the site may run without end
+        run: |
+          set -euo pipefail
+          python3 scripts/check-site-animations.py
+          python3 scripts/check-site-animations.py --self-test
       # KHANDAQ (2026-08-26): Play reported 2.17% user-perceived ANR against 0.00% crashes — nothing
       # failing, something hanging. AudioRecording waited on a flag owned by AudioReceiver that could
       # never change once createEngine() had thrown, close() set a different flag the wait did not

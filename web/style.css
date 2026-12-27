@@ -1381,39 +1381,15 @@ pre code {
   text-align: start;
 }
 
+/* KHANDAQ (inbox #250, 27.12.2026): the dot stands still while the line is on show, as status dots never pulse
+   (design/DESIGN.md, "The owner's choice"). It pulsed until then, and a running animation kept the browser making
+   frames for as long as the page was open (scripts/check-site-animations.py). */
 .hero-live-dot {
-  position: relative;
   flex: none;
   width: var(--kq-size-dot);
   height: var(--kq-size-dot);
   border-radius: var(--kq-radius-round);
   background: var(--kq-live-dot);
-}
-
-.hero-live-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--kq-live-dot);
-  opacity: 0;
-}
-
-.hero-live.is-on .hero-live-dot::after {
-  animation: live-pulse 2.4s var(--kq-ease-out) infinite;
-}
-
-@keyframes live-pulse {
-  0% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-
-  70%,
-  100% {
-    opacity: 0;
-    transform: scale(2.6);
-  }
 }
 
 @media (max-width: 1150px) {
@@ -4160,10 +4136,5 @@ pre code {
   /* The notice moves to its new place at once when the bar fades out. */
   .consent {
     transition: none;
-  }
-
-  /* The dot of the members online stays still. */
-  .hero-live.is-on .hero-live-dot::after {
-    animation: none;
   }
 }

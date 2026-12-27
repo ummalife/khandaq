@@ -4,7 +4,9 @@
 // Chrome, with the DevTools driver of design/system/cdp.mjs, and must be no wider than the screen. On
 // 19.12.2026 three things made a page wider: a long language name in the header pushed the menu off the
 // screen, the mirror's link back did the same, and a key's fingerprint in a release note widened the
-// changelog.
+// changelog. The tools of the header (the language, the theme, the menu) must also stand at the end of its
+// row, as on the phone of the design kit: under 820 px, with the links hidden, they stood after the mark
+// until 27.12.2026, 40 px short of the end at 390 px.
 //
 // The pages, the browser and where it runs: scripts/site-edge.mjs. About 15 s.
 //
@@ -43,7 +45,8 @@ function addresses() {
   return out;
 }
 
-// Runs in the page: its width and, when it is wider than the screen, the outermost elements that stick out.
+// Runs in the page: its width and, when it is wider than the screen, the outermost elements that stick out; and how
+// far short of the end of the header's row its tools stop.
 function measure() {
   const screen = document.documentElement.clientWidth;
   const out = [];
@@ -65,7 +68,17 @@ function measure() {
       out.push(`${el.tagName.toLowerCase()}${name} ${Math.round(box.left)}..${Math.round(box.right)}`);
     }
   }
-  return { width: document.documentElement.scrollWidth, screen, out: out.slice(0, 3) };
+  const row = document.querySelector(".site-head > .wrap");
+  const tools = row && row.querySelector(":scope > .head-tools");
+  let short = 0;
+  if (tools) {
+    const style = getComputedStyle(row);
+    const edge = row.getBoundingClientRect();
+    const box = tools.getBoundingClientRect();
+    short = style.direction === "rtl" ? box.left - (edge.left + parseFloat(style.paddingLeft))
+                                      : edge.right - parseFloat(style.paddingRight) - box.right;
+  }
+  return { width: document.documentElement.scrollWidth, screen, out: out.slice(0, 3), short: Math.round(short) };
 }
 
 async function check(page, origin, address) {
@@ -90,6 +103,7 @@ async function main() {
   const origin = `http://127.0.0.1:${server.address().port}`;
   const chrome = launchChrome(args.chrome);
   const problems = [];
+  const short = [];
   const queue = addresses();
   const total = queue.length;
   try {
@@ -108,6 +122,9 @@ async function main() {
         if (seen.width > seen.screen) {
           problems.push(`${address}: ${seen.width} px wide on a ${seen.screen} px screen (${seen.out.join(", ")})`);
         }
+        if (seen.short > 1) {
+          short.push(`${address}: ${seen.short} px short`);
+        }
       }
     }));
     cdp.close();
@@ -119,9 +136,20 @@ async function main() {
   if (problems.length) {
     console.error(`ERROR: ${problems.length} of ${total} pages scroll sideways at ${width} px (${args.theme}):`);
     problems.sort().forEach((line) => console.error(`  ${line}`));
+  }
+  if (short.length) {
+    console.error(`ERROR: on ${short.length} of ${total} pages at ${width} px the tools of the header stop short of ` +
+                  "the end of its row:");
+    short.sort().slice(0, 12).forEach((line) => console.error(`  ${line}`));
+    if (short.length > 12) {
+      console.error(`  and ${short.length - 12} more`);
+    }
+  }
+  if (problems.length || short.length) {
     process.exit(1);
   }
-  console.log(`ok: ${total} pages at ${width} px (${args.theme}), none wider than the screen`);
+  console.log(`ok: ${total} pages at ${width} px (${args.theme}), none wider than the screen, the tools of the header ` +
+              "at the end of its row");
 }
 
 main().catch((err) => {

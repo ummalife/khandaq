@@ -136,7 +136,7 @@ python3 "$ROOT/scripts/generate-link-page.py" --check
 python3 "$ROOT/scripts/build-site-languages.py" --check
 # KHANDAQ (19.12.2026): on a 360 px phone no page of any language may be wider than the screen, and the
 # home page may not shift as it loads (CLS under 0.1, as a lab run measures it). The checks drive a headless
-# Edge, so they run on the Windows machine only (about 15 s and a minute); on the Mac the one Chrome is the
+# Edge, so they run on the Windows machine only (about 15 s and under two minutes); on the Mac the one Chrome is the
 # owner's browser, and elsewhere the deploy says how to run them and goes on.
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)

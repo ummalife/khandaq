@@ -51,14 +51,17 @@ export function browserOrFail(chrome, script) {
   }
 }
 
-// A tab whose requests to any other host than origin fail.
-export async function onlyFrom(page, origin) {
+// A tab whose requests to any other host than origin fail. A request to origin first waits for what holdUntil gives
+// for its address, if anything (check-site-cls.mjs holds site.js until the page has painted).
+export async function onlyFrom(page, origin, holdUntil = () => null) {
   await page.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
   page.cdp.listen((message) => {
     if (message.sessionId === page.sessionId && message.method === "Fetch.requestPaused") {
       const local = message.params.request.url.startsWith(origin);
-      page.send(local ? "Fetch.continueRequest" : "Fetch.failRequest",
-                local ? { requestId: message.params.requestId } : { requestId: message.params.requestId, errorReason: "BlockedByClient" })
+      const { requestId } = message.params;
+      Promise.resolve(local ? holdUntil(message.params.request.url) : null).catch(() => {})
+        .then(() => page.send(local ? "Fetch.continueRequest" : "Fetch.failRequest",
+                              local ? { requestId } : { requestId, errorReason: "BlockedByClient" }))
         .catch(() => {});
     }
   });

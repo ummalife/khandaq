@@ -434,14 +434,18 @@
             android:name="com.zoffcc.applications.trifa.ImageviewerActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden">
         </activity>
+        <!-- KHANDAQ (accessibility A-42, WCAG 2.4.2): TalkBack says what the viewer shows as it opens, not the app's
+             name. Their themes have no action bar: the labels show nowhere. -->
         <activity
             android:name="com.zoffcc.applications.trifa.ImageviewerActivity_SD"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:label="@string/media_label_photo"
             android:theme="@style/AppTheme.Viewer">
         </activity>
         <activity
             android:name="com.zoffcc.applications.trifa.MediaViewerActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:label="@string/media_label_video"
             android:theme="@style/KhandaqMediaTheme.Viewer">
         </activity>
         <!-- KHANDAQ (Khandaq Testers 8263): the PDF of a chat, shown in the app. -->

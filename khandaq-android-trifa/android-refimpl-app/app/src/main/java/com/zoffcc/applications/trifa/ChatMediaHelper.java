@@ -28,6 +28,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import java.io.File;
+import java.util.List;
 import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.HelperFiletransfer.guess_group_message_file_mime_type;
@@ -114,10 +115,34 @@ public final class ChatMediaHelper
         intent.putExtra(EXTRA_MESSAGE_CHAT, group ? CHAT_GROUP : CHAT_PERSON);
     }
 
-    /** Whether a viewer shows a group's picture a new member got as a preview: the photo viewer asks no row now. */
+    /**
+     * KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31; accessibility A-39): whether the viewer that
+     * {@code intent} opened shows a group's picture a new member got as a preview, by the message its opener put in
+     * (putMessage). Not for a person's chat, a viewer told no message, a row that is not here, or no database yet.
+     */
     static boolean isGroupPreview(final Context context, final Intent intent)
     {
-        return false;
+        if ((context == null) || (intent == null) || !CHAT_GROUP.equals(intent.getStringExtra(EXTRA_MESSAGE_CHAT)))
+        {
+            return false;
+        }
+        try
+        {
+            final List<GroupMessage> rows = TrifaToxService.orma.selectFromGroupMessage().idEq(
+                    intent.getLongExtra(EXTRA_MESSAGE_ID, -1L)).toList();
+            if ((rows == null) || rows.isEmpty())
+            {
+                return false;
+            }
+            final GroupMessage m = rows.get(0);
+            return NewMemberHistoryStore.isPreview(NewMemberHistoryStore.prefs(context), m.group_identifier,
+                                                   m.msg_id_hash);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "isGroupPreview:EE:" + e.getMessage());
+            return false;
+        }
     }
 
     // KHANDAQ (Figma): fills the media viewer top overlay (back + sender name + date).

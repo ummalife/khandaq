@@ -102,6 +102,9 @@ public class ImageviewerActivity_SD extends KqActivity
 
         final PhotoView photoView = (PhotoView) findViewById(R.id.big_image);
         photoView.setImageResource(R.drawable.round_loading_animation);
+        // KHANDAQ (accessibility A-39, WCAG 1.1.1; docs/DESIGN-history-new-members.md rule 31): TalkBack comes to the
+        // picture after the top bar and says what it is; a picture a new member got as a preview says so after it.
+        photoView.setContentDescription(photoWords(this, ChatMediaHelper.isGroupPreview(this, getIntent())));
 
         String image_cache_key = getIntent().getStringExtra("image_cache_key");
         if ((image_cache_key == null) || (image_cache_key.isEmpty()))
@@ -266,10 +269,17 @@ public class ImageviewerActivity_SD extends KqActivity
                                         intent.getStringExtra(ChatMediaHelper.EXTRA_MIME_TYPE));
     }
 
-    /** What TalkBack says of the picture: nothing, as the viewer is now. */
+    /**
+     * KHANDAQ (accessibility A-39): what TalkBack says of the picture, "Photo", and for a picture a new member got as a
+     * preview the words of rule 31 after it, joined as its tile in the chat's gallery joins them. They are not
+     * announced as the viewer opens: AirComposerNotice.say from a viewer puts them under the field of the chat
+     * behind it.
+     */
     static String photoWords(final Context context, final boolean preview)
     {
-        return null;
+        return MediaAlbumPlates.spoken(context.getString(R.string.media_label_photo),
+                                       preview ? context.getString(R.string.air_history_preview_only) : null,
+                                       SpokenJoin.of(context));
     }
 
     private com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> imageLoadListener()

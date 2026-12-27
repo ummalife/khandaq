@@ -14,10 +14,12 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
+        <!-- KHANDAQ (accessibility A-39): TalkBack comes to the picture after the top bar, which stands over it. -->
         <com.github.chrisbanes.photoview.PhotoView
             android:id="@+id/big_image"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"/>
+            android:layout_height="match_parent"
+            android:accessibilityTraversalAfter="@id/media_overlay_bar"/>
     </com.zoffcc.applications.trifa.MediaSwipeDismissLayout>
 
     <!-- KHANDAQ (Figma; redesign v2, C05 viewer): the top bar on the plate of the media, Close at the start, the

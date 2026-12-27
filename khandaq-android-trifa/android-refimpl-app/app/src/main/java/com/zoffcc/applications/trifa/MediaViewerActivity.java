@@ -170,36 +170,17 @@ public class MediaViewerActivity extends KqActivity
      */
     private void sayIfPreview()
     {
-        if (!ChatMediaHelper.CHAT_GROUP.equals(getIntent().getStringExtra(ChatMediaHelper.EXTRA_MESSAGE_CHAT)))
+        // KHANDAQ (accessibility A-39): the photo viewer, which every picture of a group opens in, asks the same.
+        if (!ChatMediaHelper.isGroupPreview(this, getIntent()))
         {
             return;
         }
-        final long id = getIntent().getLongExtra(ChatMediaHelper.EXTRA_MESSAGE_ID, -1L);
-        try
+        final String words = getString(R.string.air_history_preview_only);
+        if (photoView != null)
         {
-            final java.util.List<com.zoffcc.applications.sorm.GroupMessage> rows =
-                    TrifaToxService.orma.selectFromGroupMessage().idEq(id).toList();
-            if (rows == null || rows.isEmpty())
-            {
-                return;
-            }
-            final com.zoffcc.applications.sorm.GroupMessage m = rows.get(0);
-            if (!NewMemberHistoryStore.isPreview(NewMemberHistoryStore.prefs(this), m.group_identifier,
-                                                 m.msg_id_hash))
-            {
-                return;
-            }
-            final String words = getString(R.string.air_history_preview_only);
-            if (photoView != null)
-            {
-                photoView.setContentDescription(words);
-            }
-            AirComposerNotice.say(words, false);
+            photoView.setContentDescription(words);
         }
-        catch (Exception e)
-        {
-            Log.i(TAG, "sayIfPreview:EE:" + e.getMessage());
-        }
+        AirComposerNotice.say(words, false);
     }
 
     /**

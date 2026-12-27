@@ -386,7 +386,8 @@ public class ChatBadgeBookTest
         final Map<String, String[]> calls = new HashMap<>();
         calls.put("HelperMessageReaction.java", new String[]{
                 // KHANDAQ (task 27): a reaction the rules hide marks nothing (KhandaqEmojiShown).
-                "ChatBadgeBook.friendReactionChanged(m, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);",
+                "ChatBadgeBook.friendReactionChanged(m, actor, given && KhandaqEmojiShown.offered(emoji) ? emoji"
+                + " : null);",
                 // KHANDAQ (MSG-46): in a group only a reaction that shows anew marks the chat.
                 "ChatBadgeBook.groupReactionChanged(gm, ours, actor,\n"
                 + "                                                   given && KhandaqEmojiShown.offered(emoji) ? emoji"

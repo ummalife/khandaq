@@ -795,12 +795,16 @@ public class HelperMessageReaction
 
             final String actor = senderPubkey.toUpperCase(Locale.ENGLISH);
             final String oldJson = m.reactions;
-            final String newJson = applyActor(oldJson, actor, emoji, add);
+            final String before = actorEmoji(oldJson, actor);
             // KHANDAQ (#F6): a reaction packet can be re-delivered (offline re-flush on reconnect,
-            // sender's reactions_pending re-send). applyActor is idempotent (one reaction per actor),
-            // so a duplicate yields the SAME json — do NOT re-write the DB or re-fire the
-            // notification, otherwise the "liked your voice message" notice keeps re-arriving.
+            // sender's reactions_pending re-send). A duplicate keeps the SAME json: do NOT re-write the DB or
+            // re-fire the notification, otherwise the "liked your voice message" notice keeps re-arriving.
+            // KHANDAQ (MSG-46, docs/DESIGN-chatlist-badges.md 2.1): a copy of the reaction the person shows is no new
+            // one, also once ours came after it: their chip stays where it is (applyActor would put it after ours).
+            final String newJson = (add && emoji.equals(before)) ? oldJson : applyActor(oldJson, actor, emoji, add);
             final boolean changed = (newJson == null) ? (oldJson != null) : !newJson.equals(oldJson);
+            // KHANDAQ (MSG-46): only a reaction that shows anew marks the chat and notifies, as on iOS.
+            final boolean given = add && !emoji.equals(before) && emoji.equals(actorEmoji(newJson, actor));
             if (changed)
             {
                 orma.updateMessage().idEq(m.id).reactions(newJson).execute();
@@ -809,10 +813,10 @@ public class HelperMessageReaction
                 // KHANDAQ (task 19 B): the mark of the chat list, for a new reaction to a message of ours.
                 // KHANDAQ (task 27, docs/DESIGN-emoji.md): a reaction the rules hide is kept, but neither marks the
                 // chat nor notifies.
-                ChatBadgeBook.friendReactionChanged(m, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);
+                ChatBadgeBook.friendReactionChanged(m, actor, given && KhandaqEmojiShown.offered(emoji) ? emoji : null);
             }
 
-            if (add && changed && KhandaqEmojiShown.offered(emoji))
+            if (given && KhandaqEmojiShown.offered(emoji))
             {
                 notifyFriendReaction(m, senderPubkey, emoji, hashHex);
             }

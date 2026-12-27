@@ -47,7 +47,9 @@ import java.io.BufferedInputStream;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -1196,6 +1198,8 @@ final class AirFileEntry
         final int meta = AirUi.color(context, e.fill.meta);
         final int accent = AirUi.color(context, R.color.kq_accent);
         hideLegacy(v);
+        // KHANDAQ (accessibility A-06): read before the entry shows its new state, and before its Retry is put on.
+        final boolean notSent = notSentNow(v.root, e);
         // KHANDAQ (task 26): a circle is a round tile of its own (CircleTileView): no box, no player, no head, no bar
         // (its ring is the transfer's), no Save or Share under it (its menu has them, as a video's).
         final boolean circle = e.circle != null;
@@ -1381,6 +1385,10 @@ final class AirFileEntry
             CircleEntry.draw(context, v.root, v.previewContainer, v.bubble, v.frame, v.row, v.length, v.time,
                              v.edited, v.mark, v.container, e.circle, circleBinding(context, e), e.fill, e.status,
                              e.note, e.outgoing);
+            if (notSent)
+            {
+                tellNotSent(v.root, CircleRows.spoken(context, e.circle, null, false));
+            }
             return;
         }
 
@@ -1416,6 +1424,10 @@ final class AirFileEntry
         stand(v, e.fill, e.status);
 
         describe(context, v, e);
+        if (notSent)
+        {
+            tellNotSent(v.root, spokenWhat(context, v, e));
+        }
         // KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): a video of theirs asked for before its bytes
         // is said to TalkBack once it is all here while its bubble is on the screen.
         if (v.root != null)
@@ -1800,6 +1812,34 @@ final class AirFileEntry
         return shown.isEmpty() ? name : shown;
     }
 
+    /** What TalkBack calls the file of {@code e} as its entry shows it now ({@link #spokenWhat}). */
+    private static CharSequence spokenWhat(final Context context, final Views v, final Entry e)
+    {
+        return spokenWhat(context.getString(R.string.air_voice_spoken), e.voiceNote, e.voice && visible(v.player),
+                          e.fileName, e.name);
+    }
+
+    /**
+     * KHANDAQ (accessibility, 22.12.2026): the word of the mark {@code status} for a sentence that has just said
+     * {@code note}, or none when the note says that state already. One of ours not sent was said "Not sent, not sent"
+     * because its note (sayFailed) and the word of its mark are the same words, and in Arabic, Pashto, Portuguese
+     * and Swahili the same in another form.
+     */
+    static String spokenState(final Context context, final AirConversationModel.EntryStatus status,
+                              @Nullable final CharSequence note)
+    {
+        final String word = AirTranscript.statusWord(context, status);
+        final String said = (note == null) ? "" : note.toString().trim();
+        if (word.isEmpty() || said.isEmpty())
+        {
+            return word;
+        }
+        final boolean noted = said.equalsIgnoreCase(word.trim())
+                              || (status == AirConversationModel.EntryStatus.FAILED
+                                  && said.equals(context.getString(R.string.air_file_failed_outgoing)));
+        return noted ? "" : word;
+    }
+
     /** One sentence for TalkBack: who, when, what it answers, what, how big, the state, and the mark of our own. */
     private static void describe(final Context context, final Views v, final Entry e)
     {
@@ -1818,11 +1858,10 @@ final class AirFileEntry
         // KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, as over a forwarded text.
         final Object forward = v.root.getTag(R.id.air_file_spoken_forward);
         append(sentence, forward instanceof String ? (String) forward : null, join);
-        append(sentence, spokenWhat(context.getString(R.string.air_voice_spoken), e.voiceNote, e.voice && visible(v.player),
-                                    e.fileName, e.name), join);
+        append(sentence, spokenWhat(context, v, e), join);
         append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null, join);
         append(sentence, e.note, join);
-        append(sentence, AirTranscript.statusWord(context, e.status), join);
+        append(sentence, spokenState(context, e.status, e.note), join);
         final Object preview = v.root.getTag(R.id.air_file_spoken_preview);
         append(sentence, preview instanceof String ? (String) preview : null, join);
         if (visible(v.caption))
@@ -2219,6 +2258,99 @@ final class AirFileEntry
         {
             params.topMargin = top;
             view.setLayoutParams(params);
+        }
+    }
+
+    // ---- Not sent, told (accessibility A-06) ----
+
+    /**
+     * Whether ours of {@code e} turns Not sent now, from what its mark showed before on this screen
+     * ({@link MarksShown}); it then holds what the mark shows now. Its Retry is made to mark the press first, as a
+     * text's does: if it stays Not sent, that is told again. Theirs have no mark and tell nothing.
+     */
+    private static boolean notSentNow(final View root, final Entry e)
+    {
+        final MarksShown marks = e.outgoing ? MarksShown.of(root) : null;
+        if (marks == null)
+        {
+            return false;
+        }
+        if (e.retry != null)
+        {
+            e.retry = marks.retryTold(e.group, e.rowId, e.retry);
+        }
+        return marks.turnsNotSent(e.group, e.rowId, e.status);
+    }
+
+    /**
+     * KHANDAQ (accessibility A-06, WCAG 4.1.3, 22.12.2026): one of ours turned Not sent before the person's eyes: it is
+     * told once, "not sent" and what it is, as a text of ours is (AirChatSpeech.notSent): the mark alone changed in
+     * silence. Each of several that turn Not sent together is told on its own, as texts are.
+     */
+    static void tellNotSent(final View root, final CharSequence what)
+    {
+        AirChatSpeech.notSent(root, AirChatSpeech.notSentWords(root.getContext(), what));
+    }
+
+    /**
+     * KHANDAQ (accessibility A-06, 22.12.2026): what the mark of each of our files showed on a screen, so one that
+     * turns Not sent before the person's eyes is told once (AirTranscript.turnsNotSent, as for a text). A text's mark
+     * keeps it on its row holder; a file's is kept by its screen and its message: a file to a person takes a holder of
+     * another kind as its state changes (MessagelistAdapter.getItemViewType), and that holder never showed it. A
+     * screen made again or a chat opened again starts with nothing kept: what turned Not sent while it was away tells
+     * nothing, as for a text. Main thread.
+     */
+    static final class MarksShown
+    {
+        /** The files of a screen kept at most, of each kind; the oldest drawn goes first. */
+        static final int KEPT = 512;
+        private static final Map<Activity, MarksShown> SCREENS = new WeakHashMap<>();
+
+        private final LruCache<Long, AirTranscript.MarkState> direct = new LruCache<>(KEPT);
+        private final LruCache<Long, AirTranscript.MarkState> group = new LruCache<>(KEPT);
+
+        /** The marks of the screen {@code root} stands on; null for a view on no screen. */
+        @Nullable
+        static MarksShown of(@Nullable final View root)
+        {
+            final Activity screen = (root == null) ? null : AirSheet.activityOf(root.getContext());
+            if (screen == null)
+            {
+                return null;
+            }
+            MarksShown marks = SCREENS.get(screen);
+            if (marks == null)
+            {
+                marks = new MarksShown();
+                SCREENS.put(screen, marks);
+            }
+            return marks;
+        }
+
+        /** Whether the file {@code rowId} turns Not sent now; it then holds {@code status} as shown. */
+        boolean turnsNotSent(final boolean inGroup, final long rowId, final AirConversationModel.EntryStatus status)
+        {
+            final LruCache<Long, AirTranscript.MarkState> kept = inGroup ? group : direct;
+            final boolean notSent = AirTranscript.turnsNotSent(kept.get(rowId), rowId, status);
+            kept.put(rowId, new AirTranscript.MarkState(rowId, status));
+            return notSent;
+        }
+
+        /**
+         * {@code retry} that marks the press first: Not sent, and its Retry pressed since. A circle's tile presses it
+         * with no view.
+         */
+        View.OnClickListener retryTold(final boolean inGroup, final long rowId, final View.OnClickListener retry)
+        {
+            return view -> {
+                final LruCache<Long, AirTranscript.MarkState> kept = inGroup ? group : direct;
+                final AirTranscript.MarkState shown = kept.get(rowId);
+                if (shown != null && shown.status == AirConversationModel.EntryStatus.FAILED)
+                {
+                    kept.put(rowId, new AirTranscript.MarkState(rowId, AirConversationModel.EntryStatus.FAILED, true));
+                }
+                retry.onClick(view);
+            };
         }
     }
 

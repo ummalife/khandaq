@@ -132,7 +132,8 @@ final class CircleEntry
         final Object forward = root.getTag(R.id.air_file_spoken_forward);
         append(sentence, forward instanceof String ? (String) forward : null, join);
         append(sentence, note, join);
-        append(sentence, AirTranscript.statusWord(context, status), join);
+        // KHANDAQ (accessibility, 22.12.2026): ours not sent says it once (AirFileEntry.spokenState).
+        append(sentence, AirFileEntry.spokenState(context, status, note), join);
         container.setContentDescription(sentence.toString());
         offer(container, R.id.circle_action_play, binding.here ? context.getString(R.string.circle_play) : null,
               () -> CirclePlayback.play(tile));

@@ -52,8 +52,9 @@ import static org.junit.Assert.assertTrue;
  * client before this version may send one, stands on the whole. A reaction of a member as toxcore hands it over
  * (HelperMessageReaction.handleIncomingGroupReaction) that names a later part stands on the first, and those that came
  * on its later parts before it was one go there as it is made (GroupWholeBook.theirs), the newest of each member by
- * its time, ours where the first holds none, with the mark in the chat list of a new one to a message of ours; ours on
- * a whole names its first part. Reply on a whole chosen (HelperReply.replyToSelectedGroupMessage) quotes its whole
+ * its time, ours where the first holds none, with the mark in the chat list of a new one to a message of ours; the
+ * same reaction as on the first moves nobody and was given when first given there (MSG-46); ours on a whole names its
+ * first part. Reply on a whole chosen (HelperReply.replyToSelectedGroupMessage) quotes its whole
  * words; a reply of a client before this version that names a later part goes to the whole, as the log looks for it
  * (GroupMessagelistAdapter.findPositionForReply, ReplyTargetMatcher). Forward (FavoritesChatHelper.forwardText) and
  * Copy of the rows chosen (HelperConference.copy_selected_group_messages) take the whole's words, by any of its parts,
@@ -87,6 +88,8 @@ public class GroupWholeReactReplyInTest
     private static final long T0 = 1_795_870_000_000L;
     /** When the first reaction here was sent, in seconds, as a reaction carries it. */
     private static final long REACTED = 1_795_870_100L;
+    /** KHANDAQ (MSG-46): now, in seconds, by the clock of the reactions where a test sets it, after each one here. */
+    private static final long NOW = REACTED + 600L;
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -240,6 +243,87 @@ public class GroupWholeReactReplyInTest
         final List<GroupMessage> shown = GroupWholeShown.shown(rowsOfGroup(group));
         assertEquals(Collections.singletonList("ghijkl"), texts(shown));
         assertEquals(TWO, HelperMessageReaction.actorEmoji(shown.get(0).reactions, C_KEY));
+    }
+
+    /**
+     * KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): the reaction a member holds on the first part, theirs on a
+     * later part too, is no new one as the whole is made: they keep their place under its emoji, and its chip its
+     * place, given when they first gave it; the time of their newest packet goes with it, so that one sent between
+     * the two changes nothing.
+     */
+    @Test
+    public void a_newer_one_of_the_same_reaction_on_a_later_part_moves_nobody_and_keeps_when_it_was_given()
+    {
+        HelperMessageReaction.clockForTests = () -> NOW;
+        try
+        {
+            map(B_KEY, "mn", "op", "qr");
+            final long first = came(B_KEY, "mn");
+            final long second = came(B_KEY, "op");
+            // On part 1 C alone under ONE, then D and B under TWO; on part 2 C and D again with the same, later.
+            reacts(C, first, REACTED, ONE, true);
+            reacts(D, first, REACTED + 1L, TWO, true);
+            reacts(B, first, REACTED + 2L, TWO, true);
+            reacts(C, second, REACTED + 3L, ONE, true);
+            reacts(D, second, REACTED + 4L, TWO, true);
+            final List<String> before = whoReacted(first);
+            assertEquals(Arrays.asList(who(C_KEY, ONE, REACTED), who(D_KEY, TWO, REACTED + 1L),
+                                       who(B_KEY, TWO, REACTED + 2L)), before);
+
+            assertWhole(came(B_KEY, "qr"), first, 3);
+
+            assertEquals("nobody moves, each given when first given", before, whoReacted(first));
+            // C's newest went with it: C's TWO sent between C's two ONEs, naming the first part, changes nothing.
+            reacts(C, first, REACTED + 2L, TWO, true);
+            assertEquals(before, whoReacted(first));
+            assertNull("part 2 keeps none", read(second).reactions);
+        }
+        finally
+        {
+            HelperMessageReaction.clockForTests = null;
+        }
+    }
+
+    /**
+     * KHANDAQ (MSG-46): the same reaction given to a later part before the first: the whole has it given then, the
+     * time of the newest packet staying; so with ours, and with one kept before the time each was given was kept,
+     * which counts as given when its packet was sent, as Who reacted shows it.
+     */
+    @Test
+    public void an_older_one_of_the_same_reaction_on_a_later_part_gives_the_whole_its_earlier_time_ours_too()
+    {
+        HelperMessageReaction.clockForTests = () -> NOW;
+        try
+        {
+            map(B_KEY, "st", "uv", "wx");
+            final long first = came(B_KEY, "st");
+            final long second = came(B_KEY, "uv");
+            reacts(C, second, REACTED, ONE, true);
+            reacts(C, first, REACTED + 2L, ONE, true);
+            // D's TWO on part 1 as a build before the time each was given kept it: the time of its packet alone.
+            write(first, HelperMessageReaction.withGroupReactionTime(
+                    HelperMessageReaction.applyActor(read(first).reactions, D_KEY, TWO, true), D_KEY, REACTED + 1L));
+            reacts(D, second, REACTED + 3L, TWO, true);
+            // Ours, THREE on both, picked on part 2 first.
+            write(second, ours(read(second).reactions, THREE, REACTED + 4L));
+            write(first, ours(read(first).reactions, THREE, REACTED + 5L));
+            final String own = HelperMessageReaction.OWN_MARKER;
+            assertEquals(Arrays.asList(who(own, THREE, REACTED + 5L), who(C_KEY, ONE, REACTED + 2L),
+                                       who(D_KEY, TWO, REACTED + 1L)), whoReacted(first));
+
+            assertWhole(came(B_KEY, "wx"), first, 3);
+
+            assertEquals("each given when first given", Arrays.asList(
+                    who(own, THREE, REACTED + 4L), who(C_KEY, ONE, REACTED), who(D_KEY, TWO, REACTED + 1L)),
+                         whoReacted(first));
+            // D's newest went with it: D's ONE sent before it, naming the first part, changes nothing.
+            reacts(D, first, REACTED + 2L, ONE, true);
+            assertEquals(TWO, emojiOf(first, D_KEY));
+        }
+        finally
+        {
+            HelperMessageReaction.clockForTests = null;
+        }
     }
 
     /**
@@ -437,6 +521,36 @@ public class GroupWholeReactReplyInTest
     private static String emojiOf(final long row, final String actor)
     {
         return HelperMessageReaction.actorEmoji(read(row).reactions, actor);
+    }
+
+    /** KHANDAQ (MSG-46): who reacted to the row as its sheet lists them at NOW, each by {@link #who}. */
+    private static List<String> whoReacted(final long row)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final AirReactionWho.Person person : AirReactionWho.people(read(row).reactions, NOW, null))
+        {
+            out.add(who(person.key, person.emoji, person.at));
+        }
+        return out;
+    }
+
+    /** KHANDAQ (MSG-46): a row of Who reacted: the key, the emoji and when it was given, in seconds. */
+    private static String who(final String key, final String emoji, final long at)
+    {
+        return key + " " + emoji + " " + at;
+    }
+
+    /** KHANDAQ (MSG-46): the reactions of the row as a build kept them. */
+    private static void write(final long row, final String reactions)
+    {
+        TrifaToxService.orma.updateGroupMessage().idEq(row).reactions(reactions).execute();
+    }
+
+    /** KHANDAQ (MSG-46): the reactions with ours, emoji, picked at seconds, as the bar keeps it (not sent here). */
+    private static String ours(final String reactions, final String emoji, final long seconds)
+    {
+        return HelperMessageReaction.withGroupReactionTimes(HelperMessageReaction.toggledOwn(reactions, emoji),
+                                                            HelperMessageReaction.OWN_MARKER, 0, seconds);
     }
 
     /** What our reactions queued so far did, done: they go on a thread of their own. */

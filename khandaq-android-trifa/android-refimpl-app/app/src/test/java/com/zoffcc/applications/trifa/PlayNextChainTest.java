@@ -53,6 +53,8 @@ import static org.robolectric.Shadows.shadowOf;
 public class PlayNextChainTest
 {
     private static final int NOTE_MS = 2_000;
+    /** A voice note longer than the life of a toast, which words held under a lock outlive (SEC-01). */
+    private static final int LONG_NOTE_MS = 4 * 60_000;
 
     private final List<String> files = new ArrayList<>();
     private FakeLog log;
@@ -596,6 +598,60 @@ public class PlayNextChainTest
         }
     }
 
+    /**
+     * KHANDAQ (SEC-01): the words of the next one held under a lock stay to the point for minutes, past the life of a
+     * toast, while it plays; and they go unsaid once its list is off the screen.
+     */
+    @Test
+    public void under_a_lock_the_words_of_a_long_next_one_wait_minutes_and_go_with_its_list_off_the_screen()
+    {
+        final ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup();
+        try
+        {
+            final Activity activity = screen.get();
+            PlayNextChain.wordsForTests = new GroupRelayedHistoryTest.AppStrings(activity);
+            final RecyclerView list = rows(activity, 6);
+            log.list = list;
+            final String a = note("a.file.m4a");
+            final String b = note("b.file.m4a", LONG_NOTE_MS);
+            final String c = note("c.file.m4a", LONG_NOTE_MS);
+            log.add(PlayNext.Kind.VOICE, PlayNext.Bytes.HERE, a)
+               .add(PlayNext.Kind.VOICE, PlayNext.Bytes.HERE, b)
+               .add(PlayNext.Kind.VOICE, PlayNext.Bytes.HERE, c);
+
+            // Three minutes under a lock, the next one still playing: its words come as the lock goes.
+            ToastGate.lockScreens = 1;
+            personPlays(a);
+            playOn(NOTE_MS + 100);
+            assertTrue(ChatVoicePlaybackManager.isActivePath(b));
+            assertNull("nothing said under the lock", PlayNextChain.announcedForTests);
+            playOn(3 * 60_000);
+            assertTrue(ChatVoicePlaybackManager.isActivePath(b));
+            assertTrue(ChatVoicePlaybackManager.isPlaying());
+            ToastGate.lockScreens = 0;
+            ToastGate.release(activity);
+            idle();
+            assertEquals("Next voice message", PlayNextChain.announcedForTests);
+
+            // The one after it starts under a lock, and its list goes off the screen before the lock goes.
+            PlayNextChain.announcedForTests = null;
+            ToastGate.lockScreens = 1;
+            playOn(LONG_NOTE_MS - 3 * 60_000);
+            assertTrue(ChatVoicePlaybackManager.isActivePath(c));
+            assertTrue(ChatVoicePlaybackManager.isPlaying());
+            assertEquals(1, ToastGate.HELD.size());
+            list.setVisibility(View.GONE);
+            ToastGate.lockScreens = 0;
+            ToastGate.release(activity);
+            idle();
+            assertNull("its list is off the screen", PlayNextChain.announcedForTests);
+        }
+        finally
+        {
+            screen.pause().stop().destroy();
+        }
+    }
+
     // ---- helpers ----
 
     /** A list of {@code n} rows 100 high in a box 600 high: rows 0 to 5 on screen. */
@@ -655,9 +711,14 @@ public class PlayNextChainTest
 
     private String note(final String name)
     {
+        return note(name, NOTE_MS);
+    }
+
+    private String note(final String name, final int ms)
+    {
         // a path of its own for each test: the player keeps places and lengths for the whole run
         final String path = "/kq-test/" + System.nanoTime() + "/" + name;
-        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(path), new ShadowMediaPlayer.MediaInfo(NOTE_MS, 0));
+        ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(path), new ShadowMediaPlayer.MediaInfo(ms, 0));
         files.add(path);
         return path;
     }

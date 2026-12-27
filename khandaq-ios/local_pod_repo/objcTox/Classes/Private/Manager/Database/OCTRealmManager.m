@@ -5346,8 +5346,10 @@ static BOOL OCTOwnGroupWholeWentWhole(NSArray<OCTMessageAbstract *> *rows)
  * from 1, the first the words of the whole as a member reads them from its texts (OCTGroupWholeReceiver wordsOfTexts:,
  * its texts one after the other where they make none), and the reactions that came on its later parts on its first,
  * as when a whole of a member is bound (7.6 rule 4, kqGroupReactionsOfWhole). The mark of the list of chats of a
- * reaction to a later part goes to the first when the reaction of its member stands there now, and goes else, where
- * another of theirs stands. In a write transaction, on the queue.
+ * reaction to a later part goes to the first when the reaction of its member stands there now and did not before,
+ * and goes else: where another of theirs stands, or where the first held the same one already, which is no new
+ * one, whether its mark there was seen or not (docs/DESIGN-chatlist-badges.md 2.1 rule 1, as Android takes a copy
+ * of a reaction). In a write transaction, on the queue.
  */
 - (void)placeOwnGroupWholeRowsInRealm:(NSArray<OCTMessageAbstract *> *)rows
 {
@@ -5373,6 +5375,7 @@ static BOOL OCTOwnGroupWholeWentWhole(NSArray<OCTMessageAbstract *> *rows)
     if (reactions.count == 0) {
         return;
     }
+    NSString *before = first.reactionsJSON;
     first.reactionsJSON = kqGroupReactionsOfWhole(first.reactionsJSON, reactions);
     for (NSUInteger i = 1; i < rows.count; i++) {
         RLMResults<OCTChatBadge *> *found =
@@ -5389,6 +5392,10 @@ static BOOL OCTOwnGroupWholeWentWhole(NSArray<OCTMessageAbstract *> *rows)
             const NSTimeInterval came = mark.cameDateInterval;
             [self.realm deleteObject:mark];
             if (actor.length == 0 || ! [emoji isEqualToString:kqGroupReactionsActorEmoji(first.reactionsJSON, actor)]) {
+                continue;
+            }
+            // KHANDAQ (MSG-46 iOS): the same reaction as the member's on the first before is no new one.
+            if ([emoji isEqualToString:kqGroupReactionsActorEmoji(before, actor)]) {
                 continue;
             }
             NSString *identifier = [OCTChatBadge identifierForKind:OCTChatBadgeKindReaction

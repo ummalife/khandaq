@@ -14,6 +14,13 @@ NSString *const kKQGroupOwnReactionMarker = @"-OWN-";
 // kqGroupReactionsActorEmoji finds nobody in it. One who took their reaction back keeps the time, so that a copy of an
 // older packet, which toxcore may hand over again later, changes nothing. Android keeps it so (HelperMessageReaction).
 static NSString *const kKQGroupReactionTimesKey = @"t";
+// KHANDAQ (MSG-46, 26.12.2026): when each member's reaction as it stands now was given, as this device dates it, in
+// seconds, by the member's key (ours under kKQGroupOwnReactionMarker), in the entry of the times beside the times of
+// the packets: {"e":"","p":[],"t":{...},"s":{"<KEY>":<seconds>}}. The time its packet carried, never later than it came
+// here (docs/MESSAGE-TIME-AND-EDITS.md 2.4), the time it came for a packet without one, ours when it was picked. It is
+// taken when the reaction that shows changes, so that a copy of it and a newer packet of the same reaction leave it.
+// The list of who reacted shows it (AirReactionTimes). Android keeps it so (HelperMessageReaction.SHOWN_KEY).
+static NSString *const kKQGroupReactionShownKey = @"s";
 // As many as the members a message keeps the reactions of: 12 emoji of 128 members each.
 static const NSUInteger kKQGroupReactionTimesMax = 12 * 128;
 
@@ -124,9 +131,60 @@ uint32_t kqGroupReactionsActorTime(NSString *reactionsJSON, NSString *actor)
     return 0;
 }
 
-/// KHANDAQ (#48 packet copies): the reactions with `time` as the actor's newest. Past kKQGroupReactionTimesMax the
-/// oldest time of another actor who shows no reaction now goes first, else the oldest of another actor.
-NSString *kqGroupReactionsWithActorTime(NSString *reactionsJSON, NSString *actor, uint32_t time)
+uint32_t kqGroupReactionsShownTime(uint32_t sentAt, uint32_t now)
+{
+    return (sentAt > 0 && sentAt < now) ? sentAt : now;
+}
+
+/// KHANDAQ (MSG-46): the entry of the times among the reactions; nil when none is kept.
+static NSDictionary *_Nullable kqGroupReactionsTimesEntry(NSString *_Nullable reactionsJSON)
+{
+    if (reactionsJSON.length == 0) {
+        return nil;
+    }
+    NSArray *arr = [NSJSONSerialization JSONObjectWithData:[reactionsJSON dataUsingEncoding:NSUTF8StringEncoding]
+                                                   options:0 error:nil];
+    if (! [arr isKindOfClass:[NSArray class]]) {
+        return nil;
+    }
+    for (NSDictionary *entry in arr) {
+        if ([entry isKindOfClass:[NSDictionary class]]
+            && [entry[kKQGroupReactionTimesKey] isKindOfClass:[NSDictionary class]]) {
+            return entry;
+        }
+    }
+    return nil;
+}
+
+/// KHANDAQ (MSG-46): the time under `key` (kKQGroupReactionTimesKey or kKQGroupReactionShownKey) of the entry of the
+/// times kept for `actor`; 0 for none.
+static uint32_t kqGroupReactionsKeptTime(NSDictionary *_Nullable entry, NSString *key, NSString *actor)
+{
+    NSDictionary *times = entry[key];
+    return [times isKindOfClass:[NSDictionary class]] ? kqGroupReactionsTimeValue(times[actor]) : 0;
+}
+
+/// KHANDAQ (MSG-46): when `actor`'s reaction as it stands now was given, as the reactions keep it; 0 for none.
+static uint32_t kqGroupReactionsActorShownTime(NSString *_Nullable reactionsJSON, NSString *actor)
+{
+    return kqGroupReactionsKeptTime(kqGroupReactionsTimesEntry(reactionsJSON), kKQGroupReactionShownKey, actor);
+}
+
+/// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): the time the list of who reacted shows for `actor`'s reaction: the one
+/// kept for it; for one kept before this device kept that, the time of their newest packet, never later than `now`;
+/// 0 for none. AirReactionTimes.givenAt reads it so; Android: HelperMessageReaction.shownAt.
+static uint32_t kqGroupReactionsActorShownAt(NSString *_Nullable reactionsJSON, NSString *actor, uint32_t now)
+{
+    NSDictionary *entry = kqGroupReactionsTimesEntry(reactionsJSON);
+    const uint32_t shown = kqGroupReactionsKeptTime(entry, kKQGroupReactionShownKey, actor);
+    if (shown > 0) {
+        return shown;
+    }
+    const uint32_t time = kqGroupReactionsKeptTime(entry, kKQGroupReactionTimesKey, actor);
+    return time > 0 ? MIN(time, now) : 0;
+}
+
+NSString *kqGroupReactionsWithActorTimes(NSString *reactionsJSON, NSString *actor, uint32_t sentAt, uint32_t shownAt)
 {
     NSArray *arr = nil;
     if (reactionsJSON.length > 0) {
@@ -139,12 +197,16 @@ NSString *kqGroupReactionsWithActorTime(NSString *reactionsJSON, NSString *actor
     NSMutableArray *out = [NSMutableArray new];
     NSMutableSet<NSString *> *shown = [NSMutableSet new];
     NSMutableDictionary<NSString *, id> *times = [NSMutableDictionary new];
+    NSMutableDictionary<NSString *, id> *given = [NSMutableDictionary new];
     for (NSDictionary *entry in arr) {
         if (! [entry isKindOfClass:[NSDictionary class]]) {
             continue;
         }
         if ([entry[kKQGroupReactionTimesKey] isKindOfClass:[NSDictionary class]]) {
             [times addEntriesFromDictionary:entry[kKQGroupReactionTimesKey]];
+            if ([entry[kKQGroupReactionShownKey] isKindOfClass:[NSDictionary class]]) {
+                [given addEntriesFromDictionary:entry[kKQGroupReactionShownKey]];
+            }
             continue;
         }
         if ([entry[@"p"] isKindOfClass:[NSArray class]]) {
@@ -152,27 +214,48 @@ NSString *kqGroupReactionsWithActorTime(NSString *reactionsJSON, NSString *actor
         }
         [out addObject:entry];
     }
-    times[actor] = @(time);
-    while (times.count > kKQGroupReactionTimesMax) {
+    if (sentAt != 0) {
+        times[actor] = @(sentAt);
+    }
+    if (shownAt != 0) {
+        given[actor] = @(shownAt);
+    }
+    NSMutableSet<NSString *> *timed = [NSMutableSet setWithArray:times.allKeys];
+    [timed addObjectsFromArray:given.allKeys];
+    while (timed.count > kKQGroupReactionTimesMax) {
         NSString *oldest = nil;
         NSString *oldestShown = nil;
-        for (NSString *key in times) {
+        uint32_t oldestAge = 0;
+        uint32_t oldestShownAge = 0;
+        for (NSString *key in timed) {
             if ([key isEqual:actor]) {
                 continue;
             }
-            uint32_t kept = kqGroupReactionsTimeValue(times[key]);
+            const uint32_t age = MAX(kqGroupReactionsTimeValue(times[key]), kqGroupReactionsTimeValue(given[key]));
             if ([shown containsObject:key]) {
-                if (oldestShown == nil || kept < kqGroupReactionsTimeValue(times[oldestShown])) {
+                if (oldestShown == nil || age < oldestShownAge) {
                     oldestShown = key;
+                    oldestShownAge = age;
                 }
             }
-            else if (oldest == nil || kept < kqGroupReactionsTimeValue(times[oldest])) {
+            else if (oldest == nil || age < oldestAge) {
                 oldest = key;
+                oldestAge = age;
             }
         }
-        [times removeObjectForKey:(oldest ?: oldestShown)];
+        NSString *gone = oldest ?: oldestShown;
+        if (gone == nil) {
+            break;
+        }
+        [times removeObjectForKey:gone];
+        [given removeObjectForKey:gone];
+        [timed removeObject:gone];
     }
-    [out addObject:@{ @"e" : @"", @"p" : @[], kKQGroupReactionTimesKey : times }];
+    NSMutableDictionary *entry = [@{ @"e" : @"", @"p" : @[], kKQGroupReactionTimesKey : times } mutableCopy];
+    if (given.count > 0) {
+        entry[kKQGroupReactionShownKey] = given;
+    }
+    [out addObject:entry];
     NSData *d = [NSJSONSerialization dataWithJSONObject:out options:0 error:nil];
     return d ? [[NSString alloc] initWithData:d encoding:NSUTF8StringEncoding] : reactionsJSON;
 }
@@ -209,17 +292,48 @@ static NSArray<NSString *> *kqGroupReactionsActors(NSString *reactionsJSON)
     return actors.array;
 }
 
+/// KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): the reactions of a whole as it is bound, whose first holds the
+/// reaction of `actor` that the reactions of a later part (`part`) hold too. It is no new one: the actor keeps their
+/// place under its emoji, and its chip its place. It was given at the earlier of the two times the list of who reacted
+/// shows for it, one kept before that time was kept counting by the time of its packet (kqGroupReactionsActorShownAt),
+/// and the time of the actor's newest packet is the newer of the two, by which a copy of an older one changes nothing.
+/// Ours as any member's. Android: GroupWholeBook.sameReaction.
+static NSString *_Nullable kqGroupReactionsOfSame(NSString *_Nullable reactions, NSString *part, NSString *actor,
+                                                  uint32_t now)
+{
+    const uint32_t kept = kqGroupReactionsActorShownAt(reactions, actor, now);
+    const uint32_t other = kqGroupReactionsActorShownAt(part, actor, now);
+    const uint32_t given = (other > 0 && (kept == 0 || other < kept)) ? other : kept;
+    const uint32_t time = kqGroupReactionsActorTime(part, actor);
+    const uint32_t newest = time > kqGroupReactionsActorTime(reactions, actor) ? time : 0;
+    if (newest == 0 && given == kqGroupReactionsActorShownTime(reactions, actor)) {
+        return reactions;
+    }
+    return kqGroupReactionsWithActorTimes(reactions, actor, newest, given);
+}
+
 NSString *kqGroupReactionsOfWhole(NSString *first, NSArray<NSString *> *later)
 {
     NSString *reactions = first;
+    const uint32_t now = (uint32_t)[[NSDate date] timeIntervalSince1970];
     for (NSString *part in later) {
         for (NSString *actor in kqGroupReactionsActors(part)) {
             NSString *emoji = kqGroupReactionsActorEmoji(part, actor);
-            const BOOL none = kqGroupReactionsActorEmoji(reactions, actor) == nil;
-            // Ours keeps no time: the first takes it when it holds none of ours.
+            NSString *held = kqGroupReactionsActorEmoji(reactions, actor);
+            const BOOL none = held == nil;
+            // KHANDAQ (MSG-46): a reaction that moves takes along when it was given.
+            const uint32_t given = emoji != nil ? kqGroupReactionsActorShownTime(part, actor) : 0;
+            if (emoji != nil && [emoji isEqualToString:held]) {
+                reactions = kqGroupReactionsOfSame(reactions, part, actor, now);
+                continue;
+            }
+            // Ours keeps no time of a packet: the first takes it when it holds none of ours.
             if ([actor isEqualToString:kKQGroupOwnReactionMarker]) {
                 if (emoji != nil && none) {
                     reactions = kqGroupReactionsApplyActor(reactions, actor, emoji, YES);
+                    if (given != 0) {
+                        reactions = kqGroupReactionsWithActorTimes(reactions, actor, 0, given);
+                    }
                 }
                 continue;
             }
@@ -229,8 +343,8 @@ NSString *kqGroupReactionsOfWhole(NSString *first, NSArray<NSString *> *later)
             const uint32_t kept = kqGroupReactionsActorTime(reactions, actor);
             if (time > kept || (time == kept && emoji != nil && none)) {
                 reactions = kqGroupReactionsApplyActor(reactions, actor, emoji ?: @"", emoji != nil);
-                if (time > kept) {
-                    reactions = kqGroupReactionsWithActorTime(reactions, actor, time);
+                if (time > kept || given != 0) {
+                    reactions = kqGroupReactionsWithActorTimes(reactions, actor, time > kept ? time : 0, given);
                 }
             }
         }

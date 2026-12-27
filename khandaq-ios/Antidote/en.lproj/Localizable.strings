@@ -2323,3 +2323,6 @@
 
 /* Delete: the question of %d messages (the forms are in Localizable.stringsdict; this is its other form) */
 "air_delete_messages_question" = "Delete %d messages?";
+
+/* MSG-46: the count of the line of reactions (the forms are in Localizable.stringsdict; this is its other form) */
+"air_reactions_count" = "%d reactions";

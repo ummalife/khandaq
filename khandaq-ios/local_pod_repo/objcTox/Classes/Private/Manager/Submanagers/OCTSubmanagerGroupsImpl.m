@@ -6812,12 +6812,22 @@ static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet
         return YES;
     }
     // KHANDAQ (0.2.64): the same reaction coming again (history sync, a resend) is not news.
-    NSString *newJson = kqGroupReactionsApplyActor(oldJson, reactorHex, emoji, add);
+    // KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): nor is a newer packet of the reaction the member shows: they
+    // stay where they are under its emoji, and its chip where it is; only the time of the packet is kept (newestAt).
+    NSString *newJson = (add && [emoji isEqualToString:current])
+        ? oldJson : kqGroupReactionsApplyActor(oldJson, reactorHex, emoji, add);
+    // KHANDAQ (MSG-46): what shows changed, which the mark of the chat list follows.
+    const BOOL changed = newJson == nil ? oldJson != nil : ! [newJson isEqualToString:oldJson];
     // KHANDAQ (#48 packet copies): news only when it shows: a 13th emoji the row refuses tells nobody.
     BOOL isNewReaction = add && ! [emoji isEqualToString:current]
         && [emoji isEqualToString:kqGroupReactionsActorEmoji(newJson, reactorHex)];
-    if (sentAt != 0 && ! sameSecond) {
-        newJson = kqGroupReactionsWithActorTime(newJson, reactorHex, sentAt);
+    // KHANDAQ (MSG-46): a reaction that shows anew takes the time the list of who reacted shows; a copy of it, and a
+    // newer packet of the same reaction, leave the one kept.
+    const uint32_t newestAt = (sentAt != 0 && ! sameSecond) ? sentAt : 0;
+    const uint32_t shownAt = isNewReaction
+        ? kqGroupReactionsShownTime(sentAt, (uint32_t)[[NSDate date] timeIntervalSince1970]) : 0;
+    if (newestAt != 0 || shownAt != 0) {
+        newJson = kqGroupReactionsWithActorTimes(newJson, reactorHex, newestAt, shownAt);
     }
     if (newJson != oldJson && ! [newJson isEqualToString:oldJson]) {
         [realmManager updateObject:found withBlock:^(OCTMessageAbstract *msg) {
@@ -6828,8 +6838,9 @@ static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet
     NSString *ownGroupKeyHex = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
     BOOL reactorIsUs = ownGroupKeyHex.length > 0 && [ownGroupKeyHex caseInsensitiveCompare:reactorHex] == NSOrderedSame;
     // KHANDAQ (task 19 B): the mark of the chat list (docs/DESIGN-chatlist-badges.md §2.1): a new reaction of someone
-    // else to ours makes one, one taken back takes it; the same again changes nothing.
-    if (isNewReaction || ! add) {
+    // else to ours makes one, one taken back takes it; the same again changes nothing. KHANDAQ (MSG-46): one taken
+    // away by an emoji the message has no room for (a 13th) takes it too, as on Android.
+    if (changed) {
         BOOL counts = [OCTChatBadgeRules reactionCountsOnOurs:[found isOutgoing]
                                                        fromUs:reactorIsUs || [self isOwnGroupKeyHex:reactorHex inChat:chat]
                                                       blocked:[OCTChatBadgeRules isBlockedKey:reactorHex]];
@@ -6871,6 +6882,11 @@ static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet
     NSString *cur = kqGroupReactionsActorEmoji(message.reactionsJSON, kKQGroupOwnReactionMarker);
     BOOL add = ! [emoji isEqualToString:cur];
     NSString *newJson = kqGroupReactionsApplyActor(message.reactionsJSON, kKQGroupOwnReactionMarker, emoji, add);
+    // KHANDAQ (MSG-46): ours given now, for the list of who reacted.
+    if (add) {
+        newJson = kqGroupReactionsWithActorTimes(newJson, kKQGroupOwnReactionMarker, 0,
+                                                 (uint32_t)[[NSDate date] timeIntervalSince1970]);
+    }
     [realmManager updateObject:message withBlock:^(OCTMessageAbstract *msg) {
         msg.reactionsJSON = newJson;
     }];

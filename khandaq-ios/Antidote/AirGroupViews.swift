@@ -1066,11 +1066,33 @@ final class AirOptionRow: UIControl {
 /// then the others in the order of the chips and, under one emoji, in the order they chose it. A row is the kit's
 /// member row (the tile of a row, with their photo where the group shows one, else their initials in their tone; the
 /// name, "You" for yours) with the emoji at its end. A long list scrolls under the title. Nothing in it opens or
-/// changes anything; it closes as any sheet does.
+/// changes anything; it closes as any sheet does. KHANDAQ (MSG-46, 26.12.2026): under the name, when the reaction was
+/// given, where a time was kept.
 final class AirWhoReactedController: UIViewController {
     struct Row: Equatable {
         let face: AirReactionFace
         let emoji: String
+        /// KHANDAQ (MSG-46; design/DESIGN.md, "Who reacted"): when the reaction was given, as the line under the menu
+        /// writes a moment ("today at 20:34", ChatMessageMenuFooter.moment); nil where no time was kept.
+        let given: String?
+
+        init(face: AirReactionFace, emoji: String, given: String? = nil) {
+            self.face = face
+            self.emoji = emoji
+            self.given = given
+        }
+
+        /// KHANDAQ (MSG-46): when a reaction given at `at` seconds was given, in those words, seen from `now`; nil for
+        /// 0, a reaction no time was kept for.
+        static func given(at: Int64, now: Date = Date(), calendar: Calendar = Calendar.current,
+                          locale: Locale = AppLanguage.locale,
+                          twentyFourHours: Bool = MessageClock.twentyFourHours()) -> String? {
+            guard at > 0 else {
+                return nil
+            }
+            return ChatMessageMenuFooter.moment(Date(timeIntervalSince1970: TimeInterval(at)), now: now,
+                                                calendar: calendar, locale: locale, twentyFourHours: twentyFourHours)
+        }
     }
 
     let rows: [Row]
@@ -1143,7 +1165,10 @@ final class AirWhoReactedController: UIViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         titleLabel.airAlignToStart()
-        rowViews.forEach { $0.nameLabel.airAlignToStart() }
+        rowViews.forEach {
+            $0.nameLabel.airAlignToStart()
+            $0.givenLabel.airAlignToStart()
+        }
     }
 
     /// The title over the list, for the tests.
@@ -1167,11 +1192,16 @@ final class AirWhoReactedController: UIViewController {
 
 /// One reaction in the list of who reacted (AirWhoReactedController): the kit's member row, the row's 10 by 14, the tile
 /// of a row (44), the name of a person ("You" for yours), and the emoji at the end. VoiceOver hears "name, emoji".
+/// KHANDAQ (MSG-46; design/DESIGN.md, "Who reacted"): under the name a second line in `caption` and `ink-3`, one line
+/// with an ellipsis, says when the reaction was given, where a time was kept; the name keeps one line then, and the row
+/// grows with large text. VoiceOver hears it last: "name, emoji, today at 20:34".
 final class AirWhoReactedRow: UIView {
     let row: AirWhoReactedController.Row
     private let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
                                    cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
     let nameLabel = AirKit.label(use: .personName, color: KQColor.ink, lines: 2)
+    /// KHANDAQ (MSG-46): when the reaction was given; hidden where no time was kept.
+    let givenLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
     private let emojiLabel = AirKit.label(.heading, lines: 1)
 
     init(row: AirWhoReactedController.Row) {
@@ -1190,9 +1220,22 @@ final class AirWhoReactedRow: UIView {
         emojiLabel.text = row.emoji
         emojiLabel.setContentHuggingPriority(.required, for: .horizontal)
         emojiLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        accessibilityLabel = [nameLabel.text ?? "", row.emoji].joined(separator: SpokenJoin.current.parts)
+        givenLabel.text = row.given
+        givenLabel.lineBreakMode = .byTruncatingTail
+        givenLabel.isHidden = row.given == nil
+        givenLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        givenLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        if row.given != nil {
+            nameLabel.numberOfLines = 1
+        }
+        accessibilityLabel = ([nameLabel.text ?? "", row.emoji] + (row.given.map { [$0] } ?? []))
+            .joined(separator: SpokenJoin.current.parts)
 
-        let line = UIStackView(arrangedSubviews: [tile, nameLabel, emojiLabel])
+        let words = UIStackView(arrangedSubviews: [nameLabel, givenLabel])
+        words.axis = .vertical
+        words.alignment = .fill
+        words.spacing = KQSpace.x2
+        let line = UIStackView(arrangedSubviews: [tile, words, emojiLabel])
         line.axis = .horizontal
         line.alignment = .center
         line.spacing = KQSpace.x12
@@ -1217,5 +1260,10 @@ final class AirWhoReactedRow: UIView {
     /// The name as the row says it, for the tests.
     var shownName: String? {
         return nameLabel.text
+    }
+
+    /// KHANDAQ (MSG-46): when the reaction was given, as the row shows it; nil where it shows none. For the tests.
+    var shownGiven: String? {
+        return givenLabel.isHidden ? nil : givenLabel.text
     }
 }

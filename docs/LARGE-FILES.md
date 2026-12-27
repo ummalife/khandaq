@@ -327,7 +327,10 @@ from zero while the part is there.
     after its BEGIN from the place its send kept last, the chunks sent since that place going again, and a member
     asks for what it missed; it went again from its start, and in a walk a member on iOS with 181.5 MB of a file
     of 215 MB got nothing new for 5 min 38 s after the app on Android was stopped and started again, while the
-    chunks it had came to it a second time. On Android (MED-16, 24.12.2026) a file that waits for a member, all of
+    chunks it had came to it a second time. In a walk with the place kept (27.12.2026), the app on Android stopped
+    at 80 % of a file of the same size and started again, its send went on from the chunk it had kept, 4672 of
+    5818, and the file came whole on iOS by its hash 1 min 50 s after the app was back. On Android (MED-16,
+    24.12.2026) a file that waits for a member, all of
     them gone, goes on from the chunk it reached in this run once one is back, after its BEGIN, and a member asks for
     what it missed; it went again from its start. On iOS (MED-16, 24.12.2026) a file of ours, one of one packet too,
     stops before its next packet once its group has had no member to send to for 5 s (none confirmed by toxcore but
@@ -348,7 +351,10 @@ from zero while the part is there.
     sender is in the group only as a member toxcore has confirmed, as Android and the count of members have
     them: toxcore drops a member silent for 58 s and lists them again at once, unconfirmed, while it tries to reach
     them (the saved members of a group this device is left alone in, the announces of a public one). Such a file
-    took its sender for there and was given up 63 s after their last packet, instead of waiting.
+    took its sender for there and was given up 63 s after their last packet, instead of waiting. In a walk with
+    that rule (27.12.2026), through a cut of the sending phone's network both ways for 3 minutes at 55 % of a file
+    of 215 MB from Android, iOS took its sender for away 60 s after the cut and waited for them, its part kept,
+    and asked for the 2575 chunks it missed 10 s after the network was back; the file went on from where it was.
   - Requests are limited per receiver per file: at most 24 in a window of 10 minutes that starts again at every
     progress, a missing chunk that came. A file that makes progress never runs out of requests. Vectors: `nack`.
   - On Android (MED-16, 24.12.2026) a member's file with part of it here whose sender is not in the group waits for

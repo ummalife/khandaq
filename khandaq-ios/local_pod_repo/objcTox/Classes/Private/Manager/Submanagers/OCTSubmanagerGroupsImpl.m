@@ -12069,6 +12069,17 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     }];
 }
 
+/// KHANDAQ (28.12.2026): whether `row` is the row of a file of a member the person stopped here (Cancel): cancelled
+/// with the mark of the stop (OCTMessageFilePausedByUserCancel). One cancelled without it (the app closed on it, or it
+/// came to nothing) is not. Main thread, as the Realm.
+static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
+{
+    OCTMessageFile *file = (! row || row.isInvalidated) ? nil : row.messageFile;
+
+    return file != nil && file.fileType == OCTMessageFileTypeCanceled
+           && (file.pausedBy & OCTMessageFilePausedByUserCancel) != 0;
+}
+
 - (void)handleIncomingGroupFileBeginWithGroupNumber:(uint32_t)groupNumber
                                              peerId:(uint32_t)peerId
                                  senderPublicKeyHex:(NSString *)senderPublicKeyHex
@@ -12147,6 +12158,20 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                        groupNumber, peerId);
             existing = nil;
         }
+    }
+
+    // KHANDAQ (28.12.2026): a file the person stopped here stays stopped (OCTGroupFileRowStoppedHere). A BEGIN that
+    // reaches its row after the stop leaves the row as it is, and the transfer forgets the file again. Two did not: the
+    // BEGIN of a fetch (Download again) the person stopped again before the main thread ran it made the row come again,
+    // loading with nothing behind it; and one of its sender, taken for the file that still came while the stop was on
+    // its way to the transfer, opened the file again after the stop, so its chunks brought the file into the row. A row
+    // cancelled without the mark (the app closed on it, or it came to nothing) takes a BEGIN as before.
+    if (OCTGroupFileRowStoppedHere(existing)) {
+        OCTLogInfo(@"NGC group file %@ of group %u: BEGIN from peer %u of a file stopped here: its row stays stopped",
+                   [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString],
+                   groupNumber, peerId);
+        [self.fileTransfer stopIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex];
+        return;
     }
 
     if (existing) {
@@ -12522,6 +12547,20 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     if ([self isDeletedGroupFileInChat:chat msgIdHashHex:msgIdHex]) {
         OCTLogInfo(@"NGC group file %@ of group %u: completed copy of a file deleted here removed",
                    [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString], groupNumber);
+        [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
+        return;
+    }
+
+    // KHANDAQ (28.12.2026): nor one the person stopped here (OCTGroupFileRowStoppedHere) that the transfer put together
+    // before the stop reached it: its last chunk was in, or its one packet, taken for the file a tap asked for while
+    // the stop was on its way. The copy put together goes, as for a file deleted here, and the row stays as the stop
+    // left it. It was made Ready below.
+    if (OCTGroupFileRowStoppedHere([realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                      senderPubkey:senderPublicKeyHex
+                                                                              chat:chat])) {
+        OCTLogInfo(@"NGC group file %@ of group %u: completed copy of a file stopped here removed",
+                   [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString],
+                   groupNumber);
         [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
         return;
     }

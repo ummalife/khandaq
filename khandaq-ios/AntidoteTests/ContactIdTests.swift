@@ -470,6 +470,23 @@ final class ContactIdTests: XCTestCase {
         XCTAssertNil(screen.element("air.newContact.sentTitle"), "a refused request went")
     }
 
+    /// KHANDAQ (CNT-13, as Android's AirNewContactActivity.refreshVerdict: an error from the last attempt belongs to
+    /// that ID): the error over Send stays while the ID it was for does, a message typed too, and goes once the ID
+    /// changes; the same ID typed again does not bring it back before another Send.
+    func testTheErrorOverSendGoesOnceTheIdChanges() throws {
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress, friends: RefusingFriends())
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        let why = String(localized: "error_contact_request_already_sent")
+        XCTAssertEqual(screen.error, why)
+        screen.type(message: "Hello again")
+        XCTAssertEqual(screen.error, why, "the error went with a change of the message")
+        screen.replaceId(with: String(vectorAddress.dropLast(4)))
+        XCTAssertNil(screen.error, "the error of the ID before stayed over Send")
+        screen.replaceId(with: vectorAddress)
+        XCTAssertNil(screen.error, "the error came back with its ID before another Send")
+    }
+
     /// KHANDAQ (redesign v2, C08; main 17.12, DECISIONS-W1, as Android d70cd6e33): your QR code is the glyph at the end
     /// of the bar and opens your own QR page; your ID with Copy stays in the form; a request sent leaves the bar the way
     /// back only.
@@ -1664,6 +1681,23 @@ private struct NewContactScreen {
     /// The hint VoiceOver gives with Send.
     var sendHint: String? {
         return find("air.newContact.send")?.accessibilityHint
+    }
+
+    /// The error over Send, nil while it is hidden.
+    var error: String? {
+        guard let line = find("air.newContact.error") as? UILabel, !line.isHidden else {
+            return nil
+        }
+        return line.text
+    }
+
+    /// Puts `hex` in the ID field in place of all it holds, as a paste over a selection does.
+    func replaceId(with hex: String) {
+        guard let field = find("air.newContact.id") as? UITextView else {
+            return
+        }
+        let all = NSRange(location: 0, length: (field.text as NSString).length)
+        _ = field.delegate?.textView?(field, shouldChangeTextIn: all, replacementText: hex)
     }
 
     /// The words of each toast that stands on `host` itself, not on a view inside it.

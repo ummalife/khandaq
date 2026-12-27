@@ -331,6 +331,11 @@ bool canReadAudioFile(const QString& fileName)
     return false;
 }
 
+void setPacketLingerForTest(int microseconds)
+{
+    Q_UNUSED(microseconds)
+}
+
 bool decode(const QString& path, Pcm* out)
 {
     return decode(path, out, nullptr);

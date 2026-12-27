@@ -339,6 +339,22 @@ struct PlayerReset
     }
 };
 
+/**
+ * KHANDAQ (27.12.2026): while it lives every read of a sound waits microseconds after each packet
+ * (AirVoiceDecoder::setPacketLingerForTest); none once it goes.
+ */
+struct PacketLinger
+{
+    explicit PacketLinger(int microseconds)
+    {
+        AirVoiceDecoder::setPacketLingerForTest(microseconds);
+    }
+    ~PacketLinger()
+    {
+        AirVoiceDecoder::setPacketLingerForTest(0);
+    }
+};
+
 /** What the system asks, as a test gives it: neither less motion nor less power, at first. */
 AirCirclePlayer::SystemAsks& asked()
 {
@@ -898,10 +914,15 @@ void TestVideoMessage::aCircleThatStopsLetsGoOfItsFile()
  * first read of a circle that plays with sound decodes the whole sound; release() waited for that
  * read, and a circle deleted waited as long. The read is cancelled at its next packet of sound or
  * picture now, and release() waits for its end a few milliseconds at most. A stop cancels it too.
+ * KHANDAQ (27.12.2026): a fast computer read the ten minutes whole in 123 to 149 ms, under the
+ * 150 ms the case needs to show a wait. 20 microseconds after each packet (the ten minutes are
+ * 28,125 packets of 1,024 samples) make the read last over half a second at any speed, and a cancel
+ * still ends it at its next packet.
  */
 void TestVideoMessage::aCircleLetGoWhileItsLongSoundIsReadWaitsForNoneOfIt()
 {
     PlayerReset reset;
+    const PacketLinger linger(20);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     // A second of a grey picture and ten minutes of a tone.

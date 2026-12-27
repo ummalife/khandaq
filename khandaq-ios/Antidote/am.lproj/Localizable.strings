@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ አሁን በእውቂያዎችዎ ውስጥ ናቸው";
 
-"air_group_contact_failed" = "ጥያቄው አልተላከም፦ እንደገና ይሞክሩ";
+"air_group_contact_failed" = "ጥያቄው አልተላከም። እንደገና ይሞክሩ።";
 
 "air_group_member_key_title" = "በዚህ ቡድን ውስጥ ያለ ቁልፍ";
 

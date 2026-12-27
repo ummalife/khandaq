@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ ist jetzt in Ihren Kontakten";
 
-"air_group_contact_failed" = "Die Anfrage wurde nicht gesendet: Versuchen Sie es erneut";
+"air_group_contact_failed" = "Die Anfrage wurde nicht gesendet. Versuchen Sie es erneut.";
 
 "air_group_member_key_title" = "Schlüssel in dieser Gruppe";
 

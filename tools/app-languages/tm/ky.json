@@ -2173,7 +2173,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Бул профилдин тармак жөндөөлөрүндөгү прокси иштеген жок, ошондуктан профиль ачылган жок. Проксинин иштеп жатканын текшериңиз же проксисиз кириңиз.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Бул профилдин тармак жөндөөлөрүндө прокси өчүрүлөт: контакттар жана ретрансляторлор бул компьютердин дарегин көрүшөт.",
   "The quoted message is not in this chat": "Цитата келтирилген билдирүү бул маекте жок",
-  "The request did not go out: try again": "Сурамды жөнөтүү мүмкүн болгон жок: кайра аракет кылыңыз",
   "The request did not leave. Try again.": "Сурамды жөнөтүү мүмкүн болгон жок. Кайра аракет кылыңыз.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Ал адам онлайн болоор замат сурам жөнөйт. Сурамды кабыл алгандан кийин анын аты белгилүү болот. Ага чейин ал тизмеде «жооп күтүүдө» деп турат.",
   "The request goes when «{1}» is back in «{2}».": "«{1}» кайра «{2}» тобуна киргенде сурам жөнөйт.",

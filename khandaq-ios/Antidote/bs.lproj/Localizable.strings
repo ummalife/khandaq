@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ je sada u vašim kontaktima";
 
-"air_group_contact_failed" = "Zahtjev nije otišao: pokušajte ponovo";
+"air_group_contact_failed" = "Zahtjev nije otišao. Pokušajte ponovo.";
 
 "air_group_member_key_title" = "Ključ u ovoj grupi";
 

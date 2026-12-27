@@ -1126,7 +1126,7 @@
 "air_group_contact_waiting_format" = "The request goes when «%1$@» is back in «%2$@».";
 "air_group_contact_request_sent_format" = "Request sent: %@ will be in your contacts once they accept";
 "air_group_contact_now_format" = "%@ is now in your contacts";
-"air_group_contact_failed" = "The request did not go out: try again";
+"air_group_contact_failed" = "The request did not leave. Try again.";
 "air_group_member_key_title" = "Key in this group";
 "air_group_member_key_note" = "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.";
 "air_group_member_key_note_alone" = "This key is theirs only in this group: it does not add them as a contact.";

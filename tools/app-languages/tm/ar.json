@@ -2317,7 +2317,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "لم يعمل الوكيل المضبوط في إعدادات الشبكة لهذا الملف الشخصي، لذلك لم يُفتح الملف الشخصي. تحقّق من أن الوكيل يعمل، أو سجّل الدخول دونه.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "سيُوقف الوكيل في إعدادات الشبكة لهذا الملف الشخصي: سترى جهات الاتصال والخوادم الوسيطة عنوان هذا الحاسوب.",
   "The quoted message is not in this chat": "الرسالة المقتبسة غير موجودة في هذه الدردشة",
-  "The request did not go out: try again": "لم يُرسل الطلب: حاول مرة أخرى",
   "The request did not leave. Try again.": "لم يُرسَل الطلب. حاول مرة أخرى.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "سيُرسل الطلب حالما يتصل الطرف الآخر. سيُعرف اسمه بعد أن يقبل الطلب. حتى ذلك الحين يظهر في القائمة بعبارة «بانتظار الرد».",
   "The request goes when «{1}» is back in «{2}».": "سيُرسل الطلب عندما يعود «{1}» إلى المجموعة «{2}».",

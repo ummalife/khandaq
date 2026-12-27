@@ -2191,7 +2191,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Proxy-i në cilësimet e rrjetit të këtij profili nuk funksionoi, ndaj profili nuk u hap. Kontrolloni që proxy-i të jetë në punë, ose hyni pa të.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Proxy-i çaktivizohet te cilësimet e rrjetit të këtij profili: kontaktet dhe relet do ta shohin adresën e këtij kompjuteri.",
   "The quoted message is not in this chat": "Mesazhi i cituar nuk është në këtë bisedë",
-  "The request did not go out: try again": "Kërkesa nuk u nis: provoni sërish",
   "The request did not leave. Try again.": "Kërkesa nuk u nis. Provoni sërish.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Kërkesa do të niset sapo personi të jetë në linjë. Emri i tij bëhet i njohur pasi ta pranojë. Deri atëherë, ai shfaqet në listë si „në pritje të përgjigjes“.",
   "The request goes when «{1}» is back in «{2}».": "Kërkesa do të niset kur „{1}“ të kthehet në „{2}“.",

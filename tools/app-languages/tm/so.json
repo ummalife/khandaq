@@ -2184,7 +2184,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Proxy-ga ku jira dejinta shabakadda ee profile-kan ma shaqayn, sidaa darteed profile-ku ma furmin. Hubi in proxy-gu socdo, ama gal la'aantiis.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Proxy-ga waa laga damiyay dejinta shabakadda ee profile-kan: xiriirrada iyo gudbiyeyaashu waxay arki doonaan cinwaanka kombiyuutarkan.",
   "The quoted message is not in this chat": "Fariinta la soo xigtay kuma jirto wada-sheekaysigan",
-  "The request did not go out: try again": "Codsigu ma bixin: mar kale isku day",
   "The request did not leave. Try again.": "Codsigu ma bixin. Isku day mar kale.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Codsigu wuxuu bixi doonaa isla marka uu khadka soo galo. Magaciisa waxaa la ogaan doonaa marka uu aqbalo. Ilaa markaas wuxuu liiska ugu jiraa “jawaab sugaya”.",
   "The request goes when «{1}» is back in «{2}».": "Codsigu wuxuu bixi doonaa marka “{1}” dib ugu soo laabto “{2}”.",

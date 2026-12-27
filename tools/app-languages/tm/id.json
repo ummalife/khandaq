@@ -2202,7 +2202,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Proxy di pengaturan jaringan profil ini tidak berfungsi, sehingga profil tidak terbuka. Pastikan proxy berjalan, atau masuk tanpa proxy.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Proxy akan dinonaktifkan di pengaturan jaringan profil ini: kontak dan relay akan melihat alamat komputer ini.",
   "The quoted message is not in this chat": "Pesan yang dikutip tidak ada di chat ini",
-  "The request did not go out: try again": "Permintaan gagal dikirim: coba lagi",
   "The request did not leave. Try again.": "Permintaan gagal dikirim. Coba lagi.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Permintaan akan terkirim begitu orang tersebut online. Namanya akan diketahui setelah ia menerimanya. Sampai saat itu, ia ada di daftar dengan keterangan menunggu jawaban.",
   "The request goes when «{1}» is back in «{2}».": "Permintaan akan terkirim saat “{1}” kembali ke “{2}”.",

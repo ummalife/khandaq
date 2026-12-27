@@ -2166,7 +2166,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "এই প্রোফাইলের নেটওয়ার্ক সেটিংসের প্রক্সি কাজ করেনি, তাই প্রোফাইল খোলেনি। প্রক্সি চালু আছে কি না দেখুন, অথবা প্রক্সি ছাড়া লগ ইন করুন।",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "এই প্রোফাইলের নেটওয়ার্ক সেটিংসে প্রক্সি বন্ধ করা হবে: কন্টাক্ট ও রিলেগুলো এই কম্পিউটারের ঠিকানা দেখতে পাবে।",
   "The quoted message is not in this chat": "উদ্ধৃত মেসেজটি এই চ্যাটে নেই",
-  "The request did not go out: try again": "অনুরোধ পাঠানো যায়নি: আবার চেষ্টা করুন",
   "The request did not leave. Try again.": "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "অপরজন অনলাইনে এলেই অনুরোধ চলে যাবে। তিনি গ্রহণ করলে তাঁর নাম জানা যাবে। ততক্ষণ তালিকায় তিনি “উত্তরের অপেক্ষায়” হিসেবে থাকবেন।",
   "The request goes when «{1}» is back in «{2}».": "“{1}” আবার “{2}”-এ এলে অনুরোধ চলে যাবে।",

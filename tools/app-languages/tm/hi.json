@@ -2182,7 +2182,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "इस प्रोफ़ाइल की नेटवर्क सेटिंग्स वाली प्रॉक्सी ने काम नहीं किया, इसलिए प्रोफ़ाइल नहीं खुली। जाँचें कि प्रॉक्सी चल रही है, या उसके बिना लॉग इन करें।",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "इस प्रोफ़ाइल की नेटवर्क सेटिंग्स में प्रॉक्सी बंद कर दी जाएगी: संपर्क और रिले इस कंप्यूटर का एड्रेस देखेंगे।",
   "The quoted message is not in this chat": "कोट किया गया मैसेज इस चैट में नहीं है",
-  "The request did not go out: try again": "अनुरोध नहीं जा सका: फिर से कोशिश करें",
   "The request did not leave. Try again.": "अनुरोध नहीं जा सका। फिर से कोशिश करें।",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "उनके ऑनलाइन होते ही अनुरोध चला जाएगा। उनके स्वीकार करने पर उनका नाम पता चलेगा। तब तक वे सूची में “जवाब का इंतज़ार” के रूप में दिखेंगे।",
   "The request goes when «{1}» is back in «{2}».": "“{1}” के “{2}” में वापस आने पर अनुरोध चला जाएगा।",

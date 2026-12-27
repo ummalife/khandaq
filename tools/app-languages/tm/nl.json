@@ -2213,7 +2213,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "De proxy in de netwerkinstellingen van dit profiel werkte niet, dus het profiel is niet geopend. Controleer of de proxy draait, of log in zonder proxy.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "De proxy wordt uitgezet in de netwerkinstellingen van dit profiel: contacten en relays zien het adres van deze computer.",
   "The quoted message is not in this chat": "Het geciteerde bericht staat niet in deze chat",
-  "The request did not go out: try again": "Het verzoek is niet verstuurd: probeer het opnieuw",
   "The request did not leave. Try again.": "Het verzoek is niet verstuurd. Probeer het opnieuw.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Het verzoek wordt verstuurd zodra de ander online is. De naam wordt bekend zodra die het accepteert. Tot dan staat de persoon in de lijst met “wacht op antwoord”.",
   "The request goes when «{1}» is back in «{2}».": "Het verzoek wordt verstuurd zodra “{1}” weer in “{2}” is.",

@@ -387,6 +387,8 @@ final class AirNewContactController: AirScrollController {
     /// What the field says of the 64 characters of a key (DESIGN-contact-ids.md §3): your own, a contact's, a member's of
     /// one of our groups, whom the screen offers to ask instead (DESIGN-group-contacts-private-mentions.md), or nobody's.
     private var keyLine: AirKeyLine?
+    /// The ID the form last drew: the error over Send from the last Send is that ID's (sendError).
+    private var drawnHex = ""
     private var formHeight: CGFloat = 0
     private var sentKey: String?
     /// The top of "Request on its way": the clock while it waits, their tile once they accept.
@@ -717,6 +719,12 @@ final class AirNewContactController: AirScrollController {
 
     private func refresh(animated: Bool, fromUser: Bool) {
         let hex = currentHex
+        if hex != drawnHex {
+            // KHANDAQ (CNT-13, as Android's refreshVerdict): an error from the last Send belongs to that ID, and goes
+            // with it; a message typed keeps it.
+            sendError.isHidden = true
+            drawnHex = hex
+        }
         let previous = verdict
         let previousLine = keyLine
         verdict = decide(hex)
@@ -813,9 +821,11 @@ final class AirNewContactController: AirScrollController {
             case .ok, .blocked:
                 whyLabel.text = tooLong ? String(localized: "air_nc_message_too_long") : nil
             case .empty, .partial:
-                whyLabel.text = String(localized: "air_nc_why_whole")
+                // KHANDAQ (CNT-13, as Android's refreshVerdict): a key of 64 characters has its own line, which says
+                // what it is and what to do instead: nothing under Send then.
+                whyLabel.text = keyLine == nil ? String(localized: "air_nc_why_whole") : nil
         }
-        whyLabel.isHidden = sendButton.isEnabled
+        whyLabel.isHidden = sendButton.isEnabled || whyLabel.text == nil
         sendButton.accessibilityHint = sendButton.isEnabled ? nil : whyLabel.text
 
         // KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): the verdict that turns into another kind is said after what
@@ -881,19 +891,43 @@ final class AirNewContactController: AirScrollController {
                             break
                         }
                         view.endEditing(true)
-                        AirGroupContactOffer.send(toMemberKey: member.memberKey, name: member.name, in: member.chat, submanagerGroups: groups) { [weak self] text in
-                            guard let self = self else {
-                                return
-                            }
-                            AirToast.show(text, in: self.view)
-                            // An offer that waits for the member changes the line to say so.
-                            self.refresh(animated: true, fromUser: false)
-                        }
+                        offer(to: member, submanagerGroups: groups)
                     default:
                         break
                 }
             default:
                 break
+        }
+    }
+
+    /// KHANDAQ (CNT-13, Android's AirNewContactActivity.followVerdict): the offer to the member the line of a key
+    /// names, and what became of it. One that went: its toast stands on the stack New contact goes from, and the screen
+    /// is done. One that did not go: its words stand under Send and are the hint of Send, said once after what
+    /// VoiceOver says of the tap (design/DESIGN.md, Errors and questions on the phone: errors never come as toasts);
+    /// the link stays to ask again, and the next change of the form draws the line anew. One that waits for the member,
+    /// or a member who is a contact already: the toast says so, and the line changes to say it.
+    private func offer(to member: AirGroupMemberMatch, submanagerGroups groups: OCTSubmanagerGroups) {
+        var said: String?
+        let result = AirGroupContactOffer.send(toMemberKey: member.memberKey, name: member.name, in: member.chat,
+                                               submanagerGroups: groups) { text in
+            said = text
+        }
+        guard let outcome = result, let text = said else {
+            return
+        }
+        switch outcome {
+            case .sent:
+                let stack: UIView = navigationController?.view ?? view
+                delegate?.newContactDidFinish(self)
+                AirToast.show(text, in: stack)
+            case .failed:
+                whyLabel.text = text
+                whyLabel.isHidden = false
+                sendButton.accessibilityHint = text
+                AirNewContactController.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(text))
+            default:
+                AirToast.show(text, in: view)
+                refresh(animated: true, fromUser: false)
         }
     }
 

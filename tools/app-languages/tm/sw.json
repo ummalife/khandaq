@@ -2173,7 +2173,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Proksi iliyo kwenye mipangilio ya mtandao ya wasifu huu haikufanya kazi, kwa hiyo wasifu haukufunguka. Hakikisha proksi inafanya kazi, au ingia bila proksi.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Proksi itazimwa kwenye mipangilio ya mtandao ya wasifu huu: waasiliani na vituo vya kupitisha wataona anwani ya kompyuta hii.",
   "The quoted message is not in this chat": "Ujumbe ulionukuliwa haupo kwenye gumzo hili",
-  "The request did not go out: try again": "Ombi halikuondoka: jaribu tena",
   "The request did not leave. Try again.": "Ombi halikuondoka. Jaribu tena.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Ombi litaondoka mara atakapoingia mtandaoni. Jina lake litajulikana akishalikubali. Hadi hapo, ataonekana kwenye orodha kama “inasubiri jibu”.",
   "The request goes when «{1}» is back in «{2}».": "Ombi litaondoka “{1}” atakaporudi kwenye “{2}”.",

@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ indi kontaktlarınızdadır";
 
-"air_group_contact_failed" = "Sorğunu göndərmək alınmadı: yenidən cəhd edin";
+"air_group_contact_failed" = "Sorğunu göndərmək alınmadı. Yenidən cəhd edin.";
 
 "air_group_member_key_title" = "Bu qrupdakı açar";
 

@@ -2202,7 +2202,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Proksi u mrežnim postavkama ovog profila nije radio, pa se profil nije otvorio. Provjerite radi li proksi ili se prijavite bez njega.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Proksi se isključuje u mrežnim postavkama ovog profila: kontakti i releji vidjet će adresu ovog računara.",
   "The quoted message is not in this chat": "Citirane poruke nema u ovom razgovoru",
-  "The request did not go out: try again": "Zahtjev nije otišao: pokušajte ponovo",
   "The request did not leave. Try again.": "Zahtjev nije otišao. Pokušajte ponovo.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Zahtjev će otići čim osoba bude na mreži. Njeno ime saznat ćete kad ga prihvati. Do tada je na spisku s oznakom „čeka odgovor“.",
   "The request goes when «{1}» is back in «{2}».": "Zahtjev će otići kad se „{1}“ vrati u „{2}“.",

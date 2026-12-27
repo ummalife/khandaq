@@ -2176,7 +2176,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "د دې پروفایل د شبکې په ترتیباتو کې پراکسي کار ونه کړ، نو پروفایل پرانیستل نشو. وګورئ چې پراکسي روان دی، یا له هغه پرته ننوځئ.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "د دې پروفایل د شبکې په ترتیباتو کې پراکسي بند دی: اړیکې او رېلې به د دې کمپیوټر پته وویني.",
   "The quoted message is not in this chat": "اقتباس شوی پیغام په دې چټ کې نشته",
-  "The request did not go out: try again": "غوښتنه ونه لېږل شوه: بیا هڅه وکړئ",
   "The request did not leave. Try again.": "غوښتنه ونه لېږل شوه. بیا هڅه وکړئ.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "غوښتنه به هغه مهال ولاړه شي چې هغوی آنلاین شي. کله چې یې ومني، نوم یې معلومېږي. تر هغه پورې هغوی په لېست کې د «د ځواب په تمه» په توګه ښکاري.",
   "The request goes when «{1}» is back in «{2}».": "غوښتنه به هغه وخت ولاړه شي چې «{1}» بېرته «{2}» ته راشي.",

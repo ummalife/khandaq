@@ -2178,7 +2178,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Proxy da ke saitunan hanyar sadarwa na waɗannan bayanan martaba bai yi aiki ba, don haka bayanan martaba ba su buɗe ba. Ku tabbatar proxy yana aiki, ko ku shiga ba tare da shi ba.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Za a kashe proxy a saitunan hanyar sadarwa na waɗannan bayanan martaba: abokan hulɗa da masu isarwa za su ga adireshin wannan kwamfuta.",
   "The quoted message is not in this chat": "Saƙon asali ba ya cikin wannan hira",
-  "The request did not go out: try again": "Buƙatar ba ta tafi ba: ku sake gwadawa",
   "The request did not leave. Try again.": "Buƙatar ba ta tafi ba. Ku sake gwadawa.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Buƙatar za ta tafi da zarar yana kan layi. Za a san sunansa da zarar ya karɓe ta. Har zuwa lokacin, yana cikin jerin da alamar “ana jiran amsa”.",
   "The request goes when «{1}» is back in «{2}».": "Buƙatar za ta tafi idan “{1}” ya dawo cikin “{2}”.",

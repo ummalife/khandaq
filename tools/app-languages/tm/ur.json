@@ -2164,7 +2164,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "اس پروفائل کی نیٹ ورک ترتیبات میں موجود پراکسی نے کام نہیں کیا، اس لیے پروفائل نہیں کھلا۔ دیکھیں کہ پراکسی چل رہی ہے، یا اس کے بغیر لاگ ان کریں۔",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "اس پروفائل کی نیٹ ورک ترتیبات میں پراکسی بند کر دی جاتی ہے: رابطے اور ریلے اس کمپیوٹر کا ایڈریس دیکھیں گے۔",
   "The quoted message is not in this chat": "اقتباس کیا گیا پیغام اس چیٹ میں نہیں ہے",
-  "The request did not go out: try again": "درخواست روانہ نہیں ہوئی: دوبارہ کوشش کریں",
   "The request did not leave. Try again.": "درخواست روانہ نہیں ہوئی۔ دوبارہ کوشش کریں۔",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "ان کے آن لائن ہوتے ہی درخواست روانہ ہو جائے گی۔ ان کے قبول کرنے پر ان کا نام معلوم ہوگا۔ تب تک وہ فہرست میں “جواب کا انتظار” کے طور پر نظر آئیں گے۔",
   "The request goes when «{1}» is back in «{2}».": "جب “{1}” دوبارہ “{2}” میں ہوں گے تو درخواست روانہ ہو جائے گی۔",

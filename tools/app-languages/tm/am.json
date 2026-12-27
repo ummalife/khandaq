@@ -2168,7 +2168,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "በዚህ መገለጫ የአውታረ መረብ ቅንብሮች ውስጥ ያለው ፕሮክሲ ስላልሠራ መገለጫው አልተከፈተም። ፕሮክሲው እየሠራ መሆኑን ያረጋግጡ፣ ወይም ያለ እሱ ይግቡ።",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "በዚህ መገለጫ የአውታረ መረብ ቅንብሮች ውስጥ ፕሮክሲው ይጠፋል፦ እውቂያዎች እና አስተላላፊዎች የዚህን ኮምፒውተር አድራሻ ያያሉ።",
   "The quoted message is not in this chat": "የተጠቀሰው መልእክት በዚህ ውይይት ውስጥ የለም",
-  "The request did not go out: try again": "ጥያቄው አልተላከም፦ እንደገና ይሞክሩ",
   "The request did not leave. Try again.": "ጥያቄው አልተላከም። እንደገና ይሞክሩ።",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "ሰውየው መስመር ላይ እንደገባ ጥያቄው ይላካል። ስማቸው የሚታወቀው ጥያቄውን ሲቀበሉ ነው። እስከዚያ ድረስ በዝርዝሩ ውስጥ ምላሽ በመጠበቅ ላይ ሆነው ይታያሉ።",
   "The request goes when «{1}» is back in «{2}».": "«{1}» ወደ «{2}» ሲመለሱ ጥያቄው ይላካል።",

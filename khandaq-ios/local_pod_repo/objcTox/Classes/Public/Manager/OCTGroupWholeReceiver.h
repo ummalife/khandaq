@@ -114,6 +114,10 @@ typedef NSData *_Nullable (^OCTGroupWholeSigningKeyBlock)(NSString *memberKey);
  */
 + (nullable NSString *)wordsOfTexts:(NSArray<NSData *> *)texts NS_SWIFT_NAME(words(ofTexts:));
 
+/// The bytes of the block of a topic a text opens with, its UTF-8 (docs/DESIGN-group-topics.md 12.2), its line feed
+/// with it; 0 for none. A map of the history weighs its parts without theirs (OCTGroupWholeRelayed).
++ (NSUInteger)blockBytesOfText:(NSData *)words NS_SWIFT_NAME(blockBytes(ofText:));
+
 @end
 
 NS_ASSUME_NONNULL_END

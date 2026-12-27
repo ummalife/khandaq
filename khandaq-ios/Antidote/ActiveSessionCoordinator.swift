@@ -991,15 +991,29 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                               comment: String,
                               targets: [String: MessageForwarder.Target]) {
         let words = comment.trimmingCharacters(in: .whitespacesAndNewlines)
-        let chats = chosen.compactMap { targets[$0.id] }.compactMap { target -> (ForwardTargets.Chat, OCTChat)? in
-            MessageForwarder.resolve(target, manager: toxManager).map { (target.chat, $0) }
+        // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): each chat as it was marked, a group with topics
+        // with the place chosen for it.
+        let chats = chosen.compactMap { one -> (ForwardTargets.Chat, OCTChat)? in
+            targets[one.id].flatMap { MessageForwarder.resolve($0, manager: toxManager) }.map { (one, $0) }
         }
         guard chats.count > 1 else {
-            if let chat = chats.first?.1 {
-                if !words.isEmpty {
-                    MessageForwarder.sendComment(words, to: chat, manager: toxManager)
+            if let only = chats.first {
+                let (one, chat) = only
+                // KHANDAQ (GRP-16, section 8, rule 60): into the place chosen for a group with topics. A topic closed
+                // to us since it was chosen takes nothing: the comment and the text of the share are kept as the draft
+                // of its place, which opens with its bar "The topic is closed"; its files go nowhere.
+                let place = chat.isGroup ? one.place : nil
+                if let place = place, ForumTopicScreens.closedToUs(place.topicId, in: chat, groups: toxManager.groups) {
+                    ActiveSessionCoordinator.keepShare(payload, comment: words, asDraftOf: place, in: chat,
+                                                       objects: toxManager.objects)
+                    finishShare(payload)
+                    showChat(chat, for: ForumTopicOpening.shared(chat, into: place, groups: toxManager.groups))
+                    return
                 }
-                deliverShare(payload, to: chat)
+                if !words.isEmpty {
+                    MessageForwarder.sendComment(words, to: chat, manager: toxManager, topic: place?.topicId)
+                }
+                deliverShare(payload, to: chat, at: place)
             }
             else {
                 finishShare(payload)
@@ -1009,13 +1023,13 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file of the share that was not read goes to none of
         // them, and the toast of the result says so once, until it is closed; the rest goes to each in its order.
         let notRead = ShareInboxStorage.filesNotRead(payload.items, at: ShareInboxStorage.absolutePath(for:)) > 0
-        var outcomes: [ForwardTargets.Outcome] = []
-        for (target, chat) in chats {
+        // KHANDAQ (GRP-16, section 8): each into the place chosen for it; a topic closed to us since takes nothing, and
+        // the toast names its group with why.
+        let outcomes = ActiveSessionCoordinator.shareOutcomes(chats, groups: toxManager.groups) { chat, topic in
             if !words.isEmpty {
-                MessageForwarder.sendComment(words, to: chat, manager: toxManager)
+                MessageForwarder.sendComment(words, to: chat, manager: self.toxManager, topic: topic)
             }
-            sendSharePayload(payload, to: chat, playsSound: false)
-            outcomes.append(ForwardTargets.Outcome(id: target.id, title: target.title, went: true, refusal: ""))
+            self.sendSharePayload(payload, to: chat, playsSound: false, topic: topic)
         }
         finishShare(payload)
         MessageForwarder.told(ForwardTargets.result(outcomes, deleted: 0, notRead: notRead), opening: nil,
@@ -1023,22 +1037,44 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     }
 
     /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): what a share to several chats did in each, in
-    /// the order they were marked; `send` hands it to the chat with the topic it goes into.
+    /// the order they were marked. `send` hands it to the chat with the topic of the place chosen for it, nil for
+    /// General, a group without topics and a person; a topic closed to us since it was chosen takes nothing, and the
+    /// toast names its group with why, as after a forward.
     static func shareOutcomes(_ chats: [(ForwardTargets.Chat, OCTChat)], groups: OCTSubmanagerGroups,
                               send: (OCTChat, String?) -> Void) -> [ForwardTargets.Outcome] {
         var outcomes: [ForwardTargets.Outcome] = []
         for (one, chat) in chats {
-            send(chat, nil)
+            let topic = chat.isGroup ? one.place?.topicId : nil
+            guard !ForumTopicScreens.closedToUs(topic, in: chat, groups: groups) else {
+                outcomes.append(ForwardTargets.Outcome(id: one.id, title: one.title, went: false,
+                                                       refusal: String(localized: "air_forum_topic_closed")))
+                continue
+            }
+            send(chat, topic)
             outcomes.append(ForwardTargets.Outcome(id: one.id, title: one.title, went: true, refusal: ""))
         }
         return outcomes
     }
 
-    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): what a share to a topic closed to us since it
-    /// was chosen leaves in the draft of its place `place` of the group of `chat`.
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): the comment and the texts of a share to a
+    /// topic closed to us since it was chosen, kept as the draft of its place `place` of the group of `chat`, each on a
+    /// line of its own after the draft it had, so that none of them is lost; the place takes nothing now.
     static func keepShare(_ payload: ShareInboxPayload, comment: String, asDraftOf place: ForumTopicPlace,
                           in chat: OCTChat, objects: OCTSubmanagerObjects,
                           defaults: ProfileKeyValues = SpaceDefaults.current) {
+        let texts = payload.items.compactMap { item -> String? in
+            guard item.type == .text else {
+                return nil
+            }
+            return item.text?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let words = ([comment.trimmingCharacters(in: .whitespacesAndNewlines)] + texts).filter { !$0.isEmpty }
+        guard !words.isEmpty else {
+            return
+        }
+        let kept = ForumTopicScreens.draft(of: place, in: chat, defaults: defaults) ?? ""
+        ForumTopicScreens.keepDraft(((kept.isEmpty ? [] : [kept]) + words).joined(separator: "\n"), of: place,
+                                    in: chat, objects: objects, defaults: defaults)
     }
 
     /// KHANDAQ (QA 2026-11-13): on an iPhone the list's Cancel also answers a tap beside the list, and it
@@ -1072,14 +1108,22 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         showChat(chat, for: ForumTopicOpening.forwarded(chat, into: place, groups: toxManager.groups))
     }
 
-    private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat) {
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): `place`, the place chosen for a group with topics,
+    /// which the share goes into and which opens alone; nil for none.
+    private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat, at place: ForumTopicPlace? = nil) {
+        let topic = place?.topicId
         // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file of the share that was not read does not go, and
         // the chat says so under its field once, as Android does; the rest goes in its order. Counted before anything
         // goes: a file sent leaves the inbox.
         let notRead = ShareInboxStorage.filesNotRead(payload.items, at: ShareInboxStorage.absolutePath(for:)) > 0
+        // KHANDAQ (GRP-16, section 8): what waits for the screen of the place the share went into goes by the key of
+        // that place (ForumTopicPlace.chatKey): a topic's own; General's, and that of a group without topics, the
+        // chat's id.
+        let placeKey = { (chatId: String) in place?.chatKey(chatId) ?? chatId }
         let tellNotRead = { (chatId: String?) in
             if notRead, let chatId = chatId {
-                SharedMediaHandoff.shared.handNotice(String(localized: "air_file_prepare_failed"), toChat: chatId)
+                SharedMediaHandoff.shared.handNotice(String(localized: "air_file_prepare_failed"),
+                                                     toChat: placeKey(chatId))
             }
         }
         // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the photos and videos shared to a person or a group go through
@@ -1089,18 +1133,19 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                                                          at: ShareInboxStorage.absolutePath(for:))
         // A chat with no id (none is stored so) sends everything as files, as before.
         guard toPreview.contains(true), let chatId = chat.uniqueIdentifier else {
-            sendSharePayload(payload, to: chat)
+            sendSharePayload(payload, to: chat, topic: topic)
             finishShare(payload)
             tellNotRead(chat.uniqueIdentifier)
-            // KHANDAQ (GRP-16 stage 3, decision 6): a group with topics on General, where the share went.
-            showChat(chat, for: .shared)
+            // KHANDAQ (GRP-16 stage 3, decision 6; section 8): a group with topics on the place chosen for it, alone,
+            // where the share went; on General with none.
+            showChat(chat, for: ForumTopicOpening.shared(chat, into: place, groups: toxManager.groups))
             return
         }
         var rest = payload
         rest.items = zip(payload.items, toPreview).filter { !$0.1 }.map { $0.0 }
         let media = zip(payload.items, toPreview).filter { $0.1 }.map { $0.0 }
-        sendSharePayload(rest, to: chat)
-        showChat(chat, for: .shared)
+        sendSharePayload(rest, to: chat, topic: topic)
+        showChat(chat, for: ForumTopicOpening.shared(chat, into: place, groups: toxManager.groups))
         // The photos are read off the main queue; the inbox is cleared once they were.
         DispatchQueue.global(qos: .userInitiated).async {
             let read = SharedMediaHandoff.previewItems(of: media, at: ShareInboxStorage.absolutePath(for:))
@@ -1108,13 +1153,13 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                 guard let self = self else {
                     return
                 }
-                SharedMediaHandoff.shared.hand(read.items, problem: read.refusal, toChat: chatId)
+                SharedMediaHandoff.shared.hand(read.items, problem: read.refusal, toChat: placeKey(chatId))
                 // After the photos: their preview comes first, and the words under the field once it is gone.
                 tellNotRead(chatId)
                 if !read.unread.isEmpty, let chat = self.toxManager.objects.object(withUniqueIdentifier: chatId, for: .chat) as? OCTChat {
                     var unread = payload
                     unread.items = read.unread
-                    self.sendSharePayload(unread, to: chat)
+                    self.sendSharePayload(unread, to: chat, topic: topic)
                 }
                 self.finishShare(payload)
             }
@@ -1618,22 +1663,23 @@ extension ActiveSessionCoordinator {
 
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text shared to a group (sendSharePayload) is a text of ours with no
     /// file, handed to the group whole (GroupWholeSend); a refusal says why. KHANDAQ (GRP-16, docs/DESIGN-forward-
-    /// multi.md section 8): `topic`, that of the place chosen.
+    /// multi.md section 8): into `topic`, that of the place chosen, whose block opens every part; nil for General.
     static func sendSharedText(_ text: String, toGroup chat: OCTChat, groups: OCTSubmanagerGroups,
                                topic: String? = nil) {
-        GroupWholeSend.send(text, to: chat, with: groups, refused: { _, error in
+        GroupWholeSend.send(text, to: chat, with: groups, topic: topic, refused: { _, error in
             DispatchQueue.main.async {
                 handleErrorWithType(.sendMessageToFriend, error: error as NSError?)
             }
         })
     }
 
-    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the files of a share to a group, handed to the core as
-    /// its composer hands a file; `topic`, that of the place chosen.
+    /// The files of a share to a group, handed to the core as its composer hands a file. KHANDAQ (GRP-16, docs/DESIGN-
+    /// forward-multi.md section 8, 12.4): into `topic`, which each carries in its id (ForumTopicWriting.fileId); nil
+    /// for General, where the core gives each an id of its own, as before topics.
     static func sendGroupFiles(_ paths: [String], to chat: OCTChat, groups: OCTSubmanagerGroups, topic: String? = nil) {
         for path in paths {
-            groups.sendFile(atPath: path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: nil,
-                            offeredBlock: nil, successBlock: { _ in
+            groups.sendFile(atPath: path, to: chat, moveToUploads: true, replyHeader: nil,
+                            msgIdHex: ForumTopicWriting.fileId(nil, in: topic), offeredBlock: nil, successBlock: { _ in
             }, failureBlock: { error in
                 DispatchQueue.main.async {
                     handleErrorWithType(.sendFileToFriend, error: error as NSError?)
@@ -2206,9 +2252,11 @@ private extension ActiveSessionCoordinator {
     /// Sends what was shared into `chat`: a group and a person through the calls of their composers,
     /// Saved Messages kept on this device, as its composer keeps it.
     /// `playsSound`: false when a share goes to several chats, which play one sound for all of them. `openedFile`: the
-    /// file of an item that has no place in the inbox (sendOpenedFile).
+    /// file of an item that has no place in the inbox (sendOpenedFile). KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md
+    /// section 8): `topic`, that of the place chosen for a group with topics, whose block opens its text and which each
+    /// of its files carries in its id; nil for General and any other chat.
     func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat, playsSound: Bool = true,
-                          openedFile: String? = nil) {
+                          openedFile: String? = nil, topic: String? = nil) {
         // KHANDAQ (sounds, 29.11.2026): one message_out for what was shared, however many items it holds.
         var handed = false
         var refusals: [String] = []
@@ -2229,7 +2277,8 @@ private extension ActiveSessionCoordinator {
                         toxManager.objects.addSavedNotes(text, to: chat)
                     }
                     else if chat.isGroup {
-                        ActiveSessionCoordinator.sendSharedText(text, toGroup: chat, groups: toxManager.groups)
+                        ActiveSessionCoordinator.sendSharedText(text, toGroup: chat, groups: toxManager.groups,
+                                                                topic: topic)
                     }
                     else {
                         sendSharedText(AirTextLimit.messages(of: text), toPerson: chat)
@@ -2312,7 +2361,12 @@ private extension ActiveSessionCoordinator {
                 guard let self = self, !chat.isInvalidated else {
                     return
                 }
-                self.sendGroupFiles(paths, to: chat)
+                // KHANDAQ (GRP-16, rule 60): a topic closed to us while the question waited takes none of them.
+                guard !self.closedSince(topic, in: chat) else {
+                    AirLongSend.release(paths)
+                    return
+                }
+                ActiveSessionCoordinator.sendGroupFiles(paths, to: chat, groups: self.toxManager.groups, topic: topic)
                 if playsSound {
                     AlertAudioPlayer.shared.playMessageSent()
                 }
@@ -2334,13 +2388,15 @@ private extension ActiveSessionCoordinator {
                                             retryBlock: nil)
         }
         if !unprepared.isEmpty {
-            offerSharedAsFiles(unprepared, to: chat)
+            offerSharedAsFiles(unprepared, to: chat, topic: topic)
         }
     }
 
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the photos and videos of a share that could not be
     /// cleaned: Send sends their copies as files, as they are, as a share's files go to that chat; Cancel removes them.
-    private func offerSharedAsFiles(_ unprepared: [(copy: URL, name: String, video: Bool)], to chat: OCTChat) {
+    /// KHANDAQ (GRP-16, section 8): into `topic` of a group, unless it closed to us meanwhile (rule 60).
+    private func offerSharedAsFiles(_ unprepared: [(copy: URL, name: String, video: Bool)], to chat: OCTChat,
+                                    topic: String? = nil) {
         let copies = unprepared.map { $0.copy }
         let words = unprepared.contains { $0.video } ? "video_send_preparation_failed" : "error_failed_pick_media"
         let reason = String(localized: words)
@@ -2353,7 +2409,12 @@ private extension ActiveSessionCoordinator {
                 return
             }
             if chat.isGroup {
-                self.sendGroupFiles(copies.map { $0.path }, to: chat)
+                guard !self.closedSince(topic, in: chat) else {
+                    drop()
+                    return
+                }
+                ActiveSessionCoordinator.sendGroupFiles(copies.map { $0.path }, to: chat,
+                                                        groups: self.toxManager.groups, topic: topic)
             }
             else {
                 for copy in copies {
@@ -2368,16 +2429,16 @@ private extension ActiveSessionCoordinator {
         }, cancel: drop)
     }
 
-    /// The files of a share to a group, handed to the core as its composer hands a file.
-    private func sendGroupFiles(_ paths: [String], to chat: OCTChat) {
-        for path in paths {
-            toxManager.groups.sendFile(atPath: path, to: chat, moveToUploads: true, successBlock: { _ in
-            }, failureBlock: { error in
-                DispatchQueue.main.async {
-                    handleErrorWithType(.sendFileToFriend, error: error as NSError?)
-                }
-            })
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): whether `topic` of the group of `chat` is
+    /// closed to us now, since a share chose it; if so, the files it was to take after a question go nowhere, said as a
+    /// file of a share that did not go is.
+    private func closedSince(_ topic: String?, in chat: OCTChat) -> Bool {
+        guard ForumTopicScreens.closedToUs(topic, in: chat, groups: toxManager.groups) else {
+            return false
         }
+        UIAlertController.showWithTitle(String(localized: "error_failed_send_file"),
+                                        message: String(localized: "air_forum_topic_closed"), retryBlock: nil)
+        return true
     }
 
     /// A text to a person, as its composer sends one, in the parts that each fit a message: with the

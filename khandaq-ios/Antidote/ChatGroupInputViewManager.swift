@@ -596,12 +596,14 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this chat from another app open the
     /// send preview, as from the attach sheet, once nothing stands over the chat.
     func presentHandedMedia() {
-        // KHANDAQ (GRP-16 stage 3, decision 6): what is shared to a group with topics goes into General, whose screen
-        // takes it, the feed's too; a topic leaves it there.
-        guard place.topicId == nil, let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
+        // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): what is shared to a group waits for the screen of
+        // the place it went into, by the key of that place (ForumTopicPlace.chatKey): a topic's own; General's, which
+        // the feed's screen takes too, and that of a group without topics, the chat's id.
+        guard let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
             return
         }
-        SharedMediaHandoff.shared.deliver(toChat: chatId, over: presentingViewController) { [weak self] handed in
+        let key = place.chatKey(chatId)
+        SharedMediaHandoff.shared.deliver(toChat: key, over: presentingViewController) { [weak self] handed in
             // A shared video over the limit is refused as a picked one is (MED-14): named over the preview, or alone.
             guard !handed.items.isEmpty else {
                 PickedMediaLoader.showProblem(handed.problem)
@@ -611,7 +613,7 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         }
         // KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md 7.1): a file of a share to this chat that was not read is said
         // under the field once nothing stands over the chat, after the preview of the share's photos.
-        SharedMediaHandoff.shared.deliverNotice(toChat: chatId, over: presentingViewController) { [weak self] words in
+        SharedMediaHandoff.shared.deliverNotice(toChat: key, over: presentingViewController) { [weak self] words in
             self?.inputView?.hintView?.showNotice(words)
         }
     }

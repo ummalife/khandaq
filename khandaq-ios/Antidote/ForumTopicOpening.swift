@@ -6,9 +6,10 @@ import UIKit
 
 /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rules 42 and 51, decisions 1, 2 and 6): the screens a group opens
 /// as. A group with topics opens on the list of its topics, or on its feed with Show as messages on; a text shared to
-/// it opens General, where it went; a message found in the list of chats, or chosen in its gallery, opens the place it
-/// stands in at the message, the list of its topics under it (the feed alone with Show as messages on), and so does a
-/// forward the place it went into (docs/DESIGN-forward-multi.md section 8). A group without topics opens as before.
+/// it opens General, where it went, or alone the place chosen for it in the picker of the share; a message found in the
+/// list of chats, or chosen in its gallery, opens the place it stands in at the message, the list of its topics under
+/// it (the feed alone with Show as messages on), and so does a forward the place it went into
+/// (docs/DESIGN-forward-multi.md section 8). A group without topics opens as before.
 enum ForumTopicOpening {
     /// Why a group opens.
     enum Reason: Equatable {
@@ -16,6 +17,10 @@ enum ForumTopicOpening {
         case open
         /// A text or a file shared to it, or forwarded with no place chosen, which went into General (decision 6).
         case shared
+        /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): a share that went into this place of a group with
+        /// topics, chosen for it in the picker of the share: the place alone, as a share with none chosen opens
+        /// General.
+        case sharedInto(ForumTopicPlace)
         /// A message of it to go to, which stands in this place (rule 51).
         case message(ForumTopicPlace)
     }
@@ -47,9 +52,14 @@ enum ForumTopicOpening {
     }
 
     /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the reason the group of `chat` opens for after a share
-    /// went into its place `place`.
+    /// went into its place `place`: that place alone, Show as messages on or not, as Android's
+    /// ForumTopicScreens.sharedPlace opens it. A share that chose no place, into a group without topics or into a
+    /// person, opens as before (General for a group with topics).
     static func shared(_ chat: OCTChat, into place: ForumTopicPlace?, groups: OCTSubmanagerGroups?) -> Reason {
-        return .shared
+        guard let place = place, ForumTopicScreens.hasTopics(chat, groups: groups) else {
+            return .shared
+        }
+        return .sharedInto(place)
     }
 
     /// The places of the screens the group of `chat` opens as for `reason`, the bottom one first; nil stands for the
@@ -61,6 +71,8 @@ enum ForumTopicOpening {
                 return [ForumTopicScreens.openingPlace(of: chat, groups: groups, in: defaults)]
             case .shared:
                 return [ForumTopicScreens.openingPlace(of: chat, groups: groups, sharesText: true, in: defaults)]
+            case .sharedInto(let place):
+                return [place]
             case .message(let place):
                 // The group as before and its feed show every row; General and a topic open over the list.
                 return place.showsEveryRow ? [place] : [nil, place]

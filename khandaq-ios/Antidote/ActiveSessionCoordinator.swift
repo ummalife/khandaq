@@ -1046,10 +1046,11 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         }
     }
 
-    /// KHANDAQ (inbox #122): the one chat a forward went to opens, as a chat opens from the list. KHANDAQ (GRP-16 stage
-    /// 3, decision 6): a group with topics on General, where the forward went.
-    func showChatAfterForward(_ chat: OCTChat) {
-        showChat(chat, for: .shared)
+    /// KHANDAQ (inbox #122): the one chat a forward went to opens, as a chat opens from the list. KHANDAQ (GRP-16,
+    /// docs/DESIGN-forward-multi.md section 8): a group with topics on `place`, the place the forward went into, over
+    /// the list of its topics (its feed alone with Show as messages on); on General, where it went, with no place.
+    func showChatAfterForward(_ chat: OCTChat, at place: ForumTopicPlace? = nil) {
+        showChat(chat, for: ForumTopicOpening.forwarded(chat, into: place, groups: toxManager.groups))
     }
 
     private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat) {

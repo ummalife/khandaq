@@ -5,16 +5,16 @@
 import UIKit
 
 /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rules 42 and 51, decisions 1, 2 and 6): the screens a group opens
-/// as. A group with topics opens on the list of its topics, or on its feed with Show as messages on; a text shared or
-/// forwarded to it opens General, where it went; a message found in the list of chats, or chosen in its gallery, opens
-/// the place it stands in at the message, the list of its topics under it (the feed alone with Show as messages on). A
-/// group without topics opens as before.
+/// as. A group with topics opens on the list of its topics, or on its feed with Show as messages on; a text shared to
+/// it opens General, where it went; a message found in the list of chats, or chosen in its gallery, opens the place it
+/// stands in at the message, the list of its topics under it (the feed alone with Show as messages on), and so does a
+/// forward the place it went into (docs/DESIGN-forward-multi.md section 8). A group without topics opens as before.
 enum ForumTopicOpening {
     /// Why a group opens.
     enum Reason: Equatable {
         /// A tap on its row, a notification, a link: where the group opens (rule 42).
         case open
-        /// A text or a file shared or forwarded to it, which went into General (decision 6).
+        /// A text or a file shared to it, or forwarded with no place chosen, which went into General (decision 6).
         case shared
         /// A message of it to go to, which stands in this place (rule 51).
         case message(ForumTopicPlace)
@@ -35,10 +35,15 @@ enum ForumTopicOpening {
     }
 
     /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the reason the group of `chat` opens for after a
-    /// forward went into its place `place`.
+    /// forward went into its place `place`: that place over the list of its topics, or the feed with Show as messages
+    /// on, as a notification of a message there opens it (ForumTopicNotify.opening). A forward that chose no place,
+    /// into a group without topics or into a person, opens as one shared (General for a group with topics).
     static func forwarded(_ chat: OCTChat, into place: ForumTopicPlace?, groups: OCTSubmanagerGroups?,
                           in defaults: ProfileKeyValues = SpaceDefaults.current) -> Reason {
-        return .shared
+        guard let place = place, ForumTopicScreens.hasTopics(chat, groups: groups) else {
+            return .shared
+        }
+        return ForumTopicNotify.opening(of: chat, topic: place.topicId, groups: groups, in: defaults)
     }
 
     /// The places of the screens the group of `chat` opens as for `reason`, the bottom one first; nil stands for the

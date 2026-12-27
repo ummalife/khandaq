@@ -1047,6 +1047,8 @@ extension MessageForwarder {
         // the chat each was for; once every chat had its turn, one question offers to send them as files. KHANDAQ
         // (16.12.2026, docs/DESIGN-forward-multi.md 5.1): with the line each was to go with.
         var unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)] = []
+        // KHANDAQ (GRP-16, section 8): the topic of the place chosen for each group, by the id of its chat.
+        var topics: [String: String] = [:]
         for one in plan.chats {
             guard let target = targets[one.id], let chat = resolve(target, manager: manager) else {
                 continue
@@ -1060,6 +1062,19 @@ extension MessageForwarder {
                 outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: kept.handed, refusal: kept.refusal))
                 continue
             }
+            // KHANDAQ (GRP-16, section 8, docs/DESIGN-group-topics.md 12.2 rule 2 and 12.4): into the place chosen for
+            // a group with topics, whose block opens each text and line of ours and whose topic goes in the id of each
+            // file; General writes none. A topic closed to us since it was chosen takes nothing, as its field would
+            // not.
+            let topic = chat.isGroup ? chosen.first(where: { $0.id == one.id })?.place?.topicId : nil
+            if ForumTopicScreens.closedToUs(topic, in: chat, groups: manager.groups) {
+                outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: false,
+                                                       refusal: String(localized: "air_forum_topic_closed")))
+                continue
+            }
+            if let topic = topic, let chatId = chat.uniqueIdentifier {
+                topics[chatId] = topic
+            }
             let failed: (String) -> Void = { reason in late(title, reason) }
             var handed = false
             var refusal = ""
@@ -1069,7 +1084,7 @@ extension MessageForwarder {
             let keep: Unprepared = { message, line in
                 if asksNow {
                     offerAsFiles([(message: message, chat: chat, title: title, line: line)], manager: manager,
-                                 late: late)
+                                 late: late, topics: topics)
                 }
                 else {
                     unprepared.append((message: message, chat: chat, title: title, line: line))
@@ -1085,13 +1100,14 @@ extension MessageForwarder {
                     index += 1
                     switch send.kind {
                         case .comment:
-                            sendComment(send.words, to: chat, manager: manager)
+                            sendComment(send.words, to: chat, manager: manager, topic: topic)
                             handed = true
                         case .text, .file:
                             let entry = picked.indices.contains(send.message) ? picked[send.message] : nil
                             let went: Bool
                             if case .message(let message)? = entry, message.messageFile == nil {
-                                went = forward(message, to: chat, manager: manager, failed: failed, unprepared: keep)
+                                went = forward(message, to: chat, manager: manager, failed: failed, unprepared: keep,
+                                               topic: topic)
                             }
                             else if case let (message, caption, line)? = Self.fileParts(entry) {
                                 // KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): an empty file is refused for the
@@ -1112,7 +1128,7 @@ extension MessageForwarder {
                                 let waits = chat.isGroup && next < one.sends.count
                                 let rest: (() -> Void)? = waits ? { goOn(from: next) } : nil
                                 went = forwardWithLine(message, line: line, caption: caption, to: chat, manager: manager,
-                                                       failed: failed, unprepared: keep, then: rest)
+                                                       failed: failed, unprepared: keep, topic: topic, then: rest)
                                 if waits {
                                     if went {
                                         handed = true
@@ -1144,8 +1160,8 @@ extension MessageForwarder {
                             // KHANDAQ (task 50, section 6): an album the group refused before any item went names
                             // its chat with why.
                             var why = String(localized: "group_file_send_failed")
-                            if forward(album, to: chat, manager: manager, failed: failed, unprepared: keep, then: rest,
-                                       wentNowhere: { why = $0 }) {
+                            if forward(album, to: chat, manager: manager, failed: failed, unprepared: keep,
+                                       topic: topic, then: rest, wentNowhere: { why = $0 }) {
                                 handed = true
                             }
                             else {
@@ -1162,15 +1178,17 @@ extension MessageForwarder {
             outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: handed, refusal: refusal))
         }
         if !unprepared.isEmpty {
-            offerAsFiles(unprepared, manager: manager, late: late)
+            offerAsFiles(unprepared, manager: manager, late: late, topics: topics)
         }
         return ForwardTargets.result(outcomes, deleted: plan.deleted)
     }
 
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the question for the photos and videos of a forward that
     /// could not be cleaned, after the forward: Send forwards each as a file, as it is, to its chat, with one sound.
+    /// KHANDAQ (GRP-16, section 8): into the topic of `topics` of its chat, by the id of the chat (none: General).
     static func offerAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)],
-                             manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void) {
+                             manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void,
+                             topics: [String: String] = [:]) {
         var seen = Set<String>()
         var files: [URL] = []
         var names: [String] = []
@@ -1190,7 +1208,7 @@ extension MessageForwarder {
         let reason = String(localized: video ? "video_send_preparation_failed" : "error_failed_pick_media")
         DispatchQueue.main.async {
             OutgoingMedia.offerAsFiles(files, names: names, reason: reason, send: {
-                if sendAsFiles(unprepared, manager: manager, late: late) {
+                if sendAsFiles(unprepared, manager: manager, late: late, topics: topics) {
                     AlertAudioPlayer.shared.playMessageSent()
                 }
             }, cancel: {})
@@ -1201,9 +1219,12 @@ extension MessageForwarder {
     /// cleaned, each sent as a file, as it is, to its chat, with the line it was to go with, tied to it as the line of
     /// any file forwarded is; without one, alone. In a group each waits for the line of the one before it, so that
     /// nothing comes between a file and its line. True when one went at once (in a group, the first that went).
+    /// KHANDAQ (GRP-16, section 8): into the topic of `topics` of its chat, by the id of the chat (none: General); a
+    /// topic closed to us since takes nothing, and the chat is named with why.
     @discardableResult
     static func sendAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)],
-                            manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void) -> Bool {
+                            manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void,
+                            topics: [String: String] = [:]) -> Bool {
         var went = false
         func go(_ index: Int) {
             guard index < unprepared.count else {
@@ -1217,18 +1238,26 @@ extension MessageForwarder {
             }
             let title = item.title
             let failed: (String) -> Void = { late(title, $0) }
+            let chatId: String? = item.chat.uniqueIdentifier
+            let topic = item.chat.isGroup ? chatId.flatMap { topics[$0] } : nil
+            if ForumTopicScreens.closedToUs(topic, in: item.chat, groups: manager.groups) {
+                failed(String(localized: "air_forum_topic_closed"))
+                next()
+                return
+            }
             if let line = item.line, let forwardId = ForwardLine.newForwardId(),
                let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) {
                 let waits = item.chat.isGroup
                 went = forward(item.message, line: line, forwardId: forwardId, lineTag: lineTag, to: item.chat,
-                               manager: manager, failed: failed, unprepared: nil, asFile: true,
+                               manager: manager, failed: failed, unprepared: nil, asFile: true, topic: topic,
                                then: waits ? next : {}) || went
                 if !waits {
                     next()
                 }
             }
             else {
-                went = forward(item.message, to: item.chat, manager: manager, failed: failed, asFile: true) || went
+                went = forward(item.message, to: item.chat, manager: manager, failed: failed, asFile: true,
+                               topic: topic) || went
                 next()
             }
         }
@@ -1325,14 +1354,14 @@ extension MessageForwarder {
 
     /// The comment of a forward, as a text of the composer of `chat`: in parts as the composer cuts a long one; kept in
     /// Saved Messages as a note of ours. KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): to a group a text of ours with no
-    /// file, handed over whole (GroupWholeSend).
-    static func sendComment(_ words: String, to chat: OCTChat, manager: OCTManager) {
+    /// file, handed over whole (GroupWholeSend). KHANDAQ (GRP-16, section 8): into `topic` of the group (nil: General).
+    static func sendComment(_ words: String, to chat: OCTChat, manager: OCTManager, topic: String? = nil) {
         if chat.isSavedMessages {
             manager.objects.addSavedNotes(words, to: chat)
             return
         }
         if chat.isGroup {
-            GroupWholeSend.send(words, to: chat, with: manager.groups)
+            GroupWholeSend.send(words, to: chat, with: manager.groups, topic: topic)
             return
         }
         sendPlainCaption(words, to: chat, manager: manager)
@@ -1355,13 +1384,15 @@ extension MessageForwarder {
     }
 
     /// What the person is told after Send (section 6): one sound once something went; the one chat chosen opens; the
-    /// toast counts the chats, and stays until it is closed when it names one.
-    static func told(_ result: ForwardTargets.Result, opening chat: OCTChat?, in host: UIView?) {
+    /// toast counts the chats, and stays until it is closed when it names one. KHANDAQ (GRP-16, section 8): a group
+    /// with topics opens on `place`, the place chosen for it (nil: none chosen).
+    static func told(_ result: ForwardTargets.Result, opening chat: OCTChat?, at place: ForumTopicPlace? = nil,
+                     in host: UIView?) {
         if result.sound {
             AlertAudioPlayer.shared.playMessageSent()
         }
         if let chat = chat, !chat.isInvalidated, result.open != nil {
-            openChat(chat)
+            openChat(chat, at: place)
         }
         let text = toastText(result)
         guard !text.isEmpty, let host = host ?? AppDelegate.shared.window else {
@@ -1387,12 +1418,12 @@ extension MessageForwarder {
         }
     }
 
-    private static func openChat(_ chat: OCTChat) {
+    private static func openChat(_ chat: OCTChat, at place: ForumTopicPlace? = nil) {
         guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
               let running = appDelegate.coordinator?.activeCoordinator as? RunningCoordinator else {
             return
         }
-        running.activeSessionCoordinator?.showChatAfterForward(chat)
+        running.activeSessionCoordinator?.showChatAfterForward(chat, at: place)
     }
 
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): Send in a personal chat, from the question before a long
@@ -1515,7 +1546,8 @@ extension MessageForwarder {
     }
 
     /// The picker of a forward of `entries`, forwardable and here: the chats of the list of chats, a group with topics
-    /// asking for its place (GRP-16); Send goes to every chat chosen, and says so over `host`.
+    /// asking for its place (GRP-16); Send goes to every chat chosen, such a group into the place chosen for it, and
+    /// says so over `host`; the one chat chosen opens, on that place.
     static func forwardPicker(_ entries: [Picked], manager: OCTManager, host: UIView?, ended: (() -> Void)? = nil,
                               sent: (() -> Void)? = nil) -> ForwardPicker {
         let all = targets(manager: manager)
@@ -1537,7 +1569,9 @@ extension MessageForwarder {
                                  let result = send(entries, to: chats, comment: comment, targets: byId,
                                                    manager: manager, late: toldLate)
                                  let opened = result.open.flatMap { byId[$0] }.flatMap { resolve($0, manager: manager) }
-                                 told(result, opening: opened, in: host)
+                                 // KHANDAQ (GRP-16): a group with topics opens on the place it went into.
+                                 let place = result.open.flatMap { id in chats.first { $0.id == id } }?.place
+                                 told(result, opening: opened, at: place, in: host)
                                  sent?()
                                  ended?()
                              },

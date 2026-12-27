@@ -280,11 +280,12 @@ extension MessageForwarder {
 
     /// Forwards `album` to `chat`: as a new album, kept in Saved Messages as one too. True when anything went. KHANDAQ
     /// (16.12.2026, docs/DESIGN-forward-multi.md 5.1): `then` as forwardAlbum's. KHANDAQ (task 50): `failed` and
-    /// `wentNowhere` too.
+    /// `wentNowhere` too. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): into `topic` of a group (nil:
+    /// General), as forwardAlbum's.
     @discardableResult
     static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager,
-                        failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil, then: (() -> Void)? = nil,
-                        wentNowhere: ((_ why: String) -> Void)? = nil) -> Bool {
+                        failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil, topic: String? = nil,
+                        then: (() -> Void)? = nil, wentNowhere: ((_ why: String) -> Void)? = nil) -> Bool {
         let items = forwardableItems(of: album, manager: manager)
         guard !items.isEmpty else {
             then?()
@@ -301,10 +302,11 @@ extension MessageForwarder {
                 let header = forwardedLine(of: album.anchor, lineText: kept, words: nil, toSaved: false,
                                            manager: manager)
                 return forwardAlbum(items, caption: line, isLine: true, header: header, to: chat, manager: manager,
-                                    failed: failed, unprepared: unprepared, then: then, wentNowhere: wentNowhere)
+                                    failed: failed, unprepared: unprepared, topic: topic, then: then,
+                                    wentNowhere: wentNowhere)
             }
             return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager, failed: failed,
-                                unprepared: unprepared, then: then, wentNowhere: wentNowhere)
+                                unprepared: unprepared, topic: topic, then: then, wentNowhere: wentNowhere)
         }
         let steps = savedSteps(of: album, to: chat, manager: manager)
         keepInSaved(steps)
@@ -411,11 +413,13 @@ extension MessageForwarder {
     /// section 6): an album whose first item a group refused on the spot goes nowhere, its line neither, as on
     /// Android: false, and `wentNowhere` hears why before it returns. Before, a line longer than an album's caption
     /// went after it all the same, in parts, as a text of ours with no file. `failed` hears, with why, of an item
-    /// refused after one went, as of a file forwarded alone.
+    /// refused after one went, as of a file forwarded alone. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8):
+    /// into `topic` of a group (nil: General): each item carries it in its id, which keeps the tag of the album
+    /// (docs/DESIGN-group-topics.md 12.4 rule 13), and each part of its caption opens with its block.
     @discardableResult
     static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, isLine: Bool = false,
                              header: String? = nil, to chat: OCTChat, manager: OCTManager,
-                             failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil,
+                             failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil, topic: String? = nil,
                              then: (() -> Void)? = nil, wentNowhere: ((_ why: String) -> Void)? = nil) -> Bool {
         var thenOnce = then
         let done = {
@@ -431,14 +435,15 @@ extension MessageForwarder {
               let shaped = MediaAlbum.plan(count: files.count, videos: videos, hasCaption: fits) else {
             if isLine, let line = caption {
                 return forwardOneByOne(items, line: line, header: header ?? line, to: chat, manager: manager,
-                                       failed: failed, unprepared: unprepared, then: done)
+                                       failed: failed, unprepared: unprepared, topic: topic, then: done)
             }
             var handed = false
             for item in items {
-                handed = forward(item, to: chat, manager: manager, failed: failed, unprepared: unprepared) || handed
+                handed = forward(item, to: chat, manager: manager, failed: failed, unprepared: unprepared,
+                                 topic: topic) || handed
             }
             if handed, let caption = caption {
-                sendPlainCaption(caption, to: chat, manager: manager)
+                sendPlainCaption(caption, to: chat, manager: manager, topic: topic)
             }
             done()
             return handed
@@ -477,7 +482,7 @@ extension MessageForwarder {
                 let name = (path as NSString).lastPathComponent
                 let bytes = AirFileLimits.byteCount(atPath: path)
                 manager.groups.sendFile(atPath: path, to: chat, moveToUploads: true, replyHeader: nil,
-                                        msgIdHex: plan.itemIds[index],
+                                        msgIdHex: ForumTopicWriting.fileId(plan.itemIds[index], in: topic),
                                         offeredBlock: { _ in settle() },
                                         successBlock: { _ in settle() },
                                         failureBlock: { error in
@@ -501,18 +506,19 @@ extension MessageForwarder {
                 }
                 staged(refused ? .stopped : .staged)
             }, holdCaption: { text in
-                manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text), to: chat)
+                manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text, topic: topic), to: chat)
             }, releaseCaption: { identifiers in
                 manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
                 done()
             }, sendCaption: { text in
                 defer { done() }
-                if let identifiers = manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text), to: chat),
+                let parts = groupCaptionParts(text, topic: topic)
+                if let identifiers = manager.groups.addHeldGroupCaption(withParts: parts, to: chat),
                    !identifiers.isEmpty {
                     manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
                     return
                 }
-                sendPlainCaption(text, to: chat, manager: manager)
+                sendPlainCaption(text, to: chat, manager: manager, topic: topic)
             }, playSent: {})
             GroupMediaBatch(count: files.count, caption: batchCaption, replyHeader: nil, steps: steps).start()
         }
@@ -531,7 +537,7 @@ extension MessageForwarder {
         }
         if !fits, let caption = caption, stagedAny {
             // A caption longer than an album's goes after it, as plain text, once an item of it went.
-            sendPlainCaption(caption, to: chat, manager: manager)
+            sendPlainCaption(caption, to: chat, manager: manager, topic: topic)
         }
         if !stagedAny {
             wentNowhere?(refusal ?? String(localized: "group_file_send_failed"))
@@ -547,10 +553,10 @@ extension MessageForwarder {
     /// their own, each with a line of its own tied to it: `header` over each but the last, `line` over the last. In a
     /// group each waits for the line of the one before it, so that nothing comes between a file and its line; `then`
     /// runs once, when the last line went or will not. True when any went that went at once (in a group, the first).
-    /// KHANDAQ (task 50): `failed` as for a file forwarded alone.
+    /// KHANDAQ (task 50): `failed` as for a file forwarded alone. KHANDAQ (GRP-16): into `topic` (nil: General).
     private static func forwardOneByOne(_ items: [OCTMessageAbstract], line: String, header: String, to chat: OCTChat,
                                         manager: OCTManager, failed: ((String) -> Void)?, unprepared: Unprepared?,
-                                        then: @escaping () -> Void) -> Bool {
+                                        topic: String? = nil, then: @escaping () -> Void) -> Bool {
         var handed = false
         func go(_ index: Int) {
             guard index < items.count else {
@@ -563,10 +569,11 @@ extension MessageForwarder {
                let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) {
                 went = forward(items[index], line: index == items.count - 1 ? line : header, forwardId: forwardId,
                                lineTag: lineTag, to: chat, manager: manager, failed: failed, unprepared: unprepared,
-                               then: chat.isGroup ? next : {})
+                               topic: topic, then: chat.isGroup ? next : {})
             }
             else {
-                went = forward(items[index], to: chat, manager: manager, failed: failed, unprepared: unprepared)
+                went = forward(items[index], to: chat, manager: manager, failed: failed, unprepared: unprepared,
+                               topic: topic)
                 if chat.isGroup {
                     next()
                 }
@@ -632,14 +639,20 @@ extension MessageForwarder {
         return copies
     }
 
-    static func groupCaptionParts(_ text: String) -> [String] {
-        return AirComposeLimit.parts(ofComposed: text, body: text, maxBytes: AirGroupComposeLimit.bytes)
+    /// The parts of a caption of ours to a group, each in the room a message has. KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md 12.2 rule 2): of `topic` (nil: General), each opening with its block in the room
+    /// left after it (AirGroupComposeLimit.room(inTopic:)), as the composer's captionParts.
+    static func groupCaptionParts(_ text: String, topic: String? = nil) -> [String] {
+        let parts = AirComposeLimit.parts(ofComposed: text, body: text,
+                                          maxBytes: AirGroupComposeLimit.room(inTopic: topic))
+        return ForumTopicWriting.open(parts, in: topic)
     }
 
-    /// A caption, or the comment of a forward, as plain text of `chat`, in parts that fit.
-    static func sendPlainCaption(_ caption: String, to chat: OCTChat, manager: OCTManager) {
+    /// A caption, or the comment of a forward, as plain text of `chat`, in parts that fit. KHANDAQ (GRP-16): into
+    /// `topic` of a group (nil: General).
+    static func sendPlainCaption(_ caption: String, to chat: OCTChat, manager: OCTManager, topic: String? = nil) {
         if chat.isGroup {
-            for part in groupCaptionParts(caption) {
+            for part in groupCaptionParts(caption, topic: topic) {
                 manager.groups.sendMessage(to: chat, text: part, type: .normal, successBlock: { _ in }, failureBlock: { _ in })
             }
         }

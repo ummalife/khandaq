@@ -549,6 +549,52 @@ public final class NgcGroupFileTransfer
         }
     }
 
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a ban came to hold here. Each file of the group under
+     * way here that takes no more of its bytes stops at once (stopIfKeptOut), and what came of it goes.
+     */
+    static void stopKeptOut(final String groupId)
+    {
+        if (groupId == null)
+        {
+            return;
+        }
+        for (final IncomingAssembly asm : new ArrayList<>(assemblies.values()))
+        {
+            if (asm.groupId != null && asm.msgId != null && asm.groupId.equalsIgnoreCase(groupId))
+            {
+                stopIfKeptOut(asm, bytebuffer_to_hexstring(ByteBuffer.wrap(asm.msgId), true));
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a file under way whose row takes no more of its bytes
+     * (GroupModeration.takesBytesNow), or, with no row yet, that a member sends whom the entries keep out (as at its
+     * end, HelperGroup.handle_incoming_group_file_complete), stops as on Cancel: what came of it goes with its part and
+     * its map of chunks, its watchdog asks nothing more, and nothing of it is asked or written until a tap asks for it
+     * again (HelperGroup.stop_ngc_incoming_file). True when it stopped.
+     */
+    private static boolean stopIfKeptOut(final IncomingAssembly asm, final String msgIdHex)
+    {
+        final GroupMessage row = HelperGroup.find_group_message_by_msg_id_hash(asm.groupId, msgIdHex);
+        if ((row != null) ? GroupModeration.takesBytesNow(row)
+                          : GroupModeration.admitsLive(asm.groupId, asm.senderPubkey, GroupModerationRules.WHAT_FILE,
+                                                       msgIdHex))
+        {
+            return false;
+        }
+        HelperGeneric.logI(TAG, "keptOut:stopped msg=" + msgIdHex.substring(0, Math.min(8, msgIdHex.length())));
+        HelperGroup.disarm_ngc_incoming_file_timeout(asm.groupId, msgIdHex);
+        // Its part first, so that its row is no file here whole when it stops.
+        dropIncoming(asm.groupId, msgIdHex, asm.outPath);
+        if (row != null)
+        {
+            HelperGroup.stop_ngc_incoming_file(row);
+        }
+        return true;
+    }
+
     static boolean hasIncomingAssemblyInProgress(final String groupId, final String msgIdHash)
     {
         if (groupId == null || msgIdHash == null)
@@ -1416,6 +1462,14 @@ public final class NgcGroupFileTransfer
                         return;
                     }
                     final GroupMessage dbMessage = HelperGroup.find_group_message_by_msg_id_hash(groupId, msgIdHex);
+                    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a row that takes no more of its
+                    // file's bytes opens nothing: what came of it before goes, once, as on Cancel, and its chunks are
+                    // dropped from then on.
+                    if (dbMessage != null && dbMessage.direction == 0 && !GroupModeration.takesBytesNow(dbMessage))
+                    {
+                        HelperGroup.stop_ngc_incoming_file(dbMessage);
+                        return;
+                    }
                     // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history
                     // that keeps its author's signature takes bytes from the source asked alone.
                     if (dbMessage != null && dbMessage.direction != 1 && !isGroupMessageMediaReady(dbMessage, null)
@@ -1731,6 +1785,12 @@ public final class NgcGroupFileTransfer
     private static void completeReceive(final long groupNumber, final long peerId, final String assemblyKey,
                                         final IncomingAssembly asm, final String msgIdHex)
     {
+        // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor is a file whose row takes no more of its
+        // bytes, by an entry taken while they came: it stops, and what came of it goes.
+        if (stopIfKeptOut(asm, msgIdHex))
+        {
+            return;
+        }
         if (versionOf(asm.totalSize) == VERSION_V2)
         {
             forgetWanted(asm.groupId, msgIdHex);

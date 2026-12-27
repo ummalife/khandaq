@@ -108,7 +108,9 @@
  * file has none). Bytes of the file that come later go into the row only with that hash and the size it signed.
  * KHANDAQ (GRP-28, rules 2 and 3): the same on a file of ours, as its 02 52 signed it, and on a member's file whose BEGIN
  * or 01 11 came live with a 02 52 that verified, with the tail of that BEGIN; bytes of such a file with another hash
- * drop it. fileSha256, fileSig and fileTailSha256 are nil, fileTail nil and fileSigTs 0, on every other row.
+ * drop it. KHANDAQ (GRP-28, rule 5): on a member's row of the history whose record proved nothing, fileTailSha256 and
+ * fileTail are what that record, or later its author's own BEGIN, said of the tail: no proof, the row's drawing alone
+ * reads them, and fileSha256, fileSig and fileSigTs are nil and 0. All five are nil and 0 on every other row.
  */
 @property int64_t fileSigTs;
 @property (nullable) NSData *fileSha256;

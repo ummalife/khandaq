@@ -16597,6 +16597,16 @@ static void OCTGroupFileRecordKeep(OCTGroupFileRecordPacket *record, OCTMessageF
     file.fileTail = record.tail.length > 0 ? record.tail : nil;
 }
 
+/// Rule 5: what a record that proves nothing says of the tail of its file, kept with the row it made: the hash, and the
+/// tail as it came (none while it is withheld). The record's word, not a proof: the row keeps no signature, so the tail
+/// serves its drawing alone (ChatGroupController tailBeforeBytes), and the row is no source of the file, no holder
+/// serves it and no record goes of it (isSourcedGroupFileRow:, holderFileOfRow:..., recordFileOfMessage:...).
+static void OCTGroupFileRecordKeepTail(OCTGroupFileRecordPacket *record, OCTMessageFile *file)
+{
+    file.fileTailSha256 = record.tailSha256;
+    file.fileTail = record.tail.length > 0 ? record.tail : nil;
+}
+
 /// The signature a row kept, dropped with what it covers.
 static void OCTGroupFileRecordForget(OCTMessageFile *file)
 {
@@ -16613,8 +16623,9 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
  * here. A file whose id is here gets no second row: a record that proves its author names the row of it nobody named.
  * Otherwise, when the budget of the run takes it, its row is new: a file of theirs before its bytes, dated by its time
  * and never later than it came, the author's when the signature proved it or the author sent the record and nobody's
- * else, keeping what the signature covers (rule 11), drawn from its tail. A file in chunks then asks for its bytes when
- * they come by themselves; a row of a new member's session is read, and waits for a tap. Main thread, as the Realm.
+ * else, keeping what the signature covers (rule 11), or what the record says of its tail when nothing proved it (rule
+ * 5), drawn from its tail. A file in chunks then asks for its bytes when they come by themselves; a row of a new
+ * member's session is read, and waits for a tap. Main thread, as the Realm.
  */
 - (OCTNgcGroupHistSyncRecord)takeGroupFileRecord:(OCTGroupFileRecordPacket *)record
                                      groupNumber:(uint32_t)groupNumber
@@ -16694,11 +16705,18 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
     [OCTBeginTail keepTheirs:[OCTBeginTail tailOfRecordWithFileId:record.fileId name:record.name tail:record.tail]
                       fileId:record.fileIdHex];
 
-    void (^keepSignature)(OCTMessageFile *) = nil;
+    void (^keepFromRecord)(OCTMessageFile *) = nil;
 
     if (proved) {
-        keepSignature = ^(OCTMessageFile *file) {
+        keepFromRecord = ^(OCTMessageFile *file) {
             OCTGroupFileRecordKeep(record, file);
+        };
+    }
+    else {
+        // KHANDAQ (GRP-28, rule 5): one that proves nothing gives the row the hash of its tail and its tail, for its
+        // drawing alone.
+        keepFromRecord = ^(OCTMessageFile *file) {
+            OCTGroupFileRecordKeepTail(record, file);
         };
     }
 
@@ -16713,7 +16731,7 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
                                                 msgIdHashHex:record.fileIdHex
                                                 dateInterval:(NSTimeInterval)record.timestamp
                                             relayerPubkeyHex:serverKey
-                                                   fileBlock:keepSignature];
+                                                   fileBlock:keepFromRecord];
 
     if (! row) {
         return OCTNgcGroupHistSyncRecordDropped;
@@ -17014,7 +17032,9 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
 /**
  * Rule 5: the author's own BEGIN of a file, from the author's peer, names the row of the history of that file that nobody
  * named while its bytes are not here (Android's namedByItsBegin), whether they come now or on a tap, as the author's
- * live copy names a text (section 10). A row that waits says the name and the size the BEGIN says.
+ * live copy names a text (section 10). A row that waits says the name, the size and the tail the BEGIN says: the tail
+ * as it waits for its 02 52 (OCTGroupFileOffers), never one of a 01 11. The row keeps the hash of that tail, still no
+ * proof: it keeps no signature.
  */
 - (void)nameGroupFileRow:(nullable OCTMessageAbstract *)row
           byBeginFromKey:(NSString *)senderKey
@@ -17051,6 +17071,23 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
             theFile.fileName = fileName;
             theFile.fileSize = (OCTToxFileSize)fileSize;
             theFile.fileUTI = fileUTI;
+        }];
+    }
+
+    // KHANDAQ (GRP-28, rule 5): over the tail the record of another member said, the row is drawn with the one its
+    // author's BEGIN says alone. A BEGIN this device did not keep, and a 01 11, leave the hash as it was.
+    NSData *tail = waits ? [self.groupFileOffers tailOfBeginOfFileIdHex:file.groupMsgIdHashHex
+                                                                fromKey:senderKey
+                                                               groupKey:chat.uniqueIdentifier
+                                                                   size:fileSize
+                                                                  nowMs:OCTGroupWrittenNowMs()]
+                         : nil;
+
+    if (tail) {
+        NSData *tailSha256 = OCTNgcHistSigSha256(tail);
+        [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *theFile) {
+            theFile.fileTailSha256 = tailSha256;
+            theFile.fileTail = tail.length > 0 ? tail : nil;
         }];
     }
 
@@ -17766,10 +17803,11 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 }
 
 /**
- * Rules 5 and 11: `row`, which keeps its author's signature and no tail (its record withheld it), keeps `tail`, the
- * tail of a BEGIN of its file, when it has the hash the signature covers: the row is drawn with it from then on, and
- * its records and its bytes go with it (keptTailOfGroupFileRow:). Any other tail changes nothing. Main thread, as the
- * Realm.
+ * Rules 5 and 11: `row`, which keeps the hash of its tail and no tail (its record withheld it), keeps `tail`, the tail
+ * of a BEGIN of its file, when it has that hash: the row is drawn with it from then on. For a row that keeps its
+ * author's signature, which covers the hash, its records and its bytes go with it too (keptTailOfGroupFileRow:); a row
+ * whose record proved nothing has the hash as that record said it, and the tail serves its drawing alone. Any other
+ * tail changes nothing. Main thread, as the Realm.
  */
 - (void)keepTail:(nullable NSData *)tail ofBeginOnGroupFileRow:(OCTMessageAbstract *)row
 {
@@ -17788,7 +17826,8 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
  * Rules 6 and 7: the row of the history the file `msgIdHex` of a BEGIN of v1 from the member of `fromKeyHex` is, when
  * it keeps its author's signature (OCTNgcSourcedFile): that member's own row with the id when there is one, else a row
  * of another author with the id, whose file that member may hold. `beginAsSigned`: the BEGIN says the size, the tail
- * and a name the signature covers. nil for any other file, whose BEGIN comes as before. Main thread, as the Realm.
+ * and a name the signature covers. nil for any other file, whose BEGIN comes as before. A row of the file whose record
+ * proved nothing keeps the tail of the BEGIN when it has the hash that record said (rule 5). Main thread, as the Realm.
  */
 - (nullable OCTNgcSourcedFile *)sourcedGroupFileOfGroupNumber:(uint32_t)groupNumber
                                                      msgIdHex:(NSString *)msgIdHex
@@ -17802,9 +17841,26 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
         return nil;
     }
 
+    RLMResults<OCTMessageAbstract *> *ofTheFile = [self groupFileRowsWithFileIdHex:msgIdHex inChat:chat];
+    // KHANDAQ (GRP-28, rule 5): whoever sends it, a BEGIN with the tail whose hash a record that proved nothing said
+    // gives that tail to the row of the record, as below to a row that keeps its author's signature; any other tail
+    // gives it nothing. Such a row is no source of the file: its BEGIN comes as before.
+    NSMutableArray<OCTMessageAbstract *> *provedNothing = [NSMutableArray new];
+    for (OCTMessageAbstract *candidate in ofTheFile) {
+        OCTMessageFile *candidateFile = candidate.messageFile;
+        if (candidate.groupHistorySync && candidateFile.fileSig.length == 0
+            && candidateFile.fileTailSha256.length > 0) {
+            [provedNothing addObject:candidate];
+        }
+    }
+    NSData *beginTail = provedNothing.count > 0 ? [OCTGroupFileSignature offerOfPacket:begin].tail : nil;
+    for (OCTMessageAbstract *candidate in provedNothing) {
+        [self keepTail:beginTail ofBeginOnGroupFileRow:candidate];
+    }
+
     OCTMessageAbstract *row = nil;
 
-    for (OCTMessageAbstract *candidate in [self groupFileRowsWithFileIdHex:msgIdHex inChat:chat]) {
+    for (OCTMessageAbstract *candidate in ofTheFile) {
         NSString *author = candidate.messageFile.groupSenderPubkey;
 
         if (fromKeyHex.length > 0 && author.length > 0 && [author caseInsensitiveCompare:fromKeyHex] == NSOrderedSame) {

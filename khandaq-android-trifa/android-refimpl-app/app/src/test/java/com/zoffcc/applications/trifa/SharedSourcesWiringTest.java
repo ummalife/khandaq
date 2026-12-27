@@ -32,11 +32,13 @@ public class SharedSourcesWiringTest
                 "if (type == 0) { holdThen(one, held -> { if (!held.uris.isEmpty()) { add_attachment(this,"
                 + " intent_fixup, intent, tox_friend_by_public_key__wrapper(id), false); KhandaqSounds.messageSent(); }"
                 + " MessageListActivity.show_messagelist_for_friend(this, id, null); this.finish(); }); }",
-                "else if (type == 2) { holdThen(one, held -> { if (held.uris.isEmpty()) { openChosen(id, type);"
-                + " this.finish(); return; } GroupLongSend.sendOrAsk(this, id, one, closingIfLeft(held,"
-                + " GroupLongSend.files(this, one, () -> { add_attachment_ngc(this, intent_fixup, intent, id, false);");
-        // The screen whose right to read the file ends with it closes once the file is opened, not before.
-        assertEquals(2, count(image, "this.finish();"));
+                "else if (type == 2) { holdThen(one, held -> { if (held.uris.isEmpty()) { openChosen(id, type,"
+                + " place); this.finish(); return; } if (closedSince(id, place, held)) { this.finish(); return; }"
+                + " GroupLongSend.sendOrAsk(this, id, one, closingIfLeft(held, GroupLongSend.files(this, one, () -> {"
+                + " add_attachment_ngc(this, intent_fixup, intent, id, false, topicOf(place));");
+        // The screen whose right to read the file ends with it closes once the file is opened, not before; a topic
+        // closed since it was chosen closes it too (ForwardIntoTopicTest).
+        assertEquals(3, count(image, "this.finish();"));
         assertEquals(1, count(share, "add_attachment(this, "));
         assertEquals(1, count(share, "add_attachment_ngc(this, "));
     }
@@ -46,16 +48,16 @@ public class SharedSourcesWiringTest
     {
         final String share = flat(code("ShareActivity.java"));
         ChatPinsTest.assertInOrder(body(share, "void handleSendMultipleImages(Intent intent, String id, int type)"),
-                                   "if (openPreview(imageUris, id, type)) { return; }",
-                                   "holdThen(imageUris, held -> sendShared(held, id, type));");
+                                   "if (openPreview(imageUris, id, type, place)) { return; }",
+                                   "holdThen(imageUris, held -> sendShared(held, id, type, place));");
         final String sent = body(share, "private void sendShared(final SharedSources.Prepared held, final String id,"
-                                        + " final int type)");
+                                        + " final int type, @Nullable final ForumTopicPlace place)");
         ChatPinsTest.assertInOrder(
                 sent, "final List<Uri> imageUris = held.uris;",
                 "MediaSendPreviewHelper.dispatchAttachments(this, imageUris, MediaSendPreviewHelper.TARGET_FRIEND,",
                 "GroupLongSend.sendOrAsk(this, id, shared, closingIfLeft(held, GroupLongSend.files(this, shared,"
                 + " () -> { MediaSendPreviewHelper.dispatchAttachments(this, shared,"
-                + " MediaSendPreviewHelper.TARGET_GROUP, -1, id, false);");
+                + " MediaSendPreviewHelper.TARGET_GROUP, -1, id, false, null, topicOf(place));");
         assertEquals(2, count(share, "MediaSendPreviewHelper.dispatchAttachments(this, "));
         assertEquals(2, count(sent, "MediaSendPreviewHelper.dispatchAttachments(this, "));
         assertEquals(2, count(share, "sendShared("));
@@ -68,16 +70,17 @@ public class SharedSourcesWiringTest
         ChatPinsTest.assertInOrder(body(share, "private void onPreviewResult(final int resultCode, final Intent data)"),
                                    "previewChatId = null; if ((id != null) && (resultCode == RESULT_OK)) {",
                                    "data.getParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST);",
-                                   "holdThen(uris, held -> sendPreviewed(id, type, data, held)); return;",
+                                   "holdThen(uris, held -> sendPreviewed(id, type, place, data, held)); return;",
                                    "finishUnlessNewerShare();");
-        final String sent = body(share, "private void sendPreviewed(final String id, final int type, final Intent data,"
-                                        + " final SharedSources.Prepared held)");
+        final String sent = body(share, "private void sendPreviewed(final String id, final int type, @Nullable final"
+                                        + " ForumTopicPlace place, final Intent data, final SharedSources.Prepared"
+                                        + " held)");
         ChatPinsTest.assertInOrder(
-                sent, "if (held.uris.isEmpty()) { openChosen(id, type); finishUnlessNewerShare(); return; }",
+                sent, "if (held.uris.isEmpty()) { openChosen(id, type, place); finishUnlessNewerShare(); return; }",
                 "data.putParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST, new ArrayList<>(held.uris));",
                 "MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_GROUP, -1, id,"
-                + " false, () -> GroupMessageListActivity.show_messagelist_for_id(this, id, null), held::release,"
-                + " this::finishUnlessNewerShare);",
+                + " false, topicOf(place), () -> GroupMessageListActivity.show_messagelist_for_id(this, id, null,"
+                + " place), held::release, this::finishUnlessNewerShare);",
                 "MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_FRIEND,");
         assertEquals(2, count(share, "MediaSendPreviewHelper.handlePreviewResult(this, "));
         assertEquals(2, count(sent, "MediaSendPreviewHelper.handlePreviewResult(this, "));
@@ -108,7 +111,7 @@ public class SharedSourcesWiringTest
         ChatPinsTest.assertInOrder(
                 body(share, "private void shareTo(final Intent shared, final List<AirForwardTargets.Chat> chats,"),
                 "final ArrayList<Uri> uris = sharedStreams(shared);",
-                "if ((chats.size() == 1) && !intoPlace && ((comment == null) || comment.trim().isEmpty())"
+                "if ((chats.size() == 1) && ((comment == null) || comment.trim().isEmpty())"
                 + " && ((chats.get(0).kind == AirForwardTargets.Kind.SAVED) || \"text/plain\".equals(type) ||"
                 + " (uris.size() <= SharedSources.MAX_HELD))) {",
                 "for (final Uri uri : uris) {", "AirForwardSend.sharedFiles(app, safe);");
@@ -129,8 +132,8 @@ public class SharedSourcesWiringTest
         final String preview = body(flat(code("MediaSendPreviewHelper.java")),
                                     "static void handlePreviewResult(final Activity activity, final Intent data, final"
                                     + " String target, final long friendnum, final String groupId, final boolean"
-                                    + " activityPeer, @Nullable final Runnable afterGroup, @Nullable final Runnable"
-                                    + " left, @Nullable final Runnable done)");
+                                    + " activityPeer, @Nullable final String topic, @Nullable final Runnable"
+                                    + " afterGroup, @Nullable final Runnable left, @Nullable final Runnable done)");
         ChatPinsTest.assertInOrder(
                 preview, "if (uris == null || uris.isEmpty()) { if (left != null) { left.run(); } if (done != null) {"
                          + " done.run(); } return; }",
@@ -156,7 +159,7 @@ public class SharedSourcesWiringTest
                             + " data, final String groupid_local, final boolean activity_group_num, final boolean"
                             + " startTransferImmediately, @Nullable final HelperFileReply.SendReply reply)"),
                 body(group, "static void add_attachment_ngc(Context c, Intent data, Intent orig_intent, String"
-                            + " groupid_local, boolean activity_group_num)")};
+                            + " groupid_local, boolean activity_group_num, @Nullable final String topic)")};
         for (final String path : paths)
         {
             ChatPinsTest.assertInOrder(path, "final String fileName = HelperFiletransfer.provider_display_name(c,"

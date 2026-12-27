@@ -133,7 +133,7 @@ public class GroupLongSendTest
                                          + " boolean activityPeer, @Nullable"));
         assertTrue(preview.contains("GroupLongSend.sendOrAsk(activity, groupId, uris, new GroupLongSend.Sends()"));
         assertTrue(preview.contains("sendConfirmedMedia(activity, uris, caption, TARGET_FRIEND, friendNumber, null,"
-                                    + " false, grouped);"));
+                                    + " false, grouped, null);"));
         final String share = flat(code("ShareActivity.java"));
         assertEquals(2, count(share, "GroupLongSend.sendOrAsk(this, id, "));
         assertTrue(share.contains("this::finishUnlessNewerShare);"));

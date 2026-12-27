@@ -119,6 +119,13 @@ QrDecode qrDecode();
 QImage loadQrPicture(const QString& path, QrOutcome::Kind* refused);
 
 /**
+ * The picture of bytes such as a picture file holds, as the clipboard may hold them, by the rules
+ * of loadQrPicture: the same formats, no more than qrMaxFileBytes, and its size read from its
+ * header before it is decoded.
+ */
+QImage loadQrBytes(const QByteArray& bytes, QrOutcome::Kind* refused);
+
+/**
  * The codes of picture: as it is, then inverted, then both at half the size, where a code on a
  * noisy photo reads better. The first pass whose codes say something ends it; the codes of all of
  * them are told of together otherwise. cancelled is asked before each pass, and none but the first

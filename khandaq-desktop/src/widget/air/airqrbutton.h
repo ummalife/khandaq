@@ -54,7 +54,10 @@ public:
 
     void readFile(const QString& path);
     void readPicture(const QImage& picture);
-    /** The picture of mime data, or the picture file it names, as a file manager copies one. */
+    /**
+     * The picture of mime data: the picture file it names, as a file manager copies one, else the
+     * bytes of a picture it holds, read as a file is, else the picture the system decodes for it.
+     */
     void readData(const QMimeData* mime);
     /** Nobody waits for the picture being read any more: what it gives is told to nobody. */
     void cancel();
@@ -71,6 +74,8 @@ private:
     /** Camera: the camera of calls reads until a code gives something (AirQrCamera::open). */
     void readCamera();
     void chooseFile();
+    /** Bytes such as a picture file holds (Air::loadQrBytes). */
+    void readBytes(const QByteArray& bytes);
     void grabScreen();
     void retranslate();
     /** Runs work off the main thread and tells what it gives, unless it is let go of first. */

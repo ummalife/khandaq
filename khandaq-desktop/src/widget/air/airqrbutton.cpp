@@ -42,6 +42,21 @@
 using AirStrings::Text;
 namespace Space = AirTokens::Space;
 
+namespace {
+/**
+ * Where mime data holds the bytes of a picture in a format a picture file is opened in: by its
+ * type, and the clipboard format PNG as Qt names it on Windows.
+ */
+const QStringList& pictureTypes()
+{
+    static const QStringList types{QStringLiteral("image/png"), QStringLiteral("image/jpeg"),
+                                   QStringLiteral("image/bmp"), QStringLiteral("image/gif"),
+                                   QStringLiteral("image/webp"),
+                                   QStringLiteral("application/x-qt-windows-mime;value=\"PNG\"")};
+    return types;
+}
+} // namespace
+
 constexpr int AirQrButton::waitMs;
 
 AirQrButton::AirQrButton(QWidget* parent, Air::QrDecode decode_, int longestMs)
@@ -126,6 +141,15 @@ void AirQrButton::readData(const QMimeData* mime)
             readFile(urls.first().toLocalFile());
             return;
         }
+        // Then the bytes of a picture: its size is read from them before it is decoded, and off
+        // the main thread. The picture the system decodes is taken only where there are none.
+        for (const QString& type : pictureTypes()) {
+            const QByteArray bytes = mime->hasFormat(type) ? mime->data(type) : QByteArray();
+            if (!bytes.isEmpty()) {
+                readBytes(bytes);
+                return;
+            }
+        }
         if (mime->hasImage()) {
             const QImage picture = qvariant_cast<QImage>(mime->imageData());
             if (!picture.isNull()) {
@@ -203,6 +227,17 @@ void AirQrButton::chooseFile()
     if (self && !path.isEmpty()) {
         readFile(path);
     }
+}
+
+void AirQrButton::readBytes(const QByteArray& bytes)
+{
+    const Air::QrDecode decoder = decode;
+    run([bytes, decoder](const std::atomic<bool>& cancelled) {
+        Air::QrOutcome::Kind refused = Air::QrOutcome::Kind::Unreadable;
+        const QImage picture = Air::loadQrBytes(bytes, &refused);
+        return picture.isNull() ? Air::QrOutcome(refused)
+                                : Air::readQr(picture, decoder, cancelled);
+    });
 }
 
 void AirQrButton::grabScreen()

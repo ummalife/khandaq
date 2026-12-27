@@ -1157,6 +1157,208 @@ final class GroupLiveSignatureTests: XCTestCase {
         XCTAssertTrue(stored.isSuperset(of: ["Another member served it C6 3", "Proved C6 4"]))
     }
 
+    // MARK: - A private group (docs/NETWORK.md rule 74, GRP-36)
+
+    /// A member this device first saw in a private group 8 hours ago, asking with the long request, gets the signed
+    /// texts after the later of since and that sight up to now, those of the 130 minutes too, newest first, each right
+    /// after its signed copy: never one without a signed copy nor its own; and once in 30 minutes. The plain request, a
+    /// member never seen there and a member banned there, seen again since its ban, get nothing.
+    func testAMemberFirstSeenInAPrivateGroupGetsTheSignedTextsUpToNowByTheLongRequest() throws {
+        let world = try start(privacy: .private)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.relayKey, signer: otherSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        // The relay asks. This device first saw it 8 hours ago.
+        try firstSee(Self.relayKey, at: TimeInterval(now - 8 * 3600), in: world)
+
+        var dated: [(row: OCTMessageAbstract, ago: UInt64)] = []
+        func signed(_ words: String, id: UInt32, ago: UInt64, from peer: UInt32 = GroupLiveSignatureTests.authorPeer,
+                    key: String = GroupLiveSignatureTests.authorKey, by signer: Curve25519.Signing.PrivateKey? = nil)
+            throws {
+            let row = try live(words, id: id, from: peer, in: world)
+            deliver(try signature(by: signer ?? authorSigner, author: key, id: id, ts: now - ago, words: words,
+                                  in: world.bed), from: peer, in: world)
+            dated.append((row, ago))
+        }
+        try signed("Ten minutes ago 36", id: 0x0A1B_3601, ago: 600)
+        try signed("Three hours ago 36", id: 0x0A1B_3602, ago: 3 * 3600)
+        try signed("The relay's own 36", id: 0x0C3C_3603, ago: 3 * 3600 + 600, from: Self.relayPeer,
+                   key: Self.relayKey, by: otherSigner)
+        dated.append((try live("Unsigned 36", id: 0x0B2B_3604, from: Self.otherPeer, in: world), 4 * 3600))
+        try signed("Five hours ago 36", id: 0x0A1B_3605, ago: 5 * 3600)
+        try signed("Before the first sight 36", id: 0x0A1B_3606, ago: 9 * 3600)
+        flush(world)
+        XCTAssertEqual(keptCount(world), 0)
+        // As if each came when it was written.
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        for (row, ago) in dated {
+            row.dateInterval = TimeInterval(now - ago)
+            row.sortTimestamp = TimeInterval(now - ago)
+        }
+        try realm.commitWriteTransaction()
+
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        func ask(_ request: Data, from peer: UInt32 = GroupLiveSignatureTests.relayPeer) {
+            sync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: peer, data: request)
+        }
+
+        // The receipts of the texts of a member (01 04), which went to it as they came, are no answer to a request.
+        ask(Self.historyRequest(since: nil))
+        settle(1.5)
+        XCTAssertEqual(world.tox.packetsButReceipts(to: Self.relayPeer), [],
+                       "the plain request got something in a private group")
+
+        ask(Self.historyRequest(since: now - 24 * 3600))
+        waitForRows(3, to: Self.relayPeer, on: world.tox)
+        settle(1)
+        let sent = world.tox.packetsButReceipts(to: Self.relayPeer)
+        XCTAssertEqual(sent.compactMap { Self.historyRow($0)?.words },
+                       ["Ten minutes ago 36", "Three hours ago 36", "Five hours ago 36"],
+                       "the long request in a private group did not get the signed texts up to now, newest first")
+        XCTAssertEqual(sent.count, 6, "a row went without its signed copy, or something else went")
+        for index in stride(from: 0, to: sent.count - 1, by: 2) {
+            let copy = try XCTUnwrap(Self.signedCopy(sent[index]), "packet \(index) is no signed copy")
+            let row = try XCTUnwrap(Self.historyRow(sent[index + 1]), "packet \(index + 1) is no row")
+            XCTAssertEqual(copy.id, row.id)
+            XCTAssertEqual(copy.words, row.words)
+            XCTAssertEqual(copy.ts, UInt64(row.ts))
+        }
+
+        ask(Self.historyRequest(since: now - 24 * 3600))
+        settle(1.5)
+        XCTAssertEqual(world.tox.packetsButReceipts(to: Self.relayPeer).count, sent.count,
+                       "a second long request within 30 minutes got something")
+
+        // A member never seen there.
+        ask(Self.historyRequest(since: now - 24 * 3600), from: Self.otherPeer)
+        settle(1.5)
+        XCTAssertEqual(world.tox.packetsButReceipts(to: Self.otherPeer), [],
+                       "a member never seen in the group got something")
+
+        // A member banned there by a moderator, seen online again since.
+        world.tox.members.peers.append(MembersTox.Peer(peerId: Self.moderatorPeer, key: Self.moderatorKey,
+                                                       name: "Moderator", role: .moderator, online: true))
+        try firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3600), in: world)
+        let ban = ModerationClasses.entry.ban(key: Data(Self.hexBytes(Self.otherKey)), at: now - 60)
+        deliver(ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [ban]),
+                from: Self.moderatorPeer, in: world)
+        XCTAssertTrue(world.groups.groupModerations.isBanned(key: Self.otherKey,
+                                                             chatId: try XCTUnwrap(world.bed.chat.groupChatIdHex)),
+                      "the ban was not taken")
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        world.bed.realmManager.rememberGroupMembers([["publicKeyHex": Self.otherKey, "name": "Other", "role": role,
+                                                      "online": true]], for: world.bed.chat, at: TimeInterval(now))
+        ask(Self.historyRequest(since: now - 24 * 3600), from: Self.otherPeer)
+        settle(1.5)
+        XCTAssertEqual(world.tox.packetsButReceipts(to: Self.otherPeer), [],
+                       "a member banned in the group got something")
+    }
+
+    /// A member who comes to a private group whose newest row is 5 hours old makes the client ask, 10 s on, the
+    /// members online whose signing key it knows with the long request from that row less 5 minutes; no plain request
+    /// goes. Of the rows that come it takes those of a member it asked, each after its signed copy, from since on, one
+    /// of the 130 minutes too; it drops one of a member it did not ask, one without its signed copy and one before
+    /// since.
+    func testAMemberWhoComesToAPrivateGroupMakesTheClientAskAndTakeTheRowsOfTheMembersAsked() throws {
+        let world = try start(privacy: .private)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.relayKey, signer: otherSigner.publicKey, in: world.bed)
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        findPeersOfKeysInTheList(of: world, for: sync)
+        let now = UInt64(Date().timeIntervalSince1970)
+        try newestRow("Five hours ago 36b", id: 0x0C36_0001, at: now - 5 * 3600, in: world)
+        let long = OCTNgcHistoryCatchUp.longRequest(since: now - 5 * 3600 - 5 * 60)
+
+        sync.handlePeerJoined(withGroupNumber: world.bed.group, peerId: Self.relayPeer)
+        let deadline = Date().addingTimeInterval(kOCTNgcHistoryCatchUpStartDelay + 10)
+        while !world.tox.packets(to: Self.relayPeer).contains(long), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertTrue(world.tox.packets(to: Self.relayPeer).contains(long),
+                      "the member whose key is known was not asked with the long request")
+        XCTAssertTrue(world.tox.packets(to: Self.authorPeer).contains(long),
+                      "the other member whose key is known was not asked with the long request")
+        XCTAssertEqual(world.tox.packets(to: Self.otherPeer), [], "a member whose key is not known was asked")
+        let plain = Self.historyRequest(since: nil)
+        for peer in [Self.authorPeer, Self.otherPeer, Self.relayPeer] {
+            XCTAssertFalse(world.tox.packets(to: peer).contains(plain), "the plain request went in a private group")
+        }
+
+        func row(_ id: UInt32, ago: UInt64, _ words: String, signed: Bool = true,
+                 from peer: UInt32 = GroupLiveSignatureTests.relayPeer) throws {
+            if signed {
+                serve(try signedCopy(by: authorSigner, author: Self.authorKey, id: id, ts: now - ago, words: words,
+                                     in: world.bed), from: peer, in: world)
+            }
+            serve(Self.historyPacket(id: id, author: Self.authorKey, at: UInt32(now - ago), name: "Author",
+                                     text: words), from: peer, in: world)
+        }
+        try row(0x0C36_0002, ago: 3 * 3600, "Asked and signed 36b")
+        try row(0x0C36_0003, ago: 600, "Asked, of the 130 minutes 36b")
+        try row(0x0C36_0004, ago: 4 * 3600, "Asked, unsigned 36b", signed: false)
+        try row(0x0C36_0005, ago: 6 * 3600, "Before since 36b")
+        try row(0x0C36_0006, ago: 3 * 3600 + 60, "Not asked 36b", from: Self.otherPeer)
+        let stored = Set(try rows(in: world.bed.realmManager, chat: world.bed.chat).compactMap { $0.messageText?.text })
+        // A set on both sides: a set's order is new in each run.
+        XCTAssertEqual(Set(stored.filter { $0.hasSuffix(" 36b") }),
+                       ["Five hours ago 36b", "Asked and signed 36b", "Asked, of the 130 minutes 36b"] as Set<String>)
+    }
+
+    /// A private group whose shared state has not come here (toxcore tells no name for it yet) is none whose
+    /// privacy reads as private: a member this device first saw there 8 hours ago, asking with the long request,
+    /// gets nothing, and a member who comes makes the client ask nobody, 12 s on. Once the state came, the same
+    /// request gets the signed text.
+    func testAPrivateGroupBeforeItsStateServesNothingAndAsksNobody() throws {
+        let world = try start(privacy: .private)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.relayKey, signer: otherSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        try firstSee(Self.relayKey, at: TimeInterval(now - 8 * 3600), in: world)
+        // A text of the author, signed, 5 hours old: the newest row of the group, and what a serve holds.
+        let words = "Five hours ago 36u"
+        let id: UInt32 = 0x0A1B_36A1
+        let row = try live(words, id: id, from: Self.authorPeer, in: world)
+        deliver(try signature(by: authorSigner, author: Self.authorKey, id: id, ts: now - 5 * 3600, words: words,
+                              in: world.bed), from: Self.authorPeer, in: world)
+        flush(world)
+        XCTAssertEqual(keptCount(world), 0)
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        row.dateInterval = TimeInterval(now - 5 * 3600)
+        row.sortTimestamp = TimeInterval(now - 5 * 3600)
+        try realm.commitWriteTransaction()
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        // Else no long request could go, and nobody asked would say nothing.
+        findPeersOfKeysInTheList(of: world, for: sync)
+        let request = Self.historyRequest(since: now - 24 * 3600)
+        func served() -> [String] {
+            return world.tox.packets(to: Self.relayPeer).compactMap { Self.historyRow($0)?.words }
+        }
+        // The members a long request went to.
+        func asked() -> [UInt32] {
+            return [Self.authorPeer, Self.otherPeer, Self.relayPeer].filter { peer in
+                world.tox.packets(to: peer).contains { OCTNgcHistoryCatchUp.since(ofRequest: $0, now: now) >= 0 }
+            }
+        }
+
+        world.tox.stateMissing = true
+        sync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: Self.relayPeer, data: request)
+        sync.handlePeerJoined(withGroupNumber: world.bed.group, peerId: Self.otherPeer)
+        // 12 s: the look of the catch-up is 10 s after the member came.
+        settle(kOCTNgcHistoryCatchUpStartDelay + 2)
+        XCTAssertEqual(served(), [], "the long request in a private group before its state got something")
+        XCTAssertEqual(asked(), [], "a member who came to a private group before its state made the client ask")
+
+        world.tox.stateMissing = false
+        sync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: Self.relayPeer, data: request)
+        waitForRows(1, to: Self.relayPeer, on: world.tox)
+        XCTAssertEqual(served(), [words], "the long request in the private group got nothing once its state came")
+    }
+
     // MARK: - The profile (rule 9)
 
     /// A profile the app before wrote (schema 54) opens at the schema of today with its rows as they were, none with a
@@ -1219,7 +1421,8 @@ final class GroupLiveSignatureTests: XCTestCase {
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another
-    /// member and the relay, in a public group (the history sync is for public groups only).
+    /// member and the relay, in a public group (the history sync is for public groups only), or in a private one, where
+    /// the long catch-up asks, serves and takes alone (docs/NETWORK.md rule 74).
     private struct World {
         let bed: GroupTestBed
         let tox: SignatureTox
@@ -1242,8 +1445,8 @@ final class GroupLiveSignatureTests: XCTestCase {
         }
     }
 
-    private func start(memberThere: Bool = true) throws -> World {
-        let bed = try GroupTestBed(peerName: "This phone", privacy: .public)
+    private func start(memberThere: Bool = true, privacy: OCTToxGroupPrivacyState = .public) throws -> World {
+        let bed = try GroupTestBed(peerName: "This phone", privacy: privacy)
         beds.append(bed)
         let members = MembersTox(real: bed.tox, selfKey: try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group),
                                  peers: [
@@ -1254,7 +1457,7 @@ final class GroupLiveSignatureTests: XCTestCase {
                                      MembersTox.Peer(peerId: Self.relayPeer, key: Self.relayKey, name: "Relay",
                                                      role: .user, online: true),
                                  ])
-        let tox = SignatureTox(members: members)
+        let tox = SignatureTox(members: members, real: bed.tox)
         tox.memberThere = memberThere
         let groups = try submanager(over: tox, realmManager: bed.realmManager, folder: bed.directory)
         return World(bed: bed, tox: tox, groups: groups)
@@ -1474,6 +1677,19 @@ final class GroupLiveSignatureTests: XCTestCase {
         let deadline = Date().addingTimeInterval(10)
         while tox.packets(to: peer).compactMap({ Self.historyRow($0) }).count < count, Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+
+    /// The sync finds the peer of a key among the members the stand-in for Tox lists, as toxcore finds it among the
+    /// peers of the group; the real Tox of the bed knows none of them. A key nobody lists is the peer 0, ours, which a
+    /// long request never goes to.
+    private func findPeersOfKeysInTheList(of world: World, for sync: OCTNgcGroupHistSync) {
+        let members = world.tox.members
+        sync.peerIdForPublicKeyBlock = { _, key in
+            guard let key = key else {
+                return 0
+            }
+            return members.peers.first { $0.key.caseInsensitiveCompare(key) == .orderedSame }?.peerId ?? 0
         }
     }
 
@@ -1726,19 +1942,23 @@ final class GroupLiveSignatureTests: XCTestCase {
 /// Stands in for OCTTox: the members (MembersTox), a group that is connected and reaches somebody while the member is
 /// there, and what goes to it: the texts toxcore takes, with the ids it gives them, and the packets 02 69, 01 41 and
 /// 02 51, the last kept for the test to read; and the packets that go to one member, which the history's serves send.
+/// The group's name is the real Tox's, or none while the test says that the group's shared state has not come.
 /// Read from the tox queue and the sync's: locked.
 private final class SignatureTox: NSObject {
     let members: MembersTox
+    private let real: OCTTox
     private let lock = NSLock()
     private var there = true
+    private var missing = false
     private var sent: [String] = []
     private var signed: [Data] = []
     private var toMembers: [(peer: UInt32, packet: Data)] = []
     private var lastId: UInt32 = 0x0BEE_0000
     private var onSent: ((Data) -> Bool)?
 
-    init(members: MembersTox) {
+    init(members: MembersTox, real: OCTTox) {
         self.members = members
+        self.real = real
         super.init()
     }
 
@@ -1759,6 +1979,18 @@ private final class SignatureTox: NSObject {
     var memberThere: Bool {
         get { return locked { there } }
         set { locked { there = newValue } }
+    }
+
+    /// Whether the group's shared state has not come here yet: toxcore tells no name for the group then, which
+    /// OCTSubmanagerGroupsImpl groupSyncedOnTox reads.
+    var stateMissing: Bool {
+        get { return locked { missing } }
+        set { locked { missing = newValue } }
+    }
+
+    @objc(groupNameForGroupNumber:error:)
+    func groupName(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> String? {
+        return stateMissing ? "" : ((try? real.groupName(forGroupNumber: groupNumber)) ?? "")
     }
 
     var wire: [String] {
@@ -1783,6 +2015,12 @@ private final class SignatureTox: NSObject {
     /// The packets that went to the member with that peer number, in their order.
     func packets(to peer: UInt32) -> [Data] {
         return locked { toMembers.filter { $0.peer == peer }.map { $0.packet } }
+    }
+
+    /// The same but the receipts (01 04, 12 bytes) the sync sends a member 200 ms after each text of its own comes.
+    func packetsButReceipts(to peer: UInt32) -> [Data] {
+        let receipt: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x04]
+        return packets(to: peer).filter { $0.count != 12 || [UInt8]($0.prefix(8)) != receipt }
     }
 
     @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)

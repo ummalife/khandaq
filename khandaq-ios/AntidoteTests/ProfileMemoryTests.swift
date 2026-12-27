@@ -779,18 +779,31 @@ final class ProfileMemoryTests: XCTestCase {
      Before the search no round reads the history: what is read stays decrypted while the profile is open.
      */
     func testABusyHourOfAProfile() throws {
+        try busyHour(privacy: .private)
+    }
+
+    /**
+     The same hour in a public group, where a member who comes makes the profile read the group's newest row too
+     (GRP-32). Its serve of the 130 minutes gives nothing here: each member who comes is served them, and every member
+     once in 30 s (rule 38), of this history 7,800 texts a serve.
+     */
+    func testABusyHourOfAProfileInAPublicGroup() throws {
+        try busyHour(privacy: .public)
+    }
+
+    private func busyHour(privacy: OCTToxGroupPrivacyState) throws {
         let writes = try XCTUnwrap(self.writes, "the writes of the profile cannot be counted")
         let profile = try makeProfile("busy")
         let realmManager = try profile.open()
         let realTox = try GroupTestBed.makeTox(savedData: nil)
         var error: NSError?
-        let group = realTox.groupNew(with: .private, groupName: "Busy group", peerName: "AZ iOS", error: &error)
+        let group = realTox.groupNew(with: privacy, groupName: "Busy group", peerName: "AZ iOS", error: &error)
         if let error = error {
             throw error
         }
         let chatIdHex = try realTox.groupChatIdHex(forGroupNumber: group).uppercased()
         let chat: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: group, chatIdHex: chatIdHex,
-                                                                            groupName: "Busy group", privacyState: .private))
+                                                                            groupName: "Busy group", privacyState: privacy))
         chatKeys.append(chat.uniqueIdentifier)
         try profile.addTexts(60_000, size: 2048, chatId: chat.uniqueIdentifier)
 
@@ -806,6 +819,11 @@ final class ProfileMemoryTests: XCTestCase {
         let friends = try makeFriends(contactsSource)
         let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
         groups.setValue(groupsSource, forKey: "dataSource")
+        if privacy == .public {
+            groups.setupHistSyncIfNeeded()
+            let sync = try XCTUnwrap(groups.histSync)
+            sync.historySyncPacketsForGroupBlock = { _, _ in [] }
+        }
         kept += [members, tox, contactsSource, groupsSource, friends, groups, realTox]
         let contacts = Array(1...20)
         for number in contacts {

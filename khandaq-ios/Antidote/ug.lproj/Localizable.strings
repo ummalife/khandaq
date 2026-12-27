@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "ھالەت ئۇچۇرى";
 
-/* User status text */
-"status_title" = "ھالەت";
 
 /* User Tox ID text */
 "my_tox_id" = "ID ڭىز";

@@ -7,7 +7,6 @@ import UIKit
 protocol ProfileTabCoordinatorDelegate: class {
     func profileTabCoordinatorDelegateLogout(_ coordinator: ProfileTabCoordinator)
     func profileTabCoordinatorDelegateDeleteProfile(_ coordinator: ProfileTabCoordinator)
-    func profileTabCoordinatorDelegateDidChangeUserStatus(_ coordinator: ProfileTabCoordinator)
     func profileTabCoordinatorDelegateDidChangeAvatar(_ coordinator: ProfileTabCoordinator)
     func profileTabCoordinatorDelegateDidChangeUserName(_ coordinator: ProfileTabCoordinator)
 }
@@ -84,15 +83,6 @@ extension ProfileTabCoordinator: ProfileMainControllerDelegate {
 
     func profileMainControllerDidChangeAvatar(_ controller: ProfileMainController) {
         delegate?.profileTabCoordinatorDelegateDidChangeAvatar(self)
-    }
-}
-
-extension ProfileTabCoordinator: ChangeUserStatusControllerDelegate {
-    func changeUserStatusController(_ controller: ChangeUserStatusController, selectedStatus: OCTToxUserStatus) {
-        toxManager.user.userStatus = selectedStatus
-        navigationController.popViewController(animated: true)
-
-        delegate?.profileTabCoordinatorDelegateDidChangeUserStatus(self)
     }
 }
 

@@ -98,8 +98,6 @@
 "nickname" = "Lesanv";
 /* User status message text */
 "status_message" = "Kemennadenn statud";
-/* User status text */
-"status_title" = "Statud";
 /* User Tox ID text */
 "my_tox_id" = "Ma identelezh Tox";
 /* User public key text */

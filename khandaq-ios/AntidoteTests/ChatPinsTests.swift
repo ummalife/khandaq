@@ -360,13 +360,10 @@ final class ChatChoiceTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var window: UIWindow?
     private var savedLanguage: Any?
-    private var savedTab: Any?
-    private static let tabKey = "user-info/chat-list-filter-tab"
 
     override func setUp() {
         super.setUp()
         savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
-        savedTab = UserDefaults.standard.object(forKey: ChatChoiceTests.tabKey)
         AppLanguage.set("en")
     }
 
@@ -375,7 +372,6 @@ final class ChatChoiceTests: XCTestCase {
         window = nil
         kept = []
         UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
-        UserDefaults.standard.set(savedTab, forKey: ChatChoiceTests.tabKey)
         AppLanguage.applyAtLaunch()
         super.tearDown()
     }
@@ -447,6 +443,22 @@ final class ChatChoiceTests: XCTestCase {
         XCTAssertNil(row(of: "yusuf", in: manager), "a chosen chat is still in the list")
         XCTAssertNil(row(of: "amina", in: manager), "a chosen chat is still in the list")
         XCTAssertNotNil(row(of: "saved", in: manager), "a chat not chosen went too")
+        withExtendedLifetime(screen) {}
+    }
+
+    /// KHANDAQ (G-32, 26.12.2026): the iPad's list has no tabs any more, so it holds every chat, the group beside the
+    /// people, as the iPhone's list under All.
+    func testTheIpadsListHoldsEveryChat() throws {
+        let (realmManager, screen, _, manager) = try iPadWithChats()
+        let chats = try XCTUnwrap(realmManager.objects(with: try GroupTestBed.appClass("OCTChat", as: AnyClass.self),
+                                                       predicate: nil))
+        let ids = (0..<chats.count).compactMap {
+            (chats.object(at: $0) as AnyObject).value(forKey: "uniqueIdentifier") as? String
+        }
+        XCTAssertEqual(ids.count, 4, "the profile has not its four chats")
+        for id in ids {
+            XCTAssertNotNil(row(of: id, in: manager), "\(id) is not in the iPad's list")
+        }
         withExtendedLifetime(screen) {}
     }
 
@@ -705,8 +717,6 @@ final class ChatChoiceTests: XCTestCase {
         try show(navigation)
         let table = try XCTUnwrap(tables(in: screen.view).first, "the iPad's screen has no list")
         let manager = try XCTUnwrap(table.delegate as? ChatListTableManager, "the list has no manager")
-        // The people's tab, where Amina and Yusuf stand.
-        manager.filterTab = .direct
         manager.reloadRows()
         return (realmManager, screen, table, manager)
     }

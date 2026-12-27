@@ -98,8 +98,6 @@
 "nickname" = "Kaldenavn";
 /* User status message text */
 "status_message" = "Status-besked";
-/* User status text */
-"status_title" = "Status";
 /* User Tox ID text */
 "my_tox_id" = "Mit Tox-ID";
 /* User public key text */

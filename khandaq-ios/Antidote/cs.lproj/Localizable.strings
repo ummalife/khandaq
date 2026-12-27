@@ -98,8 +98,6 @@
 "nickname" = "Přezdívka";
 /* User status message text */
 "status_message" = "Stav";
-/* User status text */
-"status_title" = "Stav";
 /* User Tox ID text */
 "my_tox_id" = "Moje Tox ID";
 /* User public key text */

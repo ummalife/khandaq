@@ -98,8 +98,6 @@
 "nickname" = "Nazwa Użytkownika";
 /* User status message text */
 "status_message" = "Status Wiadomości";
-/* User status text */
-"status_title" = "Status";
 /* User Tox ID text */
 "my_tox_id" = "Moje ID Tox";
 /* User public key text */

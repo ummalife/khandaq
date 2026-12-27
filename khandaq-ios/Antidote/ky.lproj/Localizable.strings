@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "Абал жазуусу";
 
-/* User status text */
-"status_title" = "Абал";
 
 /* User Tox ID text */
 "my_tox_id" = "Сиздин ID";

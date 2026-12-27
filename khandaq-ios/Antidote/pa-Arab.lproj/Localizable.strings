@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "حالت دا سنیہا";
 
-/* User status text */
-"status_title" = "حالت";
 
 /* User Tox ID text */
 "my_tox_id" = "تہاڈی ID";

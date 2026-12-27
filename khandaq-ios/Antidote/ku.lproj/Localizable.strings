@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "Peyama rewşê";
 
-/* User status text */
-"status_title" = "Rewş";
 
 /* User Tox ID text */
 "my_tox_id" = "ID-ya we";

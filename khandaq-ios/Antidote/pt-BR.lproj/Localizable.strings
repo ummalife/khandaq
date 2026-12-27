@@ -97,8 +97,6 @@
 "nickname" = "Apelido";
 /* User status message text */
 "status_message" = "Mensagem de status";
-/* User status text */
-"status_title" = "Status";
 
 /* User name text */
 "name" = "Nome";

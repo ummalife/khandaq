@@ -98,8 +98,6 @@
 "nickname" = "昵称";
 /* User status message text */
 "status_message" = "状态消息";
-/* User status text */
-"status_title" = "状态";
 /* User Tox ID text */
 "my_tox_id" = "你的 ID";
 /* User public key text */

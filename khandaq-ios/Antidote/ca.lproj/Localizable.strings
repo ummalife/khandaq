@@ -68,8 +68,6 @@
 "nickname" = "Sobrenom";
 /* User status message text */
 "status_message" = "Missatge d'estat";
-/* User status text */
-"status_title" = "Estat";
 /* User public key text */
 "public_key" = "Clau pública";
 /* Profile menu item / screen name */

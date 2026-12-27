@@ -189,8 +189,6 @@
 /* User status message text */
 "status_message" = "Паёми ҳолат";
 
-/* User status text */
-"status_title" = "Ҳолат";
 
 /* User Tox ID text */
 "my_tox_id" = "ID-и шумо";

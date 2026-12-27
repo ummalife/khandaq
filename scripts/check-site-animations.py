@@ -160,8 +160,8 @@ TREE_CASES = (
      "ar/index.html", '\n<i style="animation-iteration-count: infinite"></i>\n'),
     ("web/assets/live-online.js: an animation of a script",
      "assets/live-online.js", "\nline.animate([], { iterations: Infinity });\n"),
-    ("web/assets/art/alpine-light.svg: SMIL without end",
-     "assets/art/alpine-light.svg", '\n<!-- x --><animate attributeName="x" dur="9s" repeatCount="indefinite"/>\n'),
+    ("web/assets/art/stars.svg: SMIL without end",
+     "assets/art/stars.svg", '\n<!-- x --><animate attributeName="x" dur="9s" repeatCount="indefinite"/>\n'),
 )
 
 

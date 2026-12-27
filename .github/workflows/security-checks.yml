@@ -830,6 +830,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-site-animations.py
           python3 scripts/check-site-animations.py --self-test
+      # KHANDAQ (inbox #251, 27.12.2026): the landscape of the home page's first band was an SVG of 1,054 shapes drawn
+      # as a background over the band. A browser draws such a picture again for every tile of the page, so its cost
+      # grows with the area and the density of the screen, and on a phone of DPR 3 the page was drawn in pieces while
+      # it scrolled. An SVG the site draws keeps to a few shapes, a raster picture to 4 million pixels.
+      - name: The pictures of the site must stay cheap to draw on a dense screen
+        run: |
+          set -euo pipefail
+          python3 scripts/check-site-raster-cost.py
+          python3 scripts/check-site-raster-cost.py --self-test
       # KHANDAQ (2026-08-26): Play reported 2.17% user-perceived ANR against 0.00% crashes — nothing
       # failing, something hanging. AudioRecording waited on a flag owned by AudioReceiver that could
       # never change once createEngine() had thrown, close() set a different flag the wait did not

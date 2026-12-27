@@ -1142,9 +1142,16 @@ pre code {
   background: radial-gradient(ellipse 52% 40% at 84% 33%, var(--site-sky) 13%, transparent);
 }
 
+/* The panorama is drawn from raster copies of its SVG, one for each width class (tools/site-art/build_vista.mjs): as
+   a vector, its 1,054 shapes were drawn again for every tile of the page, and the cost grew with the density of the
+   screen. Each copy is the part of the panorama the band shows in its class, from row 270 of 900 down, the rows
+   above being empty, so it fills the band from 30% of its height to its bottom. A browser without image-set() draws
+   the PNG. */
 .hero-vista {
   top: 18%;
-  background: url("assets/art/alpine-light.svg") center bottom / 100% 100% no-repeat;
+  background: url("assets/art/alpine-wide-light.png") center bottom / 100% 70% no-repeat;
+  background-image: image-set(url("assets/art/alpine-wide-light-1x.webp") type("image/webp") 1x,
+                              url("assets/art/alpine-wide-light-2x.webp") type("image/webp") 2x);
 }
 
 .hero-orb {
@@ -1167,7 +1174,9 @@ pre code {
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .hero-vista {
-    background-image: url("assets/art/alpine-dark.svg");
+    background-image: url("assets/art/alpine-wide-dark.png");
+    background-image: image-set(url("assets/art/alpine-wide-dark-1x.webp") type("image/webp") 1x,
+                                url("assets/art/alpine-wide-dark-2x.webp") type("image/webp") 2x);
   }
 
   :root:not([data-theme="light"]) .hero-stars {
@@ -1180,7 +1189,9 @@ pre code {
 }
 
 :root[data-theme="dark"] .hero-vista {
-  background-image: url("assets/art/alpine-dark.svg");
+  background-image: url("assets/art/alpine-wide-dark.png");
+  background-image: image-set(url("assets/art/alpine-wide-dark-1x.webp") type("image/webp") 1x,
+                              url("assets/art/alpine-wide-dark-2x.webp") type("image/webp") 2x);
 }
 
 :root[data-theme="dark"] .hero-stars {
@@ -1475,8 +1486,18 @@ pre code {
     margin-inline: auto;
   }
 
+  /* The band as wide as the screen, with the copy of the part of the panorama that inset: 34% -39% 0 -30% showed. */
   .hero-vista {
-    inset: 34% -39% 0 -30%;
+    inset: 34% 0 0;
+    background-image: url("assets/art/alpine-tablet-light.png");
+    background-image: image-set(url("assets/art/alpine-tablet-light-1x.webp") type("image/webp") 1x,
+                                url("assets/art/alpine-tablet-light-2x.webp") type("image/webp") 2x);
+  }
+
+  :root[data-theme="dark"] .hero-vista {
+    background-image: url("assets/art/alpine-tablet-dark.png");
+    background-image: image-set(url("assets/art/alpine-tablet-dark-1x.webp") type("image/webp") 1x,
+                                url("assets/art/alpine-tablet-dark-2x.webp") type("image/webp") 2x);
   }
 
   .hero-orb {
@@ -1489,6 +1510,14 @@ pre code {
     background:
       radial-gradient(ellipse 63% 24% at 21% 55%, var(--site-horizon), transparent 90%),
       linear-gradient(var(--site-sky) 15%, var(--site-air) 80%);
+  }
+}
+
+@media (max-width: 820px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero-vista {
+    background-image: url("assets/art/alpine-tablet-dark.png");
+    background-image: image-set(url("assets/art/alpine-tablet-dark-1x.webp") type("image/webp") 1x,
+                                url("assets/art/alpine-tablet-dark-2x.webp") type("image/webp") 2x);
   }
 }
 
@@ -1532,8 +1561,18 @@ pre code {
     margin-top: var(--kq-space-12);
   }
 
+  /* As wide as the screen, with the copy of the part of the panorama that inset: 30% -101% 0 -92% showed. */
   .hero-vista {
-    inset: 30% -101% 0 -92%;
+    inset: 30% 0 0;
+    background-image: url("assets/art/alpine-phone-light.png");
+    background-image: image-set(url("assets/art/alpine-phone-light-2x.webp") type("image/webp") 2x,
+                                url("assets/art/alpine-phone-light-3x.webp") type("image/webp") 3x);
+  }
+
+  :root[data-theme="dark"] .hero-vista {
+    background-image: url("assets/art/alpine-phone-dark.png");
+    background-image: image-set(url("assets/art/alpine-phone-dark-2x.webp") type("image/webp") 2x,
+                                url("assets/art/alpine-phone-dark-3x.webp") type("image/webp") 3x);
   }
 
   .hero-orb {
@@ -1542,6 +1581,14 @@ pre code {
 
   .hero-sky::after {
     background: none;
+  }
+}
+
+@media (max-width: 520px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero-vista {
+    background-image: url("assets/art/alpine-phone-dark.png");
+    background-image: image-set(url("assets/art/alpine-phone-dark-2x.webp") type("image/webp") 2x,
+                                url("assets/art/alpine-phone-dark-3x.webp") type("image/webp") 3x);
   }
 }
 

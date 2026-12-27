@@ -141,6 +141,7 @@ says what the page says of the profile, by a screen change, and again by a layou
   cancelled gives it back to the control that opened it (accessibility A-20 to A-22, docs/PARITY-settings.md, "Where
   the focus stays"). On iOS the way of a password chosen at the first start: the link tapped goes, and the one in its
   place takes VoiceOver's focus (`AirPasswordChoiceController`, APP-13 i12).
+- **Reactions drawn anew** keep a focus on the chip of its emoji, else on the chip in its place, else on the message.
 - **The field a page opens on** takes a keyboard's focus, to type in at once: New contact and joining a group with
   nothing handed over, a new group, a group's new name, the search of all chats and the field of the chats' list, the
   label of a photo's markup, a value of the settings, a sheet of the chat that asks for words, the password of the

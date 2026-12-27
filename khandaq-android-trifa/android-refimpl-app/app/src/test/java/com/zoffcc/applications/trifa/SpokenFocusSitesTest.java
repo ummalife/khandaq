@@ -49,6 +49,7 @@ public class SpokenFocusSitesTest
     private static final String PANEL = "A panel the person opened";
     private static final String BACK = "Back where the person was";
     private static final String REDRAWN = "A screen drawn anew";
+    private static final String REACTIONS = "Reactions drawn anew";
     private static final String OPENS = "The field a page opens on";
     private static final String ASKED = "The field the person asked for";
     private static final String REFUSED = "A field refused";
@@ -98,6 +99,7 @@ public class SpokenFocusSitesTest
             {"AirWallpaperActivity.showChoice", "1", REDRAWN},
             {"AirYouScreen.edit", "1", ASKED},
             {"AirYouScreen.finishEditing", "1", KEYS},
+            {"ChatReactionsUiHelper.giveFocus", "1", REACTIONS},
             {"ChatReplyPreviewController.show", "1", ASKED},
             {"ChatReplyPreviewController.showEditBar", "1", ASKED},
             {"ChatSearchField.requestFocus", "1", ASKED},

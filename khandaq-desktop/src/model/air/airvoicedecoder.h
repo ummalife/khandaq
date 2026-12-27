@@ -109,6 +109,14 @@ bool decode(const QString& path, Pcm* out);
 bool decode(const QString& path, Pcm* out, const std::atomic<bool>* cancel);
 
 /**
+ * KHANDAQ (27.12.2026): a read made slow for a test, at any speed of the computer: every read of a
+ * Stream, decode() and a circle's included, waits microseconds after each packet it decodes, and a
+ * cancel ends the wait as it ends the read. 0, as it is unless a test sets it, waits for nothing,
+ * so nothing reads otherwise than before. Atomic: set on the test's thread, read on the decoder's.
+ */
+void setPacketLingerForTest(int microseconds);
+
+/**
  * KHANDAQ (media seek, 30.11.2026): the length an audio file says it has, in milliseconds, from
  * its header and its first frame; -1 when it says none or cannot be read. Reads the file: off the
  * main thread.

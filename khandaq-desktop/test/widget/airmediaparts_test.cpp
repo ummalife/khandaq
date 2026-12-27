@@ -204,6 +204,22 @@ struct PlayerReset
     }
 };
 
+/**
+ * KHANDAQ (27.12.2026): while it lives every read of a sound waits microseconds after each packet
+ * (AirVoiceDecoder::setPacketLingerForTest); none once it goes.
+ */
+struct PacketLinger
+{
+    explicit PacketLinger(int microseconds)
+    {
+        AirVoiceDecoder::setPacketLingerForTest(microseconds);
+    }
+    ~PacketLinger()
+    {
+        AirVoiceDecoder::setPacketLingerForTest(0);
+    }
+};
+
 AirVoiceWave* waveOf(AirVoiceNote& note)
 {
     return note.findChild<AirVoiceWave*>();
@@ -1118,12 +1134,18 @@ void TestAirMediaParts::aNoteThatStopsLetsGoOfItsFileAndPlaysAgain()
  * read whole; release() waited for that read, about a second for a note of 15 minutes, and a note
  * deleted hung the window as long. The read is cancelled at its next packet now, and release()
  * waits for its end a few milliseconds at most. A stop cancels it too.
+ * KHANDAQ (27.12.2026): the case needs its fourteen minutes to take over 150 ms to read whole, and
+ * a fast computer comes near that (the ten minutes of a circle took 123 to 149 ms on one). 20
+ * microseconds after each packet (the fourteen minutes are 39,375 packets of 1,024 samples) make
+ * the read last over three quarters of a second at any speed. A cancel still ends it at its next
+ * packet, and here only that check ends it: the note's own read is the one to open its file.
  */
 void TestAirMediaParts::aLongNoteLetGoWhileItIsReadWaitsForNoneOfIt()
 {
     if (!AirVoiceEncoder::canEncode() || !AirVoiceDecoder::canDecode()) {
         QSKIP("This FFmpeg cannot write or read a note: the system's player plays them");
     }
+    const PacketLinger linger(20);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("voice_1009ab1e.file.m4a"));

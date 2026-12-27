@@ -830,7 +830,7 @@
   "Files": "Arquivos",
   "Files exported to:\n{1}": "Arquivos exportados para:\n{1}",
   "Files only": "Só arquivos",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Os arquivos enviados em um grupo são salvos assim que chegam, cada grupo em uma pasta própria em Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Os arquivos enviados em um grupo são salvos em Khandaq Groups, cada grupo em uma pasta própria.",
   "Files that are not on this device yet can't be forwarded": "Arquivos que ainda não estão neste dispositivo não podem ser encaminhados",
   "Files that do not download by themselves wait for Accept in the chat.": "Os arquivos que não são baixados sozinhos aguardam “Aceitar” na conversa.",
   "Filter messages in this chat": "Filtrar mensagens nesta conversa",

@@ -772,7 +772,7 @@
   "Files": "فائلیں",
   "Files exported to:\n{1}": "فائلیں یہاں ایکسپورٹ ہو گئیں:\n{1}",
   "Files only": "صرف فائلیں",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "گروپ میں بھیجی گئی فائلیں آتے ہی محفوظ ہو جاتی ہیں، ہر گروپ “Khandaq Groups” میں اپنے الگ فولڈر میں۔",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "گروپ میں بھیجی گئی فائلیں “Khandaq Groups” میں محفوظ ہوتی ہیں، ہر گروپ اپنے الگ فولڈر میں۔",
   "Files that are not on this device yet can't be forwarded": "جو فائلیں ابھی اس ڈیوائس پر نہیں ہیں وہ آگے نہیں بھیجی جا سکتیں",
   "Files that do not download by themselves wait for Accept in the chat.": "جو فائلیں خود ڈاؤن لوڈ نہیں ہوتیں وہ چیٹ میں “قبول کریں” کا انتظار کرتی ہیں۔",
   "Filter messages in this chat": "اس چیٹ کے پیغامات فلٹر کریں",

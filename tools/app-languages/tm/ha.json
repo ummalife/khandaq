@@ -789,7 +789,7 @@
   "Files": "Fayiloli",
   "Files exported to:\n{1}": "An fitar da fayiloli zuwa:\n{1}",
   "Files only": "Fayiloli kawai",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Ana ajiye fayilolin da aka aika a rukuni yayin da suke zuwa, kowane rukuni a babban fayil nasa a cikin Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Ana ajiye fayilolin da aka aika a rukuni a cikin Khandaq Groups, kowane rukuni a babban fayil nasa.",
   "Files that are not on this device yet can't be forwarded": "Ba za a iya tura fayilolin da ba su iso wannan naʼura ba tukuna",
   "Files that do not download by themselves wait for Accept in the chat.": "Fayilolin da ba sa sauka da kansu suna jiran “Karɓa” a cikin hira.",
   "Filter messages in this chat": "Tace saƙonni a wannan hira",

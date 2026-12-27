@@ -778,7 +778,7 @@
   "Files": "Dosyalar",
   "Files exported to:\n{1}": "Dosyalar şuraya aktarıldı:\n{1}",
   "Files only": "Yalnızca dosyalar",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Bir grupta gönderilen dosyalar geldikçe kaydedilir; her grup, Khandaq Groups içinde kendi klasörüne.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Bir grupta gönderilen dosyalar Khandaq Groups içine kaydedilir; her grup kendi klasörüne.",
   "Files that are not on this device yet can't be forwarded": "Henüz bu cihazda olmayan dosyalar iletilemez",
   "Files that do not download by themselves wait for Accept in the chat.": "Kendiliğinden indirilmeyen dosyalar, sohbette “Kabul et” düğmesine dokunmanızı bekler.",
   "Filter messages in this chat": "Bu sohbetteki mesajları filtrele",

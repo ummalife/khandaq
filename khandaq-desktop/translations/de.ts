@@ -5132,9 +5132,9 @@
         <translation>Lizenzen</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>In einer Gruppe gesendete Dateien werden beim Eintreffen gespeichert, jede Gruppe in ihrem eigenen Ordner unter „Khandaq Groups“.</translation>
+        <translation>In einer Gruppe gesendete Dateien werden unter „Khandaq Groups“ gespeichert, jede Gruppe in ihrem eigenen Ordner.</translation>
     </message>
     <message>
         <source>Downloads</source>

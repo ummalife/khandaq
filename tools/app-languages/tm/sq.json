@@ -801,7 +801,7 @@
   "Files": "Skedarët",
   "Files exported to:\n{1}": "Skedarët u eksportuan në:\n{1}",
   "Files only": "Vetëm skedarët",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Skedarët e dërguar në një grup ruhen sapo vijnë, çdo grup në dosjen e vet te Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Skedarët e dërguar në një grup ruhen te Khandaq Groups, çdo grup në dosjen e vet.",
   "Files that are not on this device yet can't be forwarded": "Skedarët që ende nuk janë në këtë pajisje nuk mund të përcillen",
   "Files that do not download by themselves wait for Accept in the chat.": "Skedarët që nuk shkarkohen vetë presin „Prano“ në bisedë.",
   "Filter messages in this chat": "Filtro mesazhet në këtë bisedë",

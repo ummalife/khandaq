@@ -2915,7 +2915,10 @@ void AirSettingsPage::buildStorage()
         [changeFolder] { changeFolder->setText(AirStrings::text(Text::SettingsChange)); });
     connect(changeFolder, &AirButton::clicked, this, &AirSettingsPage::chooseDownloadFolder);
     note(files, words(Text::SettingsAttachmentsNote));
-    // A group file comes whole and has no Accept: it is saved as it comes, whatever the choice.
+    // KHANDAQ (SET-10): where a group's files go, a folder of each group in Khandaq Groups
+    // (Widget::groupDownloadDir). They follow the choice above as a person's do
+    // (Core::setGroupFileRule, since inbox #106): the line says where they go, never that they
+    // come whatever the choice.
     note(files, words(Text::SettingsAttachmentsGroups));
     // KHANDAQ (parity SYS-01): Khandaq in the Send to menu of Windows, which the installer sets and
     // a portable copy sets here; the shortcut starts this very program.

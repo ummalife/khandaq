@@ -790,7 +790,7 @@
   "Files": "Fayllar",
   "Files exported to:\n{1}": "Fayllar bu yerga eksport qilindi:\n{1}",
   "Files only": "Faqat fayllar",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Guruhda yuborilgan fayllar kelishi bilan saqlanadi, har bir guruh uchun Khandaq Groups ichida alohida jild.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Guruhda yuborilgan fayllar Khandaq Groups ichida saqlanadi, har bir guruh uchun alohida jild.",
   "Files that are not on this device yet can't be forwarded": "Hali shu qurilmada bo‘lmagan fayllarni uzatib bo‘lmaydi",
   "Files that do not download by themselves wait for Accept in the chat.": "O‘zi yuklab olinmaydigan fayllar chatda «Qabul qilish» bosilishini kutadi.",
   "Filter messages in this chat": "Bu chatdagi xabarlarni filtrlash",

@@ -780,7 +780,7 @@
   "Files": "ファイル",
   "Files exported to:\n{1}": "ファイルのエクスポート先：\n{1}",
   "Files only": "ファイルのみ",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "グループで送られたファイルは届いた時点で保存され、グループごとに「Khandaq Groups」内のフォルダに分けられます。",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "グループで送られたファイルは「Khandaq Groups」に保存され、グループごとのフォルダに分けられます。",
   "Files that are not on this device yet can't be forwarded": "まだこの端末にないファイルは転送できません",
   "Files that do not download by themselves wait for Accept in the chat.": "自動でダウンロードされないファイルは、チャットで「受信」を押すまで待機します。",
   "Filter messages in this chat": "このチャットのメッセージを絞り込む",

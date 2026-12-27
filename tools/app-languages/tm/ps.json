@@ -784,7 +784,7 @@
   "Files": "فایلونه",
   "Files exported to:\n{1}": "فایلونه دې ځای ته صادر شول:\n{1}",
   "Files only": "یوازې فایلونه",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "په ګروپ کې لېږل شوي فایلونه څنګه چې راځي خوندي کېږي، هر ګروپ په «Khandaq Groups» کې په خپل فولډر کې.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "په ګروپ کې لېږل شوي فایلونه په «Khandaq Groups» کې خوندي کېږي، هر ګروپ په خپل فولډر کې.",
   "Files that are not on this device yet can't be forwarded": "هغه فایلونه چې لا په دې وسیله کې نه دي، وړاندې نشي لېږل کېدای",
   "Files that do not download by themselves wait for Accept in the chat.": "هغه فایلونه چې پخپله نه ډاونلوډ کېږي، په چټ کې د «منل» په تمه پاتې کېږي.",
   "Filter messages in this chat": "په دې چټ کې پیغامونه فلټر کړئ",

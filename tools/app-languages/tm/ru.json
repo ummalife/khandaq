@@ -856,7 +856,7 @@
   "Files": "Файлы",
   "Files exported to:\n{1}": "Файлы экспортированы в:\n{1}",
   "Files only": "Только файлы",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Файлы из групп сохраняются сразу, у каждой группы своя папка в Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Файлы из групп сохраняются в Khandaq Groups, у каждой группы своя папка.",
   "Files that are not on this device yet can't be forwarded": "Файлы, которых ещё нет на этом устройстве, переслать нельзя",
   "Files that do not download by themselves wait for Accept in the chat.": "Файлы, которые не загрузились сами, ждут «Принять» в чате.",
   "Filter messages in this chat": "Фильтр сообщений в чате",

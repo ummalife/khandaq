@@ -810,7 +810,7 @@
   "Files": "File",
   "Files exported to:\n{1}": "File diekspor ke:\n{1}",
   "Files only": "Hanya file",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "File yang dikirim di grup disimpan begitu masuk, setiap grup di foldernya sendiri di Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "File yang dikirim di grup disimpan di Khandaq Groups, setiap grup di foldernya sendiri.",
   "Files that are not on this device yet can't be forwarded": "File yang belum ada di perangkat ini tidak dapat diteruskan",
   "Files that do not download by themselves wait for Accept in the chat.": "File yang tidak terunduh otomatis menunggu tombol “Terima” di chat.",
   "Filter messages in this chat": "Filter pesan di chat ini",

@@ -1278,7 +1278,7 @@ const Source sources[] = {
     {Text::SettingsDownloadsFolder, QT_TRANSLATE_NOOP3("Air", "Downloads", "Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language")},
     {Text::SettingsChange, QT_TRANSLATE_NOOP3("Air", "Change", "Settings, Network: chooses another folder")},
     {Text::SettingsAttachmentsNote, QT_TRANSLATE_NOOP3("Air", "Files that do not download by themselves wait for Accept in the chat.", "Settings, Network: under Download attachments; Accept is the button of a file")},
-    {Text::SettingsAttachmentsGroups, QT_TRANSLATE_NOOP3("Air", "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.", "Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it")},
+    {Text::SettingsAttachmentsGroups, QT_TRANSLATE_NOOP3("Air", "Files sent in a group are saved in Khandaq Groups, each group in its own folder.", "Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it")},
     {Text::SettingsShareIn, QT_TRANSLATE_NOOP3("Air", "Sharing from other apps", "Settings, Data and storage, Windows: the switch that puts Khandaq in the Send to menu of files")},
     {Text::SettingsShareInSendTo, QT_TRANSLATE_NOOP3("Air", "Puts Khandaq in the Send to menu of files: what you send there goes to the chat you choose.", "Settings, Data and storage, Windows: under Sharing from other apps")},
     {Text::SettingsLog, QT_TRANSLATE_NOOP3("Air", "Log for support", "Settings, Network: group of the log support asks for")},

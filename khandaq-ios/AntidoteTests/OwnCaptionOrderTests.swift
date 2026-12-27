@@ -711,3 +711,484 @@ private final class WaitingFiles: NSObject {
         }
     }
 }
+
+// MARK: - MSG-47: a text of the person on a link that stood, or that quotes what stands after its second
+
+/**
+ KHANDAQ (MSG-47, version 11 of docs/MESSAGE-TIME-AND-EDITS.md 2.4 and 2.4.3): a tester whose clock ran about a minute
+ behind ours wrote on a link that had stood for minutes. Each text of theirs came more than 2 s after the second its
+ trailer says, so it stood at that second, over the texts of ours written before it, a reply over the message it
+ answers, and was dated a minute back. A text that comes while the link to its person has stood for 60 s came live
+ whatever second it says, and so does one that quotes a message standing after that second (rule 5): it stands where
+ it came. A text that stands where it came is dated by its second, never more than 2 s before it came (rule 2), and
+ the head of a reply to a text of the person carries that second.
+
+ The `place` cases of tools/message-time-edit, which every client reads, against objcTox's rule and the moments the
+ screens show, on a row as the store writes it. Then objcTox's chats submanager with a profile of the test's own and a
+ stand-in for Tox: the link as the loop of Tox keeps it (OCTFriendKeepalive), and the message a reply quotes as the
+ app finds it among the latest rows of the chat.
+ */
+final class PersonTextPlaceTests: XCTestCase {
+    private static let ownKey = "0E5F1C2B3A4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7"
+    private static let personKey = "5D3A4C619E0A6B2D7C4E8F101F0B8E2C5D3A4C619E0A6B2D7C4E8F101F0B8E2C"
+    private static let friendNumber: OCTToxFriendNumber = 5
+    private static let own = ChatReplyController.OwnAuthor(name: "Tester", publicKey: ownKey)
+    /// The rule with the link and the quote (version 11); a core before it has the rule without them alone.
+    private static let ruleWithTheLink = NSSelectorFromString(
+        "sortTimestampOfTextWrittenInSecond:arrivedAt:afterALiveRow:linkStoodMs:quotedPlace:")
+
+    private var beds: [PersonTextBed] = []
+
+    override func tearDown() {
+        let directories = beds.map { $0.directory }
+        autoreleasepool {
+            beds = []
+        }
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        super.tearDown()
+    }
+
+    // MARK: - The cases every client reads
+
+    /// Every `place` case on a row as the store writes it: where it stands; the moment the bubble, the row of the list,
+    /// the history of an edit and objcTox date it by (Attachments and the search by the bubble's); the time the head of
+    /// a reply to it carries.
+    func testEveryPlaceCaseStandsDatesAndNamesATextOfThePersonAlike() throws {
+        let cases = try XCTUnwrap((try Self.vectors()["cases"] as? [String: Any])?["place"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 8)
+        for item in cases {
+            let name = item["name"] as? String ?? ""
+            let facts = try XCTUnwrap(item["facts"] as? [String: Any], name)
+            let expect = try XCTUnwrap(item["expect"] as? [String: Any], name)
+            let second = UInt32(Self.ms(facts["sentMs"]) / 1000)
+            let arrival = TimeInterval(Self.ms(facts["arrivedMs"])) / 1000
+            let quotedMs = Self.ms(facts["quotedMs"])
+            let quoted: (() -> TimeInterval)? = quotedMs > 0 ? { TimeInterval(quotedMs) / 1000 } : nil
+            let place = try Self.place(second: second, arrival: arrival, linkMs: Self.ms(facts["linkMs"]),
+                                       quoted: quoted)
+            let came = expect["stands"] as? String == "came"
+            XCTAssertEqual(place, came ? arrival : TimeInterval(second), accuracy: 0.0001, "\(name): where it stands")
+
+            let row = try Self.personRow(second: second, arrival: arrival, place: place)
+            let shown = TimeInterval(Self.ms(expect["shownMs"])) / 1000
+            XCTAssertEqual(row.shownDateInterval(), shown, accuracy: 0.0005, "\(name): objcTox's moment")
+            XCTAssertEqual(row.shownDate().timeIntervalSince1970, shown, accuracy: 0.0005, "\(name): the bubble")
+            XCTAssertEqual(try Self.listDate(of: row), shown, accuracy: 0.0005, "\(name): the row of the list")
+            XCTAssertEqual(row.wordsDateInterval(), shown, accuracy: 0.0005, "\(name): the history of an edit")
+            let head = try XCTUnwrap(ChatReplyController.replyMeta(for: row, own: Self.own, friend: { _ in nil }), name)
+            XCTAssertEqual(Double(head.sortTimestampMs), Double(Self.ms(expect["headMs"])), accuracy: 1,
+                           "\(name): the head of a reply to it")
+        }
+    }
+
+    /// Rule 1 by its numbers: the window of a second, and a link that stood 60 000 ms, of which 59 999 are not enough.
+    func testALinkThatStoodAMinuteCarriesATextLiveAndOneThatStoodLessDoesNot() throws {
+        let numbers = try XCTUnwrap(try Self.vectors()["place"] as? [String: Any])
+        let windowMs = Self.ms(numbers["windowMs"])
+        let linkMs = Self.ms(numbers["linkMs"])
+        XCTAssertEqual([windowMs, linkMs], [2_000, 60_000])
+        let second: UInt32 = 1_797_260_400
+        let start = TimeInterval(second)
+        let window = TimeInterval(windowMs) / 1000
+        XCTAssertEqual(try Self.place(second: second, arrival: start + window, linkMs: 0, quoted: nil), start + window,
+                       "at the end of its window")
+        XCTAssertEqual(try Self.place(second: second, arrival: start + window + 0.01, linkMs: 0, quoted: nil), start,
+                       "just past its window, the link not known")
+        XCTAssertEqual(try Self.place(second: second, arrival: start + 61.4, linkMs: linkMs - 1, quoted: nil), start,
+                       "on a link that stood a millisecond less than a minute")
+        XCTAssertEqual(try Self.place(second: second, arrival: start + 61.4, linkMs: linkMs, quoted: nil), start + 61.4,
+                       "on a link that stood a minute")
+    }
+
+    /// Rule 5 by its numbers: a text that would come late comes live when the message it quotes stands after the start
+    /// of its second, a millisecond after it too, and not at it. Where that message stands is asked of such a text
+    /// alone, once, and never of one that came live in its window or on a link that stood.
+    func testAQuotedMessageAfterItsSecondCarriesATextLiveAndIsAskedOfALateTextAlone() throws {
+        let second: UInt32 = 1_797_260_400
+        let start = TimeInterval(second)
+        let late = start + 62
+        var asked = 0
+        let standingAt = { (place: TimeInterval) -> () -> TimeInterval in
+            return {
+                asked += 1
+                return place
+            }
+        }
+        XCTAssertEqual(try Self.place(second: second, arrival: late, linkMs: 10_000, quoted: standingAt(start)), start,
+                       "quoting a message that stands at its second")
+        XCTAssertEqual(asked, 1, "where the quoted message stands was not asked of a late text once")
+        XCTAssertEqual(try Self.place(second: second, arrival: late, linkMs: 10_000, quoted: standingAt(start + 0.001)),
+                       late, "quoting a message that stands a millisecond after its second")
+        asked = 0
+        _ = try Self.place(second: second, arrival: start + 0.7, linkMs: 0, quoted: standingAt(start + 30))
+        _ = try Self.place(second: second, arrival: late, linkMs: 60_000, quoted: standingAt(start + 30))
+        XCTAssertEqual(asked, 0, "where the quoted message stands was asked of a text that came live")
+    }
+
+    /// What version 11 leaves as it was: a text of a group that came live, saying it was written three minutes before
+    /// (MSG-35), is dated when it was written; the head of a reply to a text of ours carries when we sent it, to the
+    /// millisecond.
+    func testATextOfAGroupAndATextOfOursAreDatedAndNamedAsBefore() throws {
+        let arrival: TimeInterval = 1_797_260_400.25
+        let written: UInt32 = 1_797_260_220
+        let group = try Self.personRow(second: written, arrival: arrival, place: arrival)
+        group.senderUniqueIdentifier = nil
+        group.groupSenderPeerId = 7
+        XCTAssertFalse(group.isOutgoing())
+        XCTAssertEqual(group.shownDateInterval(), TimeInterval(written), accuracy: 0.0005)
+        XCTAssertEqual(group.shownDate().timeIntervalSince1970, TimeInterval(written), accuracy: 0.0005)
+
+        let ours = try Self.personRow(second: 1_797_260_400, arrival: arrival, place: arrival)
+        ours.senderUniqueIdentifier = nil
+        XCTAssertTrue(ours.isOutgoing())
+        let head = try XCTUnwrap(ChatReplyController.replyMeta(for: ours, own: Self.own, friend: { _ in nil }))
+        XCTAssertEqual(head.sortTimestampMs, 1_797_260_400_250)
+    }
+
+    // MARK: - The chats submanager of objcTox
+
+    /// The report: a text of the person from a clock a minute behind, on a link that has stood for 5 min, stands where
+    /// it came, under the text of ours written 30 s before it, and is dated 2 s before it came.
+    func testATextFromAClockBehindOnALinkThatStoodStandsWhereItCame() throws {
+        let bed = try makeBed()
+        let now = Date().timeIntervalSince1970
+        try bed.storeOurText("Shall we meet at four?", sentAt: now - 30)
+        bed.linkUp(msAgo: 300_000)
+        let text = try bed.receive("Yes, at four", writtenIn: UInt32((now - 61).rounded(.down)))
+
+        XCTAssertEqual(text.sortTimestamp, text.dateInterval, accuracy: 0.0001, "it does not stand where it came")
+        XCTAssertEqual(try bed.shownWords(), ["Yes, at four", "Shall we meet at four?"])
+        XCTAssertEqual(text.shownDate().timeIntervalSince1970, text.dateInterval - 2, accuracy: 0.0005,
+                       "it is not dated 2 s before it came")
+    }
+
+    /// Rule 5: a reply from a clock a minute behind, 10 s after the link came up, to a text of ours that stands 30 s
+    /// before it came. The app finds the message as the quote over the reply finds it, by its words and its author,
+    /// though the head dates it a minute and a half away; the reply stands under it.
+    func testAReplyToAMessageAfterItsSecondStandsUnderIt() throws {
+        let bed = try makeBed()
+        let now = Date().timeIntervalSince1970
+        try bed.storeOurText("Shall we meet at four?", sentAt: now - 30)
+        bed.linkUp(msAgo: 10_000)
+        let reply = try bed.receive(Self.reply(to: "Shall we meet at four?", datedMs: Int64((now - 90) * 1000),
+                                               words: "Yes, at four"),
+                                    writtenIn: UInt32((now - 60).rounded(.down)))
+
+        XCTAssertEqual(reply.sortTimestamp, reply.dateInterval, accuracy: 0.0001,
+                       "the reply does not stand where it came")
+        XCTAssertEqual(try bed.shownWords(), ["Yes, at four", "Shall we meet at four?"])
+    }
+
+    /// The latest rows of the chat are read for a text that would come late and opens with a head, and for it alone:
+    /// one that came live in its window or on a link that stood asks nothing, a late one without a head asks for the
+    /// time its head names and reads no row.
+    func testOnlyALateTextThatOpensWithAHeadReadsTheLatestRows() throws {
+        let bed = try makeBed()
+        let counting = try CountingFinder(place: try Self.placeClass())
+        defer {
+            counting.restore()
+        }
+        let now = Date().timeIntervalSince1970
+        try bed.storeOurText("Shall we meet at four?", sentAt: now - 30)
+        let replying = { (words: String) -> String in
+            return Self.reply(to: "Shall we meet at four?", datedMs: Int64((now - 90) * 1000), words: words)
+        }
+
+        try bed.receive(replying("Live"), writtenIn: UInt32(now.rounded(.down)))
+        XCTAssertEqual([counting.heads, counting.reads], [0, 0], "a text that came live in its window asked")
+        let late = UInt32((now - 600).rounded(.down))
+        try bed.receive("Late", writtenIn: late)
+        XCTAssertEqual([counting.heads, counting.reads], [1, 0], "a late text without a head")
+        try bed.receive(replying("A late reply"), writtenIn: late + 1)
+        XCTAssertEqual([counting.heads, counting.reads], [2, 1], "a late text with a head")
+        bed.linkUp(msAgo: 300_000)
+        try bed.receive(replying("A reply on the link"), writtenIn: late + 2)
+        XCTAssertEqual([counting.heads, counting.reads], [2, 1], "a text on a link that stood asked")
+    }
+
+    /// The app gives objcTox its finder of the message a text quotes at launch, after the rules of the chat of a group
+    /// and before a window or a profile.
+    func testTheAppGivesItsFinderOfQuotesAtLaunch() throws {
+        let finder = (try Self.placeClass() as AnyObject).perform(NSSelectorFromString("quoteFinder"))
+        XCTAssertNotNil(finder?.takeUnretainedValue(), "objcTox has no finder of the message a text quotes")
+        let app = try Self.source("Antidote/AppDelegate.swift")
+        let launch = try XCTUnwrap(app.components(separatedBy: "didFinishLaunchingWithOptions launchOptions:")
+            .dropFirst().first)
+        let marks = ["ForumTopicPlacer.install()", "PersonTextQuoteFinder.install()",
+                     "pendingLaunchOptions = launchOptions"]
+        let found = marks.compactMap { launch.range(of: $0)?.lowerBound }
+        XCTAssertEqual(found.count, marks.count, "not all of \(marks) at launch")
+        XCTAssertEqual(found, found.sorted(), "\(marks) not in this order")
+    }
+
+    // MARK: - Helpers
+
+    private func makeBed() throws -> PersonTextBed {
+        let bed = try PersonTextBed(ownKey: Self.ownKey, personKey: Self.personKey, friendNumber: Self.friendNumber)
+        beds.append(bed)
+        return bed
+    }
+
+    private static func vectors() throws -> [String: Any] {
+        return try AppearanceCascadeTests.json("tools/message-time-edit/time_edit_vectors.json")
+    }
+
+    private static func ms(_ value: Any?) -> Int64 {
+        return (value as? NSNumber)?.int64Value ?? 0
+    }
+
+    /// Where the store puts a text of the person written in `second` that came at `arrival`, with no text of theirs of
+    /// that second standing where it came before it: by objcTox's rule with how long the link had stood and where the
+    /// message it quotes stands (version 11), or by the rule of a core before it, which knows neither.
+    private static func place(second: UInt32, arrival: TimeInterval, linkMs: Int64,
+                              quoted: (() -> TimeInterval)?) throws -> TimeInterval {
+        let manager = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        guard class_getClassMethod(manager, ruleWithTheLink) != nil else {
+            return manager.sortTimestamp(ofTextWrittenInSecond: second, arrivedAt: arrival, afterALiveRow: false)
+        }
+        return manager.sortTimestamp(ofTextWrittenInSecond: second, arrivedAt: arrival, afterALiveRow: false,
+                                     linkStoodMs: linkMs, quotedPlace: quoted)
+    }
+
+    /// A text of the person as the store writes it: written in `second` (0: no trailer), come at `arrival`, standing at
+    /// `place`; of the app's copy of the classes.
+    private static func personRow(second: UInt32, arrival: TimeInterval,
+                                  place: TimeInterval) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = "Shall we meet at four?"
+        let row = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        row.senderUniqueIdentifier = "the-person"
+        row.chatUniqueIdentifier = "the-chat-with-them"
+        row.tssent = TimeInterval(second)
+        row.dateInterval = arrival
+        row.sortTimestamp = place
+        row.messageText = text
+        return row
+    }
+
+    /// The moment the row of the list of chats says of a chat whose last message is `row` (AirListDataSource).
+    private static func listDate(of row: OCTMessageAbstract) throws -> TimeInterval {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.lastMessage = row
+        chat.lastActivityDateInterval = row.dateInterval
+        return try XCTUnwrap(AirListDataSource.shownDate(of: chat)).timeIntervalSince1970
+    }
+
+    /// A reply of the person to a text of ours, as their client writes its head: the tail of our key, the moment their
+    /// device dates the text by, its words; then the words of the reply.
+    private static func reply(to quoted: String, datedMs: Int64, words: String) -> String {
+        var head = MessageReplyHelper.ReplyMeta()
+        head.localMessageId = 41
+        head.senderPubkeyTail = MessageReplyHelper.pubkeyTail(ownKey)
+        head.sortTimestampMs = datedMs
+        head.senderName = "Tester"
+        head.previewText = quoted
+        return MessageReplyHelper.encode(head, bodyText: words)
+    }
+
+    /// objcTox's place of a text of the person (OCTPersonTextPlace), the app's copy; a core before version 11 has none.
+    private static func placeClass() throws -> AnyClass {
+        return try XCTUnwrap(NSClassFromString("OCTPersonTextPlace"), "objcTox has no place of a text of the person")
+    }
+
+    /// A file of khandaq-ios in the checkout the tests were built from.
+    private static func source(_ path: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent(path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+}
+
+/// A chat with the person in a profile of the test's own, and objcTox's chats submanager, which stores what they send
+/// as Tox hands it on, with a stand-in for Tox.
+private final class PersonTextBed {
+    let directory: URL
+    private let realmManager: OCTRealmManager
+    private let chat: OCTChat
+    private let friendNumber: OCTToxFriendNumber
+    private let tox: PlaceTox
+    private let dataSource: PlaceDataSource
+    private let impl: OCTSubmanagerChatsImpl
+    private let keepaliveClass: OCTFriendKeepalive.Type
+    private let messageClass: AnyClass
+
+    init(ownKey: String, personKey: String, friendNumber: OCTToxFriendNumber) throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("person-text-place-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        self.directory = directory
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let file = directory.appendingPathComponent("chat.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: file, encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Tester"
+        friend.publicKey = personKey
+        friend.friendNumber = friendNumber
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let keepaliveClass = try GroupTestBed.appClass("OCTFriendKeepalive", as: OCTFriendKeepalive.Type.self)
+        let tox = PlaceTox(keepalive: keepaliveClass.init(), publicKey: ownKey)
+        let dataSource = PlaceDataSource(tox: tox, realmManager: realmManager, friend: friend)
+        let impl = try GroupTestBed.appClass("OCTSubmanagerChatsImpl", as: OCTSubmanagerChatsImpl.Type.self).init()
+        // The data source is weak: the bed keeps it.
+        impl.setValue(dataSource, forKey: "dataSource")
+        let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
+        self.realmManager = realmManager
+        self.chat = chat
+        self.friendNumber = friendNumber
+        self.tox = tox
+        self.dataSource = dataSource
+        self.impl = impl
+        self.keepaliveClass = keepaliveClass
+        self.messageClass = messageClass
+    }
+
+    /// The link to the person came up `msAgo` ms ago, as the loop of Tox sees it: OCTTox tells the keepalive the status
+    /// of their connection.
+    func linkUp(msAgo: Int64) {
+        let now = keepaliveClass.nowMs()
+        tox.keepalive.friendNumber(UInt32(friendNumber), linkUp: false, atMs: now)
+        tox.keepalive.friendNumber(UInt32(friendNumber), linkUp: true, atMs: now - msAgo)
+    }
+
+    /// A text of the person that comes now, saying it was written in `second`, as Tox hands it on: the row of it.
+    @discardableResult
+    func receive(_ text: String, writtenIn second: UInt32) throws -> OCTMessageAbstract {
+        impl.tox(nil, friendMessage: text, type: .normal, friendNumber: friendNumber, msgv3HashHex: nil,
+                 sendTimestamp: second)
+        return try XCTUnwrap(try shownRows().first(where: { $0.messageText?.text == text }), "no row of \(text)")
+    }
+
+    /// A text of ours as OCTSubmanagerChatsImpl stores one it sent at `moment`.
+    @discardableResult
+    func storeOurText(_ text: String, sentAt moment: TimeInterval) throws -> OCTMessageAbstract {
+        return try XCTUnwrap(realmManager.addMessage(withText: text, type: .normal, chat: chat, sender: nil,
+                                                     messageId: 1, msgv3HashHex: nil, sentPush: false,
+                                                     tssent: UInt32(moment.rounded(.down)), tsrcvd: 0,
+                                                     sentDateInterval: moment))
+    }
+
+    /// The rows of the chat in the order the chat shows them, the newest first.
+    func shownRows() throws -> [OCTMessageAbstract] {
+        let order = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+            .chatOrderSortDescriptors(ascending: false)
+        let results = realmManager.objects(with: messageClass, predicate: ofTheChat()).sortedResults(using: order)
+        return (0..<results.count).map {
+            unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTMessageAbstract.self)
+        }
+    }
+
+    /// The words of the rows as the chat shows them, the newest first: a reply by its own words.
+    func shownWords() throws -> [String] {
+        return try shownRows().map { MessageReplyHelper.parse($0.messageText?.text).bodyText }
+    }
+
+    private func ofTheChat() -> NSPredicate {
+        return NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
+    }
+}
+
+/// Stands in for OCTTox as a text of the person comes: the link to them as the loop of Tox keeps it (the app's
+/// OCTFriendKeepalive), and our own key.
+private final class PlaceTox: NSObject {
+    @objc let keepalive: OCTFriendKeepalive
+    @objc let publicKey: String
+
+    init(keepalive: OCTFriendKeepalive, publicKey: String) {
+        self.keepalive = keepalive
+        self.publicKey = publicKey
+        super.init()
+    }
+}
+
+/// What OCTSubmanagerChatsImpl asks of OCTManager as it stores a text that came.
+private final class PlaceDataSource: NSObject {
+    private let tox: PlaceTox
+    private let friends: OneFriend
+    private let realmManager: OCTRealmManager
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: PlaceTox, realmManager: OCTRealmManager, friend: OCTFriend) {
+        self.tox = tox
+        self.realmManager = realmManager
+        friends = OneFriend(friend: friend)
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return true
+    }
+
+    @objc func managerGetFriends() -> NSObject {
+        return friends
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+}
+
+/// Stands in for the finder of quotes the app gave objcTox (OCTPersonTextPlace quoteFinder) until restore(), and
+/// counts what objcTox asks of it: the time a head names, and the message among the latest rows of the chat, which it
+/// reads for it. The finder it stands in for answers both.
+private final class CountingFinder: NSObject {
+    private typealias HeadTime = @convention(c) (AnyObject, Selector, NSString?) -> Int64
+    private typealias Quoted = @convention(c) (AnyObject, Selector, NSString, NSString?, NSString?, NSArray)
+        -> AnyObject?
+    private static let headTime = NSSelectorFromString("quotedTimeMsOfText:")
+    private static let quoted = NSSelectorFromString("messageQuotedByText:ownPublicKey:personPublicKey:among:")
+    private let place: AnyObject
+    private let finder: NSObject
+    private let headTimeOfFinder: HeadTime
+    private let quotedOfFinder: Quoted
+    private(set) var heads = 0
+    private(set) var reads = 0
+
+    init(place: AnyClass) throws {
+        let place = place as AnyObject
+        guard let finder = place.perform(NSSelectorFromString("quoteFinder"))?.takeUnretainedValue() as? NSObject,
+              let headTime = class_getInstanceMethod(type(of: finder), Self.headTime),
+              let quoted = class_getInstanceMethod(type(of: finder), Self.quoted) else {
+            throw NSError(domain: "PersonTextPlaceTests", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "objcTox has no finder of quotes to count"])
+        }
+        self.place = place
+        self.finder = finder
+        headTimeOfFinder = unsafeBitCast(method_getImplementation(headTime), to: HeadTime.self)
+        quotedOfFinder = unsafeBitCast(method_getImplementation(quoted), to: Quoted.self)
+        super.init()
+        _ = place.perform(NSSelectorFromString("setQuoteFinder:"), with: self)
+    }
+
+    func restore() {
+        _ = place.perform(NSSelectorFromString("setQuoteFinder:"), with: finder)
+    }
+
+    @objc(quotedTimeMsOfText:)
+    func quotedTimeMs(ofText text: NSString?) -> Int64 {
+        heads += 1
+        return headTimeOfFinder(finder, Self.headTime, text)
+    }
+
+    @objc(messageQuotedByText:ownPublicKey:personPublicKey:among:)
+    func message(quotedByText text: NSString, ownPublicKey: NSString?, personPublicKey: NSString?,
+                 among rows: NSArray) -> AnyObject? {
+        reads += 1
+        return quotedOfFinder(finder, Self.quoted, text, ownPublicKey, personPublicKey, rows)
+    }
+}

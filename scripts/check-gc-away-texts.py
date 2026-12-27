@@ -24,24 +24,29 @@ the clients make up for that only in a public group, from its history. Now, in a
 Every client is a member of groups, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore/group_common.h and group_chats.c, and both amalgamations;
 - iOS: local_pod_repo/toxcore (group_common.h, group_chats.m);
-- Android: not yet. Its toxcore takes the change with the next slices of libjni-c-toxcore.so, from a patch script
-  that circle_scripts/deps.sh runs; this check does not look at Android until then;
+- Android: patches/apply_khandaq_gc_away_texts.py, run by circle_scripts/deps.sh on the cloned toxcore for each of
+  the 4 ABIs, after the gc join sync patch and before the build, and looked for by
+  .github/workflows/android-native-so.yml; a library of Android has the change once its slices are built again by
+  those steps and pinned;
 - macOS builds toxcore once into a prefix it keeps, and rebuilds it only for a new version in
   scripts/build-macos-deps.sh: that version must name the change, or a Mac built on a kept prefix ships without it.
 
-This check holds the text of the change in every copy, and the lines that make it work, each where it acts; keeps the
-toxcore test in the desktop build (auto_tests/group_away_texts_test.c) and the name of the change in the version the
-macOS build stamps its toxcore with. Its self-test makes each check catch the mutant made for it, in the files as
-they are or, while the change is not made in them, in the files with the change made, and holds that every check of
-a copy fails on the copy as toxcore had it.
+This check holds the text of the change in every copy and in the Android script, and the lines that make it work,
+each where it acts; proves that the Android script turns the desktop's group_common.h and group_chats.c without the
+change into exactly those files; keeps the Android wiring, the toxcore test in the desktop build
+(auto_tests/group_away_texts_test.c) and the name of the change in the version the macOS build stamps its toxcore
+with. Its self-test makes each check catch the mutant made for it, in the files as they are or, while the change is
+not made in them, in the files with the change made, and holds that every check of a copy fails on the copy as
+toxcore had it.
 
 A built library is checked with --binary. A release build may drop toxcore's log lines, so no log text tells the
 change; every copy holds a static text instead (kq_gc_away_texts_marker, BINARY_MARKER), which does nothing at run
 time and is read where a member's timeout keeps what it had not acknowledged, so that no linker drops it
 (--gc-sections, -dead_strip). A library built from a tree with the change holds it, and one built without it does
 not. The files to give it: libtoxcore.2.dylib in Khandaq.app/Contents/Frameworks (macOS), libtoxcore.so.2 in lib/ of
-the portable bundle and the .deb (Linux), libtoxcore.dll beside khandaq.exe (Windows), and the executable of the app
-in the archive or the .ipa, which links toxcore in (iOS; a Debug build puts it in Khandaq.debug.dylib).
+the portable bundle and the .deb (Linux), libtoxcore.dll beside khandaq.exe (Windows), each slice of
+libjni-c-toxcore.so (Android), and the executable of the app in the archive or the .ipa, which links toxcore in (iOS;
+a Debug build puts it in Khandaq.debug.dylib).
 
     scripts/check-gc-away-texts.py
     scripts/check-gc-away-texts.py --self-test    # every check must catch the mutant made for it (CI)
@@ -49,7 +54,9 @@ in the archive or the .ipa, which links toxcore in (iOS; a Debug build puts it i
 """
 from __future__ import annotations
 
+import ast
 import re
+import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
@@ -73,6 +80,29 @@ COPIES = (
     ("desktop amalgamation (no toxav)", (AMALGAMATION_NO_TOXAV,)),
     ("iOS", (IOS_HEADER, IOS_FILE)),
 )
+
+# Android: the script that deps.sh runs on the toxcore it clones, for each ABI, after the gc join sync patch and
+# before the build of the ABI (the commit hash it stamps); the native workflow counts its runs and looks for its text
+# in group_common.h and group_chats.c of every patched tree.
+SCRIPT = "khandaq-android-trifa/patches/apply_khandaq_gc_away_texts.py"
+SCRIPT_MARKER = "KHANDAQ (gc away texts"
+# The string constants of the script, by edit of EDITS: (toxcore's text, the text with the change).
+SCRIPT_EDITS = tuple((f"ORIG_{name}", f"REPL_{name}") for name in (
+    "CONN", "TYPES", "CHAT", "SESSION", "ALL_PEERS", "CHAT_ID", "SELF", "CONFIRM", "READERS", "SEEN", "SENT_PRIVATE",
+    "RECEIVED_PRIVATE", "SENT", "RECEIVED", "AGAIN", "TIMEOUT", "CLEARED", "AWAY_GROUP", "DO_AWAY", "FREED", "MOST"))
+ANDROID_DEPS = "khandaq-android-trifa/circle_scripts/deps.sh"
+ANDROID_ABIS = 4
+RUN = "python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1"
+PREVIOUS_RUN = "python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1"
+STAMP = "# ------ set c-toxcore git commit hash ------"
+# The clone of toxcore that starts the steps of each ABI in deps.sh.
+TOXCORE_CLONE = re.compile(r"^cd \$_s_;git clone \S+ c-toxcore$", re.MULTILINE)
+NATIVE_WORKFLOW = ".github/workflows/android-native-so.yml"
+NATIVE_WIRING = "grep -c apply_khandaq_gc_away_texts.py /root/work/circle_scripts/deps.sh"
+NATIVE_LOOK = f"grep -q '{SCRIPT_MARKER}' \"$tree/$g\""
+# The look and the files it goes over, together: the loop of another change names the same two files.
+NATIVE_LOOP = ("            for g in toxcore/group_common.h toxcore/group_chats.c; do\n"
+               f"              if {NATIVE_LOOK}; then\n")
 
 # The text of the marker: in every copy once, and in every library built from one.
 BINARY_MARKER = "khandaq-gc-away-texts-1"
@@ -932,6 +962,100 @@ def macos_versions(deps: str) -> list[str]:
     return re.findall(r'"toxcore ([^" ]+)"', deps)
 
 
+def script_constants(text: str, names: tuple[str, ...]) -> dict[str, str]:
+    """The string constants `names` of the Android script, read without running it; one it lacks is left out."""
+    found: dict[str, str] = {}
+    try:
+        body = ast.parse(text).body
+    except SyntaxError:
+        return found
+    for node in body:
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)
+                and node.targets[0].id in names):
+            try:
+                value = ast.literal_eval(node.value)
+            except ValueError:
+                continue
+            if isinstance(value, str):
+                found[node.targets[0].id] = value
+    return found
+
+
+def check_android(read: Read) -> list[str]:
+    """The Android script makes the text of each edit as the copies have it; deps.sh runs it once for every ABI,
+    after the gc join sync patch and before the build; the native workflow counts it and looks for its text in
+    group_common.h and group_chats.c of every patched tree."""
+    problems = []
+    script = read(SCRIPT)
+    if script is None:
+        problems.append(f"Android: {SCRIPT} is missing")
+    else:
+        constants = script_constants(script, tuple(name for pair in SCRIPT_EDITS for name in pair))
+        for (_file_name, what, original, changed), (orig_name, repl_name) in zip(EDITS, SCRIPT_EDITS):
+            if constants.get(orig_name) != original or constants.get(repl_name) != changed:
+                problems.append(f"Android: {what}: {SCRIPT} makes another text than the copies ({orig_name}, "
+                                f"{repl_name})")
+    android_deps = read(ANDROID_DEPS)
+    if android_deps is None:
+        problems.append(f"Android: {ANDROID_DEPS} is missing")
+    else:
+        sites = android_deps.count(RUN)
+        if sites != ANDROID_ABIS:
+            problems.append(f"Android: {ANDROID_DEPS} runs the gc away texts patch at {sites} site(s), expected one "
+                            f"per ABI ({ANDROID_ABIS})")
+        # The steps of an ABI start where it clones toxcore and end where the next one does: the run goes once in
+        # each, after the gc join sync patch of the same ABI, as the desktop files were made, and before its build,
+        # so that the slices of a build carry the change.
+        starts = [found.start() for found in TOXCORE_CLONE.finditer(android_deps)]
+        if len(starts) != ANDROID_ABIS:
+            problems.append(f"Android: {ANDROID_DEPS} clones toxcore {len(starts)} time(s), expected one per ABI "
+                            f"({ANDROID_ABIS})")
+        for k, start in enumerate(starts):
+            steps = android_deps[start:starts[k + 1] if k + 1 < len(starts) else len(android_deps)]
+            runs, previous = steps.count(RUN), steps.count(PREVIOUS_RUN)
+            if runs != 1 or previous != 1 or STAMP not in steps:
+                problems.append(f"Android: ABI {k + 1} of {ANDROID_DEPS} runs the gc away texts patch {runs} "
+                                f"time(s) and the gc join sync patch {previous} time(s), expected once each, before "
+                                "the commit hash of its toxcore is stamped")
+            elif steps.index(RUN) < steps.index(PREVIOUS_RUN):
+                problems.append(f"Android: ABI {k + 1} of {ANDROID_DEPS} runs the gc away texts patch before its gc "
+                                "join sync patch")
+            elif steps.index(STAMP) < steps.index(RUN):
+                problems.append(f"Android: ABI {k + 1} of {ANDROID_DEPS} runs the gc away texts patch after the "
+                                "toxcore of the ABI is stamped and built")
+    workflow = read(NATIVE_WORKFLOW) or ""
+    if NATIVE_WIRING not in workflow or NATIVE_LOOP not in workflow:
+        problems.append(f"Android: {NATIVE_WORKFLOW} does not count the gc away texts patch in deps.sh and look for "
+                        "it in group_common.h and group_chats.c of the patched trees")
+    return problems
+
+
+def check_android_script() -> list[str]:
+    """The Android script, run as deps.sh runs it, turns the desktop's group_common.h and group_chats.c without the
+    change into them."""
+    desktop: dict[str, str] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp) / "toxcore"
+        tree.mkdir()
+        for rel in (DESKTOP_HEADER, DESKTOP_FILE):
+            name = rel.rsplit("/", 1)[1]
+            desktop[name] = (ROOT / rel).read_text(encoding="utf-8")
+            original = desktop[name]
+            for _file_name, _what, toxcore_text, changed in reversed(edits_of(rel)):
+                original = original.replace(changed, toxcore_text)
+            if SCRIPT_MARKER in original:
+                return [f"Android: cannot take the change out of the desktop {name} to compare"]
+            (tree / name).write_text(original, encoding="utf-8")
+        result = subprocess.run([sys.executable, "-I", str(ROOT / SCRIPT), str(tree)], capture_output=True,
+                                text=True, check=False)
+        if result.returncode != 0:
+            return [f"Android: {SCRIPT} failed on the desktop {HEADER} and {CHATS} without the change: "
+                    f"{result.stderr.strip()}"]
+        return [f"Android: {SCRIPT} does not produce the desktop {name}, so a member back in a private group on "
+                "Android would miss what was sent while it was away, or get it otherwise"
+                for name, text in desktop.items() if (tree / name).read_text(encoding="utf-8") != text]
+
+
 def check_macos_stamp(read: Read) -> list[str]:
     """The version the macOS build stamps its toxcore with names the change, so a kept prefix is rebuilt."""
     deps = read(MACOS_DEPS)
@@ -965,7 +1089,7 @@ def read_from(root: Path) -> Read:
 
 
 def problems_of(read: Read) -> list[str]:
-    return check_copies(read) + check_macos_stamp(read) + check_tests(read)
+    return check_copies(read) + check_android(read) + check_macos_stamp(read) + check_tests(read)
 
 
 def overlay(read: Read, texts: dict[str, str | None]) -> Read:
@@ -974,7 +1098,8 @@ def overlay(read: Read, texts: dict[str, str | None]) -> Read:
 
 def with_change(read: Read) -> Read:
     """The files with the change made where it is not: the text of each edit in every file of a copy that has
-    toxcore's text once, the name of the change in the macOS version and the test's entry in the build list."""
+    toxcore's text once, the name of the change in the macOS version, the test's entry in the build list, and the
+    Android script, its runs and the lines of the native workflow."""
     texts: dict[str, str | None] = {}
     for _label, rels in COPIES:
         for rel in rels:
@@ -994,6 +1119,18 @@ def with_change(read: Read) -> Read:
     tests = read(TEST_LIST)
     if tests is not None and not test_listed(tests):
         texts[TEST_LIST] = tests.replace(TEST_ENTRY_BEFORE, TEST_ENTRY_BEFORE + TEST_COMMENT + TEST_ENTRY + "\n", 1)
+    if read(SCRIPT) is None:
+        # The string constants of the script are all its checks read of it.
+        texts[SCRIPT] = "".join(f"{name} = {value!r}\n" for (_file_name, _what, original, changed), names in
+                                zip(EDITS, SCRIPT_EDITS) for name, value in zip(names, (original, changed)))
+    android_deps = read(ANDROID_DEPS)
+    if android_deps is not None and RUN not in android_deps:
+        lines = android_deps.splitlines(keepends=True)
+        texts[ANDROID_DEPS] = "".join(line + (f'cd "$_s_"/c-toxcore && {RUN} ; cd "$_s_"\n'
+                                              if PREVIOUS_RUN in line else "") for line in lines)
+    workflow = read(NATIVE_WORKFLOW)
+    if workflow is not None and (NATIVE_WIRING not in workflow or NATIVE_LOOP not in workflow):
+        texts[NATIVE_WORKFLOW] = workflow + f"          {NATIVE_WIRING}\n" + NATIVE_LOOP
     return overlay(read, texts)
 
 
@@ -1050,6 +1187,21 @@ def self_test() -> int:
             raise AssertionError(f"self-test: `{old.strip()}` is not {occurrences} time(s) in {rel}")
         return overlay(base, {rel: original.replace(old, new, 1)})
 
+    def doubled_run() -> Read:
+        """deps.sh whose first ABI runs the gc away texts patch twice and whose second does not run it."""
+        original = base(ANDROID_DEPS) or ""
+        first = original.index(RUN)
+        second = original.index(RUN, first + len(RUN))
+        return overlay(base, {ANDROID_DEPS: original[:first] + RUN + " ; " + original[first:second] + "true"
+                              + original[second + len(RUN):]})
+
+    def run_moved_to(anchor: str, after: bool) -> Read:
+        """deps.sh with its first gc away texts run moved right before (or after) the first `anchor`."""
+        original = (base(ANDROID_DEPS) or "").replace(RUN, "true", 1)
+        at = original.index(anchor) + (len(anchor) if after else 0)
+        return overlay(base, {ANDROID_DEPS: original[:at] + ("\n" + RUN + "\n" if after else RUN + " ; ")
+                              + original[at:]})
+
     send_after_unsent = SELF_SENT + "\n" + SEND_KEPT_CALL
     confirm_then_send = ON_CONFIRM_HOOK + CONFIRMING
     mutants = (
@@ -1100,8 +1252,32 @@ def self_test() -> int:
          mutant(MACOS_DEPS, f"+{MACOS_STAMPS[0]}", ""), "macOS:"),
         ("the desktop build drops the test", mutant(TEST_LIST, TEST_ENTRY + "\n", ""), "toxcore test:"),
         ("the test is missing", overlay(base, {TEST: None}), "toxcore test:"),
+        ("the Android script keeps a file chunk for the members away, and no reaction",
+         mutant(SCRIPT, "case 0x0143:  // a reaction", "case 0x0113:  // a file chunk"), "Android:"),
+        ("the Android script lets a place keep 400 packets",
+         mutant(SCRIPT, "GC_AWAY_TEXTS_PLACE_PACKETS 200", "GC_AWAY_TEXTS_PLACE_PACKETS 400"), "Android:"),
+        ("the Android script reads a 02 6F from any member", mutant(SCRIPT, "peer->role <= GR_MODERATOR", "true", 2),
+         "Android:"),
+        ("the Android script is missing", overlay(base, {SCRIPT: None}), "Android:"),
+        ("Android does not run the patch for one ABI", mutant(ANDROID_DEPS, RUN, "true", ANDROID_ABIS), "Android:"),
+        ("Android runs the patch twice for one ABI and not for another", doubled_run(), "Android:"),
+        ("Android runs the patch before the gc join sync patch", run_moved_to(PREVIOUS_RUN, False), "Android:"),
+        ("Android runs the patch after the toxcore of an ABI is built", run_moved_to(STAMP, True), "Android:"),
+        ("an ABI of Android has no gc join sync patch", mutant(ANDROID_DEPS, PREVIOUS_RUN, "true", ANDROID_ABIS),
+         "Android:"),
+        ("the native workflow does not count the patch in deps.sh", mutant(NATIVE_WORKFLOW, NATIVE_WIRING, "true"),
+         "Android:"),
+        ("the native workflow does not look for the change in the patched trees",
+         mutant(NATIVE_WORKFLOW, NATIVE_LOOK, "true"), "Android:"),
+        ("the native workflow looks in group_chats.c alone, with no loop over the two files",
+         mutant(NATIVE_WORKFLOW, NATIVE_LOOP,
+                f"            if grep -q '{SCRIPT_MARKER}' \"$tree/toxcore/group_chats.c\"; then\n"), "Android:"),
+        ("the native workflow leaves group_common.h out of the files it looks in",
+         mutant(NATIVE_WORKFLOW, NATIVE_LOOP, NATIVE_LOOP.replace("toxcore/group_common.h ", "")), "Android:"),
     )
     failed = []
+    if len(SCRIPT_EDITS) != len(EDITS):
+        failed.append(f"the Android script is read by {len(SCRIPT_EDITS)} pairs of constants for {len(EDITS)} edits")
     for name, mutant_read, expected in mutants:
         found = problems_of(mutant_read)
         if not any(problem.startswith(expected) for problem in found):
@@ -1144,16 +1320,20 @@ def self_test() -> int:
 
 
 def main() -> int:
-    problems = problems_of(read_from(ROOT))
+    read = read_from(ROOT)
+    problems = problems_of(read)
+    desktop = "".join(read(rel) or "" for rel in (DESKTOP_HEADER, DESKTOP_FILE))
+    if not check_copy("desktop", desktop) and read(SCRIPT) is not None:
+        problems += check_android_script()
     if problems:
         print("A copy of toxcore can lose, in a private group, what a member missed while it was away:")
         for problem in problems:
             print(f"  - {problem}")
         return 1
     print(f"gc away texts: {len(COPIES)} toxcore copies keep, in a private group, what a member missed while it was "
-          "away and give it to the member when it comes back, in the same text; the toxcore test is in, and macOS "
-          f"rebuilds a kept toxcore ({'+'.join(MACOS_STAMPS)}); Android is not looked at until its slices take the "
-          "change")
+          "away and give it to the member when it comes back, in the same text; the Android script makes the same "
+          f"text and deps.sh runs it for the {ANDROID_ABIS} ABIs after the gc join sync patch, the toxcore test is "
+          f"in, and macOS rebuilds a kept toxcore ({'+'.join(MACOS_STAMPS)})")
     return 0
 
 

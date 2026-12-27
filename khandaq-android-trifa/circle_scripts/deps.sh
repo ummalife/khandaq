@@ -655,6 +655,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
@@ -665,6 +671,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1377,6 +1391,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
@@ -1387,6 +1407,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2100,6 +2128,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
@@ -2110,6 +2144,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2669,6 +2711,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
@@ -2679,6 +2727,14 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_quiet_links.py t
 # answered as a first sync (docs/NETWORK.md rule 71). Nothing changes on the wire. The desktop and iOS
 # copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_join_sync.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (gc away texts): a member back in a private group within 15 minutes gets what it missed
+# there, once and in order: at its timeout the place of its entry keeps what it had not acknowledged,
+# the texts and their packets we send the group while it is away are added there, and all of it goes
+# right after our peer info when it comes back; a ban drops it (docs/NETWORK.md rule 73). A public
+# group keeps nothing, and the packets are as they were. Runs right after the gc join sync patch, on
+# the text the patches above made. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_away_texts.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------

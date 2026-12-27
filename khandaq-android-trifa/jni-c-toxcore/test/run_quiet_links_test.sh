@@ -1,13 +1,13 @@
 #!/bin/bash
-# KHANDAQ (docs/NETWORK.md rule 70): builds the desktop's toxcore test khandaq_quiet_links against the toxcore the
-# native libraries of Android are built from, and runs it: after a time without a pass, toxcore drops the link of each
-# friend that no alive packet went to for FRIEND_CONNECTION_TIMEOUT seconds or more, and keeps the others. The toxcore
+# KHANDAQ (docs/NETWORK.md rules 69 and 70): builds the desktop's toxcore tests khandaq_alive_received and
+# khandaq_quiet_links against the toxcore the native libraries of Android are built from, and runs them: toxcore
+# counts the alive packets of each friend (patches/apply_khandaq_alive_count.py), and after a time without a pass it
+# drops the link of each friend that no alive packet went to for FRIEND_CONNECTION_TIMEOUT seconds or more, and keeps
+# the others; khandaq_quiet_links reads the count of alive packets to know when an alive packet came. The toxcore
 # is the one circle_scripts/deps.sh fetches: its pin, then its apply_khandaq_*.py in its order, read from deps.sh itself
 # as run_dht_key_switch_test.sh reads them, so that the two cannot drift apart. Every file of its library is built as
-# it is, without the -DNDEBUG of the Android build so that toxcore's asserts check the test's use of it; the test is the
-# desktop's file, copied into the tree so that it reads the tree's headers; both with libsodium. The test reads the
-# desktop's count of alive packets (rule 69), which Android's toxcore does not carry: add_alive_count.py adds that
-# count, and nothing else, to the copy the test is built from.
+# it is, without the -DNDEBUG of the Android build so that toxcore's asserts check the tests' use of it; each test is
+# the desktop's file, copied into the tree so that it reads the tree's headers; all with libsodium.
 # What cannot run passes with a SKIPPED line that says why on stderr: no C compiler, no libsodium, or no copy of the
 # pin (git or the network missing).
 #
@@ -21,8 +21,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 DEPS="$ROOT/khandaq-android-trifa/circle_scripts/deps.sh"
 PATCHES="$ROOT/khandaq-android-trifa/patches"
-TEST="$ROOT/khandaq-desktop/buildscripts/toxcore/auto_tests/khandaq_quiet_links_test.c"
-WHAT="quiet links (rule 70): the desktop's khandaq_quiet_links did not run on Android's toxcore,"
+TEST_DIR="$ROOT/khandaq-desktop/buildscripts/toxcore/auto_tests"
+TESTS="khandaq_alive_received khandaq_quiet_links"
+WHAT="alive count and quiet links (rules 69 and 70): the desktop's tests of them did not run on Android's toxcore,"
 
 CC_BIN="${CC:-}"
 if [ -z "$CC_BIN" ]; then
@@ -107,8 +108,9 @@ else
   done < "$OUT/first.txt"
   echo "toxcore: c-toxcore $PIN with the $applied patches of deps.sh"
 fi
-cp "$TEST" "$SRC/auto_tests/"
-python3 -I "$HERE/add_alive_count.py" "$ROOT/khandaq-desktop/buildscripts/toxcore/toxcore" "$SRC/toxcore"
+for test in $TESTS; do
+  cp "$TEST_DIR/${test}_test.c" "$SRC/auto_tests/"
+done
 
 # The library's sources as the first list of the tree's CMakeLists names them, without ToxAV, which ends at its
 # first closing parenthesis, and the test helpers of the tree.
@@ -122,7 +124,9 @@ for src in $sources testing/misc_tools.c; do
   (cd "$SRC" && "$CC_BIN" -std=gnu11 -O1 -g -w -I. -Itoxcore -Ithird_party -Ithird_party/cmp $SODIUM_CFLAGS \
     -c "$src" -o "$OUT/obj/$(printf '%s' "$src" | tr '/' '_').o")
 done
-# shellcheck disable=SC2086
-(cd "$SRC" && "$CC_BIN" -std=gnu11 -O1 -g -w -I. -Itoxcore -Ithird_party -Ithird_party/cmp $SODIUM_CFLAGS \
-  -o "$OUT/khandaq_quiet_links_test" auto_tests/khandaq_quiet_links_test.c "$OUT"/obj/*.o $SODIUM_LIBS $SYSTEM_LIBS)
-"$OUT/khandaq_quiet_links_test"
+for test in $TESTS; do
+  # shellcheck disable=SC2086
+  (cd "$SRC" && "$CC_BIN" -std=gnu11 -O1 -g -w -I. -Itoxcore -Ithird_party -Ithird_party/cmp $SODIUM_CFLAGS \
+    -o "$OUT/${test}_test" "auto_tests/${test}_test.c" "$OUT"/obj/*.o $SODIUM_LIBS $SYSTEM_LIBS)
+  "$OUT/${test}_test"
+done

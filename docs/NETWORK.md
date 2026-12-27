@@ -545,24 +545,26 @@ and the drop of quiet links (rule 70).
     texts and the groups' queues go (NET-01): unlike on iOS, they wait for the check as they wait while our node
     connects, since after a sleep of 5 minutes or more the friends have dropped our links on their side. The bootstrap
     of the return counts as done (`check_if_still_bootstrapping`: the reconnect attempts end, the delivery is restored)
-    only once the check is over and toxcore says online. Its friends read as toxcore says: Android's toxcore counts no
-    alive packets, and a friend who dropped the link while the loop stood has it dropped on our side before the first
-    `tox_iterate` after the pause (rule 70). Of what shows our node besides, the notification of the service says no
-    status, and the header over Settings and You has no mark (E4); the band of no network reads toxcore's status, as
-    on iOS.
+    only once the check is over and toxcore says online. Its friends read as toxcore says: its toxcore counts their
+    alive packets (below), but the app reads no count yet, and a friend who dropped the link while the loop stood
+    has it dropped on our side before the first `tox_iterate` after the pause (rule 70). Of what shows our node
+    besides, the notification of the service says no status, and the header over Settings and You has no mark (E4);
+    the band of no network reads toxcore's status, as on iOS.
     **The count of alive packets** (`tox_khandaq_friend_get_alive_received`, toxcore's `PACKET_ID_ALIVE` of each
     friend over all of their links, counted in `friend_connection`; nothing changes on the wire) is in every copy of
-    toxcore, the same bytes:
+    toxcore, the same bytes, which `scripts/check-alive-count.py` holds together and, with `--binary`, tells in a
+    library built with them:
 
     | Where | Files |
     |-------|-------|
     | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/`: `friend_connection.{c,h}`, `tox.{c,h}`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/khandaq_alive_received_test.c` and `auto_test(khandaq_alive_received)` in `auto_tests/CMakeLists.txt` |
     | toxcore, iOS copy | the same files in `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/` (`.m` for `.c`), byte for byte the desktop's |
-    | toxcore, Android | none: no Android code reads the count, and its patches do not add it |
+    | toxcore, Android | `khandaq-android-trifa/patches/apply_khandaq_alive_count.py`, run by `circle_scripts/deps.sh` for each of the 4 ABIs after the onion self patch and before the quiet links patch, counted and looked for in each patched tree by `.github/workflows/android-native-so.yml`; the JNI library reads the count of a friend (`jni-c-toxcore/jni-c-toxcore.c`, `test/tox_use_wrappers.txt`), and no Java declares that native until the slices built with it are pinned, as `scripts/check-jni-symbols.py` holds each native Java declares to the pinned slices |
     | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `alive-count` |
     | iOS | `objcTox/Classes/Public/Wrapper/OCTTox.h` and `Private/Wrapper/OCTTox.m` (the watch) |
 
-    **Tests:** `khandaq_alive_received` (toxcore), `OCTToxFriendsAfterReturnTests`, `ReturnCheckTests`,
+    **Tests:** `khandaq_alive_received` (toxcore, on Android's too: `jni-c-toxcore/test/run_quiet_links_test.sh`),
+    `OCTToxFriendsAfterReturnTests`, `ReturnCheckTests`,
     `AirNetworkTests`, `FriendListDataSourceTest`, `PresenceInTheTitleTests`, `SpaceSingletonsTests`; Android:
     `ReturnCheckTest`, `ScreenReturnTest`, `LoopPauseWiringTest`.
 70. **A link the friend dropped goes before the first pass after a pause.** A friend's toxcore drops our link once no
@@ -588,7 +590,7 @@ and the drop of quiet links (rule 70).
     toxcore's clock, which counts the sleep since rule 65. A native library built before it has the first call turn
     the drop off, with one line in the network log, and a link a friend dropped meanwhile holds up as before. The
     desktop's `khandaq_quiet_links` runs on Android's toxcore too, as `deps.sh` patches it, with the count of alive
-    packets the test reads added to its copy alone (`jni-c-toxcore/test/run_quiet_links_test.sh`), and
+    packets it reads from that toxcore (rule 69; `jni-c-toxcore/test/run_quiet_links_test.sh`), and
     `scripts/check-quiet-links.py` holds the Android script and every copy to the same text and, with `--binary`,
     tells a library built with it. The desktop's copy of toxcore has it and nothing calls it (the desktop's wake:
     C11).
@@ -718,16 +720,16 @@ tries to connect to it again every 36 s.
 
     A public group is as it was, and so are the packets. toxcore still loses what a member missed when it was away
     for more than 15 minutes, when it was a 13th member timed out within them, and when the sender is gone as it comes
-    back; rule 74 brings that from the history the clients keep. Android's toxcore is the next step: it takes the
-    change with a patch that `circle_scripts/deps.sh` runs and the next slices of `libjni-c-toxcore.so`.
+    back; rule 74 brings that from the history the clients keep. Android's toxcore has the same change, from a patch
+    that `circle_scripts/deps.sh` runs on it for each ABI, in the slices of `libjni-c-toxcore.so` built with it.
 
     | Where | Files |
     |-------|-------|
     | toxcore, desktop copy | `khandaq-desktop/buildscripts/toxcore/toxcore/group_chats.c` and `group_common.h`; both files of `buildscripts/toxcore/amalgamation/`; a new `auto_tests/group_away_texts_test.c` and `auto_test(group_away_texts)` in `auto_tests/CMakeLists.txt` |
     | toxcore, iOS copy | `khandaq-ios/local_pod_repo/toxcore/toxcore/toxcore/group_chats.m` and `group_common.h`, the same text as the desktop's |
-    | toxcore, Android | the next step: a patch script that `circle_scripts/deps.sh` runs, and the next slices of `libjni-c-toxcore.so`, pinned in `SHA256SUMS.txt`; until then Android's toxcore is as it was |
+    | toxcore, Android | `khandaq-android-trifa/patches/apply_khandaq_gc_away_texts.py`, the same text as the desktop's, run by `circle_scripts/deps.sh` for each of the 4 ABIs after the gc join sync patch; the slices of `libjni-c-toxcore.so` built with it, pinned in `SHA256SUMS.txt`; `.github/workflows/android-native-so.yml` counts the runs and looks for the change in `group_common.h` and `group_chats.c` of every patched tree |
     | macOS | the toxcore version in `scripts/build-macos-deps.sh` names `gc-away-texts` |
-    | Checks | `scripts/check-gc-away-texts.py`: the same text in the desktop's copy, both amalgamations and the iOS pod, the test in the build list, with `--self-test`, and `--binary` for a built library |
+    | Checks | `scripts/check-gc-away-texts.py`: the same text in the desktop's copy, both amalgamations, the iOS pod and the Android script, which it runs on the desktop's `group_common.h` and `group_chats.c` without the change; the script's run in `deps.sh` for each ABI and the native workflow's lines; the test in the build list, with `--self-test`, and `--binary` for a built library or slice |
 
     **Tests:** `group_away_texts` (toxcore): a member away across its timeout and back with its clock run on or stood
     still, with the packets sent meanwhile; a copy whose acknowledgement was lost; a ban by the founder, one by a

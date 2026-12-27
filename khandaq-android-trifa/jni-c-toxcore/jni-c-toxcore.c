@@ -3870,6 +3870,35 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1drop_1quiet_1frien
     return (jlong)tox_khandaq_drop_quiet_friend_links(tox, NULL);
 }
 
+/*
+ * KHANDAQ (NET-09, docs/NETWORK.md rule 69): how many alive packets of the friend toxcore counted, the
+ * PACKET_ID_ALIVE that the toxcore of every client sends each friend it is linked with every 8 s, whatever
+ * else it sends, over all of the friend's links since the friend was added; it wraps around at 2^32.
+ *
+ * @return the count, 0 to 4294967295; -1 without a Tox, or for a friend number that is no friend.
+ */
+JNIEXPORT jlong JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_tox_1khandaq_1friend_1get_1alive_1received(JNIEnv *env, jobject thiz,
+        jlong friend_number)
+{
+    TRACE_LOGGER();
+
+    TOX_TAKE(tox);
+    if(tox == NULL)
+    {
+        return (jlong) - 1;
+    }
+
+    TOX_ERR_FRIEND_QUERY error;
+    const uint32_t received = tox_khandaq_friend_get_alive_received(tox, (uint32_t)friend_number, &error);
+    if(error != TOX_ERR_FRIEND_QUERY_OK)
+    {
+        return (jlong) - 1;
+    }
+
+    return (jlong)received;
+}
+
 
 JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1callback_1friend_1lossless_1packet_1per_1pktid(JNIEnv *env, jobject thiz, int pktid)

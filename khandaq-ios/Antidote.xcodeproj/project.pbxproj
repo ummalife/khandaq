@@ -545,6 +545,8 @@
 		KQT50GST0000000000000001 /* GroupWholeShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GST0000000000000002 /* GroupWholeShownTests.swift */; };
 		KQT50GLG0000000000000001 /* GroupWholeLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */; };
 		KQT50GSR0000000000000001 /* GroupWholeSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GSR0000000000000002 /* GroupWholeSearchTests.swift */; };
+		KQT50GRR0000000000000001 /* GroupWholeReactReplyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GRR0000000000000002 /* GroupWholeReactReplyTests.swift */; };
+		KQT50GRW0000000000000001 /* GroupWholeReactReplyWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GRW0000000000000002 /* GroupWholeReactReplyWiringTests.swift */; };
 		KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI112TT0000000000000002 /* TranslationTouchTests.swift */; };
 		KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */; };
 		KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */; };
@@ -1574,6 +1576,8 @@
 		KQT50GST0000000000000002 /* GroupWholeShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeShownTests.swift; sourceTree = "<group>"; };
 		KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeLogTests.swift; sourceTree = "<group>"; };
 		KQT50GSR0000000000000002 /* GroupWholeSearchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeSearchTests.swift; sourceTree = "<group>"; };
+		KQT50GRR0000000000000002 /* GroupWholeReactReplyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeReactReplyTests.swift; sourceTree = "<group>"; };
+		KQT50GRW0000000000000002 /* GroupWholeReactReplyWiringTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeReactReplyWiringTests.swift; sourceTree = "<group>"; };
 		KQI112TT0000000000000002 /* TranslationTouchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranslationTouchTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteShownTests.swift; sourceTree = "<group>"; };
 		KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchCloseRowsTests.swift; sourceTree = "<group>"; };
@@ -2072,6 +2076,8 @@
 				KQT50GST0000000000000002 /* GroupWholeShownTests.swift */,
 				KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */,
 				KQT50GSR0000000000000002 /* GroupWholeSearchTests.swift */,
+				KQT50GRR0000000000000002 /* GroupWholeReactReplyTests.swift */,
+				KQT50GRW0000000000000002 /* GroupWholeReactReplyWiringTests.swift */,
 				KQI112TT0000000000000002 /* TranslationTouchTests.swift */,
 				KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */,
 				KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */,
@@ -4249,6 +4255,8 @@
 				KQT50GST0000000000000001 /* GroupWholeShownTests.swift in Sources */,
 				KQT50GLG0000000000000001 /* GroupWholeLogTests.swift in Sources */,
 				KQT50GSR0000000000000001 /* GroupWholeSearchTests.swift in Sources */,
+				KQT50GRR0000000000000001 /* GroupWholeReactReplyTests.swift in Sources */,
+				KQT50GRW0000000000000001 /* GroupWholeReactReplyWiringTests.swift in Sources */,
 				KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */,
 				KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */,
 				KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */,

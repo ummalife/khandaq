@@ -342,7 +342,9 @@ enum ChatMessageCopy: Equatable {
     /// hands one on.
     static func of(_ message: OCTMessageAbstract, caption: OCTMessageAbstract?, fileUTI: String?) -> ChatMessageCopy {
         if message.messageText != nil {
-            let words = EmojiRules.typed(MessageReplyHelper.plainBody(for: message) ?? "")
+            // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): of a whole of a group by any of its parts,
+            // the words of the whole.
+            let words = EmojiRules.typed(GroupWholeShown.plainBody(of: GroupWholeShown.whole(of: message)) ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             return words.isEmpty ? .nothing : .text(words)
         }
@@ -417,6 +419,12 @@ enum ChatSelectCopy {
         if message.messageFile != nil, let caption = caption,
            case .text(let words) = ChatMessageCopy.of(message, caption: caption, fileUTI: nil) {
             return words
+        }
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): of a whole of a group by any of its parts, the
+        // words of the whole.
+        let whole = GroupWholeShown.whole(of: message)
+        if whole.groupWholeIndex == 1 {
+            return GroupWholeShown.plainBody(of: whole)
         }
         return MessageReplyHelper.previewText(for: message)
     }

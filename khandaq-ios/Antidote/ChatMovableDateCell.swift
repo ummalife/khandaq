@@ -919,11 +919,14 @@ enum MessageForwarder {
                               source: ForwardSource,
                               toSaved: Bool,
                               language: String = AppLanguage.current) -> (header: String?, words: String)? {
-        guard let raw = message.messageText?.text, !raw.isEmpty else {
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): a whole of a group by any of its parts, with the
+        // words of the whole.
+        let message = GroupWholeShown.whole(of: message)
+        guard let raw = GroupWholeShown.words(of: message), !raw.isEmpty else {
             return nil
         }
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji; a text with nothing left is not forwarded.
-        let text = EmojiRules.typed(MessageReplyHelper.plainBody(for: message) ?? raw)
+        let text = EmojiRules.typed(GroupWholeShown.plainBody(of: message) ?? raw)
         guard !EmojiRules.isBlank(text), let goes = ForwardHeaders.goes(text: text,
                                              ours: source.ours,
                                              authorName: source.authorName,

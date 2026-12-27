@@ -21,6 +21,7 @@
 #import "OCTGroupMember.h"
 #import "OCTChatBadge.h"
 #import "OCTGroupWholeReceiver.h"
+#import "OCTGroupReactions.h"
 #import "OCTAutoDeleteBook.h"
 #import "OCTNgcHistoryCatchUp.h"
 #import "OCTSettingsStorageObject.h"
@@ -5159,6 +5160,19 @@ static BOOL OCTGroupWholeRowIsTextOfAuthor(OCTMessageAbstract *message, NSString
             moved.emoji = @"";
             moved.messageOrder = OCTChatBadgeOrderOfMessage(first);
             [self.realm addObject:moved];
+        }
+        // 7.6 rule 4: the reactions that came on its later parts before it was one stand on it from now on, at its
+        // first (kqGroupReactionsOfWhole); the later parts keep none. The list of chats marks a reaction to a message
+        // we sent alone, and none of those is bound here, so no mark moves.
+        NSMutableArray<NSString *> *reactions = [NSMutableArray array];
+        for (NSUInteger i = 1; i < messages.count; i++) {
+            if (messages[i].reactionsJSON.length > 0) {
+                [reactions addObject:messages[i].reactionsJSON];
+                messages[i].reactionsJSON = nil;
+            }
+        }
+        if (reactions.count > 0) {
+            first.reactionsJSON = kqGroupReactionsOfWhole(first.reactionsJSON, reactions);
         }
         [self.realm commitWriteTransaction];
         bound = YES;

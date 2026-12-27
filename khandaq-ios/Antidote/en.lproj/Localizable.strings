@@ -1318,6 +1318,8 @@
 "air_calls_empty" = "No calls yet";
 "air_call_new" = "New call";
 "air_call_ended" = "Call ended";
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "Connected";
 "air_call_line_direct" = "Direct link";
 "air_call_line_relay" = "Via a relay";
 "air_call_line_none" = "No link right now";

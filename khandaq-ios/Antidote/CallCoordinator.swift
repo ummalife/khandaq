@@ -761,6 +761,9 @@ extension CallCoordinator {
             let nickname = activeCall.call.caller?.displayName ?? ""
             activeController = CallActiveController(theme: theme, callerName: nickname)
             activeController!.delegate = self
+            // KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): in the place of the screen that said "Incoming call",
+            // the call coming up is said, "Connected".
+            activeController!.takeThePlace(of: activeCall.navigation.topViewController)
             // KHANDAQ (calls stage, 26.11): once per screen; the photo is not decoded again each update.
             activeController!.person = AirCallPerson(name: nickname,
                                                      friend: activeCall.call.caller ?? activeCall.call.chat.friends.firstObject() as? OCTFriend)

@@ -2338,6 +2338,9 @@
 
 "air_call_ended" = "ጥሪው አብቅቷል";
 
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "ተገናኝቷል";
+
 "air_call_line_direct" = "ቀጥተኛ ግንኙነት";
 
 "air_call_line_relay" = "በአስተላላፊ በኩል";

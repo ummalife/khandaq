@@ -2338,6 +2338,9 @@
 
 "air_call_ended" = "Thirrja përfundoi";
 
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "I lidhur";
+
 "air_call_line_direct" = "Lidhje e drejtpërdrejtë";
 
 "air_call_line_relay" = "Përmes një releje";

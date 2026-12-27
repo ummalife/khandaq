@@ -2338,6 +2338,9 @@
 
 "air_call_ended" = "कॉल ख़त्म हुई";
 
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "कनेक्टेड";
+
 "air_call_line_direct" = "सीधा कनेक्शन";
 
 "air_call_line_relay" = "रिले के ज़रिए";

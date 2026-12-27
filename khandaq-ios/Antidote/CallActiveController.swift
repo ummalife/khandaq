@@ -62,6 +62,7 @@ class CallActiveController: CallBaseController {
                 case .reaching:
                     setInfo(String(localized: "air_call_calling"), isTimer: false)
                     stopCallDurationTimer()
+                    notUpShown = true
 
                     bigVideoButton?.isEnabled = false
                     smallVideoButton?.isEnabled = false
@@ -80,13 +81,19 @@ class CallActiveController: CallBaseController {
                         setInfo(AirCallText.duration(duration), isTimer: true)
                         startCallDurationTimer()
                     }
+                    callCameUp()
             }
             updatePicture()
         }
     }
 
-    /// KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): this screen comes in the place of `screen`.
+    /// KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md, rule 1): this screen comes in the place of `screen`, before
+    /// the state of the call (CallCoordinator, as a call that rang is answered). A screen that rang in its window
+    /// showed "Incoming call": the call coming up here after it is said, "Connected".
     func takeThePlace(of screen: UIViewController?) {
+        if screen is CallIncomingController, screen?.viewIfLoaded?.window != nil {
+            notUpShown = true
+        }
     }
 
     // KHANDAQ (CALL-04): the system's picture in picture of this call (AirCallPicture, iOS 15 and later, where the
@@ -102,6 +109,18 @@ class CallActiveController: CallBaseController {
     fileprivate var callDurationTimer: Timer?
     fileprivate var callDurationBase: TimeInterval = 0
     fileprivate var callDurationBaseTime: TimeInterval = 0
+
+    /// KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md, rule 1): the words of a call not yet up stood on the screen
+    /// since the call was last up: "Calling" here, or "Incoming call" on the screen this one took the place of. The
+    /// call coming up after them is said once, "Connected"; a screen opened with the call already up says nothing.
+    fileprivate var notUpShown = false
+    /// UIKit has told this screen it came on the screen (viewDidAppear).
+    fileprivate var appeared = false
+    /// "Connected" waits for this screen to come, as it takes the place of the screen that rang (rule 6: it goes as
+    /// the screen ends).
+    fileprivate var connectedWaits = false
+    /// The screen ends (prepareForRemoval): it says nothing more.
+    fileprivate var ended = false
 
     /// KHANDAQ (CALL-04): picture in picture shows the person as the call screen does.
     override var person: AirCallPerson? {
@@ -326,9 +345,23 @@ class CallActiveController: CallBaseController {
         layoutStage()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        appeared = true
+        // KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): the screen in the place of the one that rang has come:
+        // "Connected", after what VoiceOver says of it.
+        if connectedWaits {
+            connectedWaits = false
+            sayConnected()
+        }
+    }
+
     override func prepareForRemoval() {
         super.prepareForRemoval()
 
+        // KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md, rule 6): nothing of "Connected" outlives the screen.
+        ended = true
+        connectedWaits = false
         stopCallDurationTimer()
         endPicture()
         bigMuteButton?.isEnabled = false
@@ -614,6 +647,30 @@ private extension CallActiveController {
     func stopCallDurationTimer() {
         callDurationTimer?.invalidate()
         callDurationTimer = nil
+    }
+
+    /// KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): the call is up on this screen. After the words of a call not
+    /// yet up it says "Connected" once: at once on a screen in its window; on a screen that has not come yet (the one
+    /// in the place of the screen that rang), as it comes. A screen away from its window, as minimised, says it
+    /// neither then nor on the return to it.
+    func callCameUp() {
+        guard notUpShown, !ended else {
+            return
+        }
+        notUpShown = false
+        if viewIfLoaded?.window != nil {
+            sayConnected()
+        }
+        else if !appeared {
+            connectedWaits = true
+        }
+    }
+
+    /// "Connected" to VoiceOver, after what it says and never over it, as of a screen that has just come. With a lock
+    /// up too: the call screen comes over the lock (docs/DESIGN-spaces.md 9.4).
+    func sayConnected() {
+        CallActiveController.post(UIAccessibilityAnnouncementNotification,
+                                  TheirVideosAskedFor.queued(String(localized: "air_call_connected")))
     }
 
     func createGestureRecognizers() {

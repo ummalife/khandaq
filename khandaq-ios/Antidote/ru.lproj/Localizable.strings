@@ -1315,6 +1315,8 @@
 "air_calls_empty" = "Звонков пока нет";
 "air_call_new" = "Новый звонок";
 "air_call_ended" = "Звонок окончен";
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "Подключено";
 "air_call_line_direct" = "Прямая связь";
 "air_call_line_relay" = "Через ретранслятор";
 "air_call_line_none" = "Связи сейчас нет";

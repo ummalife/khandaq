@@ -1299,6 +1299,8 @@
 "air_calls_empty" = "暂无通话";
 "air_call_new" = "新通话";
 "air_call_ended" = "通话已结束";
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "已连接";
 "air_call_line_direct" = "直连";
 "air_call_line_relay" = "经中继连接";
 "air_call_line_none" = "当前没有连接";

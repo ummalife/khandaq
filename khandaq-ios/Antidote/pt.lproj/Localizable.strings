@@ -2338,6 +2338,9 @@
 
 "air_call_ended" = "Chamada encerrada";
 
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "Conectado";
+
 "air_call_line_direct" = "Conexão direta";
 
 "air_call_line_relay" = "Via retransmissor";

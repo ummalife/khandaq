@@ -586,14 +586,20 @@ enum MessageReplyHelper {
     /// renders, so copying never leaks the raw wire markup. Falls back to the file name for media.
     static func plainBody(for message: OCTMessageAbstract) -> String? {
         if let text = message.messageText?.text, !text.isEmpty {
-            let afterReply = parse(text).bodyText
-            let body = GroupMentionHelper.parse(afterReply).bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
-            return body.isEmpty ? afterReply.trimmingCharacters(in: .whitespacesAndNewlines) : body
+            return plainBody(ofText: text)
         }
         if let fileName = message.messageFile?.fileName, !fileName.isEmpty {
             return fileName
         }
         return nil
+    }
+
+    /// KHANDAQ (task 50, MSG-44): plainBody of the words of a text, as a message of them gives it: those of a whole
+    /// of a group at its first part (GroupWholeShown.plainBody).
+    static func plainBody(ofText text: String) -> String {
+        let afterReply = parse(text).bodyText
+        let body = GroupMentionHelper.parse(afterReply).bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return body.isEmpty ? afterReply.trimmingCharacters(in: .whitespacesAndNewlines) : body
     }
 
     /// The mark that opens a forward header inside the message text. It travels on the wire and the

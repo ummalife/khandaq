@@ -1748,7 +1748,8 @@ extension ChatGroupController: UITableViewDataSource {
         // first one of a run, their tile at the last, and a fill of its own where it names you or is private.
         let cell = tableView.dequeueReusableCell(withIdentifier: AirEntryTextCell.staticReuseIdentifier, for: indexPath) as! AirEntryTextCell
         let model = AirEntryTextCellModel()
-        let parsed = GroupMentionHelper.parse(message.messageText?.text)
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the first part of a whole shows the words of the whole.
+        let parsed = GroupMentionHelper.parse(GroupWholeShown.words(of: message))
         let body = parsed.bodyText
         // KHANDAQ (names, docs/NAMES.md §4): only a mention whose handle is the one this device makes for that key is
         // drawn and opens a member; any other "@…" stays plain text.
@@ -2723,8 +2724,10 @@ private extension ChatGroupController {
             // KHANDAQ (#52): strip reply/mention wire markup so a reply sent as a media caption shows
             // its clean body, not the raw "[KQ|…][KQ/end]" header.
             // KHANDAQ (15.12.2026, inbox #171): the line's words, without its header, which stands over the file.
+            // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole that is the caption says all its words, its
+            // later parts standing nowhere.
             model.caption = captionMsg.flatMap { caption in
-                lineLog.hides(caption) ? shownLine(caption, of: message).words : MessageReplyHelper.plainBody(for: caption)
+                lineLog.hides(caption) ? shownLine(caption, of: message).words : GroupWholeShown.plainBody(of: caption)
             }
             model.captionEdited = captionMsg?.edited ?? false
             model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
@@ -3537,7 +3540,8 @@ extension ChatGroupController: PlayNextScreen {
     }
 }
 
-private extension ChatGroupController {
+/// KHANDAQ (task 50, MSG-44): the query of the log, which the tests read as the screen does.
+extension ChatGroupController {
     static func makeMessagesResults(for chat: OCTChat,
                                     submanagerObjects: OCTSubmanagerObjects,
                                     showSystemMessages: Bool,
@@ -3556,8 +3560,11 @@ private extension ChatGroupController {
         let predicateFormat = showSystemMessages ? chatTerm : "\(chatTerm) AND (\(notices))"
         // KHANDAQ (GRP-09): without the rows of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): nor
         // those past their end, whether they went yet or not; the lines of our own timer show with the notices hidden.
-        let predicate = AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier),
-                                                                       keys: hiddenKeys))
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): nor the parts of a whole after its first, which shows
+        // their words.
+        let predicate = GroupWholeShown.shown(
+            AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier),
+                                                           keys: hiddenKeys)))
         // KHANDAQ (#H5): sort by sortTimestamp (group live == arrival, sync == clamped original) for a
         // stable order that matches displayed times. (Group LIVE cross-device order still depends on
         // per-device arrival — no sender wire ts on the NGC live path — but 1:1 + sync are now stable.)

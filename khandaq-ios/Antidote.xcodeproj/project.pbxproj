@@ -542,6 +542,9 @@
 		KQT50GWL0000000000000001 /* GroupWholeLiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWL0000000000000002 /* GroupWholeLiveTests.swift */; };
 		KQT50GWN0000000000000001 /* GroupWholeNotifyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWN0000000000000002 /* GroupWholeNotifyTests.swift */; };
 		KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */; };
+		KQT50GST0000000000000001 /* GroupWholeShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GST0000000000000002 /* GroupWholeShownTests.swift */; };
+		KQT50GLG0000000000000001 /* GroupWholeLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */; };
+		KQT50GSR0000000000000001 /* GroupWholeSearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GSR0000000000000002 /* GroupWholeSearchTests.swift */; };
 		KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI112TT0000000000000002 /* TranslationTouchTests.swift */; };
 		KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */; };
 		KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */; };
@@ -816,6 +819,7 @@
 		KQVE44BAC8FC49FAA9B00000 /* AutoDeleteWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVE44BAC8FC49FAA9R00000 /* AutoDeleteWords.swift */; };
 		KQSPOKENJOIN000000000002 /* SpokenJoin.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSPOKENJOIN000000000001 /* SpokenJoin.swift */; };
 		KQV95A46E8B3DD7CE8B00000 /* AutoDeleteSweeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */; };
+		KQT50GSH0000000000000001 /* GroupWholeShown.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GSH0000000000000002 /* GroupWholeShown.swift */; };
 		KQVCHATCIRCLECELL0B00000 /* ChatCircleCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */; };
 		KQVVIDEOMESSAGESESB00000 /* VideoMessageSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */; };
 		KQVVIDEOMESSAGELOGB00000 /* VideoMessageLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */; };
@@ -1567,6 +1571,9 @@
 		KQT50GWL0000000000000002 /* GroupWholeLiveTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeLiveTests.swift; sourceTree = "<group>"; };
 		KQT50GWN0000000000000002 /* GroupWholeNotifyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeNotifyTests.swift; sourceTree = "<group>"; };
 		KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeSendTests.swift; sourceTree = "<group>"; };
+		KQT50GST0000000000000002 /* GroupWholeShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeShownTests.swift; sourceTree = "<group>"; };
+		KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeLogTests.swift; sourceTree = "<group>"; };
+		KQT50GSR0000000000000002 /* GroupWholeSearchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeSearchTests.swift; sourceTree = "<group>"; };
 		KQI112TT0000000000000002 /* TranslationTouchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranslationTouchTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteShownTests.swift; sourceTree = "<group>"; };
 		KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchCloseRowsTests.swift; sourceTree = "<group>"; };
@@ -1844,6 +1851,7 @@
 		KQVE44BAC8FC49FAA9R00000 /* AutoDeleteWords.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteWords.swift; sourceTree = "<group>"; };
 		KQSPOKENJOIN000000000001 /* SpokenJoin.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SpokenJoin.swift; sourceTree = "<group>"; };
 		KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteSweeper.swift; sourceTree = "<group>"; };
+		KQT50GSH0000000000000002 /* GroupWholeShown.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeShown.swift; sourceTree = "<group>"; };
 		KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatCircleCell.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageSession.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageLog.swift; sourceTree = "<group>"; };
@@ -2061,6 +2069,9 @@
 				KQT50GWL0000000000000002 /* GroupWholeLiveTests.swift */,
 				KQT50GWN0000000000000002 /* GroupWholeNotifyTests.swift */,
 				KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */,
+				KQT50GST0000000000000002 /* GroupWholeShownTests.swift */,
+				KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */,
+				KQT50GSR0000000000000002 /* GroupWholeSearchTests.swift */,
 				KQI112TT0000000000000002 /* TranslationTouchTests.swift */,
 				KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */,
 				KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */,
@@ -2634,6 +2645,7 @@
 				KQVE44BAC8FC49FAA9R00000 /* AutoDeleteWords.swift */,
 				KQSPOKENJOIN000000000001 /* SpokenJoin.swift */,
 				KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */,
+				KQT50GSH0000000000000002 /* GroupWholeShown.swift */,
 				KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */,
 				KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */,
 				KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */,
@@ -3743,6 +3755,7 @@
 				KQVE44BAC8FC49FAA9B00000 /* AutoDeleteWords.swift in Sources */,
 				KQSPOKENJOIN000000000002 /* SpokenJoin.swift in Sources */,
 				KQV95A46E8B3DD7CE8B00000 /* AutoDeleteSweeper.swift in Sources */,
+				KQT50GSH0000000000000001 /* GroupWholeShown.swift in Sources */,
 				KQVCHATCIRCLECELL0B00000 /* ChatCircleCell.swift in Sources */,
 				KQVVIDEOMESSAGESESB00000 /* VideoMessageSession.swift in Sources */,
 				KQVVIDEOMESSAGELOGB00000 /* VideoMessageLog.swift in Sources */,
@@ -4233,6 +4246,9 @@
 				KQT50GWL0000000000000001 /* GroupWholeLiveTests.swift in Sources */,
 				KQT50GWN0000000000000001 /* GroupWholeNotifyTests.swift in Sources */,
 				KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */,
+				KQT50GST0000000000000001 /* GroupWholeShownTests.swift in Sources */,
+				KQT50GLG0000000000000001 /* GroupWholeLogTests.swift in Sources */,
+				KQT50GSR0000000000000001 /* GroupWholeSearchTests.swift in Sources */,
 				KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */,
 				KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */,
 				KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */,

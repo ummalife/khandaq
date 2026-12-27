@@ -118,7 +118,8 @@ enum MessageSearchHighlighter {
         if message.isInvalidated || message.groupSystemMessage {
             return nil
         }
-        if let text = message.messageText?.text {
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the first part of a whole by the words of the whole.
+        if let text = GroupWholeShown.words(of: message) {
             return .text(text)
         }
         if let name = message.messageFile?.fileName {

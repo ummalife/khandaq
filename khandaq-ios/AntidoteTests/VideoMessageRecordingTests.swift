@@ -1071,6 +1071,83 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertEqual(theirs.messageFile?.fileType, .ready, "a member's file whose bytes all came is made ready, as before")
     }
 
+    // MARK: - Under way when the app stopped, after a start (MED-16)
+
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of ours the last run was sending to a group, straight
+    /// and not from its queue, waits for its group after a start, as one queued for it: in the queue, its entry
+    /// "Waiting for the connection" with its progress, and it keeps the place its send kept. The start took it, its
+    /// bytes all here as every file of ours, for a member's file that had come whole, marked it ready, and nothing of
+    /// it went again but what a member that kept a part asked for. One of ours whose bytes are not all here is still
+    /// cancelled, and a row of ours that history brought and a member's file whose bytes all came are still made
+    /// ready. The places of files that wait no more go, those of a group gone and those of no file too; other values
+    /// stay.
+    func testAGroupFileOfOursTheLastRunWasSendingWaitsForItsGroupAfterAStart() throws {
+        let realmManager = try circleRealmManager()
+        let realm: RLMRealm = realmManager.realm
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 0
+        chat.groupName = "Lectures"
+        chat.groupChatIdHex = String(repeating: "6A", count: 32)
+        realmManager.add(chat)
+        let directory = try folder()
+        func row(_ name: String, bytes: Int, id: String, peerId: UInt32, progress: Float) throws -> OCTMessageAbstract {
+            let path = directory.appendingPathComponent(name)
+            try Data(repeating: 3, count: bytes).write(to: path)
+            return try XCTUnwrap(realmManager.addGroupMessage(withFileName: name, fileSize: 3_000, filePath: path.path,
+                                                              fileType: .loading, chat: chat, peerId: peerId,
+                                                              fileUTI: nil, groupMsgIdHashHex: id,
+                                                              groupTransferProgress: progress))
+        }
+        func id(_ byte: String) -> String {
+            return String(repeating: byte, count: 32)
+        }
+        let ours = try row("lecture.pdf", bytes: 3_000, id: id("1A"), peerId: 0, progress: 0.6)
+        let short = try row("notes.pdf", bytes: 1_000, id: id("2B"), peerId: 0, progress: 0.2)
+        let synced = try row("slides.pdf", bytes: 3_000, id: id("3C"), peerId: 0, progress: 0)
+        let theirs = try row("answers.pdf", bytes: 3_000, id: id("4D"), peerId: 5, progress: 0.5)
+        realm.beginWriteTransaction()
+        synced.groupHistorySync = true
+        theirs.messageFile?.groupSenderPubkey = String(repeating: "AB", count: 32)
+        try realm.commitWriteTransaction()
+        let group = "kqngcresume_" + String(repeating: "6a", count: 32) + "|"
+        let places = [group + String(repeating: "1a", count: 32), group + String(repeating: "4d", count: 32),
+                      group + String(repeating: "3c", count: 32),
+                      "kqngcresume_" + String(repeating: "77", count: 32) + "|" + String(repeating: "1a", count: 32),
+                      "kqngcresume_nothing"]
+        for key in places {
+            XCTAssertTrue(realmManager.setNgcValue("31", forKey: key))
+        }
+        XCTAssertTrue(realmManager.setNgcValue("1", forKey: "kqngcleave_" + String(repeating: "6a", count: 32)))
+
+        let storageClass = try GroupTestBed.appClass("OCTDefaultFileStorage", as: OCTDefaultFileStorage.Type.self)
+        let storage = try XCTUnwrap(storageClass.init(baseDirectory: directory.path,
+                                                      temporaryDirectory: directory.appendingPathComponent("tmp").path))
+        let source = StartSweepDataSource(realmManager: realmManager, storage: storage)
+        let files = try GroupTestBed.appClass("OCTSubmanagerFilesImpl", as: NSObject.Type.self).init()
+        files.setValue(source, forKey: "dataSource")
+        kept += [files, source, storage]
+        // The start of the app.
+        files.perform(NSSelectorFromString("configure"))
+        realm.refresh()
+
+        XCTAssertEqual(ours.messageFile?.fileType, .loading, "ours under way was taken for sent")
+        XCTAssertTrue(ours.groupPendingSend, "ours under way does not wait for its group")
+        XCTAssertEqual(ours.messageFile?.pausedBy, .connection, "its entry does not say it waits for the connection")
+        XCTAssertEqual(ours.messageFile?.groupTransferProgress, 0.6, "its progress went")
+        XCTAssertEqual(short.messageFile?.fileType, .canceled, "ours not all here is cancelled, as before")
+        XCTAssertFalse(short.groupPendingSend)
+        XCTAssertEqual(synced.messageFile?.fileType, .ready, "a row of ours history brought is made ready, as before")
+        XCTAssertFalse(synced.groupPendingSend, "a row of ours history brought is sent")
+        XCTAssertEqual(theirs.messageFile?.fileType, .ready, "a member's file come whole is made ready, as before")
+        XCTAssertFalse(theirs.groupPendingSend)
+        XCTAssertEqual(realmManager.ngcValue(forKey: places[0]), "31", "the place of ours under way went")
+        for key in places.dropFirst() {
+            XCTAssertNil(realmManager.ngcValue(forKey: key), "the place \(key) stays")
+        }
+        XCTAssertEqual(realmManager.ngcValue(forKey: "kqngcleave_" + String(repeating: "6a", count: 32)), "1")
+    }
+
     // MARK: - Helpers
 
     /// A database of a profile of the test's own, its manager.

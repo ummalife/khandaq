@@ -2741,6 +2741,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                        abstract.groupPendingSend = NO;
                                        abstract.dateInterval = abstract.dateInterval;
                                    }];
+                                   // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place its send kept goes.
+                                   [self dropOwnSendPlaceOfGroupFile:message chat:chat];
 
                                    [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
 
@@ -3451,6 +3453,13 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     [[self.dataSource managerGetRealmManager] updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
         abstract.groupPendingSend = NO;
     }];
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and ours, the place its send kept. A place given meanwhile is
+    // written on the main thread only for a file of ours still going, which this one is no more.
+    if (ours) {
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        OCTChat *chat = [realmManager objectWithUniqueIdentifier:message.chatUniqueIdentifier class:[OCTChat class]];
+        [self dropOwnSendPlaceOfGroupFile:message chat:chat];
+    }
 
     return YES;
 }
@@ -9892,6 +9901,52 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     return filePath;
 }
 
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place the send of our file `msgIdHex` reached, its last chunk
+ * sent, kept in the profile (OCTNgcKeyValue) for a restart of the app while its row is a file of ours still going: one
+ * that went whole or was called off keeps none, and a place that comes after either is not written. On the main thread.
+ */
+- (void)keepOwnSendPlace:(NSUInteger)lastChunk groupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+{
+    OCTChat *chat = [self chatForGroupNumber:groupNumber];
+    OCTMessageAbstract *row = [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex];
+    NSString *key = [OCTNgcGroupFileTransfer ownSendPlaceKeyForGroupChatIdHex:chat.groupChatIdHex msgIdHex:msgIdHex];
+
+    if (! key || ! row || row.messageFile.fileType != OCTMessageFileTypeLoading || row.messageFile.isDelivered) {
+        return;
+    }
+
+    [[self.dataSource managerGetRealmManager] setNgcValue:[NSString stringWithFormat:@"%lu", (unsigned long)lastChunk]
+                                                   forKey:key];
+}
+
+/// KHANDAQ (MED-16): the place an earlier run kept for the send of our file `msgIdHex` (keepOwnSendPlace:...), its last
+/// chunk sent; -1 for none. On the main thread.
+- (NSInteger)keptOwnSendPlaceForGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+{
+    OCTChat *chat = [self chatForGroupNumber:groupNumber];
+    NSString *key = [OCTNgcGroupFileTransfer ownSendPlaceKeyForGroupChatIdHex:chat.groupChatIdHex msgIdHex:msgIdHex];
+
+    if (! key) {
+        return -1;
+    }
+
+    NSString *value = [[self.dataSource managerGetRealmManager] ngcValueForKey:key];
+    return [OCTNgcGroupFileTransfer ownSendPlaceChunkOfValue:value];
+}
+
+/// KHANDAQ (MED-16): the place the send of our file `message` to the group of `chat` kept goes: it went whole, or the
+/// person called it off. On the main thread.
+- (void)dropOwnSendPlaceOfGroupFile:(OCTMessageAbstract *)message chat:(OCTChat *)chat
+{
+    NSString *key = [OCTNgcGroupFileTransfer ownSendPlaceKeyForGroupChatIdHex:chat.groupChatIdHex
+                                                                     msgIdHex:message.messageFile.groupMsgIdHashHex];
+
+    if (key) {
+        [[self.dataSource managerGetRealmManager] removeNgcValueForKey:key];
+    }
+}
+
 - (void)setupFileTransferIfNeeded
 {
     if (self.fileTransfer) {
@@ -10133,6 +10188,18 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             count = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
         }];
         return count > 1;
+    };
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place the send of a file of ours reached, kept for a
+    // restart of the app: given on the upload queue once every 32 chunks and written on the main thread, where the
+    // Realm and the file's row are; and the place an earlier run kept, asked on the main thread as a send starts.
+    self.fileTransfer.keepOwnSendPlaceBlock = ^(uint32_t groupNumber, NSString *msgIdHex, NSUInteger lastChunk) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf keepOwnSendPlace:lastChunk groupNumber:groupNumber msgIdHex:msgIdHex];
+        });
+    };
+    self.fileTransfer.keptOwnSendPlaceBlock = ^NSInteger (uint32_t groupNumber, NSString *msgIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        return self ? [self keptOwnSendPlaceForGroupNumber:groupNumber msgIdHex:msgIdHex] : -1;
     };
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's BEGIN of v2 named the notice for old members
     // its sender sends with it: the app keeps it, so that text is hidden here. On the main thread.
@@ -13285,6 +13352,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                    [realm updateObject:pendingMessage withBlock:^(OCTMessageAbstract *abstract) {
                                        abstract.groupPendingSend = NO;
                                    }];
+                                   // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place its send kept goes.
+                                   [self dropOwnSendPlaceOfGroupFile:pendingMessage chat:chat];
                                    [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
                                    return;
                                }

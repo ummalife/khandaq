@@ -77,6 +77,11 @@ members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours r
 - **iOS**
   - The stall watcher and `kDownloadStallTimeout` deleted the `.part`, so a 1:1 transfer could not resume. Since
     17.12.2026 a stall pauses it and keeps the part (section 5).
+  - By the code, a group file of ours sent straight read as sent after a restart: the start took it for a member's
+    file that had come whole and marked it ready, and it went on only through the requests of a member that kept a
+    part. One from the queue of files that wait for their group went again from its first chunk. Since 27.12.2026
+    (MED-16) both wait for their group after the start and go on after their BEGIN from the chunk their send kept,
+    once every 32 chunks (section 5).
   - In the background the app has about 25 to 30 s.
   - The sender writes to Realm twice per chunk, on the main thread.
   - A group part is deleted on dealloc.
@@ -336,9 +341,17 @@ from zero while the part is there.
   - The sender keeps on disk each `msgId` with its path, its size and the chunks sent (Android `kqngcsend_`; the
     desktop and iOS gain it). What each keeps now: Android the mark `kqngcsend_` until a file went whole, and with
     it the last chunk its send reached, `kqngcresume_`, written once every 32 chunks while the file is pending and
-    removed with the mark (MED-16, 27.12.2026); iOS the row's `groupPendingSend` while a file waits for the group;
+    removed with the mark (MED-16, 27.12.2026); iOS the row's `groupPendingSend` while a file waits for the group,
+    and with it the last chunk its send reached, `kqngcresume_` in the profile under the group and the file, written
+    once every 32 chunks while the file goes and removed once it went whole or was cancelled (MED-16, 27.12.2026);
     the desktop its row in the history, PAUSED from its entry until it went whole, was cancelled or failed
-    (13.12.2026). After a restart a file goes again from its start on iOS and the desktop. On Android it goes on
+    (13.12.2026). After a restart a file goes again from its start on the desktop. On iOS, by the code, a file of
+    ours sent straight read as sent after a restart: the start took it for a member's file that had come whole and
+    marked it ready, and it went on only through the requests of a member that kept a part; one from the queue of
+    files that wait for their group went again from its first chunk. Since 27.12.2026 such a file waits for its
+    group after the start, as one queued for it, its entry "Waiting for the connection" with its progress, and once
+    somebody can get it, it goes on as on Android; the chunks a member asked for of it after the start go once, those
+    before its place by the resend of the send and the others with the send. On Android it goes on
     after its BEGIN from the place its send kept last, the chunks sent since that place going again, and a member
     asks for what it missed; it went again from its start, and in a walk a member on iOS with 181.5 MB of a file
     of 215 MB got nothing new for 5 min 38 s after the app on Android was stopped and started again, while the

@@ -446,6 +446,18 @@
 // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether a packet to the group reaches a member now; a file of ours
 // whose group has none for 5 s waits for one (GroupFileSendWaitsForMemberTests).
 @property (atomic, copy, nullable) BOOL (^memberToSendToBlock)(uint32_t groupNumber);
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place the send of a file of ours keeps for a restart of the app,
+// once every 32 chunks, and the place an earlier run kept, which a send of a file this run has not sent goes on after;
+// the key the app keeps such a place under, and the chunk a kept value says (GroupFileSendAfterRestartTests).
+@property (atomic, copy, nullable) void (^keepOwnSendPlaceBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex,
+                                                                  NSUInteger lastChunk);
+@property (atomic, copy, nullable) NSInteger (^keptOwnSendPlaceBlock)(uint32_t groupNumber,
+                                                                      NSString *_Nonnull msgIdHex);
++ (nullable NSString *)ownSendPlaceKeyForGroupChatIdHex:(nullable NSString *)chatIdHex
+                                               msgIdHex:(nullable NSString *)msgIdHex
+    NS_SWIFT_NAME(ownSendPlaceKey(groupChatIdHex:msgIdHex:));
++ (nonnull NSString *)ownSendPlaceKeyPrefix NS_SWIFT_NAME(ownSendPlaceKeyPrefix());
++ (NSInteger)ownSendPlaceChunkOfValue:(nullable NSString *)value NS_SWIFT_NAME(ownSendPlaceChunk(value:));
 - (void)sendFileAtPath:(nonnull NSString *)filePath
            groupNumber:(uint32_t)groupNumber
               msgIdHex:(nonnull NSString *)msgIdHex

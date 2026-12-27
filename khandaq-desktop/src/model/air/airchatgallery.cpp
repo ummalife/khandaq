@@ -29,6 +29,7 @@
 #include <QTimeZone>
 
 #include <algorithm>
+#include <tuple>
 
 namespace Air {
 namespace ChatGallery {
@@ -215,6 +216,14 @@ Standing standingOf(Kind kind, bool ours, Transfer transfer, bool unshown)
     standing.tap = standing.marked ? Tap::Message : tapOf(kind);
     standing.inPlace = inPlaceOf(standing.state);
     return standing;
+}
+
+QVector<Place> placesOf(int count, bool newest)
+{
+    // KHANDAQ (MED-29, level 2): none yet.
+    std::ignore = count;
+    std::ignore = newest;
+    return {};
 }
 
 } // namespace ChatGallery

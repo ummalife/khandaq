@@ -25,6 +25,7 @@
 
 #include <QSet>
 
+#include <tuple>
 #include <utility>
 
 namespace Air {
@@ -49,8 +50,11 @@ AttachmentKind attachmentKind(const QString& fileName)
     return audio ? AttachmentKind::Audio : AttachmentKind::File;
 }
 
-Attachment attachmentOf(qint64 order, qint64 timeMs, const QString& author, const ToxFile& file)
+Attachment attachmentOf(qint64 order, qint64 timeMs, const QString& author, const ToxFile& file,
+                        const QString& authorName)
 {
+    // KHANDAQ (MED-29, level 2): its id, its transfer and its author's name not yet.
+    std::ignore = authorName;
     Attachment attachment;
     attachment.order = order;
     attachment.timeMs = timeMs;
@@ -81,12 +85,21 @@ bool standsBefore(const Attachment& one, const AttachmentPlace& place, bool byTi
     return one.order < place.order;
 }
 
+ChatGallery::Tab galleryTabOf(const Attachment& file)
+{
+    // KHANDAQ (MED-29, level 2): every file in Files yet.
+    std::ignore = file;
+    return ChatGallery::Tab::Files;
+}
+
 constexpr int AttachmentList::pageSize;
 constexpr int AttachmentList::pagesAtOnce;
 
-AttachmentList::AttachmentList(Read read_)
+AttachmentList::AttachmentList(Read read_, TabOf tabOf_)
     : read{std::move(read_)}
 {
+    // KHANDAQ (MED-29, level 2): no tabs yet.
+    std::ignore = tabOf_;
 }
 
 const QVector<Attachment>& AttachmentList::of(AttachmentKind kind) const
@@ -98,7 +111,7 @@ void AttachmentList::loadMore(AttachmentKind kind, int count)
 {
     const int wanted = of(kind).size() + count;
     for (int page = 0; page < pagesAtOnce && !ended && of(kind).size() < wanted; ++page) {
-        const QVector<Attachment> got = read(next, pageSize);
+        const QVector<Attachment> got = read(next, pageSize, nullptr);
         for (const Attachment& attachment : got) {
             switch (attachmentKind(attachment.name)) {
             case AttachmentKind::File:
@@ -119,9 +132,40 @@ void AttachmentList::loadMore(AttachmentKind kind, int count)
     }
 }
 
+const QVector<Attachment>& AttachmentList::of(ChatGallery::Tab tab) const
+{
+    // KHANDAQ (MED-29, level 2): no tabs yet.
+    std::ignore = tab;
+    static const QVector<Attachment> none;
+    return none;
+}
+
+void AttachmentList::loadMore(ChatGallery::Tab tab, int count)
+{
+    // Reads nothing, and so ends.
+    std::ignore = tab;
+    std::ignore = count;
+    ended = true;
+}
+
+void AttachmentList::readAsFarAs(int count)
+{
+    std::ignore = count;
+}
+
+int AttachmentList::rowsRead() const
+{
+    return 0;
+}
+
 bool AttachmentList::atEnd() const
 {
     return ended;
+}
+
+bool AttachmentList::failed() const
+{
+    return false;
 }
 
 void AttachmentList::reload()

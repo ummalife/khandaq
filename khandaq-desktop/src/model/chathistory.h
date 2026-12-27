@@ -209,7 +209,7 @@ public:
     void removeSystemMessages() override;
     /** Of the history, while it keeps the conversation: those not loaded too. */
     QVector<Air::Attachment> attachments(const Air::AttachmentPlace& place, int count,
-                                         bool byTime) const override;
+                                         bool byTime, bool* failed = nullptr) const override;
     SessionChatLog::EffectResult applyEffect(const ToxPk& sender, const Air::MessageEffect& effect,
                                              const ToxPk& selfKey);
     /**

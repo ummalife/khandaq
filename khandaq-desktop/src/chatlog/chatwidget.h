@@ -218,6 +218,18 @@ public:
      */
     void showEntry(ChatLogIdx idx);
     /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): brings the entry of the file with
+     * fileId, ours or theirs, dated timeMs, up as showEntry does: Show in chat of the gallery.
+     * False when the log no longer holds it (it went meanwhile).
+     */
+    bool showFileEntry(const QByteArray& fileId, bool ours, qint64 timeMs);
+    /**
+     * KHANDAQ (MED-29, section 6 item 1): the caption of the album the file with fileId dated
+     * timeMs is an item of, as the viewer of the album says it, found by the rule a quote of the
+     * item reads by (Album::assemble), whether or not the log drew the album; empty for none.
+     */
+    QString albumCaptionOf(const QByteArray& fileId, qint64 timeMs) const;
+    /**
      * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): where the search of the conversation
      * stands, what its bar says (searchStepsChanged), while it searches by the contract: with one
      * of the desktop's own options on it says none.

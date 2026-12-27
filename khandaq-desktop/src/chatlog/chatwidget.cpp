@@ -4944,6 +4944,23 @@ void ChatWidget::showEntry(ChatLogIdx idx)
     showEntryThen(idx, {});
 }
 
+bool ChatWidget::showFileEntry(const QByteArray& fileId, bool ours, qint64 timeMs)
+{
+    // KHANDAQ (MED-29, level 2): not yet.
+    std::ignore = fileId;
+    std::ignore = ours;
+    std::ignore = timeMs;
+    return false;
+}
+
+QString ChatWidget::albumCaptionOf(const QByteArray& fileId, qint64 timeMs) const
+{
+    // KHANDAQ (MED-29, level 2): not yet.
+    std::ignore = fileId;
+    std::ignore = timeMs;
+    return QString();
+}
+
 void ChatWidget::showEntryThen(ChatLogIdx idx,
                                const std::function<void(const ChatLine::Ptr&)>& then)
 {

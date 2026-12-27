@@ -539,6 +539,19 @@ void ImageViewerWidget::showWords()
     setAccessibleDescription(note);
 }
 
+void ImageViewerWidget::setPlaces(const QVector<Place>& places,
+                                  const std::function<QString(int index)>& captionOf)
+{
+    // KHANDAQ (MED-29, level 2): not yet.
+    std::ignore = places;
+    std::ignore = captionOf;
+}
+
+QString ImageViewerWidget::shownCount() const
+{
+    return QString();
+}
+
 QFuture<bool> ImageViewerWidget::saveShownAs(const QString& target) const
 {
     const QString path = shownPath();

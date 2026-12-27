@@ -13,6 +13,7 @@
 #include <QPixmap>
 #include <QImage>
 #include <QStringList>
+#include <QVector>
 
 #include <functional>
 
@@ -92,6 +93,22 @@ public:
     void setNote(int index, const QString& note);
     /** KHANDAQ (inbox #137): what stands under the item shown, caption and note; empty for none. */
     QString shownWords() const;
+
+    /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 1): where an item of the viewer of the
+     * gallery stands among its album's items that are here: its place, from 1, and how many they
+     * are; 0 and 0 for an item that is no album's, which says neither.
+     */
+    struct Place
+    {
+        int number = 0;
+        int count = 0;
+    };
+    /** KHANDAQ (MED-29): the places and the captions of the items of the viewer of the gallery. */
+    void setPlaces(const QVector<Place>& places,
+                   const std::function<QString(int index)>& captionOf);
+    /** KHANDAQ (MED-29): what stands over the item shown, "2 of 5"; empty for nothing. */
+    QString shownCount() const;
 
 protected:
     void wheelEvent(QWheelEvent* event) override;

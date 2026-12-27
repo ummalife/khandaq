@@ -19,6 +19,9 @@
 
 #pragma once
 
+#include "src/model/air/airchatgallery.h"
+
+#include <QByteArray>
 #include <QString>
 #include <QVector>
 
@@ -71,10 +74,27 @@ struct Attachment
      * of it came. Empty while it is not here. The file may have been moved or removed since.
      */
     QString path;
+    /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md): its Tox file id: the tag of a circle or of an album,
+     * and what finds its entry in the log and its auto-delete.
+     */
+    QByteArray fileId;
+    /**
+     * KHANDAQ (MED-29, section 5): where its bytes are, as its entry reads them. Ours is done: its
+     * copy for sending is its own file here.
+     */
+    ChatGallery::Transfer transfer = ChatGallery::Transfer::Done;
+    /** KHANDAQ (MED-29, section 5): how many of its bytes are here, for the progress of one. */
+    qint64 moved = 0;
+    /** KHANDAQ (MED-29, MED-11): a file of Khandaq Community held here before its Show. */
+    bool held = false;
+    /** KHANDAQ (MED-29, section 5): its author as its entry in a group names them; else empty. */
+    QString authorName;
 };
 
-/** A file of the log as an attachment. */
-Attachment attachmentOf(qint64 order, qint64 timeMs, const QString& author, const ToxFile& file);
+/** A file of the log as an attachment; authorName as its entry names its author. */
+Attachment attachmentOf(qint64 order, qint64 timeMs, const QString& author, const ToxFile& file,
+                        const QString& authorName = QString());
 
 /** A place in the files of a conversation: the ones a page gives stand before it. */
 struct AttachmentPlace
@@ -94,27 +114,51 @@ struct AttachmentPlace
 bool standsBefore(const Attachment& one, const AttachmentPlace& place, bool byTime);
 
 /**
+ * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 3): the tab of a file as the log here draws it:
+ * ChatGallery::tabOf with the image formats of Qt on this computer (LargeFiles::drawsPhoto).
+ */
+ChatGallery::Tab galleryTabOf(const Attachment& file);
+
+/**
  * The files of a conversation as they are asked for, page by page: each page starts where the one
  * before it ended, so that a file that comes meanwhile is in none of them twice (reload shows it).
+ * KHANDAQ (MED-29): each in its tab of the gallery; the folders of MSG-14 went with it.
  */
 class AttachmentList
 {
 public:
-    /** At most count files before place, the newest first; fewer when there are no more. */
-    using Read = std::function<QVector<Attachment>(const AttachmentPlace& place, int count)>;
+    /**
+     * At most count files before place, the newest first; fewer when there are no more. KHANDAQ
+     * (MED-29): failed, when given, is set when the store could not be read: what came is then not
+     * the files.
+     */
+    using Read = std::function<QVector<Attachment>(const AttachmentPlace& place, int count,
+                                                   bool* failed)>;
+    /** KHANDAQ (MED-29): the tab a file stands in. */
+    using TabOf = std::function<ChatGallery::Tab(const Attachment& file)>;
 
     static constexpr int pageSize = 200;
     /** The pages one call reads: a conversation of photos alone holds the window no longer. */
     static constexpr int pagesAtOnce = 5;
 
-    explicit AttachmentList(Read read);
+    explicit AttachmentList(Read read, TabOf tabOf = galleryTabOf);
 
     /** Those read so far. */
     const QVector<Attachment>& of(AttachmentKind kind) const;
     /** Reads on for more of kind, until the conversation ends or pagesAtOnce are read. */
     void loadMore(AttachmentKind kind, int count);
+    /** KHANDAQ (MED-29): those of tab read so far. */
+    const QVector<Attachment>& of(ChatGallery::Tab tab) const;
+    /** KHANDAQ (MED-29): reads on for more of tab, until the end or pagesAtOnce are read. */
+    void loadMore(ChatGallery::Tab tab, int count);
+    /** KHANDAQ (MED-29, section 2): reads on until count files are read, the end or a failure. */
+    void readAsFarAs(int count);
+    /** KHANDAQ (MED-29): how many files were read, of every tab. */
+    int rowsRead() const;
     /** Whether every file of the conversation is read. */
     bool atEnd() const;
+    /** KHANDAQ (MED-29, section 3): a read failed; nothing more is read until reload. */
+    bool failed() const;
     /** Starts again from the newest. */
     void reload();
 

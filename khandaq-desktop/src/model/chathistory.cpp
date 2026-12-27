@@ -1483,8 +1483,10 @@ void ChatHistory::removeSystemMessages()
 }
 
 QVector<Air::Attachment> ChatHistory::attachments(const Air::AttachmentPlace& place, int count,
-                                                  bool byTime) const
+                                                  bool byTime, bool* failed) const
 {
+    // KHANDAQ (MED-29, level 2): not yet.
+    std::ignore = failed;
     const auto read = [this, byTime](const Air::AttachmentPlace& from, int most) {
         return canUseHistory() ? history->getAttachments(chat.getPersistentId(), from, most, byTime)
                                : sessionChatLog.attachments(from, most, byTime);

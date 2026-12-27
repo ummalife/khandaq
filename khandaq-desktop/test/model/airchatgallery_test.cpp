@@ -256,6 +256,26 @@ QString textOf(const QJsonArray& sections)
     return written.join(QStringLiteral(" | "));
 }
 
+/**
+ * The places of count tiles as the mosaic test of Android writes them: B for the big one, W for a
+ * wide one, t for another; its column, row and span; then the corners it rounds.
+ */
+QString placesWritten(int count, bool newest)
+{
+    QString written;
+    for (const Place& place : placesOf(count, newest)) {
+        written += place.big ? QStringLiteral("B") : place.wide ? QStringLiteral("W")
+                                                                : QStringLiteral("t");
+        written += QStringLiteral("%1,%2x%3").arg(place.column).arg(place.row).arg(place.span);
+        written += place.topStart ? QStringLiteral(" ts") : QString();
+        written += place.topEnd ? QStringLiteral(" te") : QString();
+        written += place.bottomStart ? QStringLiteral(" bs") : QString();
+        written += place.bottomEnd ? QStringLiteral(" be") : QString();
+        written += QStringLiteral(" | ");
+    }
+    return written;
+}
+
 } // namespace
 
 class TestAirChatGallery : public QObject
@@ -277,6 +297,8 @@ private slots:
     void theTabAsksDrawsOfAPhotoAlone();
     void aFileOfTheirsSaidToBePreparedIsOnItsWay();
     void oursHeldUnshownIsHere();
+    void places_data();
+    void places();
 };
 
 void TestAirChatGallery::initTestCase()
@@ -471,6 +493,45 @@ void TestAirChatGallery::oursHeldUnshownIsHere()
     QVERIFY(!got.marked);
     QCOMPARE(nameOf(got.tap), QStringLiteral("view"));
     QCOMPARE(nameOf(got.inPlace), QString());
+}
+
+void TestAirChatGallery::places_data()
+{
+    QTest::addColumn<int>("count");
+    QTest::addColumn<bool>("newest");
+    QTest::addColumn<QString>("expected");
+    // As ChatGalleryMosaicTest of Android, case for case.
+    QTest::newRow("the five of today: the big one, two beside it, one and a wide one under")
+        << 5 << true
+        << QStringLiteral("B0,0x2 ts | t2,0x1 te | t2,1x1 | t0,2x1 bs | W1,2x2 be | ");
+    QTest::newRow("three fill the head and round its corners")
+        << 3 << true << QStringLiteral("B0,0x2 ts bs | t2,0x1 te | t2,1x1 be | ");
+    QTest::newRow("under the head three to a row")
+        << 6 << true
+        << QStringLiteral("B0,0x2 ts | t2,0x1 te | t2,1x1 | t0,2x1 bs | t1,2x1 | t2,2x1 be | ");
+    QTest::newRow("a lone last one under the head stays a cell")
+        << 4 << true << QStringLiteral("B0,0x2 ts | t2,0x1 te | t2,1x1 | t0,2x1 bs | ");
+    QTest::newRow("eight: the last of the second row under the head is wide")
+        << 8 << true
+        << QStringLiteral("B0,0x2 ts | t2,0x1 te | t2,1x1 | t0,2x1 | t1,2x1 | t2,2x1 | "
+                          "t0,3x1 bs | W1,3x2 be | ");
+    QTest::newRow("fewer than three are the plain grid")
+        << 2 << true << QStringLiteral("t0,0x1 ts bs | t1,0x1 | ");
+    QTest::newRow("another day is the plain grid")
+        << 5 << false
+        << QStringLiteral("t0,0x1 ts | t1,0x1 | t2,0x1 te | t0,1x1 bs | t1,1x1 | ");
+    QTest::newRow("a full row of another day rounds its last corner")
+        << 3 << false << QStringLiteral("t0,0x1 ts bs | t1,0x1 | t2,0x1 te be | ");
+    QTest::newRow("no tiles have no places") << 0 << true << QString();
+}
+
+/** KHANDAQ (MED-29, section 5): the tiles of a day, the newest day in the mosaic of the phones. */
+void TestAirChatGallery::places()
+{
+    QFETCH(int, count);
+    QFETCH(bool, newest);
+    QFETCH(QString, expected);
+    QCOMPARE(placesWritten(count, newest), expected);
 }
 
 QTEST_GUILESS_MAIN(TestAirChatGallery)

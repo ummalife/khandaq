@@ -49,6 +49,7 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
+#include <tuple>
 #include <utility>
 
 using AirStrings::Text;
@@ -486,11 +487,12 @@ struct Probe
 } // namespace
 
 constexpr int AirAttachmentsPanel::settleMs;
+constexpr int AirAttachmentsPanel::tileGap;
 
 AirAttachmentsPanel::AirAttachmentsPanel(QWidget* parent)
     : AirFoldPanel(parent)
-    , list{[this](const Air::AttachmentPlace& place, int count) {
-        return source ? source(place, count) : QVector<Air::Attachment>();
+    , list{[this](const Air::AttachmentPlace& place, int count, bool* failed) {
+        return source ? source(place, count, failed) : QVector<Air::Attachment>();
     }}
 {
     setObjectName(QStringLiteral("attachmentsPanel"));
@@ -560,16 +562,40 @@ AirAttachmentsPanel::~AirAttachmentsPanel()
     Translator::unregister(this);
 }
 
-void AirAttachmentsPanel::setSource(Air::AttachmentList::Read read)
+void AirAttachmentsPanel::setSource(Air::AttachmentList::Read read, bool group)
 {
+    // KHANDAQ (MED-29, level 2): not yet.
+    std::ignore = group;
     source = std::move(read);
+}
+
+void AirAttachmentsPanel::setEndOf(std::function<qint64(const QByteArray& fileId)> endOfFile)
+{
+    // KHANDAQ (MED-29, level 2): not yet.
+    std::ignore = endOfFile;
+}
+
+void AirAttachmentsPanel::setCaptionOf(
+    std::function<QString(const Air::Attachment& file)> captionOfFile)
+{
+    std::ignore = captionOfFile;
+}
+
+void AirAttachmentsPanel::setPreviewFiles(std::function<bool(const QByteArray& fileId)> previewFile)
+{
+    std::ignore = previewFile;
+}
+
+void AirAttachmentsPanel::setPictureReader(PictureReader reader)
+{
+    std::ignore = reader;
 }
 
 void AirAttachmentsPanel::follow(const IChatLog& log, bool byTime_)
 {
     byTime = byTime_;
     const QPointer<const IChatLog> followed(&log);
-    setSource([followed, byTime_](const Air::AttachmentPlace& place, int count) {
+    setSource([followed, byTime_](const Air::AttachmentPlace& place, int count, bool*) {
         // Read once: GCC sees QPointer read twice as a possible null (-Werror=null-dereference).
         const IChatLog* const read = followed.data();
         return read ? read->attachments(place, count, byTime_) : QVector<Air::Attachment>();
@@ -596,9 +622,27 @@ void AirAttachmentsPanel::openOnFiles()
     }
 }
 
+void AirAttachmentsPanel::openOnMedia()
+{
+    // KHANDAQ (MED-29, level 2): no Photos and videos yet.
+    openOnFiles();
+}
+
 Air::AttachmentKind AirAttachmentsPanel::kind() const
 {
     return shownKind;
+}
+
+Air::ChatGallery::Tab AirAttachmentsPanel::tab() const
+{
+    return shownKind == Air::AttachmentKind::Voice ? Air::ChatGallery::Tab::Voice
+                                                   : Air::ChatGallery::Tab::Files;
+}
+
+void AirAttachmentsPanel::showTab(Air::ChatGallery::Tab wanted)
+{
+    showKind(wanted == Air::ChatGallery::Tab::Voice ? Air::AttachmentKind::Voice
+                                                    : Air::AttachmentKind::File);
 }
 
 void AirAttachmentsPanel::showKind(Air::AttachmentKind kind)
@@ -773,7 +817,7 @@ void AirAttachmentsPanel::takeNewest()
     }
     // A file that came, or one that changed (it came whole, it went), is among the newest.
     const QVector<Air::Attachment> newest =
-        source(Air::AttachmentPlace(), Air::AttachmentList::pageSize);
+        source(Air::AttachmentPlace(), Air::AttachmentList::pageSize, nullptr);
     bool changed = false;
     QSet<qint64> newestOrders;
     for (const Air::Attachment& file : newest) {

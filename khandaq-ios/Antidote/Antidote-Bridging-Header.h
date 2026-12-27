@@ -56,6 +56,9 @@
 #import <objcTox/OCTForumTopicPlaces.h>
 // KHANDAQ (GRP-16 stage 3, rules 34 and 35): what the profile holds of a topic, and the limit of the list of topics.
 #import <objcTox/OCTForumTopicListRules.h>
+// KHANDAQ (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): where a text of a person stands as it is stored, with the
+// message it quotes as the app finds it (PersonTextQuoteFinder).
+#import <objcTox/OCTPersonTextPlace.h>
 
 #undef LOG_INFO
 #undef LOG_DEBUG

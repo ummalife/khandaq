@@ -137,6 +137,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // KHANDAQ (GRP-16): objcTox asks the app where a row of a group stands, by the rules of its chat, before a
         // profile opens.
         ForumTopicPlacer.install()
+        // KHANDAQ (MSG-47): objcTox asks the app which message a late text of a person quotes, before a profile opens.
+        PersonTextQuoteFinder.install()
         // KHANDAQ (names, docs/NAMES.md §3.3): objcTox refuses an own name that breaks a rule of names.
         OwnNameCheck.install()
         // KHANDAQ (task 18, X2): the preview items an earlier version kept in the app's own Keychain group move into

@@ -6,6 +6,7 @@
 #import "OCTMessageText.h"
 #import "OCTMessageFile.h"
 #import "OCTMessageCall.h"
+#import "OCTPersonTextPlace.h"
 
 const NSUInteger kOCTMostEarlierVersions = 20;
 const NSUInteger kOCTMostEarlierVersionsBytes = 32 * 1024;
@@ -22,6 +23,18 @@ static NSString *const kVersionFirst = @"o";
 @interface OCTMessageAbstract ()
 
 @end
+
+/// KHANDAQ (MSG-47): whether `message` is a text of a person in a chat with them. A row of a group names no contact,
+/// but for a text of a member that came back from a backup: it names its author's key there and has no peer
+/// (ProfileBackupRestore). Its text keeps that key, as the text of every member does (OCTMessageText
+/// groupSenderPubkey), and no text of a person keeps one; so it is dated as a text of a group is (MSG-35,
+/// docs/MESSAGE-TIME-AND-EDITS.md 2.5), never by the rule of a person's text.
+static BOOL OCTIsTextOfPerson(OCTMessageAbstract *message)
+{
+    return message.senderUniqueIdentifier.length > 0 && message.groupSenderPeerId == 0 && ! message.groupHistorySync
+           && ! message.groupSystemMessage && message.messageText != nil
+           && message.messageText.groupSenderPubkey.length == 0;
+}
 
 @implementation OCTMessageAbstract
 
@@ -88,7 +101,19 @@ static NSString *const kVersionFirst = @"o";
     if (ours || came == 0) {
         return sent > 0 ? sent : came;
     }
+    // KHANDAQ (MSG-47, rule 2): a text of a person that stands where it came, never more than the window before it came.
+    if (sent > 0 && self.sortTimestamp == self.dateInterval && OCTIsTextOfPerson(self)) {
+        return MIN(came, MAX(sent, came - kOCTLiveTextWindow));
+    }
     return sent > 0 ? MIN(sent, came) : came;
+}
+
+- (NSTimeInterval)replyDateInterval
+{
+    if (OCTIsTextOfPerson(self)) {
+        return (self.tssent > 0) ? self.tssent : self.dateInterval;
+    }
+    return [self shownDateInterval];
 }
 
 - (NSTimeInterval)wordsDateInterval

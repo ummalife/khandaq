@@ -303,6 +303,38 @@ final class ReplyTargetDeletionTests: XCTestCase {
         XCTAssertEqual(ReplyHeads.words(of: head, in: headsChat), .pictureName(String(localized: "media_label_photo")))
     }
 
+    func testATextOfAPersonWhoseClockIsAheadIsMarkedByTheSecondItSays() throws {
+        // KHANDAQ (MSG-47, version 11): its trailer says a minute after it came; it came live and stands where it came,
+        // shown when it came, and the head of a reply written here names it by the second it says (2.4.3). Kept by the
+        // moment it is shown, its mark stood a minute from that head, and the quote went on saying its words.
+        let (chat, person, realmManager) = try makePersonChat()
+        let ahead = try theirs("The meeting moved to six", sentAt: written + 60, cameAt: written, from: person,
+                               in: chat, realmManager)
+        XCTAssertEqual(try assertMarkedAsTheHeadNamesIt(ahead, in: chat, realmManager, friend: person),
+                       Int64((written + 60) * 1000))
+    }
+
+    func testALiveTextOfAPersonThatWaitedIsNotTakenForTheDeletedOneBesideIt() throws {
+        // KHANDAQ (MSG-47, version 11): a text of the person that came at once and was deleted here, and one written a
+        // second after it that waited on their device and came three hours later, live: it stands where it came, shown
+        // 2 s before it came, and a reply names it by the second it says. Still here and nearer than the deletion, the
+        // quote stays as it came. Dated by the moment it is shown, it was not near, and the deletion beside it made the
+        // quote say "Deleted message".
+        let (chat, person, realmManager) = try makePersonChat()
+        let gone = try theirs("Is the hall free?", sentAt: 0, cameAt: written - 1, from: person, in: chat, realmManager)
+        try theirs("The meeting moved to six", sentAt: written, from: person, in: chat, realmManager)
+        let answer = try store("Fine", at: came + 60, in: chat, realmManager)
+        let goneMs = try XCTUnwrap(MessageReplyHelper.replyDateMs(gone.dateInterval))
+        let chatId: String = chat.uniqueIdentifier
+        let targets = ChatDeletedReplyTargets { realmManager.deletedReplyTargets(inChatWithUniqueIdentifier: chatId) }
+        let messages = try results(of: chat, realmManager)
+        realmManager.removeMessages([gone])
+
+        XCTAssertEqual(targets.marked(reply(7, Int64(written * 1000)), of: answer, in: messages)?.targetDeleted, false)
+        // A head nearer the deleted one says it was deleted.
+        XCTAssertEqual(targets.marked(reply(7, goneMs + 200), of: answer, in: messages)?.targetDeleted, true)
+    }
+
     /// `message` is answered here, then deleted here: its mark keeps the time the head of the reply names it by, and
     /// the quote says it was deleted. That time, in ms.
     private func assertMarkedAsTheHeadNamesIt(_ message: OCTMessageAbstract,

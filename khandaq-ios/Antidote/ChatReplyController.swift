@@ -260,7 +260,9 @@ final class ChatReplyController {
         meta.localMessageId = MessageReplyHelper.stableLocalId(message.uniqueIdentifier)
         // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment its bubble shows, when a text of a person
         // says it was sent: the device of its author finds the message by it. It carried when the text came here.
-        meta.sortTimestampMs = Int64(message.shownDate().timeIntervalSince1970 * 1000)
+        // KHANDAQ (MSG-47, version 11): a text of a person by the second its trailer says, though its bubble shows a
+        // moment at most 2 s before it came, as a text that stands where it came does (objcTox replyDateInterval).
+        meta.sortTimestampMs = Int64(message.replyDateInterval() * 1000)
         meta.previewText = preview
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): the topic the message stands in, which the reply goes
         // into; none for General.
@@ -589,8 +591,9 @@ final class ChatDeletedReplyTargets {
         return deletedMarks().contains { $0.dateMs >= fromMs && $0.dateMs <= toMs }
     }
 
-    /// The chat's messages dated within the window of `dateMs`, as replies name them: each by the moment it is shown
-    /// (shownDate), which the head of a reply written here carries (replyMeta) and objcTox keeps a deletion by.
+    /// The chat's messages dated within the window of `dateMs`, as replies name them: each by the time the head of a
+    /// reply written here carries (replyMeta), which objcTox keeps a deletion by: the moment it is shown, a text of a
+    /// person the second it says (replyDateInterval, MSG-47).
     /// KHANDAQ (27.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): one that came late is shown by when it was
     /// sent (tssent), hours before it came (dateInterval), so the store is asked by both; read by when it came, a late
     /// message still here was not near the head that names it, and a deletion beside it made the quote say "Deleted
@@ -608,7 +611,7 @@ final class ChatDeletedReplyTargets {
         var marks = [MessageReplyHelper.ReplyTargetMark]()
         for index in 0..<near.count {
             guard let row = near.object(at: index), !row.isInvalidated,
-                  let rowMs = MessageReplyHelper.replyDateMs(row.shownDate().timeIntervalSince1970) else {
+                  let rowMs = MessageReplyHelper.replyDateMs(row.replyDateInterval()) else {
                 continue
             }
             let (apart, overflow) = rowMs.subtractingReportingOverflow(dateMs)

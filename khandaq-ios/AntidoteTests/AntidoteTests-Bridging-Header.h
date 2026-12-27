@@ -182,6 +182,15 @@
                                            arrivedAt:(NSTimeInterval)arrival
                                        afterALiveRow:(BOOL)afterALiveRow
     NS_SWIFT_NAME(sortTimestamp(ofTextWrittenInSecond:arrivedAt:afterALiveRow:));
+// MSG-47 (27.12.2026, version 11 of docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): the same rule with how long the link to the
+// person had stood and where the message the text quotes stands (PersonTextPlaceTests). A core before it has none: the
+// tests ask the class first.
++ (NSTimeInterval)sortTimestampOfTextWrittenInSecond:(UInt32)tssent
+                                           arrivedAt:(NSTimeInterval)arrival
+                                       afterALiveRow:(BOOL)afterALiveRow
+                                         linkStoodMs:(int64_t)linkStoodMs
+                                         quotedPlace:(nullable NSTimeInterval (^)(void))quotedPlace
+    NS_SWIFT_NAME(sortTimestamp(ofTextWrittenInSecond:arrivedAt:afterALiveRow:linkStoodMs:quotedPlace:));
 - (OCTMessageAbstract *)addMessageWithText:(NSString *)text
                                       type:(OCTToxMessageType)type
                                       chat:(OCTChat *)chat

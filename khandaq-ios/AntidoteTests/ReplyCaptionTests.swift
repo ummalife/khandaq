@@ -978,9 +978,10 @@ final class CaseChats: OCTSubmanagerChatsMock {
         super.init(realm: realm)
     }
 
-    /// By the moment the message is shown, as objcTox keeps it (recordDeletedReplyTargetsOfMessages).
+    /// By the time the head of a reply to the message carries, as objcTox keeps it (replyDateInterval,
+    /// recordDeletedReplyTargetsOfMessages).
     static func mark(of message: OCTMessageAbstract) -> String {
-        let ms = MessageReplyHelper.replyDateMs(message.shownDate().timeIntervalSince1970) ?? 0
+        let ms = MessageReplyHelper.replyDateMs(message.replyDateInterval()) ?? 0
         return "\(ms) \(message.uniqueIdentifier ?? "")"
     }
 

@@ -3217,7 +3217,29 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
         return;
     }
 
-    OCTMessageAbstract *stored = [realmManager addMessageWithText:message type:type chat:chat sender:friend messageId:0 msgv3HashHex:msgv3HashHex sentPush:NO tssent:sendTimestamp tsrcvd:0];
+    // KHANDAQ (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3, version 11): where it stands, by how long the link to the
+    // person had stood as it came (the keepalive of Tox keeps when it came up) and, for a text that would come late
+    // otherwise, where the message it quotes stands. A stand-in for Tox without a keepalive (a test) gives a link of
+    // 0 ms, one without our key a quote of ours found by its words and time alone.
+    OCTTox *managerTox = [self.dataSource managerGetTox];
+    OCTFriendKeepalive *keepalive = [managerTox respondsToSelector:@selector(keepalive)] ? managerTox.keepalive : nil;
+    const int64_t linkStoodMs = [keepalive linkedMsOfFriendNumber:(uint32_t)friendNumber atMs:[OCTFriendKeepalive nowMs]];
+    NSString *personPublicKey = friend.publicKey;
+    NSTimeInterval (^quotedPlace)(void) = ^NSTimeInterval {
+        NSString *ownPublicKey = [managerTox respondsToSelector:@selector(publicKey)] ? managerTox.publicKey : nil;
+        return [realmManager placeOfMessageQuotedByText:message
+                                                 inChat:chat
+                                        personPublicKey:personPublicKey
+                                           ownPublicKey:ownPublicKey];
+    };
+    OCTMessageAbstract *stored = [realmManager addPersonText:message
+                                                        type:type
+                                                        chat:chat
+                                                      sender:friend
+                                                msgv3HashHex:msgv3HashHex
+                                                      tssent:sendTimestamp
+                                                 linkStoodMs:linkStoodMs
+                                                 quotedPlace:quotedPlace];
     // KHANDAQ (task 31): its end, the one that came before it or the timer this device holds (6.3, 6.6).
     [self.autoDeleteBook judgeNewMessage:stored inChat:chat];
 }

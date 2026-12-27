@@ -11,7 +11,9 @@ enum MessageClock {
     /// its time is shown (the bubble, the row of the list of chats) and in the head of a reply to it: ours when we sent
     /// it; another's when it says it was sent (`sent`: the msgV3 trailer of a text to a person, the record of a group's
     /// history), never later than it came here (`arrived`); when it came, for one that says no such time. 0 or less for
-    /// a time not known.
+    /// a time not known. KHANDAQ (MSG-47, version 11): a row is dated by objcTox (OCTMessageAbstract shownDateInterval),
+    /// which keeps this rule and dates a text of a person that stands where it came never more than 2 s before it came;
+    /// the head of a reply to a text of a person carries its second (replyDateInterval).
     static func shownInterval(ours: Bool, sent: TimeInterval, arrived: TimeInterval) -> TimeInterval {
         let sent = max(0, sent)
         let came = max(0, arrived)

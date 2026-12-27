@@ -570,6 +570,100 @@ final class LockFormatEraseTests: XCTestCase {
         XCTAssertFalse(lock.hasLock)
     }
 
+    // MARK: The names of the lock's fields
+
+    /// KHANDAQ (accessibility A-56, 27.12.2026): the field of a recovery key at Forgot PIN is named by the title of
+    /// its step, as on Android, where the title labels it; its placeholder stays, the words of Android's hint.
+    func testTheFieldOfARecoveryKeyIsNamedByTheTitleOfItsStep() throws {
+        try forgotWay(String(localized: "air_lock_use_recovery")) { alert in
+            let field = try XCTUnwrap(alert.textFields?.first, "the way asks for no key")
+            XCTAssertEqual(alert.title, String(localized: "air_lock_use_recovery"))
+            XCTAssertEqual(field.accessibilityLabel, alert.title, "the field of the key is not named by its step")
+            XCTAssertEqual(field.placeholder, String(localized: "air_lock_recovery_field"))
+            XCTAssertFalse(field.isSecureTextEntry, "the key is not seen as typed")
+        }
+    }
+
+    /// KHANDAQ (accessibility A-56, I-27, 27.12.2026): the field of the profile's password at Forgot PIN is named by
+    /// the title of its step, as on Android; it had no name. No placeholder, as Android's field has no hint.
+    func testTheFieldOfTheProfilesPasswordIsNamedByTheTitleOfItsStep() throws {
+        try forgotWay(String(localized: "air_lock_use_password")) { alert in
+            let field = try XCTUnwrap(alert.textFields?.first, "the way asks for no password")
+            XCTAssertEqual(alert.title, String(localized: "air_lock_use_password"))
+            XCTAssertEqual(field.accessibilityLabel, alert.title,
+                           "the field of the password is not named by its step")
+            XCTAssertNil(field.placeholder, "a placeholder Android's field does not have")
+            XCTAssertTrue(field.isSecureTextEntry)
+        }
+    }
+
+    /// KHANDAQ (accessibility A-56, 27.12.2026): the field of a lock that takes a password, and of a page that sets
+    /// one, is named by the title of its step and follows it from step to step (PinInputView.topText), as Android's
+    /// fields are since A-56. So it was here before: it holds what the two fields of Forgot PIN now do too.
+    func testTheFieldOfAPasswordIsNamedByTheTitleOfItsStep() throws {
+        let lock = session()
+        _ = try XCTUnwrap(lock.make("lock password 7", format: LockVault.formatPassword))
+        // Held here: the lock keeps the profile's objects weakly.
+        let objects = try self.objects()
+        let coordinator = PinAuthorizationCoordinator(submanagerObjects: objects, lockOnStartup: false)
+        coordinator.makeSession = { [unowned self] _ in self.session() }
+        coordinator.biometricsUsable = { false }
+        windows.append(coordinator.window)
+        coordinator.lockNow()
+        let atLock = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController)
+        atLock.loadViewIfNeeded()
+        let page = EnterPinController(theme: ThemeAppearance.resolvedTheme(), state: .setPin,
+                                      format: LockVault.formatPassword)
+        page.loadViewIfNeeded()
+        page.topText = String(localized: "air_lock_set_password")
+        for (controller, title) in [(atLock, "air_lock_enter_password"), (page, "air_lock_set_password")] {
+            let field = try XCTUnwrap(controller.view.formatEraseViews.compactMap { $0 as? UITextField }.first,
+                                      "\(title): no field")
+            XCTAssertEqual(controller.topText, String(localized: title))
+            XCTAssertEqual(field.accessibilityLabel, controller.topText, "\(title): the field is not named by it")
+        }
+        page.topText = EnterPinController.repeatTitle(format: LockVault.formatPassword)
+        let again = try XCTUnwrap(page.view.formatEraseViews.compactMap { $0 as? UITextField }.first)
+        XCTAssertEqual(again.accessibilityLabel, String(localized: "air_lock_repeat_password"),
+                       "the name stayed with the step before")
+        withExtendedLifetime((coordinator, objects)) {}
+    }
+
+    /// The alert of the way out titled `way`, from Forgot PIN at a lock of six digits, reached as a person reaches
+    /// it: the sheet of the ways, then the way, which runs once the sheet has gone; `check` reads the alert on the
+    /// screen.
+    private func forgotWay(_ way: String, check: (UIAlertController) throws -> Void) throws {
+        let lock = session()
+        _ = try XCTUnwrap(lock.make(Self.pin, format: LockVault.formatSix))
+        // Held here: the lock keeps the profile's objects weakly.
+        let objects = try self.objects()
+        let coordinator = PinAuthorizationCoordinator(submanagerObjects: objects, lockOnStartup: false)
+        coordinator.makeSession = { [unowned self] _ in self.session() }
+        coordinator.biometricsUsable = { false }
+        windows.append(coordinator.window)
+        coordinator.lockNow()
+        let controller = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController)
+        controller.loadViewIfNeeded()
+        // The way by the profile's password is offered where the profile has a password.
+        coordinator.forgotFlow.passwordCheck = {
+            return { _ in false }
+        }
+        coordinator.forgotFlow.offer(over: controller)
+        let sheet = try XCTUnwrap(controller.presentedViewController as? UIAlertController,
+                                  "Forgot PIN offered nothing")
+        let action = try XCTUnwrap(sheet.actions.first { $0.title == way }, "the sheet offers no \(way)")
+        // UIAlertAction keeps its handler to itself; a tap runs it once the sheet has gone.
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(way) does nothing")
+        waitUntil("the sheet came up") { sheet.viewIfLoaded?.window != nil && !sheet.isBeingPresented }
+        sheet.dismiss(animated: false)
+        waitUntil("the sheet went") { controller.presentedViewController == nil }
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+        let alert = try XCTUnwrap(controller.presentedViewController as? UIAlertController, "\(way) asked nothing")
+        try check(alert)
+        withExtendedLifetime((coordinator, objects)) {}
+    }
+
     // MARK: Erase after 10 wrong tries
 
     /// From the seventh wrong try in a row the lock says how many are left, with the wait; the tenth takes the lock

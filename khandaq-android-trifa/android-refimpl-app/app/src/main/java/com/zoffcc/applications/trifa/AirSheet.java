@@ -255,6 +255,17 @@ final class AirSheet
     }
 
     /**
+     * KHANDAQ (the owner, 27.12.2026): {@code row}, a view of the body, stays whole in sight while a field of the body
+     * has the focus, as the keyboard comes up and as the focus goes from field to field ({@link Body#keepInSight}).
+     * In Encrypted backup, with the keyboard up, Include files showed only its top edge under the password.
+     */
+    AirSheet keepInSight(final View row)
+    {
+        frame.keepInSight(row);
+        return this;
+    }
+
+    /**
      * A view in the foot, which stays in sight under the body ({@link Frame}): every verb's button, the first of them
      * starting the foot. Whatever comes after it stays with the verbs, in the order it came.
      */
@@ -637,8 +648,10 @@ final class AirSheet
             return folded;
         }
 
+        /** {@link Body#keepInSight}: a view of the body stays whole in sight while a field of it has the focus. */
         void keepInSight(final View view)
         {
+            ((Body) body).keepInSight(view);
         }
 
         /** The column in the room the sheet gives it, in one of the three ways ({@link Frame}). */
@@ -722,9 +735,120 @@ final class AirSheet
      */
     static final class Body extends NestedScrollView
     {
+        /** What stays whole in sight while a field of the body has the focus ({@link #keepInSight}); null for none. */
+        @Nullable
+        private View inSight;
+        /** The height or the focus changed while a layout was due: the scroll that keeps it waits for that layout. */
+        private boolean keepAfterLayout;
+
         Body(final Context context)
         {
             super(context);
+        }
+
+        /**
+         * {@code view}, of this body, stays whole in sight while a field of the body has the focus: as the keyboard
+         * comes up (the window resized, the body shorter) and as the focus goes from field to field, the body scrolls
+         * down as little as shows it whole, never past the top of the field that has the focus, as the sheet holds it
+         * ({@link AirSheet#add}), and never up. Where the two cannot show together the field comes first. Without a
+         * field that has the focus nothing moves, and what a finger scrolls stays. Folded ({@link Frame}), the body
+         * scrolls with the frame, which keeps the field in sight as before.
+         */
+        void keepInSight(final View view)
+        {
+            inSight = view;
+            // The keyboard's resize scrolls to the field (NestedScrollView.onSizeChanged) and this scroll follows it:
+            // both land at once, as an animated one of either would undo the other.
+            setSmoothScrollingEnabled(false);
+            keepAfterLayout = true;
+            requestLayout();
+        }
+
+        @Override
+        public void requestChildFocus(final View child, final View focused)
+        {
+            super.requestChildFocus(child, focused);
+            if (inSight != null)
+            {
+                if (isLayoutRequested())
+                {
+                    keepAfterLayout = true;
+                }
+                else
+                {
+                    keep();
+                }
+            }
+        }
+
+        @Override
+        protected void onSizeChanged(final int w, final int h, final int oldw, final int oldh)
+        {
+            super.onSizeChanged(w, h, oldw, oldh);
+            if (inSight != null && h != oldh)
+            {
+                keepAfterLayout = true;
+            }
+        }
+
+        @Override
+        protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b)
+        {
+            super.onLayout(changed, l, t, r, b);
+            if (keepAfterLayout)
+            {
+                keepAfterLayout = false;
+                keep();
+            }
+        }
+
+        /** The scroll of {@link #keepInSight}, in the body's own scroll (the body has no padding of its own). */
+        private void keep()
+        {
+            final View focused = findFocus();
+            if (inSight == null || focused == null || getChildCount() == 0)
+            {
+                return;
+            }
+            final View content = getChildAt(0);
+            final View field = heldBy(content, focused);
+            if (field == null)
+            {
+                return;
+            }
+            final int now = getScrollY();
+            final int rowEnd = offset(content, inSight) + inSight.getHeight();
+            final int want = Math.max(now, Math.min(rowEnd - getHeight(), offset(content, field)));
+            if (want > now)
+            {
+                // NestedScrollView keeps a scroll within the end of what it scrolls.
+                scrollTo(getScrollX(), want);
+            }
+        }
+
+        /** The view of {@code content} that holds {@code focused}, as the sheet added it; null when none does. */
+        @Nullable
+        private static View heldBy(final View content, final View focused)
+        {
+            View at = focused;
+            while (at.getParent() instanceof View && at.getParent() != content)
+            {
+                at = (View) at.getParent();
+            }
+            return at.getParent() == content ? at : null;
+        }
+
+        /** Where {@code view} begins in the scroll of the body that holds {@code content}. */
+        private static int offset(final View content, final View view)
+        {
+            int y = 0;
+            View at = view;
+            while (at != content && at.getParent() instanceof View)
+            {
+                y += at.getTop();
+                at = (View) at.getParent();
+            }
+            return y + content.getTop();
         }
 
         @Override

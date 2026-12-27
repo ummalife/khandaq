@@ -474,6 +474,8 @@ or anything of the second space.
    the main space.
 2. **The sheet**: the password twice, the rule of B8 said under the field it is about, Include files (N MB) on,
    Include my photos (N KB) off and shown only while a photo wallpaper's file is here; then Choose where to save.
+   Android (27.12.2026): with the keyboard up, Include files stays whole in sight under the field that has the focus,
+   from field to field; where the two do not fit together, the field comes first.
 3. **A consistent copy.** The history is read in one read transaction (Android and the desktop: SQLite; iOS: one Realm
    read), the files that are being received or sent are left out (they count as not here), the Tox save is the live
    one (`tox_get_savedata`), all taken while nothing writes the profile's stores (the client pauses its own writers

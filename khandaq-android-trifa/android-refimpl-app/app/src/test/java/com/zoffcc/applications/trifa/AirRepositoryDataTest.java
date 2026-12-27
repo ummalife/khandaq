@@ -67,17 +67,17 @@ public class AirRepositoryDataTest
     public void the_header_counts_too()
     {
         final AirRepository.Data base = data(rows("5 min"), photos(10L));
-        assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.RELAY, "Bilal",
+        assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.RELAY, "Birch",
                                                            null, photos(10L), sources(), true,
                                                            OnlineSeenBy.EVERYONE)));
-        assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.DIRECT, "Bila",
+        assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.DIRECT, "Birc",
                                                            null, photos(10L), sources(), true,
                                                            OnlineSeenBy.EVERYONE)));
         assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), Collections.<Request>emptyList(),
-                                                           NetworkState.DIRECT, "Bilal", null, photos(10L),
+                                                           NetworkState.DIRECT, "Birch", null, photos(10L),
                                                            sources(), true, OnlineSeenBy.EVERYONE)));
         // PRS-02: who we ask not to show us, for Nobody changes the sections and what the filter Online says.
-        assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.DIRECT, "Bilal",
+        assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.DIRECT, "Birch",
                                                            null, photos(10L), sources(), true,
                                                            OnlineSeenBy.NOBODY)));
     }
@@ -92,20 +92,20 @@ public class AirRepositoryDataTest
     private static AirRepository.Data data(final List<Entry> entries,
                                            final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
     {
-        return new AirRepository.Data(entries, requests(), NetworkState.DIRECT, "Bilal", null, photos, sources(),
+        return new AirRepository.Data(entries, requests(), NetworkState.DIRECT, "Birch", null, photos, sources(),
                                       true, OnlineSeenBy.EVERYONE);
     }
 
     private static Entry person(final String id, final Reach reach)
     {
-        return new Entry("friend-" + id, EntryKind.DIRECT, "Amina", reach, "", PreviewStyle.MESSAGE, null, "", 1L, 0, 0,
+        return new Entry("friend-" + id, EntryKind.DIRECT, "Ample", reach, "", PreviewStyle.MESSAGE, null, "", 1L, 0, 0,
                          false, null, AirModel.Tone.index("friend-" + id));
     }
 
     private static List<Entry> rows(final String timeText)
     {
         return Arrays.asList(
-                new Entry("friend-a", EntryKind.DIRECT, "Amina", Reach.DIRECT, "salam", PreviewStyle.MESSAGE, null,
+                new Entry("friend-a", EntryKind.DIRECT, "Ample", Reach.DIRECT, "salam", PreviewStyle.MESSAGE, null,
                           timeText, 300L, 0, 1, false, "photo-a", AirModel.Tone.index("friend-a")),
                 new Entry("group-b", EntryKind.GROUP, "Study circle", Reach.away(3600), "", PreviewStyle.MESSAGE,
                           null, "", 200L, 0, 0, true, null, AirModel.Tone.index("group-b")));

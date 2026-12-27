@@ -33,7 +33,7 @@ import static org.junit.Assert.assertTrue;
  * came to them late and stood over the file. A cancelled file lets its caption go as a text; an album's caption never
  * waits. And a text of a person that comes again with another second is kept once, by its msgV3 hash.
  *
- * <p>The paths run as they are, their database in memory; toxcore is ReturnResendTest's stand-in: Yusuf, and what it
+ * <p>The paths run as they are, their database in memory; toxcore is ReturnResendTest's stand-in: PersonD, and what it
  * took with the stamps it took it with.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
@@ -41,8 +41,8 @@ import static org.junit.Assert.assertTrue;
 public class DirectCaptionHoldTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final long YUSUF = 5L;
-    private static final String YUSUF_KEY = "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E";
+    private static final long PERSON_D = 5L;
+    private static final String PERSON_D_KEY = "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E";
     private static final String SUNGLASSES = "\uD83D\uDD76";
     private static final String PLACE = "khandaq-location:41.0,29.0";
     private static final int UDP = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
@@ -73,17 +73,17 @@ public class DirectCaptionHoldTest
         ReturnResendTest.Tox.reset();
         now = System.currentTimeMillis();
 
-        final FriendList yusuf = new FriendList();
-        yusuf.tox_public_key_string = YUSUF_KEY;
-        yusuf.name = "Yusuf";
-        yusuf.TOX_CONNECTION = UDP;
-        yusuf.TOX_CONNECTION_real = UDP;
-        yusuf.TOX_CONNECTION_on_off = 1;
-        yusuf.TOX_CONNECTION_on_off_real = 1;
-        yusuf.msgv3_capability = 1;
-        yusuf.capabilities = ToxVars.TOX_CAPABILITY_MSGV3;
-        yusuf.is_relay = false;
-        db.insertIntoFriendList(yusuf);
+        final FriendList personD = new FriendList();
+        personD.tox_public_key_string = PERSON_D_KEY;
+        personD.name = "Yucca";
+        personD.TOX_CONNECTION = UDP;
+        personD.TOX_CONNECTION_real = UDP;
+        personD.TOX_CONNECTION_on_off = 1;
+        personD.TOX_CONNECTION_on_off_real = 1;
+        personD.msgv3_capability = 1;
+        personD.capabilities = ToxVars.TOX_CAPABILITY_MSGV3;
+        personD.is_relay = false;
+        db.insertIntoFriendList(personD);
     }
 
     @After
@@ -102,7 +102,7 @@ public class DirectCaptionHoldTest
     public void a_caption_waits_while_its_file_waits_and_goes_right_after_its_offer_in_the_second_it_goes()
             throws Exception
     {
-        // The video waits behind another transfer to Yusuf; its caption, a long one, and a text written later wait too.
+        // The video waits behind another transfer to PersonD; its caption, a long one, and a text written later wait too.
         final long video = file("clip1.mp4", now - 60_000L);
         final long caption = waiting(SUNGLASSES, now - 59_600L);
         final long part = waiting("and the rest of it", now - 58_600L);
@@ -147,7 +147,7 @@ public class DirectCaptionHoldTest
     public void off_the_main_thread_a_caption_goes_before_the_offer_returns_and_the_resend_after_it_finds_it_gone()
             throws Exception
     {
-        // Yusuf comes back: Tox's thread offers the video that waited (on_friend_connection_available), then sends the
+        // PersonD comes back: Tox's thread offers the video that waited (on_friend_connection_available), then sends the
         // texts that wait (resend_unsent_text_messages). The thread the words of a chat are written on is busy.
         final long video = file("clip1.mp4", now - 60_000L);
         final long caption = waiting(SUNGLASSES, now - 59_600L);
@@ -242,7 +242,7 @@ public class DirectCaptionHoldTest
     public void words_written_as_the_caption_of_a_file_still_to_be_offered_wait_for_it_and_others_go_now()
     {
         final long video = file("clip1.mp4", now - 1_000L);
-        assertEquals(-1, DirectCaptionHold.writeIfFileWaits(YUSUF_KEY, SUNGLASSES, whole(SUNGLASSES), now, false));
+        assertEquals(-1, DirectCaptionHold.writeIfFileWaits(PERSON_D_KEY, SUNGLASSES, whole(SUNGLASSES), now, false));
         assertTrue("nothing went before the video", sentTexts().isEmpty());
         final Message written = last();
         assertEquals(SUNGLASSES, written.text);
@@ -254,19 +254,19 @@ public class DirectCaptionHoldTest
         final String twoParts = "first half" + "second half";
         final List<int[]> two = Arrays.asList(new int[]{0, 10}, new int[]{10, twoParts.length()});
         final long video2 = file("clip2.mp4", now + 10_000L);
-        assertEquals(-1, DirectCaptionHold.writeIfFileWaits(YUSUF_KEY, twoParts, two, now + 10_300L, false));
+        assertEquals(-1, DirectCaptionHold.writeIfFileWaits(PERSON_D_KEY, twoParts, two, now + 10_300L, false));
         assertEquals(Arrays.asList("first half", "second half"), texts(rowsAfter(video2)));
         assertTrue(sentTexts().isEmpty());
 
         // Words more than 5 s after a file that waits go now, and so does a location; words after an offered file too.
         file("clip3.mp4", now + 20_000L);
         assertEquals(DirectCaptionHold.GOES_NOW,
-                     DirectCaptionHold.writeIfFileWaits(YUSUF_KEY, "later", whole("later"), now + 25_001L, false));
+                     DirectCaptionHold.writeIfFileWaits(PERSON_D_KEY, "later", whole("later"), now + 25_001L, false));
         assertEquals(DirectCaptionHold.GOES_NOW,
-                     DirectCaptionHold.writeIfFileWaits(YUSUF_KEY, PLACE, whole(PLACE), now + 20_500L, false));
+                     DirectCaptionHold.writeIfFileWaits(PERSON_D_KEY, PLACE, whole(PLACE), now + 20_500L, false));
         offered(file("clip4.mp4", now + 30_000L));
         assertEquals(DirectCaptionHold.GOES_NOW,
-                     DirectCaptionHold.writeIfFileWaits(YUSUF_KEY, "now", whole("now"), now + 30_500L, false));
+                     DirectCaptionHold.writeIfFileWaits(PERSON_D_KEY, "now", whole("now"), now + 30_500L, false));
         assertEquals(3, rowsAfter(video).size());
     }
 
@@ -296,10 +296,10 @@ public class DirectCaptionHoldTest
         final byte[] hash = new byte[32];
         Arrays.fill(hash, (byte) 0x5A);
         final long second = now / 1000L - 3L;
-        HelperGeneric.receive_incoming_message(0, 0, YUSUF, SUNGLASSES, null, 0, null, hash, second);
+        HelperGeneric.receive_incoming_message(0, 0, PERSON_D, SUNGLASSES, null, 0, null, hash, second);
         // Sent again by a delivery watchdog or a re-arm of their phone, with their row's second, or the one it went in.
-        HelperGeneric.receive_incoming_message(0, 0, YUSUF, SUNGLASSES, null, 0, null, hash, second + 7L);
-        HelperGeneric.receive_incoming_message(0, 0, YUSUF, SUNGLASSES, null, 0, null, hash, second - 60L);
+        HelperGeneric.receive_incoming_message(0, 0, PERSON_D, SUNGLASSES, null, 0, null, hash, second + 7L);
+        HelperGeneric.receive_incoming_message(0, 0, PERSON_D, SUNGLASSES, null, 0, null, hash, second - 60L);
 
         final List<Message> theirs = new ArrayList<>();
         for (final Message m : db.messages.all())
@@ -317,7 +317,7 @@ public class DirectCaptionHoldTest
 
     // ---- helpers ----
 
-    /** Our file to Yusuf as the chat writes it once its copy is queued: not offered yet. */
+    /** Our file to PersonD as the chat writes it once its copy is queued: not offered yet. */
     private long file(final String name, final long sentMs)
     {
         return db.insertIntoMessage(fileRow(name, sentMs));
@@ -326,7 +326,7 @@ public class DirectCaptionHoldTest
     private static Message fileRow(final String name, final long sentMs)
     {
         final Message m = new Message();
-        m.tox_friendpubkey = YUSUF_KEY;
+        m.tox_friendpubkey = PERSON_D_KEY;
         m.direction = 1;
         m.TOX_MESSAGE_TYPE = 0;
         m.TRIFA_MESSAGE_TYPE = FILE;
@@ -350,7 +350,7 @@ public class DirectCaptionHoldTest
         return m;
     }
 
-    /** Our text to Yusuf that has not gone: no number, no hash. */
+    /** Our text to PersonD that has not gone: no number, no hash. */
     private long waiting(final String text, final long sentMs)
     {
         return db.insertIntoMessage(textRow(text, sentMs, -1L));
@@ -359,7 +359,7 @@ public class DirectCaptionHoldTest
     private static Message textRow(final String text, final long sentMs, final long messageId)
     {
         final Message m = new Message();
-        m.tox_friendpubkey = YUSUF_KEY;
+        m.tox_friendpubkey = PERSON_D_KEY;
         m.direction = 1;
         m.TOX_MESSAGE_TYPE = 0;
         m.TRIFA_MESSAGE_TYPE = TEXT;

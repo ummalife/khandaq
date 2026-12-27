@@ -275,9 +275,9 @@ public class AirBubbleRowTest
         final TimeZone utc = TimeZone.getTimeZone("UTC");
         final long noon = 1_764_590_400_000L;
         final AirBubbleRun.Answer answer = AirBubbleRun.of(
-                new AirConversationModel.RunKey("AMINA", noon, true), false,
-                new AirConversationModel.RunKey("AMINA", noon + 60_000L, true), false,
-                new AirConversationModel.RunKey("AMINA", noon + 120_000L, true), false, utc, sizes);
+                new AirConversationModel.RunKey("AMPLE", noon, true), false,
+                new AirConversationModel.RunKey("AMPLE", noon + 60_000L, true), false,
+                new AirConversationModel.RunKey("AMPLE", noon + 120_000L, true), false, utc, sizes);
         assertTrue(answer.joinsAbove);
         assertTrue(answer.joinsBelow);
         row.setGapAbove(answer.gapAbove);

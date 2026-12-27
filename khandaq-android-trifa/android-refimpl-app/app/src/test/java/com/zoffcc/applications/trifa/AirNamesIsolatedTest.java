@@ -51,7 +51,7 @@ public class AirNamesIsolatedTest
     private static final String[][] CASES = {
             {"values", "بلال رحمن", "يوسف", ", "},
             {"values-ru", "بلال رحمن", "يوسف", ", "},
-            {"values-ar", "Bilal Rahman", "Yusuf", "\u060c "},
+            {"values-ar", "Birch Rahman", "Yucca", "\u060c "},
     };
 
     private static final String KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
@@ -109,7 +109,7 @@ public class AirNamesIsolatedTest
     public void a_name_said_as_a_part_has_marks_only_when_there_is_one()
     {
         assertEquals(NameRules.isolate("بلال رحمن"), AirTranscript.spokenName("بلال رحمن"));
-        assertEquals(NameRules.isolate("Bilal Rahman"), AirTranscript.spokenName("Bilal Rahman"));
+        assertEquals(NameRules.isolate("Birch Rahman"), AirTranscript.spokenName("Birch Rahman"));
         assertEquals("", AirTranscript.spokenName(""));
         assertEquals("", AirTranscript.spokenName("  "));
         assertEquals("", AirTranscript.spokenName(null));
@@ -196,8 +196,8 @@ public class AirNamesIsolatedTest
             AirTranscript.personName = label;
             assertEquals(NameRules.isolate(label), AirFileEntry.personInSentence(m));
             // A name told apart from another of the same name by the end of the key is a name: its first word.
-            AirTranscript.personName = "Bilal #7E8F90";
-            assertEquals(NameRules.isolate("Bilal"), AirFileEntry.personInSentence(m));
+            AirTranscript.personName = "Birch #7E8F90";
+            assertEquals(NameRules.isolate("Birch"), AirFileEntry.personInSentence(m));
         }
         finally
         {
@@ -215,8 +215,8 @@ public class AirNamesIsolatedTest
     {
         assertEquals(NameRules.isolate("بلال رحمن") + ", " + NameRules.isolate("@بلال_رحمن"),
                      GroupMentionInputController.spokenMember("بلال رحمن", "بلال_رحمن", SpokenJoin.ENGLISH));
-        assertEquals(NameRules.isolate("Bilal Rahman") + ", " + NameRules.isolate("@Bilal_Rahman"),
-                     GroupMentionInputController.spokenMember("Bilal Rahman", "Bilal_Rahman", SpokenJoin.ENGLISH));
+        assertEquals(NameRules.isolate("Birch Rahman") + ", " + NameRules.isolate("@Birch_Rahman"),
+                     GroupMentionInputController.spokenMember("Birch Rahman", "Birch_Rahman", SpokenJoin.ENGLISH));
     }
 
     /**

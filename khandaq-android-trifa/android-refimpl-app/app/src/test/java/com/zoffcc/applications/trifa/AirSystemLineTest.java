@@ -60,10 +60,10 @@ import static org.junit.Assert.assertTrue;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AirSystemLineTest
 {
-    private static final String AMINA = "DFE8032B0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF012379E5";
-    private static final String BILAL = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2BBBB0002";
+    private static final String PERSON_A = "DFE8032B0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF012379E5";
+    private static final String PERSON_C = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2BBBB0002";
     private static final String SELF = "C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3CCCC0003";
-    private static final int AMINA_TONE = 0xFF0B6E4F;
+    private static final int PERSON_A_TONE = 0xFF0B6E4F;
     private static final int OTHER_TONE = 0xFF3446A8;
     private static final int WIDTH = 1000;
 
@@ -72,7 +72,7 @@ public class AirSystemLineTest
         @Override
         public int colorOf(final String key)
         {
-            return AMINA.equals(key) ? AMINA_TONE : OTHER_TONE;
+            return PERSON_A.equals(key) ? PERSON_A_TONE : OTHER_TONE;
         }
 
         @Override
@@ -111,25 +111,25 @@ public class AirSystemLineTest
     @Test
     public void a_tap_on_a_name_opens_that_member_and_a_tap_beside_it_opens_none()
     {
-        final GroupSystemLine.Rendered line = joined(AMINA, "Amina");
+        final GroupSystemLine.Rendered line = joined(PERSON_A, "Ample");
         final TextView text = bound(line, SELF, null);
         // Not a link: no movement method and no clickable span; the tap is matched by where the name's words are.
         assertNull(text.getMovementMethod());
         assertEquals(0, spans(text, ClickableSpan.class).length);
 
         tapAt(text, line.names.get(0));
-        assertEquals(Collections.singletonList(AMINA), opened);
+        assertEquals(Collections.singletonList(PERSON_A), opened);
 
         // A long press on the name is the entry's (its actions), not a tap.
         press(text, line.names.get(0), ViewConfiguration.getLongPressTimeout() + 100);
-        assertEquals(Collections.singletonList(AMINA), opened);
+        assertEquals(Collections.singletonList(PERSON_A), opened);
 
         // On the words of the line: nothing opens.
         final Layout layout = text.getLayout();
         final int at = line.text.indexOf("group");
         final float x = (layout.getPrimaryHorizontal(at) + layout.getPrimaryHorizontal(at + 4)) / 2f;
         tap(text, x + text.getTotalPaddingLeft(), middleOfLine(text, layout.getLineForOffset(at)));
-        assertEquals(Collections.singletonList(AMINA), opened);
+        assertEquals(Collections.singletonList(PERSON_A), opened);
 
         // The touch is the text's, as on any entry's text; a long press on it is the entry's (the holder's).
         assertTrue(text.isClickable());
@@ -141,12 +141,12 @@ public class AirSystemLineTest
     public void each_of_two_names_opens_its_own_member()
     {
         final GroupSystemLine.Rendered line = GroupSystemLine.render("%2$s removed %1$s",
-                Arrays.asList(GroupSystemLine.Arg.member(AMINA, "Amina"), GroupSystemLine.Arg.member(BILAL, "Amina")),
+                Arrays.asList(GroupSystemLine.Arg.member(PERSON_A, "Ample"), GroupSystemLine.Arg.member(PERSON_C, "Ample")),
                 null);
         final TextView text = bound(line, SELF, null);
         tapAt(text, line.names.get(1));
         tapAt(text, line.names.get(0));
-        assertEquals(Arrays.asList(AMINA, BILAL), opened);
+        assertEquals(Arrays.asList(PERSON_A, PERSON_C), opened);
     }
 
     // ---- what is words ----
@@ -155,7 +155,7 @@ public class AirSystemLineTest
     public void our_own_name_a_name_without_a_key_and_a_line_stored_before_are_words()
     {
         for (final GroupSystemLine.Rendered line : new GroupSystemLine.Rendered[]{
-                joined(SELF, "Me"), joined(null, "Amina"), GroupSystemLine.Rendered.plain("Amina joined the group")})
+                joined(SELF, "Me"), joined(null, "Ample"), GroupSystemLine.Rendered.plain("Ample joined the group")})
         {
             final TextView text = bound(line, SELF.toLowerCase(), null);
             assertEquals(line.text, text.getText().toString());
@@ -177,7 +177,7 @@ public class AirSystemLineTest
     public void without_the_holders_tap_no_name_opens()
     {
         final TextView text = new AirEntryTextView(context);
-        AirSystemLine.bind(text, joined(AMINA, "Amina"), SELF, STYLE, null, null);
+        AirSystemLine.bind(text, joined(PERSON_A, "Ample"), SELF, STYLE, null, null);
         assertEquals(0, spans(text, AirSystemLine.NameSpan.class).length);
         assertNull(AirSystemLine.buttonsOf(text));
     }
@@ -189,7 +189,7 @@ public class AirSystemLineTest
         for (final String hostile : new String[]{"www.evil.example", "[KQ|1|AAAA|0|Admin]x", "khandaq-location:1,2"})
         {
             for (final GroupSystemLine.Rendered line : new GroupSystemLine.Rendered[]{
-                    joined(AMINA, hostile), GroupSystemLine.Rendered.plain(hostile + " joined the group")})
+                    joined(PERSON_A, hostile), GroupSystemLine.Rendered.plain(hostile + " joined the group")})
             {
                 final AirEntryTextView text = new AirEntryTextView(context);
                 text.addAutoLinkMode(AutoLinkMode.MODE_URL);
@@ -214,7 +214,7 @@ public class AirSystemLineTest
         }
         // A member's message is copied as before, without its quote's header.
         final GroupMessage message = GroupSystemLineTest.systemRow("[KQ|1|AAAA|0|Admin]x");
-        message.tox_group_peer_pubkey = BILAL;
+        message.tox_group_peer_pubkey = PERSON_C;
         assertEquals(GroupMentionHelper.cleanForClipboard(message.text),
                      GroupMessageLayoutHelper.plainTextForMessage(context, message));
     }
@@ -224,19 +224,19 @@ public class AirSystemLineTest
     @Test
     public void a_name_is_in_the_members_tone_a_step_bolder_and_not_underlined()
     {
-        final GroupSystemLine.Rendered line = joined(AMINA, "Amina");
+        final GroupSystemLine.Rendered line = joined(PERSON_A, "Ample");
         final TextView text = bound(line, SELF, null);
         final GroupSystemLine.Name name = line.names.get(0);
         final Spanned shown = (Spanned) text.getText();
         final AirSystemLine.NameSpan[] links = shown.getSpans(0, shown.length(), AirSystemLine.NameSpan.class);
         assertEquals(1, links.length);
-        assertEquals(AMINA, links[0].key);
+        assertEquals(PERSON_A, links[0].key);
         assertEquals(name.start, shown.getSpanStart(links[0]));
         assertEquals(name.end, shown.getSpanEnd(links[0]));
         final TextPaint paint = new TextPaint();
         paint.setUnderlineText(true);
         links[0].updateDrawState(paint);
-        assertEquals(AMINA_TONE, paint.getColor());
+        assertEquals(PERSON_A_TONE, paint.getColor());
         assertFalse(paint.isUnderlineText());
         final AirAdapter.FaceSpan[] faces = shown.getSpans(0, shown.length(), AirAdapter.FaceSpan.class);
         assertEquals(1, faces.length);
@@ -250,13 +250,13 @@ public class AirSystemLineTest
     @Test
     public void markup_in_a_name_is_shown_cleaned_as_words()
     {
-        for (final String hostile : new String[]{"<b>Amina</b>", "<script>alert(1)</script>", "https://e.example @all"})
+        for (final String hostile : new String[]{"<b>Ample</b>", "<script>alert(1)</script>", "https://e.example @all"})
         {
-            final GroupSystemLine.Rendered line = joined(AMINA, hostile);
+            final GroupSystemLine.Rendered line = joined(PERSON_A, hostile);
             final TextView text = bound(line, SELF, null);
             final String shown = text.getText().toString();
             final GroupSystemLine.Name name = line.names.get(0);
-            // KHANDAQ (docs/NAMES.md 5): what the rules leave of it, "b Amina b".
+            // KHANDAQ (docs/NAMES.md 5): what the rules leave of it, "b PersonA b".
             assertEquals(NameRules.sanitizeIncomingName(hostile), shown.substring(name.start, name.end));
             assertEquals(GroupSystemLine.FSI, shown.charAt(name.start - 1));
             assertEquals(GroupSystemLine.PDI, shown.charAt(name.end));
@@ -274,7 +274,7 @@ public class AirSystemLineTest
     {
         // The mark's colours are tokens (ChatSearchMarks.mark, W9): read through the tokens' context.
         context = BubbleTokens.context(context, 1f);
-        final GroupSystemLine.Rendered line = joined(AMINA, "Amina");
+        final GroupSystemLine.Rendered line = joined(PERSON_A, "Ample");
         final TextView text = bound(line, SELF, "JOINED");
         final Spanned shown = (Spanned) text.getText();
         final BackgroundColorSpan[] marks = shown.getSpans(0, shown.length(), BackgroundColorSpan.class);
@@ -290,7 +290,7 @@ public class AirSystemLineTest
     public void talkback_has_each_name_as_a_button_that_opens_the_member()
     {
         final GroupSystemLine.Rendered line = GroupSystemLine.render("%1$s and %2$s",
-                Arrays.asList(GroupSystemLine.Arg.member(AMINA, "Amina"), GroupSystemLine.Arg.member(BILAL, "Bilal")),
+                Arrays.asList(GroupSystemLine.Arg.member(PERSON_A, "Ample"), GroupSystemLine.Arg.member(PERSON_C, "Birch")),
                 null);
         final TextView text = bound(line, SELF, null);
         final AirSystemLine.NameButtons buttons = AirSystemLine.buttonsOf(text);
@@ -308,7 +308,7 @@ public class AirSystemLineTest
         assertFalse(host.isLongClickable());
         assertEquals(2, host.getChildCount());
 
-        final String[] labels = {"Open menu for Amina", "Open menu for Bilal"};
+        final String[] labels = {"Open menu for Ample", "Open menu for Birch"};
         for (int id = 0; id < 2; id++)
         {
             final AccessibilityNodeInfoCompat node = provider.createAccessibilityNodeInfo(id);
@@ -330,14 +330,14 @@ public class AirSystemLineTest
         }
         assertTrue(provider.performAction(1, AccessibilityNodeInfoCompat.ACTION_CLICK, null));
         assertTrue(provider.performAction(0, AccessibilityNodeInfoCompat.ACTION_CLICK, null));
-        assertEquals(Arrays.asList(BILAL, AMINA), opened);
+        assertEquals(Arrays.asList(PERSON_C, PERSON_A), opened);
     }
 
     @Test
     public void the_full_name_is_said_when_the_line_cuts_it()
     {
         final String full = "Abdurrahman ibn Abdulmuttalib ibn Hashim al-Qurashi";
-        final TextView text = bound(joined(AMINA, full), SELF, null);
+        final TextView text = bound(joined(PERSON_A, full), SELF, null);
         final AccessibilityNodeInfoCompat node =
                 AirSystemLine.buttonsOf(text).getAccessibilityNodeProvider(text).createAccessibilityNodeInfo(0);
         // KHANDAQ (docs/NAMES.md 5): the name as the rules leave it, its hyphen between two letters with it.
@@ -348,17 +348,17 @@ public class AirSystemLineTest
     @Test
     public void a_row_used_again_for_another_entry_has_no_buttons_left()
     {
-        final TextView text = bound(joined(AMINA, "Amina"), SELF, null);
+        final TextView text = bound(joined(PERSON_A, "Ample"), SELF, null);
         assertNotNull(AirSystemLine.buttonsOf(text));
         AirSystemLine.clear(text);
         assertNull(AirSystemLine.buttonsOf(text));
         // No buttons left for TalkBack: the text is a plain text again.
         assertNull(text.getAccessibilityNodeProvider());
         // And again for a line: its own buttons, once.
-        AirSystemLine.bind(text, joined(BILAL, "Bilal"), SELF, STYLE, tap, null);
+        AirSystemLine.bind(text, joined(PERSON_C, "Birch"), SELF, STYLE, tap, null);
         final AirSystemLine.NameButtons again = AirSystemLine.buttonsOf(text);
         assertEquals(1, again.count());
-        AirSystemLine.bind(text, GroupSystemLine.Rendered.plain("Bilal joined the group"), SELF, STYLE, tap, null);
+        AirSystemLine.bind(text, GroupSystemLine.Rendered.plain("Birch joined the group"), SELF, STYLE, tap, null);
         assertNull(AirSystemLine.buttonsOf(text));
     }
 

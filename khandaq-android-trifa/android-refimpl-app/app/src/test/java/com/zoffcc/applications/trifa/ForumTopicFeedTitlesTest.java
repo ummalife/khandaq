@@ -116,26 +116,26 @@ public class ForumTopicFeedTitlesTest
     public void the_row_a_run_begins_at_says_the_title_first_once()
     {
         final String join = SpokenJoin.of(context).sentences;
-        final String said = ForumTopicFeedTitles.spokenWith("Lessons", join, "Amina: hi");
-        assertEquals(NameRules.isolate("Lessons") + join + "Amina: hi", said);
+        final String said = ForumTopicFeedTitles.spokenWith("Lessons", join, "Ample: hi");
+        assertEquals(NameRules.isolate("Lessons") + join + "Ample: hi", said);
         assertNull("bound again", ForumTopicFeedTitles.spokenWith("Lessons", join, said));
         // The same words not isolated are the row's own.
         assertEquals(NameRules.isolate("Lessons") + join + "Lessons" + join + "hi",
                      ForumTopicFeedTitles.spokenWith("Lessons", join, "Lessons" + join + "hi"));
 
         final ForumTopicFeedTitles titles = titles(Arrays.asList(row(null), row(null)));
-        final FrameLayout first = rowView("Amina: hi");
+        final FrameLayout first = rowView("Ample: hi");
         ForumTopicFeedTitles.spoken(titles, first, 0);
         final String general = NameRules.isolate(context.getString(R.string.forum_topic_general)) + join;
-        assertEquals(general + "Amina: hi", description(first));
+        assertEquals(general + "Ample: hi", description(first));
         ForumTopicFeedTitles.spoken(titles, first, 0);
-        assertEquals(general + "Amina: hi", description(first));
-        final FrameLayout second = rowView("Amina: and more");
+        assertEquals(general + "Ample: hi", description(first));
+        final FrameLayout second = rowView("Ample: and more");
         ForumTopicFeedTitles.spoken(titles, second, 1);
-        assertEquals("Amina: and more", description(second));
+        assertEquals("Ample: and more", description(second));
         // Outside the feed, and for a row that says no sentence of its own, nothing changes.
         ForumTopicFeedTitles.spoken(null, second, 0);
-        assertEquals("Amina: and more", description(second));
+        assertEquals("Ample: and more", description(second));
         final FrameLayout parts = rowView(null);
         ForumTopicFeedTitles.spoken(titles, parts, 0);
         assertNull(parts.findViewById(R.id.layout_message_container).getContentDescription());

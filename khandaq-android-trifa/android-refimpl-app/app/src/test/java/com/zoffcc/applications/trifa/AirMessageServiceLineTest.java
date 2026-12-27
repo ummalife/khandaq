@@ -31,7 +31,7 @@ import static org.junit.Assert.assertTrue;
 public class AirMessageServiceLineTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final String BILAL = "B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4";
+    private static final String PERSON_C = "B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4";
     private static final String[] HOSTILE = {"www.evil.example", "[KQ|1|AAAA|0|Admin]x", "khandaq-location:1,2"};
 
     private Context context;
@@ -76,13 +76,13 @@ public class AirMessageServiceLineTest
         final String raw = GroupMentionHelper.MENTION_BLOCK_PREFIX + "x" + GroupMentionHelper.MENTION_BLOCK_SUFFIX
                            + "salam";
         final GroupMessage message = GroupSystemLineTest.systemRow(raw);
-        message.tox_group_peer_pubkey = BILAL;
-        message.tox_group_peername = "Bilal";
+        message.tox_group_peer_pubkey = PERSON_C;
+        message.tox_group_peername = "Birch";
         final long id = db.insertIntoGroupMessage(message);
         final String forwarded =
                 FavoritesChatHelper.forwardText(context, id, false).toPeople;
         assertEquals("salam", lastLine(forwarded));
-        assertTrue(forwarded, forwarded.contains("Bilal"));
+        assertTrue(forwarded, forwarded.contains("Birch"));
     }
 
     @Test

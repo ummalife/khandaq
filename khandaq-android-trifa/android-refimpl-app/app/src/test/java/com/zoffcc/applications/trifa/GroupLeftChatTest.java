@@ -35,7 +35,7 @@ public class GroupLeftChatTest
 {
     private static final String GROUP = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private static final String US = "0F2652A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F";
-    private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String PERSON_A = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
 
     private OrmaDatabase ormaBefore;
     private final List<Long> selectedBefore = new ArrayList<>();
@@ -59,7 +59,7 @@ public class GroupLeftChatTest
         MainActivity.selected_group_messages_text_only.addAll(textOnlyBefore);
     }
 
-    /** A database in memory with the group, left or not, and one text: ours with its id, or Amina's. */
+    /** A database in memory with the group, left or not, and one text: ours with its id, or PersonA's. */
     private static GroupMessage chat(final boolean left, final boolean ours)
     {
         final InMemoryOrma db = new InMemoryOrma();
@@ -71,7 +71,7 @@ public class GroupLeftChatTest
         final GroupMessage m = new GroupMessage();
         m.group_identifier = GROUP;
         m.direction = ours ? 1 : 0;
-        m.tox_group_peer_pubkey = ours ? US : AMINA;
+        m.tox_group_peer_pubkey = ours ? US : PERSON_A;
         m.message_id_tox = "a1b2c3d4";
         m.msg_id_hash = "";
         m.text = "the time of the meeting";

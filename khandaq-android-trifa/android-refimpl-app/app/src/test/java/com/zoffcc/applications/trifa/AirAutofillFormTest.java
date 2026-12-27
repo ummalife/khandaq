@@ -16,7 +16,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (stage 5): the first-launch password page shows a line that names the profile ("For the profile
- * Amina") instead of the bare name, and password managers still get a form of username plus new password,
+ * PersonA") instead of the bare name, and password managers still get a form of username plus new password,
  * with the bare name as the username. Views cannot be built in a JVM test here (no Robolectric resources),
  * so this pins the structure in the sources and the resources, the way the other audit tests read them.
  */

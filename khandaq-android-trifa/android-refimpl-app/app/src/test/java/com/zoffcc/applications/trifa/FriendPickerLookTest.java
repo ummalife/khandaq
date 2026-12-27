@@ -41,13 +41,13 @@ public class FriendPickerLookTest
     @Test
     public void the_search_is_the_forward_pickers_over_the_names_in_their_order()
     {
-        final List<FriendSelectSingle> rows = Arrays.asList(row("Zaid"), row("Amina Safina"), row("Émir"),
+        final List<FriendSelectSingle> rows = Arrays.asList(row("Zaid"), row("Ample Safina"), row("Émir"),
                                                             row("Samir"));
-        assertEquals(Arrays.asList("Zaid", "Amina Safina", "Émir", "Samir"),
+        assertEquals(Arrays.asList("Zaid", "Ample Safina", "Émir", "Samir"),
                      names(FriendSelectSingleActivity.matching_rows(rows, "  ")));
         assertEquals(Arrays.asList("Émir", "Samir"), names(FriendSelectSingleActivity.matching_rows(rows, "MIR")));
         assertEquals(Arrays.asList("Émir"), names(FriendSelectSingleActivity.matching_rows(rows, "em")));
-        assertEquals(Arrays.asList("Amina Safina"), names(FriendSelectSingleActivity.matching_rows(rows, " safi ")));
+        assertEquals(Arrays.asList("Ample Safina"), names(FriendSelectSingleActivity.matching_rows(rows, " safi ")));
         assertTrue(FriendSelectSingleActivity.matching_rows(rows, "xyz").isEmpty());
     }
 

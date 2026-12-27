@@ -85,7 +85,7 @@ public class AirBubblesTest
     @Test
     public void the_neighbours_are_the_rows_the_log_shows()
     {
-        final Log log = new Log().row("AMINA", NOON).row("AMINA", NOON + MINUTE).row("", NOON + 2 * MINUTE);
+        final Log log = new Log().row("AMPLE", NOON).row("AMPLE", NOON + MINUTE).row("", NOON + 2 * MINUTE);
         assertFalse(answer(log, 0).joinsAbove);
         assertTrue(answer(log, 0).joinsBelow);
         assertTrue(answer(log, 1).joinsAbove);
@@ -97,14 +97,14 @@ public class AirBubblesTest
     public void a_row_the_log_leaves_out_is_passed_over()
     {
         // Connection noise of a group between two messages of one member.
-        final Log log = new Log().row("AMINA", NOON).row(RunKey.line(NOON + 1000L), false)
-                                 .row("AMINA", NOON + MINUTE);
+        final Log log = new Log().row("AMPLE", NOON).row(RunKey.line(NOON + 1000L), false)
+                                 .row("AMPLE", NOON + MINUTE);
         assertTrue(answer(log, 0).joinsBelow);
         assertTrue(answer(log, 2).joinsAbove);
         assertEquals(2, answer(log, 2).gapAbove);
         // A line that shows ends the run.
-        final Log shown = new Log().row("AMINA", NOON).row(RunKey.line(NOON + 1000L), true)
-                                   .row("AMINA", NOON + MINUTE);
+        final Log shown = new Log().row("AMPLE", NOON).row(RunKey.line(NOON + 1000L), true)
+                                   .row("AMPLE", NOON + MINUTE);
         assertFalse(answer(shown, 0).joinsBelow);
         assertFalse(answer(shown, 2).joinsAbove);
     }
@@ -113,12 +113,12 @@ public class AirBubblesTest
     public void the_rows_behind_an_album_or_a_photo_carry_on_its_time()
     {
         // A photo, its caption a minute later, and a text four and a half minutes after the caption.
-        final Log log = new Log().row("AMINA", NOON).folded("AMINA", NOON + MINUTE)
-                                 .row("AMINA", NOON + 5 * MINUTE + 30_000L);
+        final Log log = new Log().row("AMPLE", NOON).folded("AMPLE", NOON + MINUTE)
+                                 .row("AMPLE", NOON + 5 * MINUTE + 30_000L);
         assertTrue(answer(log, 0).joinsBelow);
         assertTrue(answer(log, 2).joinsAbove);
         // Five minutes after the caption: a run of its own.
-        final Log late = new Log().row("AMINA", NOON).folded("AMINA", NOON + MINUTE).row("AMINA", NOON + 6 * MINUTE);
+        final Log late = new Log().row("AMPLE", NOON).folded("AMPLE", NOON + MINUTE).row("AMPLE", NOON + 6 * MINUTE);
         assertFalse(answer(late, 0).joinsBelow);
         assertFalse(answer(late, 2).joinsAbove);
         // Of several photos the last one.
@@ -131,8 +131,8 @@ public class AirBubblesTest
     @Test
     public void a_folded_row_of_somebody_else_carries_on_nothing()
     {
-        final Log log = new Log().row("AMINA", NOON).row(RunKey.line(NOON + 4 * MINUTE), false)
-                                 .row("AMINA", NOON + 6 * MINUTE);
+        final Log log = new Log().row("AMPLE", NOON).row(RunKey.line(NOON + 4 * MINUTE), false)
+                                 .row("AMPLE", NOON + 6 * MINUTE);
         assertFalse(answer(log, 0).joinsBelow);
         assertFalse(answer(log, 2).joinsAbove);
     }
@@ -140,15 +140,15 @@ public class AirBubblesTest
     @Test
     public void the_unread_mark_stands_over_its_row_and_ends_the_run_there()
     {
-        final Log log = new Log().row("AMINA", NOON).row("AMINA", NOON + MINUTE).row("AMINA", NOON + 2 * MINUTE);
+        final Log log = new Log().row("AMPLE", NOON).row("AMPLE", NOON + MINUTE).row("AMPLE", NOON + 2 * MINUTE);
         assertFalse(answer(log, 0, 101L).joinsBelow);
         assertFalse(answer(log, 1, 101L).joinsAbove);
         assertEquals(8, answer(log, 1, 101L).gapAbove);
         assertTrue(answer(log, 1, 101L).joinsBelow);
         assertTrue(answer(log, 2, 101L).joinsAbove);
         // Over a row that does not show it stands over the next one that does.
-        final Log hidden = new Log().row("AMINA", NOON).row(RunKey.line(NOON + 1000L), false)
-                                    .row("AMINA", NOON + MINUTE);
+        final Log hidden = new Log().row("AMPLE", NOON).row(RunKey.line(NOON + 1000L), false)
+                                    .row("AMPLE", NOON + MINUTE);
         assertFalse(answer(hidden, 0, 101L).joinsBelow);
         assertFalse(answer(hidden, 2, 101L).joinsAbove);
     }
@@ -156,20 +156,20 @@ public class AirBubblesTest
     @Test
     public void a_neighbour_is_not_looked_for_past_twenty_hidden_rows()
     {
-        final Log near = new Log().row("AMINA", NOON);
+        final Log near = new Log().row("AMPLE", NOON);
         for (int i = 0; i < AirBubbles.LOOK - 1; i++)
         {
             near.row(RunKey.line(NOON + 1000L), false);
         }
-        near.row("AMINA", NOON + MINUTE);
+        near.row("AMPLE", NOON + MINUTE);
         assertTrue(answer(near, near.count() - 1).joinsAbove);
         assertTrue(answer(near, 0).joinsBelow);
-        final Log far = new Log().row("AMINA", NOON);
+        final Log far = new Log().row("AMPLE", NOON);
         for (int i = 0; i < AirBubbles.LOOK; i++)
         {
             far.row(RunKey.line(NOON + 1000L), false);
         }
-        far.row("AMINA", NOON + MINUTE);
+        far.row("AMPLE", NOON + MINUTE);
         assertFalse(answer(far, far.count() - 1).joinsAbove);
         assertFalse(answer(far, 0).joinsBelow);
     }

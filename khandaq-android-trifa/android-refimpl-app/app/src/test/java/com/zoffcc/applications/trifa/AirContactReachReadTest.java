@@ -40,8 +40,8 @@ public class AirContactReachReadTest
     private static final int NONE = ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;
     private static final int TCP = ToxVars.TOX_CONNECTION.TOX_CONNECTION_TCP.value;
     private static final int UDP = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
-    private static final String AMINA = "A1".repeat(32);
-    private static final String BILAL = "B2".repeat(32);
+    private static final String PERSON_A = "A1".repeat(32);
+    private static final String PERSON_C = "B2".repeat(32);
     private static final String CARIM = "C3".repeat(32);
     private static final String RELAY = "D4".repeat(32);
 
@@ -79,8 +79,8 @@ public class AirContactReachReadTest
         TrifaToxService.orma = db;
         TRIFAGlobals.global_self_connection_status = UDP;
         TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY = true;
-        db.insertIntoFriendList(friend(AMINA, UDP, false));
-        db.insertIntoFriendList(friend(BILAL, TCP, false));
+        db.insertIntoFriendList(friend(PERSON_A, UDP, false));
+        db.insertIntoFriendList(friend(PERSON_C, TCP, false));
         db.insertIntoFriendList(friend(CARIM, NONE, false));
         db.insertIntoFriendList(friend(RELAY, UDP, true));
     }
@@ -99,8 +99,8 @@ public class AirContactReachReadTest
     {
         final AirContactReach read = AirRepository.contactReach(System.currentTimeMillis());
         assertEquals(1, db.asked.get());
-        assertSame(AirModel.Reach.DIRECT, read.of(AMINA));
-        assertSame(AirModel.Reach.RELAY, read.of(BILAL));
+        assertSame(AirModel.Reach.DIRECT, read.of(PERSON_A));
+        assertSame(AirModel.Reach.RELAY, read.of(PERSON_C));
         assertEquals(AirModel.Reach.Kind.AWAY, read.of(CARIM).kind);
         assertEquals("a relay is not a contact", AirModel.Reach.AWAY_LONG_AGO, read.of(RELAY));
         assertTrue(read.known());
@@ -108,7 +108,7 @@ public class AirContactReachReadTest
         TRIFAGlobals.global_self_connection_status = NONE;
         final AirContactReach off = AirRepository.contactReach(System.currentTimeMillis());
         assertFalse(off.known());
-        assertEquals(AirModel.Reach.OWN_NODE, off.of(AMINA));
+        assertEquals(AirModel.Reach.OWN_NODE, off.of(PERSON_A));
         assertEquals(AirModel.Reach.OWN_NODE, off.of(CARIM));
     }
 
@@ -121,7 +121,7 @@ public class AirContactReachReadTest
 
         AirRepository.watchReach(list);
         await(Duration.ZERO, 1);
-        assertTrue(heard.get(0).of(AMINA).showsOnline());
+        assertTrue(heard.get(0).of(PERSON_A).showsOnline());
         assertFalse(heard.get(0).of(CARIM).showsOnline());
 
         // Carim comes online, and toxcore says it in three calls.

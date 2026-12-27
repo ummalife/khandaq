@@ -25,8 +25,8 @@ public class ChatPinsTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String RES = "src/main/res/";
 
-    private static final String AMINA = ChatFavoritesHelper.friendKey("A1B2C3D4");
-    private static final String BILAL = ChatFavoritesHelper.friendKey("B1B2C3D4");
+    private static final String PERSON_A = ChatFavoritesHelper.friendKey("A1B2C3D4");
+    private static final String PERSON_C = ChatFavoritesHelper.friendKey("B1B2C3D4");
     private static final String STUDY = ChatFavoritesHelper.groupKey("5717D1");
     private static final String OLD_CONFERENCE = ChatFavoritesHelper.conferenceKey("C0FFEE");
 
@@ -36,27 +36,27 @@ public class ChatPinsTest
         final MemoryPreferences prefs = new MemoryPreferences();
         assertTrue(ChatPins.pinned(prefs).isEmpty());
 
-        assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(prefs, AMINA));
+        assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(prefs, PERSON_A));
         assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(prefs, STUDY));
         assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(prefs, OLD_CONFERENCE));
-        assertEquals(Arrays.asList(OLD_CONFERENCE, STUDY, AMINA), ChatPins.pinned(prefs));
+        assertEquals(Arrays.asList(OLD_CONFERENCE, STUDY, PERSON_A), ChatPins.pinned(prefs));
         assertTrue(ChatPins.isPinned(prefs, STUDY));
         assertEquals(1, ChatPins.rank(ChatPins.pinned(prefs), OLD_CONFERENCE));
-        assertEquals(3, ChatPins.rank(ChatPins.pinned(prefs), AMINA));
-        assertEquals(AirModel.Entry.PIN_NONE, ChatPins.rank(ChatPins.pinned(prefs), BILAL));
+        assertEquals(3, ChatPins.rank(ChatPins.pinned(prefs), PERSON_A));
+        assertEquals(AirModel.Entry.PIN_NONE, ChatPins.rank(ChatPins.pinned(prefs), PERSON_C));
         assertEquals(AirModel.Entry.PIN_NONE, ChatPins.rank(ChatPins.pinned(prefs), null));
 
         assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, STUDY));
-        assertEquals(Arrays.asList(OLD_CONFERENCE, AMINA), ChatPins.pinned(prefs));
+        assertEquals(Arrays.asList(OLD_CONFERENCE, PERSON_A), ChatPins.pinned(prefs));
         assertFalse(ChatPins.isPinned(prefs, STUDY));
 
         // Pinned again, it is the one pinned last.
         assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(prefs, STUDY));
-        assertEquals(Arrays.asList(STUDY, OLD_CONFERENCE, AMINA), ChatPins.pinned(prefs));
+        assertEquals(Arrays.asList(STUDY, OLD_CONFERENCE, PERSON_A), ChatPins.pinned(prefs));
 
         assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, STUDY));
         assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, OLD_CONFERENCE));
-        assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, AMINA));
+        assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, PERSON_A));
         assertTrue(ChatPins.pinned(prefs).isEmpty());
         assertFalse(prefs.values.containsKey(ChatPins.PINNED));
     }
@@ -73,18 +73,18 @@ public class ChatPinsTest
         assertEquals(5, ChatPins.pinned(prefs).size());
         final int commits = prefs.commits;
 
-        assertEquals(ChatPins.Toggle.LIMIT_REACHED, ChatPins.toggle(prefs, BILAL));
+        assertEquals(ChatPins.Toggle.LIMIT_REACHED, ChatPins.toggle(prefs, PERSON_C));
         assertEquals(5, ChatPins.pinned(prefs).size());
-        assertFalse(ChatPins.isPinned(prefs, BILAL));
+        assertFalse(ChatPins.isPinned(prefs, PERSON_C));
         assertEquals(commits, prefs.commits);
 
         // One unpinned, there is room again.
         assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, ChatFavoritesHelper.friendKey("F3")));
-        assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(prefs, BILAL));
-        assertEquals(BILAL, ChatPins.pinned(prefs).get(0));
-        assertEquals(ChatPins.Toggle.LIMIT_REACHED, ChatPins.toggle(prefs, AMINA));
+        assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(prefs, PERSON_C));
+        assertEquals(PERSON_C, ChatPins.pinned(prefs).get(0));
+        assertEquals(ChatPins.Toggle.LIMIT_REACHED, ChatPins.toggle(prefs, PERSON_A));
         // Unpin works however many are pinned.
-        assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, BILAL));
+        assertEquals(ChatPins.Toggle.UNPINNED, ChatPins.toggle(prefs, PERSON_C));
     }
 
     @Test
@@ -97,7 +97,7 @@ public class ChatPinsTest
         assertFalse(ChatPins.offersPin(null));
         assertFalse(ChatPins.offersPin(""));
         assertFalse(ChatPins.offersPin("saved"));
-        assertTrue(ChatPins.offersPin(AMINA));
+        assertTrue(ChatPins.offersPin(PERSON_A));
         assertTrue(ChatPins.offersPin(STUDY));
         assertTrue(ChatPins.offersPin(OLD_CONFERENCE));
 
@@ -127,29 +127,29 @@ public class ChatPinsTest
     public void the_pins_survive_a_restart()
     {
         final MemoryPreferences prefs = new MemoryPreferences();
-        ChatPins.toggle(prefs, AMINA);
+        ChatPins.toggle(prefs, PERSON_A);
         ChatPins.toggle(prefs, STUDY);
         ChatPins.setSavedPinned(prefs, false);
 
         // A new process has nothing but what was stored.
         final MemoryPreferences restarted = new MemoryPreferences();
         restarted.values.putAll(prefs.values);
-        assertEquals(Arrays.asList(STUDY, AMINA), ChatPins.pinned(restarted));
+        assertEquals(Arrays.asList(STUDY, PERSON_A), ChatPins.pinned(restarted));
         assertFalse(ChatPins.savedPinned(restarted));
-        assertEquals(STUDY + "\n" + AMINA, restarted.values.get(ChatPins.PINNED));
+        assertEquals(STUDY + "\n" + PERSON_A, restarted.values.get(ChatPins.PINNED));
     }
 
     @Test
     public void a_chat_that_is_gone_drops_out_and_the_others_keep_their_order()
     {
         final MemoryPreferences prefs = new MemoryPreferences();
-        ChatPins.toggle(prefs, AMINA);
+        ChatPins.toggle(prefs, PERSON_A);
         ChatPins.toggle(prefs, STUDY);
-        ChatPins.toggle(prefs, BILAL);
+        ChatPins.toggle(prefs, PERSON_C);
 
-        assertFalse(ChatPins.retain(prefs, new HashSet<>(Arrays.asList(AMINA, STUDY, BILAL, OLD_CONFERENCE))));
-        assertTrue(ChatPins.retain(prefs, new HashSet<>(Arrays.asList(AMINA, BILAL))));
-        assertEquals(Arrays.asList(BILAL, AMINA), ChatPins.pinned(prefs));
+        assertFalse(ChatPins.retain(prefs, new HashSet<>(Arrays.asList(PERSON_A, STUDY, PERSON_C, OLD_CONFERENCE))));
+        assertTrue(ChatPins.retain(prefs, new HashSet<>(Arrays.asList(PERSON_A, PERSON_C))));
+        assertEquals(Arrays.asList(PERSON_C, PERSON_A), ChatPins.pinned(prefs));
 
         // The room it left can be pinned again.
         assertTrue(ChatPins.retain(prefs, Collections.<String>emptySet()));
@@ -160,8 +160,8 @@ public class ChatPinsTest
     public void a_damaged_store_reads_as_what_it_can()
     {
         final MemoryPreferences prefs = new MemoryPreferences();
-        prefs.values.put(ChatPins.PINNED, "\n" + AMINA + "\n\n " + AMINA + " \n" + STUDY + "\n");
-        assertEquals(Arrays.asList(AMINA, STUDY), ChatPins.pinned(prefs));
+        prefs.values.put(ChatPins.PINNED, "\n" + PERSON_A + "\n\n " + PERSON_A + " \n" + STUDY + "\n");
+        assertEquals(Arrays.asList(PERSON_A, STUDY), ChatPins.pinned(prefs));
     }
 
     // ---- wiring ----

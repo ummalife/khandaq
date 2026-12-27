@@ -588,7 +588,7 @@ public class AirYouScreenTest
         glyph.setMinimumWidth(32);
         glyph.setMinimumHeight(32);
         final TextView field = new TextView(context);
-        field.setText("Amina");
+        field.setText("Ample");
         final AirYouScreen.HugRow row = new AirYouScreen.HugRow(context, field, glyph);
         row.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));

@@ -134,7 +134,7 @@ public class AirChatFirstLookTest
     {
         final FriendList friend = new FriendList();
         friend.tox_public_key_string = KEY;
-        friend.name = "Amina";
+        friend.name = "Ample";
         orma.insertIntoFriendList(friend);
         // A text of ours she has: she is away, so the tray is asked for (its words are the app's resources, which
         // these tests do not have, so nothing waits in it).

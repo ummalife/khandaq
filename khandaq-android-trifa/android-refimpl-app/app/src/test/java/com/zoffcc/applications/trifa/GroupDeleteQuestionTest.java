@@ -39,7 +39,7 @@ public class GroupDeleteQuestionTest
 {
     private static final String GROUP = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private static final String US = "0F2652A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F";
-    private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String PERSON_A = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
     private static final String TRANSFER = "9C1F0E2D3B4A59687766554433221100FFEEDDCCBBAA99887766554433221100";
     private static final String TEXT = "the time of the meeting";
 
@@ -98,19 +98,19 @@ public class GroupDeleteQuestionTest
         return m;
     }
 
-    private static GroupMessage oursToAmina(final String messageId)
+    private static GroupMessage oursToPersonA(final String messageId)
     {
         final GroupMessage m = ours(messageId);
         m.private_message = 1;
-        m.sent_privately_to_tox_group_peer_pubkey = AMINA;
+        m.sent_privately_to_tox_group_peer_pubkey = PERSON_A;
         return m;
     }
 
-    private static GroupMessage aminas(final String messageId)
+    private static GroupMessage personAs(final String messageId)
     {
         final GroupMessage m = ours(messageId);
         m.direction = 0;
-        m.tox_group_peer_pubkey = AMINA;
+        m.tox_group_peer_pubkey = PERSON_A;
         return m;
     }
 
@@ -140,9 +140,9 @@ public class GroupDeleteQuestionTest
     @Test
     public void a_members_message_asks_nothing()
     {
-        assertEquals(HERE, HelperMessageDelete.groupDeleteReach(Collections.singletonList(aminas("a1b2c3d4"))));
-        assertArrayEquals(new int[0], choices(aminas("a1b2c3d4")));
-        final GroupMessage hersPrivately = aminas("a1b2c3d4");
+        assertEquals(HERE, HelperMessageDelete.groupDeleteReach(Collections.singletonList(personAs("a1b2c3d4"))));
+        assertArrayEquals(new int[0], choices(personAs("a1b2c3d4")));
+        final GroupMessage hersPrivately = personAs("a1b2c3d4");
         hersPrivately.private_message = 1;
         assertArrayEquals(new int[0], choices(hersPrivately));
         assertArrayEquals(new int[0], choices());
@@ -152,12 +152,12 @@ public class GroupDeleteQuestionTest
     public void our_private_message_asks_only_for_me()
     {
         final int[] me = {R.string.delete_for_me};
-        assertEquals(FOR_ME, HelperMessageDelete.groupDeleteReach(Collections.singletonList(oursToAmina("a1b2c3d4"))));
-        assertArrayEquals(me, choices(oursToAmina("a1b2c3d4")));
-        assertArrayEquals(me, choices(oursToAmina(null)));
+        assertEquals(FOR_ME, HelperMessageDelete.groupDeleteReach(Collections.singletonList(oursToPersonA("a1b2c3d4"))));
+        assertArrayEquals(me, choices(oursToPersonA("a1b2c3d4")));
+        assertArrayEquals(me, choices(oursToPersonA(null)));
         // With a message of ours to the group, or a member's, as the contract has it: every one ours with its id.
-        assertArrayEquals(me, choices(ours("a1b2c3d4"), oursToAmina("0e0f1011")));
-        assertArrayEquals(me, choices(ours("a1b2c3d4"), aminas("0e0f1011")));
+        assertArrayEquals(me, choices(ours("a1b2c3d4"), oursToPersonA("0e0f1011")));
+        assertArrayEquals(me, choices(ours("a1b2c3d4"), personAs("0e0f1011")));
         // A text of ours not sent yet has no id the others know.
         assertArrayEquals(me, choices(ours(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX)));
     }
@@ -174,8 +174,8 @@ public class GroupDeleteQuestionTest
 
         // A private message leaves nothing, nor does a member's (rememberDeletedGroupMessage keeps that).
         rows.clear();
-        HelperMessageDelete.rememberOwnGroupMessageDeletedHere(oursToAmina("0e0f1011"));
-        HelperMessageDelete.rememberOwnGroupMessageDeletedHere(aminas("10111213"));
+        HelperMessageDelete.rememberOwnGroupMessageDeletedHere(oursToPersonA("0e0f1011"));
+        HelperMessageDelete.rememberOwnGroupMessageDeletedHere(personAs("10111213"));
         assertTrue(rows.isEmpty());
     }
 

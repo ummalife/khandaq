@@ -126,13 +126,13 @@ public class AirChatSpeechTest
     @Test
     public void one_of_theirs_that_comes_is_told_once_when_no_other_follows()
     {
-        chat.speech.came(chat.list, "Amina: Salam");
+        chat.speech.came(chat.list, "Ample: Salam");
         idle(AirChatSpeech.SETTLE_MS - 100L);
         assertEquals("it waits for another", List.of(), said());
         idle(200L);
-        assertEquals(List.of("Amina: Salam"), said());
+        assertEquals(List.of("Ample: Salam"), said());
         idle(10_000L);
-        assertEquals("told once", List.of("Amina: Salam"), said());
+        assertEquals("told once", List.of("Ample: Salam"), said());
     }
 
     @Test
@@ -140,21 +140,21 @@ public class AirChatSpeechTest
     {
         for (int i = 1; i <= 30; i++)
         {
-            chat.speech.came(chat.list, "Yusuf: message " + i);
+            chat.speech.came(chat.list, "Yucca: message " + i);
             idle(50L);
         }
         idle(10_000L);
-        assertEquals("no queue of thirty", List.of("Yusuf: message 30"), said());
+        assertEquals("no queue of thirty", List.of("Yucca: message 30"), said());
     }
 
     @Test
     public void two_that_come_apart_are_told_each()
     {
-        chat.speech.came(chat.list, "Amina: Salam");
+        chat.speech.came(chat.list, "Ample: Salam");
         idle(AirChatSpeech.SETTLE_MS + 100L);
-        chat.speech.came(chat.list, "Amina: how are you?");
+        chat.speech.came(chat.list, "Ample: how are you?");
         idle(AirChatSpeech.SETTLE_MS + 100L);
-        assertEquals(List.of("Amina: Salam", "Amina: how are you?"), said());
+        assertEquals(List.of("Ample: Salam", "Ample: how are you?"), said());
     }
 
     @Test
@@ -164,7 +164,7 @@ public class AirChatSpeechTest
         // first not told yet: at 2000 ms the fifth (it came at 1800), at 4250 the tenth (4050), then the last.
         for (int i = 0; i <= 10; i++)
         {
-            chat.speech.came(chat.list, "Yusuf: " + i);
+            chat.speech.came(chat.list, "Yucca: " + i);
             if (i == 4)
             {
                 assertEquals(List.of(), said());
@@ -172,7 +172,7 @@ public class AirChatSpeechTest
             idle(450L);
         }
         idle(10_000L);
-        assertEquals("three of eleven", List.of("Yusuf: 4", "Yusuf: 9", "Yusuf: 10"), said());
+        assertEquals("three of eleven", List.of("Yucca: 4", "Yucca: 9", "Yucca: 10"), said());
     }
 
     @Test
@@ -182,7 +182,7 @@ public class AirChatSpeechTest
         // PIN screen starts over the chat and the gate is up. A message waits to be told at that moment.
         AppLockHelper.turnedOn(prefs);
         AppLockHelper.savePin(app, "4590");
-        chat.speech.came(chat.list, "Amina: Salam");
+        chat.speech.came(chat.list, "Ample: Salam");
         AppLockHelper.lockNow(chat);
         final Intent pin = shadowOf(chat).getNextStartedActivity();
         assertNotNull(pin);
@@ -192,13 +192,13 @@ public class AirChatSpeechTest
         // The moment before the system pauses the chat under the PIN: the gate holds it.
         idle(AirChatSpeech.LONGEST_WAIT_MS);
         assertEquals("nothing with the gate up", List.of(), said());
-        chat.speech.came(chat.list, "Amina: are you there?");
+        chat.speech.came(chat.list, "Ample: are you there?");
         // The system pauses and stops the chat under the PIN screen.
         screen.pause().stop();
         assertFalse(AirChatSpeech.open(chat.list));
         // A chat under the PIN is not asked to tell what comes (its fragment is not resumed), and nothing is told if
         // one were.
-        chat.speech.came(chat.list, "Amina: hello?");
+        chat.speech.came(chat.list, "Ample: hello?");
         idle(AirChatSpeech.LONGEST_WAIT_MS);
         assertEquals("nothing under the PIN", List.of(), said());
 
@@ -208,9 +208,9 @@ public class AirChatSpeechTest
         screen.windowFocusChanged(true);
         idle(AirChatSpeech.LONGEST_WAIT_MS);
         assertEquals("what came under the PIN is never told", List.of(), said());
-        chat.speech.came(chat.list, "Amina: one more");
+        chat.speech.came(chat.list, "Ample: one more");
         idle(AirChatSpeech.LONGEST_WAIT_MS);
-        assertEquals(List.of("Amina: one more"), said());
+        assertEquals(List.of("Ample: one more"), said());
         AppLockHelper.clearPin(app);
     }
 
@@ -219,7 +219,7 @@ public class AirChatSpeechTest
     {
         // Another screen over the chat, the app in the background, the screen off: the chat is paused. What waited to
         // be told is not, even when the chat is back before its time.
-        chat.speech.came(chat.list, "Amina: Salam");
+        chat.speech.came(chat.list, "Ample: Salam");
         screen.pause();
         screen.resume();
         idle(AirChatSpeech.LONGEST_WAIT_MS);
@@ -227,7 +227,7 @@ public class AirChatSpeechTest
         // What comes while it is paused is not told either.
         screen.pause();
         assertFalse(AirChatSpeech.open(chat.list));
-        chat.speech.came(chat.list, "Amina: are you there?");
+        chat.speech.came(chat.list, "Ample: are you there?");
         idle(AirChatSpeech.LONGEST_WAIT_MS);
         assertEquals(List.of(), said());
     }
@@ -237,19 +237,19 @@ public class AirChatSpeechTest
     {
         final KeyguardManager keyguard = (KeyguardManager) chat.getSystemService(Context.KEYGUARD_SERVICE);
         shadowOf(keyguard).setKeyguardLocked(true);
-        chat.speech.came(chat.list, "Amina: Salam");
+        chat.speech.came(chat.list, "Ample: Salam");
         idle(AirChatSpeech.LONGEST_WAIT_MS);
         assertEquals(List.of(), said());
         shadowOf(keyguard).setKeyguardLocked(false);
-        chat.speech.came(chat.list, "Amina: Salam");
+        chat.speech.came(chat.list, "Ample: Salam");
         idle(AirChatSpeech.LONGEST_WAIT_MS);
-        assertEquals(List.of("Amina: Salam"), said());
+        assertEquals(List.of("Ample: Salam"), said());
     }
 
     @Test
     public void nothing_is_told_from_a_list_out_of_its_window()
     {
-        chat.speech.came(chat.list, "Amina: Salam");
+        chat.speech.came(chat.list, "Ample: Salam");
         chat.setContentView(new FrameLayout(chat));
         idle(AirChatSpeech.LONGEST_WAIT_MS);
         assertFalse(chat.list.isAttachedToWindow());
@@ -281,13 +281,13 @@ public class AirChatSpeechTest
     public void what_is_told_of_theirs_is_who_and_the_words_of_their_row()
     {
         final Context words = new GroupRelayedHistoryTest.AppStrings(app);
-        AirTranscript.personName = "Amina";
+        AirTranscript.personName = "Ample";
         final Message text = theirs("Salam alaykum");
-        assertEquals(NameRules.isolate("Amina") + ": Salam alaykum", AirChatSpeech.words(words, text));
+        assertEquals(NameRules.isolate("Ample") + ": Salam alaykum", AirChatSpeech.words(words, text));
         // A file that reached us says what it brings, as the row of the chat in the list does.
         final Message photo = theirs("dunes.jpg\n41586 bytes");
         photo.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
-        assertEquals(NameRules.isolate("Amina") + ": " + words.getString(R.string.media_label_photo),
+        assertEquals(NameRules.isolate("Ample") + ": " + words.getString(R.string.media_label_photo),
                      AirChatSpeech.words(words, photo));
         // No name known: the words alone.
         AirTranscript.personName = "";
@@ -320,7 +320,7 @@ public class AirChatSpeechTest
         final GroupMessage synced = member("from before");
         synced.was_synced = true;
         assertFalse("history a member kept", AirChatSpeech.speaks(synced));
-        final GroupMessage line = member("Yusuf joined");
+        final GroupMessage line = member("Yucca joined");
         line.tox_group_peer_pubkey = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
         assertFalse("a service line", AirChatSpeech.speaks(line));
         assertFalse(AirChatSpeech.speaks((GroupMessage) null));
@@ -473,7 +473,7 @@ public class AirChatSpeechTest
         m.id = 12L;
         m.direction = 0;
         m.tox_group_peer_pubkey = "B1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2C3D4E5F6A1B2";
-        m.tox_group_peername = "Yusuf";
+        m.tox_group_peername = "Yucca";
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.text = text;
         return m;

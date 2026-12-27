@@ -16,7 +16,7 @@ public class AirUtf8LimitTest
     @Test
     public void bytes_are_counted_as_the_native_layer_sends_them()
     {
-        for (String text : new String[]{"Bilal", "Билал", "بلال", "比拉尔", "Bilal 😀", "a\uD83Db"})
+        for (String text : new String[]{"Birch", "Билал", "بلال", "比拉尔", "Birch 😀", "a\uD83Db"})
         {
             assertEquals(text, text.getBytes(StandardCharsets.UTF_8).length,
                          AirUtf8Limit.utf8Length(text, 0, text.length()));
@@ -31,7 +31,7 @@ public class AirUtf8LimitTest
     @Test
     public void toxcore_gets_u0000_as_two_bytes_and_a_lone_surrogate_as_three_from_the_phone()
     {
-        for (String text : new String[]{"Bilal", "Билал", "بلال", "比拉尔", "Bilal 😀", ""})
+        for (String text : new String[]{"Birch", "Билал", "بلال", "比拉尔", "Birch 😀", ""})
         {
             assertEquals(text, text.getBytes(StandardCharsets.UTF_8).length, AirUtf8Limit.nativeLength(text));
         }
@@ -45,7 +45,7 @@ public class AirUtf8LimitTest
     @Test
     public void typing_within_the_limit_is_taken_as_it_is()
     {
-        assertNull(AirUtf8Limit.fit("l", 0, 1, "Bila", 4, 4, 128));
+        assertNull(AirUtf8Limit.fit("l", 0, 1, "Birc", 4, 4, 128));
         assertNull(AirUtf8Limit.fit("Билал", 0, 5, "", 0, 0, 10));
     }
 
@@ -64,13 +64,13 @@ public class AirUtf8LimitTest
         assertEquals("", AirUtf8Limit.fit("😀", 0, 2, "a", 1, 1, 4).toString());
         assertEquals("😀", AirUtf8Limit.fit("😀😀", 0, 4, "", 0, 0, 7).toString());
         // Replacing a selection frees its bytes.
-        assertNull(AirUtf8Limit.fit("Bilal", 0, 5, "Muhammad", 0, 8, 5));
+        assertNull(AirUtf8Limit.fit("Birch", 0, 5, "Muhammad", 0, 8, 5));
     }
 
     @Test
     public void a_line_break_becomes_a_space()
     {
-        assertEquals("Bilal Ahmad", AirUtf8Limit.fit("Bilal\nAhmad", 0, 11, "", 0, 0, 128).toString());
+        assertEquals("Birch Ahead", AirUtf8Limit.fit("Birch\nAhead", 0, 11, "", 0, 0, 128).toString());
         assertEquals("a b", AirUtf8Limit.fit("a\r\nb", 0, 4, "", 0, 0, 128).toString());
         assertEquals("a b", AirUtf8Limit.fit("a\nb c", 0, 5, "", 0, 0, 3).toString());
     }

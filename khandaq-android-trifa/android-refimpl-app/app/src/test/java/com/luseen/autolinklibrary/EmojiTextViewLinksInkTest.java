@@ -41,7 +41,7 @@ public class EmojiTextViewLinksInkTest
     @Test
     public void a_link_takes_the_inks_given_after_its_words()
     {
-        final EmojiTextViewLinks view = linked("see https://example.com/page and @amina");
+        final EmojiTextViewLinks view = linked("see https://example.com/page and @ample");
         // Made in the red the view starts with, not underlined; given its inks only now.
         view.setUrlModeColor(LINK);
         view.setMentionModeColor(INK);
@@ -52,7 +52,7 @@ public class EmojiTextViewLinksInkTest
         assertEquals(LINK, drawn(link).getColor());
         assertTrue(drawn(link).isUnderlineText());
         // A mention is of the ink and is not underlined (#102).
-        final TouchableSpan mention = span(view, "@amina");
+        final TouchableSpan mention = span(view, "@ample");
         assertEquals(INK, drawn(mention).getColor());
         assertFalse(drawn(mention).isUnderlineText());
     }

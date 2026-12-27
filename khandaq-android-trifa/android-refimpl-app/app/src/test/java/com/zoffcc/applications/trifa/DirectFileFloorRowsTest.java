@@ -153,9 +153,9 @@ public class DirectFileFloorRowsTest
         final Person amal = person();
         textOf(amal, 3);
         fileRows(amal, "photo_5e6f7a8b.jpg", true);
-        final Person bilal = person();
+        final Person personC = person();
         final long before = System.currentTimeMillis();
-        final Message file = fileRows(bilal, "contract_scan.pdf", true);
+        final Message file = fileRows(personC, "contract_scan.pdf", true);
         final long after = System.currentTimeMillis();
         assertTrue("dated by the clock: " + before + " " + file.sent_timestamp + " " + after,
                    (file.sent_timestamp >= before) && (file.sent_timestamp <= after + 1L));

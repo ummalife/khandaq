@@ -106,14 +106,14 @@ public class AirGroupModelTest
     {
         final List<AirGroupModel.Member> members = new ArrayList<>();
         members.add(member("A1", "Zaid", ROLE_USER, false, 100));
-        members.add(member("A2", "Amina", ROLE_USER, true, 0));
-        members.add(member("A3", "Bilal", ROLE_USER, false, 500));
-        members.add(member("A4", "Omar", ROLE_OBSERVER, true, 0));
-        members.add(member("A5", "Yusuf", ROLE_FOUNDER, false, 0));
+        members.add(member("A2", "Ample", ROLE_USER, true, 0));
+        members.add(member("A3", "Birch", ROLE_USER, false, 500));
+        members.add(member("A4", "Omen", ROLE_OBSERVER, true, 0));
+        members.add(member("A5", "Yucca", ROLE_FOUNDER, false, 0));
         members.add(member("A6", "Huda", ROLE_MODERATOR, false, 0));
-        members.add(member("A7", "Aisha", ROLE_USER, false, 100));
+        members.add(member("A7", "Aisle", ROLE_USER, false, 100));
         members.add(member("A8", "Nobody", -1, false, 0));
-        assertEquals(Arrays.asList("Yusuf", "Huda", "Amina", "Bilal", "Aisha", "Zaid", "Nobody", "Omar"),
+        assertEquals(Arrays.asList("Yucca", "Huda", "Ample", "Birch", "Aisle", "Zaid", "Nobody", "Omen"),
                      names(AirGroupModel.sorted(members)));
     }
 
@@ -121,23 +121,23 @@ public class AirGroupModelTest
     public void the_search_ignores_case_and_marks()
     {
         final List<AirGroupModel.Member> members = Arrays.asList(member("A1", "Zoë", ROLE_USER, true, 0),
-                                                                 member("A2", "Amina", ROLE_USER, true, 0),
+                                                                 member("A2", "Ample", ROLE_USER, true, 0),
                                                                  member("A3", "ZOE K", ROLE_USER, true, 0));
         assertEquals(Arrays.asList("Zoë", "ZOE K"), names(AirGroupModel.filtered(members, " zoe ")));
         assertEquals(3, AirGroupModel.filtered(members, "  ").size());
-        assertTrue(AirGroupModel.filtered(members, "Yusuf").isEmpty());
+        assertTrue(AirGroupModel.filtered(members, "Yucca").isEmpty());
     }
 
     @Test
     public void the_moderators_exclude_you()
     {
         final List<AirGroupModel.Member> members = new ArrayList<>();
-        members.add(selfMember("Bilal", ROLE_MODERATOR));
-        members.add(member("A2", "Amina", ROLE_USER, true, 0));
+        members.add(selfMember("Birch", ROLE_MODERATOR));
+        members.add(member("A2", "Ample", ROLE_USER, true, 0));
         members.add(member("A3", "Huda", ROLE_MODERATOR, false, 10));
-        members.add(member("A4", "Yusuf", ROLE_FOUNDER, true, 0));
-        members.add(member("A5", "Omar", ROLE_OBSERVER, false, 0));
-        assertEquals(Arrays.asList("Yusuf", "Huda"), names(AirGroupModel.moderators(members)));
+        members.add(member("A4", "Yucca", ROLE_FOUNDER, true, 0));
+        members.add(member("A5", "Omen", ROLE_OBSERVER, false, 0));
+        assertEquals(Arrays.asList("Yucca", "Huda"), names(AirGroupModel.moderators(members)));
     }
 
     @Test
@@ -242,9 +242,9 @@ public class AirGroupModelTest
         final AirGroupModel.Member zaynab = member("M1", "Zaynab", hiddenModerator, false, 0);
         assertTrue(AirGroupModel.moderators(Arrays.asList(zaynab, selfMember("Samir", ROLE_OBSERVER))).isEmpty());
         // Such a member sorts with the members by name, no longer first as a moderator; yours stays known.
-        final List<AirGroupModel.Member> members = Arrays.asList(zaynab, member("U1", "Yusuf", ROLE_USER, false, 0),
+        final List<AirGroupModel.Member> members = Arrays.asList(zaynab, member("U1", "Yucca", ROLE_USER, false, 0),
                                                                  selfMember("Samir", ROLE_FOUNDER));
-        assertEquals(Arrays.asList("Samir", "Yusuf", "Zaynab"), names(AirGroupModel.sorted(members)));
+        assertEquals(Arrays.asList("Samir", "Yucca", "Zaynab"), names(AirGroupModel.sorted(members)));
     }
 
     @Test
@@ -396,9 +396,9 @@ public class AirGroupModelTest
         final List<AirGroupModel.InviteCandidate> candidates = new ArrayList<>();
         final AirModel.Reach here = AirModel.Reach.DIRECT;
         candidates.add(new AirGroupModel.InviteCandidate(4, "K4", "Zaid", AirModel.Reach.AWAY_LONG_AGO, false));
-        candidates.add(new AirGroupModel.InviteCandidate(1, "K1", "Yusuf", here, false));
-        candidates.add(new AirGroupModel.InviteCandidate(2, "K2", "Amina", here, true));
-        candidates.add(new AirGroupModel.InviteCandidate(3, "K3", "Bilal", here, false));
+        candidates.add(new AirGroupModel.InviteCandidate(1, "K1", "Yucca", here, false));
+        candidates.add(new AirGroupModel.InviteCandidate(2, "K2", "Ample", here, true));
+        candidates.add(new AirGroupModel.InviteCandidate(3, "K3", "Birch", here, false));
         candidates.add(new AirGroupModel.InviteCandidate(-1, "K5", "Huda", here, false));
         final List<AirGroupModel.InviteCandidate> arranged = AirGroupModel.arranged(candidates, "");
         final List<String> order = new ArrayList<>();
@@ -407,12 +407,12 @@ public class AirGroupModelTest
             order.add(candidate.name);
         }
         // KHANDAQ (0.2.60): a contact offline can be chosen too (the invitation waits for them), after those online.
-        assertEquals(Arrays.asList("Bilal", "Yusuf", "Zaid", "Amina", "Huda"), order);
+        assertEquals(Arrays.asList("Birch", "Yucca", "Zaid", "Ample", "Huda"), order);
         assertTrue(candidates.get(0).canInvite());
         assertEquals(AirGroupModel.InviteNote.ALREADY_MEMBER, AirGroupModel.InviteNote.of(candidates.get(2)));
         assertEquals(AirGroupModel.InviteNote.WHEN_ONLINE, AirGroupModel.InviteNote.of(candidates.get(0)));
         assertEquals(AirGroupModel.InviteNote.NONE, AirGroupModel.InviteNote.of(candidates.get(1)));
-        assertEquals(1, AirGroupModel.arranged(candidates, "bil").size());
+        assertEquals(1, AirGroupModel.arranged(candidates, "bir").size());
     }
 
     @Test

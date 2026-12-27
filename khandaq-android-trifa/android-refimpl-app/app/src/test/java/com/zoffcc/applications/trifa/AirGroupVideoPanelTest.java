@@ -53,10 +53,10 @@ public class AirGroupVideoPanelTest
         assertFalse(AirGroupVideoPanel.nextShown(1));
         assertTrue(AirGroupVideoPanel.nextShown(2));
         assertTrue(AirGroupVideoPanel.nextShown(5));
-        assertEquals("", AirGroupVideoPanel.senderName(0, "Amina"));
+        assertEquals("", AirGroupVideoPanel.senderName(0, "Ample"));
         assertEquals("", AirGroupVideoPanel.senderName(1, null));
-        assertEquals("Amina", AirGroupVideoPanel.senderName(1, " Amina "));
-        assertEquals("Yusuf", AirGroupVideoPanel.senderName(3, "Yusuf"));
+        assertEquals("Ample", AirGroupVideoPanel.senderName(1, " Ample "));
+        assertEquals("Yucca", AirGroupVideoPanel.senderName(3, "Yucca"));
     }
 
     /**

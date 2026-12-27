@@ -355,7 +355,7 @@ public class ChatDraftsOffMainTest
         meta.localMessageId = 7L;
         meta.senderPubkeyTail = "CCCC0003";
         meta.sortTimestampMs = 1_795_870_000_000L;
-        meta.senderName = "Amina";
+        meta.senderName = "Ample";
         meta.previewText = words;
         return meta;
     }

@@ -34,8 +34,8 @@ import static org.robolectric.Shadows.shadowOf;
 public class ChatGalleryReturnTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final String AMINA = "0A1B2C3D4E5F0A1B2C3D4E5F0A1B2C3D4E5F0A1B2C3D4E5F0A1B2C3D4E5F0A1B";
-    private static final String OMAR = "1F2E3D4C5B6A1F2E3D4C5B6A1F2E3D4C5B6A1F2E3D4C5B6A1F2E3D4C5B6A1F2E";
+    private static final String PERSON_A = "0A1B2C3D4E5F0A1B2C3D4E5F0A1B2C3D4E5F0A1B2C3D4E5F0A1B2C3D4E5F0A1B";
+    private static final String PERSON_B = "1F2E3D4C5B6A1F2E3D4C5B6A1F2E3D4C5B6A1F2E3D4C5B6A1F2E3D4C5B6A1F2E";
     private static final String GROUP = "c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00";
     private static final String OTHER_GROUP = "d00dfeedd00dfeedd00dfeedd00dfeedd00dfeedd00dfeedd00dfeedd00dfeed";
 
@@ -86,10 +86,10 @@ public class ChatGalleryReturnTest
     @Test
     public void the_result_of_its_own_chat_is_the_message_to_go_to()
     {
-        assertEquals(42L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(AMINA, false, 42L), AMINA, false));
+        assertEquals(42L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(PERSON_A, false, 42L), PERSON_A, false));
         // A key as the chat keeps it, in either case.
-        assertEquals(42L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(AMINA.toLowerCase(), false, 42L),
-                                                       AMINA, false));
+        assertEquals(42L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(PERSON_A.toLowerCase(), false, 42L),
+                                                       PERSON_A, false));
         assertEquals(7L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(GROUP, true, 7L), GROUP, true));
     }
 
@@ -97,28 +97,28 @@ public class ChatGalleryReturnTest
     public void a_result_of_another_chat_or_kind_is_none()
     {
         assertEquals(ChatGalleryReturn.NONE,
-                     ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(OMAR, false, 42L), AMINA, false));
+                     ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(PERSON_B, false, 42L), PERSON_A, false));
         // The same key as a group is not the person's chat, nor the other way.
         assertEquals(ChatGalleryReturn.NONE,
-                     ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(AMINA, true, 42L), AMINA, false));
+                     ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(PERSON_A, true, 42L), PERSON_A, false));
         assertEquals(ChatGalleryReturn.NONE,
                      ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(GROUP, false, 7L), GROUP, true));
-        final Intent noKind = new Intent().putExtra(ChatGalleryReturn.EXTRA_CHAT_KEY, AMINA)
+        final Intent noKind = new Intent().putExtra(ChatGalleryReturn.EXTRA_CHAT_KEY, PERSON_A)
                                           .putExtra(ChatGalleryReturn.EXTRA_MESSAGE_ID, 42L);
-        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, noKind, AMINA, false));
+        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, noKind, PERSON_A, false));
     }
 
     @Test
     public void back_without_a_result_or_without_a_message_is_none()
     {
         assertEquals(ChatGalleryReturn.NONE,
-                     ChatGalleryReturn.messageFor(Activity.RESULT_CANCELED, result(AMINA, false, 42L), AMINA, false));
-        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, null, AMINA, false));
+                     ChatGalleryReturn.messageFor(Activity.RESULT_CANCELED, result(PERSON_A, false, 42L), PERSON_A, false));
+        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, null, PERSON_A, false));
         assertEquals(ChatGalleryReturn.NONE,
-                     ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(AMINA, false, 42L), null, false));
-        final Intent noMessage = new Intent().putExtra(ChatGalleryReturn.EXTRA_CHAT_KEY, AMINA)
+                     ChatGalleryReturn.messageFor(Activity.RESULT_OK, result(PERSON_A, false, 42L), null, false));
+        final Intent noMessage = new Intent().putExtra(ChatGalleryReturn.EXTRA_CHAT_KEY, PERSON_A)
                                              .putExtra(ChatGalleryReturn.EXTRA_GROUP, false);
-        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, noMessage, AMINA, false));
+        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, noMessage, PERSON_A, false));
     }
 
     @Test
@@ -236,14 +236,14 @@ public class ChatGalleryReturnTest
         final MessageListActivity chat = Robolectric.buildActivity(MessageListActivity.class).get();
         try
         {
-            chat.friend_pubkey = AMINA;
+            chat.friend_pubkey = PERSON_A;
             MainActivity.message_list_fragment = null;
             MessageListFragment.show_only_files = false;
-            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(AMINA, false, 42L));
+            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(PERSON_A, false, 42L));
             assertEquals(42L, chat.take_landing());
             assertEquals(ChatGalleryReturn.NONE, chat.take_landing());
-            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(OMAR, false, 43L));
-            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(AMINA, true, 44L));
+            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(PERSON_B, false, 43L));
+            chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_OK, result(PERSON_A, true, 44L));
             chat.onActivityResult(ChatGalleryReturn.REQUEST_CODE, Activity.RESULT_CANCELED, null);
             assertEquals(ChatGalleryReturn.NONE, chat.take_landing());
         }

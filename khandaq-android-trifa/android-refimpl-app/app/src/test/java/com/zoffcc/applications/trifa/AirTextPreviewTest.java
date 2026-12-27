@@ -26,7 +26,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 16, stage 4, design/DESIGN.md "Font settings"): the preview of the text settings on Android is the
- * conversation of iOS's (AirTypePreview), the same words, times and quote (since 19.12.2026 Amina's Arabic alone, then
+ * conversation of iOS's (AirTypePreview), the same words, times and quote (since 19.12.2026 PersonA's Arabic alone, then
  * our two messages in the interface's language), drawn by the entries of a conversation
  * (air_entry_text, AirTranscript) over the message size, and drawn again after every choice. Unit tests have no app
  * resources, so the drawing is read in the source; its messages are built here.
@@ -71,7 +71,7 @@ public class AirTextPreviewTest
     }
 
     /**
-     * KHANDAQ (19.12.2026): the conversation of iOS's AirTypePreview, the same sides, times and quote: Amina's Arabic,
+     * KHANDAQ (19.12.2026): the conversation of iOS's AirTypePreview, the same sides, times and quote: PersonA's Arabic,
      * the same words on both, then our two messages under the same strings. The times as the log writes them on both
      * (iOS AirTypePreview.time, the RTL audit 19.12.2026).
      */
@@ -113,7 +113,7 @@ public class AirTextPreviewTest
     }
 
     /**
-     * KHANDAQ (19.12.2026, main): Amina's line is Arabic alone, with its marks and nothing of another script after it,
+     * KHANDAQ (19.12.2026, main): PersonA's line is Arabic alone, with its marks and nothing of another script after it,
      * everyday words (no greeting of a faith): "I will send the packing list tonight" of the site's chat scene.
      */
     @Test
@@ -177,7 +177,7 @@ public class AirTextPreviewTest
         final MessageReplyHelper.ReplyMeta quote = answer.reply;
         assertNotNull("ours answers the first with its quote", quote);
         assertEquals(AirTextPreview.QUOTED, MessageReplyHelper.shownName(quote));
-        assertEquals("Amina's Arabic", AirTextPreview.ARABIC, quote.previewText);
+        assertEquals("Ample's Arabic", AirTextPreview.ARABIC, quote.previewText);
         assertNull(AirTextPreview.parsed(AirTextPreview.LINES[2], "x").reply);
     }
 

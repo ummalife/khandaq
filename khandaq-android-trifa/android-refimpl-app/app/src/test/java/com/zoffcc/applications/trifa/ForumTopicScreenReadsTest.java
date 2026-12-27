@@ -326,7 +326,7 @@ public class ForumTopicScreenReadsTest
         group.put("group_identifier", GROUP);
         group.put("muted_until", mutedUntil);
         assertTrue(db.insert("GroupDB", null, group) != -1);
-        db.execSQL("UPDATE GroupMessage SET tox_group_peername = 'Amina'");
+        db.execSQL("UPDATE GroupMessage SET tox_group_peername = 'Ample'");
         db.execSQL(ForumTopicBook.SCHEMA_SQL);
         ForumTopicScreens.heldChanged(null);
         ForumTopicBook.offer(GROUP, LESSONS, topic("\uD83D\uDCDA", false, NOW_S, NOW_S));

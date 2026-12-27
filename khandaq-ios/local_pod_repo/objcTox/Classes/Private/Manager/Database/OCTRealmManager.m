@@ -5195,6 +5195,35 @@ static BOOL OCTGroupWholeRowIsTextOfAuthor(OCTMessageAbstract *message, NSString
     return rows;
 }
 
+- (NSArray<OCTMessageAbstract *> *)messagesWithTheirGroupWholes:(NSArray<OCTMessageAbstract *> *)messages
+{
+    __block NSArray<OCTMessageAbstract *> *rows = @[];
+    if (messages.count == 0) {
+        return rows;
+    }
+    dispatch_sync(self.queue, ^{
+        NSMutableArray<OCTMessageAbstract *> *taken = [NSMutableArray arrayWithCapacity:messages.count];
+        NSMutableSet<NSString *> *identifiers = [NSMutableSet setWithCapacity:messages.count];
+        for (OCTMessageAbstract *message in messages) {
+            if (message.isInvalidated) {
+                continue;
+            }
+            NSString *first = message.groupWholeFirst;
+            NSArray<OCTMessageAbstract *> *whole = first.length > 0
+                ? [self groupWholeRowsInRealmOfFirst:first chatUniqueIdentifier:message.chatUniqueIdentifier] : @[];
+            for (OCTMessageAbstract *row in [whole arrayByAddingObject:message]) {
+                if (row.isInvalidated || [identifiers containsObject:row.uniqueIdentifier ?: @""]) {
+                    continue;
+                }
+                [identifiers addObject:row.uniqueIdentifier ?: @""];
+                [taken addObject:row];
+            }
+        }
+        rows = taken;
+    });
+    return rows;
+}
+
 - (void)unbindGroupWholeOfMessage:(OCTMessageAbstract *)message
               thenUpdateWithBlock:(void (^)(OCTMessageAbstract *theMessage))updateBlock
 {

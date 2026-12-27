@@ -1193,7 +1193,9 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         NSMutableDictionary<NSString *, OCTChat *> *groupChats = [NSMutableDictionary new];
         OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
         id<OCTSubmanagerFiles> files = [self.dataSource managerGetFiles];
-        for (OCTMessageAbstract *message in due) {
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 3): the end of a part of a group's whole is the end of
+        // the whole: each of its parts goes and is told with its event, so the notification of the whole goes too.
+        for (OCTMessageAbstract *message in [realmManager messagesWithTheirGroupWholes:due]) {
             if (message.isInvalidated) {
                 continue;
             }

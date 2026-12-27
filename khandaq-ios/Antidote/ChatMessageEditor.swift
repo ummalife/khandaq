@@ -72,6 +72,11 @@ enum ChatMessageEditRules {
         guard !(facts.chat == .group && facts.groupPrivate) else {
             return nil
         }
+        // KHANDAQ (task 50, version 10): nor a row of a group's whole whose map went: the edit 0x41 names one message,
+        // and the map that went the bytes of each part. A text that waits whole is no whole yet, and changes in place.
+        guard !(facts.chat == .group && facts.whole) else {
+            return nil
+        }
         switch facts.state {
             case .queued:
                 return .inPlace
@@ -113,6 +118,7 @@ enum ChatMessageEditRules {
         let state: State = message.groupPendingSend ? .queued : text.messageId != 0 ? .sent : .failed
         return how(Facts(chat: .group, ours: message.isOutgoing() && message.groupSenderPeerId == 0, kind: kind,
                          state: state, groupPrivate: message.groupPrivateMessage, forwarded: isForwarded(message),
+                         whole: isGroupWholeRow(message),
                          age: now.timeIntervalSince1970 - message.outgoingSentDateInterval()))
     }
 
@@ -127,7 +133,7 @@ enum ChatMessageEditRules {
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.9): whether a message is a row of a group's whole, its first part, a
     /// part after it or a part that waits as its rest: the uniqueIdentifier of its first part is on it.
     static func isGroupWholeRow(_ message: OCTMessageAbstract) -> Bool {
-        return false
+        return !message.isInvalidated && !(message.groupWholeFirst ?? "").isEmpty
     }
 
     /// KHANDAQ (14.12.2026, inbox #154): whether the words of a text, after the markup of a reply and a mention block,

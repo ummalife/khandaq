@@ -265,8 +265,8 @@ final class AirMessagePopup
         held.facts.photoHere = held.photo != null;
         // KHANDAQ (MESSAGE-MENU version 3): a photo or a video whose bytes are here goes into the gallery from the menu.
         held.message = m;
-        held.facts.pictureHere = held.facts.fileHere
-                                 && isPicture(HelperFiletransfer.guess_message_file_mime_type(context, m));
+        // KHANDAQ (MED-29): as its entry draws it, a name that gives no type by its first bytes (PictureHead).
+        held.facts.pictureHere = held.facts.fileHere && isPicture(PictureHead.drawnType(context, m));
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album of ours edits its caption, a text of its
         // own that the chat draws under it.
@@ -330,7 +330,8 @@ final class AirMessagePopup
         held.facts.photoHere = held.photo != null;
         // KHANDAQ (MESSAGE-MENU version 3): as in a chat with a person.
         held.message = m;
-        held.facts.pictureHere = held.facts.fileHere && (HelperFiletransfer.isGroupImageMessage(context, m)
+        // KHANDAQ (MED-29): as its entry draws it, a name that gives no type by its first bytes (PictureHead).
+        held.facts.pictureHere = held.facts.fileHere && (PictureHead.isGroupPicture(context, m)
                                                          || HelperFiletransfer.isGroupVideoMessage(context, m));
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): as in a chat with a person.

@@ -8,10 +8,20 @@ import androidx.test.core.app.ApplicationProvider;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
+import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -22,7 +32,8 @@ import static org.junit.Assert.assertTrue;
  * file. Each case is a row as this app keeps it (MainActivity.android_tox_callback_file_recv_cb_method for a
  * person's file, HelperGroup for a member's, MessageListActivity for ours) read the way ChatGalleryRead reads it:
  * before its bytes by the letters of the name it came with (docs/LARGE-FILES.md section 11.1), once they are here by
- * the type of that name, as its entry is drawn. The kind of its transfer and how it was sent play no part.
+ * the type of that name, as its entry is drawn, and a name that gives no type by its first bytes (KHANDAQ, MED-29,
+ * 27.12.2026: PictureHead). The kind of its transfer and how it was sent play no part.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -32,6 +43,18 @@ public class ChatGalleryPhotoFilesTest
     private static final String KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
     private static final String GROUP = "ed95b45fecdca40dd22945e2188ab6c6411fb91279ad3720da7b2b6968f6cea8";
     private static final long SIZE = 812345L;
+    /** The first bytes of a JPEG (tools/media-metadata, its kinds), and words that are no picture. */
+    private static final byte[] PICTURE = MediaMetadataVectorsTest.hex("ffd8ffe000104a464946000101000001");
+    private static final byte[] WORDS = "a list of what to buy, and no picture".getBytes(StandardCharsets.UTF_8);
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    @After
+    public void forgetTheHeads()
+    {
+        PictureHead.forget();
+    }
 
     /** The names a photo sent with File comes under, by the client that sent it. */
     private static final String[] PHOTOS_SENT_AS_FILES = {
@@ -123,8 +146,8 @@ public class ChatGalleryPhotoFilesTest
         assertEquals(ChatGallery.Kind.FILE, before(document));
         document.filename_fullpath = "/vfs/files/" + KEY + "/contract.pdf";
         assertEquals(ChatGallery.Kind.FILE, here(context, document));
-        // A picture whose name has no extension is a file before its bytes (section 11.1) and here, where the log
-        // reads the type of its name.
+        // A file whose name has no extension is a file before its bytes (section 11.1), and here until its first
+        // bytes are read and say a picture (below); these are not there to be read.
         final Message unnamed = theirs("noname");
         assertEquals(ChatGallery.Kind.FILE, before(unnamed));
         unnamed.filename_fullpath = "/vfs/files/" + KEY + "/noname";
@@ -133,20 +156,55 @@ public class ChatGalleryPhotoFilesTest
         assertEquals(ChatGallery.Kind.FILE, before(theirs("scan.tiff")));
     }
 
-    /** ChatGalleryRead reads every row so: the name before its bytes, the type of the name once they are here. */
+    /**
+     * KHANDAQ (MED-29, 27.12.2026): a picture named without a known extension is a file before its bytes, and
+     * once they are here a photo by its first bytes, read on the gallery's worker as ChatGalleryRead reads it; of
+     * the bytes of no picture it stays in Files. As iOS
+     * (testAPictureWithoutAKnownExtensionGoesToTheGridOnceItsBytesAreHere).
+     */
+    @Test
+    public void a_picture_named_without_a_known_extension_is_in_photos_and_videos_once_its_bytes_are_here()
+            throws Exception
+    {
+        final Context context = ApplicationProvider.getApplicationContext();
+        for (final String name : new String[]{"Photo_20261204_101112", "photo.kqx"})
+        {
+            final Message person = theirs(name);
+            assertEquals("before its bytes: " + name, ChatGallery.Kind.FILE, before(person));
+            person.filename_fullpath = kept(name, PICTURE).getAbsolutePath();
+            assertEquals("a picture's bytes: " + name, ChatGallery.Kind.PHOTO,
+                         onWorker(() -> here(context, person)));
+            final Message words = theirs(name);
+            words.filename_fullpath = kept(name, WORDS).getAbsolutePath();
+            assertEquals("other bytes: " + name, ChatGallery.Kind.FILE, onWorker(() -> here(context, words)));
+
+            final GroupMessage member = member(name, kept(name, PICTURE));
+            assertEquals("a member's, before its bytes: " + name, ChatGallery.Kind.FILE, before(member));
+            assertEquals("a member's, a picture's bytes: " + name, ChatGallery.Kind.PHOTO,
+                         onWorker(() -> here(context, member)));
+            final GroupMessage memberWords = member(name, kept(name, WORDS));
+            assertEquals("a member's, other bytes: " + name, ChatGallery.Kind.FILE,
+                         onWorker(() -> here(context, memberWords)));
+        }
+    }
+
+    /**
+     * ChatGalleryRead reads every row so: the name before its bytes, once they are here the type of the name, and a
+     * name that gives none by its first bytes (PictureHead).
+     */
     @Test
     public void the_gallery_reads_its_rows_as_these_cases_do()
     {
         final String read = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "ChatGalleryRead.java"));
         assertTrue(read.contains("finalStringfileName=AirFileEntry.directFileName(m);"));
-        assertTrue(read.contains("if(isHere||b.ours){finalStringmime=HelperFiletransfer.guess_message_file_mime_type("
-                                 + "context,m);picture=pictureOf(mime);"));
+        assertTrue(read.contains("if(isHere||b.ours){finalStringmime=PictureHead.drawnType(context,m);"
+                                 + "picture=pictureOf(mime);"));
         assertTrue(read.contains("else{picture=AirFileEntry.beforeBytes(fileName);}b.kind=ChatGallery.kindOf("
                                  + "circle!=null,voiceNote,picture);"));
         assertTrue(read.contains("finalStringfileName=!TextUtils.isEmpty(g.file_name)?g.file_name:ChatMediaHelper"
                                  + ".fileDisplayName(g.text,null,g.filename_fullpath);"));
         assertTrue(read.contains("picture=HelperFiletransfer.isGroupVideoMessage(context,g)?LargeFileRules.TheirFileKind"
-                                 + ".VIDEO:HelperFiletransfer.isGroupImageMessage(context,g)?LargeFileRules"
+                                 + ".VIDEO:PictureHead.isGroupPicture(context,g)?LargeFileRules"
                                  + ".TheirFileKind.PHOTO:null;"));
         // The tab is the kind's alone: nothing of the transfer or of how it was sent.
         assertTrue(read.contains("byTab.get(item.kind.tab.ordinal())"));
@@ -186,7 +244,7 @@ public class ChatGalleryPhotoFilesTest
     private static ChatGallery.Kind here(final Context context, final Message m)
     {
         return ChatGallery.kindOf(false, HelperFiletransfer.isVoiceMessage(m),
-                                  ChatGalleryRead.pictureOf(HelperFiletransfer.guess_message_file_mime_type(context, m)));
+                                  ChatGalleryRead.pictureOf(PictureHead.drawnType(context, m)));
     }
 
     /** A member's file before its bytes, as ChatGalleryRead.groupItem reads it. */
@@ -202,7 +260,56 @@ public class ChatGalleryPhotoFilesTest
     {
         final LargeFileRules.TheirFileKind picture =
                 HelperFiletransfer.isGroupVideoMessage(context, g) ? LargeFileRules.TheirFileKind.VIDEO
-                : HelperFiletransfer.isGroupImageMessage(context, g) ? LargeFileRules.TheirFileKind.PHOTO : null;
+                : PictureHead.isGroupPicture(context, g) ? LargeFileRules.TheirFileKind.PHOTO : null;
         return ChatGallery.kindOf(false, HelperFiletransfer.isGroupVoiceMessage(g), picture);
+    }
+
+    /** A member's file of one message whose bytes are {@code file}, as HelperGroup keeps it. */
+    private static GroupMessage member(final String name, final File file)
+    {
+        final GroupMessage g = new GroupMessage();
+        g.direction = 0;
+        g.group_identifier = GROUP;
+        g.msg_id_hash = "0f1e2d3c4b5a6978" + Integer.toHexString(file.getParentFile().getName().hashCode());
+        g.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        g.file_name = name;
+        g.file_name_came = name;
+        g.text = name + "\n" + file.length() + " bytes";
+        g.path_name = file.getParent() + "/";
+        g.filename_fullpath = file.getAbsolutePath();
+        g.filesize = file.length();
+        return g;
+    }
+
+    /** {@code bytes} kept under {@code name}, in a folder of their own. */
+    private File kept(final String name, final byte[] bytes) throws IOException
+    {
+        final File file = new File(folder.newFolder(), name);
+        Files.write(file.toPath(), bytes);
+        return file;
+    }
+
+    /** What {@code work} gives on a thread of its own, as the gallery reads its rows on a worker. */
+    private static <T> T onWorker(final Callable<T> work) throws Exception
+    {
+        final AtomicReference<T> got = new AtomicReference<>();
+        final AtomicReference<Exception> threw = new AtomicReference<>();
+        final Thread worker = new Thread(() -> {
+            try
+            {
+                got.set(work.call());
+            }
+            catch (Exception e)
+            {
+                threw.set(e);
+            }
+        });
+        worker.start();
+        worker.join(10_000L);
+        if (threw.get() != null)
+        {
+            throw threw.get();
+        }
+        return got.get();
     }
 }

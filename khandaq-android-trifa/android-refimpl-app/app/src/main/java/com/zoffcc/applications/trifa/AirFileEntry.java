@@ -246,7 +246,8 @@ final class AirFileEntry
         e.fill = AirTranscript.fillOf(m);
         e.voice = HelperFiletransfer.isAudioMessage(context, m);
         e.voiceNote = HelperFiletransfer.isVoiceMessage(m);
-        final String mime = HelperFiletransfer.guess_message_file_mime_type(context, m);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final String mime = PictureHead.drawnType(context, m);
         e.video = mime != null && mime.startsWith("video/");
         e.picture = e.video || (mime != null && mime.startsWith("image/"));
         e.name = directName(context, m, e.voice && !e.voiceNote);
@@ -595,7 +596,8 @@ final class AirFileEntry
         e.voice = HelperFiletransfer.isGroupAudioMessage(context, m);
         e.voiceNote = HelperFiletransfer.isGroupVoiceMessage(m);
         e.video = HelperFiletransfer.isGroupVideoMessage(context, m);
-        e.picture = e.video || HelperFiletransfer.isGroupImageMessage(context, m);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        e.picture = e.video || PictureHead.isGroupPicture(context, m);
         e.name = groupName(context, m, e.voice && !e.voiceNote);
         e.searchName = HelperFiletransfer.groupFileName(m);
         e.fileName = m.file_name;

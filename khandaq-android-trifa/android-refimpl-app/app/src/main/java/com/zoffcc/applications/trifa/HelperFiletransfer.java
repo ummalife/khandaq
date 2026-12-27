@@ -3869,7 +3869,8 @@ public class HelperFiletransfer
         {
             return false;
         }
-        final String mimeType = guess_message_file_mime_type(context, message);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final String mimeType = PictureHead.drawnType(context, message);
         return (mimeType != null) && mimeType.startsWith("image/");
     }
 

@@ -46,9 +46,10 @@ public class SaveToPhoneMenuTest
     public void the_menu_asks_then_saves_and_the_bubble_of_a_picture_has_no_save()
     {
         final String popup = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirMessagePopup.java"));
+        // KHANDAQ (MED-29): as its entry draws it, a name that gives no type by its first bytes (PictureHead).
         assertTrue(popup.contains("held.facts.pictureHere=held.facts.fileHere"
-                                  + "&&isPicture(HelperFiletransfer.guess_message_file_mime_type(context,m));"));
-        assertTrue(popup.contains("held.facts.pictureHere=held.facts.fileHere&&(HelperFiletransfer.isGroupImageMessage("
+                                  + "&&isPicture(PictureHead.drawnType(context,m));"));
+        assertTrue(popup.contains("held.facts.pictureHere=held.facts.fileHere&&(PictureHead.isGroupPicture("
                                   + "context,m)||HelperFiletransfer.isGroupVideoMessage(context,m));"));
         assertTrue(popup.contains("caseSAVE_TO_PHONE:caseDOWNLOAD_ALL:caseSAVE_ALL:returnR.drawable.ic_msg_action_save;"));
         assertTrue(popup.contains("caseSAVE_TO_PHONE:returnR.string.air_file_save;"));

@@ -65,7 +65,6 @@ import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_searc
 import static com.zoffcc.applications.trifa.ChatMediaHelper.bindVideoPreview;
 import static com.zoffcc.applications.trifa.ChatMediaHelper.groupMediaOpenTouchListener;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupAudioMessage;
-import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupImageMessage;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupVideoMessage;
 import static com.zoffcc.applications.trifa.HelperFriend.add_friend_real;
 import static com.zoffcc.applications.trifa.HelperGeneric.darkenColor;
@@ -621,7 +620,8 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
             ft_audio_player.setVisibility(View.GONE);
         }
 
-        final boolean is_image = isGroupImageMessage(context, message_);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final boolean is_image = PictureHead.isGroupPicture(context, message_);
         final boolean is_video = isGroupVideoMessage(context, message_);
         final boolean is_audio = isGroupAudioMessage(context, message_);
 

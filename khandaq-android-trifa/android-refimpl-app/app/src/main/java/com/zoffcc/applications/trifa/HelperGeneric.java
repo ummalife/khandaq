@@ -1736,18 +1736,32 @@ public class HelperGeneric
         }
         display_name = copy_export_extension_from_filename(display_name, src_file_name);
         String mime_type = guess_mime_type_for_export(display_name);
-        display_name = ensure_export_extension(display_name, mime_type);
-        mime_type = guess_mime_type_for_export(display_name);
+        // KHANDAQ (MED-29, docs/PARITY.md): a name that gives no type, of a picture's bytes (PictureHead), goes
+        // into the gallery under that name with the extension and the type of its bytes, on every version of Android
+        // alike; any other goes as before. Its head is peeked: what is copied below still starts at its first byte.
+        final InputStream source = in.markSupported() ? in : new BufferedInputStream(in);
+        final PictureHead.Saved by_bytes = PictureHead.NO_TYPE.equals(mime_type)
+                                           ? PictureHead.savedAs(display_name, PictureHead.head(source)) : null;
+        if (by_bytes != null)
+        {
+            display_name = by_bytes.name;
+            mime_type = by_bytes.type;
+        }
+        else
+        {
+            display_name = ensure_export_extension(display_name, mime_type);
+            mime_type = guess_mime_type_for_export(display_name);
+        }
         final boolean is_image = mime_type.startsWith("image/");
         final boolean is_video = mime_type.startsWith("video/");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         {
-            return export_stream_via_mediastore_q(context, in, display_name, mime_type, is_image, is_video);
+            return export_stream_via_mediastore_q(context, source, display_name, mime_type, is_image, is_video);
         }
         else
         {
-            return export_stream_via_legacy_public_dir(context, in, display_name, mime_type, is_image, is_video);
+            return export_stream_via_legacy_public_dir(context, source, display_name, mime_type, is_image, is_video);
         }
     }
 

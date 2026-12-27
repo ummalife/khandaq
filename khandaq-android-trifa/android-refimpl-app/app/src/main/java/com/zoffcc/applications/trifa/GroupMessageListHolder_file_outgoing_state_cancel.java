@@ -35,7 +35,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import static com.zoffcc.applications.trifa.ChatMediaHelper.bindVideoPreview;
 import static com.zoffcc.applications.trifa.ChatMediaHelper.groupMediaOpenTouchListener;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupAudioMessage;
-import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupImageMessage;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupVideoMessage;
 import static com.zoffcc.applications.trifa.HelperGeneric.dp2px;
 import static com.zoffcc.applications.trifa.HelperGeneric.short_time_format;
@@ -151,7 +150,8 @@ public class GroupMessageListHolder_file_outgoing_state_cancel extends RecyclerV
 
         final GroupMessage message = m;
 
-        final boolean is_image = isGroupImageMessage(context, message);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final boolean is_image = PictureHead.isGroupPicture(context, message);
         final boolean is_video = isGroupVideoMessage(context, message);
         final boolean is_audio = isGroupAudioMessage(context, message);
 

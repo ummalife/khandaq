@@ -217,7 +217,8 @@ public final class ChatMediaHelper
             return;
         }
 
-        final String mimeType = guess_message_file_mime_type(context, message);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final String mimeType = PictureHead.drawnType(context, message);
 
         if ((mimeType != null) && mimeType.startsWith("image/"))
         {
@@ -409,7 +410,8 @@ public final class ChatMediaHelper
             return;
         }
 
-        final String mimeType = guess_group_message_file_mime_type(context, fresh);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final String mimeType = PictureHead.drawnType(context, fresh);
 
         if ((mimeType != null) && mimeType.startsWith("image/"))
         {

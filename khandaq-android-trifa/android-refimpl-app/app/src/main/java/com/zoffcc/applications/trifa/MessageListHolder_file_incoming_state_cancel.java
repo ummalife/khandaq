@@ -294,7 +294,8 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
 
             String export_filename_with_path = check_if_incoming_file_was_exported(message2);
 
-            final String mimeType = HelperFiletransfer.guess_message_file_mime_type(context, message);
+            // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+            final String mimeType = PictureHead.drawnType(context, message);
             final boolean is_image = (mimeType != null) && mimeType.startsWith("image/");
             final boolean is_video = (mimeType != null) && mimeType.startsWith("video/");
             final boolean is_audio = isAudioMessage(context, message);

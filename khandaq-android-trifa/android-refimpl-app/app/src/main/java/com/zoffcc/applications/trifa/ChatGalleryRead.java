@@ -493,7 +493,8 @@ final class ChatGalleryRead
         final LargeFileRules.TheirFileKind picture;
         if (isHere || b.ours)
         {
-            final String mime = HelperFiletransfer.guess_message_file_mime_type(context, m);
+            // KHANDAQ (MED-29): as its entry draws it, a name that gives no type by its first bytes (PictureHead).
+            final String mime = PictureHead.drawnType(context, m);
             picture = pictureOf(mime);
             b.audioFile = !voiceNote && (circle == null) && (mime != null) && mime.startsWith("audio/")
                           && !(b.ours && m.storage_frame_work);
@@ -609,8 +610,9 @@ final class ChatGalleryRead
         final LargeFileRules.TheirFileKind picture;
         if (isHere || b.ours)
         {
+            // KHANDAQ (MED-29): as its entry draws it, a name that gives no type by its first bytes (PictureHead).
             picture = HelperFiletransfer.isGroupVideoMessage(context, g) ? LargeFileRules.TheirFileKind.VIDEO
-                      : HelperFiletransfer.isGroupImageMessage(context, g) ? LargeFileRules.TheirFileKind.PHOTO
+                      : PictureHead.isGroupPicture(context, g) ? LargeFileRules.TheirFileKind.PHOTO
                       : null;
             b.audioFile = !voiceNote && (circle == null) && HelperFiletransfer.isGroupAudioMessage(context, g)
                           && !(b.ours && g.storage_frame_work);

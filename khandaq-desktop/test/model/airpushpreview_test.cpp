@@ -246,6 +246,8 @@ void TestAirPushPreview::aFileSaysItsKindAndOnlyAPlainFileItsName()
 {
     QCOMPARE(fileKind(QStringLiteral("note.file.m4a")), QStringLiteral("voice"));
     QCOMPARE(fileKind(QStringLiteral("clip.MOV")), QStringLiteral("video"));
+    // KHANDAQ (MED-29): "or the platform reports a video type": 3gpp is one on the phones.
+    QCOMPARE(fileKind(QStringLiteral("old.3gpp")), QStringLiteral("video"));
     QCOMPARE(fileKind(QStringLiteral("shot.avif")), QStringLiteral("photo"));
     QCOMPARE(fileKind(QStringLiteral("report.pdf")), QStringLiteral("file"));
     QCOMPARE(fileKind(QStringLiteral(".file.m4a")), QStringLiteral("file"));

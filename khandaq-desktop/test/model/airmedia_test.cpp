@@ -231,8 +231,10 @@ void TestAirMedia::aFileIsKnownByItsKindFromItsName()
 {
     using Air::FileKind;
     QCOMPARE(Air::fileKindOf(QStringLiteral("voice_3F9A2C71.file.m4a")), FileKind::Voice);
+    // KHANDAQ (MED-29): a 3GPP video by the type the platforms of the phones report for it.
     for (const char* video : {"clip.mp4", "clip.mov", "clip.m4v", "clip.webm", "clip.mkv",
-                              "clip.3gp", "clip.avi", "CLIP.MP4", "my.trip.Mov"}) {
+                              "clip.3gp", "clip.avi", "CLIP.MP4", "my.trip.Mov", "old.3gpp",
+                              "OLD.3GPP"}) {
         QCOMPARE(Air::fileKindOf(QString::fromLatin1(video)), FileKind::Video);
     }
     for (const char* photo : {"IMG_1.jpg", "IMG_1.jpeg", "IMG_1.png", "IMG_1.gif", "IMG_1.heic",
@@ -273,6 +275,8 @@ void TestAirMedia::aTextRightAfterAPhotoOfItsAuthorIsItsCaption()
     const Air::RunKey soon(bob, at.addMSecs(1200));
     QVERIFY(Air::isCaption(photo, photoName, soon, words));
     QVERIFY(Air::isCaption(photo, QStringLiteral("clip.mp4"), soon, words));
+    // KHANDAQ (MED-29): under a 3GPP video too, which the log stands as a video.
+    QVERIFY(Air::isCaption(photo, QStringLiteral("old.3gpp"), soon, words));
     QVERIFY(Air::isCaption(photo, photoName, Air::RunKey(bob, at), words));
     QVERIFY(Air::isCaption(photo, photoName, Air::RunKey(bob, at.addMSecs(Air::captionWindowMs)),
                            words));

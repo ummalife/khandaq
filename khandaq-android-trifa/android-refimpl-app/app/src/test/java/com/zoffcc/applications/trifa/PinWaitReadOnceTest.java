@@ -42,14 +42,16 @@ import static org.robolectric.Shadows.shadowOf;
  * each second, was read at each of its changes TalkBack let through: TalkBack reads every change of the text of the
  * element its focus stands on. Wherever TalkBack's focus came to the line during a wait, the clock was read so.
  * <p>
- * What TalkBack reads, by its log on Android 16 (Reader): a change of a live region that tells its text or its
+ * What TalkBack reads, by its log on Android 16: a change of a live region that tells its text or its
  * description; a change of the text, the description or the state of the element its focus stands on, by what
  * changed (a description taken off says nothing); the element its focus comes to. A change of no kind of an element
  * with no live region says nothing. Each event that leaves the views is counted so, on a plain screen with the real
  * AirUi.sayOnLine and SpokenOnce: the title of the step, the line under the PIN as AirStepKit.fieldNote makes it, and
  * a key. TalkBack's first focus of a screen that comes goes to one of them about half a second after its window (492
  * ms in its log), the line where the keys are off. The line is driven as PinActivity drives it, which the last test
- * reads in its source: the start of a wait (startWait), its clock (onWaitTick), its end (endWait).
+ * reads in its source: the start of a wait (startWait: its words said at once on a screen in front for a while, else
+ * shown and owed, RunningLine), its clock (onWaitTick), its end (endWait). Before the change the line was driven as
+ * PinActivity drove it then, and the counts failed; they are the same counts.
  */
 @RunWith(RobolectricTestRunner.class)
 // Each Android from 11 to 14 the suite runs (12 as 12L), as PinWaitSpeechTest: when a change goes out is the
@@ -77,6 +79,8 @@ public class PinWaitReadOnceTest
     private TextView title;
     private TextView line;
     private Button key;
+    /** The line's clock, as PinActivity's waitLine. */
+    private RunningLine running;
     /** What a screen reader read, in order, from the moment TalkBack came on. */
     private final List<Reading> readings = new ArrayList<>();
 
@@ -142,6 +146,7 @@ public class PinWaitReadOnceTest
         line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         SpokenOnce.quietUnderLock(line);
         column.addView(line);
+        running = RunningLine.of(column, line);
         key = new Button(context);
         key.setText(KEY);
         column.addView(key);
@@ -287,12 +292,20 @@ public class PinWaitReadOnceTest
     public void the_line_is_driven_here_as_pin_activity_drives_it()
     {
         final String pin = ChatPinsTest.bare(BubbleTokens.read(JAVA + "PinActivity.java"));
+        assertTrue("the clock of the line made with it",
+                   pin.contains("column.addView(refusal,spaced(R.dimen.kq_space_8));"
+                                + "waitLine=RunningLine.of(column,refusal);"));
         ChatPinsTest.assertInOrder(ChatPinsTest.body(pin, "privatevoidstartWait(finallongseconds)"),
                                    "ViewCompat.setAccessibilityLiveRegion(refusal,"
                                    + "ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE);",
-                                   "sayRefusal(waitWords(seconds));");
+                                   "waitLine.start();if(waitLine.settled()){sayRefusal(waitWords(seconds));}"
+                                   + "else{showWaitWords(waitWords(seconds));waitLine.owe(this::sayWaitLeft);}");
+        assertTrue(ChatPinsTest.body(pin, "privatevoidshowWaitWords(finalCharSequencewords)")
+                           .startsWith("{AirStepKit.showHint(refusal,words);"));
+        assertEquals("{finalSpokenOncespoken=AirUi.heldForWords(refusal,null);if(spoken!=null){spoken.say(refusal"
+                     + ".getText());}}", ChatPinsTest.body(pin, "privatevoidsayWaitLeft()"));
         assertTrue(ChatPinsTest.body(pin, "privatevoidonWaitTick()").contains("refusal.setText(waitWords(left));"));
-        ChatPinsTest.assertInOrder(ChatPinsTest.body(pin, "privatevoidendWait()"),
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(pin, "privatevoidendWait()"), "waitLine.stop();",
                                    "ViewCompat.setAccessibilityLiveRegion(refusal,"
                                    + "ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);",
                                    "restRefusal();");
@@ -302,11 +315,23 @@ public class PinWaitReadOnceTest
 
     // ---- the line as PinActivity drives it ----
 
-    /** startWait: the line's own live region off, then the words of the wait said on it (sayRefusal). */
+    /**
+     * startWait: the line's own live region off and its clock running; the words of the wait said on it at once on a
+     * screen in front for a while (sayRefusal), else shown with nothing said (showWaitWords) and owed (sayWaitLeft).
+     */
     private void waitBegins(final String words)
     {
         line.setAccessibilityLiveRegion(NONE);
-        AirUi.sayOnLine(line, words, true);
+        running.start();
+        if (running.settled())
+        {
+            AirUi.sayOnLine(line, words, true);
+        }
+        else
+        {
+            AirStepKit.showHint(line, words);
+            running.owe(() -> AirUi.heldForWords(line, null).say(line.getText()));
+        }
     }
 
     /** onWaitTick, each second from {@code from} down to {@code to}: the time left on the line. */
@@ -319,9 +344,10 @@ public class PinWaitReadOnceTest
         }
     }
 
-    /** endWait: the line's own live region back, then the line at rest, empty on a lock (restRefusal). */
+    /** endWait: the clock stopped, the line's own live region back, then the line at rest, empty on a lock. */
     private void waitEnds()
     {
+        running.stop();
         line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         AirStepKit.showHint(line, null);
     }

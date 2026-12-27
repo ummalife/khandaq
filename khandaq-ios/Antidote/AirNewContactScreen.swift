@@ -387,6 +387,8 @@ final class AirNewContactController: AirScrollController {
     /// What the field says of the 64 characters of a key (DESIGN-contact-ids.md §3): your own, a contact's, a member's of
     /// one of our groups, whom the screen offers to ask instead (DESIGN-group-contacts-private-mentions.md), or nobody's.
     private var keyLine: AirKeyLine?
+    /// The ID the form last drew: the error over Send from the last Send is that ID's (sendError).
+    private var drawnHex = ""
     private var formHeight: CGFloat = 0
     private var sentKey: String?
     /// The top of "Request on its way": the clock while it waits, their tile once they accept.
@@ -717,6 +719,12 @@ final class AirNewContactController: AirScrollController {
 
     private func refresh(animated: Bool, fromUser: Bool) {
         let hex = currentHex
+        if hex != drawnHex {
+            // KHANDAQ (CNT-13, as Android's refreshVerdict): an error from the last Send belongs to that ID, and goes
+            // with it; a message typed keeps it.
+            sendError.isHidden = true
+            drawnHex = hex
+        }
         let previous = verdict
         let previousLine = keyLine
         verdict = decide(hex)

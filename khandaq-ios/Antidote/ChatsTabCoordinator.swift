@@ -19,7 +19,8 @@ protocol ChatsTabCoordinatorDelegate: class {
 class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
     weak var delegate: ChatsTabCoordinatorDelegate?
     weak var externalPresentingController: UIViewController?
-    var chatDisplayHandler: ((OCTChat, Bool) -> Void)?
+    /// The iPad's: a chat shown in the detail column, for the reason it opens (ForumTopicOpening.Reason).
+    var chatDisplayHandler: ((OCTChat, ForumTopicOpening.Reason, Bool) -> Void)?
     /// The Air screen at the root of the stack, once started.
     private(set) weak var listController: ChatListController?
 
@@ -68,28 +69,30 @@ class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
     }
 
     func showChat(_ chat: OCTChat, animated: Bool) {
+        showChat(chat, for: .open, animated: animated)
+    }
+
+    /// KHANDAQ (GRP-16 stage 3, rules 42 and 51): a group with topics opens on the list of its topics, its feed, or a
+    /// place over the list (ForumTopicOpening); one without topics and a person's chat as before.
+    func showChat(_ chat: OCTChat, for asked: ForumTopicOpening.Reason, animated: Bool) {
         if let chatDisplayHandler = chatDisplayHandler {
-            chatDisplayHandler(chat, animated)
+            chatDisplayHandler(chat, asked, animated)
             return
         }
 
         if chat.isGroup {
-            if let top = comingTop as? ChatGroupController, top.chat == chat {
+            let reason = ForumTopicOpening.reason(for: chat, asked: asked, objects: submanagerObjects, groups: submanagerGroups)
+            let places = ForumTopicOpening.places(of: chat, for: reason, groups: submanagerGroups)
+            if ForumTopicOpening.isShown(chat, as: places, for: reason, on: comingTop) {
                 return
             }
-
-            let controller = ChatGroupController(
-                    theme: theme,
-                    chat: chat,
-                    submanagerGroups: submanagerGroups,
-                    submanagerObjects: submanagerObjects,
-                    submanagerFriends: submanagerFriends,
-                    submanagerChats: submanagerChats,
-                    submanagerUser: submanagerUser,
-                    delegate: self)
-
-            navigationController.popToRootViewController(animated: false)
-            navigationController.pushViewController(controller, animated: animated)
+            let screens = places.map { groupScreen(of: chat, at: $0) }
+            guard screens.count > 1, let root = navigationController.viewControllers.first else {
+                navigationController.popToRootViewController(animated: false)
+                navigationController.pushViewController(screens[0], animated: animated)
+                return
+            }
+            navigationController.setViewControllers([root] + screens, animated: animated)
             return
         }
 
@@ -115,6 +118,26 @@ class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
 
     func activeChatController() -> ChatPrivateController? {
         return comingTop as? ChatPrivateController
+    }
+
+    /// The screen of the group of `chat` at `place`: the list of its topics for nil.
+    func groupScreen(of chat: OCTChat, at place: ForumTopicPlace?) -> UIViewController {
+        guard let place = place else {
+            let list = ForumTopicListController(theme: theme, chat: chat, submanagerGroups: submanagerGroups,
+                                                submanagerObjects: submanagerObjects)
+            list.delegate = self
+            return list
+        }
+        return ChatGroupController(
+                theme: theme,
+                chat: chat,
+                submanagerGroups: submanagerGroups,
+                submanagerObjects: submanagerObjects,
+                submanagerFriends: submanagerFriends,
+                submanagerChats: submanagerChats,
+                submanagerUser: submanagerUser,
+                delegate: self,
+                place: place)
     }
 
     /// KHANDAQ (X-1, docs/MESSAGE-MENU.md 5.1; inbox #242, 5.4): Info of a person's row, in the chat list or on the
@@ -366,6 +389,32 @@ extension ChatsTabCoordinator: ChatGroupControllerDelegate {
         }
 
         showChat(chat, animated: true)
+    }
+
+    func chatGroupController(_ controller: ChatGroupController, opens place: ForumTopicPlace) -> Bool {
+        guard controller.navigationController != nil, !controller.chat.isInvalidated else {
+            return false
+        }
+        ForumTopicOpening.replace(controller, with: groupScreen(of: controller.chat, at: place))
+        return true
+    }
+
+    func chatGroupControllerShowsTopics(_ controller: ChatGroupController) -> Bool {
+        guard controller.navigationController != nil, !controller.chat.isInvalidated else {
+            return false
+        }
+        ForumTopicOpening.replace(controller, with: groupScreen(of: controller.chat, at: nil))
+        return true
+    }
+}
+
+extension ChatsTabCoordinator: ForumTopicListControllerDelegate {
+    func forumTopicList(_ list: ForumTopicListController, didOpen place: ForumTopicPlace) {
+        list.navigationController?.pushViewController(groupScreen(of: list.chat, at: place), animated: true)
+    }
+
+    func forumTopicListDidShowAsMessages(_ list: ForumTopicListController) {
+        ForumTopicOpening.replace(list, with: groupScreen(of: list.chat, at: .feed))
     }
 }
 

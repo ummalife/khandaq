@@ -445,6 +445,23 @@ private extension AirListDataSource {
             }
             self.setNeedsRebuild()
         })
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 46): a place of a group with topics was read: the
+        // group's row counts anew (its count is kept by the marks too, AirUnreadCounts.Stamp).
+        observers.append(center.addObserver(forName: .forumTopicReadsDidChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
+        })
+        // KHANDAQ (GRP-16 stage 3, rule 48): the topics of a group changed: its row names the topic of its last message
+        // by its title now.
+        observers.append(center.addObserver(forName: .octGroupForumTopicsChanged, object: nil, queue: .main) { [weak self] note in
+            ForumTopicScreens.heldChanged(groupId: note.userInfo?[kOCTGroupForumTopicsChangedGroupIdKey] as? String)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
+        })
         // KHANDAQ (UX-1, NET-01): our own node went off: presence goes from the rows at once. KHANDAQ (PRS-03, the
         // owner's task 36): it came back: the list shows it once the first reports of the contacts settle, their dots
         // together.
@@ -965,9 +982,14 @@ private extension AirListDataSource {
         let online = AirGroupMembers.onlineNow(chat: chat, submanagerGroups: submanagerGroups)
         let (preview, style) = previewLine(for: chat, friend: nil)
         let last = ChatListContent.shownLastMessage(in: chat)
-        let author = ChatListContent.previewAuthor(of: last, shownAsMessage: style == .message && !preview.isEmpty) {
+        let shownAsMessage = style == .message && !preview.isEmpty
+        let member = ChatListContent.previewAuthor(of: last, shownAsMessage: shownAsMessage) {
             submanagerGroups.isGroupMessageAttributable($0, in: chat)
         }
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 48): a message of a topic as "Topic › Author".
+        let author = shownAsMessage
+            ? ForumTopicScreens.previewAuthor(of: last, author: member, in: chat, groups: submanagerGroups)
+            : member
         return AirEntry(id: chat.uniqueIdentifier,
                         kind: .group,
                         title: ChatListContent.groupTitle(for: chat),
@@ -1012,7 +1034,7 @@ private extension AirListDataSource {
     }
 
     func previewLine(for chat: OCTChat, friend: OCTFriend?) -> (String, AirEntry.PreviewStyle) {
-        let preview = ChatListContent.preview(in: chat, friend: friend)
+        let preview = ChatListContent.preview(in: chat, friend: friend, groups: submanagerGroups)
         let text = preview.text.replacingOccurrences(of: "\n", with: " ")
         switch preview.kind {
             case .message:
@@ -1040,16 +1062,7 @@ private extension AirListDataSource {
         }
 
         if isGroup {
-            if message.groupPendingSend {
-                return .transit
-            }
-            if message.messageText != nil {
-                return AirGroupTranscript.status(ofOwnText: message) == .delivered ? .delivered : .sent
-            }
-            if let file = message.messageFile {
-                return file.isDelivered || file.groupSyncConfirmations > 0 ? .delivered : .sent
-            }
-            return nil
+            return AirListDataSource.groupDelivery(of: message)
         }
 
         // KHANDAQ (0.2.57): the person's read receipt reached past it.
@@ -1127,6 +1140,25 @@ private extension AirListDataSource {
                                       author: hit.author))
         }
         return hits
+    }
+}
+
+// MARK: - The mark of our own message of a group
+
+extension AirListDataSource {
+    /// The mark of our own `message` of a group, as the row of the group shows it; a row of the list of its topics shows
+    /// the last message of its place so (GRP-16 stage 3).
+    static func groupDelivery(of message: OCTMessageAbstract) -> AirDelivery? {
+        if message.groupPendingSend {
+            return .transit
+        }
+        if message.messageText != nil {
+            return AirGroupTranscript.status(ofOwnText: message) == .delivered ? .delivered : .sent
+        }
+        if let file = message.messageFile {
+            return file.isDelivered || file.groupSyncConfirmations > 0 ? .delivered : .sent
+        }
+        return nil
     }
 }
 
@@ -1562,7 +1594,12 @@ private extension AirListDataSource {
         if let chat = liveChat(entry.id) {
             // KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §4, D1): nothing unread: the first unread mention, else
             // the first message with a new reaction, comes to the middle and takes the light, as a found message does.
-            ChatBadgeRows.pendOpen(of: entry, chatId: chat.uniqueIdentifier)
+            // KHANDAQ (GRP-16 stage 3, rule 42): not for a group that opens on the list of its topics, where no message
+            // is gone to.
+            let opensOnList = chat.isGroup && ForumTopicScreens.openingPlace(of: chat, groups: submanagerGroups) == nil
+            if !opensOnList {
+                ChatBadgeRows.pendOpen(of: entry, chatId: chat.uniqueIdentifier)
+            }
             delegate?.airList(self, didSelectChat: chat)
         }
         else if entry.kind == .contact,
@@ -2583,10 +2620,13 @@ struct AirUnreadCounts {
     struct Stamp: Equatable {
         let lastRead: TimeInterval
         let lastMessage: String?
+        /// KHANDAQ (GRP-16 stage 3, rule 46): the marks of the places of a group, which leave rows out of its count.
+        let marks: [String: TimeInterval]
 
         init(of chat: OCTChat) {
             lastRead = chat.lastReadDateInterval
             lastMessage = chat.lastMessage?.uniqueIdentifier
+            marks = chat.isGroup ? ForumTopicReadStore.marks(forChat: chat.uniqueIdentifier) : [:]
         }
     }
 

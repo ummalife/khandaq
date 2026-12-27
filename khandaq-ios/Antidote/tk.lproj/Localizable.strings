@@ -1816,6 +1816,42 @@
 
 "air_hidden_list_others" = "Beýleki agzalar gizlenen";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "Mowzuklar";
+
+"air_forum_topic_general" = "Umumy";
+
+"air_forum_topic_unnamed" = "Atsyz mowzuk";
+
+"air_forum_topic_show_as_messages" = "Habarlar görnüşinde görkez";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "Täze mowzuk: “%@”";
+
+"air_forum_topic_event_edit_format" = "Mowzugyň ady üýtgedildi: “%@”";
+
+"air_forum_topic_event_close_format" = "Mowzuk ýapyldy: “%@”";
+
+"air_forum_topic_event_open_format" = "Mowzuk täzeden açyldy: “%@”";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "Mowzuk ýapyk";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the name, the row Icon that opens the list of emoji for one, and No icon, which takes it off */
+"air_forum_topic_new" = "Täze mowzuk";
+
+"air_forum_topic_rename" = "Mowzugyň adyny üýtget";
+
+"air_forum_topic_close" = "Mowzugy ýap";
+
+"air_forum_topic_reopen" = "Mowzugy täzeden aç";
+
+"air_forum_topic_name" = "Mowzugyň ady";
+
+"air_forum_topic_icon" = "Nyşan";
+
+"air_forum_topic_no_icon" = "Nyşansyz";
+
 "air_group_members_count" = "%d agza";
 
 "air_group_header_format" = "%1$@, %2$d onlaýn";

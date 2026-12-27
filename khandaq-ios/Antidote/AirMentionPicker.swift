@@ -274,11 +274,13 @@ extension ChatGroupController {
 
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the block of the members `text` mentions as Send puts it before the
     /// words, after the header of the reply being written: none when the head would hold 1372 bytes or more with it
-    /// (AirGroupComposeLimit.headFits).
+    /// (AirGroupComposeLimit.headFits). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 3): 1348 in a topic, the
+    /// one the text goes into (ForumTopicPlace.sendsInto).
     func sentMentionBlock(for text: String) -> String {
         let block = mentionBlock(for: text)
         let header = MessageReplyHelper.encode(replyController.pendingMeta, bodyText: "")
-        return AirGroupComposeLimit.headFits(header + block) ? block : ""
+        let topic = place.sendsInto(replyController.pendingMeta)
+        return AirGroupComposeLimit.headFits(header + block, topic: topic) ? block : ""
     }
 
     /// Opens, filters or closes the list for the word at the caret.

@@ -1036,9 +1036,10 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         }
     }
 
-    /// KHANDAQ (inbox #122): the one chat a forward went to opens, as a chat opens from the list.
+    /// KHANDAQ (inbox #122): the one chat a forward went to opens, as a chat opens from the list. KHANDAQ (GRP-16 stage
+    /// 3, decision 6): a group with topics on General, where the forward went.
     func showChatAfterForward(_ chat: OCTChat) {
-        showChat(chat)
+        showChat(chat, for: .shared)
     }
 
     private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat) {
@@ -1061,14 +1062,15 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             sendSharePayload(payload, to: chat)
             finishShare(payload)
             tellNotRead(chat.uniqueIdentifier)
-            showChat(chat)
+            // KHANDAQ (GRP-16 stage 3, decision 6): a group with topics on General, where the share went.
+            showChat(chat, for: .shared)
             return
         }
         var rest = payload
         rest.items = zip(payload.items, toPreview).filter { !$0.1 }.map { $0.0 }
         let media = zip(payload.items, toPreview).filter { $0.1 }.map { $0.0 }
         sendSharePayload(rest, to: chat)
-        showChat(chat)
+        showChat(chat, for: .shared)
         // The photos are read off the main queue; the inbox is cleared once they were.
         DispatchQueue.global(qos: .userInitiated).async {
             let read = SharedMediaHandoff.previewItems(of: media, at: ShareInboxStorage.absolutePath(for:))
@@ -1383,6 +1385,32 @@ extension ActiveSessionCoordinator: ChatGroupControllerDelegate {
     func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {
         openChatWithSenderPublicKey(friend.publicKey)
     }
+
+    func chatGroupController(_ controller: ChatGroupController, opens place: ForumTopicPlace) -> Bool {
+        guard controller.navigationController != nil, !controller.chat.isInvalidated else {
+            return false
+        }
+        ForumTopicOpening.replace(controller, with: iPadGroupScreen(of: controller.chat, at: place))
+        return true
+    }
+
+    func chatGroupControllerShowsTopics(_ controller: ChatGroupController) -> Bool {
+        guard controller.navigationController != nil, !controller.chat.isInvalidated else {
+            return false
+        }
+        ForumTopicOpening.replace(controller, with: iPadGroupScreen(of: controller.chat, at: nil))
+        return true
+    }
+}
+
+extension ActiveSessionCoordinator: ForumTopicListControllerDelegate {
+    func forumTopicList(_ list: ForumTopicListController, didOpen place: ForumTopicPlace) {
+        list.navigationController?.pushViewController(iPadGroupScreen(of: list.chat, at: place), animated: true)
+    }
+
+    func forumTopicListDidShowAsMessages(_ list: ForumTopicListController) {
+        ForumTopicOpening.replace(list, with: iPadGroupScreen(of: list.chat, at: .feed))
+    }
 }
 
 extension ActiveSessionCoordinator: SettingsTabCoordinatorDelegate {
@@ -1668,8 +1696,8 @@ private extension ActiveSessionCoordinator {
                 let chatsCoordinator = ChatsTabCoordinator(theme: theme, submanagerObjects: toxManager.objects, submanagerChats: toxManager.chats, submanagerGroups: toxManager.groups, submanagerFiles: toxManager.files, submanagerUser: toxManager.user, submanagerFriends: toxManager.friends)
                 chatsCoordinator.delegate = self
                 chatsCoordinator.externalPresentingController = splitController
-                chatsCoordinator.chatDisplayHandler = { [weak self] chat, _ in
-                    self?.showChat(chat)
+                chatsCoordinator.chatDisplayHandler = { [weak self] chat, reason, _ in
+                    self?.showChat(chat, for: reason)
                 }
 
                 let primaryController = PrimaryIpadController(theme: theme, submanagerChats: toxManager.chats, submanagerGroups: toxManager.groups, submanagerObjects: toxManager.objects,
@@ -1770,31 +1798,34 @@ private extension ActiveSessionCoordinator {
     }
 
     func showChat(_ chat: OCTChat) {
+        showChat(chat, for: .open)
+    }
+
+    /// KHANDAQ (GRP-16 stage 3, rules 42 and 51): a group with topics opens on the list of its topics, its feed, or a
+    /// place over the list (ForumTopicOpening); one without topics and a person's chat as before.
+    func showChat(_ chat: OCTChat, for asked: ForumTopicOpening.Reason) {
         switch InterfaceIdiom.current() {
             case .iPhone:
                 iPhone.chatsInFront()
-                iPhone.chatsCoordinator.showChat(chat, animated: false)
+                iPhone.chatsCoordinator.showChat(chat, for: asked, animated: false)
             case .iPad:
+                var groupScreens: [UIViewController] = []
                 if chat.isGroup {
-                    if let groupVC = iPadDetailController() as? ChatGroupController, groupVC.chat == chat {
+                    let reason = ForumTopicOpening.reason(for: chat, asked: asked, objects: toxManager.objects,
+                                                          groups: toxManager.groups)
+                    let places = ForumTopicOpening.places(of: chat, for: reason, groups: toxManager.groups)
+                    if ForumTopicOpening.isShown(chat, as: places, for: reason, on: iPadDetailController()) {
                         return
                     }
+                    groupScreens = places.map { iPadGroupScreen(of: chat, at: $0) }
                 }
                 else if let chatVC = iPadDetailController() as? ChatPrivateController, chatVC.chat == chat {
                     return
                 }
 
                 let rootController: UIViewController
-                if chat.isGroup {
-                    rootController = ChatGroupController(
-                            theme: theme,
-                            chat: chat,
-                            submanagerGroups: toxManager.groups,
-                            submanagerObjects: toxManager.objects,
-                            submanagerFriends: toxManager.friends,
-                            submanagerChats: toxManager.chats,
-                            submanagerUser: toxManager.user,
-                            delegate: self)
+                if let first = groupScreens.first {
+                    rootController = first
                 }
                 else {
                     rootController = ChatPrivateController(
@@ -1809,9 +1840,32 @@ private extension ActiveSessionCoordinator {
                             showKeyboardOnAppear: iPad.keyboardObserver.keyboardVisible)
                 }
                 let navigation = KhandaqNavigationController(rootViewController: rootController)
+                if groupScreens.count > 1 {
+                    navigation.setViewControllers(groupScreens, animated: false)
+                }
 
                 iPad.splitController.showDetailViewController(navigation, sender: nil)
         }
+    }
+
+    /// The screen of the group of `chat` at `place` in the detail column of the iPad: the list of its topics for nil.
+    func iPadGroupScreen(of chat: OCTChat, at place: ForumTopicPlace?) -> UIViewController {
+        guard let place = place else {
+            let list = ForumTopicListController(theme: theme, chat: chat, submanagerGroups: toxManager.groups,
+                                                submanagerObjects: toxManager.objects)
+            list.delegate = self
+            return list
+        }
+        return ChatGroupController(
+                theme: theme,
+                chat: chat,
+                submanagerGroups: toxManager.groups,
+                submanagerObjects: toxManager.objects,
+                submanagerFriends: toxManager.friends,
+                submanagerChats: toxManager.chats,
+                submanagerUser: toxManager.user,
+                delegate: self,
+                place: place)
     }
 
     /// KHANDAQ (redesign stage 3, E14): the group dossier; the old settings screen opens from its

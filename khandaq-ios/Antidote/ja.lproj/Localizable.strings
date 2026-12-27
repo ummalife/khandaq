@@ -1816,6 +1816,42 @@
 
 "air_hidden_list_others" = "ほかのメンバーは非表示です";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "トピック";
+
+"air_forum_topic_general" = "一般";
+
+"air_forum_topic_unnamed" = "名前のないトピック";
+
+"air_forum_topic_show_as_messages" = "メッセージとして表示";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "新しいトピック：「%@」";
+
+"air_forum_topic_event_edit_format" = "トピック名を変更しました：「%@」";
+
+"air_forum_topic_event_close_format" = "トピックを閉じました：「%@」";
+
+"air_forum_topic_event_open_format" = "トピックを再開しました：「%@」";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "このトピックは閉じられています";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the name, the row Icon that opens the list of emoji for one, and No icon, which takes it off */
+"air_forum_topic_new" = "新しいトピック";
+
+"air_forum_topic_rename" = "トピック名を変更";
+
+"air_forum_topic_close" = "トピックを閉じる";
+
+"air_forum_topic_reopen" = "トピックを再開";
+
+"air_forum_topic_name" = "トピック名";
+
+"air_forum_topic_icon" = "アイコン";
+
+"air_forum_topic_no_icon" = "アイコンなし";
+
 "air_group_members_count" = "メンバー%d人";
 
 "air_group_header_format" = "%1$@、%2$d人がオンライン";

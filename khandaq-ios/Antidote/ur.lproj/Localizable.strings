@@ -1816,6 +1816,42 @@
 
 "air_hidden_list_others" = "باقی اراکین چھپے ہوئے ہیں";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "موضوعات";
+
+"air_forum_topic_general" = "عمومی";
+
+"air_forum_topic_unnamed" = "بے نام موضوع";
+
+"air_forum_topic_show_as_messages" = "پیغامات کے طور پر دکھائیں";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "نیا موضوع: “%@”";
+
+"air_forum_topic_event_edit_format" = "موضوع کا نام بدل دیا گیا: “%@”";
+
+"air_forum_topic_event_close_format" = "موضوع بند کر دیا گیا: “%@”";
+
+"air_forum_topic_event_open_format" = "موضوع دوبارہ کھول دیا گیا: “%@”";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "موضوع بند ہے";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the name, the row Icon that opens the list of emoji for one, and No icon, which takes it off */
+"air_forum_topic_new" = "نیا موضوع";
+
+"air_forum_topic_rename" = "موضوع کا نام بدلیں";
+
+"air_forum_topic_close" = "موضوع بند کریں";
+
+"air_forum_topic_reopen" = "موضوع دوبارہ کھولیں";
+
+"air_forum_topic_name" = "موضوع کا نام";
+
+"air_forum_topic_icon" = "آئیکن";
+
+"air_forum_topic_no_icon" = "کوئی آئیکن نہیں";
+
 "air_group_members_count" = "%d اراکین";
 
 "air_group_header_format" = "%1$@، %2$d آن لائن";

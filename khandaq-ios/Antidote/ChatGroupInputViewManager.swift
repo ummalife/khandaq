@@ -62,14 +62,28 @@ class ChatGroupInputViewManager: NSObject {
     var groupSendCapBytes = LargeFileRules.groupSendCapBytes()
     /// KHANDAQ (task 14, part 2): told the question before a long send as it comes up, for a test.
     var longSendAsked: ((AirLongSend.Question) -> Void)?
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47, decision 5): the place of the screen the field writes in.
+    /// A topic's field shows and keeps the topic's own draft (ForumTopicScreens.draft); General's, the feed's and that of
+    /// a group without topics, General's (OCTChat.enteredText), as before topics.
+    let place: ForumTopicPlace
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.2 rules 2 and 3): the topic the text of the field goes
+    /// into, asked as Send is pressed, before the reply is taken into the text (outgoingTextComposer): that of the
+    /// message its reply answers, else the place's (ForumTopicPlace.sendsInto); nil, or none set, for General. Its
+    /// block opens every part, which holds the 1348 bytes left after it.
+    var outgoingTopic: (() -> String?)?
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): the topic of the place on screen, which the location
+    /// pin goes into, as it takes no reply; nil, or none set, for General.
+    var placeTopic: (() -> String?)?
 
     init(inputView: ChatInputView,
          chat: OCTChat,
          submanagerGroups: OCTSubmanagerGroups,
          submanagerObjects: OCTSubmanagerObjects,
-         presentingViewController: UIViewController) {
+         presentingViewController: UIViewController,
+         place: ForumTopicPlace = .group) {
 
         self.chat = chat
+        self.place = place
         self.inputView = inputView
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
@@ -78,7 +92,7 @@ class ChatGroupInputViewManager: NSObject {
         super.init()
 
         inputView.delegate = self
-        inputView.text = chat.enteredText ?? ""
+        inputView.text = ForumTopicScreens.draft(of: place, in: chat) ?? ""
         // KHANDAQ (redesign v2, C04): the live wave of a voice recording reads the recorder's own level on the timer's
         // tick (GroupVoiceMessageRecorder.currentLevel): nil while paused or with nothing recording.
         inputView.recordingLevel = { [weak self] in
@@ -104,7 +118,8 @@ class ChatGroupInputViewManager: NSObject {
     }
 
     /// The draft of the group, what the field holds, written now: once the field rests (ChatTypingPause), as the screen
-    /// leaves (ChatGroupController), after a send. Nothing waits for the pause after it.
+    /// leaves (ChatGroupController), after a send. Nothing waits for the pause after it. KHANDAQ (GRP-16, rule 47): the
+    /// draft of the place of the screen (ForumTopicScreens.keepDraft).
     func saveEnteredText() {
         typingPause.stop()
         // KHANDAQ (task 48): written once the field rests, the draft may come after the group was left or deleted, or
@@ -115,7 +130,17 @@ class ChatGroupInputViewManager: NSObject {
               let text = messageEditor?.draftWhileEditing ?? inputView?.text else {
             return
         }
-        submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
+        ForumTopicScreens.keepDraft(text, of: place, in: chat, objects: submanagerObjects)
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5, rules 53 and 60): whether `topic` takes nothing of ours now
+    /// (ForumTopicScreens.closedToUs); if so, the line under the field says "The topic is closed", and nothing is sent.
+    fileprivate func refusedAsClosed(_ topic: String?) -> Bool {
+        guard let chat = chat, ForumTopicScreens.closedToUs(topic, in: chat, groups: submanagerGroups) else {
+            return false
+        }
+        inputView?.hintView?.showNotice(String(localized: "air_forum_topic_closed"))
+        return true
     }
 }
 
@@ -135,7 +160,16 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
             UIAlertController.showErrorWithMessage(String(localized: "video_send_preparation_failed"), retryBlock: nil)
             return
         }
-        if sendFileAtPath(circle.path, replyHeader: fileReplyHeaderTaker?(), msgIdHex: circle.tagHex) {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.4 rule 13): into the topic of the message its reply
+        // answers, else the place's, read before the reply is taken; its tag carries it.
+        let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us.
+        guard !refusedAsClosed(topic) else {
+            circle.discard()
+            return
+        }
+        if sendFileAtPath(circle.path, replyHeader: fileReplyHeaderTaker?(),
+                          msgIdHex: ForumTopicWriting.fileId(circle.tagHex, in: topic)) {
             AlertAudioPlayer.shared.playMessageSent()
         }
         // The core moved the file into its uploads: what is left of it here goes.
@@ -187,7 +221,16 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
                 return
             }
             // KHANDAQ (28.11.2026): a voice note recorded with the reply bar open answers that message.
-            if self.sendFileAtPath(url.path, replyHeader: self.fileReplyHeaderTaker?()) {
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.4 rule 12): it goes into the topic of that
+            // message, else the place's, read before the reply is taken, its id the topic tag.
+            let topic: String? = self.outgoingTopic?() ?? nil
+            // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us; the recording goes.
+            guard !self.refusedAsClosed(topic) else {
+                try? FileManager.default.removeItem(at: url)
+                return
+            }
+            if self.sendFileAtPath(url.path, replyHeader: self.fileReplyHeaderTaker?(),
+                                   msgIdHex: ForumTopicWriting.fileId(nil, in: topic)) {
                 AlertAudioPlayer.shared.playMessageSent()
             }
         }
@@ -203,6 +246,12 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
     }
 
     func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 53 and 60): nothing is picked for a topic closed to us,
+        // that of the message the reply answers, else the place's.
+        let topic: String? = outgoingTopic?() ?? nil
+        guard !refusedAsClosed(topic) else {
+            return
+        }
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): the menu of the paperclip of a chat with a person, Gallery,
         // Camera, File, Location; it was the system's sheet, Camera first. KHANDAQ (redesign stage 3, E8): the size a
         // group takes is said over the items, before a file is chosen, not only in the refusal after it.
@@ -253,6 +302,14 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
             return
         }
 
+        // KHANDAQ (GRP-16, rule 53): read before the composer takes the reply into the text.
+        let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 53 and 60): a topic closed to us takes nothing of ours, a
+        // reply into it begun before it closed either: the text stays in the field with its reply; with the reply taken
+        // off, it goes to the place on screen.
+        guard !refusedAsClosed(topic) else {
+            return
+        }
         let outgoing = outgoingTextComposer?(text) ?? text
 
         // KHANDAQ (long texts): toxcore refuses a group message longer than 1372 bytes, so a longer text
@@ -260,22 +317,26 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): as the messages of section 2, of up to 4096 characters each, the
         // header of a reply and the block of the members it mentions in the first and counted in none, each in parts of
         // up to 1372 bytes cut as 7.2 says, handed to the group whole with the time it was written (GroupWholeSend).
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): in a topic each part holds 1348 bytes, its
+        // block opening it.
         sendWhole(outgoing,
-                  as: AirTextLimit.groupMessages(ofComposed: outgoing, body: text, room: AirGroupComposeLimit.bytes),
+                  as: AirTextLimit.groupMessages(ofComposed: outgoing, body: text,
+                                                 room: AirGroupComposeLimit.room(inTopic: topic)),
+                  topic: topic,
                   clearing: view)
     }
 
-    /// Hands `outgoing` to the group whole as `messages` (GroupWholeSend). With `view`, the field it was typed in: the
-    /// field is cleared once the text was taken, and a part refused after the first puts the words from that part on
-    /// back into it (docs/LONG-TEXTS.md 7.1).
-    private func sendWhole(_ outgoing: String, as messages: [AirTextLimit.GroupCut],
+    /// Hands `outgoing` to the group whole as `messages` (GroupWholeSend), into `topic` (nil: General). With `view`,
+    /// the field it was typed in: the field is cleared once the text was taken, and a part refused after the first puts
+    /// the words from that part on back into it (docs/LONG-TEXTS.md 7.1).
+    private func sendWhole(_ outgoing: String, as messages: [AirTextLimit.GroupCut], topic: String? = nil,
                            clearing view: ChatInputView? = nil) {
         guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
             return
         }
         let whole = outgoing as NSString
         let rows = messages.flatMap { $0.parts }
-        GroupWholeSend.send(outgoing, as: messages, to: chat, with: groups, taken: {
+        GroupWholeSend.send(outgoing, as: messages, to: chat, with: groups, topic: topic, taken: {
             guard let view = view else {
                 return
             }
@@ -414,6 +475,13 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
             }
         }
 
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.4 rule 12): the topic it goes into, read before the
+        // reply is taken: that of the message the reply answers, else the place's; its id the topic tag.
+        let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us since the paperclip.
+        guard !refusedAsClosed(topic) else {
+            return
+        }
         // KHANDAQ (28.11.2026): with the reply bar open the file answers that message.
         let replyHeader = fileReplyHeaderTaker?()
         // KHANDAQ (task 14): a file over what goes is refused here, with its name, its size and the limit, and
@@ -430,7 +498,7 @@ extension ChatGroupInputViewManager: UIDocumentPickerDelegate {
             return
         }
 
-        if sendFileAtPath(url.path, replyHeader: replyHeader) {
+        if sendFileAtPath(url.path, replyHeader: replyHeader, msgIdHex: ForumTopicWriting.fileId(nil, in: topic)) {
             AlertAudioPlayer.shared.playMessageSent()
         }
     }
@@ -528,7 +596,9 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos shared to this chat from another app open the
     /// send preview, as from the attach sheet, once nothing stands over the chat.
     func presentHandedMedia() {
-        guard let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
+        // KHANDAQ (GRP-16 stage 3, decision 6): what is shared to a group with topics goes into General, whose screen
+        // takes it, the feed's too; a topic leaves it there.
+        guard place.topicId == nil, let chat = chat, !chat.isInvalidated, let chatId = chat.uniqueIdentifier else {
             return
         }
         SharedMediaHandoff.shared.deliver(toChat: chatId, over: presentingViewController) { [weak self] handed in
@@ -575,6 +645,14 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         guard !items.isEmpty else {
             return
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53, 12.4): the topic the send goes into, read as it is
+        // confirmed, before the bar gives its reply to the first file: that of the message the reply answers, else the
+        // place's. Each file carries it in its id, and the caption opens every part with its block.
+        let topic: String? = outgoingTopic?() ?? nil
+        // KHANDAQ (GRP-16, rules 53 and 60): none into a topic closed to us, from the paperclip, a paste or a share.
+        guard !refusedAsClosed(topic) else {
+            return
+        }
         // KHANDAQ (28.11.2026): with the reply bar open the first file of the send answers that message.
         let replyHeader = fileReplyHeaderTaker?()
         let groups: OCTSubmanagerGroups? = submanagerGroups
@@ -586,9 +664,11 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
             OCTPushPreview.setAlbumCaption(trimmedCaption.isEmpty ? nil : trimmedCaption, forAlbumIdHex: plan.shape.album)
         }
         var steps = GroupMediaBatch.Steps(stage: { [self] index, replyHeader, staged, settled in
-            stageBatchItem(items[index], replyHeader: replyHeader, msgIdHex: plan?.itemIds[index], staged: staged, settled: settled)
+            stageBatchItem(items[index], replyHeader: replyHeader,
+                           msgIdHex: ForumTopicWriting.fileId(plan?.itemIds[index], in: topic), staged: staged,
+                           settled: settled)
         }, holdCaption: { [self] caption in
-            holdCaptionRows(caption)
+            holdCaptionRows(caption, topic: topic)
         }, releaseCaption: { identifiers in
             // The screen may be gone by the time the last file's offer goes: the core and the group are not.
             guard let groups = groups, let chat = chat, !chat.isInvalidated else {
@@ -598,26 +678,25 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         }, sendCaption: { [self] caption in
             // The caption of an album wakes nobody, also when it goes at once.
             if plan != nil, let groups = groups, let chat = chat, !chat.isInvalidated,
-               let identifiers = holdCaptionRows(caption), !identifiers.isEmpty {
+               let identifiers = holdCaptionRows(caption, topic: topic), !identifiers.isEmpty {
                 groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
                 return
             }
-            sendCaptionMessage(caption)
+            sendCaptionMessage(caption, topic: topic)
         }, playSent: {
             AlertAudioPlayer.shared.playMessageSent()
         })
-        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): with no file that went, the caption is a text of ours, whole, with
-        // the block of the members it mentions (captionTextComposer).
         steps.sendText = { [self] caption in
-            let outgoing = captionTextComposer?(caption) ?? caption
-            sendWhole(outgoing, as: AirTextLimit.groupMessages(ofComposed: outgoing, body: caption,
-                                                               room: AirGroupComposeLimit.bytes))
+            sendCaptionAsText(caption, topic: topic)
         }
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): until the Send ends, each of its files keeps the room of
         // the rows of its caption after it (GroupWholeSend.datedFile), as the caption goes under the last file handed
         // over: a text of ours sent while a later item of the Send is prepared stands after the whole caption.
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): the rows as the caption of a topic is written,
+        // each with its block.
         if !trimmedCaption.isEmpty, let chat = chat, !chat.isInvalidated,
-           let room = GroupWholeSend.filesWithCaption(rows: captionParts(trimmedCaption).count, in: chat) {
+           let room = GroupWholeSend.filesWithCaption(rows: captionParts(trimmedCaption, topic: topic).count,
+                                                      in: chat) {
             steps.ended = {
                 GroupWholeSend.endRoom(room)
             }
@@ -640,27 +719,47 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     }
 
     /// The caption's rows under the last file, written now and held for its offer: their identifiers, nil when the
-    /// core could not write them (the caption then goes once that file settles).
-    private func holdCaptionRows(_ text: String) -> [String]? {
+    /// core could not write them (the caption then goes once that file settles). KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md 12.2 rule 2): of the topic of its files, every part opening with its block in the
+    /// room left after it.
+    private func holdCaptionRows(_ text: String, topic: String?) -> [String]? {
         guard submanagerGroups != nil, let chat = chat, !chat.isInvalidated else {
             return nil
         }
-        return submanagerGroups.addHeldGroupCaption(withParts: captionParts(text), to: chat)
+        return submanagerGroups.addHeldGroupCaption(withParts: captionParts(text, topic: topic), to: chat)
     }
 
     /// The rows of a caption under its file: its parts of up to 1372 bytes, with the block of the members it mentions
-    /// (captionTextComposer).
-    private func captionParts(_ text: String) -> [String] {
+    /// (captionTextComposer). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): of `topic`, that of its files
+    /// (nil: General), every part opening with its block in the room left after it.
+    func captionParts(_ text: String, topic: String?) -> [String] {
         let outgoing = captionTextComposer?(text) ?? text
-        return AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes)
+        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text,
+                                          maxBytes: AirGroupComposeLimit.room(inTopic: topic))
+        return ForumTopicWriting.open(parts, in: topic)
     }
 
     // Sends the caption text right after the media and flags it so it renders merged into the bubble.
     // A caption longer than one message goes as several: the first is the caption, the rest follow it.
     // KHANDAQ (28.11.2026): with the block of the members it mentions, without a reply's header (captionTextComposer).
-    func sendCaptionMessage(_ text: String) {
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): of `topic`, that of its files (nil: General), every
+    // part opening with its block in the room left after it.
+    func sendCaptionMessage(_ text: String, topic: String? = nil) {
         let outgoing = captionTextComposer?(text) ?? text
-        sendCaptionParts(AirComposeLimit.parts(ofComposed: outgoing, body: text, maxBytes: AirGroupComposeLimit.bytes), from: 0)
+        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text,
+                                          maxBytes: AirGroupComposeLimit.room(inTopic: topic))
+        sendCaptionParts(ForumTopicWriting.open(parts, in: topic), from: 0)
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): with no file of its send that went, a caption is a text of ours,
+    /// whole, with the block of the members it mentions (captionTextComposer). KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md 12.2 rules 2 and 3): into `topic`, that its files were to go into (nil: General),
+    /// every part opening with its block in the room left after it.
+    func sendCaptionAsText(_ caption: String, topic: String?) {
+        let outgoing = captionTextComposer?(caption) ?? caption
+        sendWhole(outgoing, as: AirTextLimit.groupMessages(ofComposed: outgoing, body: caption,
+                                                           room: AirGroupComposeLimit.room(inTopic: topic)),
+                  topic: topic)
     }
 
     private func sendCaptionParts(_ parts: [String], from index: Int) {
@@ -1080,7 +1179,13 @@ extension ChatGroupInputViewManager: LocationSharingChat {
         guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
             return
         }
-        GroupWholeSend.send(payload, to: chat, with: groups, refused: { _, error in
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): into the place on screen, with the block of its
+        // topic; none into a topic closed to us since the paperclip (rules 53 and 60).
+        let topic: String? = placeTopic?() ?? nil
+        guard !refusedAsClosed(topic) else {
+            return
+        }
+        GroupWholeSend.send(payload, to: chat, with: groups, topic: topic, refused: { _, error in
             DispatchQueue.main.async {
                 if let error = error as NSError? {
                     handleErrorWithType(.sendMessageToFriend, error: error)

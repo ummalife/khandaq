@@ -170,6 +170,12 @@ final class ChatReplyController {
         SpaceDefaults.set(data, forKey: key)
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 50): forgets the reply kept for `chatId` (savePending) in
+    /// `defaults`: a topic's goes with its group.
+    static func forgetPending(forChatId chatId: String, in defaults: ProfileKeyValues = SpaceDefaults.current) {
+        defaults.removeObject(forKey: persistKey(forChatId: chatId))
+    }
+
     func restorePending(forChatId chatId: String, theme: Theme) {
         guard pendingMeta == nil else {
             return
@@ -256,6 +262,9 @@ final class ChatReplyController {
         // says it was sent: the device of its author finds the message by it. It carried when the text came here.
         meta.sortTimestampMs = Int64(message.shownDate().timeIntervalSince1970 * 1000)
         meta.previewText = preview
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): the topic the message stands in, which the reply goes
+        // into; none for General.
+        meta.quotedTopic = message.forumTopic.flatMap { OCTForumTopicRules.isTopicId($0) ? $0 : nil }
 
         // KHANDAQ (02.12.2026, inbox #115): the head carries the key of the author and the name they gave themselves,
         // cleaned (ReplyHeads.carriedName): never the alias they have here, the label of their key, a word for nobody

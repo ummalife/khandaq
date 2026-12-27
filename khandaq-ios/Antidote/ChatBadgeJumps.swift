@@ -113,6 +113,9 @@ final class ChatBadgeJumps: NSObject, UIContextMenuInteractionDelegate {
     private let jump: (String) -> Bool
     /// Select, the log of a search or of the files alone: the buttons hide.
     private let suspended: () -> Bool
+    /// KHANDAQ (GRP-16 stage 3, rule 46): the messages whose marks the buttons go to: on General or a topic, those of
+    /// the place; nil for every message of the chat.
+    private let keeps: ((String) -> Bool)?
     private var seenTimer: Timer?
     private var observers: [NSObjectProtocol] = []
 
@@ -121,13 +124,15 @@ final class ChatBadgeJumps: NSObject, UIContextMenuInteractionDelegate {
          tableView: UITableView,
          messageIds: @escaping (IndexPath) -> [String],
          jump: @escaping (String) -> Bool,
-         suspended: @escaping () -> Bool) {
+         suspended: @escaping () -> Bool,
+         keeps: ((String) -> Bool)? = nil) {
         self.chatId = chatId
         self.book = book
         self.tableView = tableView
         self.messageIds = messageIds
         self.jump = jump
         self.suspended = suspended
+        self.keeps = keeps
         super.init()
 
         stack.axis = .vertical
@@ -227,7 +232,7 @@ final class ChatBadgeJumps: NSObject, UIContextMenuInteractionDelegate {
     /// Shows the buttons with their counts; one hidden stays hidden while a look is due, so that a mark seen at once
     /// does not flash a button.
     func refresh() {
-        let summary = book.summary(of: chatId)
+        let summary = keeps == nil ? book.summary(of: chatId) : badges.summary
         let hide = suspended()
         let holdNew = isSeenCheckDue
         reactionButton.configure(count: summary.reactions, emoji: summary.reactionEmoji)
@@ -239,7 +244,16 @@ final class ChatBadgeJumps: NSObject, UIContextMenuInteractionDelegate {
 
     /// The first message of `kind` in the log; the button goes there.
     func target(of kind: ChatBadgeMark.Kind) -> String? {
-        return book.badges(of: chatId).messages(of: kind).first
+        return badges.messages(of: kind).first
+    }
+
+    /// The marks the buttons go to: the chat's, or those of the messages of its place (`keeps`).
+    private var badges: ChatBadges {
+        let all = book.badges(of: chatId)
+        guard let keeps = keeps else {
+            return all
+        }
+        return ChatBadges(marks: all.marks.filter { keeps($0.message) })
     }
 
     @discardableResult
@@ -259,7 +273,12 @@ final class ChatBadgeJumps: NSObject, UIContextMenuInteractionDelegate {
     }
 
     func markAllRead(_ kind: ChatBadgeMark.Kind) {
-        book.markAllRead(kind, in: chatId)
+        if keeps == nil {
+            book.markAllRead(kind, in: chatId)
+        }
+        else {
+            book.markAllRead(kind, in: chatId, messages: badges.messages(of: kind))
+        }
         refresh()
     }
 

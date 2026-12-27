@@ -1370,7 +1370,11 @@ final class AirGroupDossierController: AirScrollController {
             }
             switch choice {
                 case .keep:
-                    self.navigationController?.popViewController(animated: true)
+                    // KHANDAQ (GRP-16 stage 3, rule 50): the list of the group's topics closes too, back to the list
+                    // of chats.
+                    if !ForumTopicListController.close(for: self.chat, in: self.navigationController) {
+                        self.navigationController?.popViewController(animated: true)
+                    }
                 case .delete:
                     self.navigationController?.popToRootViewController(animated: true)
             }

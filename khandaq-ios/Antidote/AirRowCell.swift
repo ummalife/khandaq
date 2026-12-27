@@ -33,6 +33,8 @@ final class AirRowCell: UITableViewCell {
     /// KHANDAQ (redesign v2, C02, docs/DESIGN-chatlist-badges.md §3): the kit's bell off after the preview of a muted
     /// chat, in the second ink; VoiceOver hears "muted" in the row's words instead.
     private let mutedIcon = UIImageView(image: AirIcon.image("bell-off"))
+    /// KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 43): the lock of a closed topic in the list of topics.
+    private let lockIcon = UIImageView(image: AirIcon.image("lock"))
     private let top = UIStackView()
     private let last = UIStackView()
     private let topSpacer = UIView()
@@ -118,10 +120,21 @@ final class AirRowCell: UITableViewCell {
         mutedIcon.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
         }
+        lockIcon.tintColor = KQColor.ink2
+        lockIcon.contentMode = .scaleAspectFit
+        lockIcon.isHidden = true
+        lockIcon.isAccessibilityElement = false
+        lockIcon.accessibilityIdentifier = "air.row.topic.closed"
+        lockIcon.setContentHuggingPriority(.required, for: .horizontal)
+        lockIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        lockIcon.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall)
+        }
 
         last.addArrangedSubview(deliveryIcon)
         last.addArrangedSubview(previewLabel)
         last.addArrangedSubview(mutedIcon)
+        last.addArrangedSubview(lockIcon)
         last.axis = .horizontal
         last.spacing = KQSpace.x4
         last.setCustomSpacing(KQSpace.x6, after: previewLabel)
@@ -267,6 +280,7 @@ final class AirRowCell: UITableViewCell {
         atFlag.isHidden = !shown.contains(.mention)
         pinIcon.isHidden = !shown.contains(.pin)
         mutedIcon.isHidden = !entry.isMuted
+        lockIcon.isHidden = !entry.isClosedTopic
 
         accessibilityLabel = AirRowCell.accessibilityText(for: entry, reach: AirRowCell.reachText(entry.reach))
         accessibilityIdentifier = AirRowCell.identifier(for: entry.kind)
@@ -344,6 +358,10 @@ final class AirRowCell: UITableViewCell {
     }
 
     static func tileStyle(for entry: AirEntry) -> AirTileView.Style {
+        // KHANDAQ (GRP-16 stage 3, rule 43): a row of the list of topics, its glyph in its tone.
+        if let glyph = entry.topicGlyph {
+            return .group(initials: glyph, tone: entry.tone)
+        }
         switch entry.kind {
             case .saved:
                 return .saved
@@ -441,6 +459,10 @@ final class AirRowCell: UITableViewCell {
         }
         if !entry.timeText.isEmpty {
             parts.append(entry.timeText)
+        }
+        // KHANDAQ (GRP-16 stage 3, rule 43): a closed topic says so after the rest, as its lock stands after them.
+        if entry.isClosedTopic {
+            parts.append(String(localized: "air_forum_topic_closed"))
         }
         return parts.joined(separator: join.parts)
     }

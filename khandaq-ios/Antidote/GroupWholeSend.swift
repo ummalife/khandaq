@@ -88,18 +88,23 @@ enum GroupWholeSend {
     /// calling thread. `taken` runs once the text was taken, all of it or the parts before one refused; `refused`, with
     /// the part refused, counted over all the parts of the text, and why, once a part was refused: the parts before it
     /// went and stay messages of their own, and nothing of the text from it on is kept. Both run before this returns.
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): into `topic` (nil: General), whose block opens
+    /// every part of every message, as it goes, in its row, its signature and what waits; `messages` are cut from the
+    /// words without it, in the room a part has after it (AirGroupComposeLimit.room(inTopic:)).
     static func send(_ text: String,
                      as messages: [AirTextLimit.GroupCut],
                      to chat: OCTChat,
                      with groups: OCTSubmanagerGroups,
+                     topic: String? = nil,
                      taken: (() -> Void)? = nil,
                      refused: ((_ part: Int, _ error: Error?) -> Void)? = nil) {
         guard !messages.isEmpty, !chat.isInvalidated else {
             return
         }
         let whole = text as NSString
+        let opening = ForumTopicWriting.block(of: topic)
         let words = messages.map { message in
-            message.parts.map { whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
+            message.parts.map { opening + whole.substring(with: NSRange(location: $0.lowerBound, length: $0.count)) }
         }
         groups.sendText(to: chat, messages: words, writtenMs: dated(chat, messages: words.count), successBlock: { _ in
             taken?()
@@ -112,16 +117,17 @@ enum GroupWholeSend {
     }
 
     /// `text` to the group as section 2 and 7.2 cut it, its head (AirTextLimit.groupHead, or `headUnits` when the
-    /// sender knows it) in the first part and counted in none; as above.
+    /// sender knows it) in the first part and counted in none; as above, into `topic` (nil: General).
     static func send(_ text: String,
                      headUnits: Int? = nil,
                      to chat: OCTChat,
                      with groups: OCTSubmanagerGroups,
+                     topic: String? = nil,
                      taken: (() -> Void)? = nil,
                      refused: ((_ part: Int, _ error: Error?) -> Void)? = nil) {
         let messages = AirTextLimit.groupMessages(of: text, headUnits: headUnits ?? AirTextLimit.groupHead(of: text),
-                                                  room: AirGroupComposeLimit.bytes)
-        send(text, as: messages, to: chat, with: groups, taken: taken, refused: refused)
+                                                  room: AirGroupComposeLimit.room(inTopic: topic))
+        send(text, as: messages, to: chat, with: groups, topic: topic, taken: taken, refused: refused)
     }
 
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): rows of ours that this did not date were written into `chat`

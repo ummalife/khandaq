@@ -656,6 +656,41 @@ static BOOL OCTFTIsOp(NSString *op)
     return [topic isEqualToString:kOCTFTZeroId] ? nil : [topic copy];
 }
 
++ (NSString *)fileIdIn:(NSString *)fileIdHex topic:(NSString *)topic
+{
+    NSData *data = OCTFTBytesOfHex(fileIdHex);
+    if (! [self isTopicId:topic] || data.length != kOCTFTFileIdBytes) {
+        return fileIdHex;
+    }
+    NSMutableData *out = [data mutableCopy];
+    uint8_t *tag = out.mutableBytes;
+    NSString *kind = OCTFTKindOfTag(tag);
+    NSUInteger at = 0;
+    if ([kind isEqualToString:@"album"]) {
+        tag[kOCTFTAlbumFlagsAt] |= kOCTFTAlbumTopicBit;
+        at = kOCTFTAlbumTopicAt;
+    }
+    else if ([kind isEqualToString:@"forward"]) {
+        tag[kOCTFTForwardFlagsAt] |= kOCTFTForwardTopicBit;
+        at = kOCTFTForwardTopicAt;
+    }
+    else if ([kind isEqualToString:@"circle"]) {
+        tag[kOCTFTCircleFlagsAt] |= kOCTFTCircleTopicBit;
+        at = kOCTFTCircleTopicAt;
+    }
+    else {
+        memcpy(tag, kOCTFTTopicTag, sizeof(kOCTFTTopicTag));
+        at = sizeof(kOCTFTTopicTag);
+    }
+    NSData *topicBytes = OCTFTBytesOfHex(topic);
+    memcpy(tag + at, topicBytes.bytes, kOCTFTTopicIdBytes);
+    NSMutableString *hex = [NSMutableString stringWithCapacity:2 * kOCTFTFileIdBytes];
+    for (NSUInteger i = 0; i < kOCTFTFileIdBytes; i++) {
+        [hex appendFormat:@"%02X", tag[i]];
+    }
+    return [hex copy];
+}
+
 #pragma mark - Where a message stands (12.8)
 
 + (NSString *)standsIn:(OCTForumTopicMessage *)message

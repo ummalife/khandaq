@@ -1816,6 +1816,42 @@
 
 "air_hidden_list_others" = "Anëtarët e tjerë janë të fshehur";
 
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and §7): the screens of a group with topics: the title of the list of its topics; the name of General, the place of the messages that stand in no topic; a topic whose title is not known here; the switch that shows the group as one feed of its messages, on this device */
+"air_forum_topic_topics" = "Temat";
+
+"air_forum_topic_general" = "Të përgjithshme";
+
+"air_forum_topic_unnamed" = "Temë pa emër";
+
+"air_forum_topic_show_as_messages" = "Shfaqe si mesazhe";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 and rule 10): the service line of an event of a topic, %@ its title */
+"air_forum_topic_event_new_format" = "Temë e re: „%@“";
+
+"air_forum_topic_event_edit_format" = "Tema u riemërtua: „%@“";
+
+"air_forum_topic_event_close_format" = "Tema u mbyll: „%@“";
+
+"air_forum_topic_event_open_format" = "Tema u rihap: „%@“";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5 and rule 43): what a reader of the screen hears of the row of a closed topic, after the lock it shows */
+"air_forum_topic_closed" = "Tema është e mbyllur";
+
+/* KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): what a founder and a moderator manage the topics with: New topic in the menu of the list; Rename topic, and Close topic or Reopen topic as the topic is, in the menu of its screen and of its row; the sheet of New topic and of Rename topic, the field of the name, the row Icon that opens the list of emoji for one, and No icon, which takes it off */
+"air_forum_topic_new" = "Temë e re";
+
+"air_forum_topic_rename" = "Riemërto temën";
+
+"air_forum_topic_close" = "Mbyll temën";
+
+"air_forum_topic_reopen" = "Rihap temën";
+
+"air_forum_topic_name" = "Emri i temës";
+
+"air_forum_topic_icon" = "Ikonë";
+
+"air_forum_topic_no_icon" = "Pa ikonë";
+
 "air_group_members_count" = "%d anëtarë";
 
 "air_group_header_format" = "%1$@, %2$d në linjë";

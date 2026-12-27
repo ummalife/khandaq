@@ -172,6 +172,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 NSNotificationName const kOCTGroupSelfNameChangedNotification = @"kOCTGroupSelfNameChangedNotification";
 NSString *const kOCTGroupSelfNameChangedChatUniqueIdentifierKey = @"chatUniqueIdentifier";
 NSString *const kOCTGroupSelfNameChangedNameKey = @"name";
+NSNotificationName const kOCTGroupForumTopicsChangedNotification = @"kOCTGroupForumTopicsChangedNotification";
+NSString *const kOCTGroupForumTopicsChangedGroupIdKey = @"groupId";
 
 @interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform, OCTGroupFileHolderDevice,
                                        OCTForumTopicsPlatform, OCTGroupModerationsPlatform, OCTGroupFounderWordPlatform>
@@ -1192,6 +1194,8 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
         [[self.dataSource managerGetRealmManager] forgetForumTopicsOfGroupId:deferredChatIdHex ?: chatIdHex];
         // And what the session keeps of them: its asks, its waits, the pace of its answers and its topics not written.
         [self.forumTopics forgetChatId:deferredChatIdHex ?: chatIdHex];
+        // KHANDAQ (GRP-16 stage 3): the screens of the group read what is held again.
+        [self postForumTopicsChangedOfGroupId:deferredChatIdHex ?: chatIdHex];
         // KHANDAQ (0.2.69, group message wakes): a group left wakes us no more; its chat goes right after this.
         [self scheduleGroupWakeBroadcast];
         // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): leaving the group drops the offers that wait in it.
@@ -1243,6 +1247,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     // its history stay where they stand.
     [realmManager forgetForumTopicsOfGroupId:chat.groupChatIdHex];
     [self.forumTopics forgetChatId:chat.groupChatIdHex];
+    [self postForumTopicsChangedOfGroupId:chat.groupChatIdHex];
     // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 30): the chat keeps the group's photo; its asks and waits end here.
     if ([OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
         [self.groupPhotos forgetChatId:chat.groupChatIdHex];
@@ -2308,9 +2313,18 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     if (parts.count < kOCTGroupWholeMapCountMin || (int32_t)groupNumber < 0) {
         return nil;
     }
+    // KHANDAQ (GRP-16, docs/LONG-TEXTS.md 7.1, docs/DESIGN-group-topics.md 12.2 rule 2): the block of a topic opens
+    // every part of a text of it, and the map is of the parts without it, its lengths and its hash those of the words
+    // alone: the block the first part opens with, as the part holds it (rule 4), off each part that opens with it unit
+    // for unit.
+    NSString *first = parts.firstObject;
+    OCTForumTopicBlock *opening = [OCTForumTopicRules readBlock:first];
+    NSString *block = opening.topic ? [first substringToIndex:first.length - opening.rest.length] : @"";
     NSMutableArray<NSData *> *bytes = [NSMutableArray arrayWithCapacity:parts.count];
     for (NSString *part in parts) {
-        NSData *data = [part dataUsingEncoding:NSUTF8StringEncoding];
+        const BOOL opens = block.length > 0
+            && [part rangeOfString:block options:NSAnchoredSearch | NSLiteralSearch].location == 0;
+        NSData *data = [(opens ? [part substringFromIndex:block.length] : part) dataUsingEncoding:NSUTF8StringEncoding];
         if (! data) {
             return nil;
         }
@@ -7067,6 +7081,11 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
                                              text:(NSString *)text
                                       groupNumber:(OCTToxGroupNumber)groupNumber
 {
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 62): our own event wakes nobody: those who take it are not
+    // notified of it, so no push preview goes for it.
+    if ([OCTForumTopicRules readEvent:text].event != nil) {
+        return;
+    }
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSString *body = [OCTPushPreview previewTextFromMessageText:text];
@@ -7089,6 +7108,11 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
 /// nobody is woken for it again. Any queue.
 - (void)wakeAwayContactsForWaitingGroupText:(NSString *)text groupNumber:(OCTToxGroupNumber)groupNumber
 {
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 62): our own event wakes nobody: those who take it are not
+    // notified of it, so no push preview goes for it.
+    if ([OCTForumTopicRules readEvent:text].event != nil) {
+        return;
+    }
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSString *body = [OCTPushPreview previewTextFromMessageText:text];
@@ -15077,7 +15101,14 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                           chatId:(NSString *)chatId
                                       markingRow:(OCTMessageAbstract *)row
 {
-    return [[self.dataSource managerGetRealmManager] offerForumTopic:topic topicId:topicId groupId:chatId markingRow:row];
+    OCTForumTopicOffer *offer = [[self.dataSource managerGetRealmManager] offerForumTopic:topic
+                                                                                 topicId:topicId
+                                                                                 groupId:chatId
+                                                                              markingRow:row];
+    if (offer != nil && [OCTSubmanagerGroupsImpl forumTopicOfferChangedHeld:offer]) {
+        [self postForumTopicsChangedOfGroupId:chatId];
+    }
+    return offer;
 }
 
 - (int64_t)forumTopicElapsedMs
@@ -15138,7 +15169,45 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                          topicIds:(NSArray<NSString *> *)topicIds
                                                            chatId:(NSString *)chatId
 {
-    return [[self.dataSource managerGetRealmManager] offerForumTopics:topics topicIds:topicIds groupId:chatId];
+    NSArray<OCTForumTopicOffer *> *offers =
+        [[self.dataSource managerGetRealmManager] offerForumTopics:topics topicIds:topicIds groupId:chatId];
+    for (OCTForumTopicOffer *offer in offers) {
+        if ([OCTSubmanagerGroupsImpl forumTopicOfferChangedHeld:offer]) {
+            [self postForumTopicsChangedOfGroupId:chatId];
+            break;
+        }
+    }
+    return offers;
+}
+
+#pragma mark - KHANDAQ (GRP-16 stage 3) what the app reads of the topics held
+
+/// Whether an offer changed what the profile holds: a topic taken, or one gone to make room.
++ (BOOL)forumTopicOfferChangedHeld:(OCTForumTopicOffer *)offer
+{
+    return [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken] || offer.gone.length > 0;
+}
+
+- (NSDictionary<NSString *, OCTForumTopicHeld *> *)forumTopicsHeldInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || ! chat.isGroup || ! [OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
+        return @{};
+    }
+    return [[self.dataSource managerGetRealmManager] forumTopicsHeldOfGroupId:chat.groupChatIdHex] ?: @{};
+}
+
+/// kOCTGroupForumTopicsChangedNotification for the group of `groupId`, a turn later on the main thread: never inside
+/// the write, nor inside the callback of toxcore that took the event.
+- (void)postForumTopicsChangedOfGroupId:(nullable NSString *)groupId
+{
+    if (! [OCTGroupPhoto isChatId:groupId]) {
+        return;
+    }
+    NSNotificationCenter *center = [self.dataSource managerGetNotificationCenter];
+    NSDictionary *userInfo = @{kOCTGroupForumTopicsChangedGroupIdKey: groupId.uppercaseString};
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [center postNotificationName:kOCTGroupForumTopicsChangedNotification object:nil userInfo:userInfo];
+    });
 }
 
 #pragma mark - KHANDAQ (GRP-25) the photo of a group (docs/GROUP-PHOTO.md)

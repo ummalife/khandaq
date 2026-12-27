@@ -117,6 +117,26 @@ final class GroupTextWholesTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(wakes).calls, ["went \(world.tox.ids.first ?? 0) Peace be "])
     }
 
+    /// KHANDAQ (GRP-16, docs/LONG-TEXTS.md 7.1, docs/DESIGN-group-topics.md 12.2 rule 2): a message of a topic, each of
+    /// its parts opening with the block of the topic, goes as the map of its parts without the block: its lengths are
+    /// those of the words of each part, and its hash that of the words put together. Each part goes, is signed and is
+    /// written with its block, and the wake goes once, with the first part.
+    func testAMessageOfATopicGoesAsTheMapOfItsPartsWithoutTheirBlock() throws {
+        let world = try start()
+        let parts = ["Peace be ", "upon you ", "all"].map { "[KQ|t|91afa260d5159acd]\n" + $0 }
+        let sent = send([parts], at: Self.nowMs() + 3_000, in: world)
+        XCTAssertNil(sent.refusedAt, "the text was refused")
+        waitForWire(3, of: "02 51", on: world.tox)
+
+        XCTAssertEqual(world.tox.wire, ["02 6E"] + parts.map { "text " + $0 } + ["02 51", "02 51", "02 51"])
+        XCTAssertEqual(try XCTUnwrap(sent.rows, "no rows came back").map { $0.messageText?.text ?? "" }, parts)
+        let map = try XCTUnwrap(OCTGroupWholeMap.read(try XCTUnwrap(world.tox.maps.first, "no map went")),
+                                "the map does not read")
+        XCTAssertEqual(map.lengths.map { $0.intValue }, [9, 9, 3])
+        XCTAssertEqual(map.sha, Data(SHA256.hash(data: Data("Peace be upon you all".utf8))))
+        XCTAssertEqual(try XCTUnwrap(wakes).calls, ["went \(world.tox.ids.first ?? 0) " + parts[0]])
+    }
+
     // MARK: - What waits
 
     /// While its first part waits, a message waits whole: one row of all its words, dated as the message, which wakes
@@ -184,6 +204,39 @@ final class GroupTextWholesTests: XCTestCase {
         settle(0.2)
         XCTAssertEqual(try XCTUnwrap(wakes).calls, ["waits \(String(words.prefix(1000)))"],
                        "a whole that waited woke the members again")
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2, docs/LONG-TEXTS.md 7.1): a text of a topic whose first
+    /// part waits waits whole in one row, the block of the topic once and its words after it, as the app puts the
+    /// parts of a message together (textOfGroupParts). It goes from the queue in the parts the app cuts
+    /// (partsOfGroupText), each opening with the block, right after the map of the parts without it, and each part is
+    /// a row of its own, with its block.
+    func testATextOfATopicThatWaitedHoldsItsBlockOnceAndGoesInPartsThatOpenWithIt() throws {
+        let world = try start(memberThere: false)
+        let api = world.api
+        api.partsOfGroupText = { AirTextLimit.groupParts(ofWaiting: $0) }
+        api.textOfGroupParts = { ForumTopicWriting.words(ofParts: $0) }
+        let block = "[KQ|t|91afa260d5159acd]\n"
+        let words = String(repeating: "a", count: 1000) + String(repeating: "b", count: 1000)
+        let first = String(words.prefix(1348))
+        let second = String(words.dropFirst(1348))
+        let sent = send([[block + first, block + second]], at: Self.nowMs(), in: world)
+
+        XCTAssertNil(sent.refusedAt, "the text was refused")
+        XCTAssertEqual(world.tox.wire, [], "something went while the group took nothing")
+        XCTAssertEqual(try XCTUnwrap(sent.rows, "no rows came back").map { $0.messageText?.text ?? "" },
+                       [block + words], "the row of the text does not hold the block once, then its words")
+
+        world.tox.memberThere = true
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+
+        XCTAssertEqual(world.tox.wire, ["02 6E", "text \(block + first)", "text \(block + second)", "02 51", "02 51"],
+                       "a text that waited under 10 s goes with no time of its writing")
+        let map = try XCTUnwrap(OCTGroupWholeMap.read(try XCTUnwrap(world.tox.maps.first, "no map went")),
+                                "the map does not read")
+        XCTAssertEqual(map.lengths.map { $0.intValue }, [1348, 652])
+        XCTAssertEqual(map.sha, Data(SHA256.hash(data: Data(words.utf8))))
+        XCTAssertEqual(try rows(in: world).map { $0.messageText?.text ?? "" }, [block + first, block + second])
     }
 
     /// A text changed in place while it waits goes as any whole that waited: with no good cut from the app (parts that

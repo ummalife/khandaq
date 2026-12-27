@@ -21,26 +21,47 @@ enum ChatListContent {
 
     /// The line under a conversation's name: "typing" while the friend types, then an unsent draft,
     /// then the last message as the person sees it (reply and mention markup removed).
-    static func preview(in chat: OCTChat, friend: OCTFriend?) -> Preview {
+    static func preview(in chat: OCTChat, friend: OCTFriend?, groups: OCTSubmanagerGroups? = nil) -> Preview {
         if let friend = friend, friend.isTyping {
             return Preview(text: String(localized: "chat_is_typing_text"), kind: .typing)
         }
 
-        if let draft = chat.enteredText?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !draft.isEmpty,
-           draft != "(null)" {
-            // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
-            var body = EmojiShown.drawn(draft).replacingOccurrences(of: "\n", with: " ")
-            if body.count > 120 {
-                let endIndex = body.index(body.startIndex, offsetBy: 117)
-                body = String(body[..<endIndex]) + "..."
-            }
-            return Preview(text: String(localized: "chat_draft_prefix", body), kind: .draft)
+        if let draft = draftPreview(of: chat.enteredText) {
+            return draft
         }
 
-        guard let message = shownLastMessage(in: chat) else {
+        return preview(of: shownLastMessage(in: chat), in: chat, groups: groups)
+    }
+
+    /// The line of an unsent draft, nil for none.
+    static func draftPreview(of enteredText: String?) -> Preview? {
+        guard let draft = enteredText?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !draft.isEmpty,
+              draft != "(null)" else {
+            return nil
+        }
+        // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
+        var body = EmojiShown.drawn(draft).replacingOccurrences(of: "\n", with: " ")
+        if body.count > 120 {
+            let endIndex = body.index(body.startIndex, offsetBy: 117)
+            body = String(body[..<endIndex]) + "..."
+        }
+        return Preview(text: String(localized: "chat_draft_prefix", body), kind: .draft)
+    }
+
+    /// KHANDAQ (GRP-16 stage 3): the line of `message` of `chat` as the row of the chat shows its last message; a row
+    /// of the list of topics shows the last message of its place so (docs/DESIGN-group-topics.md rule 43).
+    static func preview(of message: OCTMessageAbstract?, in chat: OCTChat, groups: OCTSubmanagerGroups? = nil) -> Preview {
+        guard let message = message, !message.isInvalidated else {
             return Preview(text: "", kind: .message)
         }
+
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 10): an event taken as its service line, in the
+        // words of this device; the topics held name a topic closed or reopened.
+        if let event = ForumTopicScreens.eventLine(of: message, in: chat, groups: groups) {
+            return Preview(text: event, kind: .message)
+        }
+
         return Preview(text: line(of: message, in: chat), kind: .message)
     }
 
@@ -55,8 +76,9 @@ enum ChatListContent {
 
         if message.messageText != nil {
             // KHANDAQ (#109): show the clean visible body in the list preview, not the reply and mention
-            // wire markup ([KQ|...] ... [KQ/end]).
-            let body = MessageReplyHelper.plainBody(for: message) ?? message.messageText?.text ?? ""
+            // wire markup ([KQ|...] ... [KQ/end]). KHANDAQ (GRP-16 stage 3; task 50, docs/LONG-TEXTS.md 7.4): the
+            // first part of a whole by the words of the whole, as the conversation shows it.
+            let body = GroupWholeShown.plainBody(of: message) ?? message.messageText?.text ?? ""
             // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:...".
             // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left.
             return LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title
@@ -201,13 +223,17 @@ enum ChatListContent {
     /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the newest message the row of `chat` shows:
     /// its last one, unless that is of a member hidden here, then the newest of the others.
     static func shownLastMessage(in chat: OCTChat) -> OCTMessageAbstract? {
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): nor a message past its end, as after a delete.
-        guard let last = chat.lastMessage, (chat.isGroup && AirHiddenMembers.hides(last)) || AutoDeleteSweeper.isHidden(last),
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): nor a message past its end, as after a delete. KHANDAQ (GRP-16
+        // stage 3; task 50, docs/LONG-TEXTS.md 7.4): nor a part of a whole after its first: the whole stands at its
+        // first part, which shows its words, as in the conversation (GroupWholeShown).
+        guard let last = chat.lastMessage,
+              (chat.isGroup && AirHiddenMembers.hides(last)) || GroupWholeShown.isHidden(last)
+                  || AutoDeleteSweeper.isHidden(last),
               let realm = chat.realm else {
             return chat.lastMessage
         }
         let all = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
-        let shown = AutoDeleteSweeper.shown(chat.isGroup ? AirHiddenMembers.shown(all) : all)
+        let shown = GroupWholeShown.shown(AutoDeleteSweeper.shown(chat.isGroup ? AirHiddenMembers.shown(all) : all))
         return OCTMessageAbstract.objects(in: realm, with: shown)
             .sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
             .firstObject() as? OCTMessageAbstract
@@ -221,8 +247,9 @@ enum ChatListContent {
     /// author such a row claims, and the member that relayed it; it named the author the row came with.
     static func previewAuthor(of message: OCTMessageAbstract?, shownAsMessage: Bool,
                               confirmed: (OCTMessageAbstract) -> Bool) -> String {
+        // KHANDAQ (GRP-16 stage 3, rule 10): nor an event taken, a service line too.
         guard shownAsMessage, let message = message, !message.isInvalidated, !message.isOutgoing(),
-              !message.groupSystemMessage else {
+              !message.groupSystemMessage, !ForumTopicScreens.isEventLine(message) else {
             return ""
         }
         guard confirmed(message) else {
@@ -236,9 +263,12 @@ enum ChatListContent {
     /// are read, and only while none of them counts. It read every row until one counted, all of them in a chat whose
     /// rows after the read date were a hidden member's or ours.
     static func holdsUnread(_ chat: OCTChat, submanagerObjects: OCTSubmanagerObjects) -> Bool {
-        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND dateInterval > %@",
-                                    chat.uniqueIdentifier,
-                                    NSNumber(value: chat.lastReadDateInterval))
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 46): without the rows a place of a group with topics
+        // read past the floor (ForumTopicUnread).
+        let predicate = ForumTopicUnread.leavingOutMarks(NSPredicate(format: "chatUniqueIdentifier == %@ AND dateInterval > %@",
+                                                                     chat.uniqueIdentifier,
+                                                                     NSNumber(value: chat.lastReadDateInterval)),
+                                                         of: chat)
         guard let results = submanagerObjects.objects(for: .messageAbstract, predicate: predicate) else {
             return false
         }
@@ -280,7 +310,11 @@ enum ChatListContent {
         let format = namesByLike(chatId, submanagerObjects: submanagerObjects)
             ? "chatUniqueIdentifier LIKE %@ AND dateInterval > %@"
             : "chatUniqueIdentifier == %@ AND dateInterval > %@"
-        let predicate = NSPredicate(format: format, chatId, NSNumber(value: chat.lastReadDateInterval))
+        // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 46): without the rows a place of a group with topics
+        // read past the floor: the unread of its places add up to it (ForumTopicUnread).
+        let predicate = ForumTopicUnread.leavingOutMarks(NSPredicate(format: format, chatId,
+                                                                     NSNumber(value: chat.lastReadDateInterval)),
+                                                         of: chat)
         guard let results = submanagerObjects.objects(for: .messageAbstract, predicate: predicate) else {
             return 0
         }

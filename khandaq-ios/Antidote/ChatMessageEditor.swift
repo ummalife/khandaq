@@ -247,6 +247,10 @@ final class ChatMessageEditor {
     private var changing = false
     /// Says why an edit was not saved; the field keeps the words.
     var onRefused: ((String) -> Void)?
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): why the edit of a message cannot be saved now, past the
+    /// rules of its chat, in the words the refusal says (onRefused); nil while nothing stops it. A group's: the topic of
+    /// the message closed to us since the edit began. The edit ends, and the field keeps the words.
+    var refusal: ((OCTMessageAbstract) -> String?)?
     /// KHANDAQ (task 24): deletes a caption saved empty, for everyone, as Delete does: an edit carries words, and Android
     /// and the desktop drop an empty one (the owner's decision D3, 06.12.2026).
     var remove: ((OCTMessageAbstract) -> Void)?
@@ -316,6 +320,11 @@ final class ChatMessageEditor {
             end(keepingWords: true)
             onRefused?(String(localized: "chat_edit_gone"))
             return .gone
+        }
+        if let words = refusal?(message) {
+            end(keepingWords: true)
+            onRefused?(words)
+            return .notNow
         }
         // KHANDAQ (13.12.2026, MSG-03): the way it has now (section 3.2).
         guard let how = way(of: message, session: session) else {

@@ -1284,6 +1284,28 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         }
     }
 
+    // MARK: - KHANDAQ (GRP-16 stage 3) the topics held
+
+    /// The topics held for each group, by its chat id in upper case: what a test or the demo world puts there.
+    var forumTopicsHeldByGroup: [String: [String: OCTForumTopicHeld]] = [:]
+
+    func forumTopicsHeld(in chat: OCTChat) -> [String: OCTForumTopicHeld] {
+        guard let chatId = chat.groupChatIdHex?.uppercased(), OCTGroupPhoto.isChatId(chatId) else {
+            return [:]
+        }
+        return forumTopicsHeldByGroup[chatId] ?? [:]
+    }
+
+    /// What the profile holds of the topics of the group changed, as objcTox posts it (on the default center here).
+    func setForumTopicsHeld(_ held: [String: OCTForumTopicHeld], in chat: OCTChat) {
+        guard let chatId = chat.groupChatIdHex?.uppercased(), OCTGroupPhoto.isChatId(chatId) else {
+            return
+        }
+        forumTopicsHeldByGroup[chatId] = held
+        NotificationCenter.default.post(name: .octGroupForumTopicsChanged, object: nil,
+                                        userInfo: [kOCTGroupForumTopicsChangedGroupIdKey: chatId])
+    }
+
     // MARK: - The demo world
 
     private func peer(_ peerId: UInt32, in chat: OCTChat?) -> OCTGroupPeer? {

@@ -481,7 +481,7 @@ final class GroupPhotoScreensTests: XCTestCase {
                                       "func configure(with hit: AirMessageHit, query: String, tile style: AirTileView.Style, "
                                           + "photo: UIImage?) { tile.configure(style: style, photo: photo)"]
         // The header of the chat, which follows a change, and so does the group's face in its call.
-        places["ChatGroupController+Air.swift"] = ["groupTitleView.configure(name: name, "
+        places["ChatGroupController+Air.swift"] = ["groupTitleView.configure(name: placeTitle ?? name, "
                                                        + "style: KhandaqCommunity.isCommunity(chat) ? .community "
                                                        + ": .group(initials: AirInitials.from(name), "
                                                        + "tone: AirTone.index(for: chat.uniqueIdentifier)), "

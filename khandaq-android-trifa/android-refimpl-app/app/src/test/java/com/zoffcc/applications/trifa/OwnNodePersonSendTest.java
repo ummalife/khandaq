@@ -33,15 +33,15 @@ import static org.junit.Assert.assertTrue;
  * node coming back, after the texts toxcore took before, in their order; a resend that comes due meanwhile sends
  * nothing and spends no attempt. The rule of iOS (OwnNodeSendTests) and of the desktop (FriendMessageDispatcher).
  *
- * <p>The paths run as they are, their database in memory; toxcore is the stand-in {@link Tox}: Amina, whose link it
+ * <p>The paths run as they are, their database in memory; toxcore is the stand-in {@link Tox}: PersonA, whose link it
  * still counts direct, and the texts it took.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {OwnNodePersonSendTest.Tox.class})
 public class OwnNodePersonSendTest
 {
-    private static final long AMINA = 7L;
-    private static final String AMINA_KEY = "0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A";
+    private static final long PERSON_A = 7L;
+    private static final String PERSON_A_KEY = "0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A0E7A";
     private static final String HASH = "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A";
     private static final int UDP = ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value;
     private static final int NONE = ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;
@@ -66,16 +66,16 @@ public class OwnNodePersonSendTest
         MainActivity.cache_fnum_pubkey.clear();
         Tox.reset();
 
-        final FriendList amina = new FriendList();
-        amina.tox_public_key_string = AMINA_KEY;
-        amina.name = "Amina";
-        amina.TOX_CONNECTION = UDP;
-        amina.TOX_CONNECTION_real = UDP;
-        amina.TOX_CONNECTION_on_off = 1;
-        amina.msgv3_capability = 1;
-        amina.capabilities = ToxVars.TOX_CAPABILITY_MSGV3;
-        amina.is_relay = false;
-        db.insertIntoFriendList(amina);
+        final FriendList personA = new FriendList();
+        personA.tox_public_key_string = PERSON_A_KEY;
+        personA.name = "Ample";
+        personA.TOX_CONNECTION = UDP;
+        personA.TOX_CONNECTION_real = UDP;
+        personA.TOX_CONNECTION_on_off = 1;
+        personA.msgv3_capability = 1;
+        personA.capabilities = ToxVars.TOX_CAPABILITY_MSGV3;
+        personA.is_relay = false;
+        db.insertIntoFriendList(personA);
         // The ticks of other tests saw our node as they left it.
         MessageDeliveryWatchdog.tick();
     }
@@ -103,7 +103,7 @@ public class OwnNodePersonSendTest
         MessageDeliveryWatchdog.tick();
         // toxcore still counts her link: only our own node says that nothing gets through.
         final MainActivity.send_message_result result = HelperGeneric.tox_friend_send_message_wrapper(
-                AMINA_KEY, 0, "Salam", System.currentTimeMillis() / 1000L);
+                PERSON_A_KEY, 0, "Salam", System.currentTimeMillis() / 1000L);
         assertEquals(-3L, result.msg_num);
         assertEquals("", result.msg_hash_v3_hex);
         assertTrue("toxcore took a text while our own node was not online", Tox.texts().isEmpty());
@@ -159,7 +159,7 @@ public class OwnNodePersonSendTest
         try
         {
             assertEquals(-3L, HelperGeneric.tox_friend_send_message_wrapper(
-                    AMINA_KEY, 0, "Salam", System.currentTimeMillis() / 1000L).msg_num);
+                    PERSON_A_KEY, 0, "Salam", System.currentTimeMillis() / 1000L).msg_num);
             assertTrue(Tox.texts().isEmpty());
         }
         finally
@@ -167,7 +167,7 @@ public class OwnNodePersonSendTest
             ReflectionHelpers.setStaticField(NetworkConnectivityMonitor.class, "defaultNetworkLost", false);
         }
         assertTrue(HelperFriend.is_dm_message_send_success(HelperGeneric.tox_friend_send_message_wrapper(
-                AMINA_KEY, 0, "Salam", System.currentTimeMillis() / 1000L).msg_num));
+                PERSON_A_KEY, 0, "Salam", System.currentTimeMillis() / 1000L).msg_num));
         assertEquals(Collections.singletonList("Salam"), Tox.texts());
     }
 
@@ -175,14 +175,14 @@ public class OwnNodePersonSendTest
     public void her_row_and_her_chat_count_what_waits_for_her_in_transit_while_our_node_is_not_online()
     {
         final long taken = keep("Is the lesson at five?", 41L, HASH, System.currentTimeMillis() - 60_000L);
-        final FriendList amina = HelperFriend.main_get_friend(AMINA_KEY);
-        assertEquals(AirModel.Reach.Kind.DIRECT, AirRepository.friendReachNow(amina).kind);
+        final FriendList personA = HelperFriend.main_get_friend(PERSON_A_KEY);
+        assertEquals(AirModel.Reach.Kind.DIRECT, AirRepository.friendReachNow(personA).kind);
         assertEquals(AirModel.Delivery.SENT,
-                     AirRepository.directDelivery(row(taken), AirRepository.friendReachNow(amina).isLive()));
-        assertEquals(0, AirRepository.friendReachNow(amina).messagesInTransit(1));
+                     AirRepository.directDelivery(row(taken), AirRepository.friendReachNow(personA).isLive()));
+        assertEquals(0, AirRepository.friendReachNow(personA).messagesInTransit(1));
 
         TRIFAGlobals.global_self_connection_status = NONE;
-        final AirModel.Reach reach = AirRepository.friendReachNow(amina);
+        final AirModel.Reach reach = AirRepository.friendReachNow(personA);
         assertEquals(AirModel.Reach.Kind.OWN_NODE, reach.kind);
         assertEquals(AirModel.Delivery.TRANSIT, AirRepository.directDelivery(row(taken), reach.isLive()));
         assertEquals(1, reach.messagesInTransit(1));
@@ -257,11 +257,11 @@ public class OwnNodePersonSendTest
         return source.substring(start, stop);
     }
 
-    /** Our text to Amina as the chat writes it: {@code messageId} -1 while it waits, toxcore's number once it took it. */
+    /** Our text to PersonA as the chat writes it: {@code messageId} -1 while it waits, toxcore's number once it took it. */
     private long keep(final String text, final long messageId, final String hash, final long sentMs)
     {
         final Message m = new Message();
-        m.tox_friendpubkey = AMINA_KEY;
+        m.tox_friendpubkey = PERSON_A_KEY;
         m.direction = 1;
         m.TOX_MESSAGE_TYPE = 0;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
@@ -293,7 +293,7 @@ public class OwnNodePersonSendTest
         throw new AssertionError("no message " + id);
     }
 
-    /** toxcore: Amina, whose link it counts direct, and the texts it took, in order. */
+    /** toxcore: PersonA, whose link it counts direct, and the texts it took, in order. */
     @Implements(value = MainActivity.class, isInAndroidSdk = false)
     public static class Tox
     {
@@ -314,19 +314,19 @@ public class OwnNodePersonSendTest
         @Implementation
         protected static long tox_friend_by_public_key(final String friend_public_key_string)
         {
-            return AMINA_KEY.equalsIgnoreCase(friend_public_key_string) ? AMINA : -1L;
+            return PERSON_A_KEY.equalsIgnoreCase(friend_public_key_string) ? PERSON_A : -1L;
         }
 
         @Implementation
         protected static String tox_friend_get_public_key(final long friend_number)
         {
-            return friend_number == AMINA ? AMINA_KEY : null;
+            return friend_number == PERSON_A ? PERSON_A_KEY : null;
         }
 
         @Implementation
         protected static int tox_friend_get_connection_status(final long friend_number)
         {
-            return friend_number == AMINA ? UDP : NONE;
+            return friend_number == PERSON_A ? UDP : NONE;
         }
 
         @Implementation
@@ -344,7 +344,7 @@ public class OwnNodePersonSendTest
                                                                 final String message, final ByteBuffer mag_hash,
                                                                 final long timestamp)
         {
-            if (friendnum != AMINA)
+            if (friendnum != PERSON_A)
             {
                 return -1L;
             }
@@ -356,7 +356,7 @@ public class OwnNodePersonSendTest
         protected static long tox_friend_send_message(final long friendnum, final int a_TOX_MESSAGE_TYPE,
                                                       final String message)
         {
-            if (friendnum != AMINA)
+            if (friendnum != PERSON_A)
             {
                 return -1L;
             }

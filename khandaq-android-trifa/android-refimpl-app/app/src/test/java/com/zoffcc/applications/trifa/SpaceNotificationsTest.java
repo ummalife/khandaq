@@ -68,7 +68,7 @@ public class SpaceNotificationsTest
     {
         app = ApplicationProvider.getApplicationContext();
         nm = app.getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("khandaq_chat_x", "Ali", NotificationManager.IMPORTANCE_HIGH));
+        nm.createNotificationChannel(new NotificationChannel("khandaq_chat_x", "Alp", NotificationManager.IMPORTANCE_HIGH));
     }
 
     @After
@@ -87,7 +87,7 @@ public class SpaceNotificationsTest
     private Notification message()
     {
         return new Notification.Builder(app, "khandaq_chat_x").setSmallIcon(R.drawable.ic_stat_khandaq)
-                .setContentTitle("Ali").setContentText("See you at five").setNumber(3).setGroup("khandaq_alerts")
+                .setContentTitle("Alp").setContentText("See you at five").setNumber(3).setGroup("khandaq_alerts")
                 .build();
     }
 

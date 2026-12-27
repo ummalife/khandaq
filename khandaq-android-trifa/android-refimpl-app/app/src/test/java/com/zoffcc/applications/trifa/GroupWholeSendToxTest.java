@@ -61,10 +61,10 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34, shadows = {GroupOwnOldTextsTest.Tox.class})
 public class GroupWholeSendToxTest
 {
-    private static final long AMINA = 3L;
+    private static final long PERSON_A = 3L;
     private static final long DANA = 4L;
     private static final String SELF_KEY = key("5E");
-    private static final String AMINA_KEY = key("A1");
+    private static final String PERSON_A_KEY = key("A1");
     private static final String DANA_KEY = key("D4");
     private static final int PRIVATE = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value;
     /** Three parts of one message of the group. */
@@ -133,7 +133,7 @@ public class GroupWholeSendToxTest
         chatId[31] = (byte) GROUPS.incrementAndGet();
         Tox.reset(chatId);
         Tox.join(GROUP_NUMBERS.incrementAndGet(), SELF_KEY);
-        Tox.member(AMINA, AMINA_KEY, "Amina");
+        Tox.member(PERSON_A, PERSON_A_KEY, "Ample");
         Tox.member(DANA, DANA_KEY, "Dana");
         group = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
         assertNotNull(group);
@@ -370,7 +370,7 @@ public class GroupWholeSendToxTest
     public void a_forwarded_text_with_no_file_goes_as_a_text_with_its_header_lines_in_its_first_part()
     {
         final GroupWholeSendTest.Wire wire = useWire();
-        final String lines = AirForward.MARK + "Forwarded from Family\n" + AirForward.MARK + "Maryam\n";
+        final String lines = AirForward.MARK + "Forwarded from Family\n" + AirForward.MARK + "Marble\n";
         final String forward = lines + LONG;
         MediaSendPreviewHelper.sendGroupCaption(context, group, forward);
 
@@ -928,7 +928,7 @@ public class GroupWholeSendToxTest
         useWire();
         final long t0 = System.currentTimeMillis();
         GroupWholeSend.useClockForTest(() -> t0);
-        final String lines = AirForward.MARK + "Forwarded from Family\n" + AirForward.MARK + "Maryam\n";
+        final String lines = AirForward.MARK + "Forwarded from Family\n" + AirForward.MARK + "Marble\n";
         final String first = lines + LONG;
         final String second = lines + GroupWholeSendTest.repeat("Salam alaikum wa rahmatullah. ", 100).trim();
         MediaSendPreviewHelper.sendGroupCaption(context, group, first);

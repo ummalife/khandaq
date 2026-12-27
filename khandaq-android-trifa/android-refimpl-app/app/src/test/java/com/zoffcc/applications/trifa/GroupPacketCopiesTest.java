@@ -47,21 +47,21 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34, shadows = {GroupRelayedHistoryTest.Tox.class})
 public class GroupPacketCopiesTest
 {
-    private static final long MARYAM = 5L;
-    private static final long YUSUF = 6L;
+    private static final long PERSON_E = 5L;
+    private static final long PERSON_D = 6L;
     private static final long HAFSA = 7L;
-    private static final String MARYAM_KEY = key("A1");
-    private static final String YUSUF_KEY = key("B2");
+    private static final String PERSON_E_KEY = key("A1");
+    private static final String PERSON_D_KEY = key("B2");
     private static final String HAFSA_KEY = key("C3");
 
-    /** Yusuf's text the members react to. */
+    /** PersonD's text the members react to. */
     private static final int TEXT_ID = 61;
-    /** When Maryam reacts first, in seconds. */
+    /** When PersonE reacts first, in seconds. */
     private static final long T = 1_795_867_300L;
 
     /** Our ID: the key of 32 bytes 5A with the antispam DE AD BE EF and the check 60 42. */
     private static final String OWN = repeat("5A", 32) + "DEADBEEF6042";
-    /** The key of Maryam's ID, which her offer carries: 3C, the antispam 01 02 03 04 and the check 02 06. */
+    /** The key of PersonE's ID, which their offer carries: 3C, the antispam 01 02 03 04 and the check 02 06. */
     private static final String OFFERER = repeat("3C", 32);
     private static final String OFFERER_ID = OFFERER + "01020304" + "0206";
     private static final byte[] NONCE = {1, 2, 3, 4, 5, 6, 7, 8};
@@ -87,8 +87,8 @@ public class GroupPacketCopiesTest
         Arrays.fill(chatId, (byte) 0x6D);
         chatId[31] = (byte) n;
         GroupRelayedHistoryTest.Tox.reset(700L + n, chatId);
-        GroupRelayedHistoryTest.Tox.member(MARYAM, MARYAM_KEY, "Maryam");
-        GroupRelayedHistoryTest.Tox.member(YUSUF, YUSUF_KEY, "Yusuf");
+        GroupRelayedHistoryTest.Tox.member(PERSON_E, PERSON_E_KEY, "Marble");
+        GroupRelayedHistoryTest.Tox.member(PERSON_D, PERSON_D_KEY, "Yucca");
         GroupRelayedHistoryTest.Tox.member(HAFSA, HAFSA_KEY, "Hafsa");
 
         group = HelperGroup.tox_group_by_groupnum__wrapper(GroupRelayedHistoryTest.Tox.group);
@@ -113,23 +113,23 @@ public class GroupPacketCopiesTest
     @Test
     public void a_reaction_that_comes_again_changes_nothing_after_newer_ones_and_a_restart() throws Exception
     {
-        db.insertIntoGroupMessage(textOfYusuf(null));
+        db.insertIntoGroupMessage(textOfPersonD(null));
 
-        react(MARYAM, "👍", true, T);
-        assertEquals("👍", reactionOf(MARYAM_KEY));
-        react(MARYAM, "❤️", true, T + 5);
-        assertEquals("❤️", reactionOf(MARYAM_KEY));
+        react(PERSON_E, "👍", true, T);
+        assertEquals("👍", reactionOf(PERSON_E_KEY));
+        react(PERSON_E, "❤️", true, T + 5);
+        assertEquals("❤️", reactionOf(PERSON_E_KEY));
         // The first comes again: older than her newest, it changes nothing.
-        react(MARYAM, "👍", true, T);
-        assertEquals("❤️", reactionOf(MARYAM_KEY));
+        react(PERSON_E, "👍", true, T);
+        assertEquals("❤️", reactionOf(PERSON_E_KEY));
 
         // She takes it back. Her reactions come again, the removal too: nothing either.
-        react(MARYAM, "❤️", false, T + 9);
-        assertNull(reactionOf(MARYAM_KEY));
-        react(MARYAM, "❤️", true, T + 5);
-        react(MARYAM, "👍", true, T);
-        react(MARYAM, "❤️", false, T + 9);
-        assertNull(reactionOf(MARYAM_KEY));
+        react(PERSON_E, "❤️", false, T + 9);
+        assertNull(reactionOf(PERSON_E_KEY));
+        react(PERSON_E, "❤️", true, T + 5);
+        react(PERSON_E, "👍", true, T);
+        react(PERSON_E, "❤️", false, T + 9);
+        assertNull(reactionOf(PERSON_E_KEY));
         // The time kept is no reaction to show.
         assertEquals(0, chips());
 
@@ -137,16 +137,16 @@ public class GroupPacketCopiesTest
         final String kept = row().reactions;
         db = new InMemoryOrma();
         TrifaToxService.orma = db;
-        db.insertIntoGroupMessage(textOfYusuf(kept));
-        react(MARYAM, "❤️", true, T + 5);
-        react(MARYAM, "👍", true, T);
-        assertNull(reactionOf(MARYAM_KEY));
+        db.insertIntoGroupMessage(textOfPersonD(kept));
+        react(PERSON_E, "❤️", true, T + 5);
+        react(PERSON_E, "👍", true, T);
+        assertNull(reactionOf(PERSON_E_KEY));
 
         // Another member is not held by her time, and a newer reaction of hers counts.
         react(HAFSA, "👍", true, T);
         assertEquals("👍", reactionOf(HAFSA_KEY));
-        react(MARYAM, "🔥", true, T + 20);
-        assertEquals("🔥", reactionOf(MARYAM_KEY));
+        react(PERSON_E, "🔥", true, T + 20);
+        assertEquals("🔥", reactionOf(PERSON_E_KEY));
         assertEquals(2, chips());
         // A reaction without a time (0) goes as before.
         react(HAFSA, "😂", true, 0L);
@@ -155,14 +155,14 @@ public class GroupPacketCopiesTest
         // A copy of her newest, once another member followed her under its emoji, leaves the row as it is.
         react(HAFSA, "🔥", true, T + 30);
         final String before = row().reactions;
-        react(MARYAM, "🔥", true, T + 20);
+        react(PERSON_E, "🔥", true, T + 20);
         assertEquals(before, row().reactions);
         // Two quick taps of a build before 01.12.2026 come in one second: the second, another state, goes as it
         // came, and its copy changes nothing.
-        react(MARYAM, "🔥", false, T + 20);
-        assertNull(reactionOf(MARYAM_KEY));
-        react(MARYAM, "🔥", false, T + 20);
-        assertNull(reactionOf(MARYAM_KEY));
+        react(PERSON_E, "🔥", false, T + 20);
+        assertNull(reactionOf(PERSON_E_KEY));
+        react(PERSON_E, "🔥", false, T + 20);
+        assertNull(reactionOf(PERSON_E_KEY));
         assertEquals("🔥", reactionOf(HAFSA_KEY));
 
         // Three quick taps of a build since then go with times that grow: each counts, and late copies of the
@@ -170,13 +170,13 @@ public class GroupPacketCopiesTest
         final long first = HelperMessageReaction.nextReactionTime(0L, T + 40);
         final long second = HelperMessageReaction.nextReactionTime(first, T + 40);
         final long third = HelperMessageReaction.nextReactionTime(second, T + 40);
-        react(MARYAM, "👍", true, first);
-        react(MARYAM, "👍", false, second);
-        assertNull(reactionOf(MARYAM_KEY));
-        react(MARYAM, "❤️", true, third);
-        react(MARYAM, "👍", true, first);
-        react(MARYAM, "👍", false, second);
-        assertEquals("❤️", reactionOf(MARYAM_KEY));
+        react(PERSON_E, "👍", true, first);
+        react(PERSON_E, "👍", false, second);
+        assertNull(reactionOf(PERSON_E_KEY));
+        react(PERSON_E, "❤️", true, third);
+        react(PERSON_E, "👍", true, first);
+        react(PERSON_E, "👍", false, second);
+        assertEquals("❤️", reactionOf(PERSON_E_KEY));
     }
 
     /**
@@ -191,36 +191,36 @@ public class GroupPacketCopiesTest
         WhoReactedApi.clock(() -> now[0]);
         try
         {
-            db.insertIntoGroupMessage(textOfYusuf(null));
-            react(MARYAM, "👍", true, T);
-            assertEquals(T, givenOf(MARYAM_KEY));
+            db.insertIntoGroupMessage(textOfPersonD(null));
+            react(PERSON_E, "👍", true, T);
+            assertEquals(T, givenOf(PERSON_E_KEY));
             // Its copy, later, and a newer packet of the same reaction: the time it was given stays.
             now[0] = T + 500;
-            react(MARYAM, "👍", true, T);
-            assertEquals(T, givenOf(MARYAM_KEY));
-            react(MARYAM, "👍", true, T + 50);
-            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
-            assertEquals(T, givenOf(MARYAM_KEY));
+            react(PERSON_E, "👍", true, T);
+            assertEquals(T, givenOf(PERSON_E_KEY));
+            react(PERSON_E, "👍", true, T + 50);
+            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, PERSON_E_KEY));
+            assertEquals(T, givenOf(PERSON_E_KEY));
             // Another reaction of hers: when it was sent.
-            react(MARYAM, "❤️", true, T + 400);
-            assertEquals(T + 400, givenOf(MARYAM_KEY));
+            react(PERSON_E, "❤️", true, T + 400);
+            assertEquals(T + 400, givenOf(PERSON_E_KEY));
             // A clock ahead: when it came here.
             react(HAFSA, "🔥", true, T + 9000);
             assertEquals(T + 500, givenOf(HAFSA_KEY));
             // A build before 01.12.2026 sends no time: when it came here.
             now[0] = T + 600;
-            react(YUSUF, "👍", true, 0L);
-            assertEquals(T + 600, givenOf(YUSUF_KEY));
+            react(PERSON_D, "👍", true, 0L);
+            assertEquals(T + 600, givenOf(PERSON_D_KEY));
             // Taken back, it is on the list no more.
-            react(MARYAM, "❤️", false, T + 450);
-            assertNull(reactionOf(MARYAM_KEY));
+            react(PERSON_E, "❤️", false, T + 450);
+            assertNull(reactionOf(PERSON_E_KEY));
 
             // The list, in the order of the chips: hers came before his.
             final List<AirReactionWho.Person> people = WhoReactedApi.people(row().reactions, T + 700, null);
             assertEquals(2, people.size());
             assertEquals(HAFSA_KEY, people.get(0).key);
             assertEquals(T + 500, WhoReactedApi.at(people.get(0)));
-            assertEquals(YUSUF_KEY, people.get(1).key);
+            assertEquals(PERSON_D_KEY, people.get(1).key);
             assertEquals(T + 600, WhoReactedApi.at(people.get(1)));
         }
         finally
@@ -249,33 +249,33 @@ public class GroupPacketCopiesTest
                 eleven = HelperMessageReaction.applyActor(eleven, key(String.format(Locale.ROOT, "%02X", 0xD0 + i)),
                                                           others[i], true);
             }
-            db.insertIntoGroupMessage(textOfYusuf(eleven));
-            react(MARYAM, "👍", true, T);
+            db.insertIntoGroupMessage(textOfPersonD(eleven));
+            react(PERSON_E, "👍", true, T);
             react(HAFSA, "👍", true, T + 10);
-            assertEquals(T, givenOf(MARYAM_KEY));
+            assertEquals(T, givenOf(PERSON_E_KEY));
             assertEquals(T + 10, givenOf(HAFSA_KEY));
 
             // A newer packet of hers, the same reaction: she follows Hafsa under it now, and gave it at T still.
             now[0] = T + 500;
-            react(MARYAM, "👍", true, T + 50);
-            assertEquals("👍", reactionOf(MARYAM_KEY));
-            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
-            assertEquals(T, givenOf(MARYAM_KEY));
-            assertEquals(T, WhoReactedApi.at(personOf(MARYAM_KEY)));
+            react(PERSON_E, "👍", true, T + 50);
+            assertEquals("👍", reactionOf(PERSON_E_KEY));
+            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, PERSON_E_KEY));
+            assertEquals(T, givenOf(PERSON_E_KEY));
+            assertEquals(T, WhoReactedApi.at(personOf(PERSON_E_KEY)));
 
             // A 13th emoji of hers finds no room: her reaction goes and nothing of hers is given. The time of her
             // packet is kept, so that its copies change nothing.
             now[0] = T + 600;
-            react(MARYAM, "🌙", true, T + 60);
-            assertNull(reactionOf(MARYAM_KEY));
+            react(PERSON_E, "🌙", true, T + 60);
+            assertNull(reactionOf(PERSON_E_KEY));
             assertEquals(12, chips());
-            assertEquals(T + 60, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
-            assertEquals(T, givenOf(MARYAM_KEY));
+            assertEquals(T + 60, HelperMessageReaction.groupReactionTime(row().reactions, PERSON_E_KEY));
+            assertEquals(T, givenOf(PERSON_E_KEY));
 
             // Her next reaction that shows is given anew.
-            react(MARYAM, "👍", true, T + 70);
-            assertEquals(T + 70, givenOf(MARYAM_KEY));
-            assertEquals(T + 70, WhoReactedApi.at(personOf(MARYAM_KEY)));
+            react(PERSON_E, "👍", true, T + 70);
+            assertEquals(T + 70, givenOf(PERSON_E_KEY));
+            assertEquals(T + 70, WhoReactedApi.at(personOf(PERSON_E_KEY)));
         }
         finally
         {
@@ -295,32 +295,32 @@ public class GroupPacketCopiesTest
         WhoReactedApi.clock(() -> now[0]);
         try
         {
-            db.insertIntoGroupMessage(textOfYusuf(null));
-            react(YUSUF, "❤️", true, T);
-            react(MARYAM, "👍", true, T + 5);
+            db.insertIntoGroupMessage(textOfPersonD(null));
+            react(PERSON_D, "❤️", true, T);
+            react(PERSON_E, "👍", true, T + 5);
             react(HAFSA, "👍", true, T + 10);
             assertEquals(Arrays.asList("❤️", "👍"), chipOrder());
-            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
+            assertEquals(Arrays.asList(PERSON_D_KEY, PERSON_E_KEY, HAFSA_KEY), whoOrder());
 
             // A newer packet of hers, whom Hafsa followed under her emoji: she stays first under it.
             now[0] = T + 500;
-            react(MARYAM, "👍", true, T + 50);
-            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
-            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
-            assertEquals(T + 5, givenOf(MARYAM_KEY));
+            react(PERSON_E, "👍", true, T + 50);
+            assertEquals(Arrays.asList(PERSON_D_KEY, PERSON_E_KEY, HAFSA_KEY), whoOrder());
+            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, PERSON_E_KEY));
+            assertEquals(T + 5, givenOf(PERSON_E_KEY));
 
             // A newer packet of his, alone under his emoji: his chip stays first.
-            react(YUSUF, "❤️", true, T + 60);
+            react(PERSON_D, "❤️", true, T + 60);
             assertEquals(Arrays.asList("❤️", "👍"), chipOrder());
-            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
-            assertEquals(T + 60, HelperMessageReaction.groupReactionTime(row().reactions, YUSUF_KEY));
-            assertEquals(T, givenOf(YUSUF_KEY));
+            assertEquals(Arrays.asList(PERSON_D_KEY, PERSON_E_KEY, HAFSA_KEY), whoOrder());
+            assertEquals(T + 60, HelperMessageReaction.groupReactionTime(row().reactions, PERSON_D_KEY));
+            assertEquals(T, givenOf(PERSON_D_KEY));
 
             // Another reaction of hers is a new one: it goes after him under his emoji, given now.
-            react(MARYAM, "❤️", true, T + 70);
-            assertEquals("❤️", reactionOf(MARYAM_KEY));
-            assertEquals(T + 70, givenOf(MARYAM_KEY));
-            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
+            react(PERSON_E, "❤️", true, T + 70);
+            assertEquals("❤️", reactionOf(PERSON_E_KEY));
+            assertEquals(T + 70, givenOf(PERSON_E_KEY));
+            assertEquals(Arrays.asList(PERSON_D_KEY, PERSON_E_KEY, HAFSA_KEY), whoOrder());
         }
         finally
         {
@@ -350,7 +350,7 @@ public class GroupPacketCopiesTest
             db.insertIntoGroupMessage(textOfOurs(eleven));
             final String chat = ChatBadgeBook.groupChat(group);
             final List<String> entry = Collections.singletonList(ChatBadgeBook.entryOf(row().id));
-            reactToOurs(MARYAM, "👍", T);
+            reactToOurs(PERSON_E, "👍", T);
             assertEquals(1, marks());
             ChatBadgeBook.get().seen(chat, entry);
             assertEquals(0, marks());
@@ -359,16 +359,16 @@ public class GroupPacketCopiesTest
             ChatBadgeBook.get().seen(chat, entry);
 
             // A newer packet of her reaction, once Hafsa followed her under its emoji: no new reaction, no mark.
-            reactToOurs(MARYAM, "👍", T + 50);
+            reactToOurs(PERSON_E, "👍", T + 50);
             assertEquals(0, marks());
 
             // A 13th emoji of hers finds no room: her reaction goes, and nothing marks the chat.
-            reactToOurs(MARYAM, "🌙", T + 60);
-            assertNull(reactionOf(MARYAM_KEY));
+            reactToOurs(PERSON_E, "🌙", T + 60);
+            assertNull(reactionOf(PERSON_E_KEY));
             assertEquals(0, marks());
 
             // Her next reaction that shows marks it again.
-            reactToOurs(MARYAM, "👍", T + 70);
+            reactToOurs(PERSON_E, "👍", T + 70);
             assertEquals(1, marks());
         }
         finally
@@ -462,10 +462,10 @@ public class GroupPacketCopiesTest
 
     // ---- what the members send ----
 
-    /** A reaction of the member to Yusuf's text, as HelperMessageReaction.toggleOwnGroupReaction sends it. */
+    /** A reaction of the member to PersonD's text, as HelperMessageReaction.toggleOwnGroupReaction sends it. */
     private static void react(final long fromPeer, final String emoji, final boolean add, final long tsSeconds)
     {
-        reactTo(YUSUF_KEY, fromPeer, emoji, add, tsSeconds);
+        reactTo(PERSON_D_KEY, fromPeer, emoji, add, tsSeconds);
     }
 
     /** KHANDAQ (MSG-46): a reaction of the member given to our text (textOfOurs). */
@@ -474,7 +474,7 @@ public class GroupPacketCopiesTest
         reactTo(ourKey(), fromPeer, emoji, true, tsSeconds);
     }
 
-    /** A reaction of the member to the text with Yusuf's id written by {@code author}. */
+    /** A reaction of the member to the text with PersonD's id written by {@code author}. */
     private static void reactTo(final String author, final long fromPeer, final String emoji, final boolean add,
                                 final long tsSeconds)
     {
@@ -492,14 +492,14 @@ public class GroupPacketCopiesTest
         return MainActivity.tox_group_self_get_public_key(GroupRelayedHistoryTest.Tox.group);
     }
 
-    /** Maryam's offer of her ID (0x61) with this nonce, as GroupContactExchange.offer sends it. */
+    /** PersonE's offer of their ID (0x61) with this nonce, as GroupContactExchange.offer sends it. */
     private static void offerComes(final byte[] nonce) throws Exception
     {
         final byte[] packet = GroupContactPackets.build(
                 GroupContactPackets.PKT_OFFER,
                 GroupContactPackets.fromHex(OFFERER_ID, GroupContactPackets.ADDRESS_BYTES), nonce);
         assertNotNull(packet);
-        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, MARYAM, packet, packet.length);
+        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, PERSON_E, packet, packet.length);
         settle();
     }
 
@@ -550,12 +550,12 @@ public class GroupPacketCopiesTest
 
     // ---- what is stored ----
 
-    private GroupMessage textOfYusuf(final String reactions)
+    private GroupMessage textOfPersonD(final String reactions)
     {
         final GroupMessage m = new GroupMessage();
         m.group_identifier = group;
-        m.tox_group_peer_pubkey = YUSUF_KEY;
-        m.tox_group_peername = "Yusuf";
+        m.tox_group_peer_pubkey = PERSON_D_KEY;
+        m.tox_group_peername = "Yucca";
         m.direction = 0;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.message_id_tox = hexId(TEXT_ID);
@@ -566,10 +566,10 @@ public class GroupPacketCopiesTest
         return m;
     }
 
-    /** KHANDAQ (MSG-46): a text of ours with the id of Yusuf's, under our key in the group. */
+    /** KHANDAQ (MSG-46): a text of ours with the id of PersonD's, under our key in the group. */
     private GroupMessage textOfOurs(final String reactions)
     {
-        final GroupMessage m = textOfYusuf(reactions);
+        final GroupMessage m = textOfPersonD(reactions);
         m.tox_group_peer_pubkey = ourKey();
         m.direction = 1;
         return m;

@@ -31,7 +31,7 @@ public class GroupTextPartsTest
     private static final String THUMB_SKIN_TONE = "👍🏽"; // base and skin tone modifier, 8 bytes
     private static final String FAMILY = "👨‍👩‍👧"; // three emoji joined by two ZWJ, 18 bytes
     private static final String WOMAN_TECHNOLOGIST_DARK = "👩🏿‍💻"; // skin tone and ZWJ, 15 bytes
-    private static final String HEADER = "[KQ|7|ABCDEF12|1731370000000|Amina]\nHello\n[KQ/end]\n";
+    private static final String HEADER = "[KQ|7|ABCDEF12|1731370000000|Ample]\nHello\n[KQ/end]\n";
     private static final String KEY = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
 
     @Test
@@ -162,11 +162,11 @@ public class GroupTextPartsTest
     @Test
     public void the_reply_header_and_the_mention_block_stay_in_the_first_part()
     {
-        final GroupMentionHelper.MentionEntry bilal = new GroupMentionHelper.MentionEntry();
-        bilal.pubkey = KEY;
-        bilal.handle = "bilal";
-        final String body = "@bilal " + repeat("ответ ", 400).trim();
-        final String withMentions = GroupMentionHelper.encodeMentionsBlock(body, Collections.singletonList(bilal));
+        final GroupMentionHelper.MentionEntry personC = new GroupMentionHelper.MentionEntry();
+        personC.pubkey = KEY;
+        personC.handle = "birch";
+        final String body = "@birch " + repeat("ответ ", 400).trim();
+        final String withMentions = GroupMentionHelper.encodeMentionsBlock(body, Collections.singletonList(personC));
         final String wire = HEADER + withMentions;
         assertTrue(AirGroupModel.headFits(wire, body));
 
@@ -179,7 +179,7 @@ public class GroupTextPartsTest
         assertEquals("Hello", first.reply.previewText);
         assertEquals(1, first.mentions.size());
         assertEquals(KEY, first.mentions.get(0).pubkey);
-        assertTrue(first.bodyText.startsWith("@bilal ответ"));
+        assertTrue(first.bodyText.startsWith("@birch ответ"));
 
         final List<String> bodies = new ArrayList<>();
         bodies.add(first.bodyText);

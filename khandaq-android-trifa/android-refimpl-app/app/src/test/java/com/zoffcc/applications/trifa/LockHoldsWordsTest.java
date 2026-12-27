@@ -57,7 +57,7 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 34, application = Application.class)
 public class LockHoldsWordsTest
 {
-    private static final String AMINA_KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    private static final String PERSON_A_KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
     private static final String GROUP_ID = "0F1E2D3C4B5A69788796A5B4C3D2E1F00F1E2D3C4B5A69788796A5B4C3D2E1F0";
 
     /** A screen of ours: a column with a line, which says what the screen says. */
@@ -381,7 +381,7 @@ public class LockHoldsWordsTest
     public void the_words_of_a_chat_wait_for_the_lock_as_words_of_a_screen()
     {
         underThePin();
-        AirComposerNotice.sayInChat(AMINA_KEY, "The file of Amina was not received: too large", true);
+        AirComposerNotice.sayInChat(PERSON_A_KEY, "The file of Ample was not received: too large", true);
         idle();
         assertEquals(1, ToastGate.HELD.size());
         assertTrue("held to stand under the chat's field if it is on the screen then",
@@ -389,7 +389,7 @@ public class LockHoldsWordsTest
         unlockAndComeBack();
         // No chat on the screen then: a toast.
         assertEquals(1, ShadowToast.shownToastCount());
-        assertEquals("The file of Amina was not received: too large", ShadowToast.getTextOfLatestToast());
+        assertEquals("The file of Ample was not received: too large", ShadowToast.getTextOfLatestToast());
     }
 
     @Test

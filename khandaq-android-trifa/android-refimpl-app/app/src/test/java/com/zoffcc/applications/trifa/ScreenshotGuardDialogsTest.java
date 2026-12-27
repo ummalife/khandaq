@@ -111,7 +111,7 @@ public class ScreenshotGuardDialogsTest
     private PopupWindow showPopup()
     {
         final TextView words = new TextView(screen);
-        words.setText("@Amina");
+        words.setText("@Ample");
         popup = new PopupWindow(words, 200, 100, true);
         popup.showAtLocation(screen.getWindow().getDecorView(), Gravity.NO_GRAVITY, 0, 0);
         shadowOf(Looper.getMainLooper()).idle();

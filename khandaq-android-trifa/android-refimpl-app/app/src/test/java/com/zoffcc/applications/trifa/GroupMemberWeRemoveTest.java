@@ -49,22 +49,22 @@ import static org.junit.Assert.assertTrue;
  *
  * <p>These remove a member as the member's screen does (GroupMemberActions.kickPeer) and read the members as the
  * dossier, the side panel and the header do, their database included (InMemoryOrma). toxcore is the stand-in
- * {@link Tox}, which answers a kick as toxcore does. The members: Amina and Dana online, Yusuf away (a saved peer).
+ * {@link Tox}, which answers a kick as toxcore does. The members: PersonA and Dana online, PersonD away (a saved peer).
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupMemberWeRemoveTest.Tox.class})
 public class GroupMemberWeRemoveTest
 {
     private static final long SELF = 0L;
-    private static final long AMINA = 3L;
+    private static final long PERSON_A = 3L;
     private static final long DANA = 4L;
-    private static final long BILAL = 5L;
+    private static final long PERSON_C = 5L;
 
     private static final String SELF_KEY = key("0E");
-    private static final String AMINA_KEY = key("A1");
+    private static final String PERSON_A_KEY = key("A1");
     private static final String DANA_KEY = key("D4");
-    private static final String BILAL_KEY = key("B2");
-    private static final String YUSUF_KEY = key("E5");
+    private static final String PERSON_C_KEY = key("B2");
+    private static final String PERSON_D_KEY = key("E5");
 
     /** The caches of the member reads are per group: every test has a group of its own. */
     private static final AtomicInteger GROUPS = new AtomicInteger();
@@ -85,10 +85,10 @@ public class GroupMemberWeRemoveTest
         Arrays.fill(chatId, (byte) 0x6B);
         chatId[31] = (byte) n;
         Tox.reset(200L + n, chatId);
-        Tox.member(AMINA, AMINA_KEY, "Amina");
+        Tox.member(PERSON_A, PERSON_A_KEY, "Ample");
         Tox.member(DANA, DANA_KEY, "Dana");
         // toxcore saves a member when it is confirmed, so the members online are among its saved peers too.
-        Tox.saved(AMINA_KEY, DANA_KEY, YUSUF_KEY);
+        Tox.saved(PERSON_A_KEY, DANA_KEY, PERSON_D_KEY);
 
         group = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
         assertNotNull(group);
@@ -96,14 +96,14 @@ public class GroupMemberWeRemoveTest
         g.group_identifier = group;
         g.name = "Study circle";
         db.insertIntoGroupDB(g);
-        // Yusuf is away: this device knows him from an earlier run.
-        final GroupPeerDB yusuf = new GroupPeerDB();
-        yusuf.group_identifier = group;
-        yusuf.tox_group_peer_pubkey = YUSUF_KEY;
-        yusuf.peer_name = "Yusuf";
-        yusuf.last_update_timestamp = System.currentTimeMillis();
-        yusuf.first_join_timestamp = System.currentTimeMillis();
-        db.insertIntoGroupPeerDB(yusuf);
+        // PersonD is away: this device knows PersonD from an earlier run.
+        final GroupPeerDB personD = new GroupPeerDB();
+        personD.group_identifier = group;
+        personD.tox_group_peer_pubkey = PERSON_D_KEY;
+        personD.peer_name = "Yucca";
+        personD.last_update_timestamp = System.currentTimeMillis();
+        personD.first_join_timestamp = System.currentTimeMillis();
+        db.insertIntoGroupPeerDB(personD);
     }
 
     @After
@@ -117,7 +117,7 @@ public class GroupMemberWeRemoveTest
     public void a_member_we_remove_is_out_of_the_members_and_the_count_at_once() throws Exception
     {
         startWithTheMembersRead();
-        assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY, PERSON_D_KEY), members());
         // The group list's count, as it was read a moment before the kick.
         assertArrayEquals(new long[]{2L, 1L}, HelperGroup.count_authoritative_group_members(group));
 
@@ -125,7 +125,7 @@ public class GroupMemberWeRemoveTest
 
         // toxcore still lists Dana, online, until its next iteration.
         assertTrue(Tox.listed(DANA_KEY));
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, HelperGroup.count_authoritative_group_members(group));
         assertNull(rowOf(DANA_KEY));
         assertTrue(HelperGroup.is_group_peer_departed(group, DANA_KEY));
@@ -133,16 +133,16 @@ public class GroupMemberWeRemoveTest
         // A read of the peers while toxcore lists her does not write her back.
         HelperGroup.sync_group_peers_from_tox_to_db(Tox.group);
         assertNull(rowOf(DANA_KEY));
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, freshCounts());
 
         // toxcore's next iteration drops her, with no exit; its saved peers give her key as a member away.
         Tox.iterate();
         assertFalse(Tox.listed(DANA_KEY));
-        assertEquals(keys(DANA_KEY, YUSUF_KEY), Tox.savedAway());
+        assertEquals(keys(DANA_KEY, PERSON_D_KEY), Tox.savedAway());
         HelperGroup.sync_group_peers_from_tox_to_db(Tox.group);
         assertNull(rowOf(DANA_KEY));
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, freshCounts());
         assertTrue(HelperGroup.is_group_peer_departed(group, DANA_KEY));
     }
@@ -159,11 +159,11 @@ public class GroupMemberWeRemoveTest
         HelperGroup.sync_group_peers_from_tox_to_db(Tox.group);
         assertNull(rowOf(DANA_KEY));
         assertTrue(HelperGroup.is_group_peer_departed(group, DANA_KEY));
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, freshCounts());
         // And once the saved peers are read for the members.
         readSavedPeers();
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, freshCounts());
     }
 
@@ -173,7 +173,7 @@ public class GroupMemberWeRemoveTest
         startWithTheMembersRead();
         kick(DANA_KEY, "Dana");
         Tox.iterate();
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
 
         // Dana comes back with the same key, on the lowest free peer id.
         Tox.member(DANA, DANA_KEY, "Dana");
@@ -181,7 +181,7 @@ public class GroupMemberWeRemoveTest
 
         assertFalse(HelperGroup.is_group_peer_departed(group, DANA_KEY));
         assertNotNull(rowOf(DANA_KEY));
-        assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{2L, 1L}, freshCounts());
     }
 
@@ -191,8 +191,8 @@ public class GroupMemberWeRemoveTest
     public void a_member_we_remove_is_in_none_of_the_numbers() throws Exception
     {
         startWithTheMembersRead();
-        assertEquals(keys(AMINA_KEY, DANA_KEY), counted(true));
-        assertEquals(keys(YUSUF_KEY), counted(false));
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY), counted(true));
+        assertEquals(keys(PERSON_D_KEY), counted(false));
         assertEquals(2L, HelperGroup.read_members_for_counts(group).peer_count);
 
         kick(DANA_KEY, "Dana");
@@ -202,24 +202,24 @@ public class GroupMemberWeRemoveTest
         assertEquals(2L, read.peer_count);
         assertEquals(Collections.singletonList(DANA_KEY), read.listed_left_out);
         assertTrue(read.gone.contains(DANA_KEY.toLowerCase(Locale.ROOT)));
-        assertEquals(keys(AMINA_KEY), counted(true));
-        assertEquals(keys(YUSUF_KEY), counted(false));
+        assertEquals(keys(PERSON_A_KEY), counted(true));
+        assertEquals(keys(PERSON_D_KEY), counted(false));
 
         Tox.iterate();
         read = HelperGroup.read_members_for_counts(group);
         assertEquals(1L, read.peer_count);
         assertTrue(read.listed_left_out.isEmpty());
         assertTrue(read.gone.contains(DANA_KEY.toLowerCase(Locale.ROOT)));
-        assertEquals(keys(AMINA_KEY), counted(true));
-        assertEquals(keys(YUSUF_KEY), counted(false));
+        assertEquals(keys(PERSON_A_KEY), counted(true));
+        assertEquals(keys(PERSON_D_KEY), counted(false));
     }
 
     @Test
     public void a_member_away_is_in_the_numbers_whether_toxcore_saves_it_or_not() throws Exception
     {
-        Tox.saved(AMINA_KEY, DANA_KEY);
+        Tox.saved(PERSON_A_KEY, DANA_KEY);
         startWithTheMembersRead();
-        assertEquals(keys(YUSUF_KEY), counted(false));
+        assertEquals(keys(PERSON_D_KEY), counted(false));
     }
 
     @Test
@@ -239,8 +239,8 @@ public class GroupMemberWeRemoveTest
         HelperGroup.on_group_message_received_from_peer(group, Tox.group, DANA_KEY);
         assertFalse(HelperGroup.is_group_peer_departed(group, DANA_KEY));
         assertNotNull(rowOf(DANA_KEY));
-        assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
-        assertEquals(keys(AMINA_KEY, DANA_KEY), counted(true));
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY, PERSON_D_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY), counted(true));
     }
 
     @Test
@@ -254,15 +254,15 @@ public class GroupMemberWeRemoveTest
 
         Tox.member(DANA, DANA_KEY, "Dana");
         // Before the peers are read into the database she is live already.
-        assertEquals(keys(AMINA_KEY, DANA_KEY), counted(true));
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY), counted(true));
         HelperGroup.sync_group_peers_from_tox_to_db(Tox.group);
         assertFalse(HelperGroup.is_group_peer_departed(group, DANA_KEY));
         assertNotNull(rowOf(DANA_KEY));
 
         Tox.exit(DANA);
-        assertEquals(keys(AMINA_KEY), counted(true));
-        assertEquals(keys(DANA_KEY, YUSUF_KEY), counted(false));
-        assertEquals(keys(AMINA_KEY, DANA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY), counted(true));
+        assertEquals(keys(DANA_KEY, PERSON_D_KEY), counted(false));
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY, PERSON_D_KEY), members());
     }
 
     @Test
@@ -270,7 +270,7 @@ public class GroupMemberWeRemoveTest
     {
         // toxcore saves a peer only while it has a slot for it: in a group with more members than it saves, Dana
         // has none.
-        Tox.saved(AMINA_KEY, YUSUF_KEY);
+        Tox.saved(PERSON_A_KEY, PERSON_D_KEY);
         startWithTheMembersRead();
 
         kick(DANA_KEY, "Dana");
@@ -280,7 +280,7 @@ public class GroupMemberWeRemoveTest
         HelperGroup.sync_group_peers_from_tox_to_db(Tox.group);
         assertNull(rowOf(DANA_KEY));
         assertTrue(HelperGroup.is_group_peer_departed(group, DANA_KEY));
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
     }
 
     @Test
@@ -289,17 +289,17 @@ public class GroupMemberWeRemoveTest
         startWithTheMembersRead();
         // Dana's leave notice comes; toxcore lists her until her exit.
         HelperGroup.on_group_leave_notice(Tox.group, DANA);
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, freshCounts());
 
         // We remove her before that exit: there is none to come, and toxcore counts her away from now on.
         kick(DANA_KEY, "Dana");
-        assertEquals(keys(DANA_KEY, YUSUF_KEY), Tox.savedAway());
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(DANA_KEY, PERSON_D_KEY), Tox.savedAway());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, freshCounts());
 
         Tox.iterate();
-        assertEquals(keys(AMINA_KEY, YUSUF_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, PERSON_D_KEY), members());
         assertArrayEquals(new long[]{1L, 1L}, freshCounts());
     }
 
@@ -307,40 +307,40 @@ public class GroupMemberWeRemoveTest
     public void a_reaction_of_ours_wakes_a_members_contact_and_not_one_removed_by_us_or_another_moderator()
             throws Exception
     {
-        Tox.member(BILAL, BILAL_KEY, "Bilal");
-        Tox.saved(AMINA_KEY, DANA_KEY, BILAL_KEY, YUSUF_KEY);
+        Tox.member(PERSON_C, PERSON_C_KEY, "Birch");
+        Tox.saved(PERSON_A_KEY, DANA_KEY, PERSON_C_KEY, PERSON_D_KEY);
         startWithTheMembersRead();
         // Each author's contact told us by its presence (190/02) which member of the group it is.
-        final String aminaContact = key("1A");
+        final String personAContact = key("1A");
         final String danaContact = key("4D");
-        final String bilalContact = key("2B");
-        final String yusufContact = key("5E");
-        presence(aminaContact, AMINA_KEY);
+        final String personCContact = key("2B");
+        final String personDContact = key("5E");
+        presence(personAContact, PERSON_A_KEY);
         presence(danaContact, DANA_KEY);
-        presence(bilalContact, BILAL_KEY);
-        presence(yusufContact, YUSUF_KEY);
+        presence(personCContact, PERSON_C_KEY);
+        presence(personDContact, PERSON_D_KEY);
         assertEquals(danaContact, PushPreviewSender.reactionWakeContact(context, group, DANA_KEY));
-        assertEquals(bilalContact, PushPreviewSender.reactionWakeContact(context, group, BILAL_KEY));
+        assertEquals(personCContact, PushPreviewSender.reactionWakeContact(context, group, PERSON_C_KEY));
 
-        // We remove Dana; another moderator removes Bilal, whose exit toxcore reports as a kick.
+        // We remove Dana; another moderator removes PersonC, whose exit toxcore reports as a kick.
         kick(DANA_KEY, "Dana");
-        Tox.exit(BILAL);
+        Tox.exit(PERSON_C);
         MainActivity.android_tox_callback_group_peer_exit_cb_method(
-                Tox.group, BILAL, ToxVars.Tox_Group_Exit_Type.TOX_GROUP_EXIT_TYPE_KICK.value);
+                Tox.group, PERSON_C, ToxVars.Tox_Group_Exit_Type.TOX_GROUP_EXIT_TYPE_KICK.value);
 
         assertNull(PushPreviewSender.reactionWakeContact(context, group, DANA_KEY));
-        assertNull(PushPreviewSender.reactionWakeContact(context, group, BILAL_KEY));
+        assertNull(PushPreviewSender.reactionWakeContact(context, group, PERSON_C_KEY));
         // A member online and one away (his app closed) are members: a reaction wakes their contact as before.
-        assertEquals(aminaContact, PushPreviewSender.reactionWakeContact(context, group, AMINA_KEY));
-        assertEquals(yusufContact, PushPreviewSender.reactionWakeContact(context, group, YUSUF_KEY));
+        assertEquals(personAContact, PushPreviewSender.reactionWakeContact(context, group, PERSON_A_KEY));
+        assertEquals(personDContact, PushPreviewSender.reactionWakeContact(context, group, PERSON_D_KEY));
 
         // And after a start.
         Tox.iterate();
         startAgain();
         assertNull(PushPreviewSender.reactionWakeContact(context, group, DANA_KEY));
-        assertNull(PushPreviewSender.reactionWakeContact(context, group, BILAL_KEY));
-        assertEquals(aminaContact, PushPreviewSender.reactionWakeContact(context, group, AMINA_KEY));
-        assertEquals(yusufContact, PushPreviewSender.reactionWakeContact(context, group, YUSUF_KEY));
+        assertNull(PushPreviewSender.reactionWakeContact(context, group, PERSON_C_KEY));
+        assertEquals(personAContact, PushPreviewSender.reactionWakeContact(context, group, PERSON_A_KEY));
+        assertEquals(personDContact, PushPreviewSender.reactionWakeContact(context, group, PERSON_D_KEY));
     }
 
     // ---- steps ----

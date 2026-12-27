@@ -30,8 +30,8 @@ public class GroupPrivateMessageDeleteTest
 {
     private static final String GROUP = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private static final String US = "0F2652A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F";
-    private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
-    private static final String YUSUF = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71";
+    private static final String PERSON_A = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String PERSON_D = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71";
     private static final String TRANSFER = "9C1F0E2D3B4A59687766554433221100FFEEDDCCBBAA99887766554433221100";
     private static final long TS = 0x01020304L;
     private static final long NOW = 1_763_800_000_000L;
@@ -50,28 +50,28 @@ public class GroupPrivateMessageDeleteTest
         return m;
     }
 
-    /** Our private message to Amina under our own timer, with the id we gave it (GroupMemberActions). */
-    private static GroupMessage oursToAmina(final String messageId)
+    /** Our private message to PersonA under our own timer, with the id we gave it (GroupMemberActions). */
+    private static GroupMessage oursToPersonA(final String messageId)
     {
         final GroupMessage m = ours(messageId);
         m.private_message = 1;
-        m.sent_privately_to_tox_group_peer_pubkey = AMINA;
+        m.sent_privately_to_tox_group_peer_pubkey = PERSON_A;
         return m;
     }
 
-    /** Amina's text to the group, with the id toxcore gave it. */
-    private static GroupMessage aminas(final String messageId)
+    /** PersonA's text to the group, with the id toxcore gave it. */
+    private static GroupMessage personAs(final String messageId)
     {
         final GroupMessage m = ours(messageId);
         m.direction = 0;
-        m.tox_group_peer_pubkey = AMINA;
+        m.tox_group_peer_pubkey = PERSON_A;
         return m;
     }
 
-    /** Amina's private message to us, with the id her end of kind 3 gave it here (AutoDeleteGroup, rule 3a). */
-    private static GroupMessage aminasToUs(final String messageId)
+    /** PersonA's private message to us, with the id their end of kind 3 gave it here (AutoDeleteGroup, rule 3a). */
+    private static GroupMessage personAsToUs(final String messageId)
     {
-        final GroupMessage m = aminas(messageId);
+        final GroupMessage m = personAs(messageId);
         m.private_message = 1;
         return m;
     }
@@ -79,17 +79,17 @@ public class GroupPrivateMessageDeleteTest
     @Test
     public void a_delete_for_everyone_never_takes_a_private_message()
     {
-        // Amina's delete of her own message of the group takes it, as before.
-        assertTrue(HelperMessageDelete.takesGroupDelete(aminas("a1b2c3d4"), AMINA));
-        assertTrue(HelperMessageDelete.takesGroupDelete(aminas("a1b2c3d4"), AMINA.toLowerCase(java.util.Locale.ROOT)));
+        // PersonA's delete of their own message of the group takes it, as before.
+        assertTrue(HelperMessageDelete.takesGroupDelete(personAs("a1b2c3d4"), PERSON_A));
+        assertTrue(HelperMessageDelete.takesGroupDelete(personAs("a1b2c3d4"), PERSON_A.toLowerCase(java.util.Locale.ROOT)));
         // Her private message to us is never deleted by a 0x42, even one from her own peer with its id.
-        assertFalse(HelperMessageDelete.takesGroupDelete(aminasToUs("a1b2c3d4"), AMINA));
+        assertFalse(HelperMessageDelete.takesGroupDelete(personAsToUs("a1b2c3d4"), PERSON_A));
         // Nor, as before, from anybody but its author, a sender not resolved, ours, or none.
-        assertFalse(HelperMessageDelete.takesGroupDelete(aminas("a1b2c3d4"), YUSUF));
-        assertFalse(HelperMessageDelete.takesGroupDelete(aminas("a1b2c3d4"),
+        assertFalse(HelperMessageDelete.takesGroupDelete(personAs("a1b2c3d4"), PERSON_D));
+        assertFalse(HelperMessageDelete.takesGroupDelete(personAs("a1b2c3d4"),
                                                          TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY));
         assertFalse(HelperMessageDelete.takesGroupDelete(ours("a1b2c3d4"), US));
-        assertFalse(HelperMessageDelete.takesGroupDelete(null, AMINA));
+        assertFalse(HelperMessageDelete.takesGroupDelete(null, PERSON_A));
 
         // The receive path asks it before it keeps a tombstone or deletes anything; a private row it found is not
         // a message missing here either (no tombstone of a message not here).
@@ -105,10 +105,10 @@ public class GroupPrivateMessageDeleteTest
     @Test
     public void our_private_message_has_no_delete_for_everyone()
     {
-        assertNull(HelperMessageDelete.ownGroupDeletePacket(oursToAmina("a1b2c3d4"), TS));
+        assertNull(HelperMessageDelete.ownGroupDeletePacket(oursToPersonA("a1b2c3d4"), TS));
         // Whatever it holds: an id of ours, or none (no timer).
-        assertNull(HelperMessageDelete.ownGroupDeletePacket(oursToAmina(null), TS));
-        assertNull(HelperMessageDelete.ownGroupDeletePacket(oursToAmina(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX), TS));
+        assertNull(HelperMessageDelete.ownGroupDeletePacket(oursToPersonA(null), TS));
+        assertNull(HelperMessageDelete.ownGroupDeletePacket(oursToPersonA(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX), TS));
     }
 
     @Test
@@ -129,7 +129,7 @@ public class GroupPrivateMessageDeleteTest
         // None, as before, for a member's, a text that has not gone yet and a file without its transfer id.
         final GroupMessage members = ours("a1b2c3d4");
         members.direction = 0;
-        members.tox_group_peer_pubkey = AMINA;
+        members.tox_group_peer_pubkey = PERSON_A;
         assertNull(HelperMessageDelete.ownGroupDeletePacket(members, TS));
         assertNull(HelperMessageDelete.ownGroupDeletePacket(ours(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX), TS));
         photo.msg_id_hash = null;
@@ -167,11 +167,11 @@ public class GroupPrivateMessageDeleteTest
                 rows.remove(key);
             }
         });
-        assertFalse(store.record(oursToAmina("a1b2c3d4"), GroupMessageTombstones.Origin.OWN, NOW));
+        assertFalse(store.record(oursToPersonA("a1b2c3d4"), GroupMessageTombstones.Origin.OWN, NOW));
         assertTrue(rows.isEmpty());
         assertTrue(store.ownToResend(GROUP, NOW).isEmpty());
         // Nor is a member's private message to us kept when it is deleted here.
-        assertFalse(store.record(aminasToUs("a1b2c3d4"), GroupMessageTombstones.Origin.LOCAL, NOW));
+        assertFalse(store.record(personAsToUs("a1b2c3d4"), GroupMessageTombstones.Origin.LOCAL, NOW));
         assertTrue(rows.isEmpty());
         // A text of ours to the group is kept, to go again to a member who joins without it.
         assertTrue(store.record(ours("0e0f1011"), GroupMessageTombstones.Origin.OWN, NOW));

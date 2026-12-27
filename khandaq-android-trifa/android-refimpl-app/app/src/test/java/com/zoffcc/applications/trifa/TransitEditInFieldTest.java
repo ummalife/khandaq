@@ -73,7 +73,7 @@ public class TransitEditInFieldTest
         assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.directEditWay(left, NOW));
         assertFalse(entry(left).editable);
         // A forwarded text and a location never.
-        final String forwarded = AirForward.MARK + "Forwarded from Amina\nSalam";
+        final String forwarded = AirForward.MARK + "Forwarded from Ample\nSalam";
         assertTrue(HelperMessageEdit.isForwarded(forwarded));
         assertFalse(entry(own(forwarded, -1L, null, false)).editable);
         final String place = "khandaq-location:43.35000,42.43900";

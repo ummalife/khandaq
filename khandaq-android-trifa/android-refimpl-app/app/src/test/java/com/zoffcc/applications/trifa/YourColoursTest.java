@@ -603,7 +603,7 @@ public class YourColoursTest
 
     /**
      * The words of a line of the text preview in a language (strings_air.xml of its folder), found by the name of its
-     * string in R, as the app's resources are not loaded here; Amina's Arabic is the same in every language.
+     * string in R, as the app's resources are not loaded here; PersonA's Arabic is the same in every language.
      */
     private static String previewWords(final AirTextPreview.Line line, final Map<String, String> words)
             throws IllegalAccessException

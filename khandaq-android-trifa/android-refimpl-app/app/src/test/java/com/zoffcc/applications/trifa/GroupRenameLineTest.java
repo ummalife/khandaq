@@ -35,7 +35,7 @@ public class GroupRenameLineTest
     @Test
     public void a_new_name_is_a_rename()
     {
-        assertTrue(HelperGroup.is_group_peer_rename("Isa", "Yusuf", KEY));
+        assertTrue(HelperGroup.is_group_peer_rename("Isa", "Yucca", KEY));
         // The first name of a member kept with none, or with the label of the key: as before.
         assertTrue(HelperGroup.is_group_peer_rename(null, "Isa", KEY));
         assertTrue(HelperGroup.is_group_peer_rename(HelperFriend.peer_pubkey_short_id(KEY), "Isa", KEY));

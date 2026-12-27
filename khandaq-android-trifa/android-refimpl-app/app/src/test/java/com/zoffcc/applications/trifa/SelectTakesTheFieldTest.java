@@ -141,7 +141,7 @@ public class SelectTakesTheFieldTest
         reply.localMessageId = 41L;
         reply.senderPubkeyTail = "0A1B2C3D";
         reply.sortTimestampMs = 1764576000123L;
-        reply.senderName = "Amina";
+        reply.senderName = "Ample";
         reply.previewText = "see you at five";
         ChatReplyPreviewController.restoreReply(chat.words, reply);
         chat.field.setText("on my way");

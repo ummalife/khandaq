@@ -240,13 +240,13 @@ public class PushPreviewPayloadTest
     {
         final PushPreviewPayload p = PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, "dunes.png", HASH, "Isa",
                                                              1763571600L)
-                                                       .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn");
-        assertEquals("Amina", p.forwardName);
+                                                       .forwardedWith("\u21AA Forwarded from Ample\nThe sea at dawn");
+        assertEquals("Ample", p.forwardName);
         assertEquals("The sea at dawn", p.forwardCaption);
         final byte[] json = p.toJson();
-        assertTrue(new String(json, StandardCharsets.UTF_8).endsWith(",\"fn\":\"Amina\",\"fc\":\"The sea at dawn\"}"));
+        assertTrue(new String(json, StandardCharsets.UTF_8).endsWith(",\"fn\":\"Ample\",\"fc\":\"The sea at dawn\"}"));
         final PushPreviewPayload read = PushPreviewPayload.parse(json);
-        assertEquals("Amina", read.forwardName);
+        assertEquals("Ample", read.forwardName);
         assertEquals("The sea at dawn", read.forwardCaption);
     }
 
@@ -276,12 +276,12 @@ public class PushPreviewPayloadTest
         assertNotNull(tag);
         final PushPreviewPayload p = PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, null, HASH, "Isa", 1L)
                                                        .inAlbum(tag, "The sea at dawn")
-                                                       .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn");
-        assertEquals("Amina", p.forwardName);
+                                                       .forwardedWith("\u21AA Forwarded from Ample\nThe sea at dawn");
+        assertEquals("Ample", p.forwardName);
         assertNull(p.forwardCaption);
         final PushPreviewPayload read = PushPreviewPayload.parse(p.toJson());
         assertEquals("The sea at dawn", read.albumCaption);
-        assertEquals("Amina", read.forwardName);
+        assertEquals("Ample", read.forwardName);
         assertNull(read.forwardCaption);
     }
 

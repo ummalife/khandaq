@@ -26,8 +26,8 @@ import static org.junit.Assert.assertThrows;
 public class GroupMessageTombstonesInsertTest
 {
     private static final String GROUP = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
-    private static final String YUSUF = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71";
+    private static final String PERSON_A = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String PERSON_D = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71";
     private static final String LOCATION = "khandaq-location:41.00824,28.97836";
     private static final String TRANSFER = "9C1F0E2D3B4A59687766554433221100FFEEDDCCBBAA99887766554433221100";
 
@@ -99,27 +99,27 @@ public class GroupMessageTombstonesInsertTest
     public void a_copy_of_a_location_deleted_here_is_not_stored_again()
     {
         assertNull(TrifaToxService.orma);
-        final GroupMessage location = received(AMINA, "a1b2c3d4", LOCATION);
+        final GroupMessage location = received(PERSON_A, "a1b2c3d4", LOCATION);
         HelperMessageDelete.rememberDeletedGroupMessage(location);
 
-        // What the next join's history sync brings, from Amina's key and from a relay that names Yusuf's.
-        assertEquals(-1L, HelperGroup.insert_into_group_message_db(fromHistory(AMINA, "a1b2c3d4", LOCATION), false));
-        assertEquals(-1L, HelperGroup.insert_into_group_message_db(fromHistory(YUSUF, "a1b2c3d4", LOCATION), false));
+        // What the next join's history sync brings, from PersonA's key and from a relay that names PersonD's.
+        assertEquals(-1L, HelperGroup.insert_into_group_message_db(fromHistory(PERSON_A, "a1b2c3d4", LOCATION), false));
+        assertEquals(-1L, HelperGroup.insert_into_group_message_db(fromHistory(PERSON_D, "a1b2c3d4", LOCATION), false));
         // The same place shared again is a new message: it goes on to the database (none here).
         assertThrows(NullPointerException.class,
-                     () -> HelperGroup.insert_into_group_message_db(received(AMINA, "0e0f1011", LOCATION), false));
+                     () -> HelperGroup.insert_into_group_message_db(received(PERSON_A, "0e0f1011", LOCATION), false));
     }
 
     @Test
     public void a_copy_of_a_file_deleted_here_is_not_stored_again()
     {
-        final GroupMessage photo = received(AMINA, "", "photo.jpg");
+        final GroupMessage photo = received(PERSON_A, "", "photo.jpg");
         photo.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
         photo.msg_id_hash = TRANSFER;
         photo.file_name = "photo.jpg";
         HelperMessageDelete.rememberDeletedGroupMessage(photo);
 
-        final GroupMessage again = received(YUSUF, "", "photo.jpg");
+        final GroupMessage again = received(PERSON_D, "", "photo.jpg");
         again.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
         again.msg_id_hash = TRANSFER;
         again.file_name = "photo.jpg";
@@ -129,9 +129,9 @@ public class GroupMessageTombstonesInsertTest
     @Test
     public void our_own_rows_are_never_refused()
     {
-        final GroupMessage location = received(AMINA, "a1b2c3d4", LOCATION);
+        final GroupMessage location = received(PERSON_A, "a1b2c3d4", LOCATION);
         HelperMessageDelete.rememberDeletedGroupMessage(location);
-        final GroupMessage own = fromHistory(AMINA, "a1b2c3d4", LOCATION);
+        final GroupMessage own = fromHistory(PERSON_A, "a1b2c3d4", LOCATION);
         own.direction = 1;
         assertThrows(NullPointerException.class, () -> HelperGroup.insert_into_group_message_db(own, false));
     }

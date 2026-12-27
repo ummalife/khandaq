@@ -49,7 +49,7 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 34, application = Application.class)
 public class ToastGateTest
 {
-    private static final String AMINA_KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    private static final String PERSON_A_KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
 
     private Application app;
     /** The app's own words: the unit tests run without its resources (GroupRelayedHistoryTest.AppStrings). */
@@ -266,7 +266,7 @@ public class ToastGateTest
         assertEquals("a toast asked before the lock came over it", 0, ShadowToast.shownToastCount());
 
         // The delay on a thread of its own.
-        HelperGeneric.display_toast_with_context(app, "Not sent to Amina: offline", false, 300,
+        HelperGeneric.display_toast_with_context(app, "Not sent to Ample: offline", false, 300,
                                                  ToastGate.Keep.UNTIL_UNLOCK);
         settle(() -> ToastGate.HELD.size() == 2 || ShadowToast.shownToastCount() > 0);
         assertEquals("a toast asked before the lock came over it", 0, ShadowToast.shownToastCount());
@@ -275,7 +275,7 @@ public class ToastGateTest
         screen = Robolectric.buildActivity(Activity.class).setup();
         assertEquals(2, ShadowToast.shownToastCount());
         assertTrue(ShadowToast.showedToast("Saved to Download: clip.mov"));
-        assertTrue(ShadowToast.showedToast("Not sent to Amina: offline"));
+        assertTrue(ShadowToast.showedToast("Not sent to Ample: offline"));
     }
 
     @Test
@@ -356,7 +356,7 @@ public class ToastGateTest
         dispatch("dispatchActivityStarted", call);
         assertEquals("the PIN over the call screen", null, shadowOf(app).getNextStartedActivity());
         dispatch("dispatchActivityResumed", call);
-        HelperGeneric.display_toast_with_context(app, "Amina is now in your contacts", false, 0,
+        HelperGeneric.display_toast_with_context(app, "Ample is now in your contacts", false, 0,
                                                  ToastGate.Keep.UNTIL_UNLOCK);
         idle();
         assertEquals("a toast over the call screen under the lock", 0, ShadowToast.shownToastCount());
@@ -428,10 +428,10 @@ public class ToastGateTest
     public void a_contact_a_group_added_is_said_after_the_lock_and_only_while_still_a_contact()
     {
         final boolean[] there = {false};
-        GroupContactExchange.contactThere = key -> AMINA_KEY.equals(key) && there[0];
+        GroupContactExchange.contactThere = key -> PERSON_A_KEY.equals(key) && there[0];
         pinLock(60);
         AppLockHelper.markGateRaised();
-        GroupContactExchange.sayAdded(AMINA_KEY, "Amina");
+        GroupContactExchange.sayAdded(PERSON_A_KEY, "Ample");
         settle(() -> !ToastGate.HELD.isEmpty() || ShadowToast.shownToastCount() > 0);
         assertEquals("a contact's name over the lock", 0, ShadowToast.shownToastCount());
         AppLockHelper.markProcessUnlocked();
@@ -440,14 +440,14 @@ public class ToastGateTest
 
         there[0] = true;
         AppLockHelper.markGateRaised();
-        GroupContactExchange.sayAdded(AMINA_KEY, "Amina");
+        GroupContactExchange.sayAdded(PERSON_A_KEY, "Ample");
         settle(() -> !ToastGate.HELD.isEmpty() || ShadowToast.shownToastCount() > 0);
         assertEquals(0, ShadowToast.shownToastCount());
         idleFor(Duration.ofMinutes(5));
         AppLockHelper.markProcessUnlocked();
         backAgain();
         assertEquals(1, ShadowToast.shownToastCount());
-        assertEquals(strings.getString(R.string.air_group_contact_added_format, NameRules.isolate("Amina")),
+        assertEquals(strings.getString(R.string.air_group_contact_added_format, NameRules.isolate("Ample")),
                      ShadowToast.getTextOfLatestToast());
     }
 
@@ -456,18 +456,18 @@ public class ToastGateTest
     {
         pinLock(60);
         AppLockHelper.markGateRaised();
-        GroupInviteMembers.sayAlreadyIn(strings, "Yusuf");
+        GroupInviteMembers.sayAlreadyIn(strings, "Yucca");
         idle();
         assertEquals("a contact's name over the lock", 0, ShadowToast.shownToastCount());
         idleFor(Duration.ofSeconds(90));
         AppLockHelper.markProcessUnlocked();
         screen = Robolectric.buildActivity(Activity.class).setup();
         assertEquals("within the two minutes of the answer", 1, ShadowToast.shownToastCount());
-        assertEquals(strings.getString(R.string.air_invite_already_in_group_format, "Yusuf"),
+        assertEquals(strings.getString(R.string.air_invite_already_in_group_format, "Yucca"),
                      ShadowToast.getTextOfLatestToast());
 
         AppLockHelper.markGateRaised();
-        GroupInviteMembers.sayAlreadyIn(strings, "Bilal");
+        GroupInviteMembers.sayAlreadyIn(strings, "Birch");
         idle();
         idleFor(Duration.ofMillis(GroupInviteMembers.SAY_WITHIN_MS + 10_000L));
         AppLockHelper.markProcessUnlocked();

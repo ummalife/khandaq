@@ -93,7 +93,7 @@ public class GroupMemberListedTest
         final GroupPeerDB row = new GroupPeerDB();
         row.group_identifier = group;
         row.tox_group_peer_pubkey = away;
-        row.peer_name = "Yusuf";
+        row.peer_name = "Yucca";
         row.Tox_Group_Role = AirGroupModel.ROLE_USER;
         row.last_update_timestamp = System.currentTimeMillis() - 3_600_000L;
         row.first_join_timestamp = System.currentTimeMillis() - 86_400_000L;
@@ -117,17 +117,17 @@ public class GroupMemberListedTest
         final String listed = GroupPresenceCostTest.key(9);
         final String away = GroupPresenceCostTest.key(71);
         Tox.unconfirmed(71L, away);
-        final String notHere = context.getString(R.string.air_group_member_not_here_format, NameRules.isolate("Yusuf"));
+        final String notHere = context.getString(R.string.air_group_member_not_here_format, NameRules.isolate("Yucca"));
         for (final AirGroupMemberChoices.Choice choice : IN_THE_GROUP)
         {
             assertTrue(choice.name(), AirGroupMemberChoices.needsListed(choice));
         }
         for (final AirGroupMemberChoices.Choice choice : AirGroupMemberChoices.Choice.values())
         {
-            assertNull(choice.name(), GroupMemberActions.notHereNow(context, choice, group, listed, "Yusuf"));
+            assertNull(choice.name(), GroupMemberActions.notHereNow(context, choice, group, listed, "Yucca"));
             // A ban, a mute and the others need no member in the group (rule 2; GROUP-MODERATION.md rule 43).
             assertEquals(choice.name(), AirGroupMemberChoices.needsListed(choice) ? notHere : null,
-                         GroupMemberActions.notHereNow(context, choice, group, away, "Yusuf"));
+                         GroupMemberActions.notHereNow(context, choice, group, away, "Yucca"));
         }
     }
 

@@ -87,7 +87,7 @@ public class LocationSharingTest
                      HelperLocationMessage.caption("Location", parsed[0], parsed[1]));
 
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
-        meta.senderName = "Amina";
+        meta.senderName = "Ample";
         meta.previewText = place;
         assertTrue("each reader names the place in its own language",
                    MessageReplyHelper.encode(meta, "On my way").contains(place));

@@ -27,8 +27,8 @@ public class HistorySyncAuthorNameTest
     public void anAuthorTheGroupKnowsNowGoesUnderTheNameNow()
     {
         assertEquals("QA A", HelperGroup.pick_history_sync_author_name("QA A", "QA A", KEY));
-        assertEquals("Amina", HelperGroup.pick_history_sync_author_name("Amina", "QA A", KEY));
-        assertEquals("Amina", HelperGroup.pick_history_sync_author_name("Amina", null, KEY));
+        assertEquals("Ample", HelperGroup.pick_history_sync_author_name("Ample", "QA A", KEY));
+        assertEquals("Ample", HelperGroup.pick_history_sync_author_name("Ample", null, KEY));
     }
 
     @Test

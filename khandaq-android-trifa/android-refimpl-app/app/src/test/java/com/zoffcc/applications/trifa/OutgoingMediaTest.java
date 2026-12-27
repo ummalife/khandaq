@@ -125,7 +125,7 @@ public class OutgoingMediaTest
         assertFalse(sent.hasThumbnail());
         assertNull(sent.getLatLong());
         final String bytes = new String(Files.readAllBytes(file.toPath()), StandardCharsets.ISO_8859_1);
-        for (final String word : new String[]{"Khandaq Phone Co", "KQ-7", "2026:12:01", "2026-12-01", "Amina",
+        for (final String word : new String[]{"Khandaq Phone Co", "KQ-7", "2026:12:01", "2026-12-01", "Ample",
                                               "SN-2026", "harbour", "GPSLatitude", "xmpmeta", "Istanbul", "ftypmp42"})
         {
             assertFalse(word, bytes.contains(word));
@@ -311,7 +311,7 @@ public class OutgoingMediaTest
         assertEquals("kq_note_1.file.m4a", note.file.getName());
         assertArrayEquals(voice, Files.readAllBytes(note.file.toPath()));
 
-        final byte[] pdf = "%PDF-1.7\n1 0 obj << /Author (Amina) >> endobj\n%%EOF\n".getBytes(StandardCharsets.ISO_8859_1);
+        final byte[] pdf = "%PDF-1.7\n1 0 obj << /Author (Ample) >> endobj\n%%EOF\n".getBytes(StandardCharsets.ISO_8859_1);
         final OutgoingFilePreparation.Result document = send(pdf, "report.pdf", false, false);
         assertEquals(OutgoingFilePreparation.Outcome.DONE, document.outcome);
         assertEquals("report.pdf", document.file.getName());
@@ -478,7 +478,7 @@ public class OutgoingMediaTest
         final AirForwardSend.Ready shared = AirForwardSend.Ready.file(new File("IMG_1"), "IMG_1");
         shared.sharedMedia = true;
         final AirForwardTargets.ChatPlan chat = new AirForwardTargets.ChatPlan(
-                "f:AMINA", Arrays.asList(new AirForwardTargets.Send(AirForwardTargets.Send.Kind.FILE, 0, false, ""),
+                "f:AMPLE", Arrays.asList(new AirForwardTargets.Send(AirForwardTargets.Send.Kind.FILE, 0, false, ""),
                                          new AirForwardTargets.Send(AirForwardTargets.Send.Kind.FILE, 1, false, ""),
                                          new AirForwardTargets.Send(AirForwardTargets.Send.Kind.FILE, 2, false, "")));
         final List<AirForwardSend.Piece> pieces = AirForwardSend.pieces(chat, Arrays.asList(pdf, photo, shared));

@@ -20,7 +20,7 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (23.12.2026): a private message of a group takes no reaction from the group. None goes for one from here
  * (HelperMessageReaction.groupRowAddressable), and a reaction (0x43) that names one, from another client or a build
- * before the rule, changes nothing and tells nobody: Amina's on her private message to us, and hers on ours to her. Her
+ * before the rule, changes nothing and tells nobody: PersonA's on their private message to us and theirs on ours. Their
  * reaction to a text of the group is taken as before. As the edit and the delete for everyone of a private message
  * (GroupPrivateMessageEditTest, GroupPrivateMessageDeleteTest), through the receive path as it is, its database
  * included (InMemoryOrma), with the stand-in for toxcore of GroupPrivateMessageEditTest.
@@ -30,8 +30,8 @@ import static org.junit.Assert.assertTrue;
 public class GroupPrivateMessageReactionTest
 {
     private static final long GROUP = 43L;
-    private static final long AMINA = 3L;
-    private static final String AMINA_KEY = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final long PERSON_A = 3L;
+    private static final String PERSON_A_KEY = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
     private static final String THUMBS_UP = "\uD83D\uDC4D";
     /** When the texts were written, in seconds: an hour ago. */
     private static final long WRITTEN = System.currentTimeMillis() / 1000L - 3600L;
@@ -49,7 +49,7 @@ public class GroupPrivateMessageReactionTest
         final byte[] chatId = new byte[32];
         Arrays.fill(chatId, (byte) 0x43);
         GroupPrivateMessageEditTest.Tox.reset(GROUP, chatId);
-        GroupPrivateMessageEditTest.Tox.member(AMINA, AMINA_KEY);
+        GroupPrivateMessageEditTest.Tox.member(PERSON_A, PERSON_A_KEY);
         group = HelperGroup.tox_group_by_groupnum__wrapper(GROUP);
         assertNotNull(group);
         ourKey = MainActivity.tox_group_self_get_public_key(GROUP);
@@ -66,20 +66,20 @@ public class GroupPrivateMessageReactionTest
     @Test
     public void a_reaction_never_takes_a_private_message()
     {
-        // Amina's private message to us, which the end of her timer named with her id (AutoDeleteGroup), ours to her
-        // with the id we gave it, and her text to the group.
-        final GroupMessage hersToUs = stored(text(AMINA_KEY, 0, "0a1b0808", "Only between us", true));
+        // PersonA's private message to us, which the end of their timer named with their id (AutoDeleteGroup), ours
+        // to them with the id we gave it, and their text to the group.
+        final GroupMessage hersToUs = stored(text(PERSON_A_KEY, 0, "0a1b0808", "Only between us", true));
         final GroupMessage oursToHer = stored(text(ourKey, 1, "0a1b0606", "Only for you", true));
-        final GroupMessage open = stored(text(AMINA_KEY, 0, "0a1b0909", "To all of you", false));
+        final GroupMessage open = stored(text(PERSON_A_KEY, 0, "0a1b0909", "To all of you", false));
 
-        reactsFromAmina("0a1b0808", AMINA_KEY);
-        reactsFromAmina("0a1b0606", ourKey);
+        reactsFromPersonA("0a1b0808", PERSON_A_KEY);
+        reactsFromPersonA("0a1b0606", ourKey);
         assertNull("her reaction took her private message", reread(hersToUs).reactions);
         assertNull("her reaction took our private message", reread(oursToHer).reactions);
 
         // Her reaction to her text of the group is taken as before.
-        reactsFromAmina("0a1b0909", AMINA_KEY);
-        assertEquals(THUMBS_UP, HelperMessageReaction.actorEmoji(reread(open).reactions, AMINA_KEY));
+        reactsFromPersonA("0a1b0909", PERSON_A_KEY);
+        assertEquals(THUMBS_UP, HelperMessageReaction.actorEmoji(reread(open).reactions, PERSON_A_KEY));
         assertTrue(GroupPrivateMessageEditTest.Tox.sent().isEmpty());
     }
 
@@ -97,7 +97,7 @@ public class GroupPrivateMessageReactionTest
         m.private_message = privately ? 1 : 0;
         if (privately && direction == 1)
         {
-            m.sent_privately_to_tox_group_peer_pubkey = AMINA_KEY;
+            m.sent_privately_to_tox_group_peer_pubkey = PERSON_A_KEY;
         }
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.text = words;
@@ -119,13 +119,13 @@ public class GroupPrivateMessageReactionTest
         return rows.get(0);
     }
 
-    /** Amina's reaction to the text with that id and author, as a client builds it, through the packet callback. */
-    private static void reactsFromAmina(final String messageId, final String author)
+    /** PersonA's reaction to the text with that id and author, as a client builds it, through the packet callback. */
+    private static void reactsFromPersonA(final String messageId, final String author)
     {
         final byte[] packet = HelperMessageReaction.buildGroupReactionPacket(HelperMessageReaction.ANCHOR_MSGV3_HASH,
                                                                              messageId, author, WRITTEN + 60L,
                                                                              THUMBS_UP, true);
         assertNotNull(packet);
-        HelperMessageReaction.handleIncomingGroupReaction(GROUP, AMINA, packet, packet.length);
+        HelperMessageReaction.handleIncomingGroupReaction(GROUP, PERSON_A, packet, packet.length);
     }
 }

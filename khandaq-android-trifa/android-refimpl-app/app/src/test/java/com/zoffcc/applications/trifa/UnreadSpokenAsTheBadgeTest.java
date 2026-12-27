@@ -57,7 +57,7 @@ public class UnreadSpokenAsTheBadgeTest
             final NumberFormat digits = AppDigits.integerFormat(locale);
             for (final int count : new int[]{1, 99, 100, 1000})
             {
-                final AirModel.Entry row = new AirModel.Entry("g1", AirModel.EntryKind.GROUP, "Bilal Rahman",
+                final AirModel.Entry row = new AirModel.Entry("g1", AirModel.EntryKind.GROUP, "Birch Rahman",
                                                               AirModel.Reach.group(6), "Are we on?",
                                                               AirModel.PreviewStyle.MESSAGE, null, "07:55", 0L, 0,
                                                               count, false, null, 0);

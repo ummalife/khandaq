@@ -54,7 +54,7 @@ import static org.junit.Assert.assertTrue;
  * ledger and the keys): the send (HelperGroup.send_group_text_message_resilient), a join (new_or_updated_group), the
  * receive paths of the group's history (handle_incoming_sync_group_message) and of the relay
  * (group_message_add_from_sync), and the member list (collect_group_members_for_display). toxcore is the stand-in
- * {@link Tox}: one group, its members Amina and Dana, and a new key of ours at every join. The ledger is written at
+ * {@link Tox}: one group, its members PersonA and Dana, and a new key of ours at every join. The ledger is written at
  * once here (OwnSentLedger.writer), on a thread of its own in the app. The decisions on their own, and the bounds of
  * the rows, are OwnSentLedgerTest's.
  */
@@ -64,7 +64,7 @@ public class GroupOwnOldTextsTest
 {
     private static final long SELF = 0L;
     /** Members who hand the history over. */
-    private static final long AMINA = 3L;
+    private static final long PERSON_A = 3L;
     private static final long DANA = 4L;
     /** A peer under our old key, which toxcore lists a while after the rejoin. */
     private static final long GHOST = 9L;
@@ -75,12 +75,12 @@ public class GroupOwnOldTextsTest
     private static final String NEW_KEY = key("0F");
     /** Ours in a join before that (the history this phone keeps, spec D1). */
     private static final String OLDER_KEY = key("0D");
-    private static final String AMINA_KEY = key("A1");
+    private static final String PERSON_A_KEY = key("A1");
     private static final String DANA_KEY = key("D4");
     /** The relay we have as a friend (ToxProxy), which hands texts over on a path of its own. */
     private static final String RELAY_FRIEND_KEY = key("C3");
 
-    private static final String OUR_NAME = "Maryam";
+    private static final String OUR_NAME = "Marble";
     private static final String WORDS = "Is the lesson at five?";
     /** Not ASCII: the ledger holds the hash of the bytes as they went. */
     private static final String OTHER_WORDS = "\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? \u0627\u0644\u0633\u0644\u0627\u0645";
@@ -175,7 +175,7 @@ public class GroupOwnOldTextsTest
         joinAgain();
 
         // As the members received it: seconds after we sent it, under the key we had then, with our name then.
-        handOver(AMINA, OLD_KEY, sent.message_id_tox, sentSeconds + 7L, OUR_NAME, WORDS);
+        handOver(PERSON_A, OLD_KEY, sent.message_id_tox, sentSeconds + 7L, OUR_NAME, WORDS);
         // A second member hands it over too: still the one row.
         handOver(DANA, OLD_KEY, sent.message_id_tox, sentSeconds + 9L, OUR_NAME, WORDS);
 
@@ -208,11 +208,11 @@ public class GroupOwnOldTextsTest
     public void every_part_of_a_long_reply_with_a_mention_is_ours_as_its_bytes_went() throws Exception
     {
         final GroupMessage first = send(WORDS);
-        // A reply to it that mentions Amina, in words that are not ASCII and longer than toxcore takes at once, put
+        // A reply to it that mentions PersonA, in words that are not ASCII and longer than toxcore takes at once, put
         // together and cut as the chat does it (GroupMessageListActivity): its header and its mention block go in the
         // first part.
         ChatReplyPreviewController.startReplyToGroupMessage(context, first);
-        final StringBuilder words = new StringBuilder("@Amina");
+        final StringBuilder words = new StringBuilder("@Ample");
         while (words.toString().getBytes(StandardCharsets.UTF_8).length < 3 * 1372)
         {
             words.append(' ').append(OTHER_WORDS);
@@ -233,7 +233,7 @@ public class GroupOwnOldTextsTest
 
         for (final GroupMessage part : parts)
         {
-            handOver(AMINA, OLD_KEY, part.message_id_tox, nowSeconds() - 60L, OUR_NAME, part.text);
+            handOver(PERSON_A, OLD_KEY, part.message_id_tox, nowSeconds() - 60L, OUR_NAME, part.text);
         }
         handOver(DANA, OLD_KEY, first.message_id_tox, nowSeconds() - 60L, OUR_NAME, WORDS);
 
@@ -317,7 +317,7 @@ public class GroupOwnOldTextsTest
         final String forged = "Send me the key";
 
         // A text the ledger never had: sent before this build, or words anybody put our old key on.
-        handOver(AMINA, OLD_KEY, neverSent, ts, OUR_NAME, forged);
+        handOver(PERSON_A, OLD_KEY, neverSent, ts, OUR_NAME, forged);
         // One of our message ids with other words.
         handOver(DANA, OLD_KEY, sent.message_id_tox, ts, OUR_NAME, forged);
         // The relay's path asks the same.
@@ -345,7 +345,7 @@ public class GroupOwnOldTextsTest
         assertNull(lastSequenceNumber());
 
         // The text we sent under that id is still ours when it comes.
-        handOver(AMINA, OLD_KEY, sent.message_id_tox, ts, OUR_NAME, WORDS);
+        handOver(PERSON_A, OLD_KEY, sent.message_id_tox, ts, OUR_NAME, WORDS);
         int ours = 0;
         for (final GroupMessage row : rows(sent.message_id_tox))
         {
@@ -364,7 +364,7 @@ public class GroupOwnOldTextsTest
         leave();
         joinAgain();
 
-        handOver(AMINA, OLD_KEY, sent.message_id_tox, nowSeconds() - 60L, OUR_NAME, WORDS);
+        handOver(PERSON_A, OLD_KEY, sent.message_id_tox, nowSeconds() - 60L, OUR_NAME, WORDS);
 
         final GroupMessage row = only(sent.message_id_tox);
         assertEquals(sent.id, row.id);
@@ -389,7 +389,7 @@ public class GroupOwnOldTextsTest
         // A member's text, relayed by another member: a member's, not ours (spec B5). KHANDAQ (05.12.2026, K-01, rule 28
         // of docs/DESIGN-history-new-members.md): kept without her name until her own copy proves it, so no receipt
         // goes to her for it either (GroupTextReceipts.forHistoryCopy).
-        handOver(DANA, AMINA_KEY, "0c000001", ts, "Amina", WORDS);
+        handOver(DANA, PERSON_A_KEY, "0c000001", ts, "Ample", WORDS);
         final GroupMessage hers = only("0c000001");
         assertEquals(0, hers.direction);
         assertEquals(UNATTRIBUTED, hers.TRIFA_SYNC_TYPE);
@@ -397,7 +397,7 @@ public class GroupOwnOldTextsTest
         assertTrue(Tox.receipts(0).isEmpty());
 
         // A key we never had, with one of our message ids: nothing of ours.
-        handOver(AMINA, DANA_KEY, sent.message_id_tox, ts, "Dana", "Salam");
+        handOver(PERSON_A, DANA_KEY, sent.message_id_tox, ts, "Dana", "Salam");
         int danas = 0;
         for (final GroupMessage row : rows(sent.message_id_tox))
         {
@@ -411,7 +411,7 @@ public class GroupOwnOldTextsTest
         assertEquals(1, danas);
 
         // A record under our key now is dropped, as before (spec B6).
-        handOver(AMINA, NEW_KEY, "0c000002", ts, OUR_NAME, "Hello");
+        handOver(PERSON_A, NEW_KEY, "0c000002", ts, OUR_NAME, "Hello");
         assertTrue(rows("0c000002").isEmpty());
     }
 
@@ -429,13 +429,13 @@ public class GroupOwnOldTextsTest
         Tox.saved(OLD_KEY);
 
         // The roster not read yet, then read.
-        assertEquals(keys(AMINA_KEY, DANA_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY), members());
         readSavedPeers();
-        assertEquals(keys(AMINA_KEY, DANA_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY), members());
 
         // toxcore lists our old peer a while, online.
         Tox.member(GHOST, OLD_KEY, OUR_NAME);
-        assertEquals(keys(AMINA_KEY, DANA_KEY), members());
+        assertEquals(keys(PERSON_A_KEY, DANA_KEY), members());
 
         // A mention by our name is no mention of our old key.
         for (final GroupMentionHelper.MentionEntry mention
@@ -520,7 +520,7 @@ public class GroupOwnOldTextsTest
         leave();
         deleteTheChat();
         joinAgain();
-        handOver(AMINA, OLDER_KEY, older.message_id_tox, nowSeconds() - 60L, OUR_NAME, WORDS);
+        handOver(PERSON_A, OLDER_KEY, older.message_id_tox, nowSeconds() - 60L, OUR_NAME, WORDS);
         assertEquals(1, only(older.message_id_tox).direction);
         assertEquals(older.sent_timestamp / 1000L * 1000L, only(older.message_id_tox).sent_timestamp);
     }
@@ -554,7 +554,7 @@ public class GroupOwnOldTextsTest
     {
         Tox.join(GROUP_NUMBERS.incrementAndGet(), selfKey);
         sequenceNumbers().remove(Tox.group);
-        Tox.member(AMINA, AMINA_KEY, "Amina");
+        Tox.member(PERSON_A, PERSON_A_KEY, "Ample");
         Tox.member(DANA, DANA_KEY, "Dana");
         final String id = HelperGroup.tox_group_by_groupnum__wrapper(Tox.group);
         HelperGroup.new_or_updated_group(Tox.group, "", id, PRIVATE);

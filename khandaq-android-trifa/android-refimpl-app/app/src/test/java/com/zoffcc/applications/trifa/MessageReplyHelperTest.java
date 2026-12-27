@@ -44,10 +44,10 @@ public class MessageReplyHelperTest
     {
         assertNull(MessageReplyHelper.textAfterUnknownMarkup("Hello [KQ|x] there"));
         assertNull(MessageReplyHelper.textAfterUnknownMarkup("[KQ is a word here"));
-        assertNull(MessageReplyHelper.textAfterUnknownMarkup("[KQ|m|ABCD1234:bilal][KQ/m]\n@bilal hi"));
-        assertNull(MessageReplyHelper.textAfterUnknownMarkup("[KQ|m]ABCD1234:bilal[|KQ|m]\nhi"));
+        assertNull(MessageReplyHelper.textAfterUnknownMarkup("[KQ|m|ABCD1234:birch][KQ/m]\n@birch hi"));
+        assertNull(MessageReplyHelper.textAfterUnknownMarkup("[KQ|m]ABCD1234:birch[|KQ|m]\nhi"));
         assertEquals("Hello [KQ|x] there", MessageReplyHelper.parse("Hello [KQ|x] there").bodyText);
-        final String mention = "[KQ|m|ABCD1234:bilal][KQ/m]\n@bilal hi";
+        final String mention = "[KQ|m|ABCD1234:birch][KQ/m]\n@birch hi";
         assertEquals(mention, MessageReplyHelper.parse(mention).bodyText);
     }
 
@@ -71,7 +71,7 @@ public class MessageReplyHelperTest
         assertFalse(MessageReplyHelper.repliesTo(reply, "  "));
         assertFalse(MessageReplyHelper.repliesTo(null, ours));
         // a mention block names a member, it is not a reply
-        assertFalse(MessageReplyHelper.repliesTo("[KQ|m|ABCDEF12:bilal][KQ/m]\n@bilal hi", ours));
+        assertFalse(MessageReplyHelper.repliesTo("[KQ|m|ABCDEF12:birch][KQ/m]\n@birch hi", ours));
     }
 
     @Test
@@ -81,7 +81,7 @@ public class MessageReplyHelperTest
                 "[KQ|7|ABCDEF12|1731370000000|Khandaq Demo]\nHello\n[KQ/end]\nAnswer"));
         assertEquals(1731370000000L, MessageReplyHelper.headTimeMs("[KQ|7||1731370000000|]\nHello\n[KQ/end]\n"));
         for (final String none : new String[]{null, "", "Answer", "[KQ|", "[KQ|7|ABCDEF12|soon|Demo]\nHello",
-                "[KQ|7|ABCDEF12|1731370000000", "[KQ|m|ABCDEF12:bilal][KQ/m]\n@bilal hi",
+                "[KQ|7|ABCDEF12|1731370000000", "[KQ|m|ABCDEF12:birch][KQ/m]\n@birch hi",
                 " [KQ|7|ABCDEF12|1731370000000|Demo]\nHello"})
         {
             assertEquals(none, 0L, MessageReplyHelper.headTimeMs(none));

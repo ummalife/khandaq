@@ -45,7 +45,7 @@ import static org.junit.Assert.assertTrue;
 public class GroupReplyRightTest
 {
     private static final String GROUP = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String PERSON_A = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
     private static final String TOPIC = "a1b2c3d4e5f60718";
 
     @Rule
@@ -140,7 +140,7 @@ public class GroupReplyRightTest
         ForumTopicScreens.held(GROUP);
     }
 
-    /** Amina's message to the group, or to us privately, chosen. */
+    /** PersonA's message to the group, or to us privately, chosen. */
     private static GroupMessage chosen(final boolean privately)
     {
         final InMemoryOrma db = new InMemoryOrma();
@@ -151,7 +151,7 @@ public class GroupReplyRightTest
         final GroupMessage m = new GroupMessage();
         m.group_identifier = GROUP;
         m.direction = 0;
-        m.tox_group_peer_pubkey = AMINA;
+        m.tox_group_peer_pubkey = PERSON_A;
         m.message_id_tox = "a1b2c3d4";
         m.text = "the time of the meeting";
         m.private_message = privately ? 1 : 0;
@@ -199,9 +199,9 @@ public class GroupReplyRightTest
     @Test
     public void a_message_of_a_topic_closed_gets_a_reply_from_a_manager_alone() throws Exception
     {
-        final GroupMessage aminas = chosen(false);
+        final GroupMessage personAs = chosen(false);
         role = AirGroupModel.ROLE_USER;
-        TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).forum_topic(TOPIC).execute();
+        TrifaToxService.orma.updateGroupMessage().idEq(personAs.id).forum_topic(TOPIC).execute();
         assertTrue(HelperReply.canReplyToCurrentSelection());
         held(false, 1_798_106_400L);
         assertTrue(HelperReply.canReplyToCurrentSelection());
@@ -215,7 +215,7 @@ public class GroupReplyRightTest
         assertTrue(HelperReply.canReplyToCurrentSelection());
         role = AirGroupModel.ROLE_USER;
         // A place that is no topic's id is General (12.8).
-        TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).forum_topic(ForumTopicRules.GENERAL).execute();
+        TrifaToxService.orma.updateGroupMessage().idEq(personAs.id).forum_topic(ForumTopicRules.GENERAL).execute();
         assertTrue(HelperReply.canReplyToCurrentSelection());
         final GroupMessage privately = chosen(true);
         TrifaToxService.orma.updateGroupMessage().idEq(privately.id).forum_topic(ForumTopicRules.NONE).execute();
@@ -231,7 +231,7 @@ public class GroupReplyRightTest
                    && topic < controller.indexOf("answerPrivately(context, message);", start));
     }
 
-    /** A text of ours in General that reached the group a minute ago, chosen alone, under Amina's. */
+    /** A text of ours in General that reached the group a minute ago, chosen alone, under PersonA's. */
     private static GroupMessage ownTextChosen()
     {
         chosen(false);
@@ -304,18 +304,18 @@ public class GroupReplyRightTest
     @Test
     public void an_observer_gets_no_quick_reactions_and_a_chip_changes_nothing() throws Exception
     {
-        final GroupMessage aminas = chosen(false);
+        final GroupMessage personAs = chosen(false);
         role = AirGroupModel.ROLE_USER;
         assertTrue(HelperMessageReaction.canReactToCurrentSelection());
         assertTrue(HelperGroup.group_may_react(GROUP));
         role = AirGroupModel.ROLE_OBSERVER;
         assertFalse(HelperMessageReaction.canReactToCurrentSelection());
         assertFalse(HelperGroup.group_may_react(GROUP));
-        HelperMessageReaction.toggleOwnGroupReaction(aminas, "\uD83D\uDC4D");
+        HelperMessageReaction.toggleOwnGroupReaction(personAs, "\uD83D\uDC4D");
         final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
         HelperMessageReaction.reaction_executor.execute(done::countDown);
         assertTrue(done.await(5, java.util.concurrent.TimeUnit.SECONDS));
-        final GroupMessage row = TrifaToxService.orma.selectFromGroupMessage().idEq(aminas.id).toList().get(0);
+        final GroupMessage row = TrifaToxService.orma.selectFromGroupMessage().idEq(personAs.id).toList().get(0);
         assertTrue(row.reactions == null || row.reactions.isEmpty());
         assertFalse(row.reactions_pending);
         // A member whose founder lets only the moderators write still reacts: toxcore refuses an observer alone.
@@ -326,16 +326,16 @@ public class GroupReplyRightTest
     @Test
     public void an_observer_s_reactions_that_never_went_are_taken_off_and_the_members_stay()
     {
-        final GroupMessage aminas = chosen(false);
-        final String theirs = HelperMessageReaction.applyActor(null, AMINA, "\u2764\uFE0F", true);
+        final GroupMessage personAs = chosen(false);
+        final String theirs = HelperMessageReaction.applyActor(null, PERSON_A, "\u2764\uFE0F", true);
         final String both = HelperMessageReaction.applyActor(theirs, HelperMessageReaction.OWN_MARKER, "\uD83D\uDC4D",
                                                              true);
-        TrifaToxService.orma.updateGroupMessage().idEq(aminas.id).reactions(both).reactions_pending(true).execute();
+        TrifaToxService.orma.updateGroupMessage().idEq(personAs.id).reactions(both).reactions_pending(true).execute();
         // A second message whose reaction of ours went: not touched.
         final GroupMessage went = new GroupMessage();
         went.group_identifier = GROUP;
         went.direction = 0;
-        went.tox_group_peer_pubkey = AMINA;
+        went.tox_group_peer_pubkey = PERSON_A;
         went.message_id_tox = "b1b2c3d4";
         went.text = "another";
         went.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
@@ -344,10 +344,10 @@ public class GroupReplyRightTest
         went.id = TrifaToxService.orma.insertIntoGroupMessage(went);
 
         assertEquals(1, HelperMessageReaction.dropOwnUnsentGroupReactions(GROUP));
-        final GroupMessage row = TrifaToxService.orma.selectFromGroupMessage().idEq(aminas.id).toList().get(0);
+        final GroupMessage row = TrifaToxService.orma.selectFromGroupMessage().idEq(personAs.id).toList().get(0);
         assertFalse(row.reactions_pending);
         assertEquals(null, HelperMessageReaction.actorEmoji(row.reactions, HelperMessageReaction.OWN_MARKER));
-        assertEquals("\u2764\uFE0F", HelperMessageReaction.actorEmoji(row.reactions, AMINA));
+        assertEquals("\u2764\uFE0F", HelperMessageReaction.actorEmoji(row.reactions, PERSON_A));
         final GroupMessage other = TrifaToxService.orma.selectFromGroupMessage().idEq(went.id).toList().get(0);
         assertEquals("\uD83D\uDC4D",
                      HelperMessageReaction.actorEmoji(other.reactions, HelperMessageReaction.OWN_MARKER));

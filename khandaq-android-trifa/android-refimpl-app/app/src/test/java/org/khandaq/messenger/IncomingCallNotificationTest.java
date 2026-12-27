@@ -93,12 +93,12 @@ public class IncomingCallNotificationTest
     @Test
     public void the_form_of_a_call_names_the_caller_and_stands_in_no_group()
     {
-        final Notification n = HelperCallNotification.notification(context, "Amina", false, true);
+        final Notification n = HelperCallNotification.notification(context, "Ample", false, true);
         assertEquals(CALL, template(n));
         assertNull(n.getGroup());
-        assertEquals("Amina", text(n, Notification.EXTRA_TITLE));
+        assertEquals("Ample", text(n, Notification.EXTRA_TITLE));
         assertEquals("Incoming call", text(n, Notification.EXTRA_TEXT));
-        assertEquals("Amina", person(n).getName().toString());
+        assertEquals("Ample", person(n).getName().toString());
         assertFalse(n.extras.getBoolean(Notification.EXTRA_CALL_IS_VIDEO));
         assertWaitsForAnAnswer(n);
     }
@@ -106,11 +106,11 @@ public class IncomingCallNotificationTest
     @Test
     public void a_video_call_says_so()
     {
-        final Notification n = HelperCallNotification.notification(context, "Amina", true, true);
+        final Notification n = HelperCallNotification.notification(context, "Ample", true, true);
         assertEquals("Incoming call · Video", text(n, Notification.EXTRA_TEXT));
         assertTrue(n.extras.getBoolean(Notification.EXTRA_CALL_IS_VIDEO));
-        final Notification plain = HelperCallNotification.notification(context, "Amina", true, false);
-        assertEquals("Amina · Video", text(plain, Notification.EXTRA_TEXT));
+        final Notification plain = HelperCallNotification.notification(context, "Ample", true, false);
+        assertEquals("Ample · Video", text(plain, Notification.EXTRA_TEXT));
     }
 
     @Test
@@ -130,7 +130,7 @@ public class IncomingCallNotificationTest
     @Test
     public void its_buttons_are_the_ones_of_the_app()
     {
-        final Notification n = HelperCallNotification.notification(context, "Amina", false, true);
+        final Notification n = HelperCallNotification.notification(context, "Ample", false, true);
         assertAccepts(n.extras.getParcelable(Notification.EXTRA_ANSWER_INTENT, PendingIntent.class));
         assertDeclines(n.extras.getParcelable(Notification.EXTRA_DECLINE_INTENT, PendingIntent.class));
     }
@@ -138,11 +138,11 @@ public class IncomingCallNotificationTest
     @Test
     public void the_plain_form_is_as_it_was()
     {
-        final Notification n = HelperCallNotification.notification(context, "Amina", false, false);
+        final Notification n = HelperCallNotification.notification(context, "Ample", false, false);
         assertNull(template(n));
         assertNull(n.getGroup());
         assertEquals("Incoming call", text(n, Notification.EXTRA_TITLE));
-        assertEquals("Amina", text(n, Notification.EXTRA_TEXT));
+        assertEquals("Ample", text(n, Notification.EXTRA_TEXT));
         assertEquals(2, n.actions.length);
         assertEquals("Accept", n.actions[0].title.toString());
         assertAccepts(n.actions[0].actionIntent);
@@ -156,20 +156,20 @@ public class IncomingCallNotificationTest
     {
         Shade.fullScreen = false;
         // The system takes the full screen out by itself; without one it would refuse the form.
-        final Notification n = HelperCallNotification.notification(context, "Amina", false, true);
+        final Notification n = HelperCallNotification.notification(context, "Ample", false, true);
         assertEquals(CALL, template(n));
         assertNotNull(n.fullScreenIntent);
-        assertNull(HelperCallNotification.notification(context, "Amina", false, false).fullScreenIntent);
+        assertNull(HelperCallNotification.notification(context, "Ample", false, false).fullScreenIntent);
     }
 
     @Test
     public void a_call_is_shown_once_and_taken_back()
     {
-        HelperCallNotification.show(context, "Amina", true);
+        HelperCallNotification.show(context, "Ample", true);
         assertEquals(1, shadowOf(nm).getAllNotifications().size());
         final Notification n = shadowOf(nm).getNotification(HelperCallNotification.INCOMING_CALL_NOTIFICATION_ID);
         assertEquals(CALL, template(n));
-        assertEquals("Amina", text(n, Notification.EXTRA_TITLE));
+        assertEquals("Ample", text(n, Notification.EXTRA_TITLE));
         assertTrue(n.extras.getBoolean(Notification.EXTRA_CALL_IS_VIDEO));
         assertEquals(KhandaqPush.INCOMING_CALL_CHANNEL_ID, n.getChannelId());
         assertEquals(NotificationManager.IMPORTANCE_HIGH,
@@ -182,11 +182,11 @@ public class IncomingCallNotificationTest
     public void where_the_form_of_a_call_is_refused_it_is_shown_as_before()
     {
         Shade.refusesCalls = true;
-        HelperCallNotification.show(context, "Amina", false);
+        HelperCallNotification.show(context, "Ample", false);
         final Notification n = shadowOf(nm).getNotification(HelperCallNotification.INCOMING_CALL_NOTIFICATION_ID);
         assertNotNull(n);
         assertNull(template(n));
-        assertEquals("Amina", text(n, Notification.EXTRA_TEXT));
+        assertEquals("Ample", text(n, Notification.EXTRA_TEXT));
         assertNull(shadowOf((Application) ApplicationProvider.getApplicationContext()).getNextStartedActivity());
     }
 
@@ -194,7 +194,7 @@ public class IncomingCallNotificationTest
     public void where_every_form_is_refused_the_app_opens()
     {
         Shade.refusesAll = true;
-        HelperCallNotification.show(context, "Amina", false);
+        HelperCallNotification.show(context, "Ample", false);
         assertEquals(0, shadowOf(nm).getAllNotifications().size());
         final Intent opened = shadowOf((Application) ApplicationProvider.getApplicationContext())
                 .getNextStartedActivity();

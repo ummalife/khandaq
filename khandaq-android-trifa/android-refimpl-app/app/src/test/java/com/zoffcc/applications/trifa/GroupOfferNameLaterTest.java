@@ -95,7 +95,7 @@ public class GroupOfferNameLaterTest
     @Test
     public void aNameTheOfferHadStaysAndNoNameNamesNobody()
     {
-        final List<AirRequestStore.Pending> named = waiting(offerFrom("Bilal"));
+        final List<AirRequestStore.Pending> named = waiting(offerFrom("Birch"));
         assertSame(named, AirRequestStore.withMemberNamed(named, SENDER, "Isa"));
 
         final List<AirRequestStore.Pending> unnamed = waiting(offerFrom(LABEL));
@@ -116,7 +116,7 @@ public class GroupOfferNameLaterTest
         final String named = String.format(Locale.ROOT, "%064X", 0xC3);
         final String namedAddress = named + ADDRESS.substring(64);
         final AirRequestStore.Pending hasName = AirRequestStore.Pending.fromGroup(
-                namedAddress.substring(0, 64), new AirRequestStore.GroupOffer(namedAddress, GROUP, OTHER, "0a0b0c0d0e0f0102", "Bilal", ""), 600);
+                namedAddress.substring(0, 64), new AirRequestStore.GroupOffer(namedAddress, GROUP, OTHER, "0a0b0c0d0e0f0102", "Birch", ""), 600);
         assertNotNull(hasName);
         final List<String> asked = new ArrayList<>();
         final List<AirRequestStore.Pending> list = Arrays.asList(offerFrom(LABEL), AirRequestStore.Pending.of(OTHER, "Salam", 400),
@@ -124,7 +124,7 @@ public class GroupOfferNameLaterTest
 
         final Map<String, String> learned = GroupContactExchange.namesToLearn(list, (groupId, memberKey) -> {
             asked.add(groupId + "|" + memberKey);
-            return MEMBER.equals(memberKey) ? "Isa" : "Bilal 2";
+            return MEMBER.equals(memberKey) ? "Isa" : "Birch 2";
         });
         assertEquals(Collections.singletonList(GROUP + "|" + MEMBER), asked);
         assertEquals(Collections.singletonMap(SENDER, "Isa"), learned);

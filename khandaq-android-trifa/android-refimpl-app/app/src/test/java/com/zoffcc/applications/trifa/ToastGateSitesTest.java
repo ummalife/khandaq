@@ -54,7 +54,7 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 34, application = Application.class)
 public class ToastGateSitesTest
 {
-    private static final String AMINA_KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    private static final String PERSON_A_KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
     private static final String JAVA = "src/main/java/";
     private static final String TRIFA = JAVA + "com/zoffcc/applications/trifa/";
 
@@ -166,7 +166,7 @@ public class ToastGateSitesTest
 
         // One that names a chat stays on a sheet until closed; with no screen to hold it, it is a long toast.
         final List<AirForwardTargets.ToastLine> named = Collections.singletonList(
-                new AirForwardTargets.ToastLine(AirForwardTargets.ToastLine.Kind.NOT_SENT, 0, "Amina", "offline"));
+                new AirForwardTargets.ToastLine(AirForwardTargets.ToastLine.Kind.NOT_SENT, 0, "Ample", "offline"));
         underThePin();
         AirForwardPicker.told(strings, new AirForwardTargets.Result(null, named, true, false), Collections.emptyMap());
         idle();
@@ -189,10 +189,10 @@ public class ToastGateSitesTest
     public void what_comes_by_itself_with_one_person_and_no_chat_on_screen_is_said_after_the_lock()
     {
         underThePin();
-        AirComposerNotice.sayInChat(AMINA_KEY, "The file of Amina was not received: too large", true);
+        AirComposerNotice.sayInChat(PERSON_A_KEY, "The file of Ample was not received: too large", true);
         idle();
         assertHeldPastItsLife(1);
-        assertEquals("The file of Amina was not received: too large", ShadowToast.getTextOfLatestToast());
+        assertEquals("The file of Ample was not received: too large", ShadowToast.getTextOfLatestToast());
     }
 
     @Test

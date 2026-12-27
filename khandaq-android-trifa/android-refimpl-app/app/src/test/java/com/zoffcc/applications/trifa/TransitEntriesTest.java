@@ -125,14 +125,14 @@ public class TransitEntriesTest
         final byte[] forward = {1, 2, 3, 4, 5, 6, 7, 8};
         final Message photo = file(0, "photo.jpg");
         photo.ft_id_anchor_hex = ForwardLine.tag(forward, ForwardLine.FILE);
-        final Message line = text(30_000, "\u21AA Forwarded from Amina\nThe sea");
+        final Message line = text(30_000, "\u21AA Forwarded from Ample\nThe sea");
         line.msg_idv3_hash = ForwardLine.tag(forward, ForwardLine.LINE);
         assertEquals(1, direct(photo, line));
         assertEquals("a line of another forward is a message of its own", 2,
-                     direct(photo, text(300, "\u21AA Forwarded from Amina")));
+                     direct(photo, text(300, "\u21AA Forwarded from Ample")));
         final String tag = ForwardLine.tag(forward, ForwardLine.FILE);
-        assertEquals(1, group(groupFile(0, "voice_1.file.m4a", tag), groupText(400, "\u21AA Forwarded from Amina")));
-        assertEquals(2, group(groupFile(0, "voice_1.file.m4a", tag), groupText(5_001, "\u21AA Forwarded from Amina")));
+        assertEquals(1, group(groupFile(0, "voice_1.file.m4a", tag), groupText(400, "\u21AA Forwarded from Ample")));
+        assertEquals(2, group(groupFile(0, "voice_1.file.m4a", tag), groupText(5_001, "\u21AA Forwarded from Ample")));
     }
 
     /**
@@ -182,7 +182,7 @@ public class TransitEntriesTest
         final byte[] forward = {1, 2, 3, 4, 5, 6, 7, 8};
         final Message forwarded = file(0, "photo.jpg");
         forwarded.ft_id_anchor_hex = ForwardLine.tag(forward, ForwardLine.FILE);
-        final Message line = text(30_000, "\u21AA Forwarded from Amina\nThe sea");
+        final Message line = text(30_000, "\u21AA Forwarded from Ample\nThe sea");
         line.msg_idv3_hash = ForwardLine.tag(forward, ForwardLine.LINE);
         final List<AirRepository.TransitMessage> withLine =
                 AirRepository.directTransitMessages(context, Arrays.asList(line, forwarded));

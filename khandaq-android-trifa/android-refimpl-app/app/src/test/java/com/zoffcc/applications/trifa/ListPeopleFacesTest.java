@@ -64,7 +64,7 @@ public class ListPeopleFacesTest
         AirAdapter.peopleFace(preview, KqType.REGULAR);
         assertSame(KqType.face(context, KqType.REGULAR), preview.getTypeface());
         // Android 10 and later lay the runs out by the fallback of the face: the words themselves stay as they are.
-        assertEquals("Амина أمينة Amina", AirAdapter.peopleWords(context, "Амина أمينة Amina", KqType.SEMIBOLD)
+        assertEquals("Амина أمينة Ample", AirAdapter.peopleWords(context, "Амина أمينة Ample", KqType.SEMIBOLD)
                                                        .toString());
         assertEquals("", AirAdapter.peopleWords(context, null, KqType.REGULAR).toString());
         AirAdapter.peopleFace(null, KqType.REGULAR);

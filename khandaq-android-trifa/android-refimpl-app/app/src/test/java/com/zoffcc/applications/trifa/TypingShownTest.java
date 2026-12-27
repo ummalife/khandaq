@@ -26,15 +26,15 @@ import static org.junit.Assert.assertTrue;
  * starts or stops; the title read a flag that only that callback set and that every pause of the chat cleared, so a
  * chat opened while the person typed, or brought back to the screen, said "online" while the list's row said "typing".
  * The title now reads the mark the list keeps by key (AirRepository); the callback reaches it as before. toxcore is the
- * stand-in {@link Tox}: Amina, friend 9. What ends a mark, as on iOS, is in TypingAsIosTest.
+ * stand-in {@link Tox}: PersonA, friend 9. What ends a mark, as on iOS, is in TypingAsIosTest.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {TypingShownTest.Tox.class})
 public class TypingShownTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final long AMINA = 9L;
-    private static final String AMINA_KEY = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
+    private static final long PERSON_A = 9L;
+    private static final String PERSON_A_KEY = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
 
     private final AtomicInteger chatReads = new AtomicInteger();
 
@@ -42,7 +42,7 @@ public class TypingShownTest
     public void setUp()
     {
         MainActivity.cache_fnum_pubkey.clear();
-        AirRepository.onFriendTyping(AMINA, 0);
+        AirRepository.onFriendTyping(PERSON_A, 0);
         // The open chat reads again when the repository says something changed (AirChatPanel's watcher).
         AirRepository.chatWatcher = chatReads::incrementAndGet;
     }
@@ -51,35 +51,35 @@ public class TypingShownTest
     public void tearDown()
     {
         AirRepository.chatWatcher = null;
-        AirRepository.onFriendTyping(AMINA, 0);
+        AirRepository.onFriendTyping(PERSON_A, 0);
         MainActivity.cache_fnum_pubkey.clear();
     }
 
     @Test
     public void a_chat_opened_while_the_person_types_says_typing_at_once()
     {
-        AirRepository.onFriendTyping(AMINA, 1);
+        AirRepository.onFriendTyping(PERSON_A, 1);
         assertEquals(1, chatReads.get());
         // Read when the chat opens, or comes back to the screen: no callback comes then.
-        assertTrue(AirRepository.isTyping(AMINA_KEY));
-        assertTrue(AirRepository.isTyping(AMINA_KEY.toLowerCase(Locale.ROOT)));
-        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.DIRECT, AirRepository.isTyping(AMINA_KEY)).kind);
-        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.RELAY, AirRepository.isTyping(AMINA_KEY)).kind);
+        assertTrue(AirRepository.isTyping(PERSON_A_KEY));
+        assertTrue(AirRepository.isTyping(PERSON_A_KEY.toLowerCase(Locale.ROOT)));
+        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.DIRECT, AirRepository.isTyping(PERSON_A_KEY)).kind);
+        assertEquals(PresenceLine.Kind.TYPING, PresenceLine.of(Reach.RELAY, AirRepository.isTyping(PERSON_A_KEY)).kind);
 
-        AirRepository.onFriendTyping(AMINA, 0);
+        AirRepository.onFriendTyping(PERSON_A, 0);
         assertEquals(2, chatReads.get());
-        assertFalse(AirRepository.isTyping(AMINA_KEY));
-        assertEquals(PresenceLine.Kind.ONLINE, PresenceLine.of(Reach.DIRECT, AirRepository.isTyping(AMINA_KEY)).kind);
+        assertFalse(AirRepository.isTyping(PERSON_A_KEY));
+        assertEquals(PresenceLine.Kind.ONLINE, PresenceLine.of(Reach.DIRECT, AirRepository.isTyping(PERSON_A_KEY)).kind);
     }
 
     @Test
     public void a_start_that_changes_nothing_reads_nothing_again()
     {
-        AirRepository.onFriendTyping(AMINA, 1);
-        AirRepository.onFriendTyping(AMINA, 1);
+        AirRepository.onFriendTyping(PERSON_A, 1);
+        AirRepository.onFriendTyping(PERSON_A, 1);
         assertEquals(1, chatReads.get());
-        AirRepository.onFriendTyping(AMINA, 0);
-        AirRepository.onFriendTyping(AMINA, 0);
+        AirRepository.onFriendTyping(PERSON_A, 0);
+        AirRepository.onFriendTyping(PERSON_A, 0);
         assertEquals(2, chatReads.get());
         // A friend number toxcore has no key for marks nobody.
         AirRepository.onFriendTyping(404L, 1);
@@ -169,14 +169,14 @@ public class TypingShownTest
         }
     }
 
-    /** toxcore: Amina is friend 9; no other number has a key. */
+    /** toxcore: PersonA is friend 9; no other number has a key. */
     @Implements(value = MainActivity.class, isInAndroidSdk = false)
     public static class Tox
     {
         @Implementation
         protected static String tox_friend_get_public_key(final long friend_number)
         {
-            return friend_number == AMINA ? AMINA_KEY : null;
+            return friend_number == PERSON_A ? PERSON_A_KEY : null;
         }
     }
 }

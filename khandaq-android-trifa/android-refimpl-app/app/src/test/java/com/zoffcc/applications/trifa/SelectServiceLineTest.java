@@ -161,7 +161,7 @@ public class SelectServiceLineTest
         final GroupMessage next = GroupSystemLineTest.systemRow("salam");
         next.id = NEXT;
         next.tox_group_peer_pubkey = "B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4B1B2C3D4";
-        next.tox_group_peername = "Bilal";
+        next.tox_group_peername = "Birch";
         // A file of a member whose key toxcore could not give has the app's key, and is drawn as a file, with its mark.
         final GroupMessage file = groupLine();
         file.id = FILE;
@@ -278,7 +278,7 @@ public class SelectServiceLineTest
     /** A service line of a group: a member came in, in the app's words. */
     private static GroupMessage groupLine()
     {
-        final GroupMessage line = GroupSystemLineTest.systemRow("Bilal joined the group");
+        final GroupMessage line = GroupSystemLineTest.systemRow("Birch joined the group");
         line.id = LINE;
         return line;
     }

@@ -72,9 +72,9 @@ public class ServiceTextsLocalizedTest
         // Anything else keeps the way it was shown. A kick was never stored as a role line.
         assertEquals(0, HelperGroup.legacy_group_line_res("peer 3 changed role to TOX_GROUP_MOD_EVENT_KICK"));
         for (final String other : new String[]{null, "", "You joined the group", "privacy state changed to: UNKNOWN",
-                                               "peer Amina changed role to TOX_GROUP_MOD_EVENT_USER",
+                                               "peer Ample changed role to TOX_GROUP_MOD_EVENT_USER",
                                                "peer 3 changed role to TOX_GROUP_MOD_EVENT_USER today",
-                                               "Amina joined the group"})
+                                               "Ample joined the group"})
         {
             assertEquals(String.valueOf(other), 0, HelperGroup.legacy_group_line_res(other));
             assertEquals(String.valueOf(other), -1L, HelperGroup.legacy_role_line_peer(other));

@@ -15,8 +15,8 @@ protocol ForumTopicListControllerDelegate: AnyObject {
 /// a group, which a group with topics opens on, as Android's ForumTopicListActivity. General first, then the topics by
 /// their latest message here (rule 35); each row as a chat's row in the list of chats, with the glyph of its place in
 /// the tone of its id, the lock of a closed topic, its last message with its author, its time, its unread, the marks
-/// of task 19 B, General's draft and the mute of the group. A row opens its place over the list; Show as messages (the
-/// menu of the bar) shows the group as one feed from now on, for this group on this device.
+/// of task 19 B, General's draft and the mute of the group, a topic's own too (rule 67). A row opens its place over the
+/// list; Show as messages (the menu of the bar) shows the group as one feed from now on, for this group on this device.
 ///
 /// The rows are read on the main thread as the screen comes and after a change of the group's messages, of its topics,
 /// of the marks of its places or of a mute: changes that come together make one read.
@@ -141,15 +141,23 @@ final class ForumTopicListController: UIViewController {
         }
     }
 
-    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): the menu of the row `row` on a long press: Rename
-    /// topic, and Close topic or Reopen topic as it is held, for the row of a topic while we manage the topics of the
-    /// group (ForumTopicManage.topicActions); nil for General's row, and for a member.
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54, 55 and 66): the menu of the row `row` on a long press,
+    /// for the row of a topic: its Mute notifications, for every member of a group not left
+    /// (ChatMuteMenu.topicSubmenu); then Rename topic, and Close topic or Reopen topic as it is held, while we manage
+    /// the topics of the group (ForumTopicManage.topicActions). Nil for General's row, whose mute is the group's.
     func rowMenu(at row: Int) -> UIMenu? {
         guard row >= 0, row < places.count, let topic = places[row].topicId, !chat.isInvalidated else {
             return nil
         }
-        let actions = ForumTopicManage.topicActions(topic, chat: chat, groups: submanagerGroups, presenter: self)
-        return actions.isEmpty ? nil : UIMenu(title: "", children: actions)
+        var children: [UIMenuElement] = []
+        if let mute = ChatMuteMenu.topicSubmenu(topic, of: chat, groups: submanagerGroups,
+                                                present: { [weak self] controller in
+            self?.present(controller, animated: true, completion: nil)
+        }) {
+            children.append(mute)
+        }
+        children += ForumTopicManage.topicActions(topic, chat: chat, groups: submanagerGroups, presenter: self)
+        return children.isEmpty ? nil : UIMenu(title: "", children: children)
     }
 
     /// Kept for the group on this device; the feed takes the place of the list.
@@ -220,8 +228,8 @@ final class ForumTopicListController: UIViewController {
 
     /// The rows of the list of the topics of the group of `chat` (rule 35): General, then the topics held by their
     /// latest message here, then the ids of the messages here that no topic held names; each with the newest message
-    /// shown in it, its time, its unread, the marks of task 19 B, the mute of the group, and its draft: General's, a
-    /// topic's own (decision 5).
+    /// shown in it, its time, its unread, the marks of task 19 B, the bell off while its mute holds (rule 67: a topic's
+    /// own or the group's, General's the group's), and its draft: General's, a topic's own (decision 5).
     static func rows(of chat: OCTChat, groups: OCTSubmanagerGroups, objects: OCTSubmanagerObjects,
                      timeFormatter: DateFormatter, dateFormatter: DateFormatter)
         -> (entries: [AirEntry], places: [ForumTopicPlace]) {
@@ -238,7 +246,7 @@ final class ForumTopicListController: UIViewController {
         let order = [""] + ForumTopicRows.order(held: opened, latest: latestOfTopics(in: chat, realm: realm))
         let reads = ForumTopicReadStore.reads(of: chat)
         let badges = ChatBadgeBook.of(objects).badges(of: chatId)
-        let muted = ChatNotifications.isMuted(chat)
+        let now = Date()
         var entries = [AirEntry]()
         var places = [ForumTopicPlace]()
         for id in order {
@@ -279,7 +287,7 @@ final class ForumTopicListController: UIViewController {
                                  isFavorite: false,
                                  avatarData: nil,
                                  tone: ForumTopicScreens.tone(of: place, chatId: chatId),
-                                 isMuted: muted,
+                                 isMuted: ChatNotifications.isMuted(place, of: chat, now: now),
                                  previewAuthor: author)
             entry.topicGlyph = place == .general ? ForumTopicScreens.generalGlyph
                                                  : ForumTopicScreens.glyph(of: topic, shownTitle: title)

@@ -742,8 +742,8 @@ extension NotificationCoordinator {
         return ForumTopicNotify.place(of: message, hasTopics: ForumTopicScreens.hasTopics(chat, groups: submanagerGroups))
     }
 
-    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 67): whether a mute holds `message` back now
-    /// (areNotificationsMuted).
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 67): whether a mute holds `message` back now, the mute of the
+    /// topic it stands in among them (areNotificationsMuted).
     func heldByMute(message: OCTMessageAbstract) -> Bool {
         return areNotificationsMuted(for: message)
     }
@@ -1651,6 +1651,12 @@ private extension NotificationCoordinator {
             return
         }
         facts.isCommunity = KhandaqCommunity.isCommunity(chat)
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 67): the mute of the topic the message stands in holds it
+        // back as the group's does: muted while either holds. A mention of us gets through both alike, but not in
+        // Khandaq Community.
+        if let topic = notifiedPlace(of: message).topicId {
+            facts.mutedUntil = max(facts.mutedUntil, ChatNotifications.topicMutedUntil(topic, of: chat))
+        }
         if message.groupSenderPeerId > 0 {
             // KHANDAQ (GRP-02, 26.12.2026): the member's row is under "<chat>:<peer>", as objcTox writes it ("%@:%u").
             // The chat's id is an implicitly unwrapped String: put into a string as it is, it reads "Optional(...)",

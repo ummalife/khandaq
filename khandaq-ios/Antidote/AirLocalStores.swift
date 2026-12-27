@@ -230,6 +230,15 @@ final class AirLocalStore {
         }
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 66 and 67): the mute of a topic of a group on this device,
+    /// filed by the topic's id under the hash of the group's key, as the group's own marks are. `pushKey` is what the
+    /// push extension's record files it under, the hash of "<group>#<topic>" (PushNotifyRecord.key(of:)): the file
+    /// names no group, so the hash is made when the mute is set, and kept.
+    private struct TopicMute: Codable, Equatable {
+        var mutedUntil: Int64
+        var pushKey: String
+    }
+
     private struct FailedRecord: Codable {
         let id: String
         let text: String
@@ -342,10 +351,15 @@ final class AirLocalStore {
         var noticesSent: [String]?
         /// KHANDAQ (decision X-5): the files of Khandaq Community a tap asked for, by message, hashed, oldest first.
         var communityAsked: [String]?
+        /// KHANDAQ (GRP-16, rule 66): absent in a file older than the topics, and while no topic is muted.
+        var topicMutes: [String: [String: TopicMute]]?
     }
 
     private var contacts: [String: Contact] = [:]
     private var chats: [String: ChatMarks] = [:]
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 66): the mutes of the topics of each group, by the hash of the
+    /// group's key, then by the topic's id. A topic that went keeps its mute; leaving the group forgets them all.
+    private var topicMutes: [String: [String: TopicMute]] = [:]
     private var mutesConverted = false
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): the BEGINs of v2 that named a notice, by
     /// LargeFileNotices.key, hashed, the newest noticeBeginLimit: a notice history sync brings after a restart is hidden
@@ -399,6 +413,7 @@ final class AirLocalStore {
         invitedAt = [:]
         contacts = [:]
         chats = [:]
+        topicMutes = [:]
         mutesConverted = false
         noticeBegins = []
         noticesSent = []
@@ -424,6 +439,7 @@ final class AirLocalStore {
         fileURL = nil
         contacts = [:]
         chats = [:]
+        topicMutes = [:]
         mutesConverted = false
         noticeBegins = []
         noticesSent = []
@@ -597,17 +613,29 @@ final class AirLocalStore {
     /// KHANDAQ (push sounds, 30.11.2026): the chats whose sound or muted_until is not the default, by their hashed key,
     /// for the push extension's record (docs/SOUNDS.md, rule 14).
     var pushNotifyChats: [String: PushNotifyRecord.Chat] {
-        return chats.mapValues { PushNotifyRecord.Chat(mutedUntil: $0.mutedUntil, sound: $0.sound) }
+        var record = chats.mapValues { PushNotifyRecord.Chat(mutedUntil: $0.mutedUntil, sound: $0.sound) }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 68): and the mute of each topic, under its own key, with no
+        // sound: a topic has none of its own.
+        for mutes in topicMutes.values {
+            for mute in mutes.values {
+                record[mute.pushKey] = PushNotifyRecord.Chat(mutedUntil: mute.mutedUntil, sound: nil)
+            }
+        }
+        return record
     }
 
-    /// Every muted_until this version wrote, for the clock that wakes the screens when a mute runs out.
+    /// Every muted_until this version wrote, for the clock that wakes the screens when a mute runs out; a topic's too.
     var storedMutedUntils: [Int64] {
-        return chats.values.compactMap { $0.mutedUntil }
+        return chats.values.compactMap { $0.mutedUntil } + topicMutes.values.flatMap { $0.values.map { $0.mutedUntil } }
     }
 
     /// Forgets what the chat of `chatKey` had of its own (a group left; a contact removed goes through forget).
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 66): a group's topics' mutes go with it.
     func forgetChat(chatKey: String) {
-        if chats.removeValue(forKey: AirLocalStore.hashedKey(chatKey)) != nil {
+        let key = AirLocalStore.hashedKey(chatKey)
+        let hadMarks = chats.removeValue(forKey: key) != nil
+        let hadTopicMutes = topicMutes.removeValue(forKey: key) != nil
+        if hadMarks || hadTopicMutes {
             save()
             notify()
         }
@@ -615,16 +643,36 @@ final class AirLocalStore {
 
     // MARK: The mute of a topic (KHANDAQ GRP-16)
 
-    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 66): its tests come first; no topic is muted yet.
+    /// The key the push extension's record files the mute of `topic` of the group of `groupKey` under: the hash of
+    /// "<group>#<topic>", in upper case as every key of the record.
     static func topicPushKey(groupKey: String, topic: String) -> String {
-        return ""
+        return PushNotifyRecord.key(of: groupKey + "#" + topic)
     }
 
+    /// The muted_until of `topic` of the group of `groupKey` on this device; 0 for none.
     func topicMutedUntil(groupKey: String, topic: String) -> Int64 {
-        return 0
+        return topicMutes[AirLocalStore.hashedKey(groupKey)]?[topic]?.mutedUntil ?? 0
     }
 
+    /// Mutes `topic` of the group of `groupKey` until `value` (0 unmutes, FOREVER mutes for good). 0 keeps no record,
+    /// nor does a group with no topic muted.
     func setTopicMutedUntil(_ value: Int64, groupKey: String, topic: String) {
+        let group = AirLocalStore.hashedKey(groupKey)
+        var mutes = topicMutes[group] ?? [:]
+        let before = mutes[topic]
+        if value > 0 {
+            mutes[topic] = TopicMute(mutedUntil: value,
+                                     pushKey: AirLocalStore.topicPushKey(groupKey: groupKey, topic: topic))
+        }
+        else {
+            mutes.removeValue(forKey: topic)
+        }
+        guard mutes[topic] != before else {
+            return
+        }
+        topicMutes[group] = mutes.isEmpty ? nil : mutes
+        save()
+        notify()
     }
 
     /// Whether the old switches were turned into muted_until in this profile (convertOldMutes).
@@ -1101,6 +1149,7 @@ final class AirLocalStore {
         }
         contacts = file.contacts
         chats = file.chats ?? [:]
+        topicMutes = file.topicMutes ?? [:]
         mutesConverted = file.mutesConverted ?? false
         noticeBegins = Array((file.noticeBegins ?? []).suffix(AirLocalStore.noticeBeginLimit))
         noticesSent = Array((file.noticesSent ?? []).suffix(AirLocalStore.noticeBeginLimit))
@@ -1158,7 +1207,8 @@ final class AirLocalStore {
                                 mutesConverted: mutesConverted ? true : nil,
                                 noticeBegins: noticeBegins.isEmpty ? nil : noticeBegins,
                                 noticesSent: noticesSent.isEmpty ? nil : noticesSent,
-                                communityAsked: communityAsked.isEmpty ? nil : communityAsked)
+                                communityAsked: communityAsked.isEmpty ? nil : communityAsked,
+                                topicMutes: topicMutes.isEmpty ? nil : topicMutes)
         let secretsSnapshot = secrets
         let keep = unreadableSealed
         let sealing = self.sealing

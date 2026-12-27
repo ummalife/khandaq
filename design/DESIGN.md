@@ -951,12 +951,13 @@ its rule in `tokens.json`):
     ours.
   - **Who reacted.** A long press on any chip of a group's message, with faces or with a count, opens a sheet from
     below titled "Who reacted": one row per reaction, yours on top, then the others in the order of the chips and,
-    under one emoji, in the order they reacted. A row is the member's tile (`tile-row`, drawn as the rule of the
-    tiles has it), the name ("You" for ours; a member as the author of their messages is named, else the label of
-    the key, "Member #A1B2C3") and the emoji at the end; it is at least a touch target high, and the screen reader
-    hears "name, emoji". A long list scrolls under the title. The members hidden here (PARITY GRP-09) are neither on
-    the chips nor on the sheet, and neither is an emoji the rules hide. The screen reader names the long press of a
-    chip "Who reacted". A tap on a chip still toggles that reaction.
+    under one emoji, in the order they reacted. A newer packet of the reaction a member shows is no new reaction
+    (MSG-46): the member keeps their place under its emoji, and the chip its place. A row is the member's tile
+    (`tile-row`, drawn as the rule of the tiles has it), the name ("You" for ours; a member as the author of their
+    messages is named, else the label of the key, "Member #A1B2C3") and the emoji at the end; it is at least a touch
+    target high, and the screen reader hears "name, emoji". A long list scrolls under the title. The members hidden
+    here (PARITY GRP-09) are neither on the chips nor on the sheet, and neither is an emoji the rules hide. The
+    screen reader names the long press of a chip "Who reacted". A tap on a chip still toggles that reaction.
   - **When each was given (MSG-46, 26.12.2026).** Under the name a second line in `caption` and `ink-3`, one line
     with an ellipsis, says when the reaction was given, as the line under the menu writes a moment
     (docs/MESSAGE-MENU.md 3.4): "today at 20:34", "yesterday at 20:34", "21 Dec at 20:34", with the year for another

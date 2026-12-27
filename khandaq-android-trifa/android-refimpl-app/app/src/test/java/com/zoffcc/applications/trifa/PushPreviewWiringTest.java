@@ -113,7 +113,8 @@ public class PushPreviewWiringTest
         final int notify = reactions.indexOf("static void notifyFriendReaction(");
         assertTrue(notify >= 0);
         assertTrue(reactions.indexOf("if (m.direction != 1)", notify) > notify);
-        assertTrue(reactions.contains("if (add && changed && ours)"));
+        // KHANDAQ (MSG-46): in a group, for a reaction that shows anew.
+        assertTrue(reactions.contains("if (given && ours)"));
         // A wake only for a reaction added to the other one's message.
         assertTrue(reactions.contains("if (add && m.reactions_pending)"));
         assertTrue(reactions.contains("if (add && (gm.direction == 0))"));

@@ -17,7 +17,9 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -281,6 +283,100 @@ public class GroupPacketCopiesTest
         }
     }
 
+    /**
+     * KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): a newer packet of the reaction a member shows is no new
+     * reaction. The member stays where they are under its emoji, and its chip where it is, so the list keeps its
+     * order: under one emoji in the order they reacted. Only the time of the packet is kept.
+     */
+    @Test
+    public void a_newer_packet_of_the_same_reaction_leaves_its_member_and_its_chip_where_they_were() throws Exception
+    {
+        final long[] now = {T + 100};
+        WhoReactedApi.clock(() -> now[0]);
+        try
+        {
+            db.insertIntoGroupMessage(textOfYusuf(null));
+            react(YUSUF, "❤️", true, T);
+            react(MARYAM, "👍", true, T + 5);
+            react(HAFSA, "👍", true, T + 10);
+            assertEquals(Arrays.asList("❤️", "👍"), chipOrder());
+            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
+
+            // A newer packet of hers, whom Hafsa followed under her emoji: she stays first under it.
+            now[0] = T + 500;
+            react(MARYAM, "👍", true, T + 50);
+            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
+            assertEquals(T + 50, HelperMessageReaction.groupReactionTime(row().reactions, MARYAM_KEY));
+            assertEquals(T + 5, givenOf(MARYAM_KEY));
+
+            // A newer packet of his, alone under his emoji: his chip stays first.
+            react(YUSUF, "❤️", true, T + 60);
+            assertEquals(Arrays.asList("❤️", "👍"), chipOrder());
+            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
+            assertEquals(T + 60, HelperMessageReaction.groupReactionTime(row().reactions, YUSUF_KEY));
+            assertEquals(T, givenOf(YUSUF_KEY));
+
+            // Another reaction of hers is a new one: it goes after him under his emoji, given now.
+            react(MARYAM, "❤️", true, T + 70);
+            assertEquals("❤️", reactionOf(MARYAM_KEY));
+            assertEquals(T + 70, givenOf(MARYAM_KEY));
+            assertEquals(Arrays.asList(YUSUF_KEY, MARYAM_KEY, HAFSA_KEY), whoOrder());
+        }
+        finally
+        {
+            WhoReactedApi.clock(null);
+        }
+    }
+
+    /**
+     * KHANDAQ (MSG-46): only a reaction that shows anew marks the chat for a reaction to ours (ChatBadgeBook), as only
+     * it notifies. A newer packet of the same reaction marks nothing again once the mark was seen; an emoji the
+     * message has no room for, which takes the member's reaction away, makes no mark of it.
+     */
+    @Test
+    public void only_a_reaction_that_shows_anew_marks_the_chat_of_ours() throws Exception
+    {
+        ChatBadgeBook.useStoreForTest(new ChatBadgesTest.MemoryStore());
+        try
+        {
+            // Eleven emoji of others on our text, then hers and Hafsa's under a twelfth, each mark seen.
+            final String[] others = {"❤️", "👎", "😂", "😮", "😢", "🔥", "🙏", "👏", "🎉", "💯", "🤝"};
+            String eleven = null;
+            for (int i = 0; i < others.length; i++)
+            {
+                eleven = HelperMessageReaction.applyActor(eleven, key(String.format(Locale.ROOT, "%02X", 0xD0 + i)),
+                                                          others[i], true);
+            }
+            db.insertIntoGroupMessage(textOfOurs(eleven));
+            final String chat = ChatBadgeBook.groupChat(group);
+            final List<String> entry = Collections.singletonList(ChatBadgeBook.entryOf(row().id));
+            reactToOurs(MARYAM, "👍", T);
+            assertEquals(1, marks());
+            ChatBadgeBook.get().seen(chat, entry);
+            assertEquals(0, marks());
+            reactToOurs(HAFSA, "👍", T + 10);
+            assertEquals(1, marks());
+            ChatBadgeBook.get().seen(chat, entry);
+
+            // A newer packet of her reaction, once Hafsa followed her under its emoji: no new reaction, no mark.
+            reactToOurs(MARYAM, "👍", T + 50);
+            assertEquals(0, marks());
+
+            // A 13th emoji of hers finds no room: her reaction goes, and nothing marks the chat.
+            reactToOurs(MARYAM, "🌙", T + 60);
+            assertNull(reactionOf(MARYAM_KEY));
+            assertEquals(0, marks());
+
+            // Her next reaction that shows marks it again.
+            reactToOurs(MARYAM, "👍", T + 70);
+            assertEquals(1, marks());
+        }
+        finally
+        {
+            ChatBadgeBook.useStoreForTest(null);
+        }
+    }
+
     // ---- 0x61: an offer of a contact ----
 
     @Test
@@ -369,12 +465,31 @@ public class GroupPacketCopiesTest
     /** A reaction of the member to Yusuf's text, as HelperMessageReaction.toggleOwnGroupReaction sends it. */
     private static void react(final long fromPeer, final String emoji, final boolean add, final long tsSeconds)
     {
+        reactTo(YUSUF_KEY, fromPeer, emoji, add, tsSeconds);
+    }
+
+    /** KHANDAQ (MSG-46): a reaction of the member given to our text (textOfOurs). */
+    private static void reactToOurs(final long fromPeer, final String emoji, final long tsSeconds)
+    {
+        reactTo(ourKey(), fromPeer, emoji, true, tsSeconds);
+    }
+
+    /** A reaction of the member to the text with Yusuf's id written by {@code author}. */
+    private static void reactTo(final String author, final long fromPeer, final String emoji, final boolean add,
+                                final long tsSeconds)
+    {
         // A removal carries a placeholder for the emoji, as the app sends it.
         final byte[] packet = HelperMessageReaction.buildGroupReactionPacket(
-                HelperMessageReaction.ANCHOR_MSGV3_HASH, hexId(TEXT_ID), YUSUF_KEY, tsSeconds, add ? emoji : "*", add);
+                HelperMessageReaction.ANCHOR_MSGV3_HASH, hexId(TEXT_ID), author, tsSeconds, add ? emoji : "*", add);
         assertNotNull(packet);
         HelperMessageReaction.handleIncomingGroupReaction(GroupRelayedHistoryTest.Tox.group, fromPeer, packet,
                                                           packet.length);
+    }
+
+    /** KHANDAQ (MSG-46): our key in the group, as the stand-in for toxcore gives it. */
+    private static String ourKey()
+    {
+        return MainActivity.tox_group_self_get_public_key(GroupRelayedHistoryTest.Tox.group);
     }
 
     /** Maryam's offer of her ID (0x61) with this nonce, as GroupContactExchange.offer sends it. */
@@ -451,6 +566,15 @@ public class GroupPacketCopiesTest
         return m;
     }
 
+    /** KHANDAQ (MSG-46): a text of ours with the id of Yusuf's, under our key in the group. */
+    private GroupMessage textOfOurs(final String reactions)
+    {
+        final GroupMessage m = textOfYusuf(reactions);
+        m.tox_group_peer_pubkey = ourKey();
+        m.direction = 1;
+        return m;
+    }
+
     private GroupMessage row()
     {
         final List<GroupMessage> rows = db.groupMessages.all();
@@ -480,6 +604,38 @@ public class GroupPacketCopiesTest
             }
         }
         throw new AssertionError(memberKey + " is not on the list");
+    }
+
+    /** KHANDAQ (MSG-46): the emoji of the chips under the text, in their order. */
+    private List<String> chipOrder() throws Exception
+    {
+        final List<String> order = new ArrayList<>();
+        final JSONArray entries = new JSONArray(row().reactions);
+        for (int i = 0; i < entries.length(); i++)
+        {
+            if (entries.getJSONObject(i).getJSONArray("p").length() > 0)
+            {
+                order.add(entries.getJSONObject(i).getString("e"));
+            }
+        }
+        return order;
+    }
+
+    /** KHANDAQ (MSG-46): the members of the list Who reacted, in its order. */
+    private List<String> whoOrder()
+    {
+        final List<String> order = new ArrayList<>();
+        for (final AirReactionWho.Person person : WhoReactedApi.people(row().reactions, T + 700, null))
+        {
+            order.add(person.key);
+        }
+        return order;
+    }
+
+    /** KHANDAQ (MSG-46): the reactions the row of the group in the chat list marks. */
+    private int marks()
+    {
+        return ChatBadgeBook.summaryOf(ChatBadgeBook.groupChat(group)).reactions;
     }
 
     /** The chips under the text: ChatReactionsUiHelper.bind_reactions_row shows an entry with members only. */

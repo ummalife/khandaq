@@ -1171,11 +1171,15 @@ public class HelperMessageReaction
                 return;
             }
             final boolean sameSecond = (time != 0) && (time == keptTime);
-            if (sameSecond && java.util.Objects.equals(add ? emoji : null, actorEmoji(oldJson, actor)))
+            final String before = actorEmoji(oldJson, actor);
+            if (sameSecond && java.util.Objects.equals(add ? emoji : null, before))
             {
                 return;
             }
-            final String applied = applyActor(oldJson, actor, emoji, add);
+            // KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): a newer packet of the reaction the member shows is no
+            // new reaction: the member stays where they are under its emoji, and its chip where it is; only the time
+            // of the packet is kept (sentAt).
+            final String applied = (add && emoji.equals(before)) ? oldJson : applyActor(oldJson, actor, emoji, add);
             // KHANDAQ (audit #17): NGC reaction packets are best-effort broadcast AND re-broadcast/history-
             // relayed, so the same packet arrives more than once. applyActor is idempotent, so a duplicate
             // yields the SAME json — mirror the 1:1 path (#F6) and skip the redundant DB/UI write and,
@@ -1184,10 +1188,9 @@ public class HelperMessageReaction
             // which notifies nobody.
             final boolean changed = (applied == null) ? (oldJson != null) : !applied.equals(oldJson);
             // KHANDAQ (MSG-46): a reaction given, one that shows anew, takes the time the list of who reacted shows
-            // (SHOWN_KEY). A copy of it, a newer packet of the same reaction (which only puts its member after those
-            // who followed under its emoji) and an emoji the message has no room for leave the one kept.
-            final boolean given = add && !emoji.equals(actorEmoji(oldJson, actor))
-                                  && emoji.equals(actorEmoji(applied, actor));
+            // (SHOWN_KEY). A copy of it, a newer packet of the same reaction and an emoji the message has no room for
+            // leave the one kept.
+            final boolean given = add && !emoji.equals(before) && emoji.equals(actorEmoji(applied, actor));
             final long sentAt = (time != 0 && !sameSecond) ? time : 0;
             final long shownAt = given ? shownTimeOf(time, nowSeconds()) : 0;
             final String newJson = (sentAt != 0 || shownAt != 0)
@@ -1208,9 +1211,12 @@ public class HelperMessageReaction
             {
                 // KHANDAQ (task 19 B): the mark of the chat list, for a new reaction to a message of ours.
                 // KHANDAQ (task 27): a reaction the rules hide neither marks the chat nor notifies.
-                ChatBadgeBook.groupReactionChanged(gm, ours, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);
+                // KHANDAQ (MSG-46): only a reaction that shows anew marks it, as only it notifies (below); one that
+                // goes takes its mark, a member's taken away by an emoji the message has no room for too.
+                ChatBadgeBook.groupReactionChanged(gm, ours, actor,
+                                                   given && KhandaqEmojiShown.offered(emoji) ? emoji : null);
             }
-            if (add && changed && ours)
+            if (given && ours)
             {
                 // KHANDAQ (task 27): a reaction the rules hide does not notify.
                 if (KhandaqEmojiShown.offered(emoji))

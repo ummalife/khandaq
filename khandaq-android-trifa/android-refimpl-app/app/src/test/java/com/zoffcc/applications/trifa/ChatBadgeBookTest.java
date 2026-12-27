@@ -387,7 +387,10 @@ public class ChatBadgeBookTest
         calls.put("HelperMessageReaction.java", new String[]{
                 // KHANDAQ (task 27): a reaction the rules hide marks nothing (KhandaqEmojiShown).
                 "ChatBadgeBook.friendReactionChanged(m, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);",
-                "ChatBadgeBook.groupReactionChanged(gm, ours, actor, add && KhandaqEmojiShown.offered(emoji) ? emoji : null);"});
+                // KHANDAQ (MSG-46): in a group only a reaction that shows anew marks the chat.
+                "ChatBadgeBook.groupReactionChanged(gm, ours, actor,\n"
+                + "                                                   given && KhandaqEmojiShown.offered(emoji) ? emoji"
+                + " : null);"});
         calls.put("HelperGroup.java", new String[]{
                 "long row_id = orma.insertIntoGroupMessage(m);\n"
                 + "        // KHANDAQ (task 19 B): an unread mention of us, by our key, whichever way the message came.\n"

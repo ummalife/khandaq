@@ -140,6 +140,17 @@ final class ForumTopicWiringTests: XCTestCase {
                                          "[self.realm deleteObject:chat];", "[self.realm commitWriteTransaction];"])
     }
 
+    /// Task 50 (docs/LONG-TEXTS.md 7.6, rule 5): the write that makes the parts of a whole messages of their own again
+    /// and then changes its part keeps the times of the row after the change, as a change of a row does above.
+    func testTheTimesKeptFollowTheChangeOfAPartOfAWhole() throws {
+        let methods = Self.methods(of: try Self.source(Self.realmManager))
+        let unbind = try XCTUnwrap(methods["unbindGroupWholeOfMessage:thenUpdateWithBlock:"])
+        try Self.assertInOrder(unbind, ["if (message.isInvalidated) {", "[self.realm beginWriteTransaction];",
+                                        "updateBlock(message);",
+                                        "[OCTForumTopicPlaces keepTimesOfRow:message realm:self.realm];",
+                                        "[self.realm commitWriteTransaction];"])
+    }
+
     /// Task 48: the groups with topics are read as a profile opens, before a row of it is stored.
     func testAProfileReadsItsGroupsWithTopicsAsItOpens() throws {
         let methods = Self.methods(of: try Self.source(Self.realmManager))

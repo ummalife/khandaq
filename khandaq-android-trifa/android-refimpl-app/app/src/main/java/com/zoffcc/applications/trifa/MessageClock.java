@@ -132,6 +132,12 @@ final class MessageClock
         return shownMs(m.direction == 1, m.sent_timestamp, m.rcvd_timestamp);
     }
 
+    /** As before: a row of a chat with a person or of Saved Messages, ours as the screen that shows it says. */
+    static long shownMs(final boolean ours, final com.zoffcc.applications.sorm.Message m)
+    {
+        return shownMs(ours, m.sent_timestamp, m.rcvd_timestamp);
+    }
+
     /**
      * The moment of a message of a group: ours when we sent it; a row that says its time ({@code saysItsTime}) by it,
      * never after it came here; a member's live text when it came, as it says no time of its own (the sent of its row

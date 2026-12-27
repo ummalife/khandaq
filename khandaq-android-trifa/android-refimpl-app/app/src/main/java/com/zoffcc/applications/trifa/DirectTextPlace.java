@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.LongSupplier;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 
@@ -50,6 +51,12 @@ final class DirectTextPlace
         return (byPlace != 0) ? byPlace : Long.compare(one.sent_timestamp_ms, other.sent_timestamp_ms);
     };
 
+    /**
+     * KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3, 1): how long the link to the person had stood when a
+     * text came that came live whatever second it says.
+     */
+    static final long LINK_STOOD_MS = 60_000L;
+
     /** The texts of the people this phone talks to, as they come (HelperGeneric.receive_incoming_message). */
     static final DirectTextPlace INCOMING = new DirectTextPlace();
 
@@ -90,6 +97,18 @@ final class DirectTextPlace
             m.rcvd_timestamp_ms = m.rcvd_timestamp;
             lastPart.put(key, new long[]{sentSec, m.rcvd_timestamp});
         }
+    }
+
+    /** As before: how long the link had stood and the message the text quotes count for nothing. */
+    void place(final Message m, final long sentSec, final long linkMs, final LongSupplier quotedPlaceMs)
+    {
+        place(m, sentSec);
+    }
+
+    /** As before: no quoted message is looked for. */
+    static long quotedPlaceMs(final Message m, final List<Message> rows, final String ownTail)
+    {
+        return 0L;
     }
 
     /** Whether rows hold a person's text marked to stand where it came (place). */

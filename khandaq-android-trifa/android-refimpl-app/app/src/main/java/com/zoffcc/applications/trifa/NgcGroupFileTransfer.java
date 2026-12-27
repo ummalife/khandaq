@@ -169,6 +169,16 @@ public final class NgcGroupFileTransfer
     private static final String PENDING_SEND_PREFIX = "kqngcsend_";
     /** keyLike pattern of PENDING_SEND_PREFIX: its "_" escaped, as LIKE reads it as any character. */
     private static final String PENDING_SEND_LIKE = "kqngcsend\\_%";
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): g_opts key prefix ("kqngcresume_" + group|msg) of the place the
+     * own send of our file reached, the last chunk it sent: kept once every RESUME_POINT_CHUNKS chunks while the file
+     * is pending (keepResumePoint) and removed with its pending mark. A send after a restart of the app goes on from
+     * there (restoreResumePoint), and the chunks the run before it sent since that place go again; it went again from
+     * its first chunk.
+     */
+    private static final String RESUME_POINT_PREFIX = "kqngcresume_";
+    /** How often the own send keeps its place: once every 32 chunks it sent, about 1.2 MB. */
+    private static final int RESUME_POINT_CHUNKS = 32;
     /** Keys (group|msg) of our pending files: those marked in this run, and those the database had at its start. */
     private static final java.util.Set<String> pendingSends = ConcurrentHashMap.newKeySet();
     private static final java.util.concurrent.atomic.AtomicBoolean pendingSendsLoadQueued =
@@ -943,6 +953,10 @@ public final class NgcGroupFileTransfer
         }
 
         final int totalChunks = (int) LargeFileRules.chunks(fileSize);
+        if (ownSend)
+        {
+            restoreResumePoint(g.group_identifier, g.msg_id_hash, totalChunks);
+        }
         final int lastSentChunk = ownSend
                 ? HelperGroup.ngc_outgoing_last_chunk_index(g.group_identifier, g.msg_id_hash) : -1;
         final int startChunk = lastSentChunk + 1;
@@ -1033,6 +1047,7 @@ public final class NgcGroupFileTransfer
             {
                 // KHANDAQ (0.2.57): also where the own send stands for the members' requests meanwhile (ownSendPassed).
                 HelperGroup.record_ngc_outgoing_chunk_sent(g.group_identifier, g.msg_id_hash, idx);
+                keepResumePoint(g.group_identifier, g.msg_id_hash, idx);
                 final long bytesDone = Math.min(fileSize, (long) (idx + 1) * CHUNK_PAYLOAD_MAX);
                 notify_group_file_send_progress_bytes(g.group_identifier, g.msg_id_hash, bytesDone, fileSize);
             }
@@ -4013,7 +4028,8 @@ public final class NgcGroupFileTransfer
      * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): after the BEGIN it goes on from the chunk it reached in this
      * run (its resume point, record_ngc_outgoing_chunk_sent), not from its first: a member back with its part asks
      * for what it missed (handleIncomingFileRequest), and so does one that has none of it, from the BEGIN. It went
-     * again from its first chunk, and all that its member had came to it a second time before the rest.
+     * again from its first chunk, and all that its member had came to it a second time before the rest. After a
+     * restart of the app it goes on from the place its send kept (keepResumePoint).
      */
     static void waitForMember(final GroupMessage g, final String why)
     {
@@ -4083,12 +4099,81 @@ public final class NgcGroupFileTransfer
         runState(() -> HelperGeneric.set_g_opts(PENDING_SEND_PREFIX + key, "1"));
     }
 
-    /** The file is no longer pending. Removed from the database also when this run never read the mark. */
+    /**
+     * The file is no longer pending. Removed from the database also when this run never read the mark, and the place
+     * its send kept with it (MED-16).
+     */
     private static void clearOutgoingPending(final String groupId, final String msgIdHash)
     {
         final String key = stateKey(groupId, msgIdHash);
         pendingSends.remove(key);
-        runState(() -> HelperGeneric.del_g_opts(PENDING_SEND_PREFIX + key));
+        runState(() ->
+        {
+            HelperGeneric.del_g_opts(PENDING_SEND_PREFIX + key);
+            HelperGeneric.del_g_opts(RESUME_POINT_PREFIX + key);
+        });
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): where the own send of our file stands, kept for a restart of the
+     * app: the last chunk it sent, into the database once every RESUME_POINT_CHUNKS chunks, off the sending thread, as
+     * the pending mark is written. Only while the file is pending: a cancel or its end, which removed the mark and the
+     * place, may come between the chunk and the write.
+     */
+    private static void keepResumePoint(final String groupId, final String msgIdHash, final int chunkIndex)
+    {
+        if (((chunkIndex + 1) % RESUME_POINT_CHUNKS) != 0)
+        {
+            return;
+        }
+        final String key = stateKey(groupId, msgIdHash);
+        runState(() ->
+        {
+            if (pendingSends.contains(key))
+            {
+                HelperGeneric.set_g_opts(RESUME_POINT_PREFIX + key, Integer.toString(chunkIndex));
+            }
+        });
+    }
+
+    /**
+     * KHANDAQ (MED-16): the place an earlier run of the app kept for the own send of our file (keepResumePoint), when
+     * this run has none of its own: its send goes on after it, not from the file's first chunk, and a member asks for
+     * what it missed, as after a cut. A place that names no chunk of the file is not taken. On the sending thread, one
+     * read of the database for a send of a file that this run has not sent a chunk of.
+     */
+    private static void restoreResumePoint(final String groupId, final String msgIdHash, final int totalChunks)
+    {
+        if (HelperGroup.ngc_outgoing_last_chunk_index(groupId, msgIdHash) >= 0)
+        {
+            return;
+        }
+        final int kept = keptChunk(HelperGeneric.get_g_opts(RESUME_POINT_PREFIX + stateKey(groupId, msgIdHash)),
+                                   totalChunks);
+        if (kept >= 0)
+        {
+            HelperGroup.record_ngc_outgoing_chunk_sent(groupId, msgIdHash, kept);
+            HelperGeneric.logI(TAG, "send:place kept by an earlier run: chunk " + kept + " msg="
+                    + msgIdHash.substring(0, Math.min(8, msgIdHash.length())));
+        }
+    }
+
+    /** The chunk a kept place names, or -1 when it names none of a file of {@code totalChunks} chunks. */
+    private static int keptChunk(final String kept, final int totalChunks)
+    {
+        if (kept == null)
+        {
+            return -1;
+        }
+        try
+        {
+            final int chunk = Integer.parseInt(kept.trim());
+            return ((chunk >= 0) && (chunk < totalChunks)) ? chunk : -1;
+        }
+        catch (NumberFormatException e)
+        {
+            return -1;
+        }
     }
 
     private static void runState(final Runnable work)

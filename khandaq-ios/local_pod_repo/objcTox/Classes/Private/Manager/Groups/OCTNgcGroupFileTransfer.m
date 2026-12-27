@@ -1132,7 +1132,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
         return endUpload(NO);
     };
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): what members asked for of the file kept again for them alone
+    // goes with this send, once; from here on their requests come to the send.
+    OCTNgcSentChunkedFile *keptAgain = nil;
+    @synchronized (self.sentChunkedFiles) {
+        keptAgain = self.sentChunkedFiles[msgIdHex.lowercaseString];
+    }
     [self keepSentContext:sentContext msgIdHex:msgIdHex];
+    [self takeResendsOfFileKeptAgain:keptAgain intoContext:sentContext firstChunk:firstChunk];
 
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of a BEGIN of v1, made before the
     // BEGIN goes (the file is read for its hash), goes right after it to the group; the file goes whether it goes or not.
@@ -1316,6 +1323,64 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     OCTLogInfo(@"NGC group file %@: the place an earlier run kept, chunk %ld of %lu", OCTNgcShortMsgId(msgIdHex),
                (long)keptChunk, (unsigned long)totalChunks);
     return (NSUInteger)keptChunk + 1;
+}
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): `context`, the send of a file of ours that begins, took the place of
+ * `keptAgain`, the file the transfer kept again for the requests of members alone (keepRestoredFileAtPath:...). What
+ * they asked for of it and is still to go goes with the send: the chunks before `firstChunk` by the resend of the send,
+ * the others with the send itself; the resend of `keptAgain` ends with the chunk it is sending. That resend went on
+ * beside the send, which does not trim what a file kept again has to send, so each chunk of it still to go after the
+ * place went twice. Another file under the same id (by its path, size, version or group) and a send of ours keep their
+ * own. On the upload queue.
+ */
+- (void)takeResendsOfFileKeptAgain:(OCTNgcSentChunkedFile *)keptAgain
+                       intoContext:(OCTNgcSentChunkedFile *)context
+                        firstChunk:(NSUInteger)firstChunk
+{
+    if (! keptAgain || keptAgain == context) {
+        return;
+    }
+
+    NSMutableIndexSet *taken = nil;
+    @synchronized (keptAgain) {
+        const BOOL same = keptAgain.groupNumber == context.groupNumber && keptAgain.fileSize == context.fileSize &&
+                          keptAgain.version == context.version && [keptAgain.filePath isEqualToString:context.filePath];
+        if (keptAgain.ownSend || ! same || keptAgain.pendingResends.count == 0) {
+            return;
+        }
+        taken = [keptAgain.pendingResends mutableCopy];
+        [keptAgain.pendingResends removeAllIndexes];
+    }
+
+    [taken removeIndexesInRange:NSMakeRange(firstChunk, NSUIntegerMax - firstChunk)];
+    if (taken.count == 0) {
+        return;
+    }
+
+    // As a request adds to what the send has to send again: one may have come to it since it took the place.
+    BOOL startResend = NO;
+    @synchronized (context) {
+        if (! context.pendingResends) {
+            context.pendingResends = [NSMutableIndexSet indexSet];
+        }
+        [context.pendingResends addIndexes:taken];
+
+        if (! context.resendUnderWay) {
+            context.resendUnderWay = YES;
+            startResend = YES;
+        }
+    }
+
+    NSString *msgIdHex = [[OCTTox binToHexString:context.msgId.bytes length:context.msgId.length] lowercaseString];
+    OCTLogInfo(@"NGC group file %@: %lu chunks members asked for before chunk %lu go with its send",
+               OCTNgcShortMsgId(msgIdHex), (unsigned long)taken.count, (unsigned long)firstChunk);
+
+    if (startResend) {
+        dispatch_async(self.resendQueue, ^{
+            [self resendPendingChunksOfContext:context];
+        });
+    }
 }
 
 /**

@@ -168,11 +168,14 @@ names, order and place) belong to the settings work (task 19C); this is what eac
   DESIGN-ngc-signed-history-sync.md section 12 rule 5) follows the rule too, with two cases of its own, on every
   client that takes records. It comes by itself only while fewer than 4 rows of the history of its chat are coming:
   a serve brings up to 64 records, and the network, the battery, the members that hold the files and a phone's memory
-  take them 4 at a time. Past them, and in a new member's session, it waits for a tap, after the app starts again
-  too. A row is coming from its first ask, by itself or on a tap, until its bytes are whole or it stops; a tap is
-  never refused, and counts. A BEGIN that a member sends and nobody here asked for opens no row that waits for a
-  tap; on Android it opens another only under the count, as an ask of the row would. Android since 27.12.2026
-  (`GroupFileRecordClient.COMING_MOST`), iOS (`kOCTGroupFileRecordFetchesMost`); the desktop takes no record yet.
+  take them 4 at a time. Past them, and in a new member's session, a row that never asked here waits for a tap,
+  after the app starts again too; one that asked here, by itself or on a tap, waits for a tap no more, given up or
+  after a restart too. A row is coming from its first ask, by itself or on a tap, until its bytes are whole or it
+  stops; a tap is never refused, and counts. A BEGIN takes such a row only when it asked here, whatever the count:
+  one that comes, one tapped, one given up, one that asked before a restart, and one tapped before a restart, by
+  the downloads setting; one that never asked, or that waits for a tap, it takes not, even under the count.
+  Android since 27.12.2026 (`GroupFileRecordClient.COMING_MOST`), iOS (`kOCTGroupFileRecordFetchesMost`); the
+  desktop takes no record yet.
 - A file that would come by itself needs the free space of this section too; without it, it waits with the words of
   section 7.
 - **The choice (SET-10, 13.12.2026).** One choice a client, for a person's file and a group file alike, and nothing

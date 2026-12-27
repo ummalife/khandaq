@@ -103,6 +103,10 @@ bool CredentialStore::save(const QString& profile, const QString& password)
         return store.status() == QSettings::NoError;
     }
 #endif
+    // KHANDAQ (27.12.2026): under the guard of the tests no system is asked (CredentialStoreGuard).
+    if (systemRefused) {
+        return false;
+    }
     if (const System* const own = testSystem) {
         return own->save(profile, password);
     }
@@ -190,6 +194,10 @@ bool CredentialStore::load(const QString& profile, QString& password)
         return true;
     }
 #endif
+    // KHANDAQ (27.12.2026): under the guard of the tests no system is asked (CredentialStoreGuard).
+    if (systemRefused) {
+        return false;
+    }
     if (const System* const own = testSystem) {
         return own->load(profile, password);
     }
@@ -257,6 +265,10 @@ bool CredentialStore::remove(const QString& profile)
         return store.status() == QSettings::NoError;
     }
 #endif
+    // KHANDAQ (27.12.2026): under the guard of the tests no system is asked (CredentialStoreGuard).
+    if (systemRefused) {
+        return false;
+    }
     if (const System* const own = testSystem) {
         return own->remove(profile);
     }

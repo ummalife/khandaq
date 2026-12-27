@@ -1383,6 +1383,25 @@ pre code {
   font: 400 14px/1.45 var(--kq-font-text);
 }
 
+/* KHANDAQ (27.12.2026): the main button of the first band and the line under its buttons name the visitor's
+   platform from the first paint. The script in the head names it on the root (data-visitor-platform) by the rules
+   of detectPlatform in assets/site.js, and the home page carries the words of each platform, hidden
+   (data-for-platform). When only site.js named it, after the first paint on a slow line, the longer Russian label
+   moved the second button to a row of its own and all below it (CLS 0.113 at 390 px, scripts/check-site-cls.mjs).
+   Without the script in the head the general words stay, and site.js names the platform as before. */
+:root[data-visitor-platform] [data-hero-cta-label],
+:root[data-visitor-platform] [data-hero-facts] {
+  display: none;
+}
+
+:root[data-visitor-platform="android"] [data-for-platform="android"],
+:root[data-visitor-platform="ios"] [data-for-platform="ios"],
+:root[data-visitor-platform="windows"] [data-for-platform="windows"],
+:root[data-visitor-platform="macos"] [data-for-platform="macos"],
+:root[data-visitor-platform="linux"] [data-for-platform="linux"] {
+  display: block !important;
+}
+
 /* KHANDAQ (26.12.2026): the members of Khandaq Community online, under the buttons (assets/live-online.js). The
    line keeps its place while it is hidden, so nothing moves when the number comes or goes; the number keeps the
    width of three figures for the same reason. */

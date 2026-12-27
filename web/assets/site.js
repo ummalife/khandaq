@@ -179,6 +179,13 @@
   /* ---- download: the visitor's platform first ----------------------------------------------------- */
 
   function detectPlatform() {
+    /* The script in the head names the platform on the root before the first paint, by these same rules, and the
+       first band shows that platform's words by it (style.css). Follow it, so that the button's address and the
+       order of the list agree with them; without it (that script refused, or no platform found) decide here. */
+    var named = root.getAttribute('data-visitor-platform');
+    if (named) {
+      return named;
+    }
     var nav = window.navigator;
     var agent = nav.userAgent || '';
     var hint = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || '';

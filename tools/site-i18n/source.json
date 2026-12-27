@@ -101,6 +101,46 @@
    ]
   },
   {
+   "key": "Install from Google Play",
+   "where": [
+    "index.html: li#dl-android @data-cta",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > div.hero-actions > a.btn > div",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "Install from the App Store",
+   "where": [
+    "index.html: li#dl-ios @data-cta",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > div.hero-actions > a.btn > div",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "Download for Windows",
+   "where": [
+    "index.html: li#dl-windows @data-cta",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > div.hero-actions > a.btn > div",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "Download for macOS",
+   "where": [
+    "index.html: li#dl-macos @data-cta",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > div.hero-actions > a.btn > div",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
+   "key": "Download for Linux",
+   "where": [
+    "index.html: li#dl-linux @data-cta",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > div.hero-actions > a.btn > div",
+    "link.html: data-cta-en"
+   ]
+  },
+  {
    "key": "Online now in <t1/>: <t2/>",
    "where": [
     "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-live > span"
@@ -109,6 +149,41 @@
   {
    "key": "Free and open source, for Android, iPhone, Windows, macOS and Linux.",
    "where": [
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"
+   ]
+  },
+  {
+   "key": "Android 8 or later, from Google Play. The other platforms are below.",
+   "where": [
+    "index.html: li#dl-android @data-note",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"
+   ]
+  },
+  {
+   "key": "iPhone and iPad with iOS 15 or later, from the App Store. The other platforms are below.",
+   "where": [
+    "index.html: li#dl-ios @data-note",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"
+   ]
+  },
+  {
+   "key": "Windows 10 and 11, x64. The installer is not Authenticode-signed yet: check its signature as shown below.",
+   "where": [
+    "index.html: li#dl-windows @data-note",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"
+   ]
+  },
+  {
+   "key": "For Macs with Apple Silicon and macOS 11 or later. Not notarized yet: the first launch takes one more step.",
+   "where": [
+    "index.html: li#dl-macos @data-note",
+    "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"
+   ]
+  },
+  {
+   "key": "A .deb package for Debian 13 and Ubuntu 24.04 or newer, a portable archive for the other distributions.",
+   "where": [
+    "index.html: li#dl-linux @data-note",
     "index.html: main#main > section.hero > div.wrap > div.hero-text > p.hero-facts"
    ]
   },
@@ -1535,71 +1610,6 @@
    "where": [
     "index.html: figure#story-themes > div.story-screen > picture.story-dark > img @alt",
     "index.html: figure#story-themes > div.story-screen > picture.story-light > img @alt"
-   ]
-  },
-  {
-   "key": "Install from Google Play",
-   "where": [
-    "index.html: li#dl-android @data-cta",
-    "link.html: data-cta-en"
-   ]
-  },
-  {
-   "key": "Android 8 or later, from Google Play. The other platforms are below.",
-   "where": [
-    "index.html: li#dl-android @data-note"
-   ]
-  },
-  {
-   "key": "Install from the App Store",
-   "where": [
-    "index.html: li#dl-ios @data-cta",
-    "link.html: data-cta-en"
-   ]
-  },
-  {
-   "key": "iPhone and iPad with iOS 15 or later, from the App Store. The other platforms are below.",
-   "where": [
-    "index.html: li#dl-ios @data-note"
-   ]
-  },
-  {
-   "key": "Download for Windows",
-   "where": [
-    "index.html: li#dl-windows @data-cta",
-    "link.html: data-cta-en"
-   ]
-  },
-  {
-   "key": "Windows 10 and 11, x64. The installer is not Authenticode-signed yet: check its signature as shown below.",
-   "where": [
-    "index.html: li#dl-windows @data-note"
-   ]
-  },
-  {
-   "key": "Download for macOS",
-   "where": [
-    "index.html: li#dl-macos @data-cta",
-    "link.html: data-cta-en"
-   ]
-  },
-  {
-   "key": "For Macs with Apple Silicon and macOS 11 or later. Not notarized yet: the first launch takes one more step.",
-   "where": [
-    "index.html: li#dl-macos @data-note"
-   ]
-  },
-  {
-   "key": "Download for Linux",
-   "where": [
-    "index.html: li#dl-linux @data-cta",
-    "link.html: data-cta-en"
-   ]
-  },
-  {
-   "key": "A .deb package for Debian 13 and Ubuntu 24.04 or newer, a portable archive for the other distributions.",
-   "where": [
-    "index.html: li#dl-linux @data-note"
    ]
   },
   {

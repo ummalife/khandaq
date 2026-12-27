@@ -512,6 +512,9 @@ enum class Text
     QrCameraDeniedTitle,
     QrCameraDenied,
     QrCameraFailed,
+    // KHANDAQ (parity CNT-03): QR from the screen where the system lets no program record it.
+    QrScreenDeniedTitle,
+    QrScreenDenied,
     // KHANDAQ (parity GRP-06): the history of a group on this device.
     GroupHistory,
     GroupRemoveSystem,

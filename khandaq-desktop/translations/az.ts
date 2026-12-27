@@ -7730,6 +7730,16 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <translation>Kameranı yandırmaq alınmadı</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>Ekrana giriş yoxdur</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>Ekranı oxumaq üçün ekran yazısı lazımdır: Khandaq üçün ona icazə verin və Khandaq-ı yenidən açın, ya da kodun şəklini seçin</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>Mesajların avtomatik silinməsi</translation>

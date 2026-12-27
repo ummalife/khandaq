@@ -7694,6 +7694,16 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <translation>Kamera açılamadı</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>Ekrana erişim yok</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>Ekranı okumak için ekran kaydı gerekir: Khandaq’a izin verin ve Khandaq’ı yeniden açın ya da kodun görselini seçin</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>Mesajları otomatik silme</translation>

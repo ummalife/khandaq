@@ -7694,6 +7694,16 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <translation>Tidak dapat menyalakan kamera</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>Tidak ada akses ke layar</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>Membaca layar memerlukan perekaman layar: izinkan untuk Khandaq lalu buka Khandaq lagi, atau pilih gambar kodenya</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>Hapus pesan otomatis</translation>

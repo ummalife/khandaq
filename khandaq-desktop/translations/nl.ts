@@ -7730,6 +7730,16 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <translation>De camera kon niet worden aangezet</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>Geen toegang tot het scherm</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>Het scherm lezen heeft schermopname nodig: sta die toe voor Khandaq en open Khandaq opnieuw, of kies een afbeelding van de code</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>Berichten automatisch verwijderen</translation>

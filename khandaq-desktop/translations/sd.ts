@@ -7730,6 +7730,16 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>ڪئميرا چالو نه ٿي سگھيو</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>اسڪرين جي اجازت ناهي</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>اسڪرين پڙهڻ لاءِ اسڪرين رڪارڊنگ گھرجي: Khandaq کي ان جي اجازت ڏيو ۽ Khandaq ٻيهر کوليو، يا ڪوڊ جي تصوير چونڊيو</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>پيغامن کي خودڪار ميٽڻ</translation>

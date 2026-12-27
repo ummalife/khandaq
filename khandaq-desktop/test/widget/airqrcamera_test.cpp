@@ -37,6 +37,7 @@
 #include <QAbstractButton>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QGraphicsView>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -198,6 +199,20 @@ QAbstractButton* buttonSaying(QWidget* dialog, const QString& text)
     }
     return nullptr;
 }
+
+/**
+ * The window over the screen where a part of it is selected (ScreenshotGrabber's), open; null for
+ * none. Offscreen, its picture of the screen is of the test's windows alone.
+ */
+QWidget* screenSelection()
+{
+    for (QWidget* const top : QApplication::topLevelWidgets()) {
+        if (qobject_cast<QGraphicsView*>(top) && top->isVisible()) {
+            return top;
+        }
+    }
+    return nullptr;
+}
 } // namespace
 
 class TestAirQrCamera : public QObject
@@ -219,6 +234,9 @@ private slots:
     void noCameraIsSaid();
     void aCameraTheSystemRefusesSaysHowToAllowIt();
     void aCameraTheSystemHasNotAskedForIsAskedFirst();
+    void theScreenIsTakenWhereTheSystemLetsItBeRecorded();
+    void aScreenTheSystemRefusesSaysHowToAllowIt();
+    void aScreenTheSystemHasNotAskedForIsAskedFirst();
     void thePictureShownIsMirrored();
     void aCameraWithoutPicturesHasFailed();
     void aCameraThatDoesNotOpenIsSaid();
@@ -256,6 +274,11 @@ void TestAirQrCamera::cleanup()
     MediaAccess::setSystemForTests(nullptr, nullptr);
     window.reset();
     camera.reset();
+    // A selection of the screen that a test opened closes as Escape closes it.
+    if (QWidget* const selection = screenSelection()) {
+        QTest::keyClick(selection, Qt::Key_Escape);
+    }
+    QTRY_VERIFY(screenSelection() == nullptr);
 }
 
 void TestAirQrCamera::aPictureGivesWhatItsCodeGives_data()
@@ -494,6 +517,83 @@ void TestAirQrCamera::aCameraTheSystemHasNotAskedForIsAskedFirst()
     QTRY_COMPARE(camera->subscribers, 1);
     QCOMPARE(asked, 2);
     QVERIFY(wordsOf(shownDialog(window.get())).contains(said(Text::QrCameraTitle)));
+}
+
+// KHANDAQ (parity CNT-03): QR from the screen asks the system first, as the camera does; the
+// system's question here is the test's (MediaAccess::setSystemForTests).
+void TestAirQrCamera::theScreenIsTakenWhereTheSystemLetsItBeRecorded()
+{
+    QList<MediaAccess::Device> told;
+    int asked = 0;
+    using MediaAccess::State;
+    MediaAccess::setSystemForTests(
+        [&told](MediaAccess::Device device) {
+            told.append(device);
+            return State::Granted;
+        },
+        [&asked](MediaAccess::Device) {
+            ++asked;
+            return true;
+        });
+    AirQrButton button(window.get(), Air::qrDecode());
+    button.show();
+    const QStringList texts = PictureCameraKit::chooseEntry(&button, 3);
+    QCOMPARE(texts.value(3), said(Text::QrFromScreen));
+    QTRY_VERIFY(screenSelection() != nullptr);
+    QVERIFY(told.contains(MediaAccess::Device::Screen));
+    QCOMPARE(asked, 0);
+    QVERIFY(shownDialog(window.get()) == nullptr);
+}
+
+void TestAirQrCamera::aScreenTheSystemRefusesSaysHowToAllowIt()
+{
+    int asked = 0;
+    using MediaAccess::State;
+    MediaAccess::setSystemForTests([](MediaAccess::Device) { return State::Denied; },
+                                   [&asked](MediaAccess::Device) {
+                                       ++asked;
+                                       return false;
+                                   });
+    AirQrButton button(window.get(), Air::qrDecode());
+    button.show();
+    const QStringList texts = PictureCameraKit::chooseEntry(&button, 3);
+    QCOMPARE(texts.value(3), said(Text::QrFromScreen));
+    QTRY_VERIFY(shownDialog(window.get()) != nullptr);
+    AirDialog* const dialog = shownDialog(window.get());
+    QVERIFY(wordsOf(dialog).contains(said(Text::QrScreenDeniedTitle)));
+    QVERIFY(wordsOf(dialog).contains(said(Text::QrScreenDenied)));
+    QVERIFY(buttonSaying(dialog, said(Text::CallOpenSettings)));
+    QVERIFY(screenSelection() == nullptr);
+    QCOMPARE(asked, 0);
+}
+
+void TestAirQrCamera::aScreenTheSystemHasNotAskedForIsAskedFirst()
+{
+    QList<MediaAccess::Device> asked;
+    bool answer = false;
+    using MediaAccess::State;
+    MediaAccess::setSystemForTests([](MediaAccess::Device) { return State::Undecided; },
+                                   [&asked, &answer](MediaAccess::Device device) {
+                                       asked.append(device);
+                                       return answer;
+                                   });
+    AirQrButton button(window.get(), Air::qrDecode());
+    button.show();
+    // No: the words of a refusal, and the screen untouched.
+    PictureCameraKit::chooseEntry(&button, 3);
+    QTRY_VERIFY(shownDialog(window.get()) != nullptr);
+    QCOMPARE(asked.size(), 1);
+    QVERIFY(asked.first() == MediaAccess::Device::Screen);
+    QVERIFY(wordsOf(shownDialog(window.get())).contains(said(Text::QrScreenDenied)));
+    QVERIFY(screenSelection() == nullptr);
+    shownDialog(window.get())->cancel();
+    QTRY_VERIFY(shownDialog(window.get()) == nullptr);
+    // Yes: the selection over the screen.
+    answer = true;
+    PictureCameraKit::chooseEntry(&button, 3);
+    QTRY_VERIFY(screenSelection() != nullptr);
+    QCOMPARE(asked.size(), 2);
+    QVERIFY(shownDialog(window.get()) == nullptr);
 }
 
 void TestAirQrCamera::thePictureShownIsMirrored()

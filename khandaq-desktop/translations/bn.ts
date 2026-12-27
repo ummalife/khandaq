@@ -7730,6 +7730,16 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>ক্যামেরা চালু করা যায়নি</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>স্ক্রিনের অনুমতি নেই</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>স্ক্রিন পড়তে স্ক্রিন রেকর্ডিং দরকার: Khandaq-কে অনুমতি দিন এবং Khandaq আবার খুলুন, অথবা কোডের একটি ছবি বেছে নিন</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>মেসেজ স্বয়ংক্রিয়ভাবে মোছা</translation>

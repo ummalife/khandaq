@@ -46,6 +46,8 @@ final class BackupContent
     static final int AVATAR_MAX = 1024 * 1024;
     static final int CHAT_LOOKS_MAX = 10_000;
     static final int HIDDEN_MAX = 10_000;
+    /** At most this many drafts of topics on a group's chat line: as many as a group holds topics (rule 19). */
+    static final int TOPIC_DRAFTS_MAX = 100;
     static final int SOUND_MAX = 64;
     static final int REACTIONS_MAX = 64;
     static final int ACTORS_MAX = 1_000;
@@ -736,7 +738,47 @@ final class BackupContent
         {
             out.put("autoDeleteOwn", obj.get("autoDeleteOwn"));
         }
+        // KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of a group's topics, kept whole when they read and
+        // left out whole when they do not, as an older reader leaves the key: never a refusal.
+        if (group && topicDrafts(obj.get("topicDrafts")))
+        {
+            out.put("topicDrafts", obj.get("topicDrafts"));
+        }
         return out;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): "topicDrafts" as a reader keeps it: 1 to 100 topics, each by its id
+     * (isTopicId) to the words left in its field, a text of 1 byte to 64 KiB, those words at most 64 KiB together.
+     */
+    static boolean topicDrafts(final Object value)
+    {
+        if (!(value instanceof Map))
+        {
+            return false;
+        }
+        final Map<?, ?> drafts = (Map<?, ?>) value;
+        if (drafts.isEmpty() || drafts.size() > TOPIC_DRAFTS_MAX)
+        {
+            return false;
+        }
+        long bytes = 0;
+        for (final Map.Entry<?, ?> draft : drafts.entrySet())
+        {
+            if (!isTopicId(draft.getKey()) || !text(draft.getValue(), TEXT_MAX, false))
+            {
+                return false;
+            }
+            bytes += ((String) draft.getValue()).getBytes(StandardCharsets.UTF_8).length;
+        }
+        return bytes <= TEXT_MAX;
+    }
+
+    /** A topic's id as a backup writes it: 16 hexadecimal digits in upper case, not all 0. */
+    static boolean isTopicId(final Object value)
+    {
+        return value instanceof String && ((String) value).length() == 16 && upperHex((String) value)
+               && !"0000000000000000".equals(value);
     }
 
     /** A message line; null for a line of a kind a newer version writes (none of text, file, call). */

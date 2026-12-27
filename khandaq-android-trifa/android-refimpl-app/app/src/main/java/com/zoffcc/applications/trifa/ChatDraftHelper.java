@@ -16,6 +16,8 @@ import org.json.JSONObject;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -238,6 +240,45 @@ final class ChatDraftHelper
         return load_draft(draft_key_for_group(group_identifier));
     }
 
+    /**
+     * KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of the topics of a group for a backup, each by its
+     * topic's id (16 small hex digits), the smallest id first: their words alone, the reply begun with them is not one
+     * of them. Every draft is read into memory first (read_all, which keeps a change made meanwhile over the row it
+     * reads), so one typed a moment ago and not written yet is among them. None when the drafts cannot be read.
+     */
+    static TreeMap<String, String> topic_drafts_of(final String group_identifier)
+    {
+        final TreeMap<String, String> drafts = new TreeMap<>();
+        final String general = draft_key_for_group(group_identifier);
+        if (general == null)
+        {
+            return drafts;
+        }
+        read_all();
+        final String prefix = general + ForumTopicPlace.SEPARATOR;
+        synchronized (LOCK)
+        {
+            if (!all_read || (source != TrifaToxService.orma))
+            {
+                return drafts;
+            }
+            for (final Map.Entry<String, String> draft : kept.entrySet())
+            {
+                final String key = draft.getKey();
+                final String words = real(draft.getValue());
+                if ((words != null) && key.startsWith(prefix))
+                {
+                    final String topic = key.substring(prefix.length());
+                    if (ForumTopicRules.isTopicId(topic))
+                    {
+                        drafts.put(topic, words);
+                    }
+                }
+            }
+        }
+        return drafts;
+    }
+
     static void clear_friend_draft(final String friend_pubkey)
     {
         clear_draft(draft_key_for_friend(friend_pubkey));
@@ -307,6 +348,20 @@ final class ChatDraftHelper
     static void restore_group_draft(final String group_identifier, final String text)
     {
         restore_draft(draft_key_for_group(group_identifier), text);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the draft of a topic a backup brings, written as General's is,
+     * under the key its topic's screen opens (ForumTopicPlace.chatId); nothing for a value that names no topic, so it
+     * never reaches General's.
+     */
+    static void restore_topic_draft(final String group_identifier, final String topic, final String text)
+    {
+        if (TextUtils.isEmpty(group_identifier) || !ForumTopicRules.isTopicId(topic))
+        {
+            return;
+        }
+        restore_draft(draft_key_for_group(ForumTopicPlace.ofTopic(topic).chatId(group_identifier)), text);
     }
 
     private static void restore_draft(final String key, final String text)

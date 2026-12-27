@@ -417,6 +417,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
                     {
                         ChatDraftHelper.restore_group_draft(chatId, draft);
                     }
+                    // KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of its topics, each its topic's again.
+                    restoreTopicDrafts(header.get("topicDrafts"));
                     break;
                 default:
                     chatId = SAVED;
@@ -431,6 +433,23 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         catch (org.json.JSONException e)
         {
             Log.w(TAG, "chat payload");
+        }
+    }
+
+    /** KHANDAQ (GRP-16): "topicDrafts" as the reader kept it, each draft written back by its topic's id. */
+    private void restoreTopicDrafts(final Object drafts)
+    {
+        if (!(drafts instanceof Map))
+        {
+            return;
+        }
+        for (final Map.Entry<?, ?> draft : ((Map<?, ?>) drafts).entrySet())
+        {
+            if ((draft.getKey() instanceof String) && (draft.getValue() instanceof String))
+            {
+                ChatDraftHelper.restore_topic_draft(chatId, ((String) draft.getKey()).toLowerCase(Locale.ROOT),
+                                                    (String) draft.getValue());
+            }
         }
     }
 

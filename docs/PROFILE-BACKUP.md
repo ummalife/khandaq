@@ -328,6 +328,7 @@ too), each at most 256 KiB. The first line is the chat; the lines after it are i
 | `pinned` | all | pinned in the chat list |
 | `favourite` | person, group | among the favourites |
 | `draft` | all | the words left in the field, without a reply |
+| `topicDrafts` | group | the drafts of the group's topics (GRP-16): each topic by its id, 16 hexadecimal digits in upper case and not all 0, to the words left in its field, without a reply; 1 to 100 topics, each text 1 byte to 64 KiB, their words at most 64 KiB together. General's is `draft` |
 | `autoDelete` | person | the timer of auto-delete (docs/AUTO-DELETE.md 8.3): its kept changes, oldest first, 1 to 16, each `{"period", "version", "at", "by", "default"}`: `period` 0 (off) or a period of auto-delete, `version` 1 to 2^32 - 1, `at` in Unix ms, `by` `"me"` or the person's key, `default` whether a default made it; the last is the timer of the chat |
 | `autoDeleteOwn` | group | our own timer of auto-delete in the group, in seconds: 0 (off) or a period of auto-delete |
 
@@ -387,6 +388,14 @@ Rules of a restore:
   writes no message whose `expires` is past at the moment it runs (an end exactly then is past) and says how many had
   ended ("%1 messages had been auto-deleted"); it writes the others with their end, and the timers as they were
   (docs/AUTO-DELETE.md 8.3; `auto_deleted` in the reference).
+- `topicDrafts` (GRP-16, 27.12.2026) is kept whole when it reads and left out whole when it does not, one topic that
+  does not read taking the others with it, as a reader that does not know the key leaves it: never a refusal. A writer
+  puts the topics in the order of their ids, the smallest first, leaves out whole a draft that would make them more
+  than 100 or their words more than 64 KiB and goes on with the next, and leaves out the drafts of the greatest ids
+  while the chat line would be longer than 256 KiB. A restore writes each draft back as the draft of its topic, by its
+  id; the topics themselves come again at the next join (docs/DESIGN-group-topics.md rule 21), and each draft is there
+  when its topic is. An older Android, iOS (which keeps one draft a chat and shows no topic yet) and the desktop (which
+  has no topics) leave the key out as one they do not know (2.5).
 
 ### 4.8 file
 
@@ -785,6 +794,13 @@ labels, a Tox save made from a secret key here):
   after it came, 0, a string, a fraction; on a text of ours, on a member's file, on a text of a person, in Saved
   Messages. Android (`BackupGroupTextWrittenTest`), the desktop (`test_profilebackup`) and iOS
   (`ProfileBackupFormatTests`) read every line as the reference does.
+- `topicDrafts` (since 27.12.2026, GRP-16): `lines`, 18 chat lines with `topicDrafts` and what a reader keeps of each:
+  kept, two topics, a line feed and a word in Arabic, no draft of General beside it, 100 topics, one topic of 64 KiB;
+  left out, 101 topics, 64 KiB and 1 byte together, no topic, an id in small letters, of 15 and 17 digits, of 16
+  zeros, empty words, words that are not a text, one topic that does not read beside one that does, a list, on a
+  person's line, in Saved Messages. Android (`BackupTopicDraftsTest`) reads every line as the reference does. 7
+  mutants of the reference's part (the kind of chat, 101 topics, none, an id in small letters, of zeros, no bound
+  together, a part of the key kept) each make `--check` fail.
 
 `made_by_clients.json`, made by `made_by_clients.py` from files a client wrote (not from plain bytes): each backup
 with its client, password, file, the public key of its ID and what the reference reads from it, in the shape of

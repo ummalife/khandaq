@@ -7,6 +7,9 @@ import UIKit
 
 enum NotificationAction {
     case openChat(chatUniqueIdentifier: String)
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 64): a place of a group with topics, General's (nil)
+    /// or a topic's: a tap opens it over the list of topics.
+    case openGroupPlace(chatUniqueIdentifier: String, topic: String?)
     case openRequest(requestUniqueIdentifier: String)
     /// An invitation to a group from a contact: Requests, where it waits as a card (E12, E22).
     case openGroupInvite(inviteIdentifier: String)
@@ -58,7 +61,7 @@ extension NotificationAction {
     /// What a tap on the in-app band does, for VoiceOver.
     var bandHint: String {
         switch self {
-            case .openChat:
+            case .openChat, .openGroupPlace:
                 return String(localized: "air_banner_hint")
             case .openRequest:
                 return String(localized: "air_banner_hint_request")
@@ -71,7 +74,7 @@ extension NotificationAction {
 
     func archive() -> [String: String] {
         switch self {
-            case .openChat(let identifier):
+            case .openChat(let identifier), .openGroupPlace(let identifier, _):
                 return [
                     Constants.ValueKey: Constants.OpenChatValue,
                     Constants.ArgumentKey: identifier,

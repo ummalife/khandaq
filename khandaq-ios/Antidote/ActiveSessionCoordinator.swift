@@ -810,7 +810,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         if let stringUserInfo = userInfo as? [String: String],
            let action = NotificationAction(dictionary: stringUserInfo) {
             switch action {
-            case .openChat(let identifier):
+            case .openChat(let identifier), .openGroupPlace(let identifier, _):
                 openChatWithUniqueIdentifier(identifier)
             case .openRequest(let identifier):
                 if let request = toxManager.objects.object(withUniqueIdentifier: identifier, for: .friendRequest) as? OCTFriendRequest {

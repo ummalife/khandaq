@@ -248,6 +248,7 @@
 		KQS3IDX00000000000000001 /* ForumTopicIndexTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS3IDX00000000000000002 /* ForumTopicIndexTests.swift */; };
 		KQS3LTT00000000000000001 /* ForumTopicListTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS3LTT00000000000000002 /* ForumTopicListTests.swift */; };
 		KQS3SST00000000000000001 /* ForumTopicScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS3SST00000000000000002 /* ForumTopicScreensTests.swift */; };
+		KQS5NTT00000000000000001 /* ForumTopicNotifyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS5NTT00000000000000002 /* ForumTopicNotifyTests.swift */; };
 		KQS4WRT00000000000000003 /* ForumTopicWritingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS4WRT00000000000000004 /* ForumTopicWritingTests.swift */; };
 		KQS4FIL00000000000000001 /* ForumTopicFilesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS4FIL00000000000000002 /* ForumTopicFilesTests.swift */; };
 		KQS4CLS00000000000000001 /* ForumTopicClosedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS4CLS00000000000000002 /* ForumTopicClosedTests.swift */; };
@@ -925,6 +926,7 @@
 		KQS3UNR00000000000000001 /* ForumTopicUnread.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS3UNR00000000000000002 /* ForumTopicUnread.swift */; };
 		KQS3LST00000000000000001 /* ForumTopicListController.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS3LST00000000000000002 /* ForumTopicListController.swift */; };
 		KQS3OPN00000000000000001 /* ForumTopicOpening.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS3OPN00000000000000002 /* ForumTopicOpening.swift */; };
+		KQS5NTF00000000000000001 /* ForumTopicNotify.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS5NTF00000000000000002 /* ForumTopicNotify.swift */; };
 		KQS3CGT00000000000000001 /* ChatGroupController+Topics.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQS3CGT00000000000000002 /* ChatGroupController+Topics.swift */; };
 		KQRSPL011012000000000001 /* ResumePlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRSPL011012000000000002 /* ResumePlace.swift */; };
 		KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000004 /* ForwardHeaders.swift */; };
@@ -1302,6 +1304,7 @@
 		KQS3IDX00000000000000002 /* ForumTopicIndexTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicIndexTests.swift; sourceTree = "<group>"; };
 		KQS3LTT00000000000000002 /* ForumTopicListTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicListTests.swift; sourceTree = "<group>"; };
 		KQS3SST00000000000000002 /* ForumTopicScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicScreensTests.swift; sourceTree = "<group>"; };
+		KQS5NTT00000000000000002 /* ForumTopicNotifyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicNotifyTests.swift; sourceTree = "<group>"; };
 		KQS4WRT00000000000000004 /* ForumTopicWritingTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicWritingTests.swift; sourceTree = "<group>"; };
 		KQS4FIL00000000000000002 /* ForumTopicFilesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicFilesTests.swift; sourceTree = "<group>"; };
 		KQS4CLS00000000000000002 /* ForumTopicClosedTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicClosedTests.swift; sourceTree = "<group>"; };
@@ -1957,6 +1960,7 @@
 		KQS3UNR00000000000000002 /* ForumTopicUnread.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicUnread.swift; sourceTree = "<group>"; };
 		KQS3LST00000000000000002 /* ForumTopicListController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicListController.swift; sourceTree = "<group>"; };
 		KQS3OPN00000000000000002 /* ForumTopicOpening.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicOpening.swift; sourceTree = "<group>"; };
+		KQS5NTF00000000000000002 /* ForumTopicNotify.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForumTopicNotify.swift; sourceTree = "<group>"; };
 		KQS3CGT00000000000000002 /* ChatGroupController+Topics.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+Topics.swift"; sourceTree = "<group>"; };
 		KQRSPL011012000000000002 /* ResumePlace.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResumePlace.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000004 /* ForwardHeaders.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardHeaders.swift; sourceTree = "<group>"; };
@@ -2655,6 +2659,7 @@
 				KQS3IDX00000000000000002 /* ForumTopicIndexTests.swift */,
 				KQS3LTT00000000000000002 /* ForumTopicListTests.swift */,
 				KQS3SST00000000000000002 /* ForumTopicScreensTests.swift */,
+				KQS5NTT00000000000000002 /* ForumTopicNotifyTests.swift */,
 				KQS4WRT00000000000000004 /* ForumTopicWritingTests.swift */,
 				KQS4FIL00000000000000002 /* ForumTopicFilesTests.swift */,
 				KQS4CLS00000000000000002 /* ForumTopicClosedTests.swift */,
@@ -3111,6 +3116,7 @@
 				KQS3UNR00000000000000002 /* ForumTopicUnread.swift */,
 				KQS3LST00000000000000002 /* ForumTopicListController.swift */,
 				KQS3OPN00000000000000002 /* ForumTopicOpening.swift */,
+				KQS5NTF00000000000000002 /* ForumTopicNotify.swift */,
 				KQS3CGT00000000000000002 /* ChatGroupController+Topics.swift */,
 				KQRSPL011012000000000002 /* ResumePlace.swift */,
 				KQHEADS02120000000000004 /* ForwardHeaders.swift */,
@@ -4148,6 +4154,7 @@
 				KQS3UNR00000000000000001 /* ForumTopicUnread.swift in Sources */,
 				KQS3LST00000000000000001 /* ForumTopicListController.swift in Sources */,
 				KQS3OPN00000000000000001 /* ForumTopicOpening.swift in Sources */,
+				KQS5NTF00000000000000001 /* ForumTopicNotify.swift in Sources */,
 				KQS3CGT00000000000000001 /* ChatGroupController+Topics.swift in Sources */,
 				KQRSPL011012000000000001 /* ResumePlace.swift in Sources */,
 				KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */,
@@ -4311,6 +4318,7 @@
 				KQS3IDX00000000000000001 /* ForumTopicIndexTests.swift in Sources */,
 				KQS3LTT00000000000000001 /* ForumTopicListTests.swift in Sources */,
 				KQS3SST00000000000000001 /* ForumTopicScreensTests.swift in Sources */,
+				KQS5NTT00000000000000001 /* ForumTopicNotifyTests.swift in Sources */,
 				KQS4WRT00000000000000003 /* ForumTopicWritingTests.swift in Sources */,
 				KQS4FIL00000000000000001 /* ForumTopicFilesTests.swift in Sources */,
 				KQS4CLS00000000000000001 /* ForumTopicClosedTests.swift in Sources */,

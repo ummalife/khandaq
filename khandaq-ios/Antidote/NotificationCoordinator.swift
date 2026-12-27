@@ -178,6 +178,8 @@ class NotificationCoordinator: NSObject {
     var groupWholeHolds: ((OCTMessageAbstract) -> Bool)?
     /// KHANDAQ (task 50): what the coordinator made of each notice of the wholes, for the tests (WholeNoticeHeard).
     var wholeNoticesHeard: ((WholeNoticeHeard) -> Void)?
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 to 65): the groups of the session.
+    weak var submanagerGroups: OCTSubmanagerGroups?
 
     fileprivate let theme: Theme
     fileprivate let userDefaults = UserDefaultsManager()
@@ -715,6 +717,17 @@ extension NotificationCoordinator {
     /// KHANDAQ (GRP-09): whether a new `message` plays message_in in the chat open on screen (ringsInOpenChat).
     func ringsInOpenChat(message: OCTMessageAbstract) -> Bool {
         return ringsInOpenChat(message)
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 63): the place of its group a message notifies in.
+    func notifiedPlace(of message: OCTMessageAbstract) -> ForumTopicPlace {
+        return .group
+    }
+
+    /// KHANDAQ (GRP-16, rule 62): what a new message is to the chat sounds.
+    static func soundEvent(of message: OCTMessageAbstract) -> ChatSoundEvent {
+        let isMessage = message.messageText != nil || message.messageFile != nil
+        return isMessage && !message.groupSystemMessage ? .message : .systemLine
     }
 }
 
@@ -1507,7 +1520,7 @@ private extension NotificationCoordinator {
 
     func performAction(_ action: NotificationAction) {
         switch action {
-            case .openChat(let identifier):
+            case .openChat(let identifier), .openGroupPlace(let identifier, _):
                 guard let chat = submanagerObjects.object(withUniqueIdentifier: identifier, for: .chat) as? OCTChat else {
                     return
                 }

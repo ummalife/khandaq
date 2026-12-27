@@ -1160,6 +1160,9 @@ enum PushPreviewText {
 enum PushPreviewPresenter {
     /// KHANDAQ (media albums): the key of userInfo that names the album a notification was for.
     static let albumKey = "khq_al"
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 68): the key of userInfo that names the topic of a group's
+    /// preview, its `tid`; none for General's.
+    static let topicKey = "khq_tid"
 
     /// The preview sealed for this device under `masterKey` by an allowed sender, fresh enough; nil otherwise.
     static func open(_ sealed: String, sender: String, masterKey: Data?, allowedSenders: Data?, now: Date) -> PushPreview? {

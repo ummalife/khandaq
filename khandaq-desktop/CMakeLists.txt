@@ -688,6 +688,7 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/profilelocker.h
   src/persistence/credentialstore.cpp
   src/persistence/credentialstore.h
+  src/persistence/credentialstoreguard.h
   src/persistence/serialize.cpp
   src/persistence/serialize.h
   src/persistence/appearancedocument.cpp

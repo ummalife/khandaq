@@ -205,6 +205,10 @@ auto_test(persistence lockerase "" "")
 auto_test(persistence locklevel "" "")
 # KHANDAQ (task 18, D7): the second space's profile in a folder of its own, never listed, current, stored or logged.
 auto_test(persistence spaces "" "")
+# KHANDAQ (27.12.2026): the tests never reach the password store of the computer they run on, and no file of
+# the app turns its guard on.
+auto_test(persistence credentialstore "" "")
+target_compile_definitions(test_credentialstore PRIVATE KHANDAQ_SOURCE="${CMAKE_SOURCE_DIR}")
 # KHANDAQ (task 18, D9): the second space's files, encrypted in chunks, kept, brought back, never left in plain.
 auto_test(persistence spacefiles "" "")
 # KHANDAQ (inbox #30): "Open the window on a new message" starts off, a choice made in Settings is kept.

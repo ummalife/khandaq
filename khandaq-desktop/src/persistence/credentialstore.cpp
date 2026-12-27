@@ -5,6 +5,7 @@
 */
 
 #include "credentialstore.h"
+#include "credentialstoreguard.h"
 #include "spaces.h"
 
 #include <QByteArray>
@@ -12,6 +13,7 @@
 #include <QSettings>
 #endif
 
+#include <atomic>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -49,7 +51,29 @@ QString walkKey(const QString& profile)
     return QString::fromLatin1(profile.toUtf8().toHex());
 }
 #endif
+
+/** CredentialStoreGuard: off unless turned on. */
+std::atomic<bool> systemRefused{false};
+/** CredentialStore::setSystemForTests: a test's own system, or none. */
+std::atomic<const CredentialStore::System*> testSystem{nullptr};
 } // namespace
+
+namespace CredentialStoreGuard {
+void refuseSystem(bool refused)
+{
+    systemRefused = refused;
+}
+
+bool refusesSystem()
+{
+    return systemRefused;
+}
+} // namespace CredentialStoreGuard
+
+void CredentialStore::setSystemForTests(const System* standIn)
+{
+    testSystem = standIn;
+}
 
 bool CredentialStore::isSupported()
 {
@@ -79,6 +103,9 @@ bool CredentialStore::save(const QString& profile, const QString& password)
         return store.status() == QSettings::NoError;
     }
 #endif
+    if (const System* const own = testSystem) {
+        return own->save(profile, password);
+    }
 #if defined(Q_OS_MAC)
     remove(profile);
 
@@ -163,6 +190,9 @@ bool CredentialStore::load(const QString& profile, QString& password)
         return true;
     }
 #endif
+    if (const System* const own = testSystem) {
+        return own->load(profile, password);
+    }
 #if defined(Q_OS_MAC)
     const QByteArray service = QByteArray::fromRawData(SERVICE_NAME, sizeof(SERVICE_NAME) - 1);
     const QByteArray account = profile.toUtf8();
@@ -227,6 +257,9 @@ bool CredentialStore::remove(const QString& profile)
         return store.status() == QSettings::NoError;
     }
 #endif
+    if (const System* const own = testSystem) {
+        return own->remove(profile);
+    }
 #if defined(Q_OS_MAC)
     const QByteArray service = QByteArray::fromRawData(SERVICE_NAME, sizeof(SERVICE_NAME) - 1);
     const QByteArray account = profile.toUtf8();

@@ -9792,7 +9792,8 @@ public class HelperGroup
      * tap, by group and message: a row of a new member's session, and a row past the rows of the history of its chat
      * that come (GroupFileRecordClient.asks). Kept in g_opts under {@code WAITS_FOR_TAP_PREFIX}, so that a restart
      * does not take them up by themselves, and read from there once a run. Such a row comes only on a tap
-     * (ngc_incoming_download_allowed), as a file of a member hidden here does.
+     * (ngc_incoming_download_allowed), as a file of a member hidden here does; once it asks, it waits no more
+     * (mark_ngc_asked_here).
      */
     static final String WAITS_FOR_TAP_PREFIX = "kqngctap_";
     private static final java.util.Map<String, Boolean> ngc_waits_for_tap =
@@ -9835,6 +9836,73 @@ public class HelperGroup
             ngc_waits_for_tap.put(key, waits);
         }
         return waits;
+    }
+
+    /** KHANDAQ (GRP-28, rule 5): the row waits for a tap no more, after a restart too: it asked here. */
+    static void clear_ngc_waits_for_tap(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return;
+        }
+        final String key = ngc_waits_for_tap_key(groupId, msgIdHash);
+        if (!Boolean.FALSE.equals(ngc_waits_for_tap.put(key, Boolean.FALSE)))
+        {
+            HelperGeneric.del_g_opts(key);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the rows of the history that asked for
+     * their bytes here, by themselves or on a tap (GroupFileRecordClient.asks), by group and message. Kept in g_opts
+     * under {@code ASKED_HERE_PREFIX}, so that a BEGIN of such a row is taken after a restart too, as one of a row that
+     * comes or was given up is, whatever the count (GroupFileRecordClient.beginTakes), and read from there once a run.
+     */
+    static final String ASKED_HERE_PREFIX = "kqngcasked_";
+    private static final java.util.Map<String, Boolean> ngc_asked_here =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String ngc_asked_here_key(final String groupId, final String msgIdHash)
+    {
+        return ASKED_HERE_PREFIX + groupId.toLowerCase(Locale.ROOT) + "|" + msgIdHash.toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rule 5): the row asked for its bytes here, kept so after a restart too; and it waits for a tap
+     * no more, as a row on iOS that a tap makes load.
+     */
+    static void mark_ngc_asked_here(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return;
+        }
+        final String key = ngc_asked_here_key(groupId, msgIdHash);
+        if (!Boolean.TRUE.equals(ngc_asked_here.put(key, Boolean.TRUE)))
+        {
+            HelperGeneric.set_g_opts(key, "1");
+        }
+        clear_ngc_waits_for_tap(groupId, msgIdHash);
+    }
+
+    static boolean is_ngc_asked_here(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return false;
+        }
+        final String key = ngc_asked_here_key(groupId, msgIdHash);
+        Boolean asked = ngc_asked_here.get(key);
+        if (asked == null)
+        {
+            asked = HelperGeneric.get_g_opts(key) != null;
+            if (ngc_asked_here.size() > 1024)
+            {
+                ngc_asked_here.clear();
+            }
+            ngc_asked_here.put(key, asked);
+        }
+        return asked;
     }
 
     // KHANDAQ (#120): the single chokepoint deciding whether we may pull/save an incoming group file

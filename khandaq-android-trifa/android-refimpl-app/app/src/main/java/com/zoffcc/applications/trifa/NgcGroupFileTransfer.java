@@ -1139,14 +1139,13 @@ public final class NgcGroupFileTransfer
 
     /**
      * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5, docs/LARGE-FILES.md section 2): whether a
-     * BEGIN takes the row it names. A row of the history of a file in chunks takes it only as its ask would
-     * (GroupFileRecordClient.asks): when it comes already, on a tap, or while fewer than 4 rows of the history of its
-     * chat come, and then it counts; past them it takes nothing and waits for a tap. So a BEGIN that a member sends and
-     * nobody here asked for comes under the count too. Any other row, and a file with no row yet (null), as before.
+     * BEGIN takes the row it names (GroupFileRecordClient.beginTakes): a row of the history of a file in chunks only
+     * when it asked here, by itself or on a tap, before a restart too, whatever the count, as on iOS; one that never
+     * asked, not even under the count. Any other row, and a file with no row yet (null), as before.
      */
     static boolean beginTakes(final GroupMessage dbMessage)
     {
-        return dbMessage == null || GroupFileRecordClient.asks(dbMessage);
+        return GroupFileRecordClient.beginTakes(dbMessage);
     }
 
     static void handleIncomingBegin(final long groupNumber, final long peerId, final byte[] data, final int length)
@@ -1375,8 +1374,7 @@ public final class NgcGroupFileTransfer
                 return;
             }
             // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a row of the history takes a BEGIN
-            // only under the count of the rows of its chat that come, one nobody here asked for too; refused here, it
-            // costs a stalled transfer nothing.
+            // only when it asked here, whatever the count, as on iOS; refused, it costs a stalled transfer nothing.
             if (!beginTakes(dbMessage))
             {
                 return;

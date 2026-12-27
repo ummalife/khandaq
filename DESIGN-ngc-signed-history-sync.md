@@ -705,13 +705,17 @@ This section takes the second way.
    - **Its bytes** come by the rule of docs/LARGE-FILES.md section 2, Automatic download: by themselves or on a tap.
      Rule 6 says from whom.
      On Android and iOS (Android since 27 Dec 2026) a row of a file in chunks asks for its bytes by itself, as a tap
-     does, only while fewer than 4 rows of the history of its chat are coming; past them, in Khandaq Community and in a
-     new member's session, it waits for a tap, after the app starts again too (docs/LARGE-FILES.md section 2). A row is
-     coming from its first ask, by itself or on a tap. On Android it is coming until its bytes are whole, it stops, it
-     is given up or it goes; each path that asks for bytes asks through that count (`GroupFileRecordClient.asks`), a
-     BEGIN nobody here asked for takes such a row only so (`NgcGroupFileTransfer.beginTakes`), and a row that waits
-     is kept so in g_opts. On iOS it is coming while its file is loading, and a BEGIN opens such a row and none
-     that waits for a tap.
+     does, only while fewer than 4 rows of the history of its chat are coming; past them, and in a new member's
+     session, a row that never asked here waits for a tap, after the app starts again too, as every row does in
+     Khandaq Community (docs/LARGE-FILES.md section 2). A row is coming from its first ask, by itself or on a tap. On
+     Android it is coming until its bytes are whole, it stops, it is given up or it goes; each path that asks for
+     bytes asks through that count (`GroupFileRecordClient.asks`), and a row that waits, and one that asked, are kept
+     so in g_opts. On iOS it is coming while its file is loading. A row that asked here waits for a tap no more, and
+     stays so when the count refuses it later, given up or after a restart. A BEGIN takes such a row only when it
+     asked here, whatever the count: one that comes, one tapped, one given up, one that asked before a restart, and
+     one tapped before a restart, by the downloads setting; one that never asked, or that waits for a tap, it takes
+     not, even under the count. On Android so after a restart too (`GroupFileRecordClient.beginTakes`); on iOS by the
+     state of the row (`takesIncomingGroupFileWithGroupNumber:`).
      A row that keeps its author's signature asks its sources as rule 6 says (24 Dec 2026, `OCTGroupFileSources`, as
      Android's `GroupFileSources`). With none of them in the group it waits and asks nobody, until a source joins or a
      record says that its sender holds the file. Its transfer is bound to the source it asked, whose BEGIN is taken on

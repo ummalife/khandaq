@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.Looper;
@@ -44,6 +46,7 @@ import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.LongConsumer;
@@ -51,6 +54,7 @@ import java.util.function.LongConsumer;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -61,7 +65,8 @@ import static org.robolectric.Shadows.shadowOf;
  * HEIF or an AVIF only where the phone draws one. The file of a row is read once, off the main thread, kept by its
  * path and size, and its row is drawn again; before its bytes, of other bytes and under a name of a type it stays
  * a file. Save puts such a picture into the gallery under its name with the extension and the type of its bytes,
- * before Android 10 too.
+ * before Android 10 too. The viewer is told the type its opener drew it by, and its Share and Open in another app
+ * hand the picture over as that type.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -77,6 +82,9 @@ public class PictureHeadTest
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
+
+    @Rule
+    public final Screens screens = new Screens();
 
     private final List<String> reads = new CopyOnWriteArrayList<>();
     private final List<Boolean> readsOnMain = new CopyOnWriteArrayList<>();
@@ -638,6 +646,106 @@ public class PictureHeadTest
         assertFalse(save.contains("(context,in,display_name"));
     }
 
+    // ---- the viewer's Share and Open in another app ----
+
+    @Test
+    public void the_viewer_of_a_persons_picture_named_without_a_type_is_told_the_type_of_its_bytes()
+            throws Exception
+    {
+        final Activity chat = screens.build(Activity.class).setup().get();
+        final File kept = file("photo.kqx", jpeg());
+        final Message m = theirs(kept, "photo.kqx", kept.length());
+        // Drawn by its bytes, as its row shows it before the tap.
+        PictureHead.drawnType(app, m);
+        settle();
+
+        ChatMediaHelper.openMessageMedia(chat, m, null);
+        final Intent opened = viewerStarted(chat);
+        assertEquals(kept.getAbsolutePath(), opened.getStringExtra("image_filename"));
+        assertEquals("image/jpeg", opened.getStringExtra(ChatMediaHelper.EXTRA_MIME_TYPE));
+        assertShares(kept.getAbsolutePath(), "image/jpeg", ImageviewerActivity_SD.shareSource(opened));
+        // Its copy saved to the phone under the same name opens so too.
+        final File saved = file("photo.kqx", jpeg());
+        ChatMediaHelper.openMessageMedia(chat, m, saved.getAbsolutePath());
+        final Intent export = viewerStarted(chat);
+        assertEquals(saved.getAbsolutePath(), export.getStringExtra("image_filename"));
+        assertShares(saved.getAbsolutePath(), "image/jpeg", ImageviewerActivity_SD.shareSource(export));
+        // A picture named by its type is told the type of its name, whatever its bytes.
+        final File scan = file("scan.png", jpeg());
+        ChatMediaHelper.openMessageMedia(chat, theirs(scan, "scan.png", scan.length()), null);
+        assertShares(scan.getAbsolutePath(), "image/png", ImageviewerActivity_SD.shareSource(viewerStarted(chat)));
+        // The tap reads nothing again: the type is the one kept.
+        assertEquals(1, reads.size());
+    }
+
+    @Test
+    public void the_viewer_of_a_members_picture_named_without_a_type_is_told_the_type_of_its_bytes()
+            throws Exception
+    {
+        final Activity chat = screens.build(Activity.class).setup().get();
+        final File kept = file("photo.kqx", jpeg());
+        final GroupMessage g = member(kept, "photo.kqx", kept.length(), "8796a5b4c3d2e1f0");
+        PictureHead.drawnType(app, g);
+        settle();
+
+        ChatMediaHelper.openGroupMessageMedia(chat, g, null);
+        final Intent opened = viewerStarted(chat);
+        assertEquals(kept.getAbsolutePath(), opened.getStringExtra("image_filename"));
+        assertEquals("image/jpeg", opened.getStringExtra(ChatMediaHelper.EXTRA_MIME_TYPE));
+        assertShares(kept.getAbsolutePath(), "image/jpeg", ImageviewerActivity_SD.shareSource(opened));
+        final File scan = file("scan.png", jpeg());
+        ChatMediaHelper.openGroupMessageMedia(chat, member(scan, "scan.png", scan.length(), "c1c2c3c4c5c6c7c8"),
+                                              null);
+        assertShares(scan.getAbsolutePath(), "image/png", ImageviewerActivity_SD.shareSource(viewerStarted(chat)));
+    }
+
+    @Test
+    public void share_and_open_in_another_app_of_the_viewer_hand_the_picture_over_as_that_type() throws Exception
+    {
+        final Activity viewer = screens.build(Words.class).setup().get();
+        // A picture of ours picked where it lies, as its opener tells the viewer of it.
+        final Uri picked = Uri.parse("content://com.example.documents/document/photo.kqx");
+        final Intent opened = new Intent();
+        opened.putExtra("image_filename", picked.toString());
+        opened.putExtra("storage_frame_work", "1");
+        opened.putExtra(ChatMediaHelper.EXTRA_MIME_TYPE, "image/jpeg");
+
+        final ChatFileShare.Source shown = ImageviewerActivity_SD.shareSource(opened);
+        final Intent send = handedOver(viewer, shown, ChatFileShare.Action.SHARE);
+        assertEquals(Intent.ACTION_SEND, send.getAction());
+        assertEquals("image/jpeg", send.getType());
+        assertEquals(picked, send.getParcelableExtra(Intent.EXTRA_STREAM));
+        final Intent view = handedOver(viewer, shown, ChatFileShare.Action.VIEW);
+        assertEquals(Intent.ACTION_VIEW, view.getAction());
+        assertEquals("image/jpeg", view.getType());
+        assertEquals(picked, view.getData());
+        // Told no type, as by the viewer's other openers: the type of its name, as before.
+        opened.removeExtra(ChatMediaHelper.EXTRA_MIME_TYPE);
+        assertEquals(NO_TYPE, handedOver(viewer, ImageviewerActivity_SD.shareSource(opened),
+                                         ChatFileShare.Action.SHARE).getType());
+        opened.putExtra("image_filename", "content://com.example.documents/document/photo.jpg");
+        assertEquals("image/jpeg", handedOver(viewer, ImageviewerActivity_SD.shareSource(opened),
+                                              ChatFileShare.Action.VIEW).getType());
+    }
+
+    @Test
+    public void every_way_to_the_photo_viewer_tells_it_the_type_and_its_share_goes_by_it()
+    {
+        final String media = bare("ChatMediaHelper.java");
+        // The five ways to the viewer of a person's photo, and the five to a member's.
+        final String person = ChatPinsTest.body(media, "publicstaticvoidopenImageViewer(");
+        assertEquals(5, person.split("intent\\.putExtra\\(EXTRA_MIME_TYPE,mimeType\\);", -1).length - 1);
+        final String member = ChatPinsTest.body(media, "privatestaticvoidopenGroupImageViewer(");
+        assertEquals(5, member.split("launchGroupImageViewerSd\\(", -1).length - 1);
+        assertEquals(5, member.split("message\\.sent_timestamp,mimeType\\);", -1).length - 1);
+        assertTrue(ChatPinsTest.body(media, "privatestaticvoidlaunchGroupImageViewerSd(").contains(
+                "intent.putExtra(EXTRA_MIME_TYPE,mimeType);"));
+        // Share and Open in another app, of its More button and of its bottom bar, hand over what shareSource gives.
+        final String viewer = bare("ImageviewerActivity_SD.java");
+        assertTrue(viewer.contains("finalSupplier<ChatFileShare.Source>shared=()->shareSource(getIntent());"));
+        assertEquals(1, viewer.split("newChatFileShare\\.Source\\(", -1).length - 1);
+    }
+
     // ---- helpers ----
 
     private static String bare(final String name)
@@ -651,6 +759,52 @@ public class PictureHeadTest
         FileRowFacts.READER.submit(() -> {
         }).get(20, TimeUnit.SECONDS);
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** A screen with the app's words (GroupRelayedHistoryTest.AppStrings): the chooser is titled by one of them. */
+    public static class Words extends Activity
+    {
+        @Override
+        protected void attachBaseContext(final Context base)
+        {
+            super.attachBaseContext(new GroupRelayedHistoryTest.AppStrings(base));
+        }
+    }
+
+    /** The intent of the photo viewer that the last tap started from {@code from}. */
+    private static Intent viewerStarted(final Activity from)
+    {
+        final Intent started = shadowOf(from).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(ImageviewerActivity_SD.class.getName(), started.getComponent().getClassName());
+        return started;
+    }
+
+    /** What Share or Open in another app of {@code source} gave the system's chooser: the intent of its target. */
+    private static Intent handedOver(final Activity from, final ChatFileShare.Source source,
+                                     final ChatFileShare.Action action) throws InterruptedException
+    {
+        final AtomicBoolean done = new AtomicBoolean();
+        ChatFileShare.start(from, source, action, null, () -> done.set(true));
+        // Made ready on a thread of its own, then handed over on the main thread.
+        for (int i = 0; (i < 2000) && !done.get(); i++)
+        {
+            Thread.sleep(5L);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertTrue(done.get());
+        final Intent chooser = shadowOf(from).getNextStartedActivity();
+        assertNotNull(chooser);
+        assertEquals(Intent.ACTION_CHOOSER, chooser.getAction());
+        return chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+    }
+
+    private static void assertShares(final String path, final String type, final ChatFileShare.Source source)
+    {
+        assertEquals(path, source.path);
+        assertFalse(source.storageFramework);
+        assertNull(source.name);
+        assertEquals(type, source.mimeType);
     }
 
     /** Runs {@code work} on a thread of its own, as the gallery's read and a save run; gives back what it gave. */

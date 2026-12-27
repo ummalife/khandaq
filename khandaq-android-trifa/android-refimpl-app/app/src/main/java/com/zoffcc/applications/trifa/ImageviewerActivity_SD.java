@@ -21,6 +21,7 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.MotionEvent;
@@ -92,11 +93,7 @@ public class ImageviewerActivity_SD extends KqActivity
         }
 
         // KHANDAQ (Khandaq Testers 8263): Share and Open in another app, in the More button of the top bar.
-        final String shared_filename = image_filename;
-        final boolean shared_storage_frame_work = storage_frame_work.equals("1");
-        final Supplier<ChatFileShare.Source> shared = () -> new ChatFileShare.Source(shared_filename,
-                                                                                    shared_storage_frame_work,
-                                                                                    null, null);
+        final Supplier<ChatFileShare.Source> shared = () -> shareSource(getIntent());
         ChatFileShare.bindMoreButton(this, shared, null, () -> MediaAlbumViewer.saveOf(this));
         // KHANDAQ (redesign v2, C05 viewer): Share and Save in the bottom bar too.
         ChatFileShare.bindBottomBar(this, shared, null, MediaAlbumViewer.maySave(this),
@@ -254,6 +251,18 @@ public class ImageviewerActivity_SD extends KqActivity
                 finish();
             }
         }
+    }
+
+    /**
+     * What Share and Open in another app hand over: the file shown, with the type its opener opened it by
+     * (KHANDAQ MED-29, ChatMediaHelper.EXTRA_MIME_TYPE), so a picture named without a known extension goes as the
+     * picture of its first bytes; an opener that tells none leaves ChatFileShare the type of the name, as before.
+     */
+    static ChatFileShare.Source shareSource(final Intent intent)
+    {
+        return new ChatFileShare.Source(intent.getStringExtra("image_filename"),
+                                        "1".equals(intent.getStringExtra("storage_frame_work")), null,
+                                        intent.getStringExtra(ChatMediaHelper.EXTRA_MIME_TYPE));
     }
 
     private com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> imageLoadListener()

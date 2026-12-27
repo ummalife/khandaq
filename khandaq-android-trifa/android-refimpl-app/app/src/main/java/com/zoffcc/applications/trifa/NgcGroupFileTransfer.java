@@ -123,6 +123,12 @@ public final class NgcGroupFileTransfer
     private static final java.util.Set<String> inflightServes = ConcurrentHashMap.newKeySet();
     /** KHANDAQ (0.2.57): the resends of the chunks members asked for, per file and member (NgcFileServes). */
     private static final NgcFileServes SERVES = new NgcFileServes();
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): the members that stopped a file of ours, or of a member,
+     * that a send of ours sends (STOP, handleIncomingStop), and when a BEGIN of a file stopped or deleted here was
+     * answered last (answerStopped). In memory (NgcFileStops).
+     */
+    private static final NgcFileStops STOPS = new NgcFileStops();
     /** Diagnostic: counts every incoming chunk packet that reaches the callback (delivery vs processing). */
     private static final java.util.concurrent.atomic.AtomicLong recvChunkPktCount =
             new java.util.concurrent.atomic.AtomicLong();
@@ -161,6 +167,8 @@ public final class NgcGroupFileTransfer
     private static final int SEND_NO_MEMBER = -1;
     /** The file was cancelled, or the thread interrupted. */
     private static final int SEND_STOPPED = -2;
+    /** KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): every member the packet was to go to stopped the file. */
+    private static final int SEND_ALL_STOPPED = -3;
     /**
      * KHANDAQ (0.2.56): g_opts key prefix ("kqngcsend_" + group|msg) of our group files that have not gone whole yet,
      * in the key/value table the cancel tombstone uses (no schema change). Set when a file's send begins, removed
@@ -197,6 +205,8 @@ public final class NgcGroupFileTransfer
         /** {@code true} unless this is a FILE_REQUEST resend to a specific peer. */
         final boolean fanOutAllOnline;
         long[] peerIds;
+        /** KHANDAQ (MED-16): dropStopped left none of the targets: every one of them stopped the file. */
+        boolean allStopped;
 
         PeerSendTargets(final long[] peerIds, final boolean fanOutAllOnline)
         {
@@ -218,6 +228,33 @@ public final class NgcGroupFileTransfer
             {
                 // KHANDAQ (0.2.56): the member who asked has left: nobody to serve.
                 peerIds = new long[0];
+            }
+        }
+
+        /**
+         * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members that stopped the file {@code fileKey} (STOPS)
+         * go from the targets, until they ask for it again; {@link #allStopped} once they were all of them.
+         */
+        void dropStopped(final long groupNum, final String fileKey)
+        {
+            allStopped = false;
+            if ((peerIds.length == 0) || !STOPS.any(fileKey))
+            {
+                return;
+            }
+            final long[] kept = new long[peerIds.length];
+            int n = 0;
+            for (final long peerId : peerIds)
+            {
+                if (!STOPS.has(fileKey, peerPubkeyOf(groupNum, peerId)))
+                {
+                    kept[n++] = peerId;
+                }
+            }
+            if (n < peerIds.length)
+            {
+                peerIds = Arrays.copyOf(kept, n);
+                allStopped = (n == 0);
             }
         }
 
@@ -699,6 +736,8 @@ public final class NgcGroupFileTransfer
     {
         if (g != null && g.direction != 1 && peerId >= 0L)
         {
+            // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member that stopped it asks for it again.
+            askedAgain(g, peerId);
             enqueueChunkedSend(g, peerId, wanted);
         }
     }
@@ -1110,7 +1149,10 @@ public final class NgcGroupFileTransfer
                 + (ownSend ? "" : " (request of peer " + targetPeerId + ")"));
     }
 
-    /** A packet did not go: an own send waits for a member when nobody took it; a stop (cancel) changes nothing. */
+    /**
+     * A packet did not go: an own send waits for a member when nobody took it, and ends as one that went whole once
+     * every member it was to go to stopped the file (MED-16); a stop (cancel) changes nothing.
+     */
     private static void endUnsent(final GroupMessage g, final boolean ownSend, final int res, final String what)
     {
         if (res == SEND_NO_MEMBER)
@@ -1122,9 +1164,30 @@ public final class NgcGroupFileTransfer
                 waitForMember(g, "no member took the " + what);
             }
         }
+        else if (res == SEND_ALL_STOPPED)
+        {
+            stoppedByAll(g, ownSend, what);
+        }
         else
         {
             HelperGeneric.logI(TAG, "send:stopped at " + what + " msg=" + g.msg_id_hash.substring(0, 8));
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): every member a send went to stopped the file (STOP). A send to
+     * one member ends there; the own send ends as one that went whole, and its file is said sent: a member that wants
+     * it later asks for it.
+     */
+    private static void stoppedByAll(final GroupMessage g, final boolean ownSend, final String what)
+    {
+        HelperGeneric.logI(TAG, "send:" + what + " not sent, every member it went to stopped it msg="
+                + g.msg_id_hash.substring(0, 8) + (ownSend ? "" : " (request)"));
+        if (ownSend)
+        {
+            notify_group_file_send_progress_bytes(g.group_identifier, g.msg_id_hash, g.filesize, g.filesize);
+            HelperGroup.clear_ngc_outgoing_send_resume_state(g.group_identifier, g.msg_id_hash);
+            outgoingSent(g);
         }
     }
 
@@ -1240,6 +1303,8 @@ public final class NgcGroupFileTransfer
             if (HelperMessageDelete.isDeletedGroupFile(groupId, beginFromPubkey, msgIdHex))
             {
                 HelperGeneric.logI(TAG, "handleBegin:deleted here msg=" + msgIdHex.substring(0, 8));
+                // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and its sender hears it stopped here.
+                answerStopped(groupNumber, groupId, msgIdHex, data[6], beginFromPubkey);
                 return;
             }
             // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor one that an entry of the group's
@@ -1351,6 +1416,12 @@ public final class NgcGroupFileTransfer
                                                            beginFromPubkey)
                 || ((v2 != null) && !wantedV2(groupId, msgIdHex)))
             {
+                // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file cancelled or declined here: its sender, which
+                // sends it again (once back, or after a restart), hears it stopped here.
+                if (HelperGroup.is_ngc_incoming_stopped(groupId, msgIdHex))
+                {
+                    answerStopped(groupNumber, groupId, msgIdHex, data[6], beginFromPubkey);
+                }
                 if (dbMessage == null)
                 {
                     final IncomingAssembly meta = new IncomingAssembly();
@@ -1986,6 +2057,10 @@ public final class NgcGroupFileTransfer
         // KHANDAQ (task 14): here for a BEGIN, a chunk and a tap alike.
         if ((versionOf(totalSize) == VERSION_V2) && !roomFor(groupId, msgIdHex, displayFilename, totalSize, dbMessage))
         {
+            // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its senders hear it stopped here: the member whose BEGIN
+            // it is (none for a chunk or a tap) and its author.
+            tellStopped(groupNumber, msgIdHex, VERSION_V2, peerPubkeyOf(groupNumber, peerId),
+                        (dbMessage != null) ? dbMessage.tox_group_peer_pubkey : null);
             return null;
         }
         final String localName = get_incoming_filetransfer_local_filename(displayFilename, groupId);
@@ -3060,6 +3135,139 @@ public final class NgcGroupFileTransfer
         }
     }
 
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): a member stopped a file it gets from us (STOP, to us
+     * alone, MainActivity's callback of private packets): our sends of it, the own send of our file and a send to that
+     * member, send that member no more of it (PeerSendTargets.dropStopped) until it asks for it again (askedAgain). A
+     * STOP of a file with no send of ours going is not kept: any member can name any file.
+     */
+    static void handleIncomingStop(final long groupNumber, final long peerId, final byte[] data, final long length)
+    {
+        final byte[] msgId = LargeFileRules.stopFileId(data, length);
+        if ((msgId == null) || isSelfGroupPeer(groupNumber, peerId))
+        {
+            return;
+        }
+        final String groupIdRaw = HelperGroup.tox_group_by_groupnum__wrapper(groupNumber);
+        final String member = peerPubkeyOf(groupNumber, peerId);
+        if ((groupIdRaw == null) || (member == null))
+        {
+            return;
+        }
+        final String msgIdHex = bytebuffer_to_hexstring(ByteBuffer.wrap(msgId), true);
+        final String fileKey = beginResendKey(groupIdRaw, msgIdHex);
+        if (!inflightOwnSends.contains(fileKey) && !inflightServes.contains(fileKey)
+            && !SERVES.has(fileKey + ":" + peerId))
+        {
+            HelperGeneric.logI(TAG, "stop:no send of it here peer=" + peerId + " msg=" + msgIdHex.substring(0, 8));
+            return;
+        }
+        if (STOPS.stop(fileKey, member))
+        {
+            HelperGeneric.logI(TAG, "stop:the member stopped it peer=" + peerId + " msg=" + msgIdHex.substring(0, 8));
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member asks for a file (01 14, or 02 54 for a member's file we
+     * hold): a STOP of it from that member goes, and our sends of it go to that member again.
+     */
+    private static void askedAgain(final long groupNumber, final String groupId, final String msgIdHex,
+                                   final long peerId)
+    {
+        if ((groupId != null) && (msgIdHex != null)
+            && STOPS.asks(beginResendKey(groupId, msgIdHex), peerPubkeyOf(groupNumber, peerId)))
+        {
+            HelperGeneric.logI(TAG, "stop:asked for again peer=" + peerId + " msg=" + msgIdHex.substring(0, 8));
+        }
+    }
+
+    /** KHANDAQ (MED-16): as above, for a member's file we hold that a member asked for (serveTheirFile). */
+    private static void askedAgain(final GroupMessage g, final long peerId)
+    {
+        if ((g.group_identifier != null) && (g.msg_id_hash != null))
+        {
+            askedAgain(tox_group_by_groupid__wrapper(g.group_identifier), g.group_identifier, g.msg_id_hash, peerId);
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file stopped here before all of it came: on Cancel or
+     * Decline, as its row is deleted here, on Delete for me, or given up after a minute of silence of its sender. The
+     * members that send it are told so, each alone and once (STOP, in the version of the file): its author, and the
+     * member its bytes come from when that is another (a row of the history). A member away is not told: its next
+     * BEGIN of the file is answered (answerStopped). A file here whole, a file of ours and any other row tell nothing.
+     */
+    static void tellSendersStopped(final GroupMessage m)
+    {
+        if ((m == null) || (m.direction != 0)
+            || (m.TRIFA_MESSAGE_TYPE != TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+            || (m.group_identifier == null) || (m.msg_id_hash == null) || isGroupMessageMediaReady(m, null))
+        {
+            return;
+        }
+        final long groupNum = tox_group_by_groupid__wrapper(m.group_identifier);
+        if (groupNum < 0)
+        {
+            return;
+        }
+        final IncomingAssembly asm = incomingAssemblyOf(m.group_identifier, m.msg_id_hash);
+        tellStopped(groupNum, m.msg_id_hash, versionOf((asm != null) ? asm.totalSize : m.filesize),
+                    m.tox_group_peer_pubkey, (asm != null) ? asm.senderPubkey : null);
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a BEGIN of a file stopped or deleted here: its sender is told
+     * again that the file stopped here, once in NgcFileStops.ANSWER_GAP_MS for the file and the sender. The sender
+     * keeps a STOP only in memory, and sends the file again after a restart or once a member it waited for is back.
+     */
+    private static void answerStopped(final long groupNumber, final String groupId, final String msgIdHex,
+                                      final byte version, final String senderKey)
+    {
+        if ((senderKey != null) && STOPS.mayAnswer(beginResendKey(groupId, msgIdHex), senderKey, nowMs()))
+        {
+            tellStopped(groupNumber, msgIdHex, version, senderKey);
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): the STOP of the file to each member of {@code keys} in
+     * the group now, once each, never to us; as the private packets of a request go (sendFileRequestPrivately).
+     */
+    private static void tellStopped(final long groupNum, final String msgIdHex, final byte version,
+                                    final String... keys)
+    {
+        try
+        {
+            final byte[] msgId = hex_to_bytes(msgIdHex);
+            if ((msgId == null) || (msgId.length != 32))
+            {
+                return;
+            }
+            final byte[][] stop = {LargeFileRules.stopPacket(version, msgId)};
+            final java.util.Set<String> told = new java.util.HashSet<>();
+            for (final String key : keys)
+            {
+                if (!isRealPubkey(key) || !told.add(key.toUpperCase(Locale.ROOT)))
+                {
+                    continue;
+                }
+                final long peer = tox_group_peer_by_public_key(groupNum, key.toUpperCase(Locale.ROOT));
+                if ((peer < 0L) || isSelfGroupPeer(groupNum, peer))
+                {
+                    continue;
+                }
+                HelperGeneric.logI(TAG, "stop:told peer=" + peer + " msg=" + msgIdHex.substring(0, 8) + " v"
+                        + version);
+                sendFileRequestPrivately(groupNum, peer, stop, msgIdHex);
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "stop:EE:" + e.getMessage());
+        }
+    }
+
     static void handleIncomingFileRequest(final long groupNumber, final long peerId, final byte[] data, final int length)
     {
         if (length < FILE_REQUEST_HEADER || data[7] != PKT_FILE_REQUEST)
@@ -3111,6 +3319,10 @@ public final class NgcGroupFileTransfer
                 HelperGeneric.logI(TAG, "handleFileRequest:version " + data[6] + " msg=" + msgIdHex.substring(0, 8));
                 return;
             }
+            // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member that stopped the file asks for it again: our
+            // sends of it go to that member again, the own send from its next packet with its BEGIN, whatever becomes
+            // of this request below (deferred while the own send goes, or throttled).
+            askedAgain(groupNumber, groupId, msgIdHex, peerId);
             final boolean[] wanted = parseWantedChunks(data, length, outgoing.filesize);
             final long now = System.currentTimeMillis();
 
@@ -3406,7 +3618,7 @@ public final class NgcGroupFileTransfer
 
     /**
      * KHANDAQ (0.2.57): the packets of one request to one member, in their order, until toxcore refuses one (its send
-     * array for the member is full). Returns how many went.
+     * array for the member is full). Returns how many went. KHANDAQ (MED-16): and the STOP of a file (tellStopped).
      */
     private static int sendFileRequestPrivately(final long groupNum, final long peerId, final byte[][] packets,
                                                 final String msgIdHash)
@@ -3901,6 +4113,8 @@ public final class NgcGroupFileTransfer
         private final PeerSendTargets targets;
         private final GroupMessage g;
         private final byte[] beginPkt;
+        /** KHANDAQ (MED-16): the file by its group and message, as its STOPs are kept (STOPS). */
+        private final String fileKey;
         /** The members that took the BEGIN. */
         private final java.util.Set<Long> begun = new java.util.HashSet<>();
         private int refusals = 0;
@@ -3918,6 +4132,7 @@ public final class NgcGroupFileTransfer
             this.targets = targets;
             this.g = g;
             this.beginPkt = beginPkt;
+            this.fileKey = beginResendKey(g.group_identifier, g.msg_id_hash);
         }
 
         int begin()
@@ -3934,7 +4149,7 @@ public final class NgcGroupFileTransfer
         /**
          * SEND_OK once the packet went to at least one member; SEND_NO_MEMBER when the group had nobody to send to
          * for NO_MEMBER_GRACE_MS, or every member refused it for REFUSED_LIMIT_MS, or its number is no longer the
-         * file's group; SEND_STOPPED on a cancel.
+         * file's group; SEND_STOPPED on a cancel; SEND_ALL_STOPPED once every member it was to go to stopped the file.
          * Refusals are toxcore's send array, full until the member acknowledges what it has: they are waited out.
          */
         private int send(final byte[] pkt, final boolean isBegin)
@@ -3959,6 +4174,13 @@ public final class NgcGroupFileTransfer
                     return SEND_NO_MEMBER;
                 }
                 targets.refreshOnlinePeers(groupNum);
+                // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member that stopped the file gets no more of it,
+                // and its BEGIN again once it asks for it again (keepBegunOfTargets).
+                targets.dropStopped(groupNum, fileKey);
+                if (targets.allStopped)
+                {
+                    return SEND_ALL_STOPPED;
+                }
                 // KHANDAQ (UX-1, NET-01): nobody to send to while our own node is not online either: toxcore counts the
                 // members confirmed for up to 58 s after the network goes, and took the packets for nobody. The file
                 // waits then, and goes again from its BEGIN once our node is back and the group's peers confirmed

@@ -449,20 +449,47 @@ final class LargeFileRules
         return created * 1000L;
     }
 
-    // ---- KHANDAQ (MED-16, docs/LARGE-FILES.md section 3): the STOP of a group file; its rules follow ----
+    // ---- KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): a member stops a group file it gets ----
 
+    /** The STOP of a group file: a member that gets it says to a member that sends it, to it alone, that it stopped. */
     static final byte PKT_STOP = 0x15;
+    /** magic, version, id, msgId: nothing after the id of the file. */
     static final int STOP_LENGTH = 6 + 1 + 1 + 32;
 
+    /** The STOP of the file {@code msgId} (its 32 bytes), in the version of the file (vectors: stopPacket). */
     static byte[] stopPacket(final byte version, final byte[] msgId)
     {
-        return new byte[0];
+        final byte[] stop = new byte[STOP_LENGTH];
+        System.arraycopy(MAGIC, 0, stop, 0, MAGIC.length);
+        stop[6] = version;
+        stop[7] = PKT_STOP;
+        System.arraycopy(msgId, 0, stop, 8, 32);
+        return stop;
     }
 
+    /**
+     * The id of the file a STOP names, or null for any other packet (vectors: stopParse): exactly 40 bytes as the
+     * callback counts them, the magic, version 1 or 2, id 0x15.
+     */
     @Nullable
     static byte[] stopFileId(@Nullable final byte[] data, final long length)
     {
-        return null;
+        if ((data == null) || (length != STOP_LENGTH) || (length > data.length))
+        {
+            return null;
+        }
+        for (int i = 0; i < MAGIC.length; i++)
+        {
+            if (data[i] != MAGIC[i])
+            {
+                return null;
+            }
+        }
+        if (((data[6] != VERSION_V1) && (data[6] != VERSION_V2)) || (data[7] != PKT_STOP))
+        {
+            return null;
+        }
+        return Arrays.copyOfRange(data, 8, STOP_LENGTH);
     }
 
     // ---- KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, and why one stopped ----

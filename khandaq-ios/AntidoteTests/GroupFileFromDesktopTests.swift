@@ -978,6 +978,188 @@ final class GroupFileFromDesktopTests: XCTestCase {
         try assertTheFileCame(into: row, of: bed, whole: photo)
     }
 
+    /// KHANDAQ (28.12.2026): a file of a member the person asks for again (Download again) and stops again at once
+    /// stays stopped. The queue of the transfer opens the file for the fetch and hands its BEGIN to the main thread,
+    /// which ran it after the stop: the row came again, loading with nothing behind it, and when its sender sent the
+    /// file again (for another member, say) the file came into it.
+    func testAFileStoppedAgainBeforeTheBeginOfItsFetchStaysStoppedAndDoesNotCome() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 29, offset: 11, modulus: 227)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        let row = try stoppedRow(of: packets, bed: bed, tox: tox, groups: groups)
+        let transferQueue = try fileTransferQueue(of: groups)
+
+        // Download again: the transfer opens the file on its queue and hands the BEGIN of the fetch to the main thread;
+        // the person stops the file before the main thread runs it.
+        try submanager.fetchGroupFile(forMessage: row)
+        transferQueue.sync {}
+        try submanager.stopGroupFile(forMessage: row)
+        let ran = expectation(description: "the main thread ran what the transfer handed it before the stop")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 10)
+        transferQueue.sync {}
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the BEGIN of the fetch made the row stopped again come")
+        XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "the row stopped again lost the mark of the stop")
+
+        // Its sender sends the whole file again.
+        for packet in packets {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        XCTAssertFalse(Self.within(seconds: 3) { row.messageFile?.fileType == .ready },
+                       "a file the person stopped came")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the row of a file the person stopped is not stopped")
+        XCTAssertEqual(keptCopies(of: photo), [], "something of the file the person stopped is kept")
+        XCTAssertEqual(try fileRows(in: bed).count, 1)
+    }
+
+    /// KHANDAQ (28.12.2026): a file of a member the app closed on, as a start leaves its row (cancelled, with that mark
+    /// and none of a stop), takes the BEGIN of its sender as before when they send it again: the row comes at once, and
+    /// the file into it.
+    func testAFileTheAppClosedOnTakesTheBeginOfItsSenderAndComesIntoItsRow() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 31, offset: 13, modulus: 229)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let row = try stoppedRow(of: packets, bed: bed, tox: tox, groups: groups)
+        let realm: RLMRealm = bed.realmManager.realm
+        realm.beginWriteTransaction()
+        row.messageFile?.pausedBy = .appClosed
+        try realm.commitWriteTransaction()
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        XCTAssertTrue(Self.within(seconds: 10) { row.messageFile?.fileType == .loading },
+                      "the BEGIN of its sender did not take the row of a file the app closed on")
+        for packet in packets.dropFirst() {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try assertTheFileCame(into: row, of: bed, whole: photo)
+    }
+
+    /// KHANDAQ (28.12.2026): a file of a member the person stops while it comes does not come when the BEGIN of its
+    /// sender comes again (Android sends one with each resend it serves) while the stop is on its way to the queue of
+    /// the transfer. The transfer took that BEGIN for the file that still came, and once the stop had run it opened the
+    /// file again for it: the row came again, and the chunks that followed brought the file into it.
+    func testAFileStoppedAsTheBeginOfItsSenderComesAgainDoesNotCome() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 37, offset: 17, modulus: 223)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        let row = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+        let transferQueue = try fileTransferQueue(of: groups)
+
+        // The queue of the transfer is busy (with the chunks of other files, say) as the person stops the file and the
+        // BEGIN of its sender comes again: both wait for it, the stop first.
+        let busy = DispatchSemaphore(value: 0)
+        transferQueue.async {
+            busy.wait()
+        }
+        XCTAssertNoThrow(try submanager.stopGroupFile(forMessage: row))
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        busy.signal()
+        transferQueue.sync {}
+        let ran = expectation(description: "the main thread ran what the transfer handed it after the stop")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 10)
+        transferQueue.sync {}
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the BEGIN of its sender made the stopped row come again")
+        XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "the stopped row lost the mark of the stop")
+        XCTAssertEqual(try filePathsInProgress(of: groups), [], "the transfer goes on with the file the person stopped")
+
+        // The chunks of the file, all of them.
+        for packet in packets.dropFirst() {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        XCTAssertFalse(Self.within(seconds: 3) { row.messageFile?.fileType == .ready },
+                       "a file the person stopped came")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the row of a file the person stopped is not stopped")
+        XCTAssertEqual(keptCopies(of: photo), [], "something of the file the person stopped is kept")
+        XCTAssertEqual(try fileRows(in: bed).count, 1)
+    }
+
+    /// KHANDAQ (28.12.2026): a file of a member the person stops just as its last chunk is in stays stopped. The queue
+    /// of the transfer has put the file together and handed it to the main thread, which took it after the stop: the
+    /// row the person stopped ended with the file.
+    func testAFileStoppedAsItsLastChunkIsInStaysStopped() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 41, offset: 19, modulus: 211)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        let row = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+        let transferQueue = try fileTransferQueue(of: groups)
+
+        // The rest of its chunks: the transfer puts the file together on its queue and hands it to the main thread; the
+        // person stops the file before the main thread takes it.
+        for packet in packets.dropFirst(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        transferQueue.sync {}
+        try submanager.stopGroupFile(forMessage: row)
+        let ran = expectation(description: "the main thread ran what the transfer handed it before the stop")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 10)
+        transferQueue.sync {}
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the file the person stopped came")
+        XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "the stopped row lost the mark of the stop")
+        XCTAssertEqual(keptCopies(of: photo), [], "something of the file the person stopped is kept")
+        XCTAssertEqual(try fileRows(in: bed).count, 1)
+    }
+
+    /// KHANDAQ (28.12.2026): a file of a member in one packet that the person asked for (a tap) and stops just as its
+    /// sender sends it stays stopped. The transfer took the packet for the file the tap opened while the stop was on
+    /// its way to the queue of the transfer, and put the file together after the stop: the row the person stopped
+    /// ended with the file.
+    func testAFileOfOnePacketStoppedAsItComesForItsTapStaysStopped() throws {
+        let small = Self.content(count: 5000, multiplier: 43, offset: 23, modulus: 199)
+        let packets = Self.packets(name: "small.jpg", data: small)
+        XCTAssertEqual(packets.count, 1)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        submanager.groupFileComesByItself = { _, _, _ in false }
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        XCTAssertTrue(Self.within(seconds: 10) { (try? self.fileRows(in: bed).count) == 1 }, "no row for the offer")
+        let row = try XCTUnwrap(try fileRows(in: bed).first)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "the row of a file left to a tap does not wait")
+        let transferQueue = try fileTransferQueue(of: groups)
+
+        // The tap: the transfer opens the file on its queue and hands the BEGIN of the fetch to the main thread, which
+        // runs it.
+        try submanager.fetchGroupFile(forMessage: row)
+        transferQueue.sync {}
+        let begun = expectation(description: "the main thread ran the BEGIN of the fetch")
+        DispatchQueue.main.async {
+            begun.fulfill()
+        }
+        wait(for: [begun], timeout: 10)
+        XCTAssertEqual(row.messageFile?.fileType, .loading)
+
+        // The queue of the transfer is busy as the person stops the file and its sender sends it, in its one packet:
+        // both wait for it, the stop first.
+        let busy = DispatchSemaphore(value: 0)
+        transferQueue.async {
+            busy.wait()
+        }
+        XCTAssertNoThrow(try submanager.stopGroupFile(forMessage: row))
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        busy.signal()
+        transferQueue.sync {}
+        let ran = expectation(description: "the main thread ran what the transfer handed it after the stop")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 10)
+        transferQueue.sync {}
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the file the person stopped came")
+        XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "the stopped row lost the mark of the stop")
+        XCTAssertEqual(keptCopies(of: small), [], "something of the file the person stopped is kept")
+        XCTAssertEqual(try fileRows(in: bed).count, 1)
+    }
+
     /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the row of a member's file whose sender left the group while it
     /// came stays loading and waits for them (the Connection mark: "Waiting for the connection" with its bar), past the
     /// silence that ends one whose sender is there; once they are back the mark goes, and the rest of the file
@@ -1024,15 +1206,45 @@ final class GroupFileFromDesktopTests: XCTestCase {
     /// The row of the file of `packets`, which came in part and the person stopped (Cancel).
     private func stoppedRow(of packets: [Data], bed: GroupTestBed, tox: MembersTox,
                             groups: OCTSubmanagerGroupsImpl) throws -> OCTMessageAbstract {
+        let row = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+        try (groups as AnyObject as! OCTSubmanagerGroups).stopGroupFile(forMessage: row)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled)
+        return row
+    }
+
+    /// The row of the file of `packets`, which comes: its BEGIN and its first chunk came.
+    private func comingRow(of packets: [Data], bed: GroupTestBed, tox: MembersTox,
+                           groups: OCTSubmanagerGroupsImpl) throws -> OCTMessageAbstract {
         for packet in packets.prefix(2) {
             groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
         }
         XCTAssertTrue(Self.within(seconds: 10) { (try? self.fileRows(in: bed).count) == 1 }, "no row for the offer")
         let row = try XCTUnwrap(try fileRows(in: bed).first)
         XCTAssertEqual(row.messageFile?.fileType, .loading)
-        try (groups as AnyObject as! OCTSubmanagerGroups).stopGroupFile(forMessage: row)
-        XCTAssertEqual(row.messageFile?.fileType, .canceled)
         return row
+    }
+
+    /// The queue of the transfer of `groups` that the packets of a file, its fetch and its stop go through (sendQueue).
+    private func fileTransferQueue(of groups: OCTSubmanagerGroupsImpl) throws -> DispatchQueue {
+        let transfer = try XCTUnwrap(groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        return try XCTUnwrap(transfer.value(forKey: "sendQueue") as? DispatchQueue, "no queue of the transfer")
+    }
+
+    /// The files the transfer of `groups` puts together now and their parts (incomingFilePathsInProgress).
+    private func filePathsInProgress(of groups: OCTSubmanagerGroupsImpl) throws -> Set<String> {
+        let transfer = try XCTUnwrap(groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        return try XCTUnwrap(transfer.value(forKey: "incomingFilePathsInProgress") as? Set<String>,
+                             "no files of the transfer")
+    }
+
+    /// The files in the folder of the groups of the test that hold `data`, and each hidden part of a file left in it.
+    private func keptCopies(of data: Data) -> [String] {
+        let root = incoming.path
+        let names = FileManager.default.enumerator(atPath: root)?.allObjects as? [String] ?? []
+        return names.filter { name in
+            let path = (root as NSString).appendingPathComponent(name)
+            return name.hasSuffix(".part") || FileManager.default.contents(atPath: path) == data
+        }.sorted()
     }
 
     /// The lookups of the rows of the files of a group read the profile: a file of a member by its id, and by its name

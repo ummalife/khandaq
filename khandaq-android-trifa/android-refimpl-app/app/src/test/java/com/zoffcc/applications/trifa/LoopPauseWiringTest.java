@@ -22,7 +22,9 @@ import static org.junit.Assert.assertTrue;
  * (ReturnCheck) and the meter of the pauses (PauseMeter). The order of the return: its pause ends, so toxcore drops the
  * links the friends dropped and forgets the relays' stalls; then the friends and our node are read again; then, after
  * more than 30 s with the screen on, the 15 s of the relays' check and our node connecting; then the pass of the return
- * and the first tox_iterate; and only then toxcore's online may end the bootstrap, unless the check still holds.
+ * and the first tox_iterate; and only then toxcore's online may end the bootstrap, unless the check still holds. A
+ * pause of the loop that is a return to the screen (ScreenReturn), in every build, has the same check from the gate of
+ * the tox_iterate: its pause ends first, and the pass of the return goes while toxcore says our node is online.
  */
 public class LoopPauseWiringTest
 {
@@ -37,11 +39,16 @@ public class LoopPauseWiringTest
     {
         final String service = code("TrifaToxService.java");
         assertEquals("{if(NetworkHold.held()){return;}"
-                     + "loop_pause.ends(LoopPause.Kind.LOOP,tox_session_number.get(),SystemClock.elapsedRealtime(),"
-                     + "SystemClock.uptimeMillis(),System.currentTimeMillis());"
+                     + "finallongpaused_ms=loop_pause.ends(LoopPause.Kind.LOOP,tox_session_number.get(),"
+                     + "SystemClock.elapsedRealtime(),SystemClock.uptimeMillis(),System.currentTimeMillis());"
+                     + "finalScreenReturn.Checkcheck=screen_return.before(paused_ms,tox_session_number.get(),"
+                     + "SystemClock.elapsedRealtime());"
+                     + "if(check!=ScreenReturn.Check.NONE)"
+                     + "{screen_return_starts(check==ScreenReturn.Check.AFTER_THE_END);}"
                      + "try{MainActivity.tox_iterate();}"
                      + "finally{loop_pause.iterated(tox_session_number.get(),SystemClock.elapsedRealtime(),"
-                     + "SystemClock.uptimeMillis());}}",
+                     + "SystemClock.uptimeMillis());"
+                     + "if(check==ScreenReturn.Check.AT_THE_END){ReturnCheck.SHARED.socketsRead();}}}",
                      body(service, "staticvoidtox_iterate_unless_held()"));
         assertTrue(service.contains("staticfinalPauseMeterpause_meter=newPauseMeter();"));
         assertTrue(service.contains(
@@ -93,6 +100,38 @@ public class LoopPauseWiringTest
                      callsIn(Pattern.compile("\\bend_battery_saving_pause\\s*\\(\\s*\\)\\s*;"), null));
         // The screen as the pacer of the loop last heard it.
         assertEquals("{returnscreenOn;}", body(code("IteratePacer.java"), "booleanisScreenOn()"));
+    }
+
+    @Test
+    public void a_pause_of_the_loop_that_is_a_return_to_the_screen_has_the_check_of_the_return_of_battery_saving()
+            throws IOException
+    {
+        final String service = code("TrifaToxService.java");
+        // One in the app, on the screen as the pacer of the loop last heard it, asked in the gate alone.
+        assertTrue(service.contains(
+                "staticfinalScreenReturnscreen_return=newScreenReturn(()->PowerSignals.pacer.isScreenOn());"));
+        assertEquals(Collections.singletonMap("TrifaToxService.java", 1),
+                     callsIn(Pattern.compile("\\bnew\\s+ScreenReturn\\s*\\("), null));
+        assertEquals(Collections.singletonMap("TrifaToxService.java", 1),
+                     callsIn(Pattern.compile("\\bscreen_return\\.before\\s*\\("), null));
+        assertEquals(2, count(service, "screen_return_starts("));
+        // For 15 s the passes plan as offline, from before the pass of the return; the check starts with toxcore's
+        // status of our node, with the sockets read at once when the loop has turned since the end of the pause.
+        // Online, what reads our node reads it again, and the pass of the return goes at once; offline, the passes go
+        // by their backoff as before.
+        assertEquals("{finallongback_ms=SystemClock.elapsedRealtime();"
+                     + "finalintstatus=tox_self_get_connection_status();"
+                     + "finalbooleanonline=status!=TOX_CONNECTION_NONE.value;"
+                     + "bootstrap_planner.doubtConnectedRelays(back_ms);"
+                     + "ReturnCheck.SHARED.returned(online,back_ms);"
+                     + "if(sockets_read){ReturnCheck.SHARED.socketsRead();}"
+                     + "NetworkDiagnosticsLog.log(\"screen_return\",\"screen=\"+(sockets_read?\"came_on\":\"on\")"
+                     + "+\"status=\"+NetworkDiagnosticsReport.connectionName(status));"
+                     + "if(online){own_node_shown_changed();bootstrap_me(true);}}",
+                     body(service, "privatestaticvoidscreen_return_starts(finalbooleansockets_read)"));
+        // The sockets read: after the first tox_iterate of the return of battery saving, after the tox_iterate of a
+        // pause that ends with the screen on, and at once when the screen came on after the end.
+        assertEquals(3, count(service, "ReturnCheck.SHARED.socketsRead();"));
     }
 
     @Test
@@ -171,8 +210,9 @@ public class LoopPauseWiringTest
         assertTrue(code("AirRepository.java").contains(
                 "finalAirModel.NetworkStatenetwork=OWN_NODE_SHOWN.ownNode(AirNetworkActivity.stateNow(),"
                 + "latest.loaded,SystemClock.elapsedRealtime());"));
-        // The check starts at the return of battery saving only, and the shown state reads the one of the app.
-        assertEquals(Collections.singletonMap("TrifaToxService.java", 1),
+        // The check starts at the return of battery saving and at a return to the screen from a pause of the loop
+        // (ScreenReturn), and the shown state reads the one of the app.
+        assertEquals(Collections.singletonMap("TrifaToxService.java", 2),
                      callsIn(Pattern.compile("\\bReturnCheck\\.SHARED\\.returned\\s*\\("), null));
     }
 }

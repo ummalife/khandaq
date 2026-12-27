@@ -32,6 +32,13 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * bytes of a file come from one source: what another sent goes before it is asked, so that bytes with another hash name
  * the member that sent them, the author too. With no source left the file stops; a tap, or a source that comes into the
  * group, asks again from the first. Any other row of a member's file takes its bytes from its author alone.
+ *
+ * <p>KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a file that the group's moderation keeps out, as a ban older
+ * than the file leaves its row (rule 32), has no source while the entry holds, and no BEGIN of it is taken, its
+ * author's or that of the member asked before the entry came, nor a chunk that would open it without one: the entries
+ * are read each time a source is looked for and each time a BEGIN, or a chunk with no file open, comes
+ * (GroupModeration.takesBytes). Its sources stay known, so that a file no longer kept out has them again on a tap or
+ * when a source comes.
  */
 final class GroupFileSources
 {
@@ -414,19 +421,28 @@ final class GroupFileSources
         {
             return true;
         }
+        if (!GroupModeration.takesBytes(row))
+        {
+            return false;
+        }
         final String asked = asked(row);
         return asked != null && fromKey != null && asked.equals(upper(fromKey));
     }
 
     /**
      * Whether a BEGIN of the row's file from {@code fromKey} is not from the source asked now: it is dropped, so that
-     * all the bytes come from one source. A BEGIN of a file nobody was asked for is not.
+     * all the bytes come from one source. A BEGIN of a file nobody was asked for is not, unless the group's
+     * moderation keeps the file out: then none is taken, its author's neither (docs/GROUP-MODERATION.md rule 36).
      */
     static boolean notAsked(@Nullable final GroupMessage row, @Nullable final String fromKey)
     {
         if (!sourced(row) || fromKey == null)
         {
             return false;
+        }
+        if (!GroupModeration.takesBytes(row))
+        {
+            return true;
         }
         final String asked = asked(row);
         return asked != null && !asked.equals(upper(fromKey));
@@ -440,7 +456,8 @@ final class GroupFileSources
     static boolean takesBegin(@Nullable final GroupMessage row, @Nullable final String fromKey,
                               @Nullable final byte[] begin, final int length)
     {
-        if (!sourced(row) || fromKey == null || fromKey.equalsIgnoreCase(row.tox_group_peer_pubkey))
+        if (!sourced(row) || fromKey == null || fromKey.equalsIgnoreCase(row.tox_group_peer_pubkey)
+            || !GroupModeration.takesBytes(row))
         {
             return false;
         }
@@ -463,6 +480,11 @@ final class GroupFileSources
 
     private static List<String> sourcesNow(final GroupMessage row, final Predicate<String> inGroup, final long nowMs)
     {
+        // A file that the group's moderation keeps out has none while the entry holds (rule 36).
+        if (!GroupModeration.takesBytes(row))
+        {
+            return Collections.emptyList();
+        }
         final List<String> order;
         final Set<String> wrong;
         final Set<String> silent;

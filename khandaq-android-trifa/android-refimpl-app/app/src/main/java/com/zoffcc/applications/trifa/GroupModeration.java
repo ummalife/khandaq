@@ -472,6 +472,17 @@ final class GroupModeration
                             file ? row.msg_id_hash : row.message_id_tox, MessageClock.shownMs(row));
     }
 
+    /**
+     * Rule 36: whether a row of a file held here takes the file's bytes. None does for which the rule holds, read as
+     * rule 37 reads a row it would serve, by its author and its time as the chat shows it, also a row stored before its
+     * entry came, as a ban leaves it (rule 32): it asks none of its sources, takes no BEGIN of the file nor its tail,
+     * and no chunk opens the file without a BEGIN (GroupFileSources, GroupFileSignature).
+     */
+    static boolean takesBytes(@Nullable final com.zoffcc.applications.sorm.GroupMessage row)
+    {
+        return serves(row);
+    }
+
     /** Rules 32, 36 and 37 against the entries held for the group: a message of no group or no key is never out. */
     boolean admits(@Nullable final String groupId, @Nullable final String author, final String way, final String what,
                    @Nullable final String anchorHex, final long timeMs)

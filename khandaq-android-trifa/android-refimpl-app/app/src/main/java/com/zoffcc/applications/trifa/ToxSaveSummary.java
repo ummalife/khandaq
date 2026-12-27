@@ -4,6 +4,7 @@ import androidx.annotation.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * KHANDAQ (redesign stage 4, E20): what a plain Tox profile file says about itself before it is moved
@@ -81,6 +82,12 @@ final class ToxSaveSummary
             at += size;
         }
         return toxId == null ? null : new ToxSaveSummary(name, toxId);
+    }
+
+    @Nullable
+    static Map<String, Long> contactsSeen(@Nullable final byte[] data)
+    {
+        return null;
     }
 
     /**

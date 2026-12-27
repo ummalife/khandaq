@@ -549,9 +549,9 @@ public class OnlineSeenVectorsTest
             final boolean got;
             if ("contact".equals(c.get("who").getAsString()))
             {
-                // A date from before a restore or an import: this device has none, its own dates go with the file
-                // (ProfileStore, HelperFriend.forget_last_seen_dates); iOS and the desktop read one from the Tox save.
-                got = AirPresence.ofContact(setting, asks) || c.get("dateFromFile").getAsBoolean();
+                // A date from before a restore or an import: the time the Tox save kept of the contact, until their
+                // first link here (ProfileStore, AirRequestStore.restoredSeenMs); this device's own dates go then.
+                got = AirPresence.ofContact(setting, asks, c.get("dateFromFile").getAsBoolean());
             }
             else
             {

@@ -4,8 +4,10 @@ import org.junit.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -190,6 +192,48 @@ public class AirRequestStoreTest
         assertEquals(1000L, AirRequestStore.acceptedMs(read, key(0)));
         // The cards themselves keep their own cap.
         assertEquals(AirRequestStore.MAX_REQUESTS, AirRequestStore.decode(AirRequestStore.encode(accepted)).size());
+    }
+
+    // ---- contacts a profile file brought (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3) ----
+
+    @Test
+    public void theContactsAFileBroughtKeepTheTimeItLastSawEach()
+    {
+        final Map<String, Long> seen = new LinkedHashMap<>();
+        seen.put(KEY_A.toLowerCase(Locale.ROOT), 1_700_000_000_000L);
+        seen.put(KEY_B, 0L);
+        seen.put("not a key", 5L);
+        seen.put(key(7), -3L);
+        seen.put(key(8), null);
+        final List<AirRequestStore.Pending> restored = AirRequestStore.restoredOf(seen);
+        assertEquals(4, restored.size());
+        final Map<String, AirRequestStore.Pending> byKey = AirRequestStore.byKey(restored);
+        assertEquals(1_700_000_000_000L, AirRequestStore.restoredMs(byKey, KEY_A));
+        // The file kept no time of them, or none that is one.
+        assertEquals(0L, AirRequestStore.restoredMs(byKey, KEY_B.toLowerCase(Locale.ROOT)));
+        assertEquals(0L, AirRequestStore.restoredMs(byKey, key(7)));
+        assertEquals(0L, AirRequestStore.restoredMs(byKey, key(8)));
+        // Not one the file brought: our own request it carried, or a contact added since.
+        assertEquals(AirRequestStore.NOT_RESTORED, AirRequestStore.restoredMs(byKey, key(9)));
+        assertEquals(AirRequestStore.NOT_RESTORED, AirRequestStore.restoredMs(byKey, null));
+        // What a restart reads back from the globals table.
+        assertEquals(restored, AirRequestStore.decode(AirRequestStore.encode(restored), AirRequestStore.MAX_RESTORED));
+    }
+
+    @Test
+    public void aFileWithMoreContactsThanTheMarkHoldsKeepsThoseSeenLast()
+    {
+        final Map<String, Long> seen = new LinkedHashMap<>();
+        for (int i = 0; i < AirRequestStore.MAX_RESTORED + 10; i++)
+        {
+            seen.put(key(i), 1000L + i);
+        }
+        final Map<String, AirRequestStore.Pending> byKey = AirRequestStore.byKey(AirRequestStore.restoredOf(seen));
+        assertEquals(AirRequestStore.MAX_RESTORED, byKey.size());
+        assertEquals(AirRequestStore.NOT_RESTORED, AirRequestStore.restoredMs(byKey, key(9)));
+        assertEquals(1010L, AirRequestStore.restoredMs(byKey, key(10)));
+        assertEquals(1000L + AirRequestStore.MAX_RESTORED + 9,
+                     AirRequestStore.restoredMs(byKey, key(AirRequestStore.MAX_RESTORED + 9)));
     }
 
     /** A whole ID with a correct check (the one AirNewContactModelTest and the iOS tests use). */

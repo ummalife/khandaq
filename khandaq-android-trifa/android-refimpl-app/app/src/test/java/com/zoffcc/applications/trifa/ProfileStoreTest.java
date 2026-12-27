@@ -118,6 +118,8 @@ public class ProfileStoreTest
         PreferenceManager.getDefaultSharedPreferences(context).edit().clear().commit();
         //noinspection ResultOfMethodCallIgnored
         new File(ProfileStore.databasePath(context)).delete();
+        //noinspection ResultOfMethodCallIgnored
+        save().delete();
     }
 
     // ---- the sign-in opens, MainActivity takes ----
@@ -274,6 +276,57 @@ public class ProfileStoreTest
         assertEquals(ProfileAppearance.SYSTEM, ProfileStore.open(context, KEY, true).choice);
         assertEquals(1, opened.size());
         assertEquals("the file store opens all the same", Arrays.asList("database", "take", mount()), steps);
+    }
+
+    // ---- a profile from a file (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3) ----
+
+    private static final String SAVED_CONTACT = "A1".repeat(32);
+    private static final String SAVED_REQUEST = "C3".repeat(32);
+    private static final long SAVED_SECONDS = 1_700_000_000L;
+
+    /**
+     * A restore leaves the plain save of the profile it brings, and the mark to re-anchor to its identity; toxcore
+     * writes the save again under the profile's key only once it has started. The open before that keeps which contacts
+     * the file brought, with the time it last saw each, and not our own request that waits.
+     */
+    @Test
+    public void a_profile_from_a_file_keeps_which_contacts_it_brought_before_toxcore_starts() throws Exception
+    {
+        existingDatabase();
+        reanchorOnce(true);
+        writeSave(ToxSaveSummaryTest.save(ToxSaveSummaryTest.friends(
+                ToxSaveSummaryTest.friend(3, SAVED_CONTACT, SAVED_SECONDS),
+                ToxSaveSummaryTest.friend(1, SAVED_REQUEST, 0L))));
+        ProfileStore.open(context, KEY, true);
+        assertEquals(SAVED_SECONDS * 1000L, AirRequestStore.restoredSeenMs(SAVED_CONTACT));
+        assertEquals(AirRequestStore.NOT_RESTORED, AirRequestStore.restoredSeenMs(SAVED_REQUEST));
+    }
+
+    @Test
+    public void a_save_toxcore_wrote_again_keeps_what_the_open_before_found() throws Exception
+    {
+        // One database for every open, as on the phone.
+        final InMemoryOrma one = new InMemoryOrma();
+        ProfileStore.opener = (path, key) -> TrifaToxService.orma = one;
+        existingDatabase();
+        reanchorOnce(true);
+        writeSave(ToxSaveSummaryTest.save(ToxSaveSummaryTest.friends(
+                ToxSaveSummaryTest.friend(3, SAVED_CONTACT, SAVED_SECONDS))));
+        ProfileStore.open(context, KEY, true);
+        assertEquals(SAVED_SECONDS * 1000L, AirRequestStore.restoredSeenMs(SAVED_CONTACT));
+
+        // The process ended after toxcore wrote the save under the profile's key, before the identity loaded.
+        ProfileAppearance.close();
+        writeSave(("toxEsave" + "0".repeat(120)).getBytes(StandardCharsets.US_ASCII));
+        ProfileStore.open(context, KEY, true);
+        assertEquals(SAVED_SECONDS * 1000L, AirRequestStore.restoredSeenMs(SAVED_CONTACT));
+
+        // A start that came from no file reads no save, even a plain one.
+        ProfileAppearance.close();
+        reanchorOnce(false);
+        writeSave(ToxSaveSummaryTest.save(ToxSaveSummaryTest.friends()));
+        ProfileStore.open(context, KEY, true);
+        assertEquals(SAVED_SECONDS * 1000L, AirRequestStore.restoredSeenMs(SAVED_CONTACT));
     }
 
     // ---- the file store opens with the database (SYS-03) ----
@@ -538,6 +591,24 @@ public class ProfileStoreTest
         final File database = new File(ProfileStore.databasePath(context));
         database.getParentFile().mkdirs();
         Files.write(database.toPath(), new byte[1024]);
+    }
+
+    /** The Tox save where the profile's start reads it. */
+    private File save()
+    {
+        return new File(Spaces.savedataDir(context), "savedata.tox");
+    }
+
+    private void writeSave(final byte[] bytes) throws IOException
+    {
+        Files.write(save().toPath(), bytes);
+    }
+
+    /** As a restore or the import of a Tox save leaves it (PasswordBackupHelper.markProfileReplaced). */
+    private void reanchorOnce(final boolean on)
+    {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                         .putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, on).commit();
     }
 
     /** The step of the store's mount, with the store's place and the database's key. */

@@ -82,6 +82,11 @@ final class AirPresence
         return ours.asksContacts() || asks;
     }
 
+    static boolean ofContact(final OnlineSeenBy ours, final boolean asks, final boolean dateFromFile)
+    {
+        return ofContact(ours, asks);
+    }
+
     /**
      * Whether a member's presence is approximate (rule 2). {@code contactAsks}: what the contact of ours behind the
      * member asks, null when none is known there. While the link with that contact is up ({@code contactOnline}) they

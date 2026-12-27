@@ -560,6 +560,66 @@ public class AirModelTest
         }
     }
 
+    /** No request of theirs accepted here, no contact a profile file brought, no date of this device's own. */
+    private static final long NONE = -1L;
+
+    @Test
+    public void a_contact_a_profile_file_brought_never_reads_as_our_request()
+    {
+        // PRS-02 (docs/DESIGN-online-badge.md 12.9, rule 3): after a restore or the import of a Tox save toxcore adds
+        // every contact of the file again as one never seen, as our own request that waits for an answer looks.
+        final long now = 1_000_000_000L;
+        final long nowMs = now * 1000L;
+
+        // Not seen here since: the time the file kept, in the words of 12.7.
+        final Reach saved = Reach.unlinked(true, NONE, nowMs - 5 * AirPresence.DAY_MS, NONE, now, false);
+        assertEquals(Reach.Kind.AWAY, saved.kind);
+        assertTrue(saved.approximate);
+        assertEquals(AirPresence.Word.WEEK, saved.word());
+        assertFalse(saved.requestSent());
+        // The file kept no time of them: away for as long as anyone can tell, and no time to show approximately.
+        assertEquals(Reach.AWAY_LONG_AGO, Reach.unlinked(true, NONE, 0L, NONE, now, false));
+        // Our own request the file carried is not among them: it waits for a reply, as before.
+        assertEquals(Reach.PENDING, Reach.unlinked(true, NONE, NONE, NONE, now, false));
+        assertTrue(Reach.unlinked(true, NONE, NONE, NONE, now, false).requestSent());
+        // A request of theirs accepted on this device since: its time is this device's own.
+        assertEquals(Reach.away(180), Reach.unlinked(true, (now - 180) * 1000L, nowMs - 5 * AirPresence.DAY_MS, NONE,
+                                                     now, false));
+        // Right after our own node comes online, one the file saw within the day is still linking: in those words too.
+        final Reach linking = Reach.unlinked(true, NONE, nowMs - 3_600_000L, NONE, now, true);
+        assertEquals(Reach.Kind.CONNECTING, linking.kind);
+        assertTrue(linking.approximate);
+        assertEquals(AirPresence.Word.RECENTLY, linking.word());
+
+        // Messages from before (a backup of version 1 brings them), and no date of this device's own: the file's time.
+        final Reach messages = Reach.unlinked(false, NONE, nowMs - 2 * AirPresence.DAY_MS, NONE, now, false);
+        assertEquals(Reach.Kind.AWAY, messages.kind);
+        assertTrue(messages.approximate);
+        assertEquals(AirPresence.Word.RECENTLY, messages.word());
+        assertEquals(Reach.AWAY_LONG_AGO, Reach.unlinked(false, NONE, NONE, NONE, now, false));
+        // From their first link here on, this device's own time, exactly, whatever the file kept.
+        assertEquals(Reach.away(600), Reach.unlinked(false, NONE, nowMs - 5 * AirPresence.DAY_MS, (now - 600) * 1000L,
+                                                     now, false));
+        assertEquals(Reach.away(600), Reach.unlinked(false, NONE, NONE, (now - 600) * 1000L, now, false));
+    }
+
+    @Test
+    public void the_row_of_a_contact_a_file_brought_is_a_person_not_a_request()
+    {
+        final long now = 1_000_000_000L;
+        final Entry saved = entry("saved-contact", Reach.unlinked(true, NONE, (now - 5 * 86_400L) * 1000L, NONE, now,
+                                                                   false), 0);
+        final Entry noTime = entry("no-time", Reach.unlinked(true, NONE, 0L, NONE, now, false), 0);
+        final Entry ours = entry("our-request", Reach.unlinked(true, NONE, NONE, NONE, now, false), 0);
+        assertEquals(AirPresence.Tile.PERSON, saved.tile());
+        assertEquals(AirPresence.Tile.PERSON, noTime.tile());
+        assertEquals(AirPresence.Tile.REQUEST, ours.tile());
+        assertFalse(saved.presenceDot());
+        final Snapshot requests = build(Arrays.asList(saved, noTime, ours), Collections.<Request>emptyList(),
+                                        Filter.REQUESTS, "");
+        assertEquals(Collections.singletonList("our-request"), ids(requests, SectionKind.CHATS));
+    }
+
     @Test
     public void only_a_working_link_counts_as_live()
     {

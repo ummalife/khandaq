@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,6 +60,9 @@ final class AirRequestStore
     static final String ANSWERED_OPTS_KEY = "air_answered_group_offers";
     /** As many as the desktop keeps (LocalStore::answeredOfferLimit): the oldest answer goes first. */
     static final int MAX_ANSWERED = 256;
+    static final String RESTORED_OPTS_KEY = "air_restored_contacts";
+    static final int MAX_RESTORED = 1000;
+    static final long NOT_RESTORED = -1L;
 
     private static final String FIELD_PUBLIC_KEY = "public_key";
     private static final String FIELD_MESSAGE = "message";
@@ -449,6 +453,19 @@ final class AirRequestStore
         persist(ACCEPTED_OPTS_KEY, json);
     }
 
+    static void markRestored(Map<String, Long> seenMs)
+    {
+    }
+
+    static long restoredSeenMs(String publicKey)
+    {
+        return NOT_RESTORED;
+    }
+
+    static void forgetRestored(String publicKey)
+    {
+    }
+
     /**
      * KHANDAQ (01.12.2026): Decline on a card. The request goes as with {@link #remove}, and an offer of a member of a
      * group is kept as answered: the same offer handed over again later waits for nothing ({@link #isAnswered}).
@@ -720,6 +737,21 @@ final class AirRequestStore
         final Pending probe = Pending.of(publicKey, "", 0);
         final Pending mark = probe == null ? null : find(accepted, probe.publicKey);
         return mark == null ? NOT_ACCEPTED : mark.receivedMs;
+    }
+
+    static List<Pending> restoredOf(Map<String, Long> seenMs)
+    {
+        return Collections.emptyList();
+    }
+
+    static Map<String, Pending> byKey(List<Pending> marks)
+    {
+        return Collections.emptyMap();
+    }
+
+    static long restoredMs(Map<String, Pending> byKey, String publicKey)
+    {
+        return NOT_RESTORED;
     }
 
     /**

@@ -357,6 +357,22 @@ final class AirModel
             return friend(TOX_CONNECTION_NONE, requestReceivedSeconds, nowSeconds, selfLinkSettling);
         }
 
+        static Reach unlinked(final boolean neverLinked, final long acceptedMs, final long savedMs,
+                              final long lastSeenMs, final long nowSeconds, final boolean selfLinkSettling)
+        {
+            if (neverLinked)
+            {
+                return acceptedMs >= 0L ? acceptedRequest(acceptedMs / 1000L, nowSeconds, selfLinkSettling) : PENDING;
+            }
+            return lastSeenMs > 0L ? friend(TOX_CONNECTION_NONE, lastSeenMs / 1000L, nowSeconds, selfLinkSettling)
+                                   : AWAY_LONG_AGO;
+        }
+
+        boolean requestSent()
+        {
+            return kind == Kind.PENDING;
+        }
+
         @Override
         public boolean equals(final Object other)
         {

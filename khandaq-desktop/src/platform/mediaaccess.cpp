@@ -113,8 +113,12 @@ void ask(Device device, QObject* context, std::function<void(bool granted)> done
 bool openSettings(Device device)
 {
 #ifdef Q_OS_MACOS
-    const QString pane = device == Device::Microphone ? QStringLiteral("Privacy_Microphone")
-                                                      : QStringLiteral("Privacy_Camera");
+    QString pane = QStringLiteral("Privacy_Camera");
+    if (device == Device::Microphone) {
+        pane = QStringLiteral("Privacy_Microphone");
+    } else if (device == Device::Screen) {
+        pane = QStringLiteral("Privacy_ScreenCapture");
+    }
     return QDesktopServices::openUrl(
         QUrl(QStringLiteral("x-apple.systempreferences:com.apple.preference.security?") + pane));
 #else

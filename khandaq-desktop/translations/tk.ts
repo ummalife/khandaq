@@ -7730,6 +7730,16 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <translation>Kamerany açyp bolmady</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>Ekrany ulanmaga rugsat ýok</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>Ekrany okamak üçin ekran ýazgysy gerek: Khandaq-a ekrany ýazmaga rugsat beriň we Khandaq-y täzeden açyň ýa-da kodyň suratyny saýlaň</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>Habarlary awtomatik pozmak</translation>

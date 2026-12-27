@@ -7730,6 +7730,16 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <translation>Imeshindwa kuwasha kamera</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>Hakuna ufikiaji wa skrini</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>Kusoma skrini kunahitaji kurekodi skrini: iruhusu kwa Khandaq kisha ufungue Khandaq tena, au chagua picha ya msimbo</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>Futa jumbe kiotomatiki</translation>

@@ -27,7 +27,8 @@ class QObject;
  * Whether the system lets the app use the microphone and the camera, asked before a call and never
  * assumed (design/DESIGN.md, "Files, voice and calls on the phone"). macOS keeps the answer per app
  * and asks the person once; Linux and Windows have no such question for desktop apps, so there the
- * access counts as granted and a refusal shows only as silence, as before.
+ * access counts as granted and a refusal shows only as silence, as before. KHANDAQ (parity CNT-03):
+ * the screen too, for QR from the screen.
  */
 namespace MediaAccess {
 
@@ -35,6 +36,12 @@ enum class Device
 {
     Microphone,
     Camera,
+    /**
+     * KHANDAQ (parity CNT-03): the screen, for QR from the screen. macOS tells only whether the
+     * app may record it, so a refusal reads as Undecided too; its question comes up the first time
+     * only, and a grant takes hold once the app is opened again.
+     */
+    Screen,
 };
 
 enum class State

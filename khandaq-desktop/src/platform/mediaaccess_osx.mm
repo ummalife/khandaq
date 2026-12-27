@@ -20,6 +20,9 @@
 #include "mediaaccess.h"
 
 #import <AVFoundation/AVFoundation.h>
+#import <CoreGraphics/CoreGraphics.h>
+
+#include <QGuiApplication>
 
 namespace MediaAccess {
 namespace detail {
@@ -29,10 +32,23 @@ AVMediaType mediaType(Device device)
 {
     return device == Device::Microphone ? AVMediaTypeAudio : AVMediaTypeVideo;
 }
+
+/**
+ * Whether the app shows its windows on the system's screen (cocoa): an offscreen one, as the unit
+ * tests have, is the app's own and needs no grant.
+ */
+bool systemScreen()
+{
+    return QGuiApplication::platformName() == QLatin1String("cocoa");
+}
 } // namespace
 
 State systemState(Device device)
 {
+    if (device == Device::Screen) {
+        return !systemScreen() || CGPreflightScreenCaptureAccess() ? State::Granted
+                                                                   : State::Undecided;
+    }
     @autoreleasepool {
         switch ([AVCaptureDevice authorizationStatusForMediaType:mediaType(device)]) {
         case AVAuthorizationStatusAuthorized:
@@ -49,6 +65,12 @@ State systemState(Device device)
 
 void systemAsk(Device device, std::function<void(bool granted)> done)
 {
+    if (device == Device::Screen) {
+        // The system's question comes up the first time only, and the answer is what is granted
+        // now: a grant given there takes hold once the app is opened again.
+        done(!systemScreen() || CGRequestScreenCaptureAccess());
+        return;
+    }
     @autoreleasepool {
         // The usage descriptions in Info.plist are the words of the system's question.
         [AVCaptureDevice requestAccessForMediaType:mediaType(device)

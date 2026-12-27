@@ -20,6 +20,8 @@
 #include "airqrbutton.h"
 
 #include "src/model/air/airfilesteps.h"
+#include "src/platform/mediaaccess.h"
+#include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airqrcamera.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
@@ -242,10 +244,22 @@ void AirQrButton::readBytes(const QByteArray& bytes)
 
 void AirQrButton::grabScreen()
 {
-    auto* const grabber = new ScreenshotGrabber(ScreenshotGrabber::Purpose::QrCode);
-    connect(grabber, &ScreenshotGrabber::screenshotTaken, this,
-            [this](const QPixmap& picture) { readPicture(picture.toImage()); });
-    grabber->showGrabber();
+    // KHANDAQ (parity CNT-03): where the system asks whether a program may record the screen
+    // (macOS), it is asked first; a refusal says how to allow it, as the camera's does.
+    using MediaAccess::Device;
+    MediaAccess::ask(Device::Screen, this, [this](bool granted) {
+        if (!granted) {
+            AirDialog::confirm(this, AirStrings::text(Text::QrScreenDeniedTitle),
+                               AirStrings::text(Text::QrScreenDenied),
+                               AirStrings::text(Text::CallOpenSettings), AirDialog::Verb::Ink,
+                               [] { MediaAccess::openSettings(Device::Screen); });
+            return;
+        }
+        auto* const grabber = new ScreenshotGrabber(ScreenshotGrabber::Purpose::QrCode);
+        connect(grabber, &ScreenshotGrabber::screenshotTaken, this,
+                [this](const QPixmap& picture) { readPicture(picture.toImage()); });
+        grabber->showGrabber();
+    });
 }
 
 void AirQrButton::retranslate()

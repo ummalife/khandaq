@@ -7766,6 +7766,16 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <translation>Kameru nije bilo moguće uključiti</translation>
     </message>
     <message>
+        <source>No access to the screen</source>
+        <comment>title: the system refuses screen recording for reading a QR code on the screen</comment>
+        <translation>Nema pristupa ekranu</translation>
+    </message>
+    <message>
+        <source>Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code</source>
+        <comment>the system refuses screen recording for reading a QR code on the screen; Open Settings follows</comment>
+        <translation>Za čitanje ekrana potrebno je snimanje ekrana: dozvolite ga za Khandaq i ponovo otvorite Khandaq ili izaberite sliku koda</translation>
+    </message>
+    <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
         <translation>Automatsko brisanje poruka</translation>

@@ -547,6 +547,8 @@ const Source sources[] = {
     {Text::QrCameraDeniedTitle, QT_TRANSLATE_NOOP3("Air", "No access to the camera", "title: the system refuses the camera for reading a QR code")},
     {Text::QrCameraDenied, QT_TRANSLATE_NOOP3("Air", "Scanning needs the camera: allow it for Khandaq, or choose a photo of the code", "the system refuses the camera for reading a QR code; Open Settings follows")},
     {Text::QrCameraFailed, QT_TRANSLATE_NOOP3("Air", "Couldn't turn on the camera", "the camera gave no picture while a QR code was to be read")},
+    {Text::QrScreenDeniedTitle, QT_TRANSLATE_NOOP3("Air", "No access to the screen", "title: the system refuses screen recording for reading a QR code on the screen")},
+    {Text::QrScreenDenied, QT_TRANSLATE_NOOP3("Air", "Reading the screen needs screen recording: allow it for Khandaq and open Khandaq again, or choose a picture of the code", "the system refuses screen recording for reading a QR code on the screen; Open Settings follows")},
     // KHANDAQ (parity GRP-06): in the words of Android.
     {Text::GroupHistory, QT_TRANSLATE_NOOP3("Air", "History", "group dossier section: the history of the group on this device")},
     {Text::GroupRemoveSystem, QT_TRANSLATE_NOOP3("Air", "Remove service messages: %1", "group dossier button; %1 is how many there are")},

@@ -84,15 +84,15 @@ public:
 };
 
 /**
- * A click on a QR button (AirQrButton), whose menu runs its own loop: the first entry, Camera, chosen with the keys.
- * The texts of the menu's entries, in their order.
+ * A click on a QR button (AirQrButton), whose menu runs its own loop: the entry at index chosen with
+ * the keys. The texts of the menu's entries, in their order.
  */
-inline QStringList chooseCamera(QAbstractButton* qrButton)
+inline QStringList chooseEntry(QAbstractButton* qrButton, int index)
 {
     QStringList texts;
     QTimer poll;
     poll.setInterval(10);
-    QObject::connect(&poll, &QTimer::timeout, &poll, [&texts, &poll] {
+    QObject::connect(&poll, &QTimer::timeout, &poll, [&texts, &poll, index] {
         auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
         if (!menu) {
             return;
@@ -101,12 +101,20 @@ inline QStringList chooseCamera(QAbstractButton* qrButton)
         for (const QAction* const action : menu->actions()) {
             texts.append(action->text());
         }
-        QTest::keyClick(menu, Qt::Key_Down);
+        for (int step = 0; step <= index; ++step) {
+            QTest::keyClick(menu, Qt::Key_Down);
+        }
         QTest::keyClick(menu, Qt::Key_Return);
     });
     poll.start();
     qrButton->click();
     return texts;
+}
+
+/** The same for the first entry, Camera. */
+inline QStringList chooseCamera(QAbstractButton* qrButton)
+{
+    return chooseEntry(qrButton, 0);
 }
 
 } // namespace PictureCameraKit

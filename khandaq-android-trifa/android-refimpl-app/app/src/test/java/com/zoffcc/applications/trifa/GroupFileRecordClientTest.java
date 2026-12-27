@@ -1299,6 +1299,34 @@ public class GroupFileRecordClientTest
     }
 
     @Test
+    public void a_row_whose_author_is_away_when_its_record_comes_waits_for_a_tap_from_then_on()
+    {
+        // A row that does not keep its author's signature, its author not in the group as its record comes, and a row
+        // of Khandaq Community wait for a tap from then on, as on iOS, and are not asked for.
+        final Made away = unsigned(AUTHOR, "away.pdf", CHUNKED, TS);
+        device.waitingFromRecord.add(away.fileIdHex.toLowerCase(Locale.ROOT));
+        assertEquals(GroupFileRecordClient.STORED, take(OTHER, away.record));
+        assertTrue(device.fetched.isEmpty());
+        assertEquals(Collections.singletonList(device.rows.get(0)), device.waited);
+        // Any other row is asked for, as before: one that the downloads setting or a member hidden here keep back now,
+        // or that waits for a source, comes by itself later, under the count.
+        assertEquals(GroupFileRecordClient.STORED, take(OTHER, unsigned(AUTHOR, "here.pdf", CHUNKED, TS).record));
+        assertEquals(Collections.singletonList(device.rows.get(1)), device.fetched);
+        assertEquals(1, device.waited.size());
+    }
+
+    @Test
+    public void the_app_judges_which_rows_wait_from_their_record()
+    {
+        // A row of Khandaq Community, and one that does not keep its author's signature whose author is away. Not one
+        // the downloads setting or a member hidden here keep back, nor one that keeps its author's signature.
+        assertTrue(bare(body(read(JAVA + "GroupFileRecordClient.java"),
+                             "public boolean waitsFromItsRecord(final GroupMessage row)")).contains(
+                "returnKhandaqCommunity.isCommunity(row.group_identifier)"
+                + "||(!GroupFileSources.sourced(row)&&!HelperGroup.is_group_message_sender_online(row));"));
+    }
+
+    @Test
     public void every_path_that_asks_for_the_bytes_of_a_row_asks_through_the_count()
     {
         // Each ask by itself (a record taken, its author or a source online, the row drawn) and each tap.
@@ -1883,6 +1911,8 @@ public class GroupFileRecordClientTest
         final Set<Long> askedHere = new HashSet<>();
         /** The rows that wait for a tap from now on, in order. */
         final List<GroupMessage> waited = new ArrayList<>();
+        /** The files, by id in lower case, whose row waits for a tap from its record on. */
+        final Set<String> waitingFromRecord = new HashSet<>();
         /** The sender and the age of each record that verified. */
         final List<String> proved = new ArrayList<>();
 
@@ -2109,6 +2139,13 @@ public class GroupFileRecordClientTest
         public void asked(final GroupMessage row)
         {
             askedHere.add(row.id);
+        }
+
+        // Whether a row waits for a tap from its record on (GRP-28, rule 5). No @Override: the tests build on the code
+        // before it too.
+        public boolean waitsFromItsRecord(final GroupMessage row)
+        {
+            return waitingFromRecord.contains(row.msg_id_hash.toLowerCase(Locale.ROOT));
         }
 
         @Override

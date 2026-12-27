@@ -20,8 +20,9 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (redesign v2, C08): Scan QR as the kit's scanQR: an Air screen with the bar, the camera in a square window
- * with the focus corners, the hint under it. What it answers is unchanged: the first code it reads, or why it closed
- * without one. Pinned on the source where unit tests have no app resources to build the screen with.
+ * with the focus corners, the hint under it. It answers with every code of the first picture it reads codes in
+ * (parity CNT-03, QrCodesWiringTest), or with why it closed without one. Pinned on the source where unit tests have no
+ * app resources to build the screen with.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -56,7 +57,7 @@ public class AirScanQrKitTest
     }
 
     @Test
-    public void the_scanner_is_an_air_screen_and_answers_as_before() throws IOException
+    public void the_scanner_is_an_air_screen_and_answers_with_the_codes_it_read() throws IOException
     {
         final String source = read(ACTIVITY);
         assertTrue(source.contains("public class QrScanActivity extends AirScreenActivity"));
@@ -66,8 +67,8 @@ public class AirScanQrKitTest
         assertTrue(source.contains("inflate(R.layout.air_qr_scan_window, column, false);"));
         assertTrue(source.contains("frame.findViewById(R.id.qr_scan_window).setClipToOutline(true);"));
         assertTrue(source.contains("AirScreenKit.pageBody(this, getString(R.string.qr_scan_hint));"));
-        // The same answers: the first code read, or why it closed without one.
-        assertTrue(source.contains("result.putExtra(EXTRA_RESULT, value);"));
+        // Its answers: every code of the picture it read codes in, or why it closed without one.
+        assertTrue(source.contains("result.putStringArrayListExtra(EXTRA_RESULTS, texts);"));
         assertTrue(source.contains("setResult(RESULT_OK, result);"));
         assertTrue(source.contains("result.putExtra(EXTRA_ERROR, error);"));
         assertTrue(source.contains("finishWithError(ERROR_PERMISSION);"));

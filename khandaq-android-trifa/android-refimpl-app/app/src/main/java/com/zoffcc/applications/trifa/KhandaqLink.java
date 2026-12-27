@@ -143,8 +143,8 @@ final class KhandaqLink
         ERROR_MESSAGES = Collections.unmodifiableMap(messages);
     }
 
-    /** ASCII white space, trimmed from both ends of a link; nothing else is. */
-    private static final String ASCII_WHITESPACE = " \t\n\r\f\u000B";
+    /** ASCII white space, trimmed from both ends of a link; nothing else is (and around a bare ID, QrCodes). */
+    static final String ASCII_WHITESPACE = " \t\n\r\f\u000B";
     /** Wrappers around a link in a sentence, removed before it is parsed. */
     private static final String LEADING_WRAPPERS = "<([{\"'«“‘„";
     private static final String TRAILING_WRAPPERS = ">)]}\"'».,;:!?“”’";
@@ -894,7 +894,17 @@ final class KhandaqLink
      */
     static Result findLink(@Nullable final String text)
     {
+        return findLink(text, null);
+    }
+
+    /**
+     * As {@link #findLink(String)}; {@code taken}, when given, gets the word the result was read from, the wrappers
+     * around it gone: the link as the text holds it, for a form that reads links itself (QrCodes). Nothing for no_link.
+     */
+    static Result findLink(@Nullable final String text, @Nullable final StringBuilder taken)
+    {
         Result refused = null;
+        String refusedWord = null;
         for (final String word : words(text == null ? "" : text))
         {
             final String candidate = unwrap(word);
@@ -906,6 +916,10 @@ final class KhandaqLink
             final Result result = parseLink(candidate);
             if (result.ok)
             {
+                if (taken != null)
+                {
+                    taken.append(candidate);
+                }
                 return result;
             }
             final String message = result.message();
@@ -913,9 +927,18 @@ final class KhandaqLink
                 && !CODE_BAD_CHARS.equals(result.code) && !CODE_TOO_LONG.equals(result.code))
             {
                 refused = result;
+                refusedWord = candidate;
             }
         }
-        return refused != null ? refused : fail(CODE_NO_LINK);
+        if (refused == null)
+        {
+            return fail(CODE_NO_LINK);
+        }
+        if (taken != null)
+        {
+            taken.append(refusedWord);
+        }
+        return refused;
     }
 
     /**

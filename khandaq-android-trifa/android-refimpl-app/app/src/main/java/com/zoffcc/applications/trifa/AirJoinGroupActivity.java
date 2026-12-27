@@ -21,6 +21,8 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -83,7 +85,7 @@ public class AirJoinGroupActivity extends AirScreenActivity
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null)
                 {
-                    applyQr(result.getData().getStringExtra(QrScanActivity.EXTRA_RESULT));
+                    applyQr(QrScanActivity.codesOf(result.getData()));
                     return;
                 }
                 final String error = result.getData() == null
@@ -107,15 +109,15 @@ public class AirJoinGroupActivity extends AirScreenActivity
                 QrImageDecoder.decodeFromUri(this, uri, new QrImageDecoder.Callback()
                 {
                     @Override
-                    public void onSuccess(final String value)
+                    public void onSuccess(final List<String> texts)
                     {
-                        runOnUiThread(() -> applyQr(value));
+                        runOnUiThread(() -> applyQr(texts));
                     }
 
                     @Override
                     public void onFailure()
                     {
-                        runOnUiThread(() -> applyQr(null));
+                        runOnUiThread(() -> applyQr(Collections.emptyList()));
                     }
                 });
             });
@@ -428,15 +430,22 @@ public class AirJoinGroupActivity extends AirScreenActivity
         scanner.launch(new Intent(this, QrScanActivity.class));
     }
 
-    /** A code read: what it says goes into the field, whose note then says what it is. Nothing read says so. */
-    private void applyQr(@Nullable final String text)
+    /**
+     * The codes of a picture, read as docs/LINKS.md section 7 says (QrCodes, parity CNT-03): a group's link gives its
+     * key and a person's its ID, a bare key or ID goes in as if pasted, and the field's note then says what it is; a
+     * link of ours that does not open says why (section 4.1); anything else, or nothing read, says what a key is.
+     */
+    private void applyQr(final List<String> texts)
     {
-        if (TextUtils.isEmpty(text))
+        final QrCodes.Outcome outcome = QrCodes.read(texts);
+        final String hex = outcome.hex();
+        if (hex != null)
         {
-            sayAtScan(R.string.air_join_key_not_key, false);
+            setKey(hex);
             return;
         }
-        setKey(text);
+        sayAtScan(outcome.kind == QrCodes.Kind.REFUSED ? LinkCardActivity.errorText(outcome.message)
+                                                       : R.string.air_join_key_not_key, false);
     }
 
     /** E21: a scan that gave nothing says why under the scan row, until the key changes or a new scan starts. */

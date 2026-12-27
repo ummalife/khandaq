@@ -593,8 +593,8 @@ public class AppearanceExchangeTest
         assertTrue("Export and Import above Restore default appearance", rows > 0 && rows < restore);
         assertTrue(settings.contains("new ActivityResultContracts.CreateDocument(KqExchange.MIME)"));
         assertTrue(settings.contains("appearanceOpenLauncher.launch(new String[]{\"*/*\"})"));
-        assertTrue("a scanned code goes through the router",
-                   settings.contains("LinkRouter.open(a, result.getData().getStringExtra(QrScanActivity.EXTRA_RESULT));"));
+        assertTrue("the link of ours a scanned code holds goes through the router",
+                   settings.contains("LinkRouter.open(a, outcome.text);"));
         final String sheets = BubbleTokens.read(JAVA + "AirAppearanceExchange.java");
         assertTrue(sheets.contains("final boolean[] include = {false};"));
         assertTrue(sheets.contains("if (KqExchange.qrOffered(link))"));

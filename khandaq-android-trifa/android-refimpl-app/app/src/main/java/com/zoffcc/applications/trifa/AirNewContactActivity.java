@@ -27,6 +27,9 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.Collections;
+import java.util.List;
+
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -129,7 +132,7 @@ public final class AirNewContactActivity extends AirScreenActivity
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK && result.getData() != null)
                 {
-                    applyQr(result.getData().getStringExtra(QrScanActivity.EXTRA_RESULT));
+                    applyQr(QrScanActivity.codesOf(result.getData()));
                     return;
                 }
                 final String error = result.getData() == null
@@ -153,15 +156,15 @@ public final class AirNewContactActivity extends AirScreenActivity
                 QrImageDecoder.decodeFromUri(this, uri, new QrImageDecoder.Callback()
                 {
                     @Override
-                    public void onSuccess(final String value)
+                    public void onSuccess(final List<String> texts)
                     {
-                        runOnUiThread(() -> applyQr(value));
+                        runOnUiThread(() -> applyQr(texts));
                     }
 
                     @Override
                     public void onFailure()
                     {
-                        runOnUiThread(() -> applyQr(null));
+                        runOnUiThread(() -> applyQr(Collections.emptyList()));
                     }
                 });
             });
@@ -554,15 +557,22 @@ public final class AirNewContactActivity extends AirScreenActivity
         scanner.launch(new Intent(this, QrScanActivity.class));
     }
 
-    private void applyQr(@Nullable final String text)
+    /**
+     * KHANDAQ (parity CNT-03): the codes of a picture, read as docs/LINKS.md section 7 says (QrCodes): a person's link
+     * gives its ID, and a bare ID or key goes in as if pasted; a link of ours that does not open says why (section
+     * 4.1); anything else, a group's link too, that there is no ID in the code. An ID in other words is not taken out.
+     */
+    private void applyQr(final List<String> texts)
     {
-        final String hex = AirNewContactModel.clean(text);
-        if (hex.length() != AirNewContactModel.LENGTH)
+        final QrCodes.Outcome outcome = QrCodes.read(texts);
+        final String hex = outcome.kind == QrCodes.Kind.LINK && outcome.link.isGroup() ? null : outcome.hex();
+        if (hex != null)
         {
-            sayAtScan(R.string.air_nc_wrong_qr, false);
+            setId(hex, true);
             return;
         }
-        setId(hex, true);
+        sayAtScan(outcome.kind == QrCodes.Kind.REFUSED ? LinkCardActivity.errorText(outcome.message)
+                                                       : R.string.air_nc_wrong_qr, false);
     }
 
     /** E21: a scan that gave no ID says why under the Scan row, until the ID changes or a new scan starts. */

@@ -269,8 +269,19 @@ public class SettingsTabFragment extends Fragment
             }
             if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null)
             {
-                // The router decides: a look's link opens the preview, a person's or a group's its card.
-                LinkRouter.open(a, result.getData().getStringExtra(QrScanActivity.EXTRA_RESULT));
+                // The link of ours the codes hold, as if pasted (docs/LINKS.md section 7): the router opens a look's
+                // preview, a person's or a group's card, or says why it does not open. An ID, a key or a code not
+                // ours is no link of Khandaq, and what a code not ours says is never kept.
+                final QrCodes.Outcome outcome = QrCodes.read(QrScanActivity.codesOf(result.getData()));
+                if (outcome.text != null)
+                {
+                    LinkRouter.open(a, outcome.text);
+                }
+                else
+                {
+                    AirSheet.sayUnderOrTell(importAppearanceRow, a, getString(R.string.air_appearance_import),
+                                            getString(R.string.link_error_not_khandaq), false);
+                }
                 return;
             }
             final String error = result.getData() == null

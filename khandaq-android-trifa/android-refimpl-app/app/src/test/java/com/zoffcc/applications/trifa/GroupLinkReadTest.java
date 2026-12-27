@@ -58,12 +58,13 @@ public class GroupLinkReadTest
         ChatPinsTest.assertInOrder(parser, "elseif(lower.startsWith(\"khandaq:group:\"))",
                                    "if(sanitized.length()==(TOX_GROUP_CHAT_ID_SIZE*2)){returnsanitized.toUpperCase();}",
                                    "returnKhandaqLink.groupKeyIn(url);");
-        // Its readers: Join a group's Paste and scanner, the command line as typed, its Paste and its scanner.
+        // Its readers: Join a group's Paste and scanner, the command line as typed and its Paste; the line's scanner
+        // reads the codes of a picture (QrCodesWiringTest).
         assertTrue(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirJoinGroupActivity.java"))
                                .contains("finalStringlinked=ShareActivity.parseKhandaqGroupId(raw.trim());"));
         final String line = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirFragment.java"));
         assertTrue(line.contains("finalStringlinkedKey=ShareActivity.parseKhandaqGroupId(raw.trim());"));
-        assertEquals(2, count(line, "AirNewContactModel.pastedCommand(text,ShareActivity::parseKhandaqGroupId);"));
+        assertEquals(1, count(line, "AirNewContactModel.pastedCommand(text,ShareActivity::parseKhandaqGroupId);"));
     }
 
     @Test

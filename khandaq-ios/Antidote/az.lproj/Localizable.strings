@@ -2338,6 +2338,9 @@
 
 "air_call_ended" = "Zəng bitdi";
 
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "Qoşulub";
+
 "air_call_line_direct" = "Birbaşa əlaqə";
 
 "air_call_line_relay" = "Retranslyator vasitəsilə";

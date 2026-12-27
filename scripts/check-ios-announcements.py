@@ -95,6 +95,7 @@ KEPT = {
     ("PinAuthorizationCoordinator.swift", "PinAuthorizationCoordinator.eraseAfterTen"): (1, LOCK),
     ("AirLockRecovery.swift", "AirEraseController.pressedWithoutHold"): (1, LOCK),
     ("CallBaseController.swift", "CallBaseController.prepareForRemoval"): (1, CALL),
+    ("CallActiveController.swift", "CallActiveController.sayConnected"): (1, CALL),
     ("AirChatSpeech.swift", "AirChatSpeech.tellNow"): (1, QUIET),
 }
 

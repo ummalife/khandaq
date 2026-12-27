@@ -1299,6 +1299,8 @@
 "air_calls_empty" = "لا توجد مكالمات بعد";
 "air_call_new" = "مكالمة جديدة";
 "air_call_ended" = "انتهت المكالمة";
+/* KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by VoiceOver as the call is up. */
+"air_call_connected" = "متصل";
 "air_call_line_direct" = "اتصال مباشر";
 "air_call_line_relay" = "عبر مُرحِّل";
 "air_call_line_none" = "لا اتصال الآن";

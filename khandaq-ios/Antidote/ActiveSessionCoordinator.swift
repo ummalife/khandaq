@@ -960,7 +960,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     typealias ShareChosen = (_ chats: [ForwardTargets.Chat], _ comment: String,
                              _ targets: [String: MessageForwarder.Target]) -> Void
 
-    /// The picker of a share over the chats of `manager`, as MessageForwarder.targets lists them.
+    /// The picker of a share over the chats of `manager`, as MessageForwarder.targets lists them; a group with topics
+    /// asks for its place (GRP-16, docs/DESIGN-forward-multi.md section 8).
     static func sharePicker(for payload: ShareInboxPayload, manager: OCTManager, chosen: @escaping ShareChosen,
                             left: @escaping () -> Void) -> ForwardPicker {
         let targets = MessageForwarder.targets(manager: manager)
@@ -977,6 +978,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                              people: MessageForwarder.people(of: targets),
                              submanagerObjects: manager.objects,
                              privateOf: nil,
+                             asksPlace: { MessageForwarder.asksPlace($0, targets: byId, groups: manager.groups) },
+                             placesOf: { MessageForwarder.places(of: $0, targets: byId, manager: manager) },
                              chosen: { chats, comment in
                                  chosen(chats, comment, byId)
                              },

@@ -20,6 +20,8 @@ final class ForwardPicker: UIViewController {
         let asksPlace: ((ForwardTargets.Chat) -> Bool)?
         private(set) var chosen: [String] = []
         var query = ""
+        /// The place chosen for each chat marked with one, with its title, by the id of the chat.
+        private var places: [String: (place: ForumTopicPlace, title: String)] = [:]
 
         init(chats: [ForwardTargets.Chat], privateOf: String?, oneChat: Bool = false,
              asksPlace: ((ForwardTargets.Chat) -> Bool)? = nil) {
@@ -34,10 +36,19 @@ final class ForwardPicker: UIViewController {
             return ForwardTargets.rows(chats, privateOf: privateOf, query: query)
         }
 
-        /// The chats marked, in the order they were marked.
+        /// The chats marked, in the order they were marked, each with the place chosen for it.
         var marked: [ForwardTargets.Chat] {
             let byId = Dictionary(chats.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            return chosen.compactMap { byId[$0] }
+            return chosen.compactMap { id -> ForwardTargets.Chat? in
+                guard var chat = byId[id] else {
+                    return nil
+                }
+                if let kept = places[id] {
+                    chat.place = kept.place
+                    chat.placeTitle = kept.title
+                }
+                return chat
+            }
         }
 
         func isChosen(_ chat: ForwardTargets.Chat) -> Bool {
@@ -49,25 +60,41 @@ final class ForwardPicker: UIViewController {
                 chosen = [chat.id]
                 return .marked
             }
-            return ForwardTargets.tap(&chosen, chat)
+            // KHANDAQ (GRP-16, section 8): a group with topics that may take a mark asks for its place first; one
+            // marked gives up its mark and its place, as any chat does.
+            if !chosen.contains(chat.id), !chat.dimmed, chosen.count < ForwardTargets.maxChats,
+               asksPlace?(chat) ?? false {
+                return .place
+            }
+            let said = ForwardTargets.tap(&chosen, chat)
+            if said == .unmarked {
+                places[chat.id] = nil
+            }
+            return said
         }
 
-        /// KHANDAQ (GRP-16, section 8): `place`, titled `title`, chosen for `chat`. Not yet: the chat is marked as a
-        /// tap marks it, and no place is kept.
+        /// KHANDAQ (GRP-16, section 8): `place`, titled `title`, chosen for `chat` in the sheet its tap opened: the
+        /// chat marked with it, as a tap marks a chat that asks for none, and refused as such a tap is; a chat marked
+        /// already keeps its turn and takes the new place.
         mutating func mark(_ chat: ForwardTargets.Chat, in place: ForumTopicPlace,
                            titled title: String) -> ForwardTargets.Tap {
-            return chosen.contains(chat.id) ? .marked : ForwardTargets.tap(&chosen, chat)
+            let said = chosen.contains(chat.id) ? ForwardTargets.Tap.marked : ForwardTargets.tap(&chosen, chat)
+            if said == .marked {
+                places[chat.id] = (place: place, title: title)
+            }
+            return said
         }
 
-        /// The title of the place chosen for the chat `id`. Not yet: none.
+        /// The title of the place chosen for the chat `id`, marked; nil for one marked without a place, or not marked.
         func placeTitle(of id: String) -> String? {
-            return nil
+            return chosen.contains(id) ? places[id]?.title : nil
         }
 
-        /// The chats as they are now: one that went takes its mark with it (section 8).
+        /// The chats as they are now: one that went takes its mark with it (section 8), and its place.
         mutating func fill(_ chats: [ForwardTargets.Chat]) {
             self.chats = chats
             chosen = ForwardTargets.marked(chosen, chats: chats, privateOf: privateOf)
+            places = places.filter { chosen.contains($0.key) }
         }
     }
 
@@ -84,9 +111,24 @@ final class ForwardPicker: UIViewController {
             return !refusal.isEmpty
         }
 
-        /// The places the group of `chat` offers. Not yet: none.
+        /// The places the group of `chat` offers: the rows of the list of its topics (ForumTopicListController.rows),
+        /// in its order, General first; a topic closed to us (ForumTopicScreens.closedToUs) says "The topic is
+        /// closed". General never is closed. None for a group that is not here.
         static func places(of chat: OCTChat, groups: OCTSubmanagerGroups, objects: OCTSubmanagerObjects) -> [Place] {
-            return []
+            guard !chat.isInvalidated else {
+                return []
+            }
+            let rows = ForumTopicListController.rows(of: chat, groups: groups, objects: objects,
+                                                     timeFormatter: DateFormatter(type: .time),
+                                                     dateFormatter: DateFormatter(type: .relativeDate))
+            let closed = String(localized: "air_forum_topic_closed")
+            var places: [Place] = []
+            for (entry, place) in zip(rows.entries, rows.places) where place == .general || place.topicId != nil {
+                let refusal = ForumTopicScreens.closedToUs(place.topicId, in: chat, groups: groups) ? closed : ""
+                places.append(Place(place: place, title: entry.title, tile: AirRowCell.tileStyle(for: entry),
+                                    refusal: refusal))
+            }
+            return places
         }
     }
 
@@ -397,7 +439,9 @@ final class ForwardPicker: UIViewController {
                 AirToast.show(String(localized: "air_forward_full"), in: view, above: bar.isHidden ? nil : bar)
             case .dimmed:
                 AirToast.show(chat.refusal, in: view, above: bar.isHidden ? nil : bar)
-            case .marked, .unmarked, .place:
+            case .place:
+                askPlace(of: chat)
+            case .marked, .unmarked:
                 break
         }
         refresh()
@@ -407,6 +451,39 @@ final class ForwardPicker: UIViewController {
     /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the places `chat`, a group with topics, offers.
     func places(of chat: ForwardTargets.Chat) -> [Place] {
         return placesOf?(chat) ?? []
+    }
+
+    /// The sheet of the places of `chat` over the picker; with none to offer, General, where it went before.
+    private func askPlace(of chat: ForwardTargets.Chat) {
+        let offered = places(of: chat)
+        guard !offered.isEmpty else {
+            choose(Place(place: .general, title: String(localized: "air_forum_topic_general"),
+                         tile: .group(initials: ForumTopicScreens.generalGlyph,
+                                      tone: ForumTopicScreens.tone(of: .general, chatId: chat.id)),
+                         refusal: ""), for: chat)
+            return
+        }
+        let sheet = ForwardPlaceSheet(group: chat.title, places: offered) { [weak self] place in
+            self?.choose(place, for: chat)
+        }
+        present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (GRP-16, section 8): `place` chosen for `chat` in the sheet of its places: the chat marked with it, its
+    /// row saying the place under its title; refused as a tap is, with the same words. Nothing once the picker closed.
+    func choose(_ place: Place, for chat: ForwardTargets.Chat) {
+        guard !answered, let now = choice.chats.first(where: { $0.id == chat.id }) else {
+            return
+        }
+        switch choice.mark(now, in: place.place, titled: place.title) {
+            case .full:
+                AirToast.show(String(localized: "air_forward_full"), in: view, above: bar.isHidden ? nil : bar)
+            case .dimmed:
+                AirToast.show(now.refusal, in: view, above: bar.isHidden ? nil : bar)
+            case .marked, .unmarked, .place:
+                break
+        }
+        refresh()
     }
 
     /// The chats as they are now (a contact removed, a group left while it is open).
@@ -483,7 +560,8 @@ extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
         if let row = cell as? AirChatPickCell, indexPath.row < rows.count {
             let chat = rows[indexPath.row]
             let tile = tiles[chat.id] ?? (.person(initials: AirInitials.from(chat.title), tone: AirTone.index(for: chat.id)), nil)
-            row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat), online: isOnline(chat))
+            row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat), online: isOnline(chat),
+                          place: choice.placeTitle(of: chat.id))
             row.placeRule(at: indexPath.row)
         }
         return cell
@@ -574,17 +652,31 @@ final class AirChatPickCell: UITableViewCell {
     }
 
     /// A row of the forward picker: the chat's words, why it takes no forward now (dimmed, with no mark), and its mark;
-    /// `online`: the contact of the chat is.
+    /// `online`: the contact of the chat is. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): `place`, the
+    /// title of the place chosen for a group with topics marked, under its title, and heard after its name.
     func configure(chat: ForwardTargets.Chat, tile style: (style: AirTileView.Style, photo: UIImage?), chosen: Bool,
-                   online: Bool = false) {
-        show(title: chat.title, line: chat.refusal, tile: style, dimmed: chat.dimmed)
+                   online: Bool = false, place: String? = nil) {
+        show(title: chat.title, line: chat.dimmed ? chat.refusal : (place ?? ""), tile: style, dimmed: chat.dimmed)
         show(online: online, animated: false)
         mark.isHidden = chat.dimmed
         mark.isOn = chosen
-        accessibilityLabel = chat.title
+        accessibilityLabel = place.map { chat.title + SpokenJoin.current.parts + $0 } ?? chat.title
         accessibilityHint = chat.dimmed ? chat.refusal : nil
         accessibilityTraits = chosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
         accessibilityIdentifier = "forward.row." + chat.id
+    }
+
+    /// KHANDAQ (GRP-16, section 8): a row of the sheet of the places of a group: the place's tile and title, why it
+    /// takes nothing now under them (dimmed), and no mark.
+    func configure(place: ForwardPicker.Place) {
+        show(title: place.title, line: place.refusal, tile: (place.tile, nil), dimmed: place.dimmed)
+        show(online: false, animated: false)
+        mark.isHidden = true
+        mark.isOn = false
+        accessibilityLabel = place.title
+        accessibilityHint = place.dimmed ? place.refusal : nil
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityIdentifier = "forward.place." + (place.place.topicId ?? "general")
     }
 
     /// KHANDAQ (PRS-01): the online dot. The row has no words of presence, so VoiceOver hears "online" after the name.
@@ -603,27 +695,127 @@ final class AirChatPickCell: UITableViewCell {
     }
 }
 
-/// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the sheet of the places of a group with topics. Not
-/// yet: it offers nothing, and a tap chooses nothing.
+/// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the sheet a tap on a group with topics opens over the
+/// picker of a forward or a share: the group's name, then its places, General first, then its topics in the order of
+/// the list of its topics, each with its tile and title; a topic closed to us dimmed, why under it. A tap on a place
+/// closes the sheet and hands the place on, once; a tap on a dimmed one says why and chooses nothing; Cancel and a
+/// swipe choose nothing. As Android's AirForwardPicker.choosePlace shows it.
 final class ForwardPlaceSheet: UIViewController {
     /// The name of the group, the heading of the sheet.
     let groupTitle: String
     let places: [ForwardPicker.Place]
+    private let chosen: (ForwardPicker.Place) -> Void
+    private var answered = false
+    private let tableView = UITableView(frame: .zero, style: .plain)
 
     init(group title: String, places: [ForwardPicker.Place], chosen: @escaping (ForwardPicker.Place) -> Void) {
         groupTitle = title
         self.places = places
+        self.chosen = chosen
         super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .pageSheet
+        if let sheet = sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// A tap on the row of `place`: true when it chose the place. Not yet: never.
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = KQColor.surface
+        view.accessibilityIdentifier = "forward.places"
+
+        let titleLabel = AirKit.label(.heading, weight: 600, color: KQColor.ink, lines: 2)
+        titleLabel.text = groupTitle
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
+        let cancel = UIButton(type: .system)
+        cancel.setTitle(String(localized: "alert_cancel"), for: .normal)
+        cancel.titleLabel?.font = KQFont.font(.body)
+        cancel.tintColor = KQColor.ink
+        cancel.accessibilityIdentifier = "forward.places.cancel"
+        cancel.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        cancel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let header = UIStackView(arrangedSubviews: [titleLabel, cancel])
+        header.axis = .horizontal
+        header.alignment = .center
+        header.spacing = KQSpace.x12
+        view.addSubview(header)
+        header.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x16)
+        }
+
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.rowHeight = UITableViewAutomaticDimension
+        tableView.estimatedRowHeight = KQSize.rowDesk
+        tableView.separatorStyle = .none
+        tableView.backgroundColor = .clear
+        tableView.register(AirChatPickCell.self, forCellReuseIdentifier: AirChatPickCell.reuseId)
+        tableView.accessibilityIdentifier = "forward.places.list"
+        view.addSubview(tableView)
+        tableView.snp.makeConstraints {
+            $0.top.equalTo(header.snp.bottom).offset(KQSpace.x8)
+            $0.leading.trailing.bottom.equalToSuperview()
+        }
+    }
+
+    /// A tap on the row of `place`, as the list takes it: true when it chose the place. One dimmed says why.
     @discardableResult
     func tap(_ place: ForwardPicker.Place) -> Bool {
-        return false
+        guard !answered else {
+            return false
+        }
+        if place.dimmed {
+            AirToast.show(place.refusal, in: view)
+            return false
+        }
+        answered = true
+        let handler = chosen
+        // Presented by nothing, it has nothing to close: the place goes on at once.
+        guard presentingViewController != nil else {
+            handler(place)
+            return true
+        }
+        dismiss(animated: true) {
+            handler(place)
+        }
+        return true
+    }
+
+    @objc private func cancelTapped() {
+        guard !answered else {
+            return
+        }
+        answered = true
+        dismiss(animated: true, completion: nil)
+    }
+}
+
+extension ForwardPlaceSheet: UITableViewDataSource, UITableViewDelegate {
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return places.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: AirChatPickCell.reuseId, for: indexPath)
+        if let row = cell as? AirChatPickCell, indexPath.row < places.count {
+            row.configure(place: places[indexPath.row])
+            row.placeRule(at: indexPath.row)
+        }
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: false)
+        guard indexPath.row < places.count else {
+            return
+        }
+        tap(places[indexPath.row])
     }
 }
 

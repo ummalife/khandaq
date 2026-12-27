@@ -21,6 +21,7 @@
 
 #include <quirc.h>
 
+#include <QBuffer>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -79,6 +80,38 @@ QSize withinMaxSide(const QSize& size)
     return std::max(size.width(), size.height()) > qrMaxSide
                ? size.scaled(qrMaxSide, qrMaxSide, Qt::KeepAspectRatio).expandedTo(QSize(1, 1))
                : size;
+}
+
+/** The picture a file or bytes of one hold, once their size in bytes is within qrMaxFileBytes. */
+QImage pictureOf(QIODevice* device, QrOutcome::Kind* refused)
+{
+    QImageReader reader(device);
+    reader.setAutoTransform(true);
+    static const QByteArray formats[] = {"png", "jpeg", "jpg", "bmp", "gif", "webp"};
+    const QByteArray format = reader.format().toLower();
+    if (std::find(std::begin(formats), std::end(formats), format) == std::end(formats)) {
+        return QImage();
+    }
+    // A picture that does not say its size is not decoded to find it out.
+    const QSize size = reader.size();
+    if (!size.isValid() || size.isEmpty()) {
+        return QImage();
+    }
+    if (tooManyPixels(size)) {
+        *refused = QrOutcome::Kind::TooLarge;
+        return QImage();
+    }
+    const QSize within = withinMaxSide(size);
+    if (within != size) {
+        reader.setScaledSize(within);
+    }
+    const QImage picture = reader.read();
+    // What was read, and not what the header said.
+    if (!picture.isNull() && tooManyPixels(picture.size())) {
+        *refused = QrOutcome::Kind::TooLarge;
+        return QImage();
+    }
+    return picture;
 }
 
 /** In shades of gray, on white where the picture is clear. */
@@ -208,33 +241,22 @@ QImage loadQrPicture(const QString& path, QrOutcome::Kind* refused)
     if (!file.open(QIODevice::ReadOnly)) {
         return QImage();
     }
-    QImageReader reader(&file);
-    reader.setAutoTransform(true);
-    static const QByteArray formats[] = {"png", "jpeg", "jpg", "bmp", "gif", "webp"};
-    const QByteArray format = reader.format().toLower();
-    if (std::find(std::begin(formats), std::end(formats), format) == std::end(formats)) {
-        return QImage();
-    }
-    // A picture that does not say its size is not decoded to find it out.
-    const QSize size = reader.size();
-    if (!size.isValid() || size.isEmpty()) {
-        return QImage();
-    }
-    if (tooManyPixels(size)) {
+    return pictureOf(&file, refused);
+}
+
+QImage loadQrBytes(const QByteArray& bytes, QrOutcome::Kind* refused)
+{
+    *refused = QrOutcome::Kind::Unreadable;
+    if (bytes.size() > qrMaxFileBytes) {
         *refused = QrOutcome::Kind::TooLarge;
         return QImage();
     }
-    const QSize within = withinMaxSide(size);
-    if (within != size) {
-        reader.setScaledSize(within);
-    }
-    const QImage picture = reader.read();
-    // What was read, and not what the header said.
-    if (!picture.isNull() && tooManyPixels(picture.size())) {
-        *refused = QrOutcome::Kind::TooLarge;
+    QBuffer buffer;
+    buffer.setData(bytes);
+    if (!buffer.open(QIODevice::ReadOnly)) {
         return QImage();
     }
-    return picture;
+    return pictureOf(&buffer, refused);
 }
 
 QrOutcome readQr(const QImage& picture, const QrDecode& decode, const std::atomic<bool>& cancelled,

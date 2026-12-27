@@ -32,6 +32,7 @@
 #include "src/widget/translator.h"
 
 #include <QApplication>
+#include <QBuffer>
 #include <QClipboard>
 #include <QFontDatabase>
 #include <QFontMetricsF>
@@ -164,6 +165,9 @@ private slots:
     void thePictureLetGoOfChangesNothing();
     void aPictureThatTakesTooLongDoesNotRead();
     void theClipboardHoldsAPictureOrTheFileOfOne();
+    void aPictureInTheClipboardIsMeasuredBeforeItIsDecoded();
+    void theBytesOfAPictureInTheClipboardAreReadAsAFile();
+    void aDecodedPictureIsTakenOnlyWithoutTheBytesOfOne();
     void joiningAGroupTakesTheCodeOfAGroup();
     void theClipboardIsReadOnlyWhenAsked();
     void aFoldedGroupFormTakesNoLateCode();
@@ -1070,6 +1074,132 @@ void TestAirNewContact::theClipboardHoldsAPictureOrTheFileOfOne()
         QVERIFY(kinds.at(i) == Air::QrOutcome::Kind::NoPicture);
     }
     QCOMPARE(int(asked), 0);
+}
+
+namespace {
+/** Mime data that counts how often the picture the system decodes for it is asked for. */
+class CountingMime : public QMimeData
+{
+public:
+    int picturesAsked() const
+    {
+        return asked;
+    }
+
+protected:
+    QVariant retrieveData(const QString& type, QVariant::Type preferred) const override
+    {
+        if (type == QLatin1String("application/x-qt-image")) {
+            ++asked;
+        }
+        return QMimeData::retrieveData(type, preferred);
+    }
+
+private:
+    mutable int asked = 0;
+};
+
+/** The bytes of picture as a PNG file holds them. */
+QByteArray pngOf(const QImage& picture)
+{
+    QBuffer file;
+    if (!file.open(QIODevice::WriteOnly) || !picture.save(&file, "PNG")) {
+        return QByteArray();
+    }
+    return file.data();
+}
+
+/**
+ * The start of a PNG file of width by height, cut where its pixels begin: its header says its size,
+ * and a picture decoded from it does not read.
+ */
+QByteArray pngCutWhereItsPixelsBegin(int width, int height)
+{
+    QImage blank(width, height, QImage::Format_Mono);
+    blank.fill(0);
+    const QByteArray whole = pngOf(blank);
+    // The length and the name of the chunk of pixels stay: the header is read up to them.
+    const int pixels = whole.indexOf("IDAT");
+    return pixels < 0 ? QByteArray() : whole.left(pixels + 4);
+}
+
+/** The last of what the button gave, for a message. */
+QByteArray lastOf(const QVector<Air::QrOutcome::Kind>& kinds)
+{
+    return kinds.isEmpty() ? QByteArray("nothing") : QByteArray::number(int(kinds.last()));
+}
+} // namespace
+
+/**
+ * KHANDAQ (parity CNT-03): the bytes of a picture in the clipboard are read as a picture file is,
+ * their size read from the header before anything decodes them, and the picture the system would
+ * decode from them is not asked for. The bytes end where the pixels of 8000 by 6000 begin: a
+ * picture decoded before its size is read does not read at all. Bytes of more than a picture file
+ * may hold are not read.
+ */
+void TestAirNewContact::aPictureInTheClipboardIsMeasuredBeforeItIsDecoded()
+{
+    const QByteArray start = pngCutWhereItsPixelsBegin(8000, 6000);
+    QVERIFY(!start.isEmpty());
+    std::atomic<int> asked{0};
+    AirQrButton button(nullptr, finds(goodAddress, &asked));
+    QVector<Air::QrOutcome::Kind> kinds;
+    QObject::connect(&button, &AirQrButton::done, &button, [&kinds](const Air::QrOutcome& outcome) {
+        kinds.append(outcome.kind);
+    });
+
+    CountingMime large;
+    large.setData(QStringLiteral("image/png"), start);
+    large.setImageData(somePicture());
+    button.readData(&large);
+    QTRY_COMPARE(kinds.size(), 1);
+    QVERIFY2(kinds.last() == Air::QrOutcome::Kind::TooLarge, lastOf(kinds).constData());
+    QCOMPARE(large.picturesAsked(), 0);
+
+    CountingMime heavy;
+    heavy.setData(QStringLiteral("image/png"), QByteArray(int(Air::qrMaxFileBytes) + 1, '\0'));
+    button.readData(&heavy);
+    QTRY_COMPARE(kinds.size(), 2);
+    QVERIFY2(kinds.last() == Air::QrOutcome::Kind::TooLarge, lastOf(kinds).constData());
+    QCOMPARE(asked.load(), 0);
+}
+
+/** The bytes of a picture with a code give the code, and no picture is decoded by the system. */
+void TestAirNewContact::theBytesOfAPictureInTheClipboardAreReadAsAFile()
+{
+    std::atomic<int> asked{0};
+    AirQrButton button(nullptr, finds(goodAddress, &asked));
+    QVector<Air::QrOutcome::Kind> kinds;
+    QObject::connect(&button, &AirQrButton::done, &button, [&kinds](const Air::QrOutcome& outcome) {
+        kinds.append(outcome.kind);
+    });
+
+    CountingMime mime;
+    mime.setData(QStringLiteral("image/png"), pngOf(somePicture()));
+    button.readData(&mime);
+    QTRY_COMPARE(kinds.size(), 1);
+    QVERIFY2(kinds.last() == Air::QrOutcome::Kind::Id, lastOf(kinds).constData());
+    QCOMPARE(mime.picturesAsked(), 0);
+    QCOMPARE(asked.load(), 1);
+}
+
+/** Without the bytes of a picture, the picture the system decodes is read, asked for once. */
+void TestAirNewContact::aDecodedPictureIsTakenOnlyWithoutTheBytesOfOne()
+{
+    std::atomic<int> asked{0};
+    AirQrButton button(nullptr, finds(goodAddress, &asked));
+    QVector<Air::QrOutcome::Kind> kinds;
+    QObject::connect(&button, &AirQrButton::done, &button, [&kinds](const Air::QrOutcome& outcome) {
+        kinds.append(outcome.kind);
+    });
+
+    CountingMime mime;
+    mime.setImageData(somePicture());
+    button.readData(&mime);
+    QTRY_COMPARE(kinds.size(), 1);
+    QVERIFY2(kinds.last() == Air::QrOutcome::Kind::Id, lastOf(kinds).constData());
+    QCOMPARE(mime.picturesAsked(), 1);
+    QCOMPARE(asked.load(), 1);
 }
 
 void TestAirNewContact::joiningAGroupTakesTheCodeOfAGroup()

@@ -501,6 +501,36 @@ extension ChatsTabCoordinator {
         submanagerGroups.refreshPeers(for: chat)
         return .joined(chat)
     }
+
+    /// The camera over the join sheet: the codes of each picture go to `take`; it closes once they were taken, and else
+    /// says there is no key in them and reads on once that is closed.
+    func presentScanGroupQR(from controller: UIViewController, take: @escaping ([String]) -> Bool) {
+        let scanner = QRScannerController(theme: theme)
+
+        scanner.didScanStringsBlock = { [weak controller, scanner] strings in
+            if take(strings) {
+                controller?.dismiss(animated: true, completion: nil)
+            }
+            else {
+                scanner.pauseScanning = true
+
+                let alert = UIAlertController(title: nil,
+                                              message: String(localized: "group_join_invalid_qr"),
+                                              preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default) { _ in
+                    scanner.pauseScanning = false
+                })
+                scanner.present(alert, animated: true, completion: nil)
+            }
+        }
+
+        scanner.cancelBlock = { [weak controller] in
+            controller?.dismiss(animated: true, completion: nil)
+        }
+
+        let scannerNavCon = KhandaqNavigationController(rootViewController: scanner)
+        controller.present(scannerNavCon, animated: true, completion: nil)
+    }
 }
 
 private extension ChatsTabCoordinator {

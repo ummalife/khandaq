@@ -15,8 +15,9 @@ import UIKit
 // request went to; Done filled at the foot.
 
 protocol AirNewContactControllerDelegate: class {
-    /// Opens the camera; `found` gets the text of the first QR code that holds an ID.
-    func newContactScanQR(_ controller: AirNewContactController, found: @escaping (String) -> Void)
+    /// Opens the camera; `take` gets the codes of each picture it reads until it takes them (takeCodes), and the camera
+    /// closes then.
+    func newContactScanQR(_ controller: AirNewContactController, take: @escaping ([String]) -> Bool)
     func newContactOpenChat(_ controller: AirNewContactController, publicKey: String)
     func newContactOpenRequests(_ controller: AirNewContactController)
     func newContactDidFinish(_ controller: AirNewContactController)
@@ -899,8 +900,8 @@ final class AirNewContactController: AirScrollController {
 
     @objc private func scanTapped() {
         view.endEditing(true)
-        delegate?.newContactScanQR(self) { [weak self] text in
-            self?.setId(AirToxId.clean(text), fromUser: true)
+        delegate?.newContactScanQR(self) { [weak self] codes in
+            return self?.takeCodes(codes) ?? false
         }
     }
 
@@ -910,6 +911,27 @@ final class AirNewContactController: AirScrollController {
         picker.sourceType = .photoLibrary
         picker.delegate = self
         present(picker, animated: true, completion: nil)
+    }
+
+    /// The codes of one picture, by the camera or from a photo: as today, the first that holds an ID goes in.
+    @discardableResult
+    func takeCodes(_ codes: [String]) -> Bool {
+        guard let code = codes.first(where: { AirToxId.clean($0).count == AirToxId.length }) else {
+            return false
+        }
+        setId(AirToxId.clean(code), fromUser: true)
+        return true
+    }
+
+    /// A photo picked: as today, its first code, when it holds an ID.
+    func takeQrPhoto(_ decoded: UIImage?, file: URL? = nil) {
+        guard let image = decoded ?? file.flatMap({ UIImage(contentsOfFile: $0.path) }),
+              let text = AirNewContactController.qrText(in: image),
+              AirToxId.clean(text).count == AirToxId.length else {
+            AirToast.show(String(localized: "air_nc_wrong_qr"), in: view)
+            return
+        }
+        setId(AirToxId.clean(text), fromUser: true)
     }
 
     @objc private func copyOwnTapped() {

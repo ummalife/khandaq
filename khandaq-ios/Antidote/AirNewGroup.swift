@@ -494,11 +494,22 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
         refresh()
     }
 
+    /// The codes of one picture, by the camera or from a photo: as today, the first that gives a group's key goes in.
+    @discardableResult
+    func takeCodes(_ codes: [String]) -> Bool {
+        guard let key = codes.compactMap({ GroupJoinHelper.normalizedGroupChatIdHex(from: $0) }).first else {
+            return false
+        }
+        takeScanned(key)
+        return true
+    }
+
     /// KHANDAQ (redesign v2, C02; Android 174ff36d5): the code in a photo picked, read as New contact reads one
     /// (AirNewContactController.qrText) and taken as a scanned one; a photo with no code says the words of a key
     /// that is none, as Android says them, in a toast as New contact says its own.
-    func takeQrPhoto(_ image: UIImage) {
-        guard let text = AirNewContactController.qrText(in: image) else {
+    func takeQrPhoto(_ decoded: UIImage?, file: URL? = nil) {
+        guard let image = decoded ?? file.flatMap({ UIImage(contentsOfFile: $0.path) }),
+              let text = AirNewContactController.qrText(in: image) else {
             AirToast.show(String(localized: "air_join_key_not_key"), in: view)
             return
         }

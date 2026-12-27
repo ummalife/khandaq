@@ -135,8 +135,9 @@ extension FriendsTabCoordinator: FriendRequestControllerDelegate {
 }
 
 extension FriendsTabCoordinator: AirNewContactControllerDelegate {
-    func newContactScanQR(_ controller: AirNewContactController, found: @escaping (String) -> Void) {
-        presentScanner(validateCodeHandler: { AirToxId.clean($0).count == AirToxId.length }, didScanHander: found)
+    func newContactScanQR(_ controller: AirNewContactController, take: @escaping ([String]) -> Bool) {
+        presentScanner(validateCodeHandler: { AirToxId.clean($0).count == AirToxId.length },
+                       didScanHander: { _ = take([$0]) })
     }
 
     func newContactOpenChat(_ controller: AirNewContactController, publicKey: String) {

@@ -38,8 +38,9 @@ private func qrPhoto(saying text: String) throws -> UIImage {
 }
 
 /// KHANDAQ (redesign v2, C02; Android 174ff36d5): Join a group reads the code of a group from a photo too, beside Scan
-/// QR as New contact has it: the code read as New contact reads one (AirNewContactController.qrText), and what it says
-/// taken as a scanned code is (a group's link as its key); a photo with no code says the words of a key that is none.
+/// QR as New contact has it: the codes read as New contact reads them (AirQrCodes, parity CNT-03), and what they give
+/// taken as the camera's codes are (a group's link as its key); a photo with no code says the words of a key that is
+/// none.
 final class JoinGroupPhotoQrTests: XCTestCase {
     private let key = String(repeating: "A1B2C3D4", count: 8)
     private var window: UIWindow?

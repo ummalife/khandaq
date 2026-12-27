@@ -1599,7 +1599,7 @@ private final class RefusingFriends: OCTSubmanagerFriendsMock {
 private final class NewContactRecorder: AirNewContactControllerDelegate {
     private(set) var openedChats: [String] = []
 
-    func newContactScanQR(_ controller: AirNewContactController, found: @escaping (String) -> Void) {
+    func newContactScanQR(_ controller: AirNewContactController, take: @escaping ([String]) -> Bool) {
     }
 
     func newContactOpenChat(_ controller: AirNewContactController, publicKey: String) {

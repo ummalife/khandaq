@@ -803,6 +803,7 @@
 		B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000004 /* AirNewContactScreen.swift */; };
 		B3C343706707710000000003 /* AirNewContactModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000002 /* AirNewContactModel.swift */; };
 		KQLINKS0000000000000A003 /* KhandaqLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000A002 /* KhandaqLink.swift */; };
+		KQQRCODES000000000000001 /* AirQrCodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQQRCODES000000000000002 /* AirQrCodes.swift */; };
 		KQLINKS0000000000000B003 /* KhandaqLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */; };
 		KQLINKS0000000000000C003 /* KhandaqLinkCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */; };
 		KQLINKS0000000000000D003 /* KhandaqLinkPaste.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */; };
@@ -1861,6 +1862,7 @@
 		B3C343706707710000000004 /* AirNewContactScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactScreen.swift; sourceTree = "<group>"; };
 		B3C343706707710000000002 /* AirNewContactModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactModel.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000A002 /* KhandaqLink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLink.swift; sourceTree = "<group>"; };
+		KQQRCODES000000000000002 /* AirQrCodes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirQrCodes.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkRouter.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkCard.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkPaste.swift; sourceTree = "<group>"; };
@@ -3042,6 +3044,7 @@
 				B3C343706707710000000004 /* AirNewContactScreen.swift */,
 				B3C343706707710000000002 /* AirNewContactModel.swift */,
 				KQLINKS0000000000000A002 /* KhandaqLink.swift */,
+				KQQRCODES000000000000002 /* AirQrCodes.swift */,
 				KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */,
 				KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */,
 				KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */,
@@ -3917,6 +3920,7 @@
 				B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */,
 				B3C343706707710000000003 /* AirNewContactModel.swift in Sources */,
 				KQLINKS0000000000000A003 /* KhandaqLink.swift in Sources */,
+				KQQRCODES000000000000001 /* AirQrCodes.swift in Sources */,
 				KQLINKS0000000000000B003 /* KhandaqLinkRouter.swift in Sources */,
 				KQLINKS0000000000000C003 /* KhandaqLinkCard.swift in Sources */,
 				KQLINKS0000000000000D003 /* KhandaqLinkPaste.swift in Sources */,

@@ -15,6 +15,9 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
@@ -273,6 +276,7 @@ final class ProfileStore
             // first row is drawn.
             HelperFriend.forget_last_seen_dates();
             OnlineAsks.profileImported();
+            markRestoredContacts(context);
         }
         String choice = ProfileAppearance.SYSTEM;
         try
@@ -303,6 +307,38 @@ final class ProfileStore
         return (newProfile && new File(Spaces.savedataDir(context), "savedata.tox").length() > 0)
                || PreferenceManager.getDefaultSharedPreferences(context)
                                    .getBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, false);
+    }
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6 rule 7 and 12.9 rule 3): which contacts the profile file
+     * brought, and when it last saw each. toxcore adds them again as contacts never seen, as our own request that waits
+     * looks; known before it starts, they read as contacts. The save is plain until toxcore writes it again under the
+     * profile's key, after its first start: a save written again already leaves what an open before found. Its bytes
+     * are wiped after: they hold the profile's secret key.
+     */
+    private static void markRestoredContacts(@NonNull final Context context)
+    {
+        byte[] save = null;
+        try
+        {
+            save = java.nio.file.Files.readAllBytes(new File(Spaces.savedataDir(context), "savedata.tox").toPath());
+            final Map<String, Long> seen = ToxSaveSummary.contactsSeen(save);
+            if (seen != null)
+            {
+                AirRequestStore.markRestored(seen);
+            }
+        }
+        catch (IOException | RuntimeException e)
+        {
+            Log.w(TAG, "restored contacts not read: " + e.getClass().getSimpleName());
+        }
+        finally
+        {
+            if (save != null)
+            {
+                Arrays.fill(save, (byte) 0);
+            }
+        }
     }
 
     /** What global_font_size kept, the index of an old text size as a string; null when nothing or not a string. */

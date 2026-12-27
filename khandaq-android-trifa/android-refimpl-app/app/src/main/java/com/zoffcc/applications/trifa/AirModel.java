@@ -357,17 +357,47 @@ final class AirModel
             return friend(TOX_CONNECTION_NONE, requestReceivedSeconds, nowSeconds, selfLinkSettling);
         }
 
+        /**
+         * KHANDAQ (QA live F2; PRS-02, docs/DESIGN-online-badge.md 12.6 rule 7 and 12.9 rule 3): a contact not linked
+         * now, as this device can tell. {@code neverLinked}: added, and no sign of them since (no capabilities, no
+         * date, nothing received). {@code acceptedMs}: when the request of theirs we accepted reached us;
+         * {@code savedMs}: when the profile file of a restore or an import last saw them, until their first link here;
+         * each 0 when that time is not known, below 0 when there is none. {@code lastSeenMs}: this device's own time, 0
+         * or less when it has none. toxcore cannot tell our own request that waits from a contact added either way:
+         * only our request waits for a reply. The file's time shows approximately, this device's own exactly.
+         */
         static Reach unlinked(final boolean neverLinked, final long acceptedMs, final long savedMs,
                               final long lastSeenMs, final long nowSeconds, final boolean selfLinkSettling)
         {
             if (neverLinked)
             {
-                return acceptedMs >= 0L ? acceptedRequest(acceptedMs / 1000L, nowSeconds, selfLinkSettling) : PENDING;
+                if (acceptedMs >= 0L)
+                {
+                    return acceptedRequest(acceptedMs / 1000L, nowSeconds, selfLinkSettling);
+                }
+                return savedMs >= 0L ? saved(savedMs / 1000L, nowSeconds, selfLinkSettling) : PENDING;
             }
-            return lastSeenMs > 0L ? friend(TOX_CONNECTION_NONE, lastSeenMs / 1000L, nowSeconds, selfLinkSettling)
-                                   : AWAY_LONG_AGO;
+            if (lastSeenMs > 0L)
+            {
+                return friend(TOX_CONNECTION_NONE, lastSeenMs / 1000L, nowSeconds, selfLinkSettling);
+            }
+            return savedMs >= 0L ? saved(savedMs / 1000L, nowSeconds, selfLinkSettling) : AWAY_LONG_AGO;
         }
 
+        /**
+         * Last seen when a profile file kept it, shown approximately: what they asked since nobody here knows (12.9,
+         * rule 3). Without a time, away for as long as anyone can tell.
+         */
+        private static Reach saved(final long savedSeconds, final long nowSeconds, final boolean selfLinkSettling)
+        {
+            if (savedSeconds <= 0L)
+            {
+                return AWAY_LONG_AGO;
+            }
+            return friend(TOX_CONNECTION_NONE, savedSeconds, nowSeconds, selfLinkSettling).shownAs(true);
+        }
+
+        /** The row of a person with no message yet says "request sent", not "no messages yet": only ours waits. */
         boolean requestSent()
         {
             return kind == Kind.PENDING;

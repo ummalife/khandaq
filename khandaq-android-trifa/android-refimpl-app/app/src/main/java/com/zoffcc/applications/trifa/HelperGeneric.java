@@ -805,6 +805,9 @@ public class HelperGeneric
             // Log.i(TAG, "friend_connection_status:friend status seems: ONLINE");
             f.last_online_timestamp = LAST_ONLINE_TIMSTAMP_ONLINE_NOW;
             HelperFriend.update_friend_in_db_last_online_timestamp(f);
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3): from their first link here, straight or
+            // through their relay, the times this device keeps of them are its own; the one a profile file kept goes.
+            AirRequestStore.forgetRestored(f.tox_public_key_string);
             f.TOX_CONNECTION = a_TOX_CONNECTION;
             f.TOX_CONNECTION_on_off = get_toxconnection_wrapper(f.TOX_CONNECTION);
             HelperFriend.update_friend_in_db_connection_status(f);

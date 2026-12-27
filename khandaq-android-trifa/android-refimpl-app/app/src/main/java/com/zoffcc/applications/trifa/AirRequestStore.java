@@ -13,12 +13,17 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 /**
@@ -34,6 +39,10 @@ import java.util.regex.Pattern;
  * ("waiting for reply", "request sent"); a contact added by accepting their request is never seen
  * either until the first link, so it looked the same, also after a restart. The keys we accepted
  * are kept as a second JSON value of the same table, with the time each request reached us.
+ *
+ * <p>KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3): so are the contacts a restore or the import of a Tox
+ * save brought. toxcore adds each of them again as a contact never seen, which read as our own request too. They are
+ * kept as a third value, each with when the file last saw them, until their first link here.
  *
  * <p>Reads and writes may come from any thread: the toxcore callback adds, the UI answers, the
  * Air repository reads. Writes reach the database on one background thread, in order. Listeners
@@ -60,9 +69,17 @@ final class AirRequestStore
     static final String ANSWERED_OPTS_KEY = "air_answered_group_offers";
     /** As many as the desktop keeps (LocalStore::answeredOfferLimit): the oldest answer goes first. */
     static final int MAX_ANSWERED = 256;
+    /**
+     * KHANDAQ (PRS-02): the contacts the profile file of a restore or an import brought, as Pending without words, each
+     * with when the file last saw them, 0 when it kept no time.
+     */
     static final String RESTORED_OPTS_KEY = "air_restored_contacts";
+    /** As many as the accepted ones: past it those the file saw longest ago go first. */
     static final int MAX_RESTORED = 1000;
+    /** {@link #restoredSeenMs} of a key no file brought, or that linked here since. */
     static final long NOT_RESTORED = -1L;
+    /** How long the open of such a profile waits, at most, for the mark to be kept. */
+    private static final long RESTORED_WAIT_S = 20L;
 
     private static final String FIELD_PUBLIC_KEY = "public_key";
     private static final String FIELD_MESSAGE = "message";
@@ -260,6 +277,9 @@ final class AirRequestStore
     /** The offers answered (ANSWERED_OPTS_KEY), oldest first; null until read. */
     private static List<String> answeredCache = null;
     private static Object answeredSource = null;
+    /** The contacts a profile file brought (RESTORED_OPTS_KEY) by key, newest first; null until read. */
+    private static Map<String, Pending> restoredCache = null;
+    private static Object restoredSource = null;
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static ExecutorService writer = null;
     private static Handler mainHandler = null;
@@ -431,7 +451,10 @@ final class AirRequestStore
         }
     }
 
-    /** The key is no longer one whose request we accepted: the contact is removed, or we asked them ourselves. */
+    /**
+     * The key is no longer one whose request we accepted: the contact is removed, or we asked them ourselves. KHANDAQ
+     * (PRS-02): nor one a profile file brought; a contact added again is a new one.
+     */
     static void forgetAccepted(String publicKey)
     {
         final Pending probe = Pending.of(publicKey, "", 0);
@@ -439,6 +462,7 @@ final class AirRequestStore
         {
             return;
         }
+        forgetRestored(probe.publicKey);
         final String json;
         synchronized (LOCK)
         {
@@ -453,17 +477,78 @@ final class AirRequestStore
         persist(ACCEPTED_OPTS_KEY, json);
     }
 
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3): the contacts the profile file of a restore or an
+     * import brought, with when it last saw each (ToxSaveSummary.contactsSeen), in place of any kept before. Kept
+     * before this returns: toxcore starts right after the open, and a start cut short does not read the file again.
+     * Not on the main thread.
+     */
     static void markRestored(Map<String, Long> seenMs)
     {
+        final List<Pending> marks = restoredOf(seenMs);
+        final String json = marks.isEmpty() ? null : encode(marks);
+        // The writer runs its writes one by one, in their order: once what follows this one ran, the mark is kept.
+        final FutureTask<Void> kept = new FutureTask<>(() -> null);
+        final ExecutorService executor;
+        synchronized (LOCK)
+        {
+            restoredCache = byKey(marks);
+            restoredSource = TrifaToxService.orma;
+            // Queued under the lock: the writes land in the order the mark changed.
+            persist(RESTORED_OPTS_KEY, json);
+            executor = writer;
+        }
+        executor.execute(kept);
+        try
+        {
+            kept.get(RESTORED_WAIT_S, TimeUnit.SECONDS);
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+        }
+        catch (ExecutionException | TimeoutException e)
+        {
+            Log.i(TAG, "markRestored:EE:" + e.getClass().getSimpleName());
+        }
     }
 
+    /**
+     * When the profile file of a restore or an import last saw this key, 0 when it kept no time, or
+     * {@link #NOT_RESTORED}: it did not bring them, or they linked here since. Reads the database the first time; call
+     * it off the main thread.
+     */
     static long restoredSeenMs(String publicKey)
     {
-        return NOT_RESTORED;
+        synchronized (LOCK)
+        {
+            return restoredMs(restoredLoadedLocked(), publicKey);
+        }
     }
 
+    /**
+     * KHANDAQ (PRS-02): this key linked here, or is no contact any more: the time a profile file kept of them goes, and
+     * the times this device keeps from then on are its own.
+     */
     static void forgetRestored(String publicKey)
     {
+        final Pending probe = Pending.of(publicKey, "", 0);
+        if (probe == null)
+        {
+            return;
+        }
+        synchronized (LOCK)
+        {
+            final Map<String, Pending> current = restoredLoadedLocked();
+            if (!current.containsKey(probe.publicKey))
+            {
+                return;
+            }
+            final Map<String, Pending> next = new LinkedHashMap<>(current);
+            next.remove(probe.publicKey);
+            restoredCache = Collections.unmodifiableMap(next);
+            persist(RESTORED_OPTS_KEY, next.isEmpty() ? null : encode(new ArrayList<>(next.values())));
+        }
     }
 
     /**
@@ -571,6 +656,21 @@ final class AirRequestStore
             answeredSource = source;
         }
         return answeredCache;
+    }
+
+    private static Map<String, Pending> restoredLoadedLocked()
+    {
+        final Object source = TrifaToxService.orma;
+        if (source == null)
+        {
+            return restoredCache == null ? Collections.<String, Pending>emptyMap() : restoredCache;
+        }
+        if (restoredCache == null || restoredSource != source)
+        {
+            restoredCache = byKey(decode(HelperGeneric.get_g_opts(RESTORED_OPTS_KEY), MAX_RESTORED));
+            restoredSource = source;
+        }
+        return restoredCache;
     }
 
     private static void persist(final String jsonOrNull)
@@ -739,19 +839,47 @@ final class AirRequestStore
         return mark == null ? NOT_ACCEPTED : mark.receivedMs;
     }
 
+    /**
+     * KHANDAQ (PRS-02): the marks of the contacts a profile file brought, from their keys and when it last saw each, in
+     * milliseconds (none or below 0: no time): one per key, newest first, at most MAX_RESTORED. What is no public key
+     * is left out.
+     */
     static List<Pending> restoredOf(Map<String, Long> seenMs)
     {
-        return Collections.emptyList();
+        List<Pending> marks = Collections.emptyList();
+        if (seenMs == null)
+        {
+            return marks;
+        }
+        for (Map.Entry<String, Long> entry : seenMs.entrySet())
+        {
+            final Long ms = entry.getValue();
+            final Pending mark = Pending.of(entry.getKey(), "", ms == null ? 0L : ms);
+            if (mark != null)
+            {
+                marks = withAdded(marks, mark, MAX_RESTORED);
+            }
+        }
+        return marks;
     }
 
+    /** The marks by their key, in their order. */
     static Map<String, Pending> byKey(List<Pending> marks)
     {
-        return Collections.emptyMap();
+        final Map<String, Pending> byKey = new LinkedHashMap<>();
+        for (Pending mark : marks)
+        {
+            byKey.put(mark.publicKey, mark);
+        }
+        return Collections.unmodifiableMap(byKey);
     }
 
+    /** When the file last saw this key, 0 when it kept no time, or NOT_RESTORED. */
     static long restoredMs(Map<String, Pending> byKey, String publicKey)
     {
-        return NOT_RESTORED;
+        final Pending probe = Pending.of(publicKey, "", 0);
+        final Pending mark = probe == null ? null : byKey.get(probe.publicKey);
+        return mark == null ? NOT_RESTORED : mark.receivedMs;
     }
 
     /**

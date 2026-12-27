@@ -398,7 +398,9 @@ Read in the sources of the last releases before this section:
    the words change in place, as they do with presence itself, so that no row moves under a finger. The new order is
    there when the list opens next.
 7. While our own node is not online nothing is said of anybody's presence, approximate or not (NET-01). Our own row in a
-   member list never changes. A contact who has not answered our request keeps "waiting for a reply".
+   member list never changes. A contact who has not answered our request keeps "waiting for a reply". A contact a
+   restore or the import of a Tox save brought never reads so, though toxcore adds each of them again as never seen:
+   the save tells who had answered (12.9, rule 3).
 8. **Before an act nothing tells it; what comes of the act does.** Whatever stands on the screen before a tap reads for
    somebody approximate as for somebody online, only without that word: no line says that they are away, and no button
    or item of a menu is dimmed or missing for it. Once the person has acted, the truth is said as ever: it waits in the
@@ -456,9 +458,15 @@ the setting; until both phones have it the cases stand here (`list`).
    What was said after the file was made nobody here knows: a contact may keep a request that Settings no longer show,
    and only a packet corrects it.
 3. **What others asked is not in the backup.** It comes again at the first connection with each. Until then one exact
-   thing could show: the Tox save holds when each contact was last online, and iOS and the desktop read it. So a time
+   thing could show: the Tox save holds when each contact was last online, and every client reads it. So a time
    from before the restore or the import shows approximately, whoever it is of: what they asked nobody here knows yet.
-   Android keeps dates of its own, and a restored profile has none.
+   Android (27.12.2026) reads it at the first open of the profile, before toxcore starts, and keeps it apart from its
+   own dates until the contact's first link here (`air_restored_contacts` in the profile's database); until then it
+   kept no date of a contact from before, but the time of the save is approximate, and the exact one comes only with
+   this device's own link, by the rules of PRS-02. A contact the save kept without a time (status 3, never online
+   since added) reads as away a long time ago, and only a contact who had not answered as our request (12.6, rule 7).
+   **Open (27.12.2026): such a contact on iOS and the desktop** still reads as our request, "waiting for a reply":
+   telling it by the status the save keeps, as Android does, is their next step.
    **Open (22.12.2026): the dates of members.** Android forgets those of contacts then
    (`HelperFriend.forget_last_seen_dates`); those of members it keeps where its database outlives the restore, so until
    a member's packet comes a time of theirs from before can show exactly. Forgetting them waits: elsewhere they may

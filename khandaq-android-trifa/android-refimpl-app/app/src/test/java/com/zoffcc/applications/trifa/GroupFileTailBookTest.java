@@ -19,6 +19,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.OrmaDatabase;
+import com.zoffcc.applications.trifa.GroupModerationRules.Entry;
 
 import org.junit.After;
 import org.junit.Before;
@@ -125,6 +126,7 @@ public class GroupFileTailBookTest
         OrmaDatabase.sqldb = savedConnection;
         GroupFileSignature.useForTest(null, null, null, null);
         GroupFileTails.useForTest(null);
+        GroupModeration.use(null);
         BeginTail.forgetAll();
         if (db != null)
         {
@@ -358,6 +360,36 @@ public class GroupFileTailBookTest
         final GroupMessage other = row("clip.mp4", 0, VIDEO_TAIL);
         GroupFileSignature.onOffer(GROUP, AUTHOR, offer(fileId, "clip.mp4", VIDEO_TAIL), NOW);
         assertNull(GroupFileTailBook.tailOf(other.id));
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a row of a file that the group's moderation keeps
+     * out, as a ban older than the file leaves it, takes no tail from a BEGIN with the signed one, whoever sends it;
+     * under a ban newer than the file it does.
+     */
+    @Test
+    public void a_begin_gives_no_tail_to_a_row_whose_file_the_groups_moderation_keeps_out()
+    {
+        step();
+        useRows();
+        final GroupMessage withheld = row("clip.mp4", 0, VIDEO_TAIL);
+        withheld.sent_timestamp = FILE_TS * 1000L;
+        withheld.rcvd_timestamp = NOW;
+        final byte[] fileId = NgcHskStore.fromHex(withheld.msg_id_hash);
+        GroupModerationAdmitsTest.hold(new GroupModerationTest.World(), GROUP,
+                                       Entry.ban(GroupContactPackets.fromHex(AUTHOR, GroupModerationRules.KEY_SIZE),
+                                                 FILE_TS - 60L));
+        GroupFileSignature.onOffer(GROUP, OTHER, offer(fileId, "clip.mp4", VIDEO_TAIL), NOW);
+        assertNull(GroupFileTailBook.tailOf(withheld.id));
+        assertEquals(0, count());
+        assertTrue(redraws.isEmpty());
+
+        GroupModerationAdmitsTest.hold(new GroupModerationTest.World(), GROUP,
+                                       Entry.ban(GroupContactPackets.fromHex(AUTHOR, GroupModerationRules.KEY_SIZE),
+                                                 FILE_TS + 60L));
+        GroupFileSignature.onOffer(GROUP, OTHER, offer(fileId, "clip.mp4", VIDEO_TAIL), NOW);
+        assertArrayEquals(VIDEO_TAIL, GroupFileTailBook.tailOf(withheld.id));
+        assertEquals(List.of(withheld), redraws);
     }
 
     /**
@@ -644,7 +676,8 @@ public class GroupFileTailBookTest
         assertInOrder(bare(body(signature, "private static void keepTailOfBegin(")),
                       "if(offer.tail.length==0){return;}",
                       "for(finalGroupMessagerow:r.theirFiles(groupId,null,offer.fileIdHex))"
-                      + "{if(GroupFileTailBook.keepUnlessKept(row,offer.tail)){r.redraw(row);}}");
+                      + "{if(GroupModeration.takesBytes(row)&&GroupFileTailBook.keepUnlessKept(row,offer.tail))"
+                      + "{r.redraw(row);}}");
         assertTrue(bare(body(signature, "static void take(")).contains(
                 "r.keep(row,signed.ts,shaHex,sigHex,tailHex);GroupFileTailBook.keep(row,offer.tail);r.redraw(row);"
                 + "kept=true;"));

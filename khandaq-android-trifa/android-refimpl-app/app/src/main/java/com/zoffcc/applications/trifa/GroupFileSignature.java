@@ -656,7 +656,9 @@ final class GroupFileSignature
         {
             for (final GroupMessage row : r.theirFiles(groupId, null, offer.fileIdHex))
             {
-                if (GroupFileTailBook.keepUnlessKept(row, offer.tail))
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): a row of a file that the group's moderation keeps
+                // out takes nothing of it, its tail neither.
+                if (GroupModeration.takesBytes(row) && GroupFileTailBook.keepUnlessKept(row, offer.tail))
                 {
                     r.redraw(row);
                 }

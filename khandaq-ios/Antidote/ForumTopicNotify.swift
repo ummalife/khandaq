@@ -52,6 +52,11 @@ enum ForumTopicNotify {
         return .message(ForumTopicPlace.of(topic: topic.flatMap { OCTForumTopicRules.isTopicId($0) ? $0 : nil }))
     }
 
+    /// KHANDAQ (GRP-16, rule 68): its tests come first; a push names no topic yet.
+    static func topic(ofPush userInfo: [AnyHashable: Any]) -> String? {
+        return nil
+    }
+
     // MARK: - What opening a place takes away (rule 65)
 
     /// The place of the group of the chat `chatId` (its chat id `groupId`, in upper case) that a delivered notification

@@ -687,6 +687,11 @@ enum PushSound {
         return sender.uppercased()
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 68): its tests come first; no push has a topic's mute yet.
+    static func placeKey(of userInfo: [AnyHashable: Any], chatKey: String?) -> String? {
+        return nil
+    }
+
     /// What decides a push's sound and how it shows (ChatSoundFacts).
     static func facts(eventKey: String?, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
                       lastChatSoundAt: Date?, now: Date, busyQuiet: Bool = false, groupMentionsOnly: Bool = false,

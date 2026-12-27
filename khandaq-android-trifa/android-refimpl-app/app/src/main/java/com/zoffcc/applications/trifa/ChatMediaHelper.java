@@ -263,6 +263,10 @@ public final class ChatMediaHelper
         }
     }
 
+    /**
+     * KHANDAQ (MED-29): each way to the photo viewer tells it the type it opens by (EXTRA_MIME_TYPE), that of the
+     * first bytes for a picture named without a known extension, which its Share and Open in another app hand over.
+     */
     public static void openImageViewer(Context context, Message message, String exportPath, String mimeType)
     {
         if ((context == null) || (message == null))
@@ -286,6 +290,7 @@ public final class ChatMediaHelper
                 final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
                 putMessage(intent, message.id, false);
+                intent.putExtra(EXTRA_MIME_TYPE, mimeType);
                 intent.putExtra("image_filename", message.filename_fullpath);
                 intent.putExtra("image_cache_key", message.filename_fullpath + "#" + message.id);
                 intent.putExtra("storage_frame_work", "1");
@@ -298,6 +303,7 @@ public final class ChatMediaHelper
                 final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
                 putMessage(intent, message.id, false);
+                intent.putExtra(EXTRA_MIME_TYPE, mimeType);
                 intent.putExtra("image_filename", exportPath);
                 intent.putExtra("image_cache_key", exportPath + "#" + message.id);
                 context.startActivity(intent);
@@ -314,6 +320,7 @@ public final class ChatMediaHelper
                     final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
                     putMessage(intent, message.id, false);
+                    intent.putExtra(EXTRA_MIME_TYPE, mimeType);
                     intent.putExtra("image_filename", directLocal.getAbsolutePath());
                     intent.putExtra("image_cache_key", directLocal.getAbsolutePath() + "#" + message.id);
                     context.startActivity(intent);
@@ -347,6 +354,7 @@ public final class ChatMediaHelper
                             final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                             putMediaMeta(intent, sn, ts);
                             putMessage(intent, msg_id, false);
+                            intent.putExtra(EXTRA_MIME_TYPE, mimeType);
                             intent.putExtra("image_filename", finalPath);
                             intent.putExtra("image_cache_key", finalPath + "#" + msg_id);
                             context.startActivity(intent);
@@ -366,6 +374,7 @@ public final class ChatMediaHelper
                 final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
                 putMediaMeta(intent, sn, ts);
                 putMessage(intent, message.id, false);
+                intent.putExtra(EXTRA_MIME_TYPE, mimeType);
                 intent.putExtra("image_filename", direct.getAbsolutePath());
                 intent.putExtra("image_cache_key", direct.getAbsolutePath() + "#" + message.id);
                 context.startActivity(intent);
@@ -478,13 +487,13 @@ public final class ChatMediaHelper
         {
             if ((message.storage_frame_work) && (exportPath == null))
             {
-                launchGroupImageViewerSd(context, mediaPath, message.id, true, message.sent_timestamp);
+                launchGroupImageViewerSd(context, mediaPath, message.id, true, message.sent_timestamp, mimeType);
                 return;
             }
 
             if (exportPath != null)
             {
-                launchGroupImageViewerSd(context, exportPath, message.id, false, message.sent_timestamp);
+                launchGroupImageViewerSd(context, exportPath, message.id, false, message.sent_timestamp, mimeType);
                 return;
             }
 
@@ -493,7 +502,8 @@ public final class ChatMediaHelper
                 final java.io.File directLocal = new java.io.File(mediaPath);
                 if (directLocal.isFile() && directLocal.length() > 0L)
                 {
-                    launchGroupImageViewerSd(context, directLocal.getAbsolutePath(), message.id, false, message.sent_timestamp);
+                    launchGroupImageViewerSd(context, directLocal.getAbsolutePath(), message.id, false,
+                                             message.sent_timestamp, mimeType);
                     return;
                 }
             }
@@ -501,14 +511,15 @@ public final class ChatMediaHelper
             if (VFS_ENCRYPT && isIocipherVirtualPath(mediaPath))
             {
                 // Same VFS path + Glide settings as group chat thumbnails (iocipher File + RESOURCE cache).
-                launchGroupImageViewerSd(context, mediaPath, message.id, false, message.sent_timestamp);
+                launchGroupImageViewerSd(context, mediaPath, message.id, false, message.sent_timestamp, mimeType);
                 return;
             }
 
             final java.io.File direct = new java.io.File(mediaPath);
             if (direct.isFile() && direct.length() > 0L)
             {
-                launchGroupImageViewerSd(context, direct.getAbsolutePath(), message.id, false, message.sent_timestamp);
+                launchGroupImageViewerSd(context, direct.getAbsolutePath(), message.id, false,
+                                         message.sent_timestamp, mimeType);
                 return;
             }
 
@@ -523,7 +534,7 @@ public final class ChatMediaHelper
 
     private static void launchGroupImageViewerSd(final Context context, final String imagePath,
                                                  final long messageId, final boolean storageFramework,
-                                                 final long timestampSecs)
+                                                 final long timestampSecs, final String mimeType)
     {
         final Intent intent = new Intent(context, ImageviewerActivity_SD.class);
         intent.putExtra("image_filename", imagePath);
@@ -535,6 +546,8 @@ public final class ChatMediaHelper
         // Group sender name resolution is deferred (gallery phase); show date only for now.
         putMediaMeta(intent, "", timestampSecs);
         putMessage(intent, messageId, true);
+        // KHANDAQ (MED-29): the type it opens by, for its Share and Open in another app (openImageViewer).
+        intent.putExtra(EXTRA_MIME_TYPE, mimeType);
         context.startActivity(intent);
     }
 

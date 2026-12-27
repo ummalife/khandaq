@@ -386,8 +386,10 @@ class ChatListController: UIViewController {
     }
 
     /// KHANDAQ (redesign v2, C02): a scanned ID or group key, as if it were pasted into the command line: a whole ID
-    /// opens New contact with it, a group key Join a group.
+    /// opens New contact with it, a group key Join a group. KHANDAQ (parity CNT-03): a bare key stands on the line
+    /// then, as one pasted there does, and the line offers what 64 characters may be.
     func takeScanned(_ code: String) {
+        header.commandField.text = code
         commandChanged(code)
     }
 

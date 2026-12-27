@@ -197,25 +197,18 @@ extension ChatsTabCoordinator: ChatListControllerDelegate {
         presentJoinGroupSheet(key: nil, from: controller)
     }
 
-    /// KHANDAQ (redesign v2, C02; on Android AirFragment.scanned): the camera of the command line. A Khandaq link goes
-    /// through the router, as every scan does (a person's or a group's card, a look's preview); an ID or a group key
-    /// comes back to the line; anything else is not Khandaq's, and the camera goes on.
+    /// KHANDAQ (redesign v2, C02; on Android AirFragment.scanned): the camera of the command line. The codes of a
+    /// picture are read as docs/LINKS.md section 7 says (AirQrCodes.forCommandLine, parity CNT-03): a link of ours goes
+    /// through the router, as every scan does (a person's or a group's card, a look's preview), a refused one too,
+    /// which says why; a bare ID or key comes back to the line as if pasted; anything else is not Khandaq's, and the
+    /// camera goes on once that is said.
     func chatListControllerDidRequestScan(_ controller: ChatListController) {
         let scanner = QRScannerController(theme: theme)
         scanner.didScanStringsBlock = { [weak controller, weak scanner] codes in
             guard let scanner = scanner else {
                 return
             }
-            let link = codes.first { URL(string: $0).map(KhandaqLinkRouter.claims) == true }
-            let command = codes.first { code in
-                switch AirCommand.parse(code) {
-                    case .contactAddress, .groupKey:
-                        return true
-                    case .empty, .query, .partialAddress:
-                        return false
-                }
-            }
-            guard let found = link ?? command else {
+            guard let scan = AirQrCodes.forCommandLine(codes) else {
                 scanner.pauseScanning = true
                 let alert = UIAlertController(title: nil, message: KhandaqLink.Message.notKhandaq.text,
                                               preferredStyle: .alert)
@@ -229,11 +222,11 @@ extension ChatsTabCoordinator: ChatListControllerDelegate {
             }
             scanner.pauseScanning = true
             controller?.dismiss(animated: true) {
-                if found == link {
-                    KhandaqLinkRouter.shared.receive(found)
-                }
-                else {
-                    controller?.takeScanned(found)
+                switch scan {
+                    case .route(let link):
+                        KhandaqLinkRouter.shared.receive(link)
+                    case .line(let hex):
+                        controller?.takeScanned(hex)
                 }
             }
         }
@@ -502,13 +495,20 @@ extension ChatsTabCoordinator {
         return .joined(chat)
     }
 
-    /// The camera over the join sheet: the codes of each picture go to `take`; it closes once they were taken, and else
-    /// says there is no key in them and reads on once that is closed.
+    /// The camera over the join sheet. KHANDAQ (parity CNT-03): the codes of each picture go to `take`, the sheet's
+    /// (AirJoinGroupController.takeCodes); the camera stops and closes once it took them, and else says there is no
+    /// key in them and reads on once that is closed. Its blocks hold it weakly, so that it goes once it is closed, on
+    /// a code or by Cancel: a camera that stayed would turn on again, with no screen of it, each time the app comes
+    /// back to the foreground.
     func presentScanGroupQR(from controller: UIViewController, take: @escaping ([String]) -> Bool) {
         let scanner = QRScannerController(theme: theme)
 
-        scanner.didScanStringsBlock = { [weak controller, scanner] strings in
-            if take(strings) {
+        scanner.didScanStringsBlock = { [weak controller, weak scanner] codes in
+            guard let scanner = scanner else {
+                return
+            }
+            if take(codes) {
+                scanner.pauseScanning = true
                 controller?.dismiss(animated: true, completion: nil)
             }
             else {
@@ -517,8 +517,9 @@ extension ChatsTabCoordinator {
                 let alert = UIAlertController(title: nil,
                                               message: String(localized: "group_join_invalid_qr"),
                                               preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default) { _ in
-                    scanner.pauseScanning = false
+                alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"),
+                                              style: .default) { [weak scanner] _ in
+                    scanner?.pauseScanning = false
                 })
                 scanner.present(alert, animated: true, completion: nil)
             }
@@ -650,11 +651,11 @@ private extension ChatsTabCoordinator {
                 self?.showChat(chat, animated: true)
             }
         }
-        join.onScan = { [weak self, weak navigation] found in
+        join.onScan = { [weak self, weak navigation] take in
             guard let self = self, let navigation = navigation else {
                 return
             }
-            self.presentScanGroupQR(from: navigation, found: found)
+            self.presentScanGroupQR(from: navigation, take: take)
         }
         join.onJoin = { [weak self, weak navigation] key, password in
             guard let self = self else {
@@ -678,37 +679,6 @@ private extension ChatsTabCoordinator {
         // Swiping the sheet away is a cancel too.
         navigation.presentationController?.delegate = join
         controller.present(navigation, animated: true, completion: nil)
-    }
-
-    /// The camera over the join sheet; a code with a group key fills the key field.
-    func presentScanGroupQR(from controller: UIViewController, found: @escaping (String) -> Void) {
-        let scanner = QRScannerController(theme: theme)
-
-        scanner.didScanStringsBlock = { [weak controller, scanner] strings in
-            if let key = strings.compactMap({ GroupJoinHelper.normalizedGroupChatIdHex(from: $0) }).first {
-                controller?.dismiss(animated: true) {
-                    found(key)
-                }
-            }
-            else {
-                scanner.pauseScanning = true
-
-                let alert = UIAlertController(title: nil,
-                                              message: String(localized: "group_join_invalid_qr"),
-                                              preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .default) { _ in
-                    scanner.pauseScanning = false
-                })
-                scanner.present(alert, animated: true, completion: nil)
-            }
-        }
-
-        scanner.cancelBlock = { [weak controller] in
-            controller?.dismiss(animated: true, completion: nil)
-        }
-
-        let scannerNavCon = KhandaqNavigationController(rootViewController: scanner)
-        controller.present(scannerNavCon, animated: true, completion: nil)
     }
 
     func alertPresentingController() -> UIViewController {

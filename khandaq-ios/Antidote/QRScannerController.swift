@@ -8,8 +8,9 @@ import UIKit
 
 /// The camera that reads a QR code. KHANDAQ (redesign v2, C08 scanQR): the camera inside the kit's dark plate with its
 /// corners rounded, four light corner marks as its frame, Scan QR in the bar with Cancel, the iOS way out of a modal.
-/// Without the camera the plate gives way to the kit's empty state: the camera's glyph, why, and Settings. What it
-/// reads and hands back stays as it was.
+/// Without the camera the plate gives way to the kit's empty state: the camera's glyph, why, and Settings. It hands
+/// back what every code of a picture says, a code without text as an empty one (parity CNT-03); what they give is
+/// read by its caller (AirQrCodes).
 class QRScannerController: UIViewController {
     var didScanStringsBlock: (([String]) -> Void)?
     var cancelBlock: (() -> Void)?
@@ -133,7 +134,7 @@ extension QRScannerController: AVCaptureMetadataOutputObjectsDelegate {
         }
 
         let strings = readableObjects.map {
-            $0.stringValue!
+            $0.stringValue ?? ""
         }
 
         didScanStringsBlock?(strings)

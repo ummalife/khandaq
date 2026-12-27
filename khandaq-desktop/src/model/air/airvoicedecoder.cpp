@@ -20,6 +20,7 @@
 #include "airvoicedecoder.h"
 
 #include <QDebug>
+#include <QElapsedTimer>
 #include <QFile>
 
 #include <cerrno>
@@ -236,6 +237,13 @@ int16_t sixteenBits(double value)
 {
     return static_cast<int16_t>(std::lround(qBound(-1.0, value, 1.0) * 32767.0));
 }
+
+/** KHANDAQ (27.12.2026): setPacketLingerForTest. */
+std::atomic<int>& packetLingerUs()
+{
+    static std::atomic<int> us{0};
+    return us;
+}
 } // namespace
 
 /** Everything FFmpeg allocates for one file, freed in one place. */
@@ -333,7 +341,7 @@ bool canReadAudioFile(const QString& fileName)
 
 void setPacketLingerForTest(int microseconds)
 {
-    Q_UNUSED(microseconds)
+    packetLingerUs().store(qMax(0, microseconds), std::memory_order_relaxed);
 }
 
 bool decode(const QString& path, Pcm* out)
@@ -630,6 +638,17 @@ bool Stream::read(qint64 frames, std::vector<int16_t>* out, bool* ended)
         bool end = false;
         if (!decodeNext(&carry, &startSample, &end)) {
             return false;
+        }
+        // KHANDAQ (27.12.2026): a read slowed for a test (setPacketLingerForTest), the cancel
+        // watched all the while; 0, as everywhere else, waits for nothing.
+        const int lingerUs = packetLingerUs().load(std::memory_order_relaxed);
+        if (lingerUs > 0) {
+            QElapsedTimer lingered;
+            lingered.start();
+            while (lingered.nsecsElapsed() < lingerUs * 1000LL
+                   && !cancelled.load(std::memory_order_relaxed)
+                   && !(cancelFlag && cancelFlag->load(std::memory_order_relaxed))) {
+            }
         }
         if (end && carry.empty()) {
             drained = true;

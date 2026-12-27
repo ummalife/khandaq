@@ -117,6 +117,8 @@ final class PasswordBackupHelper
                 R.string.backup_include_files, AirByteSize.text(activity, fileBytes)), false);
         filesRow.withSwitch(true, (button, checked) -> include[0] = checked);
         sheet.add(filesRow, R.dimen.kq_space_16);
+        // KHANDAQ (the owner, 27.12.2026): with the keyboard up Include files showed only its top edge.
+        sheet.keepInSight(filesRow);
         sheet.add(AirStepKit.fieldNote(sheet.context, activity.getString(R.string.backup_include_files_line)),
                   R.dimen.kq_space_4);
         if (photoBytes > 0)

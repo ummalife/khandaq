@@ -463,8 +463,10 @@ or anything of the second space.
 12. **Who sees that I'm online** (docs/DESIGN-online-badge.md 12.9, 22.12.2026). Every restore writes the setting the
    profile section carries, Everyone without the key, and its mark `changed`, before toxcore starts, so that every
    contact and member is told it again at the first connection; the import of a Tox save sets the mark too. What
-   others asked is not restored, and Android keeps no date a contact was last online from before the restore or the
-   import (`HelperFriend.forget_last_seen_dates`): a restored profile has no date of its own.
+   others asked is not restored. The time the Tox save kept of when each contact was last online shows approximately
+   until their first link here, and a contact the save brought never reads as our own request that waits. Android
+   (27.12.2026) keeps that time apart from its own dates, which it forgets then (`HelperFriend.forget_last_seen_dates`,
+   `AirRequestStore.markRestored`).
 
 ## 7. Making a backup
 

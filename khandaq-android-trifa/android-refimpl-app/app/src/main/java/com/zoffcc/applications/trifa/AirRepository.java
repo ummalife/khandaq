@@ -1127,8 +1127,8 @@ final class AirRepository
         }
         else
         {
-            preview = context.getString(reach.kind == AirModel.Reach.Kind.PENDING ? R.string.air_hint_request_sent
-                                                                                 : R.string.air_hint_no_messages);
+            preview = context.getString(reach.requestSent() ? R.string.air_hint_request_sent
+                                                            : R.string.air_hint_no_messages);
             style = AirModel.PreviewStyle.HINT;
         }
 
@@ -1156,16 +1156,19 @@ final class AirRepository
     private static AirModel.Reach friendReach(final FriendList friend, final String publicKey, final long nowSeconds,
                                               final boolean selfLinkSettling)
     {
-        return friendLink(friend, publicKey, nowSeconds, selfLinkSettling).shownAs(contactApproximate(publicKey));
+        final AirModel.Reach link = friendLink(friend, publicKey, nowSeconds, selfLinkSettling);
+        return link.shownAs(link.approximate || contactApproximate(publicKey));
     }
 
     /**
      * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 1): whether what shows of a contact's presence is
-     * approximate now: they asked for it, or we ask it of contacts. From memory, on any thread.
+     * approximate now: they asked for it, we ask it of contacts, or all this device has of them is the time the profile
+     * file of a restore or an import kept (12.9, rule 3). From memory once read, on any thread.
      */
     static boolean contactApproximate(@Nullable final String publicKey)
     {
-        return AirPresence.ofContact(OnlineAsks.setting(), OnlineAsks.contactAsks(publicKey));
+        return AirPresence.ofContact(OnlineAsks.setting(), OnlineAsks.contactAsks(publicKey),
+                                     AirRequestStore.restoredSeenMs(publicKey) > 0L);
     }
 
     /** The link with a friend, or since when there is none. */
@@ -1178,23 +1181,14 @@ final class AirRepository
                                          ? AirModel.TOX_CONNECTION_UDP : AirModel.TOX_CONNECTION_TCP,
                                          0L, nowSeconds, selfLinkSettling);
         }
-        if (neverConnected(friend, publicKey))
-        {
-            // KHANDAQ (QA live, F2): only our own request waits for a reply; a contact whose request we
-            // accepted is away since that request reached us, until the first link.
-            final long acceptedMs = AirRequestStore.acceptedRequestMs(publicKey);
-            if (acceptedMs != AirRequestStore.NOT_ACCEPTED)
-            {
-                return AirModel.Reach.acceptedRequest(acceptedMs / 1000L, nowSeconds, selfLinkSettling);
-            }
-            return AirModel.Reach.PENDING;
-        }
-        final long lastSeenMs = FriendPresenceHelper.resolve_last_seen_ms(friend);
-        if (lastSeenMs <= 0L)
-        {
-            return AirModel.Reach.AWAY_LONG_AGO;
-        }
-        return AirModel.Reach.friend(AirModel.TOX_CONNECTION_NONE, lastSeenMs / 1000L, nowSeconds, selfLinkSettling);
+        // KHANDAQ (QA live, F2; PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3): only our own request waits for a
+        // reply. A contact whose request we accepted is away since that request reached us, and one a restored or
+        // imported profile file brought since the time it kept, until the first link.
+        final boolean neverLinked = neverConnected(friend, publicKey);
+        return AirModel.Reach.unlinked(neverLinked, neverLinked ? AirRequestStore.acceptedRequestMs(publicKey)
+                                                                : AirRequestStore.NOT_ACCEPTED,
+                                       AirRequestStore.restoredSeenMs(publicKey),
+                                       FriendPresenceHelper.resolve_last_seen_ms(friend), nowSeconds, selfLinkSettling);
     }
 
     /**

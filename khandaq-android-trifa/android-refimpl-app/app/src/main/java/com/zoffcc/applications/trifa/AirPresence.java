@@ -75,11 +75,20 @@ final class AirPresence
 
     /**
      * Whether a contact's presence is approximate (section 12.6, rule 1): they ask, or we ask contacts, for it is
-     * mutual. This device keeps dates of its own, so none is from before a restore (rule 3 of 12.9).
+     * mutual.
      */
     static boolean ofContact(final OnlineSeenBy ours, final boolean asks)
     {
-        return ours.asksContacts() || asks;
+        return ofContact(ours, asks, false);
+    }
+
+    /**
+     * As above, or {@code dateFromFile}: all this device has of them is the time the profile file of a restore or an
+     * import kept, until their first link here (rule 3 of 12.9): what they asked since nobody here knows.
+     */
+    static boolean ofContact(final OnlineSeenBy ours, final boolean asks, final boolean dateFromFile)
+    {
+        return ours.asksContacts() || asks || dateFromFile;
     }
 
     /**

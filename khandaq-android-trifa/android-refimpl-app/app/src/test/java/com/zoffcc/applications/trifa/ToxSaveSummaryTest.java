@@ -4,6 +4,10 @@ import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -69,9 +73,70 @@ public class ToxSaveSummaryTest
         assertNull(ToxSaveSummary.read(bytes));
     }
 
+    // ---- the contacts a file brings (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3) ----
+
+    private static final String CONTACT_SEEN = "A1".repeat(32);
+    private static final String CONTACT_NEVER_SEEN = "B2".repeat(32);
+    private static final String REQUEST_ADDED = "C3".repeat(32);
+    private static final String REQUEST_SENT = "D4".repeat(32);
+    /** 0x6553F100: no two of its bytes alike, so a time read in the wrong order or at the wrong place is another. */
+    private static final long SEEN_SECONDS = 1_700_000_000L;
+
+    @Test
+    public void the_contacts_of_a_file_with_the_time_it_last_saw_each()
+    {
+        final byte[] file = save(nospamKeys(DEMO_KEY, "B66A6A0E"),
+                                 friends(friend(3, CONTACT_SEEN, SEEN_SECONDS),
+                                         friend(1, REQUEST_ADDED, 0L),
+                                         friend(3, CONTACT_NEVER_SEEN, 0L),
+                                         friend(2, REQUEST_SENT, SEEN_SECONDS)),
+                                 section(4, "Name".getBytes(StandardCharsets.UTF_8)),
+                                 section(255, new byte[0]));
+        final Map<String, Long> expected = new LinkedHashMap<>();
+        expected.put(CONTACT_SEEN, SEEN_SECONDS * 1000L);
+        // Added by accepting their request and not seen since: toxcore saved no time.
+        expected.put(CONTACT_NEVER_SEEN, 0L);
+        // Our requests that wait (status 1 and 2) are no contacts yet: toxcore sends them again as it loads the file.
+        assertEquals(expected, ToxSaveSummary.contactsSeen(file));
+        // What a summary says stays as it was.
+        assertEquals(DEMO_ID, ToxSaveSummary.read(file).toxId);
+    }
+
+    @Test
+    public void a_file_without_contacts_has_none_and_what_is_no_plain_file_gives_nothing()
+    {
+        assertEquals(Collections.emptyMap(), ToxSaveSummary.contactsSeen(save(nospamKeys(DEMO_KEY, "B66A6A0E"))));
+        assertEquals(Collections.emptyMap(), ToxSaveSummary.contactsSeen(save(nospamKeys(DEMO_KEY, "B66A6A0E"),
+                                                                              friends())));
+        assertNull(ToxSaveSummary.contactsSeen(null));
+        assertNull(ToxSaveSummary.contactsSeen(new byte[0]));
+        assertNull(ToxSaveSummary.contactsSeen("toxEsave and more bytes".getBytes(StandardCharsets.US_ASCII)));
+        // A record cut short: toxcore loads no such file.
+        final byte[] record = friend(3, CONTACT_SEEN, SEEN_SECONDS);
+        assertNull(ToxSaveSummary.contactsSeen(save(nospamKeys(DEMO_KEY, "B66A6A0E"),
+                                                    section(3, Arrays.copyOf(record, record.length - 1)))));
+        // A file cut inside its contacts.
+        final byte[] whole = save(nospamKeys(DEMO_KEY, "B66A6A0E"), friends(record));
+        assertNull(ToxSaveSummary.contactsSeen(Arrays.copyOf(whole, whole.length - 10)));
+        // A garbled cookie.
+        final byte[] garbled = save(nospamKeys(DEMO_KEY, "B66A6A0E"), friends(record));
+        garbled[8 + 8 + 68 + 6] = 0x00;
+        assertNull(ToxSaveSummary.contactsSeen(garbled));
+    }
+
+    @Test
+    public void a_time_past_what_milliseconds_can_hold_is_no_time()
+    {
+        final Map<String, Long> seen = ToxSaveSummary.contactsSeen(save(friends(friend(3, CONTACT_SEEN, -1L),
+                                                                                 friend(3, CONTACT_NEVER_SEEN,
+                                                                                        Long.MAX_VALUE / 999L))));
+        assertEquals(Long.valueOf(0L), seen.get(CONTACT_SEEN));
+        assertEquals(Long.valueOf(0L), seen.get(CONTACT_NEVER_SEEN));
+    }
+
     // ---- building files the way toxcore writes them ----
 
-    private static byte[] save(final byte[]... sections)
+    static byte[] save(final byte[]... sections)
     {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         writeInt(out, 0);
@@ -83,7 +148,7 @@ public class ToxSaveSummaryTest
         return out.toByteArray();
     }
 
-    private static byte[] nospamKeys(final String publicKeyHex, final String nospamHex)
+    static byte[] nospamKeys(final String publicKeyHex, final String nospamHex)
     {
         final byte[] data = new byte[68];
         final byte[] nospam = hex(nospamHex);
@@ -93,7 +158,45 @@ public class ToxSaveSummaryTest
         return section(1, data);
     }
 
-    private static byte[] section(final int type, final byte[] data)
+    /** The section of the contacts (type 3): their records one after the other. */
+    static byte[] friends(final byte[]... records)
+    {
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        for (final byte[] record : records)
+        {
+            out.write(record, 0, record.length);
+        }
+        return section(3, out.toByteArray());
+    }
+
+    /**
+     * One record as friends_list_save in Messenger.c writes it (struct Saved_Friend, 2216 bytes): the status, the key,
+     * the words of a request (1024) and their length, the name (128) and its length, the status message (1007) and its
+     * length, the user status, the nospam of a request, and last_seen_time, 8 bytes big-endian. Every field is filled,
+     * so that a time read at the wrong place reads one of them.
+     */
+    static byte[] friend(final int status, final String publicKeyHex, final long lastSeenSeconds)
+    {
+        final byte[] record = new byte[2216];
+        record[0] = (byte) status;
+        System.arraycopy(hex(publicKeyHex), 0, record, 1, 32);
+        Arrays.fill(record, 33, 33 + 64, (byte) 0x41);
+        record[1059] = 64;
+        Arrays.fill(record, 1060, 1060 + 12, (byte) 0x42);
+        record[1189] = 12;
+        Arrays.fill(record, 1190, 2197, (byte) 0x43);
+        record[2198] = (byte) 0x03;
+        record[2199] = (byte) 0xef;
+        record[2200] = 1;
+        Arrays.fill(record, 2204, 2208, (byte) 0x9c);
+        for (int i = 0; i < 8; i++)
+        {
+            record[2208 + i] = (byte) (lastSeenSeconds >>> (56 - 8 * i));
+        }
+        return record;
+    }
+
+    static byte[] section(final int type, final byte[] data)
     {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         writeInt(out, data.length);
@@ -113,7 +216,7 @@ public class ToxSaveSummaryTest
         out.write((value >> 24) & 0xff);
     }
 
-    private static byte[] hex(final String text)
+    static byte[] hex(final String text)
     {
         final byte[] bytes = new byte[text.length() / 2];
         for (int i = 0; i < bytes.length; i++)

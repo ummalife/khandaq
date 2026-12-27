@@ -1314,36 +1314,131 @@ public class GroupFileRecordClientTest
     }
 
     @Test
-    public void a_begin_nobody_asked_for_takes_a_row_of_the_history_only_under_the_count()
+    public void a_begin_takes_no_row_of_the_history_that_did_not_ask_here_even_under_the_count()
     {
-        // Three rows ask; a BEGIN nobody here asked for takes a fourth, which then comes and counts.
+        // Three rows ask; a fourth never asked here.
         for (final GroupMessage row : historyRows(GROUP, 3))
         {
             assertTrue(asks(row));
         }
         final GroupMessage fourth = historyRow(GROUP, CHUNKED);
-        assertTrue(beginTakes(fourth));
+        // A BEGIN of it takes it not, under the count as it is, and the row stays as it is: it does not wait for a tap.
+        assertFalse(beginTakes(fourth));
         assertTrue(device.waited.isEmpty());
-        // Past the four, a BEGIN takes nothing, and its row waits for a tap from then on.
-        final GroupMessage fifth = historyRow(GROUP, CHUNKED);
-        assertFalse(beginTakes(fifth));
-        assertEquals(Collections.singletonList(fifth), device.waited);
-        // A BEGIN of a row that comes goes on, and so does one of a tapped row, of a live file, of a file of one
-        // packet of the history and of a file with no row yet.
-        assertTrue(beginTakes(fourth));
+        // Nor does it take a place in the count: another row takes the fourth, and then its BEGIN.
+        final GroupMessage other = historyRow(GROUP, CHUNKED);
+        assertTrue(asks(other));
+        assertTrue(beginTakes(other));
+    }
+
+    @Test
+    public void a_begin_takes_a_row_that_comes_or_was_tapped_past_the_count()
+    {
+        // Four rows ask: the count is full. A BEGIN of one of them takes it.
+        final List<GroupMessage> four = historyRows(GROUP, 4);
+        for (final GroupMessage row : four)
+        {
+            assertTrue(asks(row));
+        }
+        assertTrue(beginTakes(four.get(0)));
+        // So does one of a row tapped, and one of a row whose bytes come already, past the count as it is.
         final GroupMessage tapped = historyRow(GROUP, CHUNKED);
         device.tapped.add(tapped.id);
         assertTrue(beginTakes(tapped));
+        final GroupMessage receiving = historyRow(GROUP, CHUNKED);
+        device.receiving.add(receiving.id);
+        assertTrue(beginTakes(receiving));
+        // A live file, a file of one packet of the history and a file with no row yet are taken as before.
         final GroupMessage live = historyRow(GROUP, CHUNKED);
         live.was_synced = false;
         assertTrue(beginTakes(live));
         assertTrue(beginTakes(historyRow(GROUP, ONE_PACKET)));
         assertTrue(beginTakes(null));
-        assertEquals(1, device.waited.size());
+        assertTrue(device.waited.isEmpty());
     }
 
     @Test
-    public void a_begin_asks_the_count_after_the_downloads_setting_and_before_its_assembly()
+    public void a_begin_takes_a_row_given_up_here_whatever_the_count_and_it_counts_again()
+    {
+        // Four rows ask: the count is full.
+        final List<GroupMessage> four = historyRows(GROUP, 4);
+        for (final GroupMessage row : four)
+        {
+            assertTrue(asks(row));
+        }
+        // One is given up after a minute with no chunk: its place goes to another row.
+        device.givenUp.add(four.get(1).id);
+        assertTrue(asks(historyRow(GROUP, CHUNKED)));
+        // A BEGIN of the row given up takes it, past the count as it is: it asked here.
+        assertTrue(beginTakes(four.get(1)));
+        // Its bytes come again, and it counts: one row whole frees no place for another.
+        device.givenUp.remove(four.get(1).id);
+        device.bytesHere.add(four.get(0).id);
+        assertFalse(asks(historyRow(GROUP, CHUNKED)));
+    }
+
+    @Test
+    public void a_begin_takes_a_row_that_asked_before_a_restart_whatever_the_count()
+    {
+        // A row asks, and the app starts again: the count of the run is gone, what asked here is kept.
+        final GroupMessage before = historyRow(GROUP, CHUNKED);
+        assertTrue(asks(before));
+        restart();
+        // Four other rows ask in the new run: the count is full.
+        for (final GroupMessage row : historyRows(GROUP, 4))
+        {
+            assertTrue(asks(row));
+        }
+        // A BEGIN of the row that asked before takes it, past the count as it is.
+        assertTrue(beginTakes(before));
+        assertTrue(device.waited.isEmpty());
+    }
+
+    @Test
+    public void a_row_that_asked_here_does_not_wait_for_a_tap_when_its_own_ask_is_refused_past_the_count()
+    {
+        // A row asks, and the app starts again; four other rows ask in the new run: the count is full.
+        final GroupMessage before = historyRow(GROUP, CHUNKED);
+        assertTrue(asks(before));
+        restart();
+        final List<GroupMessage> four = historyRows(GROUP, 4);
+        for (final GroupMessage row : four)
+        {
+            assertTrue(asks(row));
+        }
+        // It asks by itself again, as its author comes online, and the count refuses it: it stays as it is, as on
+        // iOS, and does not wait for a tap.
+        assertFalse(asks(before));
+        assertTrue(device.waited.isEmpty());
+        // Nor does a row given up here, whose place went to another row.
+        final GroupMessage givenUp = four.get(1);
+        device.givenUp.add(givenUp.id);
+        assertTrue(asks(historyRow(GROUP, CHUNKED)));
+        assertFalse(asks(givenUp));
+        assertTrue(device.waited.isEmpty());
+        // A BEGIN takes each, past the count as it is.
+        assertTrue(beginTakes(before));
+        assertTrue(beginTakes(givenUp));
+        // A row that never asked here waits for a tap when the count refuses it, as before.
+        final GroupMessage never = historyRow(GROUP, CHUNKED);
+        assertFalse(asks(never));
+        assertEquals(Collections.singletonList(never), device.waited);
+    }
+
+    @Test
+    public void the_app_keeps_the_rows_that_asked_here_in_g_opts()
+    {
+        final String client = read(JAVA + "GroupFileRecordClient.java");
+        assertTrue(bare(body(client, "public boolean askedHere(final GroupMessage row)")).contains(
+                "returnHelperGroup.is_ngc_asked_here(row.group_identifier,row.msg_id_hash);"));
+        assertTrue(bare(body(client, "public void asked(final GroupMessage row)")).contains(
+                "HelperGroup.mark_ngc_asked_here(row.group_identifier,row.msg_id_hash);"));
+        assertTrue(bare(body(read(JAVA + "NgcGroupFileTransfer.java"), "static boolean beginTakes(")).contains(
+                "returnGroupFileRecordClient.beginTakes(dbMessage);"));
+    }
+
+    @Test
+    public void a_begin_is_judged_after_the_downloads_setting_and_before_its_assembly()
     {
         // After the downloads setting, so that a file it does not take counts for nothing; before the assembly that a
         // BEGIN taken over a stalled one replaces, so that a BEGIN refused costs nothing.
@@ -1426,9 +1521,15 @@ public class GroupFileRecordClientTest
         }
     }
 
+    /** A restart: the count of the run goes; what the device keeps, as g_opts keeps it, stays. */
+    private void restart()
+    {
+        GroupFileRecordClient.useForTest(device);
+    }
+
     /**
      * NgcGroupFileTransfer.beginTakes (GRP-28, rule 5): whether a BEGIN takes the row it names, a row of the history
-     * only under the count. Reached by its name: missing, it fails as an assertion that names it.
+     * only when it asked here. Reached by its name: missing, it fails as an assertion that names it.
      */
     private static boolean beginTakes(final GroupMessage row)
     {
@@ -1778,6 +1879,8 @@ public class GroupFileRecordClientTest
         final Set<Long> tapped = new HashSet<>();
         final Set<Long> stopped = new HashSet<>();
         final Set<Long> givenUp = new HashSet<>();
+        /** The rows that asked here, by id: kept over a restart, as g_opts keeps them. */
+        final Set<Long> askedHere = new HashSet<>();
         /** The rows that wait for a tap from now on, in order. */
         final List<GroupMessage> waited = new ArrayList<>();
         /** The sender and the age of each record that verified. */
@@ -1996,6 +2099,16 @@ public class GroupFileRecordClientTest
         public void waitsForTap(final GroupMessage row)
         {
             waited.add(row);
+        }
+
+        public boolean askedHere(final GroupMessage row)
+        {
+            return askedHere.contains(row.id);
+        }
+
+        public void asked(final GroupMessage row)
+        {
+            askedHere.add(row.id);
         }
 
         @Override

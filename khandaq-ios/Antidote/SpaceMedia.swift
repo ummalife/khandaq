@@ -49,6 +49,23 @@ enum SpaceMedia {
         return CGImageSourceCreateWithData(bytes as CFData, options)
     }
 
+    /// KHANDAQ (MED-29, 27.12.2026): an image source over its head, enough for ImageIO to tell a picture by: the
+    /// sealed one over the first chunk of its bytes alone (kOCTSpaceFilesChunkSize), the range of them that opens
+    /// by itself (OCTSpaceFiles.readRangeOfFile), never over all of them; any other as imageSource gives it.
+    static func headImageSource(_ path: String, options: CFDictionary?) -> CGImageSource? {
+        guard isSealed(path) else {
+            return CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, options)
+        }
+        let length = UInt(kOCTSpaceFilesChunkSize)
+        guard let head = OCTSpaceFiles.readRangeOfFile(atPath: path, offset: 0, length: length) else {
+            return nil
+        }
+        // Incremental, and told whether more follows, so that ImageIO takes the head of a picture for one.
+        let source = CGImageSourceCreateIncremental(options)
+        CGImageSourceUpdateData(source, head as CFData, UInt(head.count) < length)
+        return source
+    }
+
     /// The picture it holds.
     static func image(_ path: String) -> UIImage? {
         guard isSealed(path) else {

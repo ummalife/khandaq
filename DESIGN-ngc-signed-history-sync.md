@@ -708,8 +708,10 @@ This section takes the second way.
      does, only while fewer than 4 rows of the history of its chat are coming; past them, in Khandaq Community and in a
      new member's session, it waits for a tap, after the app starts again too (docs/LARGE-FILES.md section 2). A row is
      coming from its first ask, by itself or on a tap. On Android it is coming until its bytes are whole, it stops, it
-     is given up or it goes; each path that asks for bytes asks through that count (`GroupFileRecordClient.asks`), and
-     a row that waits is kept so in g_opts. On iOS it is coming while its file is loading.
+     is given up or it goes; each path that asks for bytes asks through that count (`GroupFileRecordClient.asks`), a
+     BEGIN nobody here asked for takes such a row only so (`NgcGroupFileTransfer.beginTakes`), and a row that waits
+     is kept so in g_opts. On iOS it is coming while its file is loading, and a BEGIN opens such a row and none
+     that waits for a tap.
      A row that keeps its author's signature asks its sources as rule 6 says (24 Dec 2026, `OCTGroupFileSources`, as
      Android's `GroupFileSources`). With none of them in the group it waits and asks nobody, until a source joins or a
      record says that its sender holds the file. Its transfer is bound to the source it asked, whose BEGIN is taken on

@@ -269,6 +269,7 @@ auto_test(model airgroupcontact "" "")
 target_compile_definitions(test_airgroupcontact PRIVATE KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 auto_test(model airgroupfilequeue "" "")
 auto_test(model airgroupfilerepair "" "")
+auto_test(model airgroupfilestop "" "")
 auto_test(model airgroupleave "" "")
 # KHANDAQ (GRP-19): and the `leave` cases of version 2 of docs/GROUP-SETTINGS.md.
 target_compile_definitions(test_airgroupleave PRIVATE

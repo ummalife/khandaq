@@ -15,7 +15,9 @@ import XCTest
  its own, dated as 7.1 dates it. A message whose first part waits waits whole and goes from the queue as its map and its
  parts, cut by the app's hook or, without a good one, after the last whole character that fits; the rest of one whose
  later part waits waits as its parts and goes before the texts after it. A refusal stops the text. The push wake goes
- once a message, with its first part.
+ once a message, with its first part. A message whose map went is one whole of ours from then on (7.9): while its rest
+ waits its rows are bound by its first and show as its parts, read by their dates, and once its rest went it is one
+ message, the reactions of its later parts on its first.
  */
 final class GroupTextWholesTests: XCTestCase {
     private static let firstKey = String(repeating: "A1A1", count: 16)
@@ -393,6 +395,174 @@ final class GroupTextWholesTests: XCTestCase {
         XCTAssertFalse(world.tox.wire.contains { $0.hasPrefix("text b") }, "a part of a caption went")
     }
 
+    // MARK: - A whole of ours (7.9, I-A3.1)
+
+    /// A message of ours whose map went is one whole from then on: each part bears the row of its first
+    /// (groupWholeFirst) and the place of its part from 1 (groupWholeIndex), and the first keeps the words of the whole
+    /// and its map as it went. The log shows it as one message, its first with the whole's words, and no row of it has
+    /// an Edit (7.6 rule 1). A message of one part is a text of its own, of no whole.
+    func testAWholeOfOursThatWentIsOneWholeFromThenOn() throws {
+        let world = try start()
+        let sent = send([["Peace be ", "upon you ", "all"], ["More"]], at: Self.nowMs() + 3_000, in: world)
+        XCTAssertNil(sent.refusedAt, "the text was refused")
+        waitForWire(4, of: "02 51", on: world.tox)
+
+        let stored = try rows(in: world)
+        XCTAssertEqual(stored.map { $0.messageText?.text ?? "" }, ["Peace be ", "upon you ", "all", "More"])
+        let first = try XCTUnwrap(stored.first?.uniqueIdentifier)
+        XCTAssertEqual(stored.map { $0.groupWholeFirst ?? "" }, [first, first, first, ""])
+        XCTAssertEqual(stored.map { $0.groupWholeIndex }, [1, 2, 3, 0])
+        XCTAssertEqual(stored.first?.messageText?.groupWholeWords, "Peace be upon you all")
+        XCTAssertEqual(stored.first?.messageText?.groupWholeMap, world.tox.maps.first)
+        XCTAssertEqual(try shown(in: world), ["Peace be upon you all", "More"])
+        XCTAssertEqual(stored.map { ChatMessageEditRules.canEditGroupMessage($0) }, [false, false, false, true])
+    }
+
+    /// A part refused as the text is handed over stops it, and the parts of its message that went are messages of
+    /// their own, of no whole, as before.
+    func testThePartsThatWentOfAMessageRefusedAtALaterPartAreOfNoWhole() throws {
+        let world = try start()
+        world.tox.refuse("all", with: .permissions)
+        let sent = send([["Peace be ", "upon you ", "all"]], at: Self.nowMs() + 3_000, in: world)
+        XCTAssertEqual(sent.refusedAt, 2)
+        waitForWire(2, of: "02 51", on: world.tox)
+
+        let stored = try rows(in: world)
+        XCTAssertEqual(stored.map { $0.messageText?.text ?? "" }, ["Peace be ", "upon you "])
+        XCTAssertEqual(stored.map { $0.groupWholeFirst ?? "" }, ["", ""])
+        XCTAssertEqual(stored.map { $0.groupWholeIndex }, [0, 0])
+        XCTAssertNil(stored.first?.messageText?.groupWholeMap)
+    }
+
+    /// While the rest of a whole of ours waits, its rows are bound by its first alone (7.1): no Edit on any of them,
+    /// and the log shows the whole as its parts, places 0 and no words written yet. Once its rest went, it is one
+    /// message: its places from 1 and the first the whole's words.
+    func testAWholeOfOursWhoseRestWaitsShowsAsItsPartsUntilItsRestWent() throws {
+        let world = try start()
+        world.tox.refuse("upon you ", with: .failSend)
+        let sent = send([["Peace be ", "upon you ", "all"]], at: Self.nowMs() + 3_000, in: world)
+        XCTAssertNil(sent.refusedAt, "the text was refused")
+        waitForWire(1, of: "02 51", on: world.tox)
+
+        var stored = try rows(in: world)
+        let first = try XCTUnwrap(stored.first?.uniqueIdentifier)
+        XCTAssertEqual(stored.map { $0.groupPendingSend }, [false, true, true])
+        XCTAssertEqual(stored.map { $0.groupWholeFirst ?? "" }, [first, first, first])
+        XCTAssertEqual(stored.map { $0.groupWholeIndex }, [0, 0, 0])
+        XCTAssertNil(stored.first?.messageText?.groupWholeWords)
+        XCTAssertEqual(stored.first?.messageText?.groupWholeMap, world.tox.maps.first)
+        XCTAssertEqual(try shown(in: world), ["Peace be ", "upon you ", "all"])
+        XCTAssertEqual(stored.map { ChatMessageEditRules.canEditGroupMessage($0) }, [false, false, false])
+
+        world.tox.take("upon you ")
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        stored = try rows(in: world)
+        XCTAssertEqual(stored.map { $0.groupPendingSend }, [false, false, false])
+        XCTAssertEqual(stored.map { $0.groupWholeFirst ?? "" }, [first, first, first])
+        XCTAssertEqual(stored.map { $0.groupWholeIndex }, [1, 2, 3])
+        XCTAssertEqual(stored.first?.messageText?.groupWholeWords, "Peace be upon you all")
+        XCTAssertEqual(try shown(in: world), ["Peace be upon you all"])
+    }
+
+    /// A whole that waited is one whole as it goes from the queue, its map before its parts: the row it waited in is
+    /// its first part, and each part after it bears it.
+    func testAWholeThatWaitedIsOneWholeAsItGoesFromTheQueue() throws {
+        let world = try start(memberThere: false)
+        let parts = [String(repeating: "a", count: 700), String(repeating: "b", count: 700)]
+        _ = send([parts], at: Self.nowMs() + 3_000, in: world)
+        let waited = try textRow(parts.joined(), in: world.bed)
+        let api = world.api
+        api.partsOfGroupText = { _ in parts }
+
+        world.tox.memberThere = true
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        let stored = try rows(in: world)
+        XCTAssertEqual(stored.map { $0.messageText?.text ?? "" }, parts)
+        XCTAssertEqual(stored.first?.uniqueIdentifier, waited.uniqueIdentifier, "the row it waited in is not its first")
+        let first = try XCTUnwrap(waited.uniqueIdentifier)
+        XCTAssertEqual(stored.map { $0.groupWholeFirst ?? "" }, [first, first])
+        XCTAssertEqual(stored.map { $0.groupWholeIndex }, [1, 2])
+        XCTAssertEqual(stored.first?.messageText?.groupWholeWords, parts.joined())
+        XCTAssertEqual(stored.first?.messageText?.groupWholeMap, world.tox.maps.first)
+        XCTAssertEqual(try shown(in: world), [parts.joined()])
+    }
+
+    /// The rest of a whole that waited, which toxcore refuses as the queue sends it, waits as the rest of its whole
+    /// (7.1): its rows stay bound by its first, none with an Edit, and the log shows them as its parts.
+    func testARefusedRestOfAWholeThatWaitedStaysBoundAndShowsAsItsParts() throws {
+        let world = try start(memberThere: false)
+        let parts = [String(repeating: "a", count: 700), String(repeating: "b", count: 700),
+                     String(repeating: "c", count: 700)]
+        _ = send([parts], at: Self.nowMs() + 3_000, in: world)
+        let api = world.api
+        api.partsOfGroupText = { _ in parts }
+        world.tox.refuse(parts[1], with: .permissions)
+        world.tox.refuse(parts[2], with: .permissions)
+
+        world.tox.memberThere = true
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        let stored = try rows(in: world)
+        let first = try XCTUnwrap(stored.first?.uniqueIdentifier)
+        XCTAssertEqual(stored.map { $0.groupPendingSend }, [false, true, true])
+        XCTAssertEqual(stored.map { $0.groupWholeFirst ?? "" }, [first, first, first])
+        XCTAssertEqual(stored.map { $0.groupWholeIndex }, [0, 0, 0])
+        XCTAssertEqual(try shown(in: world), parts)
+        XCTAssertEqual(stored.map { ChatMessageEditRules.canEditGroupMessage($0) }, [false, false, false])
+    }
+
+    /// A reaction a member gave a later part of a whole of ours while its rest waited stands on that part, where the
+    /// log shows it; once the rest went, it stands on the whole at its first (7.6 rule 4), as when a whole of a member
+    /// is bound, and the mark of the list of chats moves with it.
+    func testAReactionOnALaterPartStandsOnTheWholeOnceItsRestWent() throws {
+        let world = try start()
+        world.tox.refuse("all", with: .failSend)
+        _ = send([["Peace be ", "upon you ", "all"]], at: Self.nowMs() + 3_000, in: world)
+        waitForWire(2, of: "02 51", on: world.tox)
+        let ids = world.tox.ids
+        let named = try XCTUnwrap(ids.count == 2 ? ids[1] : nil, "not two parts went: \(ids)")
+        try react(on: named, emoji: "\u{1F44D}", from: 9, in: world)
+        let first = try XCTUnwrap(try rows(in: world).first, "no first part")
+        let second = try XCTUnwrap(try rows(in: world).dropFirst().first, "no second part")
+        XCTAssertEqual(emoji(of: Self.firstKey, on: second), "\u{1F44D}", "the reaction is not on the part it named")
+        XCTAssertEqual(try marks(in: world), [second.uniqueIdentifier ?? ""])
+
+        world.tox.take("all")
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertEqual(try rows(in: world).map { $0.groupWholeIndex }, [1, 2, 3])
+        XCTAssertEqual(emoji(of: Self.firstKey, on: first), "\u{1F44D}", "the reaction is not on the whole")
+        XCTAssertNil(second.reactionsJSON, "the later part kept a reaction")
+        XCTAssertEqual(try marks(in: world), [first.uniqueIdentifier ?? ""])
+    }
+
+    /// The rows of a whole of ours whose rest waits, places 0, are read in the order of their parts, by their dates,
+    /// in whatever order they were stored.
+    func testTheRowsOfAWholeWhoseRestWaitsAreReadInTheOrderOfTheirParts() throws {
+        let world = try start()
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        let t = Date().timeIntervalSince1970
+        let made: [OCTMessageAbstract] = (0 ..< 8).map { k in
+            let text = textClass.init()
+            text.text = "part \(k + 1)"
+            let row = messageClass.init()
+            row.uniqueIdentifier = UUID().uuidString
+            row.chatUniqueIdentifier = world.bed.chat.uniqueIdentifier
+            row.dateInterval = t + Double(k) / 1000
+            row.sortTimestamp = row.dateInterval
+            row.groupPendingSend = k > 0
+            row.messageText = text
+            return row
+        }
+        for row in made.reversed() {
+            row.groupWholeFirst = made[0].uniqueIdentifier
+            world.bed.realmManager.add(row)
+        }
+
+        let read = world.bed.realmManager.groupWholeRows(ofFirst: try XCTUnwrap(made[0].uniqueIdentifier),
+                                                         in: world.bed.chat)
+        XCTAssertEqual(Self.objects(read).map { $0.messageText?.text ?? "" }, (1 ... 8).map { "part \($0)" })
+    }
+
     // MARK: - Helpers
 
     private struct World {
@@ -403,6 +573,61 @@ final class GroupTextWholesTests: XCTestCase {
         var api: OCTSubmanagerGroups {
             // The app's copy of the class conforms to the protocol, which the runtime knows by its name.
             return groups as AnyObject as! OCTSubmanagerGroups
+        }
+    }
+
+    /// The words of the texts of the bed's group as the log shows them, by their date: a whole at its first part with
+    /// the whole's words, its other parts nowhere (GroupWholeShown).
+    private func shown(in world: World) throws -> [String] {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let texts = NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
+                                world.bed.chat.uniqueIdentifier)
+        let found = try XCTUnwrap(world.bed.realmManager.objects(with: messageClass,
+                                                                 predicate: GroupWholeShown.shown(texts)))
+        let sorted = found.sortedResults(usingKeyPath: "dateInterval", ascending: true)
+        return (0 ..< sorted.count).map {
+            let row = unsafeBitCast(sorted.object(at: $0) as AnyObject, to: OCTMessageAbstract.self)
+            return GroupWholeShown.words(of: row) ?? ""
+        }
+    }
+
+    /// A 0x43 of the member of `peerId` with `emoji` on our text of `messageId`, as toxcore hands it over: the anchor
+    /// type 1, the id in 4 bytes and zeros to 32, our key in the group, the time, the action and the emoji.
+    private func react(on messageId: UInt32, emoji: String, from peerId: UInt32, in world: World) throws {
+        let ours = Self.bytes(try world.bed.tox.groupSelfPublicKeyHex(forGroupNumber: world.bed.group))
+        let emojiBytes = Array(emoji.utf8)
+        var packet: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x43, 0x01]
+        packet += Self.bigEndian(messageId)
+        packet += [UInt8](repeating: 0, count: 28)
+        packet += [UInt8](ours)
+        packet += Self.bigEndian(UInt32(Date().timeIntervalSince1970))
+        packet += [1, UInt8(emojiBytes.count)]
+        packet += emojiBytes
+        XCTAssertTrue(world.groups.handleIncomingGroupReactionPacket(withGroupNumber: world.bed.group, peerId: peerId,
+                                                                     data: Data(packet)))
+    }
+
+    /// The emoji `actor` holds on the row now, nil for none.
+    private func emoji(of actor: String, on row: OCTMessageAbstract) -> String? {
+        guard let data = row.reactionsJSON?.data(using: .utf8),
+              let entries = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
+            return nil
+        }
+        let holds: ([String: Any]) -> Bool = { entry in
+            (entry["p"] as? [String] ?? []).contains { $0.caseInsensitiveCompare(actor) == .orderedSame }
+        }
+        return entries.first(where: holds)?["e"] as? String
+    }
+
+    /// The rows the marks of reactions in the list of chats name, in the bed's group (OCTChatBadge).
+    private func marks(in world: World) throws -> [String] {
+        let badgeClass: AnyClass = try GroupTestBed.appClass("OCTChatBadge", as: AnyClass.self)
+        let kind = NSNumber(value: OCTChatBadgeKind.reaction.rawValue)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND kind == %@",
+                                    world.bed.chat.uniqueIdentifier, kind)
+        let found = try XCTUnwrap(world.bed.realmManager.objects(with: badgeClass, predicate: predicate))
+        return (0 ..< found.count).map {
+            unsafeBitCast(found.object(at: $0) as AnyObject, to: OCTChatBadge.self).messageUniqueIdentifier
         }
     }
 
@@ -508,6 +733,10 @@ final class GroupTextWholesTests: XCTestCase {
     private static func objects(_ array: [OCTMessageAbstract]) -> [OCTMessageAbstract] {
         let raw = array as NSArray
         return (0 ..< raw.count).map { unsafeBitCast(raw.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    private static func bigEndian(_ value: UInt32) -> [UInt8] {
+        return [UInt8(value >> 24 & 0xFF), UInt8(value >> 16 & 0xFF), UInt8(value >> 8 & 0xFF), UInt8(value & 0xFF)]
     }
 
     private static func nowMs() -> Int64 {

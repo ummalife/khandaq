@@ -9,7 +9,8 @@ import Foundation
 /// count of unread or the search. objcTox binds its rows as its last part comes (OCTRealmManager bindGroupWholeRows):
 /// each part its place from 1 (groupWholeIndex, 0 for a row of no whole), the first the words of the whole
 /// (OCTMessageText.groupWholeWords), the block of its topic with them. An edit of a part unbinds the whole in the write
-/// of the edit (7.6 rule 5), and its parts show again, each a message of its own.
+/// of the edit (7.6 rule 5), and its parts show again, each a message of its own. A whole of ours is bound as its map
+/// goes, its places 0 while its rest waits, so that it shows as its parts until the last of them went (7.1).
 enum GroupWholeShown {
     /// `predicate`, less the parts of a whole after its first. It goes with AutoDeleteSweeper.shown and
     /// AirHiddenMembers.shown in any order.

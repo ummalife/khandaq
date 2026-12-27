@@ -14,6 +14,11 @@ import XCTest
  */
 final class ReplyTargetDeletionTests: XCTestCase {
     private let t: Int64 = 1_764_244_800_000
+    /// KHANDAQ (27.12.2026): when a late message below was sent, and when it came here, three hours on.
+    private let written: TimeInterval = 1_764_244_800
+    private let came: TimeInterval = 1_764_244_800 + 3 * 60 * 60
+    /// The key of the member of the group who wrote the late messages below.
+    private let memberKey = String(repeating: "5D", count: 32)
     private var directories = [URL]()
     private var kept = [AnyObject]()
 
@@ -203,6 +208,126 @@ final class ReplyTargetDeletionTests: XCTestCase {
                        Array(lines[3...]))
     }
 
+    // MARK: - A message that came late (docs/MESSAGE-TIME-AND-EDITS.md section 2.4)
+
+    // KHANDAQ (27.12.2026): a message that came late is shown by when it was sent, and the head of a reply written here
+    // names it by that moment. Its mark kept when it came, hours from the head: the quote of a reply to it went on
+    // saying its words, and a tap said it was not on this device. Android keeps a deletion by the time of the head
+    // (HelperReply.replyDate) and reads the rows near a head by both their times.
+
+    func testATextOfAMemberThatWaitedIsMarkedByTheMomentItIsShown() throws {
+        // Written on its author's device three hours before it came (MSG-35, 02 69).
+        let (chat, realmManager) = try makeChat()
+        let waited = try theirs("The meeting moved to six", sentAt: written, in: chat, realmManager)
+        XCTAssertEqual(try assertMarkedAsTheHeadNamesIt(waited, in: chat, realmManager), Int64(written * 1000))
+    }
+
+    func testALateFileOfAMemberIsMarkedByTheMomentItIsShown() throws {
+        // Its packets say when it was sent (`created`, GRP-24); it came three hours later.
+        let (chat, realmManager) = try makeChat()
+        let file = try theirs(file: "notes.pdf", sentAt: written, in: chat, realmManager)
+        XCTAssertEqual(try assertMarkedAsTheHeadNamesIt(file, in: chat, realmManager), Int64(written * 1000))
+    }
+
+    func testALateTextOfAPersonIsMarkedByTheMomentItIsShown() throws {
+        // Its trailer says when it was sent; it came three hours later (inbox #198).
+        let (chat, person, realmManager) = try makePersonChat()
+        let late = try theirs("The meeting moved to six", sentAt: written, from: person, in: chat, realmManager)
+        XCTAssertEqual(try assertMarkedAsTheHeadNamesIt(late, in: chat, realmManager, friend: person),
+                       Int64(written * 1000))
+    }
+
+    func testALiveTextThatWaitedIsNotTakenForTheDeletedOneBesideIt() throws {
+        // A text of a member that came at once and was deleted here, and one written a second after it that waited on
+        // its author's device and came three hours later. A reply from another device names the second by when it was
+        // written: it is still here, nearer than the deletion, and the quote stays as it came. Read by when it came,
+        // it was not near, and the deletion beside it made the quote say "Deleted message".
+        let (chat, realmManager) = try makeChat()
+        let gone = try theirs("Is the hall free?", sentAt: 0, cameAt: written - 1, in: chat, realmManager)
+        try theirs("The meeting moved to six", sentAt: written, in: chat, realmManager)
+        let answer = try store("Fine", at: came + 60, in: chat, realmManager)
+        let goneMs = try XCTUnwrap(MessageReplyHelper.replyDateMs(gone.dateInterval))
+        let chatId: String = chat.uniqueIdentifier
+        let targets = ChatDeletedReplyTargets { realmManager.deletedReplyTargets(inChatWithUniqueIdentifier: chatId) }
+        let messages = try results(of: chat, realmManager)
+        realmManager.removeMessages([gone])
+
+        XCTAssertEqual(targets.marked(reply(7, Int64(written * 1000)), of: answer, in: messages)?.targetDeleted, false)
+        // A head nearer the deleted one says it was deleted.
+        XCTAssertEqual(targets.marked(reply(7, goneMs + 200), of: answer, in: messages)?.targetDeleted, true)
+    }
+
+    func testTheMessagesNearAHeadAreThoseShownNearIt() throws {
+        let (chat, realmManager) = try makeChat()
+        let waited = try theirs("The meeting moved to six", sentAt: written, in: chat, realmManager)
+        let messages = try results(of: chat, realmManager)
+        let writtenMs = Int64(written * 1000)
+
+        XCTAssertEqual(ChatDeletedReplyTargets.messages(near: writtenMs, in: messages),
+                       [mark(MessageReplyHelper.stableLocalId(waited.uniqueIdentifier), writtenMs)])
+        // Not near when it came: it is shown three hours before.
+        XCTAssertEqual(ChatDeletedReplyTargets.messages(near: Int64(came * 1000), in: messages), [])
+    }
+
+    func testTheCaptionOfALatePictureSavedEmptyNamesThePicture() throws {
+        // A member's photo that came three hours after it was sent (GRP-24), and its caption, which the group's
+        // history brought dated a second after the photo. The caption is saved empty, which goes as the delete of its
+        // text: a reply from another device that quotes the caption names the photo now, a message having been
+        // deleted here in the while of its caption. Dated by when it came, the photo stood three hours from that
+        // deletion, and the quote kept the old words.
+        let (chat, realmManager) = try makeChat()
+        try theirs(file: "photo.jpg", sentAt: written, in: chat, realmManager)
+        let caption = try theirs("Look at this", sentAt: 0, cameAt: written + 1, historyRow: true,
+                                 in: chat, realmManager)
+        let answer = try store("Nice", at: came + 60, in: chat, realmManager)
+        realmManager.removeMessages([caption])
+        let chatId: String = chat.uniqueIdentifier
+        XCTAssertEqual(realmManager.deletedReplyTargets(inChatWithUniqueIdentifier: chatId).count, 1)
+        let targets = ChatDeletedReplyTargets { realmManager.deletedReplyTargets(inChatWithUniqueIdentifier: chatId) }
+        let messages = try results(of: chat, realmManager)
+        var head = MessageReplyHelper.ReplyMeta()
+        head.localMessageId = 7
+        head.senderPubkeyTail = MessageReplyHelper.pubkeyTail(memberKey)
+        head.sortTimestampMs = Int64(written * 1000)
+        head.previewText = "Look at this"
+        let ownTail = MessageReplyHelper.pubkeyTail(String(repeating: "1E", count: 32))
+        let headsChat = ReplyHeads.chat(near: { ReplyTargetMatcher.messagesNear($0, in: messages) },
+                                        reply: answer,
+                                        authors: .group(ownTail: ownTail),
+                                        names: ReplyAuthorNames([]),
+                                        ownTail: ownTail,
+                                        isGroup: true,
+                                        withholds: { _ in false },
+                                        deletedWithin: { targets.deleted(fromMs: $0, toMs: $1) })
+
+        XCTAssertEqual(ReplyHeads.words(of: head, in: headsChat), .pictureName(String(localized: "media_label_photo")))
+    }
+
+    /// `message` is answered here, then deleted here: its mark keeps the time the head of the reply names it by, and
+    /// the quote says it was deleted. That time, in ms.
+    private func assertMarkedAsTheHeadNamesIt(_ message: OCTMessageAbstract,
+                                              in chat: OCTChat,
+                                              _ realmManager: OCTRealmManager,
+                                              friend: OCTFriend? = nil,
+                                              file: StaticString = #filePath,
+                                              line: UInt = #line) throws -> Int64 {
+        let own = ChatReplyController.OwnAuthor(name: nil, publicKey: nil)
+        let author = { (uniqueIdentifier: String) in uniqueIdentifier == friend?.uniqueIdentifier ? friend : nil }
+        let head = try XCTUnwrap(ChatReplyController.replyMeta(for: message, own: own, friend: author),
+                                 file: file, line: line)
+        let id: String = message.uniqueIdentifier
+        let answer = try store("Fine", at: message.dateInterval + 60, in: chat, realmManager)
+        let chatId: String = chat.uniqueIdentifier
+        let targets = ChatDeletedReplyTargets { realmManager.deletedReplyTargets(inChatWithUniqueIdentifier: chatId) }
+        let messages = try results(of: chat, realmManager)
+
+        realmManager.removeMessages([message])
+        XCTAssertEqual(realmManager.deletedReplyTargets(inChatWithUniqueIdentifier: chatId),
+                       ["\(head.sortTimestampMs) \(id)"], file: file, line: line)
+        XCTAssertEqual(targets.marked(head, of: answer, in: messages)?.targetDeleted, true, file: file, line: line)
+        return head.sortTimestampMs
+    }
+
     // MARK: - A profile of its own
 
     private func makeChat(_ existing: OCTRealmManager? = nil) throws -> (OCTChat, OCTRealmManager) {
@@ -248,6 +373,69 @@ final class ReplyTargetDeletionTests: XCTestCase {
         else {
             realmManager.add(message)
         }
+        return message
+    }
+
+    /// A chat with one person, in a profile of its own (makeChat's, whose group these tests leave alone).
+    private func makePersonChat() throws -> (OCTChat, OCTFriend, OCTRealmManager) {
+        let (_, realmManager) = try makeChat()
+        let person = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        person.nickname = ""
+        person.publicKey = String(repeating: "7A", count: 32)
+        person.capabilities2 = ""
+        realmManager.add(person)
+        return (try XCTUnwrap(realmManager.getOrCreateChat(with: person)), person, realmManager)
+    }
+
+    /// A message from someone else as objcTox keeps it: when it came (`cameAt`, `came` unless given: dateInterval and
+    /// sortTimestamp, where it stands) and when it says it was sent (`sentAt`, tssent, 0 for nothing): a member's text
+    /// that waited (MSG-35), a member's file by its `created` (GRP-24), a person's text by its trailer (inbox #198).
+    /// From `person` in a chat with one; else from the member of `memberKey`, or a row the group's history brought
+    /// (`historyRow`). A file named `name` when one is given, else the text `words`.
+    @discardableResult
+    private func theirs(_ words: String = "",
+                        file name: String? = nil,
+                        sentAt: TimeInterval,
+                        cameAt: TimeInterval? = nil,
+                        from person: OCTFriend? = nil,
+                        historyRow: Bool = false,
+                        in chat: OCTChat,
+                        _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = cameAt ?? came
+        message.sortTimestamp = message.dateInterval
+        message.tssent = sentAt
+        if let person = person {
+            message.senderUniqueIdentifier = person.uniqueIdentifier
+        }
+        else if historyRow {
+            message.groupHistorySync = true
+        }
+        else {
+            message.groupSenderPeerId = 9
+        }
+        if let name = name {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = name
+            file.internalFilePath = "Documents/reply-targets/\(name)"
+            file.fileType = .ready
+            if person == nil {
+                file.groupSenderPubkey = memberKey.lowercased()
+            }
+            message.messageFile = file
+        }
+        else {
+            let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = words
+            text.isDelivered = true
+            if person == nil {
+                text.groupSenderPubkey = memberKey
+            }
+            message.messageText = text
+        }
+        realmManager.add(message)
+        XCTAssertFalse(message.isOutgoing())
         return message
     }
 

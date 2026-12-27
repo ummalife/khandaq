@@ -1752,6 +1752,20 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFileSources.h"
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFileHolderServe.h"
 
+// 27.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the realm manager's write of a member's
+// file that came whole into its row (OCTRealmManager.h), which GroupFileRecordClientTests calls for a row kept back
+// whose file comes by another way than its transfer. objcTox is unchanged by this declaration.
+@interface OCTRealmManager (GroupFileCameWhole)
+- (BOOL)markGroupIncomingFileReadyInChat:(nonnull OCTChat *)chat
+                               msgIdHash:(nonnull NSString *)msgIdHash
+                                  peerId:(uint32_t)peerId
+                            senderPubkey:(nullable NSString *)senderPubkey
+                                fileName:(nonnull NSString *)fileName
+                                filePath:(nonnull NSString *)filePath
+                                fileSize:(uint64_t)fileSize
+    NS_SWIFT_NAME(markGroupIncomingFileReady(in:msgIdHash:peerId:senderPubkey:fileName:filePath:fileSize:));
+@end
+
 // 23.12.2026 (docs/NETWORK.md C6, GRP-32): the rules of the long catch-up of a group's history
 // (OCTNgcHistoryCatchUp.h), which GroupLongCatchUpTests runs; what the profile reads for a long part and for the client
 // that asks (GroupLongCatchUpTests, GroupLiveSignatureTests); and that client in the history sync, which is its device.

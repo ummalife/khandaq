@@ -944,6 +944,476 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertEqual(world.tox.requested, firstFour, "the fifth file asked for its bytes")
     }
 
+    // MARK: - A row kept back, and a row that asked here, across a restart (rule 5)
+
+    /// A row that only the downloads setting keeps back as its record comes carries the mark of a row kept back and
+    /// waits, asking nothing, drawn too. Once the setting takes such a file, the row drawn asks the group for its bytes,
+    /// and the mark goes.
+    func testARowTheDownloadsSettingKeepsBackComesByItselfOnceTheSettingTakesItAndItIsDrawn() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x11, name: "wifi.mp4", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a row the downloads setting keeps back asked")
+        XCTAssertTrue(keptBack(row), "a row the downloads setting keeps back has no mark of it")
+
+        try quickDraws(in: world)
+        try draw(row, in: world)
+        settle(0.3)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "drawn, a row the setting keeps back asked")
+        XCTAssertTrue(keptBack(row), "drawn, a row the setting keeps back lost its mark")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+
+        downloads(true, in: world)
+        try draw(row, in: world)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "drawn once the setting takes it, the row did not ask")
+        XCTAssertFalse(keptBack(row), "a row that asks keeps the mark")
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requested.contains(file.idHex) }, "the group was not asked")
+    }
+
+    /// A row of a member hidden here waits, asking nothing, whatever the downloads setting says, and carries the mark of
+    /// a row kept back; drawn, it asks nothing. Once the member is shown again, the row drawn asks the group.
+    func testARowOfAMemberHiddenHereComesByItselfOnceTheMemberIsShownAndItIsDrawn() throws {
+        let world = try start()
+        downloads(true, in: world)
+        world.source.hidden = [Self.authorKey]
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x12, name: "hidden.mp4", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a row of a member hidden here asked")
+        XCTAssertTrue(keptBack(row), "a row of a member hidden here has no mark of a row kept back")
+
+        try quickDraws(in: world)
+        try draw(row, in: world)
+        settle(0.3)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "drawn, a row of a member hidden here asked")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+
+        world.source.hidden = []
+        try draw(row, in: world)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "drawn once its member is shown, the row did not ask")
+        XCTAssertFalse(keptBack(row), "a row that asks keeps the mark")
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requested.contains(file.idHex) }, "the group was not asked")
+    }
+
+    /// A row the downloads setting kept back keeps its mark across a start of the app. Once the setting takes such a
+    /// file, the join of a member who is not its author asks nothing; its author's join asks the group for its bytes.
+    func testARowKeptBackComesByItselfOnceItsAuthorJoinsAfterARestartToo() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x13, name: "later.mp4", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation)
+        XCTAssertTrue(keptBack(row), "a row the downloads setting keeps back has no mark of it")
+
+        let author = try leave(Self.authorPeer, in: world)
+        let again = try startAgain(world)
+        downloads(true, in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a start changed the row")
+        XCTAssertTrue(keptBack(row), "a start took the mark")
+
+        join(try leave(Self.otherPeer, in: again), in: again)
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a member who is not its author made it ask")
+        XCTAssertTrue(again.tox.requested.isEmpty, "the group was asked")
+
+        join(author, in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "its author's join did not make the row ask")
+        XCTAssertFalse(keptBack(row), "a row that asks keeps the mark")
+        XCTAssertTrue(Self.within(seconds: 10) { again.tox.requested.contains(file.idHex) }, "the group was not asked")
+    }
+
+    /// A row that does not keep its author's signature, its author not in the group as its record comes, waits for a
+    /// tap with no mark, its author hidden here too, and nothing else makes it ask: neither its author shown and joining,
+    /// nor its drawing, nor a start of the app and its author's join and its drawing after it.
+    func testARowWhoseAuthorIsNotInTheGroupAsItsRecordComesWaitsForATapWhateverComesLater() throws {
+        let world = try start()
+        downloads(true, in: world)
+        let author = try leave(Self.authorPeer, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x14, name: "away.jpg", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation)
+        XCTAssertFalse(keptBack(row), "a row whose author was away as its record came has the mark of a row kept back")
+        world.source.hidden = [Self.authorKey]
+        let hiddenFile = Self.file(0x2F, name: "away-hidden.jpg", count: Self.chunked)
+        serve(try record(of: hiddenFile, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let hiddenRow = try XCTUnwrap(try rowsById(in: world.bed)[hiddenFile.idHex], "no row of the second record")
+        XCTAssertEqual(hiddenRow.messageFile?.fileType, .waitingConfirmation)
+        XCTAssertFalse(keptBack(hiddenRow), "a row whose author was away as its record came, hidden here, has the mark")
+        let rows = [row, hiddenRow]
+
+        world.source.hidden = []
+        join(author, in: world)
+        for each in rows {
+            try draw(each, in: world)
+        }
+        settle(0.5)
+        XCTAssertEqual(rows.map { $0.messageFile?.fileType }, [.waitingConfirmation, .waitingConfirmation],
+                       "its author's join or its drawing made a row ask")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+
+        let again = try startAgain(world)
+        downloads(true, in: again)
+        join(try leave(Self.authorPeer, in: again), in: again)
+        for each in rows {
+            try draw(each, in: again)
+        }
+        settle(0.5)
+        XCTAssertEqual(rows.map { $0.messageFile?.fileType }, [.waitingConfirmation, .waitingConfirmation],
+                       "after a start, a row asked by itself")
+        XCTAssertTrue(again.tox.requested.isEmpty, "the group was asked after a start")
+    }
+
+    /// A row that asked here, coming as the app closed, says so after the start, and drawn it asks the group for its
+    /// bytes again by itself, the note gone.
+    func testARowThatAskedHereAndWasCutOffByACloseAsksAgainByItselfWhenItIsDrawn() throws {
+        let world = try start()
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x15, name: "closed.mp4", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "the file in chunks did not ask for its bytes")
+        groupAsked(for: file, in: world)
+
+        let again = try startAgain(world)
+        downloads(true, in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled)
+        XCTAssertNotEqual((row.messageFile?.pausedBy.rawValue ?? 0) & OCTMessageFilePausedBy.appClosed.rawValue, 0,
+                          "the start did not say that the app closed on it")
+
+        try draw(row, in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "drawn, a row cut off by the close did not ask again")
+        XCTAssertEqual(row.messageFile?.pausedBy, OCTMessageFilePausedBy.none, "a row that asks again keeps its note")
+        XCTAssertTrue(Self.within(seconds: 10) { again.tox.requested.contains(file.idHex) }, "the group was not asked")
+    }
+
+    /// A row that asked here, coming as the app closed while its author was away, asks again by itself once its author
+    /// joins, by the downloads setting: a join while the setting does not take such a file asks nothing, one after it
+    /// does asks the group.
+    func testARowThatAskedHereAsksAgainOnceItsAuthorJoinsAndTheDownloadsSettingTakesIt() throws {
+        let world = try start()
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x16, name: "back.mp4", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "the file in chunks did not ask for its bytes")
+        groupAsked(for: file, in: world)
+
+        let author = try leave(Self.authorPeer, in: world)
+        let again = try startAgain(world)
+        downloads(false, in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled)
+
+        join(author, in: again)
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "a row the downloads setting does not take asked")
+        XCTAssertTrue(again.tox.requested.isEmpty, "the group was asked")
+
+        downloads(true, in: again)
+        join(try leave(Self.authorPeer, in: again), in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "its author's join did not make the row ask again")
+        XCTAssertTrue(Self.within(seconds: 10) { again.tox.requested.contains(file.idHex) }, "the group was not asked")
+    }
+
+    /// A row given up in this run, its transfer dropped, asks no more by itself in it: drawn, or its author joining,
+    /// nothing is asked. After a start of the app it asks again as it is drawn.
+    func testARowGivenUpInThisRunAsksNoMoreByItselfUntilTheAppStartsAgain() throws {
+        let world = try start()
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x17, name: "given-up.mp4", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "the file in chunks did not ask for its bytes")
+        groupAsked(for: file, in: world)
+        // The transfer forgets the file, and tells the submanager it gave it up, as after its minute of silence.
+        let transfer = try quickRounds(in: world)
+        let dropped = try XCTUnwrap(transfer.incomingDroppedBlock, "the transfer tells the submanager of no drop")
+        transfer.stopIncomingFile(withGroupNumber: world.bed.group, msgIdHex: file.idHex)
+
+        dropped(world.bed.group, Self.authorKey, file.idHex)
+        XCTAssertTrue(Self.within(seconds: 5) { row.messageFile?.fileType == .canceled }, "the drop did not end the row")
+        try quickDraws(in: world)
+        settle(0.3)
+        try draw(row, in: world)
+        join(try leave(Self.authorPeer, in: world), in: world)
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "a row given up in this run asked again by itself")
+
+        let again = try startAgain(world)
+        downloads(true, in: again)
+        try draw(row, in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "drawn after a start, a row given up before it did not ask")
+        XCTAssertTrue(Self.within(seconds: 10) { again.tox.requested.contains(file.idHex) }, "the group was not asked")
+    }
+
+    /// A row that keeps its author's signature, given up in this run while its author stays in the group, asks no more
+    /// by itself in it: drawn, or a member who is no source of it joining, nothing is asked. Its author joining again is
+    /// a source that comes (rule 6): the row asks the author alone for the whole file again.
+    func testASignedRowGivenUpInThisRunAsksAgainOnlyOnceASourceOfItComes() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x2E, name: "signed-given-up.jpg", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertTrue(world.api.isGroupMessageAuthorVerified(row, in: world.bed.chat), "the row keeps no signature")
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "the file in chunks did not ask for its bytes")
+        func askedOfTheAuthor() -> Int {
+            return world.tox.requestedAlone.filter { $0.peer == Self.authorPeer && $0.id == file.idHex && $0.length == 44 }
+                .count
+        }
+        XCTAssertTrue(Self.within(seconds: 10) { askedOfTheAuthor() > 0 }, "the author was not asked for the whole file")
+        // The transfer forgets the file, and tells the submanager it gave it up, as after its minute of silence.
+        let transfer = try quickRounds(in: world)
+        let dropped = try XCTUnwrap(transfer.incomingDroppedBlock, "the transfer tells the submanager of no drop")
+        transfer.stopIncomingFile(withGroupNumber: world.bed.group, msgIdHex: file.idHex)
+
+        dropped(world.bed.group, Self.authorKey, file.idHex)
+        XCTAssertTrue(Self.within(seconds: 5) { row.messageFile?.fileType == .canceled }, "the drop did not end the row")
+        try quickDraws(in: world)
+        settle(0.3)
+        let asked = askedOfTheAuthor()
+        try draw(row, in: world)
+        join(try leave(Self.otherPeer, in: world), in: world)
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "a row given up in this run asked again by itself")
+        XCTAssertEqual(askedOfTheAuthor(), asked, "the author was asked again")
+        XCTAssertTrue(world.tox.requestedOfHolders.isEmpty, "a member was asked that holds nothing")
+
+        join(try leave(Self.authorPeer, in: world), in: world)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "its author's join did not make the row ask again")
+        XCTAssertTrue(Self.within(seconds: 10) { askedOfTheAuthor() > asked },
+                      "the author was not asked alone for the whole file again")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+    }
+
+    /// A row the person stopped here never asks again by itself, nor one a version of the app before this one left
+    /// stopped: after a start, its author's join and its drawing ask nothing, and each keeps the mark of the stop alone.
+    func testARowStoppedHereNeverAsksAgainByItselfNorOneAnEarlierVersionLeftStopped() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let stoppedFile = Self.file(0x18, name: "stopped.mp4", count: Self.chunked)
+        let oldFile = Self.file(0x19, name: "old-stopped.mp4", count: Self.chunked)
+        serve(try record(of: stoppedFile, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        let stopped = try XCTUnwrap(try rowsById(in: world.bed)[stoppedFile.idHex], "no row of the record")
+        try world.api.stopGroupFile(forMessage: stopped)
+        let old = try storeOldRow(of: oldFile, type: .canceled, pausedBy: .userCancel, at: ts, in: world)
+
+        let author = try leave(Self.authorPeer, in: world)
+        let again = try startAgain(world)
+        downloads(true, in: again)
+        join(author, in: again)
+        settle(0.5)
+        try draw(stopped, in: again)
+        try draw(old, in: again)
+        settle(0.5)
+        for (row, what) in [(stopped, "the row stopped here"), (old, "the row an earlier version left stopped")] {
+            XCTAssertEqual(row.messageFile?.fileType, .canceled, "\(what) asked by itself")
+            XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "\(what) keeps another mark than the stop")
+        }
+        XCTAssertTrue(again.tox.requested.isEmpty, "the group was asked")
+    }
+
+    /// Rows a version of the app before this one left cut off by a close (cancelled, the app closed on them, no mark of
+    /// a row kept back) ask again by themselves once their author joins, under the count: four of five ask the group,
+    /// and the fifth stays as it was, its note kept.
+    func testRowsAnEarlierVersionLeftCutOffByACloseAskAgainUnderTheCountOnceTheirAuthorJoins() throws {
+        let world = try start()
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let files = (0 ..< 5).map { Self.file(0x1A + UInt8($0), name: "closed\($0).jpg", count: Self.chunked) }
+        let rows = try files.enumerated().map { index, file in
+            try storeOldRow(of: file, type: .canceled, pausedBy: .appClosed, at: ts + UInt64(index), in: world)
+        }
+        let author = try leave(Self.authorPeer, in: world)
+        let again = try startAgain(world)
+        downloads(true, in: again)
+
+        join(author, in: again)
+        let types = rows.map { $0.messageFile?.fileType }
+        XCTAssertEqual(types.filter { $0 == .loading }.count, 4, "\(types.map { $0?.rawValue ?? -1 })")
+        XCTAssertEqual(types.filter { $0 == .canceled }.count, 1, "the row past the count changed")
+        XCTAssertTrue(Self.within(seconds: 10) { again.tox.requested.count == 4 }, "four rows did not ask the group")
+        settle(0.5)
+        XCTAssertEqual(again.tox.requested.count, 4, "a row past the count asked the group")
+        let past = try XCTUnwrap(rows.first { $0.messageFile?.fileType == .canceled })
+        XCTAssertNotEqual((past.messageFile?.pausedBy.rawValue ?? 0) & OCTMessageFilePausedBy.appClosed.rawValue, 0,
+                          "the row past the count lost its note")
+    }
+
+    /// A row that keeps its author's signature and finds no source of its bytes in the group carries the mark of a row
+    /// kept back, and keeps it across a start of the app. A member whose record then says it holds the file, while the
+    /// downloads setting does not take it, asks nothing; drawn once the setting takes it, the row asks that member
+    /// alone for the whole file with 02 54, and the author and the group nothing.
+    func testASignedRowThatWaitsForASourceAsksOnceAMemberSaysItHoldsTheFileAfterARestart() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        _ = try leave(Self.authorPeer, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x1F, name: "held-later.jpg", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertTrue(world.api.isGroupMessageAuthorVerified(row, in: world.bed.chat), "the row keeps no signature")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a row with no source in the group asked")
+        XCTAssertTrue(keptBack(row), "a row that waits for a source has no mark of a row kept back")
+
+        let again = try startAgain(world)
+        downloads(false, in: again)
+        XCTAssertTrue(keptBack(row), "a start took the mark")
+        serve(try record(of: file, ts: ts, signer: authorSigner, in: again.bed, holds: true), from: Self.otherPeer,
+              in: again)
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a row the downloads setting does not take asked")
+        XCTAssertTrue(keptBack(row), "a source that came took the mark of a row the setting keeps back")
+        XCTAssertTrue(again.tox.requestedOfHolders.isEmpty, "a member was asked")
+
+        downloads(true, in: again)
+        try draw(row, in: again)
+        XCTAssertTrue(Self.within(seconds: 10) {
+            again.tox.requestedOfHolders.contains { $0.peer == Self.otherPeer && $0.id == file.idHex && $0.length == 44 }
+        }, "the member that holds the file was not asked for the whole of it")
+        XCTAssertEqual(row.messageFile?.fileType, .loading)
+        XCTAssertFalse(keptBack(row), "a row that asks keeps the mark")
+        XCTAssertTrue(again.tox.requestedAlone.isEmpty, "the author was asked")
+        XCTAssertTrue(again.tox.requested.isEmpty, "the group was asked")
+    }
+
+    /// A row that keeps its author's signature and waits for a source across a start of the app asks once its author
+    /// joins: a member who is no source of it joining asks nothing; its author joining asks the author alone for the
+    /// whole file.
+    func testASignedRowThatWaitsForASourceAsksOnceItsAuthorJoinsAfterARestart() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let author = try leave(Self.authorPeer, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let file = Self.file(0x20, name: "author-later.jpg", count: Self.chunked)
+        serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed), from: Self.relayPeer, in: world)
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex], "no row of the record")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a row with no source in the group asked")
+
+        let again = try startAgain(world)
+        downloads(true, in: again)
+        join(try leave(Self.otherPeer, in: again), in: again)
+        settle(0.5)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "a member that is no source of the file made it ask")
+        XCTAssertTrue(again.tox.requestedAlone.isEmpty && again.tox.requestedOfHolders.isEmpty, "a member was asked")
+
+        join(author, in: again)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "its author's join did not make the row ask for its bytes")
+        XCTAssertTrue(Self.within(seconds: 10) {
+            again.tox.requestedAlone.contains { $0.peer == Self.authorPeer && $0.id == file.idHex && $0.length == 44 }
+        }, "the author was not asked alone for the whole file")
+        XCTAssertTrue(again.tox.requested.isEmpty, "the group was asked")
+    }
+
+    /// The mark of a row kept back goes with an ask, a tap or one by itself, and with a stop, which leaves the mark of
+    /// the stop alone. With four rows of the history of the chat coming, a row kept back that the setting takes and that
+    /// is drawn is refused by the count and loses the mark: it waits for a tap from then on, and drawn again once one of
+    /// the four stopped, it asks nothing. A row nothing looked at keeps its mark, and a file asked for comes whole with
+    /// no mark.
+    func testTheMarkGoesWithAnAskAStopAndTheCountAndAFileComesWholeWithoutIt() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let files = (0 ..< 7).map { Self.file(0x21 + UInt8($0), name: "kept\($0).jpg", count: Self.chunked) }
+        for file in files {
+            serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        }
+        let byId = try rowsById(in: world.bed)
+        let rows = try files.map { try XCTUnwrap(byId[$0.idHex], "no row of \($0.name)") }
+        XCTAssertEqual(rows.filter { keptBack($0) }.count, 7, "rows the downloads setting keeps back have no mark of it")
+
+        try world.api.fetchGroupFile(forMessage: rows[0])
+        XCTAssertEqual(rows[0].messageFile?.fileType, .loading)
+        XCTAssertFalse(keptBack(rows[0]), "a tap left the mark")
+        try world.api.stopGroupFile(forMessage: rows[1])
+        XCTAssertEqual(rows[1].messageFile?.pausedBy, .userCancel, "a stop left another mark beside its own")
+
+        downloads(true, in: world)
+        try quickDraws(in: world)
+        for row in rows[2 ... 5] {
+            try draw(row, in: world)
+        }
+        XCTAssertEqual(rows[2 ... 4].map { $0.messageFile?.fileType }, [.loading, .loading, .loading],
+                       "three rows drawn did not ask with the one tapped coming")
+        XCTAssertTrue(rows[2 ... 4].allSatisfy { !keptBack($0) }, "a row that asked by itself keeps the mark")
+        XCTAssertEqual(rows[5].messageFile?.fileType, .waitingConfirmation, "a row past the count asked")
+        XCTAssertFalse(keptBack(rows[5]), "a row the count refused keeps the mark of a row kept back")
+        XCTAssertTrue(keptBack(rows[6]), "a row nothing looked at lost its mark")
+
+        try world.api.stopGroupFile(forMessage: rows[2])
+        settle(0.3)
+        try draw(rows[5], in: world)
+        settle(0.3)
+        XCTAssertEqual(rows[5].messageFile?.fileType, .waitingConfirmation, "a row the count refused asked by itself")
+
+        for packet in Self.packets(of: files[3]) {
+            deliver(packet, from: Self.authorPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { rows[3].messageFile?.fileType == .ready }, "the file did not come")
+        XCTAssertEqual(rows[3].messageFile?.pausedBy, OCTMessageFilePausedBy.none, "a file here whole keeps a mark")
+
+        // Whole by any way, a row kept back loses the mark too: here, a file of its author's that came under its id.
+        let kept = files[6]
+        XCTAssertTrue(world.bed.realmManager.markGroupIncomingFileReady(
+            in: world.bed.chat, msgIdHash: kept.idHex, peerId: Self.authorPeer, senderPubkey: Self.authorKey,
+            fileName: kept.name, filePath: world.bed.directory.appendingPathComponent(kept.name).path,
+            fileSize: UInt64(kept.bytes.count)), "the file did not come into its row")
+        XCTAssertEqual(rows[6].messageFile?.fileType, .ready, "the row of the file that came is not whole")
+        XCTAssertFalse(keptBack(rows[6]), "a row kept back that is here whole keeps the mark")
+    }
+
+    /// A row drawn is looked at again only 15 seconds later: drawn again at once, once the downloads setting takes such
+    /// a file, it asks nothing. One drawn while its author is away is looked at as soon as it is drawn with its author
+    /// back, and asks; the first, drawn after its 15 seconds, asks too.
+    func testARowDrawnIsLookedAtAgain15SecondsLaterAndOneWhoseAuthorWasAwayAtOnce() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let againFile = Self.file(0x28, name: "again.jpg", count: Self.chunked)
+        let awayFile = Self.file(0x29, name: "author-away.jpg", count: Self.chunked)
+        for file in [againFile, awayFile] {
+            serve(try record(of: file, ts: ts, signer: nil, in: world.bed), from: Self.relayPeer, in: world)
+        }
+        let byId = try rowsById(in: world.bed)
+        let again = try XCTUnwrap(byId[againFile.idHex])
+        let away = try XCTUnwrap(byId[awayFile.idHex])
+        XCTAssertTrue(keptBack(again) && keptBack(away), "rows the downloads setting keeps back have no mark of it")
+
+        try draw(again, in: world)
+        downloads(true, in: world)
+        try draw(again, in: world)
+        settle(0.5)
+        XCTAssertEqual(again.messageFile?.fileType, .waitingConfirmation, "a row drawn again at once was looked at again")
+        XCTAssertTrue(world.tox.requested.isEmpty, "the group was asked")
+
+        let author = try leave(Self.authorPeer, in: world)
+        try draw(away, in: world)
+        world.members.peers.append(author)
+        try draw(away, in: world)
+        XCTAssertEqual(away.messageFile?.fileType, .loading, "drawn with its author back, the row did not ask")
+
+        try quickDraws(in: world)
+        settle(0.3)
+        try draw(again, in: world)
+        XCTAssertEqual(again.messageFile?.fileType, .loading, "drawn after its pause, the row did not ask")
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requested.isSuperset(of: [againFile.idHex, awayFile.idHex]) },
+                      "the group was not asked")
+    }
+
     // MARK: - A new member's session
 
     /// A record from the server of a new member's open session, of any age within it, is a row of the session: read at
@@ -1111,6 +1581,8 @@ final class GroupFileRecordClientTests: XCTestCase {
         let members: MembersTox
         let tox: RecordTox
         let groups: OCTSubmanagerGroupsImpl
+        /// What the submanager asks its manager for, the members hidden here among it, which a test changes.
+        let source: RecordSource
 
         var api: OCTSubmanagerGroups {
             // The app's copy of the class conforms to the protocol, which the runtime knows by its name.
@@ -1151,20 +1623,118 @@ final class GroupFileRecordClientTests: XCTestCase {
         groups.setValue(source, forKey: "dataSource")
         kept.append(source)
         kept.append(groups)
-        return World(bed: bed, members: members, tox: tox, groups: groups)
+        return World(bed: bed, members: members, tox: tox, groups: groups, source: source)
     }
 
     /// The app starts again on the profile of `world`: a new submanager over the same profile and members, with a new
-    /// stand-in for Tox, and none of the tails the run kept (OCTBeginTail). The submanager before it stays, unused.
+    /// stand-in for Tox, and none of the tails the run kept (OCTBeginTail). The members hidden here stay hidden. The
+    /// submanager before it stays, unused.
     private func restart(_ world: World) throws -> World {
         let tox = RecordTox(members: world.members, real: world.bed.tox)
         let source = RecordSource(tox: tox, realmManager: world.bed.realmManager, folder: world.bed.directory.path)
+        source.hidden = world.source.hidden
         let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
         groups.setValue(source, forKey: "dataSource")
         kept.append(source)
         kept.append(groups)
         try appTails().forgetAll()
-        return World(bed: world.bed, members: world.members, tox: tox, groups: groups)
+        return World(bed: world.bed, members: world.members, tox: tox, groups: groups, source: source)
+    }
+
+    /// The app starts again on the profile of `world` (restart), and the start does with the rows of its files what the
+    /// submanager of files does at a start (OCTSubmanagerFilesImpl): a member's row that waits for a tap still waits,
+    /// and one under way is cancelled, saying that the app closed on it.
+    private func startAgain(_ world: World) throws -> World {
+        let files = try GroupTestBed.appClass("OCTSubmanagerFilesImpl", as: OCTSubmanagerFilesImpl.Type.self)
+        let realm: RLMRealm = world.bed.realmManager.realm
+        realm.beginWriteTransaction()
+        for row in try fileRows(in: world.bed) {
+            guard let file = row.messageFile, [.waitingConfirmation, .loading, .paused].contains(file.fileType),
+                  !files.keepsWaitingAfterAStart(file) else {
+                continue
+            }
+            file.pausedBy = files.pausedByAfterAStart(file)
+            file.fileType = .canceled
+        }
+        try realm.commitWriteTransaction()
+        return try restart(world)
+    }
+
+    /// The group of `world` was asked for the bytes of `file`, and the main queue ran the BEGIN the transfer gave it as
+    /// it opened the file for that ask, which writes the row. In the app it comes at once, long before the app closes
+    /// on the file or the transfer gives it up, as a test does next: run after them, it would make the row come again.
+    private func groupAsked(for file: SharedFile, in world: World) {
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requested.contains(file.idHex) },
+                      "the group was not asked for the file at first")
+        // The transfer gives the main queue the BEGIN before the ask goes out: this turn of it comes after the BEGIN.
+        settle(0.3)
+    }
+
+    /// Whether `row` carries the mark of a row kept back (OCTMessageFilePausedByKeptBack, 1 << 5), read by its value:
+    /// the first commit of the tests has no name for it.
+    private func keptBack(_ row: OCTMessageAbstract) -> Bool {
+        return (row.messageFile?.pausedBy.rawValue ?? 0) & Self.keptBackMark != 0
+    }
+
+    private static let keptBackMark = 1 << 5
+
+    private typealias RowDrawn = @convention(c) (AnyObject, Selector, AnyObject) -> Void
+
+    /// The screen of the chat draws `row` (ChatGroupController, prepareGroupFileCell), told the submanager of `world` as
+    /// the app tells it, through the runtime: the protocol of the first commit of the tests has no -groupFileRowDrawn:.
+    /// The submanager looks at the row on a later turn of the main queue, out of the drawing of the screen: this waits
+    /// for the turn after it.
+    private func draw(_ row: OCTMessageAbstract, in world: World) throws {
+        let selector = NSSelectorFromString("groupFileRowDrawn:")
+        let method = try XCTUnwrap(class_getInstanceMethod(object_getClass(world.groups), selector),
+                                   "the submanager has no -groupFileRowDrawn:")
+        unsafeBitCast(method_getImplementation(method), to: RowDrawn.self)(world.groups, selector, row)
+        let looked = expectation(description: "the row drawn was looked at")
+        DispatchQueue.main.async {
+            looked.fulfill()
+        }
+        wait(for: [looked], timeout: 10)
+    }
+
+    /// A row drawn is looked at again 200 ms later, not 15 s, in the submanager of `world`. Its setter is asked for
+    /// first: a key the submanager has not would raise, as in the first commit of the tests.
+    private func quickDraws(in world: World) throws {
+        _ = try XCTUnwrap(world.groups.responds(to: NSSelectorFromString("setGroupFileRowDrawnPauseMs:")) ? true : nil,
+                          "the submanager has no pause between the looks at a row drawn")
+        world.groups.setValue(NSNumber(value: 200), forKey: "groupFileRowDrawnPauseMs")
+    }
+
+    /// The member of `peerId` leaves the group: toxcore lists them no more, and nothing is told. Their peer, which a
+    /// join gives back.
+    private func leave(_ peerId: UInt32, in world: World) throws -> MembersTox.Peer {
+        let peer = try XCTUnwrap(world.members.peers.first { $0.peerId == peerId }, "no member \(peerId)")
+        world.members.peers.removeAll { $0.peerId == peerId }
+        return peer
+    }
+
+    /// `peer` joins the group: toxcore lists them, and tells the submanager of `world` so.
+    private func join(_ peer: MembersTox.Peer, in world: World) {
+        world.members.peers.append(peer)
+        world.groups.tox(world.tox, groupPeerJoinWithGroupNumber: world.bed.group, peerId: peer.peerId)
+    }
+
+    /// The row of the history of `file` by the author at `at`, as a version of the app before this one left it: of the
+    /// type `type`, with `pausedBy` and no mark of a row kept back, which no version kept then.
+    private func storeOldRow(of file: SharedFile, type: OCTMessageFileType, pausedBy: OCTMessageFilePausedBy, at: UInt64,
+                             in world: World) throws -> OCTMessageAbstract {
+        let row = try XCTUnwrap(world.groups.addSyncedGroupFile(in: world.bed.chat, fileName: file.name, filePath: "",
+                                                                fileSize: UInt64(file.bytes.count), fileUTI: nil,
+                                                                peerId: Self.authorPeer, peerName: "Author",
+                                                                senderPubkeyHex: Self.authorKey,
+                                                                msgIdHashHex: file.idHex,
+                                                                dateInterval: TimeInterval(at)),
+                                "no row of \(file.name)")
+        let realm: RLMRealm = world.bed.realmManager.realm
+        realm.beginWriteTransaction()
+        row.messageFile?.fileType = type
+        row.messageFile?.pausedBy = pausedBy
+        try realm.commitWriteTransaction()
+        return row
     }
 
     private typealias RowCheck = @convention(c) (AnyObject, Selector, AnyObject?) -> Bool
@@ -1560,12 +2130,24 @@ private final class RecordTox: NSObject {
 }
 
 /// What the groups submanager asks its manager for (OCTSubmanagerDataSource): the stand-in for Tox, a profile, our own
-/// node online, and a folder of the test's own for the files of the group (OCTFileStorageProtocol).
+/// node online, a folder of the test's own for the files of the group (OCTFileStorageProtocol), and the members hidden
+/// here (HiddenMembers).
 private final class RecordSource: NSObject {
     private let tox: RecordTox
     private let realmManager: OCTRealmManager
     private let folder: String
     private let notificationCenter = NotificationCenter()
+    private let chats = HiddenMembers()
+
+    /// The keys of the members hidden here, any case.
+    var hidden: Set<String> {
+        get {
+            return chats.keys
+        }
+        set {
+            chats.keys = Set(newValue.map { $0.uppercased() })
+        }
+    }
 
     init(tox: RecordTox, realmManager: OCTRealmManager, folder: String) {
         self.tox = tox
@@ -1598,7 +2180,7 @@ private final class RecordSource: NSObject {
     }
 
     @objc func managerGetChats() -> NSObject? {
-        return nil
+        return chats
     }
 
     @objc func managerGetFriends() -> NSObject? {
@@ -1623,6 +2205,18 @@ private final class RecordSource: NSObject {
 
     @objc var pathForTemporaryFilesDirectory: String {
         return folder
+    }
+}
+
+/// The chats submanager as far as the groups submanager asks it whether a member is hidden here (GRP-09,
+/// OCTSubmanagerChats isGroupMemberHidden:); the submanager asks it nothing else without asking first whether it can.
+private final class HiddenMembers: NSObject {
+    /// Upper case.
+    var keys: Set<String> = []
+
+    @objc(isGroupMemberHidden:)
+    func isGroupMemberHidden(_ key: String?) -> Bool {
+        return key.map { keys.contains($0.uppercased()) } ?? false
     }
 }
 

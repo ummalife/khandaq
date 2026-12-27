@@ -300,11 +300,29 @@ enum ChatMessageMenu {
 
     /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): a file the chat draws as a picture, by its name as the log
     /// draws it (VideoMessage.kindOfName): a photo or a video, a round one too; as Android's image/* or video/*.
+    /// KHANDAQ (MED-29, 27.12.2026): and a picture named without a known extension, by its bytes once they are
+    /// here (isPictureByItsBytes).
     static func isPicture(_ message: OCTMessageAbstract) -> Bool {
-        guard !message.isInvalidated, let name = message.messageFile?.fileName else {
+        guard !message.isInvalidated, let file = message.messageFile, let name = file.fileName else {
             return false
         }
         return [.photo, .video].contains(VideoMessage.kindOfName(name))
+            || isPictureByItsBytes(message, type: ChatFileMediaLoader.inferredUTI(for: file))
+    }
+
+    /// KHANDAQ (MED-29, 27.12.2026, docs/CHAT-GALLERY.md section 10): whether the file of `message`, of the type
+    /// `type` as the log infers it (ChatFileMediaLoader.inferredUTI), is a picture by its bytes: that type says
+    /// nothing of the file (none, or one the system made up for a name it does not know,
+    /// ChatGalleryReading.isMadeUpType), all of it is here and its header is a picture's
+    /// (ChatGalleryReading.isPicture(at:)). The log draws such a file by its header (inlineMediaSize) and the
+    /// gallery stands it in Photos and videos; the menu gave it neither Copy Photo nor Save to phone, and its bubble
+    /// has no Save of its own.
+    static func isPictureByItsBytes(_ message: OCTMessageAbstract, type: String?) -> Bool {
+        guard type.map(ChatGalleryReading.isMadeUpType) ?? true, isHere(message),
+              let path = message.messageFile?.filePath() else {
+            return false
+        }
+        return ChatGalleryReading.isPicture(at: path)
     }
 
     static func isHere(_ message: OCTMessageAbstract) -> Bool {
@@ -358,7 +376,9 @@ enum ChatMessageCopy: Equatable {
             return .text(words)
         }
         // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF is a photo to copy only where the device decodes it.
-        if ChatFileMediaLoader.isDrawnImage(uti: fileUTI, fileName: file.fileName),
+        // KHANDAQ (MED-29, 27.12.2026): a picture named without a known extension by its bytes once they are here.
+        if ChatFileMediaLoader.isDrawnImage(uti: fileUTI, fileName: file.fileName)
+            || ChatMessageMenu.isPictureByItsBytes(message, type: fileUTI),
            let path = file.filePath(), FileManager.default.fileExists(atPath: path) {
             return .photo(path: path)
         }

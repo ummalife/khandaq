@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import MobileCoreServices
 import UIKit
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 1.4 and 5): what the menu of an album does, the same in a chat with a
@@ -111,16 +112,48 @@ enum MediaAlbumActions {
     private static func presentSave(paths candidates: [String], from controller: UIViewController, sourceView: UIView) {
         let paths = candidates.filter { FileManager.default.fileExists(atPath: $0) }
         // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): the files of the open second space go from copies made now and
-        // removed with the sheet.
-        let urls = paths.compactMap { SpaceMedia.openCopy($0, holder: nil) }.map { URL(fileURLWithPath: $0) }
+        // removed with the sheet. KHANDAQ (MED-29, 27.12.2026): a picture named without a known extension goes under
+        // the name of its bytes (sheetFiles), its link removed with the sheet too.
+        let links = SheetPictureLinks()
+        let urls = sheetFiles(paths, links: links).map { URL(fileURLWithPath: $0) }
         guard !urls.isEmpty else {
             return
         }
         let sheet = UIActivityViewController(activityItems: urls, applicationActivities: nil)
         paths.forEach { SpaceCopyHolder.keep($0, by: sheet) }
+        links.keep(by: sheet)
         sheet.popoverPresentationController?.sourceView = sourceView
         sheet.popoverPresentationController?.sourceRect = sourceView.bounds
         controller.present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (MED-29, 27.12.2026): the name the sheet of Save to phone is given the file at `path` by in place of
+    /// its own, when that name gives no type (none, or one the system made up: ChatGalleryReading.isMadeUpType) and
+    /// the header of the file is a picture's (ChatGalleryReading.pictureType): its own name with the extension of
+    /// the type of its bytes added, photo.kqx as photo.kqx.png, so that the sheet offers to save it as a picture.
+    /// The extension is the system's own for the type, a JPEG's .jpeg, where Android writes .jpg. Nil for any other
+    /// file.
+    static func savedName(ofFileAt path: String) -> String? {
+        let name = (path as NSString).lastPathComponent
+        let named = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension,
+                                                          (name as NSString).pathExtension as CFString, nil)?
+            .takeRetainedValue() as String?
+        guard !name.isEmpty, named.map(ChatGalleryReading.isMadeUpType) ?? true,
+              let type = ChatGalleryReading.pictureType(at: path),
+              let ext = UTTypeCopyPreferredTagWithClass(type as CFString, kUTTagClassFilenameExtension)?
+                .takeRetainedValue() as String? else {
+            return nil
+        }
+        return name + "." + ext
+    }
+
+    /// KHANDAQ (MED-29, 27.12.2026): the files the sheet of Save to phone is given for `paths`, each as it opens
+    /// (SpaceMedia.openCopy): a picture named without a known extension as a link `links` makes to it under its
+    /// saved name (savedName), any other file as it is.
+    static func sheetFiles(_ paths: [String], links: SheetPictureLinks) -> [String] {
+        return paths.compactMap { path in
+            SpaceMedia.openCopy(path, holder: nil).map { links.file(for: $0, besideIt: SpaceMedia.isSealed(path)) }
+        }
     }
 
     private static func downloadHandle(of tile: MediaAlbumTileModel) -> (() -> Void)? {
@@ -164,6 +197,52 @@ enum MediaAlbumActions {
             return nil
         }
         return tile.startLoadingHandle
+    }
+}
+
+/// KHANDAQ (MED-29, 27.12.2026): the links a sheet of Save to phone is given pictures named without a known
+/// extension by, each under its name with the extension of its bytes (MediaAlbumActions.savedName), removed when the
+/// sheet goes, as SpaceCopyHolder removes the copies of the second space.
+final class SheetPictureLinks {
+    private static var key = 0
+    /// The folders of the links made.
+    private var folders: [String] = []
+
+    /// The file the sheet is given for the file that opens at `open`: for a picture named without a known extension
+    /// a link to it under its saved name, in a folder of its own made beside `open` when that is the copy of a file
+    /// of the second space (`besideIt`: it goes with that copy and with the space, and holds the protection
+    /// Complete), else in the temporary folder; a copy where the system makes no link. For any other file, and where
+    /// neither can be made, `open` itself.
+    func file(for open: String, besideIt: Bool) -> String {
+        guard let name = MediaAlbumActions.savedName(ofFileAt: open) else {
+            return open
+        }
+        let base = besideIt ? (open as NSString).deletingLastPathComponent : NSTemporaryDirectory()
+        let folder = (base as NSString).appendingPathComponent("sheet-" + UUID().uuidString)
+        let link = (folder as NSString).appendingPathComponent(name)
+        let manager = FileManager.default
+        let protection: [FileAttributeKey: Any]? = besideIt ? [.protectionKey: FileProtectionType.complete] : nil
+        guard (try? manager.createDirectory(atPath: folder, withIntermediateDirectories: true,
+                                             attributes: protection)) != nil else {
+            return open
+        }
+        folders.append(folder)
+        if (try? manager.linkItem(atPath: open, toPath: link)) != nil
+            || (try? manager.copyItem(atPath: open, toPath: link)) != nil {
+            return link
+        }
+        return open
+    }
+
+    /// Kept by `holder`, the sheet, until it goes.
+    func keep(by holder: AnyObject) {
+        objc_setAssociatedObject(holder, &SheetPictureLinks.key, self, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    deinit {
+        for folder in folders {
+            try? FileManager.default.removeItem(atPath: folder)
+        }
     }
 }
 

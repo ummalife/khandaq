@@ -255,12 +255,19 @@ enum ChatGalleryReading {
     /// Whether the file at `path` is a picture by its header (ImageIO reads only that far), through the open second
     /// space's own reading of its sealed files (SpaceMedia).
     static func isPicture(at path: String) -> Bool {
+        return pictureType(at: path) != nil
+    }
+
+    /// KHANDAQ (MED-29, 27.12.2026): the type of the picture the file at `path` holds by its header, read as
+    /// isPicture(at:) reads it; nil for a file that is no picture. Save to phone names such a file by it
+    /// (MediaAlbumActions.savedName).
+    static func pictureType(at path: String) -> String? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = SpaceMedia.imageSource(path, options: options), CGImageSourceGetCount(source) > 0,
-              let type = CGImageSourceGetType(source) else {
-            return false
+              let type = CGImageSourceGetType(source), UTTypeConformsTo(type, kUTTypeImage) else {
+            return nil
         }
-        return UTTypeConformsTo(type, kUTTypeImage)
+        return type as String
     }
 
     /// The items of `entries` in `tab`, by day, newest first (section 4).

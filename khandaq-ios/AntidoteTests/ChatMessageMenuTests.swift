@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import MobileCoreServices
 import XCTest
 @testable import Antidote
 
@@ -315,6 +316,90 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertFalse(ChatMessageMenu.isPicture(try textMessage("Salam")))
     }
 
+    /// KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): a picture named without a known extension is a picture by
+    /// its bytes once they are here, as the log draws it and the gallery reads it: ours and theirs, with the type
+    /// the system made up for its name (a person's file) or with none (a member's). Bytes that are no picture,
+    /// theirs still on their way and a name of a type that is no picture's are not.
+    func testAPictureNamedWithoutAKnownExtensionIsAPictureByItsBytesOnceHere() throws {
+        for name in ["Photo_20261204_101112", "photo.kqx"] {
+            let madeUp = try madeUpType(of: name)
+            for type in [madeUp, nil] {
+                let what = "\(name), type \(type ?? "none")"
+                let ours = try fileMessage(path: picture(name), name: name, type: type)
+                let theirs = try fileMessage(path: picture(name), name: name, type: type, theirs: .ready)
+                let coming = try fileMessage(path: picture(name), name: name, type: type, theirs: .loading)
+                let text = try fileMessage(path: noPicture(name), name: name, type: type)
+                XCTAssertTrue(ChatMessageMenu.isPicture(ours), "\(what): ours")
+                XCTAssertTrue(ChatMessageMenu.isPicture(theirs), "\(what): theirs, here")
+                XCTAssertFalse(ChatMessageMenu.isPicture(coming), "\(what): theirs, on their way")
+                XCTAssertFalse(ChatMessageMenu.isPicture(text), "\(what): bytes that are no picture")
+            }
+        }
+        XCTAssertFalse(ChatMessageMenu.isPicture(try fileMessage(path: picture("song.mp3"), name: "song.mp3")),
+                       "a picture's bytes under the name of a song")
+    }
+
+    /// KHANDAQ (MED-29): the menu of such a picture, its bytes here and its facts read as both chats read them,
+    /// offers Copy Photo and Save to phone where a photo has them; with bytes that are no picture it is the menu of
+    /// a file.
+    func testTheMenuOfAPictureNamedWithoutAKnownExtensionCopiesAndSavesIt() throws {
+        let name = "Photo_20261204_101112"
+        let type = try madeUpType(of: name)
+        let items = { (message: OCTMessageAbstract) -> [ChatMessageMenuItem] in
+            let inferred = message.messageFile.flatMap { ChatFileMediaLoader.inferredUTI(for: $0) }
+            var facts = ChatMessageMenuFacts()
+            facts.copied = ChatMessageCopy.of(message, caption: nil, fileUTI: inferred)
+            facts.isFile = message.messageFile != nil
+            facts.isHere = ChatMessageMenu.isHere(message)
+            facts.isPicture = ChatMessageMenu.isPicture(message)
+            return ChatMessageMenu.items(for: facts)
+        }
+        XCTAssertEqual(items(try fileMessage(path: picture(name), name: name, type: type, theirs: .ready)),
+                       [.reply, .pin, .copyPhoto, .forward, .saveToSaved, .saveToPhone, .delete, .select])
+        XCTAssertEqual(items(try fileMessage(path: noPicture(name), name: name, type: type, theirs: .ready)),
+                       [.reply, .pin, .forward, .saveToSaved, .delete, .select], "bytes that are no picture")
+    }
+
+    /// KHANDAQ (MED-29): Save to phone names such a picture by its own name with the extension of its bytes, as the
+    /// system writes it (a JPEG's is .jpeg, where Android writes .jpg); a name of its type, and bytes that are no
+    /// picture, keep their names.
+    func testSaveToPhoneNamesAPictureNamedWithoutAKnownExtensionByItsBytes() throws {
+        XCTAssertEqual(MediaAlbumActions.savedName(ofFileAt: try picture("photo.kqx")), "photo.kqx.png")
+        XCTAssertEqual(MediaAlbumActions.savedName(ofFileAt: try picture("Photo_20261204_101112", jpeg: true)),
+                       "Photo_20261204_101112.jpeg")
+        XCTAssertNil(MediaAlbumActions.savedName(ofFileAt: try picture("IMG_0001.jpg", jpeg: true)),
+                     "a name of its type")
+        XCTAssertNil(MediaAlbumActions.savedName(ofFileAt: try noPicture("notes")), "bytes that are no picture")
+    }
+
+    /// KHANDAQ (MED-29): the sheet of Save to phone is given such a picture as a link to it under that name, in a
+    /// folder of its own, or beside the copy of the second space it opens from; a file whose name gives its type
+    /// goes as it is. The links go with the sheet, the files stay.
+    func testTheSheetOfSaveToPhoneIsGivenSuchAPictureUnderTheNameOfItsBytes() throws {
+        let parent = { (path: String) -> String in (path as NSString).deletingLastPathComponent }
+        let photo = try picture("photo.kqx")
+        let named = try picture("IMG_0001.jpg", jpeg: true)
+        var links: SheetPictureLinks? = SheetPictureLinks()
+        let files = MediaAlbumActions.sheetFiles([photo, named], links: try XCTUnwrap(links))
+        XCTAssertEqual(files.count, 2)
+        let link = files.first ?? photo
+        XCTAssertEqual((link as NSString).lastPathComponent, "photo.kqx.png")
+        XCTAssertEqual(FileManager.default.contents(atPath: link), FileManager.default.contents(atPath: photo),
+                       "the bytes of the picture")
+        XCTAssertEqual(parent(parent(link)), (NSTemporaryDirectory() as NSString).standardizingPath,
+                       "in a folder of its own")
+        XCTAssertEqual(files.last, named, "a name of its type goes as it is")
+        let beside = try XCTUnwrap(links).file(for: photo, besideIt: true)
+        XCTAssertEqual((beside as NSString).lastPathComponent, "photo.kqx.png")
+        XCTAssertEqual(parent(parent(beside)), parent(photo), "beside a copy of the second space")
+
+        links = nil
+        XCTAssertFalse(FileManager.default.fileExists(atPath: link), "a link outlived its sheet")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: beside), "a link beside a copy outlived its sheet")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: photo))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: named))
+    }
+
     /// The item and its question say Android's words; the glyph is the one of Save all.
     func testSaveToPhoneSaysItsWordsInEveryLanguageOfTheApp() {
         let words: [String: String] = [
@@ -364,6 +449,40 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertEqual(ChatMessageCopy.of(try fileMessage(path: path + ".gone"), caption: nil, fileUTI: "public.jpeg"), .nothing,
                        "a photo that is gone was offered")
         XCTAssertEqual(ChatMessageCopy.of(try textMessage("   "), caption: nil, fileUTI: nil), .nothing)
+    }
+
+    /// KHANDAQ (MED-29): Copy of a picture named without a known extension takes the picture by its bytes once they
+    /// are here, with the type the system made up for its name or with none, and puts it on the pasteboard; bytes
+    /// that are no picture, theirs still on their way and a type that says what the file is take nothing.
+    func testCopyOfAPictureNamedWithoutAKnownExtensionTakesItByItsBytes() throws {
+        for name in ["Photo_20261204_101112", "photo.kqx"] {
+            let madeUp = try madeUpType(of: name)
+            for type in [madeUp, nil] {
+                let what = "\(name), type \(type ?? "none")"
+                let path = try picture(name)
+                let photo = try fileMessage(path: path, name: name, type: type)
+                let text = try fileMessage(path: noPicture(name), name: name, type: type)
+                let coming = try fileMessage(path: picture(name), name: name, type: type, theirs: .loading)
+                XCTAssertEqual(ChatMessageCopy.of(photo, caption: nil, fileUTI: type), .photo(path: path), what)
+                XCTAssertEqual(ChatMessageCopy.of(text, caption: nil, fileUTI: type), .nothing,
+                               "\(what): bytes that are no picture")
+                XCTAssertEqual(ChatMessageCopy.of(coming, caption: nil, fileUTI: type), .nothing,
+                               "\(what): theirs, on their way")
+            }
+        }
+        let song = try fileMessage(path: picture("song.mp3"), name: "song.mp3")
+        XCTAssertEqual(ChatMessageCopy.of(song, caption: nil, fileUTI: "public.mp3"), .nothing,
+                       "a picture's bytes under the type of a song")
+
+        let board = UIPasteboard.Name("khandaq.tests.menu-photo.\(UUID().uuidString)")
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: board, create: true))
+        defer {
+            UIPasteboard.remove(withName: board)
+        }
+        let copied = ChatMessageCopy.of(try fileMessage(path: picture("photo.kqx"), name: "photo.kqx"), caption: nil,
+                                        fileUTI: nil)
+        copied.copyToPasteboard(pasteboard)
+        XCTAssertNotNil(pasteboard.image, "no picture on the pasteboard")
     }
 
     // MARK: - Copy Link
@@ -636,13 +755,56 @@ final class ChatMessageMenuTests: XCTestCase {
         return message
     }
 
-    private func fileMessage(path: String, name: String = "photo.jpg") throws -> OCTMessageAbstract {
+    private func fileMessage(path: String, name: String = "photo.jpg", type: String? = nil,
+                             theirs transfer: OCTMessageFileType? = nil) throws -> OCTMessageAbstract {
         let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
         messageFile.fileName = name
         messageFile.internalFilePath = path
+        messageFile.fileUTI = type
         let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.messageFile = messageFile
+        // Theirs came from someone, and its transfer stands where `transfer` says.
+        if let transfer = transfer {
+            messageFile.fileType = transfer
+            message.senderUniqueIdentifier = "a-contact"
+        }
         return message
+    }
+
+    /// The type the system makes up for the extension of `name`, which objcTox keeps for a person's file ("dyn.").
+    private func madeUpType(of name: String) throws -> String {
+        let ext = (name as NSString).pathExtension as CFString
+        let type = try XCTUnwrap(UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext, nil)?
+            .takeRetainedValue() as String?)
+        XCTAssertTrue(ChatGalleryReading.isMadeUpType(type), "\(name): the system knows a type for it: \(type)")
+        return type
+    }
+
+    /// A picture's bytes, a PNG or with `jpeg` a JPEG, under `name` in a folder of its own, gone after the test.
+    private func picture(_ name: String, jpeg: Bool = false) throws -> String {
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let bytes = jpeg ? UIImageJPEGRepresentation(image, 0.9) : UIImagePNGRepresentation(image)
+        return try kept(try XCTUnwrap(bytes), as: name)
+    }
+
+    /// Bytes that are no picture under `name`, in a folder of its own, gone after the test.
+    private func noPicture(_ name: String) throws -> String {
+        return try kept(Data("not a picture".utf8), as: name)
+    }
+
+    private func kept(_ bytes: Data, as name: String) throws -> String {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("menu-\(UUID().uuidString)",
+                                                                                   isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let url = folder.appendingPathComponent(name)
+        try bytes.write(to: url)
+        return url.path
     }
 }
 

@@ -138,8 +138,9 @@ NS_ASSUME_NONNULL_END
 /**
  * KHANDAQ (inbox #10, 27.11): the messages of the chat removed on this device, by any of the removals (yours, for
  * both, the other side's, in a group too), that a reply may still quote. Oldest first, each as
- * "<date in ms> <uniqueIdentifier>": the date as a reply carries it, Int64(dateInterval * 1000), and the identifier a
- * reply written here names its message by. The newest 500 of a chat; empty when there are none.
+ * "<date in ms> <uniqueIdentifier>": the date as a reply carries it, the moment the message is shown
+ * (shownDateInterval * 1000, since 27.12.2026; a mark kept before has when it came), and the identifier a reply written
+ * here names its message by. The newest 500 of a chat; empty when there are none.
  */
 - (NSArray<NSString *> *)deletedReplyTargetsInChat:(OCTChat *)chat NS_SWIFT_NAME(deletedReplyTargets(in:));
 

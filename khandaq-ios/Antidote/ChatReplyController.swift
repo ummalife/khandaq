@@ -589,19 +589,30 @@ final class ChatDeletedReplyTargets {
         return deletedMarks().contains { $0.dateMs >= fromMs && $0.dateMs <= toMs }
     }
 
-    /// The chat's messages dated within the window of `dateMs`, as replies name them.
+    /// The chat's messages dated within the window of `dateMs`, as replies name them: each by the moment it is shown
+    /// (shownDate), which the head of a reply written here carries (replyMeta) and objcTox keeps a deletion by.
+    /// KHANDAQ (27.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): one that came late is shown by when it was
+    /// sent (tssent), hours before it came (dateInterval), so the store is asked by both; read by when it came, a late
+    /// message still here was not near the head that names it, and a deletion beside it made the quote say "Deleted
+    /// message".
     static func messages(near dateMs: Int64,
                          in messages: Results<OCTMessageAbstract>) -> [MessageReplyHelper.ReplyTargetMark] {
-        let window = Double(MessageReplyHelper.replyTargetWindowMs)
-        let from = (Double(dateMs) - window) / 1000
-        let to = (Double(dateMs) + window) / 1000
-        // NSNumber: with %f NSPredicate takes a float, which dates today to 128 s.
-        let near = messages.objects(with: NSPredicate(format: "dateInterval >= %@ AND dateInterval <= %@",
-                                                      NSNumber(value: from), NSNumber(value: to)))
+        let window = MessageReplyHelper.replyTargetWindowMs
+        // A second wider; the window itself is kept to the millisecond below. NSNumber: with %f NSPredicate takes a
+        // float, which dates today to 128 s.
+        let from = NSNumber(value: (Double(dateMs) - Double(window)) / 1000 - 1)
+        let to = NSNumber(value: (Double(dateMs) + Double(window)) / 1000 + 1)
+        let near = messages.objects(with: NSPredicate(format: "(dateInterval >= %@ AND dateInterval <= %@) "
+                                                          + "OR (tssent >= %@ AND tssent <= %@)",
+                                                      from, to, from, to))
         var marks = [MessageReplyHelper.ReplyTargetMark]()
         for index in 0..<near.count {
             guard let row = near.object(at: index), !row.isInvalidated,
-                  let rowMs = MessageReplyHelper.replyDateMs(row.dateInterval) else {
+                  let rowMs = MessageReplyHelper.replyDateMs(row.shownDate().timeIntervalSince1970) else {
+                continue
+            }
+            let (apart, overflow) = rowMs.subtractingReportingOverflow(dateMs)
+            guard !overflow, apart.magnitude <= window.magnitude else {
                 continue
             }
             marks.append(MessageReplyHelper.ReplyTargetMark(localId: MessageReplyHelper.stableLocalId(row.uniqueIdentifier),

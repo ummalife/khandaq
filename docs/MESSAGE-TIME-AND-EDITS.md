@@ -568,7 +568,10 @@ the deleted form ("Deleted message", inbox #10) followed the log.
 On every client the marks of messages deleted here that a quote already reads for "Deleted message" (iOS
 `ChatDeletedReplyTargets`, Android `ReplyTargetTombstones`, the desktop `IChatLog::deletedTargets`) tell a caption saved
 empty (6.2, 6), and the picture's label is the one a reply to a picture without a caption quotes, in the words of
-this device. docs/PARITY.md MSG-33 follows each client's commit.
+this device. docs/PARITY.md MSG-33 follows each client's commit. A mark is dated as the head of a reply written
+here names its message (section 2.4: Android `HelperReply.replyDate`, iOS the moment it is shown,
+`shownDateInterval`, since 27.12.2026), and so are a picture whose caption may have gone and the rows near a head,
+which are read by both their times; the desktop keeps when an entry came (docs/PARITY.md GRP-24).
 
 ### 6.4 Cases
 

@@ -978,8 +978,10 @@ final class CaseChats: OCTSubmanagerChatsMock {
         super.init(realm: realm)
     }
 
+    /// By the moment the message is shown, as objcTox keeps it (recordDeletedReplyTargetsOfMessages).
     static func mark(of message: OCTMessageAbstract) -> String {
-        return "\(MessageReplyHelper.replyDateMs(message.dateInterval) ?? 0) \(message.uniqueIdentifier ?? "")"
+        let ms = MessageReplyHelper.replyDateMs(message.shownDate().timeIntervalSince1970) ?? 0
+        return "\(ms) \(message.uniqueIdentifier ?? "")"
     }
 
     override func deletedReplyTargets(in chat: OCTChat!) -> [String]! {

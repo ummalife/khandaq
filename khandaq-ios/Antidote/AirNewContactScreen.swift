@@ -821,9 +821,11 @@ final class AirNewContactController: AirScrollController {
             case .ok, .blocked:
                 whyLabel.text = tooLong ? String(localized: "air_nc_message_too_long") : nil
             case .empty, .partial:
-                whyLabel.text = String(localized: "air_nc_why_whole")
+                // KHANDAQ (CNT-13, as Android's refreshVerdict): a key of 64 characters has its own line, which says
+                // what it is and what to do instead: nothing under Send then.
+                whyLabel.text = keyLine == nil ? String(localized: "air_nc_why_whole") : nil
         }
-        whyLabel.isHidden = sendButton.isEnabled
+        whyLabel.isHidden = sendButton.isEnabled || whyLabel.text == nil
         sendButton.accessibilityHint = sendButton.isEnabled ? nil : whyLabel.text
 
         // KHANDAQ (APP-13 i12, docs/SPOKEN.md section 5): the verdict that turns into another kind is said after what

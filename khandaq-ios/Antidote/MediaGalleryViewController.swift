@@ -643,7 +643,8 @@ extension MediaGalleryViewController: UICollectionViewDataSource, UICollectionVi
         if collectionView == thumbsCollection {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: ThumbCell.reuseId,
                                                           for: indexPath) as! ThumbCell
-            cell.configure(with: items[indexPath.item], selected: indexPath.item == currentIndex)
+            cell.configure(with: items[indexPath.item], selected: indexPath.item == currentIndex,
+                           place: indexPath.item + 1, count: items.count)
             return cell
         }
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: MediaPageCell.reuseId,

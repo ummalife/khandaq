@@ -13,7 +13,7 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
     static let reuseId = "MediaPageCell"
 
     private let scrollView = UIScrollView()
-    private let imageView = UIImageView()
+    private let imageView = MediaPagePhotoView()
     private let playButton = UIButton(type: .system)
     private let unavailableLabel = UILabel()
     private var player: AVPlayer?
@@ -153,10 +153,20 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
         isVideoCell = item.isVideo
         videoURL = item.url
         unavailableLabel.isHidden = true
-        // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): VoiceOver says a preview is one.
-        imageView.isAccessibilityElement = item.previewOnlyNote != nil
-        imageView.accessibilityLabel = item.previewOnlyNote
-        imageView.accessibilityTraits = item.previewOnlyNote != nil ? UIAccessibilityTraitImage : UIAccessibilityTraitNone
+        // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31; accessibility I-14, WCAG 1.1.1): VoiceOver
+        // comes to the photo of a page, "Photo", an image it can describe, and a preview says so after it. The frame of
+        // a video is an element only for a preview's words: its page has its own controls.
+        if item.isVideo {
+            imageView.isAccessibilityElement = item.previewOnlyNote != nil
+            imageView.accessibilityLabel = item.previewOnlyNote
+            imageView.accessibilityValue = nil
+        } else {
+            imageView.isAccessibilityElement = true
+            imageView.accessibilityLabel = String(localized: "media_label_photo")
+            imageView.accessibilityValue = item.previewOnlyNote
+        }
+        imageView.accessibilityTraits = imageView.isAccessibilityElement ? UIAccessibilityTraitImage
+                                                                         : UIAccessibilityTraitNone
         if item.isVideo {
             let frame = Self.videoFrame(for: item.url)
             imageView.image = frame
@@ -263,6 +273,14 @@ final class MediaPageCell: UICollectionViewCell, UIScrollViewDelegate {
     }
 }
 
+/// KHANDAQ (accessibility I-14): the photo of a page. VoiceOver's double tap on it does nothing: its tap would hide the
+/// bars and the buttons of the viewer (onSingleTap), where VoiceOver no longer finds them.
+private final class MediaPagePhotoView: UIImageView {
+    override func accessibilityActivate() -> Bool {
+        return true
+    }
+}
+
 final class ThumbCell: UICollectionViewCell {
     static let reuseId = "ThumbCell"
 
@@ -288,6 +306,10 @@ final class ThumbCell: UICollectionViewCell {
         videoBadge.isHidden = true
         contentView.addSubview(videoBadge)
         videoBadge.snp.makeConstraints { $0.center.equalToSuperview() }
+        // KHANDAQ (accessibility I-41): one element, a button that shows its item; the glyph of a video says nothing
+        // of its own.
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -298,10 +320,17 @@ final class ThumbCell: UICollectionViewCell {
         currentURL = nil
     }
 
-    func configure(with item: GalleryItem, selected: Bool) {
+    func configure(with item: GalleryItem, selected: Bool, place: Int, count: Int) {
         imageView.layer.borderWidth = selected ? KQStroke.rule : 0
         imageView.layer.borderColor = KQColor.accent.resolvedColor(with: traitCollection).cgColor
         videoBadge.isHidden = !item.isVideo
+        // KHANDAQ (accessibility I-41, as the preview's strip, A-14): its kind and its place among the items,
+        // "Photo, 2 of 5", the one shown, which its line marks, selected.
+        let kind = item.isVideo ? String(localized: "media_label_video") : String(localized: "media_label_photo")
+        accessibilityLabel = [kind, String(localized: "media_album_counter_format", place, count)]
+            .joined(separator: SpokenJoin.current.parts)
+        accessibilityTraits = selected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected
+                                       : UIAccessibilityTraitButton
         let url = item.url
         let isVideo = item.isVideo
         currentURL = url

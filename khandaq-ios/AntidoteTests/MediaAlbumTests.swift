@@ -1555,6 +1555,79 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertNil(status.accessibilityScrollStatus?(for: thumbs), "the thumbnails lost VoiceOver's own words")
     }
 
+    /// KHANDAQ (accessibility I-14, WCAG 1.1.1; docs/DESIGN-history-new-members.md rule 31): the photo of a page is
+    /// VoiceOver's element, "Photo", an image VoiceOver can describe; a preview a new member got says so after it.
+    /// VoiceOver's double tap on the photo does nothing: a tap on it would hide the bars and the buttons of the viewer,
+    /// where VoiceOver no longer finds them. The frame of a video, not a preview, is no element: its page has its own
+    /// controls.
+    func testThePhotoOfAPageIsVoiceOversImageAndAPreviewSaysSo() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("page-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        let page = MediaPageCell(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+
+        page.configure(with: GalleryItem(url: url, isVideo: false, senderName: "Contact", date: date))
+        let shown = try XCTUnwrap(voiceOverElements(in: page.contentView).first, "VoiceOver finds nothing on the page")
+        XCTAssertEqual(voiceOverElements(in: page.contentView).count, 1)
+        XCTAssertEqual(shown.accessibilityLabel, String(localized: "media_label_photo"))
+        XCTAssertNil(shown.accessibilityValue)
+        XCTAssertTrue(shown.accessibilityTraits & UIAccessibilityTraitImage != 0, "the photo is no image to VoiceOver")
+        // Handled, VoiceOver sends no tap of its own to the photo.
+        XCTAssertTrue(shown.accessibilityActivate(), "VoiceOver's double tap would tap the photo and hide the bars")
+
+        page.prepareForReuse()
+        page.configure(with: GalleryItem(url: url, isVideo: false, senderName: "Contact", date: date,
+                                         previewOnlyNote: AirNewMemberHistory.previewOnly))
+        let preview = try XCTUnwrap(voiceOverElements(in: page.contentView).first, "VoiceOver finds no preview")
+        XCTAssertEqual(preview.accessibilityLabel, String(localized: "media_label_photo"))
+        XCTAssertEqual(preview.accessibilityValue, AirNewMemberHistory.previewOnly)
+
+        page.prepareForReuse()
+        let clip = FileManager.default.temporaryDirectory.appendingPathComponent("page-\(UUID().uuidString).mov")
+        page.configure(with: GalleryItem(url: clip, isVideo: true, senderName: "Contact", date: date))
+        let spoken = voiceOverElements(in: page.contentView)
+        XCTAssertFalse(spoken.contains { $0.accessibilityTraits & UIAccessibilityTraitImage != 0 },
+                       "the frame of a video is an image to VoiceOver")
+        XCTAssertEqual(spoken.map(voiceOverWords), [String(localized: "media_file_unavailable")],
+                       "a video not on this device says that it is not, and nothing else")
+    }
+
+    /// KHANDAQ (accessibility I-41, as the preview's strip, A-14): each thumbnail of the strip is VoiceOver's button,
+    /// its kind and its place among the items, "Photo, 2 of 3", the one shown selected; the glyph of a video says
+    /// nothing of its own.
+    func testEachThumbnailSaysItsKindAndItsPlaceAndTheOneShownIsSelected() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("thumb-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        let clip = FileManager.default.temporaryDirectory.appendingPathComponent("thumb-\(UUID().uuidString).mov")
+        let items = [GalleryItem(url: url, isVideo: false, senderName: "Contact", date: date),
+                     GalleryItem(url: url, isVideo: false, senderName: "Contact", date: date),
+                     GalleryItem(url: clip, isVideo: true, senderName: "Contact", date: date)]
+        let (gallery, window) = try shownGallery(items, at: 1)
+        defer { window.isHidden = true }
+
+        func collections(in view: UIView) -> [UICollectionView] {
+            return (view as? UICollectionView).map { [$0] } ?? view.subviews.flatMap { collections(in: $0) }
+        }
+        let thumbs = try XCTUnwrap(collections(in: gallery.view).first { !$0.isPagingEnabled },
+                                   "the viewer has no thumbnails")
+        thumbs.layoutIfNeeded()
+        let kinds = [String(localized: "media_label_photo"), String(localized: "media_label_photo"),
+                     String(localized: "media_label_video")]
+        for (index, kind) in kinds.enumerated() {
+            let thumb = try XCTUnwrap(thumbs.cellForItem(at: IndexPath(item: index, section: 0)),
+                                      "no thumbnail \(index + 1)")
+            XCTAssertTrue(thumb.isAccessibilityElement, "VoiceOver cannot reach thumbnail \(index + 1)")
+            let place = String(localized: "media_album_counter_format", index + 1, 3)
+            XCTAssertEqual(thumb.accessibilityLabel, [kind, place].joined(separator: SpokenJoin.current.parts))
+            XCTAssertTrue(thumb.accessibilityTraits & UIAccessibilityTraitButton != 0, "thumbnail \(index + 1)")
+            XCTAssertEqual(thumb.accessibilityTraits & UIAccessibilityTraitSelected != 0, index == 1,
+                           "the one shown is selected, and only it: thumbnail \(index + 1)")
+        }
+    }
+
     /// KHANDAQ (redesign v2, C05 viewer, as Android's fd3ab77a5): under the sender, the day as the log marks it and the
     /// time as the bubble writes it, apart by the app's dot, in the digits of the language; the viewer is drawn in the
     /// dark side of the theme, its second line in media-ink-2.
@@ -2150,6 +2223,28 @@ final class MediaAlbumViewerTests: XCTestCase {
             }
         }
         return nil
+    }
+
+    /// What VoiceOver stops at under `root`, in the order of its views: a hidden or clear view says nothing, neither
+    /// does a view under one whose elements are hidden, and an element hides what is under it. A label and a button
+    /// count as elements, as VoiceOver counts them: UIKit makes them elements only while an assistive technology runs
+    /// (MenuAccessibilityTests), so a unit test does not see them as elements.
+    private func voiceOverElements(in root: UIView) -> [UIView] {
+        if root.isHidden || root.alpha < 0.01 || root.accessibilityElementsHidden {
+            return []
+        }
+        if root.isAccessibilityElement || root is UILabel || root is UIButton {
+            return [root]
+        }
+        return root.subviews.flatMap { voiceOverElements(in: $0) }
+    }
+
+    /// The words VoiceOver says for `element`: its label, else the text of a label or the title of a button.
+    private func voiceOverWords(_ element: UIView) -> String {
+        if let words = element.accessibilityLabel {
+            return words
+        }
+        return (element as? UILabel)?.text ?? (element as? UIButton)?.currentTitle ?? ""
     }
 }
 

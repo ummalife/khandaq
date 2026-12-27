@@ -280,6 +280,8 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
 @property (nonatomic, strong, readonly) NSMutableSet<NSNumber *> *sinces;
 /// When it started the last one (Unix seconds), nil for none.
 @property (nonatomic, strong, nullable) NSNumber *lastStart;
+/// The newest row as a look that found nobody to ask read it (Unix seconds), 0 for none: the next looks start from it.
+@property (nonatomic, assign) NSTimeInterval keptNewest;
 /// The one going on, nil for none.
 @property (nonatomic, strong, nullable) OCTNgcHistoryCatchUpAsking *asking;
 
@@ -334,10 +336,12 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
     }
 
     [self.due addObject:@(groupNumber)];
+    // GRP-32: read now, before a member can answer; the rows the serves of the 130 minutes bring are newer.
+    const NSTimeInterval newestRow = [device catchUpNewestRowOfGroupNumber:groupNumber];
     __weak typeof(self) weakSelf = self;
     [device catchUpSchedule:^{
         [weakSelf.due removeObject:@(groupNumber)];
-        [weakSelf startInGroupNumber:groupNumber];
+        [weakSelf startInGroupNumber:groupNumber newestRow:newestRow];
     } after:kOCTNgcHistoryCatchUpStartDelay];
 }
 
@@ -356,7 +360,8 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
     }
 }
 
-- (void)startInGroupNumber:(uint32_t)groupNumber
+/// The look 10 s after the first request of a group; `newestRow` is its newest row as that request went.
+- (void)startInGroupNumber:(uint32_t)groupNumber newestRow:(NSTimeInterval)newestRow
 {
     id<OCTNgcHistoryCatchUpDevice> device = self.device;
     OCTNgcHistoryCatchUpGroup *group = self.groups[@(groupNumber)];
@@ -366,8 +371,10 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
     }
 
     const NSTimeInterval now = [device catchUpNow];
-    const int64_t since = [OCTNgcHistoryCatchUp sinceOfNewestRowAt:[device catchUpNewestRowOfGroupNumber:groupNumber]
-                                                               now:now];
+    // A look that found nobody to ask kept the row it read: the rows that came after it are newer than the absence.
+    const NSTimeInterval kept = group.keptNewest;
+    const NSTimeInterval from = (kept > 0 && newestRow > 0) ? MIN(newestRow, kept) : newestRow;
+    const int64_t since = [OCTNgcHistoryCatchUp sinceOfNewestRowAt:from now:now];
 
     if (since == kOCTNgcHistoryCatchUpPlain
         || ! [OCTNgcHistoryCatchUp mayStartCatchUpFrom:since lastStart:group.lastStart now:now
@@ -386,10 +393,12 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
 
     if (! [self askNextInGroupNumber:groupNumber asking:asking device:device]) {
         group.asking = nil;
+        group.keptNewest = from;
         [device catchUpOfGroupNumber:groupNumber endedWith:asking.end pairs:asking.pairs];
         return;
     }
 
+    group.keptNewest = 0;
     group.lastStart = @(now);
     [group.sinces addObject:@(since)];
 }

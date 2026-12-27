@@ -168,11 +168,13 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 
 /**
  * The client of the long catch-up (rule 35). When this device asks members of a public group for its history and its
- * newest row there is more than 130 minutes old, it asks two members online whose history-signing key it knows with the
- * long request, and the next two 60 s on while no answer came, three pairs at most; once in 30 minutes for a group, and
- * once a run for one since. A catch-up that finds nobody to ask has not started. The members it asks got the plain
- * request with the others: within the 20 s of that serve, theirs sends the long part alone (rule 36). A group is kept
- * by its number, as the history sync keeps the rest of a group's state.
+ * newest row there as it asks is more than 130 minutes old, it asks two members online whose history-signing key it
+ * knows with the long request, and the next two 60 s on while no answer came, three pairs at most; once in 30 minutes
+ * for a group, and once a run for one since. A catch-up that finds nobody to ask has not started, and its look keeps
+ * the row it read: a later look starts from the older of that row and its own, as the rows the serves of the 130
+ * minutes brought in between are newer than the absence; the row kept goes once a catch-up starts (GRP-32). The
+ * members it asks got the plain request with the others: within the 20 s of that serve, theirs sends the long part
+ * alone (rule 36). A group is kept by its number, as the history sync keeps the rest of a group's state.
  *
  * Every call is on the device's one queue (the main thread for the history sync); the device is kept weakly.
  */
@@ -183,8 +185,11 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 
 - (instancetype)initWithDevice:(id<OCTNgcHistoryCatchUpDevice>)device NS_DESIGNATED_INITIALIZER;
 
-/// A request for the history went to a member of the group: whether to start a catch-up is looked at 10 s on, once for
-/// the requests meanwhile.
+/**
+ * A request for the history goes to a member of the group: the group's newest row is read now, before a member can
+ * answer, and whether to start a catch-up from it is looked at 10 s on (GRP-32). The rows the serves of the 130 minutes
+ * bring meanwhile are newer than the absence; the requests that come meanwhile read nothing.
+ */
 - (void)requestedInGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(requested(groupNumber:));
 
 /**

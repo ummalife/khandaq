@@ -123,6 +123,18 @@ enum MediaAlbumActions {
         controller.present(sheet, animated: true, completion: nil)
     }
 
+    /// KHANDAQ (MED-29, 27.12.2026): the name the sheet of Save to phone is given the file at `path` by in place of
+    /// its own; none for now.
+    static func savedName(ofFileAt path: String) -> String? {
+        return nil
+    }
+
+    /// KHANDAQ (MED-29, 27.12.2026): the files the sheet of Save to phone is given for `paths`, each as it opens
+    /// (SpaceMedia.openCopy); for now `links` makes nothing for any of them.
+    static func sheetFiles(_ paths: [String], links: SheetPictureLinks) -> [String] {
+        return paths.compactMap { SpaceMedia.openCopy($0, holder: nil) }
+    }
+
     private static func downloadHandle(of tile: MediaAlbumTileModel) -> (() -> Void)? {
         guard tile.incoming, !tile.isEmpty else {
             return nil
@@ -164,6 +176,14 @@ enum MediaAlbumActions {
             return nil
         }
         return tile.startLoadingHandle
+    }
+}
+
+/// KHANDAQ (MED-29, 27.12.2026): what a sheet of Save to phone is given in place of a file; for now nothing.
+final class SheetPictureLinks {
+    /// The file the sheet is given for the file that opens at `open`; for now that file itself.
+    func file(for open: String, besideIt: Bool) -> String {
+        return open
     }
 }
 

@@ -635,10 +635,10 @@ public class SoundChannelsTest
         assertEquals(part, SoundChannels.chatPart(FRIEND.toLowerCase(java.util.Locale.ROOT)));
         assertFalse(part.equals(SoundChannels.chatPart(GROUP)));
 
-        final String id = post(true, false, FRIEND, "Amina", "wood");
+        final String id = post(true, false, FRIEND, "Ample", "wood");
         assertEquals("khandaq_chat_" + part + "_wood_still_1", id);
         final NotificationChannel channel = nm.getNotificationChannel(id);
-        assertEquals("Amina", channel.getName().toString());
+        assertEquals("Ample", channel.getName().toString());
         assertEquals(setSound("wood"), channel.getSound());
         assertFalse(channel.shouldVibrate());
         final SoundChannels.ChatMade made = SoundChannels.parseChat(id);
@@ -650,13 +650,13 @@ public class SoundChannelsTest
         assertNull(SoundChannels.parseChat("khandaq_msg_wood_still_1"));
 
         // Found again, not made again, and renamed with the chat.
-        assertEquals(id, post(true, false, FRIEND, "Amina K.", "wood"));
-        assertEquals("Amina K.", nm.getNotificationChannel(id).getName().toString());
+        assertEquals(id, post(true, false, FRIEND, "Ample K.", "wood"));
+        assertEquals("Ample K.", nm.getNotificationChannel(id).getName().toString());
         assertEquals(Arrays.asList(id), chatIds());
         // Default posts on the global channel, here Drops of version 1; the store deletes the chat's own (below).
-        assertEquals(HelperMsgNotification.CHANNEL_ID_MSG_SOUND, post(true, false, FRIEND, "Amina", ""));
+        assertEquals(HelperMsgNotification.CHANNEL_ID_MSG_SOUND, post(true, false, FRIEND, "Ample", ""));
         // With the sound switched off in the app the chat's set does not ring either.
-        assertEquals("khandaq_msg_silent_v2", post(false, false, FRIEND, "Amina", "wood"));
+        assertEquals("khandaq_msg_silent_v2", post(false, false, FRIEND, "Ample", "wood"));
     }
 
     @Test

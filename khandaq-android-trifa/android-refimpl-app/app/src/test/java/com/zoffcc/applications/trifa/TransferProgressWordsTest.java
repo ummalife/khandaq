@@ -177,15 +177,15 @@ public class TransferProgressWordsTest
         final String[][] expected = {
                 {"values", "About 9 h 6 min to reach everyone.", "More than a day to reach everyone.",
                  "Send to the group?", "Send in a personal chat", "A personal chat takes files up to 2 GB.",
-                 "\u2068Amina\u2069 is blocked on this device: the files were not sent."},
+                 "\u2068Ample\u2069 is blocked on this device: the files were not sent."},
                 {"values-ru", "Доставка всем займёт около 9 ч 6 мин.", "Доставка всем займёт больше суток.",
                  "Отправить в группу?", "Отправить в личный чат", "В личный чат можно отправить файл до 2 GB.",
-                 "Контакт \u2068Amina\u2069 заблокирован на этом устройстве: файлы не отправлены."},
+                 "Контакт \u2068Ample\u2069 заблокирован на этом устройстве: файлы не отправлены."},
                 {"values-ar", "سيستغرق الوصول إلى الجميع نحو 9 ساعات و6 دقائق.",
                  "سيستغرق الوصول إلى الجميع أكثر من يوم.", "إرسال إلى المجموعة؟", "أرسِل في محادثة خاصة",
-                 "تقبل المحادثة الخاصة ملفات حتى 2 GB.", "\u2068Amina\u2069 محظور على هذا الجهاز: لم تُرسَل الملفات."},
+                 "تقبل المحادثة الخاصة ملفات حتى 2 GB.", "\u2068Ample\u2069 محظور على هذا الجهاز: لم تُرسَل الملفات."},
                 {"values-zh-rCN", "送达所有人大约需要 9 小时 6 分钟。", "送达所有人需要超过一天。", "发送到群组？", "在私聊中发送",
-                 "私聊可发送的文件最大为 2 GB。", "\u2068Amina\u2069 已在此设备上被屏蔽：文件未发送。"},
+                 "私聊可发送的文件最大为 2 GB。", "\u2068Ample\u2069 已在此设备上被屏蔽：文件未发送。"},
         };
         final long relayed = LargeFileRules.longSendSeconds(LargeFileRules.CAP_BYTES, 1, true);
         final long pastADay = LargeFileRules.longSendSeconds(LargeFileRules.CAP_BYTES, 30, false);
@@ -204,7 +204,7 @@ public class TransferProgressWordsTest
                     Locale.ROOT, string(strings, "air_file_long_send_personal_limit_format", language[0]), "2 GB"));
             assertEquals(language[0], language[6], String.format(
                     Locale.ROOT, string(strings, "air_file_long_send_blocked_format", language[0]),
-                    NameRules.isolate("Amina")));
+                    NameRules.isolate("Ample")));
             // Every case of the vectors has its line.
             for (final JsonElement e : vectors().getAsJsonArray("longSendAsk"))
             {

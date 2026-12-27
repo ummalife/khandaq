@@ -20,11 +20,11 @@ public class MessageHitKitTest
     {
         final AirModel.MessageHit plain = new AirModel.MessageHit("gm:1", "g:AB", "Hike", "list of things", "Mon");
         assertEquals("", plain.author);
-        final AirModel.MessageHit yusuf = plain.by("Yusuf");
-        assertEquals("Yusuf", yusuf.author);
-        assertEquals("list of things", yusuf.snippet);
-        assertNotEquals(plain, yusuf);
-        assertEquals(plain, yusuf.by(""));
+        final AirModel.MessageHit personD = plain.by("Yucca");
+        assertEquals("Yucca", personD.author);
+        assertEquals("list of things", personD.snippet);
+        assertNotEquals(plain, personD);
+        assertEquals(plain, personD.by(""));
     }
 
     @Test

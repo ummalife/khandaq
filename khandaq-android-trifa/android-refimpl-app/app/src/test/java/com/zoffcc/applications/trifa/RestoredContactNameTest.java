@@ -24,16 +24,16 @@ public class RestoredContactNameTest
     @Test
     public void a_row_without_a_name_takes_the_one_of_the_save()
     {
-        assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start("", KEY, "Yusuf"));
-        assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start(null, KEY, "Yusuf"));
-        assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start("friend #3", KEY, "Yusuf"));
-        assertEquals("Yusuf", HelperFriend.stored_friend_name_at_start("D9B366", KEY, "Yusuf"));
+        assertEquals("Yucca", HelperFriend.stored_friend_name_at_start("", KEY, "Yucca"));
+        assertEquals("Yucca", HelperFriend.stored_friend_name_at_start(null, KEY, "Yucca"));
+        assertEquals("Yucca", HelperFriend.stored_friend_name_at_start("friend #3", KEY, "Yucca"));
+        assertEquals("Yucca", HelperFriend.stored_friend_name_at_start("D9B366", KEY, "Yucca"));
     }
 
     @Test
     public void a_known_name_stays_and_a_save_without_one_changes_nothing()
     {
-        assertEquals("Amina", HelperFriend.stored_friend_name_at_start("Amina", KEY, "Yusuf"));
+        assertEquals("Ample", HelperFriend.stored_friend_name_at_start("Ample", KEY, "Yucca"));
         assertEquals("", HelperFriend.stored_friend_name_at_start("", KEY, null));
         assertEquals("", HelperFriend.stored_friend_name_at_start("", KEY, "-1"));
         assertEquals("", HelperFriend.stored_friend_name_at_start("", KEY, " "));

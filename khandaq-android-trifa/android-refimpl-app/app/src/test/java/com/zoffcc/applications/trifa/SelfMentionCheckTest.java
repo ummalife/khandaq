@@ -40,8 +40,8 @@ public class SelfMentionCheckTest
 {
     /** Our key in the group, as the stand-in of toxcore gives it. */
     private static final String SELF = String.format(Locale.ROOT, "%064X", 0x0EL);
-    private static final String AMINA = GroupPresenceCostTest.key(1);
-    private static final String BILAL = GroupPresenceCostTest.key(2);
+    private static final String PERSON_A = GroupPresenceCostTest.key(1);
+    private static final String PERSON_C = GroupPresenceCostTest.key(2);
     /** A key this profile had in the group before a rejoin. */
     private static final String EARLIER = String.format(Locale.ROOT, "%064X", 0xE1L);
     /** Another group, and a key this profile had there only. */
@@ -67,8 +67,8 @@ public class SelfMentionCheckTest
         final byte[] chatId = new byte[32];
         Arrays.fill(chatId, (byte) 0x3A);
         GroupJoinExitCostTest.Tox.reset(700L, chatId);
-        GroupJoinExitCostTest.Tox.member(1L, AMINA, "Amina");
-        GroupJoinExitCostTest.Tox.member(2L, BILAL, "Bilal");
+        GroupJoinExitCostTest.Tox.member(1L, PERSON_A, "Ample");
+        GroupJoinExitCostTest.Tox.member(2L, PERSON_C, "Birch");
         group = HelperGroup.tox_group_by_groupnum__wrapper(GroupJoinExitCostTest.Tox.group);
         final GroupDB g = new GroupDB();
         g.group_identifier = group;
@@ -77,7 +77,7 @@ public class SelfMentionCheckTest
         handles = GroupMentionHelper.mentionHandles(
                 HelperGroup.dedupe_group_members_for_display(HelperGroup.collect_group_members_for_display(group)));
         assertNotNull(handles.get(SELF));
-        assertNotNull(handles.get(AMINA));
+        assertNotNull(handles.get(PERSON_A));
     }
 
     @After
@@ -111,14 +111,14 @@ public class SelfMentionCheckTest
         assertTrue(mentions(reply("The photo") + block(SELF, me) + "Look at this"));
         assertTrue(mentions(block(SELF, me) + "@" + me + " look at this"));
         // A block that names another member is no mention of us.
-        assertFalse(mentions(block(AMINA, handles.get(AMINA)) + "Look at this"));
+        assertFalse(mentions(block(PERSON_A, handles.get(PERSON_A)) + "Look at this"));
     }
 
     @Test
     public void our_handle_typed_by_a_sender_that_makes_no_block_is_a_mention()
     {
         assertTrue(mentions("@" + handles.get(SELF) + " look at this"));
-        assertFalse(mentions("@" + handles.get(AMINA) + " look at this"));
+        assertFalse(mentions("@" + handles.get(PERSON_A) + " look at this"));
         assertFalse(mentions("Write to me at isa@example.org"));
     }
 
@@ -146,7 +146,7 @@ public class SelfMentionCheckTest
         assertFalse("a key we had in another group", mentions(block(OTHER_EARLIER, "Isa") + "Look at this"));
         assertFalse("a key never ours", mentions(block(STRANGER, "Isa") + "Look at this"));
         // Our key now is among the keys the row keeps; it names us only by the handle we derive for it, as before.
-        assertFalse("our key now, a member's handle", mentions(block(SELF, handles.get(AMINA)) + "Look at this"));
+        assertFalse("our key now, a member's handle", mentions(block(SELF, handles.get(PERSON_A)) + "Look at this"));
         assertTrue("our key now, our handle", mentions(block(SELF, handles.get(SELF)) + "Look at this"));
     }
 
@@ -238,14 +238,14 @@ public class SelfMentionCheckTest
         return GroupMentionHelper.encodeMentionsBlock("", Arrays.asList(entry));
     }
 
-    /** The header of a reply to a text of Bilal's, as the app writes it before the words. */
+    /** The header of a reply to a text of PersonC's, as the app writes it before the words. */
     private static String reply(final String quoted)
     {
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.localMessageId = 41L;
-        meta.senderPubkeyTail = BILAL.substring(BILAL.length() - 8);
+        meta.senderPubkeyTail = PERSON_C.substring(PERSON_C.length() - 8);
         meta.sortTimestampMs = 1_795_870_000_000L;
-        meta.senderName = "Bilal";
+        meta.senderName = "Birch";
         meta.previewText = quoted;
         return MessageReplyHelper.encode(meta, "");
     }

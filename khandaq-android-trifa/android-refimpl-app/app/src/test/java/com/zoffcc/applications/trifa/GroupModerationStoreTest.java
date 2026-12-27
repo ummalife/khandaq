@@ -68,7 +68,7 @@ public class GroupModerationStoreTest
         GroupHistoryPrivacyTest.Tox.reset(900L + n, chatId);
         GroupHistoryPrivacyTest.Tox.privacy = PUBLIC;
         GroupHistoryPrivacyTest.Tox.member(BANNED, BANNED_KEY, "Visitor");
-        GroupHistoryPrivacyTest.Tox.member(MEMBER, MEMBER_KEY, "Amina");
+        GroupHistoryPrivacyTest.Tox.member(MEMBER, MEMBER_KEY, "Ample");
         GroupHistoryPrivacyTest.Tox.member(RELAY, RELAY_KEY, "Relay");
         group = HelperGroup.tox_group_by_groupnum__wrapper(GroupHistoryPrivacyTest.Tox.group);
         assertNotNull(group);

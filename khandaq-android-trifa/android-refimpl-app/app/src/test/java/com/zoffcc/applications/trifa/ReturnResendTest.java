@@ -50,15 +50,15 @@ import static org.junit.Assert.assertTrue;
  * the ticks do the rest, one attempt a tick. A return while a pass is not over keeps it; one within RETURN_PASS_MS of
  * the last return that began or kept a pass gives none. A mark changes only once its text went. A text without a
  * msgV3 hash, which goes anew, keeps the three resends of its life. A resend toxcore refused says "Not sent", as on
- * iOS. The paths run as they are, their database in memory; toxcore is {@link Tox}: Yusuf, and what it took.
+ * iOS. The paths run as they are, their database in memory; toxcore is {@link Tox}: PersonD, and what it took.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {ReturnResendTest.Tox.class})
 public class ReturnResendTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final long YUSUF = 5L;
-    private static final String YUSUF_KEY = "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E";
+    private static final long PERSON_D = 5L;
+    private static final String PERSON_D_KEY = "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E";
     private static final String HASH_A = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
     private static final String HASH_B = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2";
     private static final String HASH_C = "C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3";
@@ -95,17 +95,17 @@ public class ReturnResendTest
         MessageDeliveryWatchdog.return_clock = clock::get;
         now = System.currentTimeMillis();
 
-        final FriendList yusuf = new FriendList();
-        yusuf.tox_public_key_string = YUSUF_KEY;
-        yusuf.name = "Yusuf";
-        yusuf.TOX_CONNECTION = UDP;
-        yusuf.TOX_CONNECTION_real = UDP;
-        yusuf.TOX_CONNECTION_on_off = 1;
-        yusuf.TOX_CONNECTION_on_off_real = 1;
-        yusuf.msgv3_capability = 1;
-        yusuf.capabilities = ToxVars.TOX_CAPABILITY_MSGV3;
-        yusuf.is_relay = false;
-        db.insertIntoFriendList(yusuf);
+        final FriendList personD = new FriendList();
+        personD.tox_public_key_string = PERSON_D_KEY;
+        personD.name = "Yucca";
+        personD.TOX_CONNECTION = UDP;
+        personD.TOX_CONNECTION_real = UDP;
+        personD.TOX_CONNECTION_on_off = 1;
+        personD.TOX_CONNECTION_on_off_real = 1;
+        personD.msgv3_capability = 1;
+        personD.capabilities = ToxVars.TOX_CAPABILITY_MSGV3;
+        personD.is_relay = false;
+        db.insertIntoFriendList(personD);
         // The ticks run on the service's thread, as TrifaToxService's loop runs them; the ticks of other tests saw
         // our node as they left it.
         service = Executors.newSingleThreadExecutor();
@@ -123,7 +123,7 @@ public class ReturnResendTest
         TrifaToxService.orma = null;
         MessageDeliveryWatchdog.return_clock = appClock;
         forgetReturns();
-        ConnectionHealthMonitor.noteFriendOffline(YUSUF);
+        ConnectionHealthMonitor.noteFriendOffline(PERSON_D);
         MainActivity.cache_pubkey_fnum.clear();
         MainActivity.cache_fnum_pubkey.clear();
         Tox.reset();
@@ -185,8 +185,8 @@ public class ReturnResendTest
     {
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.localMessageId = 3L;
-        meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(YUSUF_KEY);
-        meta.senderName = "Yusuf";
+        meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(PERSON_D_KEY);
+        meta.senderName = "Yucca";
         meta.previewText = "Still on for six?";
         meta.sortTimestampMs = now - 120_000L;
         final String reply = MessageReplyHelper.encode(meta, "Yes, at six");
@@ -395,7 +395,7 @@ public class ReturnResendTest
         assertTrue(failed(id));
         assertEquals(4, row(id).resend_count);
 
-        ConnectionHealthMonitor.onKeepaliveReceived(YUSUF, new byte[]{(byte) ConnectionHealthMonitor.PKT_CONN_KEEPALIVE,
+        ConnectionHealthMonitor.onKeepaliveReceived(PERSON_D, new byte[]{(byte) ConnectionHealthMonitor.PKT_CONN_KEEPALIVE,
                 (byte) ConnectionHealthMonitor.KEEPALIVE_FLAG_REASSEMBLES_CHUNKS}, 2);
         tick();
         assertTrue(Tox.chunks() > 1);
@@ -524,7 +524,7 @@ public class ReturnResendTest
     @Test
     public void a_text_without_a_msgv3_hash_has_three_resends_for_its_whole_life() throws Exception
     {
-        db.updateFriendList().tox_public_key_stringEq(YUSUF_KEY).msgv3_capability(0).capabilities(0).execute();
+        db.updateFriendList().tox_public_key_stringEq(PERSON_D_KEY).msgv3_capability(0).capabilities(0).execute();
         // Its three resends spent.
         final long spent = keep("See you at six", "", now - 90_000L, 3, 4);
         // One resend spent, and two attempts toxcore did not take: two resends left.
@@ -618,7 +618,7 @@ public class ReturnResendTest
     private void comesBack()
     {
         link(UDP);
-        HelperMessage.rearm_unacked_direct_messages_on_reconnect(YUSUF_KEY);
+        HelperMessage.rearm_unacked_direct_messages_on_reconnect(PERSON_D_KEY);
     }
 
     private void leaves()
@@ -629,7 +629,7 @@ public class ReturnResendTest
     private void link(final int connection)
     {
         final FriendList f = new FriendList();
-        f.tox_public_key_string = YUSUF_KEY;
+        f.tox_public_key_string = PERSON_D_KEY;
         f.TOX_CONNECTION_real = connection;
         f.TOX_CONNECTION_on_off_real = (connection == NONE) ? 0 : 1;
         HelperFriend.update_friend_in_db_connection_status_real(f);
@@ -640,7 +640,7 @@ public class ReturnResendTest
         return MessageDeliveryRetryHelper.isDirectFailed(row(id));
     }
 
-    /** Our text to Yusuf as the chat writes it once toxcore took it, with the attempts it spent. */
+    /** Our text to PersonD as the chat writes it once toxcore took it, with the attempts it spent. */
     private long keep(final String text, final String hash, final long sentMs, final int sendRetries,
                       final int resendCount)
     {
@@ -650,7 +650,7 @@ public class ReturnResendTest
         return db.insertIntoMessage(m);
     }
 
-    /** Our text to Yusuf whose second attempt toxcore refused: its number is the error (NOT_CONNECTED). */
+    /** Our text to PersonD whose second attempt toxcore refused: its number is the error (NOT_CONNECTED). */
     private long refusedResend(final String text, final String hash)
     {
         final Message m = message(text, hash, now - 60_000L, -3L);
@@ -672,7 +672,7 @@ public class ReturnResendTest
     private static Message message(final String text, final String hash, final long sentMs, final long messageId)
     {
         final Message m = new Message();
-        m.tox_friendpubkey = YUSUF_KEY;
+        m.tox_friendpubkey = PERSON_D_KEY;
         m.direction = 1;
         m.TOX_MESSAGE_TYPE = 0;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
@@ -745,7 +745,7 @@ public class ReturnResendTest
         throw new IOException(name);
     }
 
-    /** toxcore: Yusuf, whose link it counts direct, and the texts and chunks it took, in order. */
+    /** toxcore: PersonD, whose link it counts direct, and the texts and chunks it took, in order. */
     @Implements(value = MainActivity.class, isInAndroidSdk = false)
     public static class Tox
     {
@@ -795,19 +795,19 @@ public class ReturnResendTest
         @Implementation
         protected static long tox_friend_by_public_key(final String friend_public_key_string)
         {
-            return YUSUF_KEY.equalsIgnoreCase(friend_public_key_string) ? YUSUF : -1L;
+            return PERSON_D_KEY.equalsIgnoreCase(friend_public_key_string) ? PERSON_D : -1L;
         }
 
         @Implementation
         protected static String tox_friend_get_public_key(final long friend_number)
         {
-            return friend_number == YUSUF ? YUSUF_KEY : null;
+            return friend_number == PERSON_D ? PERSON_D_KEY : null;
         }
 
         @Implementation
         protected static int tox_friend_get_connection_status(final long friend_number)
         {
-            return friend_number == YUSUF ? UDP : NONE;
+            return friend_number == PERSON_D ? UDP : NONE;
         }
 
         @Implementation
@@ -815,7 +815,7 @@ public class ReturnResendTest
                                                                 final String message, final ByteBuffer mag_hash,
                                                                 final long timestamp)
         {
-            if (friendnum != YUSUF)
+            if (friendnum != PERSON_D)
             {
                 return -1L;
             }
@@ -838,7 +838,7 @@ public class ReturnResendTest
         protected static long tox_friend_send_message(final long friendnum, final int a_TOX_MESSAGE_TYPE,
                                                       final String message)
         {
-            if (friendnum != YUSUF)
+            if (friendnum != PERSON_D)
             {
                 return -1L;
             }
@@ -854,7 +854,7 @@ public class ReturnResendTest
         protected static int tox_friend_send_lossless_packet(final long friend_number, final byte[] data,
                                                              final int data_length)
         {
-            if (friend_number != YUSUF)
+            if (friend_number != PERSON_D)
             {
                 return -1;
             }

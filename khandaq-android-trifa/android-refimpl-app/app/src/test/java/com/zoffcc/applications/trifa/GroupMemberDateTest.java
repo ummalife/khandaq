@@ -30,13 +30,13 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34, shadows = {GroupMemberWeRemoveTest.Tox.class})
 public class GroupMemberDateTest
 {
-    private static final long AMINA = 3L;
+    private static final long PERSON_A = 3L;
     private static final long DANA = 4L;
 
-    private static final String AMINA_KEY = key("A1");
-    private static final String BILAL_KEY = key("B2");
+    private static final String PERSON_A_KEY = key("A1");
+    private static final String PERSON_C_KEY = key("B2");
     private static final String DANA_KEY = key("D4");
-    private static final String YUSUF_KEY = key("E5");
+    private static final String PERSON_D_KEY = key("E5");
 
     private static final long LONG_AGO = 1_600_000_000_000L;
 
@@ -57,8 +57,8 @@ public class GroupMemberDateTest
         Arrays.fill(chatId, (byte) 0x6D);
         chatId[31] = (byte) n;
         GroupMemberWeRemoveTest.Tox.reset(600L + n, chatId);
-        GroupMemberWeRemoveTest.Tox.member(AMINA, AMINA_KEY, "Amina");
-        GroupMemberWeRemoveTest.Tox.saved(AMINA_KEY, YUSUF_KEY);
+        GroupMemberWeRemoveTest.Tox.member(PERSON_A, PERSON_A_KEY, "Ample");
+        GroupMemberWeRemoveTest.Tox.saved(PERSON_A_KEY, PERSON_D_KEY);
 
         group = HelperGroup.tox_group_by_groupnum__wrapper(GroupMemberWeRemoveTest.Tox.group);
         assertNotNull(group);
@@ -80,46 +80,46 @@ public class GroupMemberDateTest
     {
         final long before = System.currentTimeMillis();
         sync();
-        assertTrue(dateOf(AMINA_KEY) >= before);
-        assertEquals(0L, dateOf(YUSUF_KEY));
+        assertTrue(dateOf(PERSON_A_KEY) >= before);
+        assertEquals(0L, dateOf(PERSON_D_KEY));
         sync();
-        assertEquals(0L, dateOf(YUSUF_KEY));
-        assertEquals(0L, HelperGroup.resolve_group_peer_last_seen_ms(group, YUSUF_KEY, rowOf(YUSUF_KEY)));
+        assertEquals(0L, dateOf(PERSON_D_KEY));
+        assertEquals(0L, HelperGroup.resolve_group_peer_last_seen_ms(group, PERSON_D_KEY, rowOf(PERSON_D_KEY)));
     }
 
     @Test
     public void a_date_that_is_stored_stays_until_the_member_is_seen_again()
     {
-        row(AMINA_KEY, "Amina", LONG_AGO);
-        row(YUSUF_KEY, "Yusuf", LONG_AGO);
+        row(PERSON_A_KEY, "Ample", LONG_AGO);
+        row(PERSON_D_KEY, "Yucca", LONG_AGO);
         final long before = System.currentTimeMillis();
         sync();
-        assertTrue(dateOf(AMINA_KEY) >= before);
-        assertEquals(LONG_AGO, dateOf(YUSUF_KEY));
+        assertTrue(dateOf(PERSON_A_KEY) >= before);
+        assertEquals(LONG_AGO, dateOf(PERSON_D_KEY));
     }
 
     @Test
     public void a_name_and_a_role_without_the_member_move_no_date()
     {
-        row(YUSUF_KEY, null, LONG_AGO);
-        HelperGroup.ensure_group_peer_recorded(group, GroupMemberWeRemoveTest.Tox.group, YUSUF_KEY, "Yusuf");
-        assertEquals("Yusuf", rowOf(YUSUF_KEY).peer_name);
-        assertEquals(LONG_AGO, dateOf(YUSUF_KEY));
+        row(PERSON_D_KEY, null, LONG_AGO);
+        HelperGroup.ensure_group_peer_recorded(group, GroupMemberWeRemoveTest.Tox.group, PERSON_D_KEY, "Yucca");
+        assertEquals("Yucca", rowOf(PERSON_D_KEY).peer_name);
+        assertEquals(LONG_AGO, dateOf(PERSON_D_KEY));
         // Without the peer id toxcore gives a member it lists.
-        HelperGroup.update_group_peer_in_db(GroupMemberWeRemoveTest.Tox.group, group, -1L, YUSUF_KEY, 2);
-        assertEquals(LONG_AGO, dateOf(YUSUF_KEY));
+        HelperGroup.update_group_peer_in_db(GroupMemberWeRemoveTest.Tox.group, group, -1L, PERSON_D_KEY, 2);
+        assertEquals(LONG_AGO, dateOf(PERSON_D_KEY));
     }
 
     @Test
     public void a_mute_moves_no_date_and_gives_none()
     {
-        row(YUSUF_KEY, "Yusuf", LONG_AGO);
-        HelperGroup.group_notification_silent_peer_set(group, YUSUF_KEY, true);
-        assertTrue(rowOf(YUSUF_KEY).notification_silent);
-        assertEquals(LONG_AGO, dateOf(YUSUF_KEY));
-        HelperGroup.group_notification_silent_peer_set(group, BILAL_KEY, true);
-        assertTrue(rowOf(BILAL_KEY).notification_silent);
-        assertEquals(0L, dateOf(BILAL_KEY));
+        row(PERSON_D_KEY, "Yucca", LONG_AGO);
+        HelperGroup.group_notification_silent_peer_set(group, PERSON_D_KEY, true);
+        assertTrue(rowOf(PERSON_D_KEY).notification_silent);
+        assertEquals(LONG_AGO, dateOf(PERSON_D_KEY));
+        HelperGroup.group_notification_silent_peer_set(group, PERSON_C_KEY, true);
+        assertTrue(rowOf(PERSON_C_KEY).notification_silent);
+        assertEquals(0L, dateOf(PERSON_C_KEY));
     }
 
     @Test
@@ -131,9 +131,9 @@ public class GroupMemberDateTest
         HelperGroup.record_group_peer_on_join(GroupMemberWeRemoveTest.Tox.group, group, DANA, DANA_KEY, 2);
         assertTrue(dateOf(DANA_KEY) >= before);
 
-        row(YUSUF_KEY, "Yusuf", LONG_AGO);
-        HelperGroup.record_group_peer_last_seen_on_exit(group, YUSUF_KEY);
-        assertTrue(dateOf(YUSUF_KEY) >= before);
+        row(PERSON_D_KEY, "Yucca", LONG_AGO);
+        HelperGroup.record_group_peer_last_seen_on_exit(group, PERSON_D_KEY);
+        assertTrue(dateOf(PERSON_D_KEY) >= before);
     }
 
     /**
@@ -147,33 +147,33 @@ public class GroupMemberDateTest
         row(DANA_KEY, "Dana", LONG_AGO);
         final long before = System.currentTimeMillis();
         sync();
-        final long amina = firstSeen(AMINA_KEY);
-        assertTrue(amina >= before);
-        assertEquals(0L, firstSeen(YUSUF_KEY));
-        HelperGroup.group_notification_silent_peer_set(group, BILAL_KEY, true);
-        assertEquals(0L, firstSeen(BILAL_KEY));
+        final long personA = firstSeen(PERSON_A_KEY);
+        assertTrue(personA >= before);
+        assertEquals(0L, firstSeen(PERSON_D_KEY));
+        HelperGroup.group_notification_silent_peer_set(group, PERSON_C_KEY, true);
+        assertEquals(0L, firstSeen(PERSON_C_KEY));
         // A name without the member sees nobody either.
-        HelperGroup.ensure_group_peer_recorded(group, GroupMemberWeRemoveTest.Tox.group, YUSUF_KEY, "Yusuf");
-        assertEquals(0L, firstSeen(YUSUF_KEY));
+        HelperGroup.ensure_group_peer_recorded(group, GroupMemberWeRemoveTest.Tox.group, PERSON_D_KEY, "Yucca");
+        assertEquals(0L, firstSeen(PERSON_D_KEY));
 
-        // Yusuf is listed and Bilal joins: first seen now; Amina and Dana keep theirs.
-        GroupMemberWeRemoveTest.Tox.member(6L, YUSUF_KEY, "Yusuf");
+        // PersonD is listed and PersonC joins: first seen now; PersonA and Dana keep theirs.
+        GroupMemberWeRemoveTest.Tox.member(6L, PERSON_D_KEY, "Yucca");
         sync();
-        assertTrue(firstSeen(YUSUF_KEY) >= before);
-        GroupMemberWeRemoveTest.Tox.member(5L, BILAL_KEY, "Bilal");
-        HelperGroup.record_group_peer_on_join(GroupMemberWeRemoveTest.Tox.group, group, 5L, BILAL_KEY, 2);
-        assertTrue(firstSeen(BILAL_KEY) >= before);
-        assertEquals(amina, firstSeen(AMINA_KEY));
+        assertTrue(firstSeen(PERSON_D_KEY) >= before);
+        GroupMemberWeRemoveTest.Tox.member(5L, PERSON_C_KEY, "Birch");
+        HelperGroup.record_group_peer_on_join(GroupMemberWeRemoveTest.Tox.group, group, 5L, PERSON_C_KEY, 2);
+        assertTrue(firstSeen(PERSON_C_KEY) >= before);
+        assertEquals(personA, firstSeen(PERSON_A_KEY));
         assertEquals(LONG_AGO, firstSeen(DANA_KEY));
     }
 
     @Test
     public void a_live_message_moves_the_date()
     {
-        row(YUSUF_KEY, "Yusuf", LONG_AGO);
+        row(PERSON_D_KEY, "Yucca", LONG_AGO);
         final long before = System.currentTimeMillis();
-        HelperGroup.on_group_message_received_from_peer(group, -1L, YUSUF_KEY);
-        assertTrue(HelperGroup.resolve_group_peer_last_seen_ms(group, YUSUF_KEY, rowOf(YUSUF_KEY)) >= before);
+        HelperGroup.on_group_message_received_from_peer(group, -1L, PERSON_D_KEY);
+        assertTrue(HelperGroup.resolve_group_peer_last_seen_ms(group, PERSON_D_KEY, rowOf(PERSON_D_KEY)) >= before);
     }
 
     private static void sync()

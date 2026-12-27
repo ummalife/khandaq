@@ -86,7 +86,7 @@ public class GroupPeerSnapshotTest
         member(gid, third, "");
         // The same member in a row whose writer kept the group's id in small letters.
         member(gid.toLowerCase(Locale.ROOT), third.toLowerCase(Locale.ROOT), "");
-        member(gid.toLowerCase(Locale.ROOT), named, "Amina");
+        member(gid.toLowerCase(Locale.ROOT), named, "Ample");
         member(key("7B"), "44" + key("0F1E2D3C").substring(2), "");
 
         // The load of the log, on its worker.
@@ -102,8 +102,8 @@ public class GroupPeerSnapshotTest
         assertEquals(third, upper(HelperReply.memberKeyByTail(gid.toLowerCase(Locale.ROOT), "0F1E2D3C")));
         assertEquals(third, upper(HelperReply.memberKeyByTail(gid, "CC0F1E2D3C")));
         assertNull(HelperReply.memberKeyByTail(gid, "0F1E2D3D"));
-        assertEquals("Amina", HelperGroup.group_peer_name_from_records(gid.toLowerCase(Locale.ROOT), named));
-        assertEquals("Amina", HelperGroup.group_peer_name_from_records(gid.toLowerCase(Locale.ROOT),
+        assertEquals("Ample", HelperGroup.group_peer_name_from_records(gid.toLowerCase(Locale.ROOT), named));
+        assertEquals("Ample", HelperGroup.group_peer_name_from_records(gid.toLowerCase(Locale.ROOT),
                                                                        named.toLowerCase(Locale.ROOT)));
         assertEquals("the peer table asked by a binding", asked, db.peerAsks.get());
     }
@@ -139,7 +139,7 @@ public class GroupPeerSnapshotTest
     public void a_snapshot_of_another_profile_is_none()
     {
         final String gid = key("5A").toLowerCase(Locale.ROOT);
-        member(gid, key("56"), "Yusuf");
+        member(gid, key("56"), "Yucca");
         GroupPeerSnapshot.keep(gid);
         assertNotNull(GroupPeerSnapshot.of(gid));
         TrifaToxService.orma = new InMemoryOrma();

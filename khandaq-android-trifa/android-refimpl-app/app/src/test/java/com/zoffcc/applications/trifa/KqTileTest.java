@@ -125,14 +125,14 @@ public class KqTileTest
         for (final String key : PEOPLE)
         {
             final ChatBubbleUiHelper.PlaceholderColors colors =
-                    ChatBubbleUiHelper.placeholder_colors(context, key, "Amina", false);
+                    ChatBubbleUiHelper.placeholder_colors(context, key, "Ample", false);
             assertEquals(key, hex(light, "ground"), colors.ground);
             assertEquals(key, toneInk(light, AirModel.Tone.index(key)), colors.ink);
             assertTrue(key, colors.outlined);
             assertEquals(key, hex(light, "outline"), colors.outline);
             // The same person, however their key is written.
             final String lower = key.toLowerCase(Locale.ROOT);
-            assertEquals(key, colors.ink, ChatBubbleUiHelper.placeholder_colors(context, lower, "Amina", false).ink);
+            assertEquals(key, colors.ink, ChatBubbleUiHelper.placeholder_colors(context, lower, "Ample", false).ink);
         }
     }
 
@@ -141,7 +141,7 @@ public class KqTileTest
     {
         final JsonObject own = side("light").getAsJsonObject("own");
         final ChatBubbleUiHelper.PlaceholderColors colors =
-                ChatBubbleUiHelper.placeholder_colors(context, PEOPLE[0], "Amina", true);
+                ChatBubbleUiHelper.placeholder_colors(context, PEOPLE[0], "Ample", true);
         assertEquals(hex(own, "ground"), colors.ground);
         assertEquals(hex(own, "ink"), colors.ink);
         assertFalse(colors.outlined);

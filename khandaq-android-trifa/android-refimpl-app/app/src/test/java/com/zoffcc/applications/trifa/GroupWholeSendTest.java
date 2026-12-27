@@ -304,7 +304,7 @@ public class GroupWholeSendTest
         assertEquals(Collections.singletonList(plain), GroupWholeSend.partsOf(plain));
         assertEquals(0, GroupWholeSend.headOf(plain));
 
-        final String lines = AirForward.MARK + "Forwarded from Family\n" + AirForward.MARK + "Maryam\n";
+        final String lines = AirForward.MARK + "Forwarded from Family\n" + AirForward.MARK + "Marble\n";
         final String forward = lines + repeat("Peace be upon you all. ", 130);
         assertEquals(lines.length(), GroupWholeSend.headOf(forward));
         final List<String> forwardParts = GroupWholeSend.partsOf(forward);
@@ -392,7 +392,7 @@ public class GroupWholeSendTest
     {
         final GroupMessage first = new GroupMessage();
         first.tox_group_peer_pubkey = "0E0E";
-        first.tox_group_peername = "Maryam";
+        first.tox_group_peername = "Marble";
         first.group_identifier = group.toLowerCase(Locale.ROOT);
         first.tox_group_peer_role = 2;
         first.sent_timestamp = 1_766_000_000_000L;

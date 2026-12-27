@@ -221,7 +221,7 @@ public class SpokenOnceTest
     public void the_words_of_a_band_say_it_without_the_role_and_the_hint_of_the_band()
     {
         final Context context = screen.get();
-        final String spokenWords = "Amina, See you";
+        final String spokenWords = "Ample, See you";
         // The band hands on each event of its words as it goes out, as the root does for its own children.
         final LinearLayout band = new LinearLayout(context)
         {
@@ -235,7 +235,7 @@ public class SpokenOnceTest
         final LinearLayout words = new LinearLayout(context);
         words.setOrientation(LinearLayout.VERTICAL);
         final TextView sender = new TextView(context);
-        sender.setText("Amina");
+        sender.setText("Ample");
         final TextView text = new TextView(context);
         text.setText("See you");
         words.addView(sender);

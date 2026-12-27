@@ -39,7 +39,7 @@ import static org.junit.Assert.assertTrue;
 public class NeverShownScreenTest extends OnOldAndroid
 {
     private static final String TEXT = "Peace be upon you, are you there?";
-    private static final String ASKED = "Salam, this is Amina from the course";
+    private static final String ASKED = "Salam, this is Ample from the course";
     private static final String FILE = "notes.txt";
     private static final String GROUP = "Family";
     /** Past the two seconds a chat waits for its next notification (Notification_new_message_every_millis). */

@@ -157,8 +157,8 @@ public class GroupRelayedHistoryTest
         final byte[] chatId = filled(32, 0x5C);
         chatId[31] = (byte) n;
         Tox.reset(100L + n, chatId);
-        Tox.member(AUTHOR, AUTHOR_KEY, "Amina");
-        Tox.member(LEGACY, LEGACY_KEY, "Bilal");
+        Tox.member(AUTHOR, AUTHOR_KEY, "Ample");
+        Tox.member(LEGACY, LEGACY_KEY, "Birch");
         Tox.member(RELAY, RELAY_KEY, "Relay one");
         Tox.member(RELAY_TWO, RELAY_TWO_KEY, "Relay two");
 
@@ -191,9 +191,9 @@ public class GroupRelayedHistoryTest
     @Test
     public void a_text_relayed_for_an_author_whose_key_is_fresh_is_kept_once_and_names_nobody()
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
         // A second member hands the same text over: still the one row.
-        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
 
         final List<GroupMessage> rows = rows(TEXT_ID);
         assertEquals(1, rows.size());
@@ -217,8 +217,8 @@ public class GroupRelayedHistoryTest
     @Test
     public void the_same_words_of_an_author_without_a_key_name_nobody_either()
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", WORDS);
 
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
         final GroupMessage legacy = only(LEGACY_TEXT_ID);
@@ -230,10 +230,10 @@ public class GroupRelayedHistoryTest
     public void a_row_nobody_proved_confirms_nothing_while_one_of_an_author_without_a_key_is_confirmed()
             throws Exception
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
-        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
 
         // The insert's receipt goes only for a row that names its author: since 05.12.2026 (K-01, rule 28) neither does,
         // the text of the author without a key included. The dedup's is the sync confirmation: the second member
@@ -254,7 +254,7 @@ public class GroupRelayedHistoryTest
         final GroupMessage privateRow = new GroupMessage();
         privateRow.group_identifier = group;
         privateRow.tox_group_peer_pubkey = AUTHOR_KEY;
-        privateRow.tox_group_peername = "Amina";
+        privateRow.tox_group_peername = "Ample";
         privateRow.direction = 0;
         privateRow.private_message = 1;
         privateRow.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
@@ -264,8 +264,8 @@ public class GroupRelayedHistoryTest
         privateRow.rcvd_timestamp = privateRow.sent_timestamp;
         db.insertIntoGroupMessage(privateRow);
 
-        handOver(RELAY, AUTHOR_KEY, SECRET_ID, ts, "Amina", secret);
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, SECRET_ID, ts, "Ample", secret);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
 
         assertTrue(rows(SECRET_ID).isEmpty());
         int withTheWords = 0;
@@ -282,7 +282,7 @@ public class GroupRelayedHistoryTest
     public void the_signed_copy_of_the_author_proves_the_row_without_a_second_one()
     {
         // The member stores the time it received the text, the author the time it sent it.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Ample", WORDS);
         final GroupMessage before = only(TEXT_ID);
         assertEquals(UNATTRIBUTED, before.TRIFA_SYNC_TYPE);
 
@@ -294,11 +294,11 @@ public class GroupRelayedHistoryTest
         final GroupMessage proved = only(TEXT_ID);
         assertEquals(before.id, proved.id);
         assertEquals(ATTRIBUTED, proved.TRIFA_SYNC_TYPE);
-        assertEquals("Amina", proved.tox_group_peername);
+        assertEquals("Ample", proved.tox_group_peername);
         assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, proved));
 
         // The unsigned twin the author sends after its signed copy adds nothing.
-        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
         assertEquals(before.id, only(TEXT_ID).id);
         assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
     }
@@ -312,10 +312,10 @@ public class GroupRelayedHistoryTest
 
         // A member's copy carries the time the member received it, seconds after the author sent it: the author's
         // words all the same. KHANDAQ (inbox #65; iOS #367): theirs by name at once, without the orange marker.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 2L, "Ample", WORDS);
         final GroupMessage row = only(TEXT_ID);
         assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
-        assertEquals("Amina", row.tox_group_peername);
+        assertEquals("Ample", row.tox_group_peername);
         assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, row));
         assertTrue(NgcSignedHistory.isAuthorVerified(row));
         // The gate of K-01 takes it for a proved row: its receipt goes to the author, the gap detection hears of it.
@@ -340,7 +340,7 @@ public class GroupRelayedHistoryTest
         final int[] delays = {1, 2, 3, 600};
         for (int i = 0; i < delays.length; i++)
         {
-            handOver(RELAY, AUTHOR_KEY, TEXT_ID + 1 + i, ts + delays[i], "Amina", receivedAfter(delays[i]));
+            handOver(RELAY, AUTHOR_KEY, TEXT_ID + 1 + i, ts + delays[i], "Ample", receivedAfter(delays[i]));
             final GroupMessage relayed = only(TEXT_ID + 1 + i);
             assertEquals(UNATTRIBUTED, relayed.TRIFA_SYNC_TYPE);
             assertFalse(NgcSignedHistory.isAuthorVerified(relayed));
@@ -349,7 +349,7 @@ public class GroupRelayedHistoryTest
         for (int i = 0; i < delays.length; i++)
         {
             signedCopy(AUTHOR, TEXT_ID + 1 + i, ts, receivedAfter(delays[i]), GOOD_SIGNATURE);
-            handOver(AUTHOR, AUTHOR_KEY, TEXT_ID + 1 + i, ts, "Amina", receivedAfter(delays[i]));
+            handOver(AUTHOR, AUTHOR_KEY, TEXT_ID + 1 + i, ts, "Ample", receivedAfter(delays[i]));
         }
 
         for (int i = 0; i < delays.length; i++)
@@ -378,13 +378,13 @@ public class GroupRelayedHistoryTest
         final String secondsOff = "Send the key to me";
         final String atTheSignedTime = "Meet at the gate, alone";
         final String afterSecondsOff = "Meet at the gate at night";
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", before);
-        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", secondsOff);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", before);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Ample", secondsOff);
 
         signedCopy(AUTHOR, TEXT_ID, ts, signed, GOOD_SIGNATURE);
-        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", signed);
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", atTheSignedTime);
-        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Amina", afterSecondsOff);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Ample", signed);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", atTheSignedTime);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts + 2L, "Ample", afterSecondsOff);
 
         final List<String> texts = new ArrayList<>();
         for (final GroupMessage row : rows(TEXT_ID))
@@ -420,10 +420,10 @@ public class GroupRelayedHistoryTest
         editsLive(LEGACY, LEGACY_TEXT_ID, ts + 60L, legacyEdit);
         final int kept = db.groupMessages.all().size();
 
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
-        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
+        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
 
         assertEquals(kept, db.groupMessages.all().size());
         assertEquals(edit, only(TEXT_ID).text);
@@ -433,11 +433,11 @@ public class GroupRelayedHistoryTest
 
         // A text the history brought and its author edited since is kept as well; another id is news.
         final String other = "Bring the books along";
-        handOver(RELAY_TWO, LEGACY_KEY, OTHER_ID, ts, "Bilal", other);
+        handOver(RELAY_TWO, LEGACY_KEY, OTHER_ID, ts, "Birch", other);
         editsLive(LEGACY, OTHER_ID, ts + 60L, "Bring the books and the mats");
-        handOver(RELAY, LEGACY_KEY, OTHER_ID, ts, "Bilal", other);
+        handOver(RELAY, LEGACY_KEY, OTHER_ID, ts, "Birch", other);
         assertEquals("Bring the books and the mats", only(OTHER_ID).text);
-        handOver(RELAY, LEGACY_KEY, SECRET_ID, ts, "Bilal", other);
+        handOver(RELAY, LEGACY_KEY, SECRET_ID, ts, "Birch", other);
         assertEquals(other, only(SECRET_ID).text);
     }
 
@@ -485,11 +485,11 @@ public class GroupRelayedHistoryTest
     @Test
     public void the_authors_own_unsigned_copy_proves_the_row_too()
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Ample", WORDS);
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
 
         // No signed copy reached us; the author hands its text over itself, which toxcore authenticated.
-        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
         assertEquals(1, rows(TEXT_ID).size());
         assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
     }
@@ -505,25 +505,25 @@ public class GroupRelayedHistoryTest
         final long now = System.currentTimeMillis() / 1000L;
         final long old = now - 23L * 3_600L;
         // Nothing proves it: dropped, as before.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, now - 200L * 60L - 60L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, now - 200L * 60L - 60L, "Ample", WORDS);
         assertTrue(rows(TEXT_ID).isEmpty());
         // A signature that does not verify proves nothing either.
         signedCopy(AUTHOR, TEXT_ID, old, WORDS, BAD_SIGNATURE);
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, old, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, old, "Ample", WORDS);
         assertTrue(rows(TEXT_ID).isEmpty());
 
         // Its author's signed copy first: taken as its author's, and the gap detection heard nothing of it.
         signedCopy(AUTHOR, TEXT_ID, old, WORDS, GOOD_SIGNATURE);
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, old, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, old, "Ample", WORDS);
         final GroupMessage row = only(TEXT_ID);
         assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
-        assertEquals("Amina", row.tox_group_peername);
+        assertEquals("Ample", row.tox_group_peername);
         assertNull(lastSequenceNumber());
 
         // Past 24 hours and 5 minutes, signed or not: dropped.
         final long past = now - 24L * 3_600L - 5L * 60L - 1L;
         signedCopy(AUTHOR, OTHER_ID, past, LEGACY_WORDS, GOOD_SIGNATURE);
-        handOver(RELAY, AUTHOR_KEY, OTHER_ID, past, "Amina", LEGACY_WORDS);
+        handOver(RELAY, AUTHOR_KEY, OTHER_ID, past, "Ample", LEGACY_WORDS);
         assertTrue(rows(OTHER_ID).isEmpty());
     }
 
@@ -584,8 +584,8 @@ public class GroupRelayedHistoryTest
         NgcHistorySyncBudget.recordAccepted(budget,
                                             (int) (NgcHistorySyncBudget.MAX_SYNCED_BYTES_PER_GROUP_PER_SESSION - size));
 
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY, AUTHOR_KEY, OTHER_ID, ts, "Amina", other);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY, AUTHOR_KEY, OTHER_ID, ts, "Ample", other);
 
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
         assertTrue(rows(OTHER_ID).isEmpty());
@@ -596,8 +596,8 @@ public class GroupRelayedHistoryTest
     @Test
     public void a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody()
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
         final Context context = new AppStrings(RuntimeEnvironment.getApplication());
         final String nobody = AppStrings.value("chat_forwarded_noname");
 
@@ -612,7 +612,7 @@ public class GroupRelayedHistoryTest
         final String forward = forward(context, only(TEXT_ID));
         // KHANDAQ (inbox #113, tools/forwards): the word for nobody, and the group, isolated (docs/NAMES.md §6.2).
         assertTrue(forward, forward.startsWith("↪ " + nobody + " · " + NameRules.isolate("Study circle") + "\n"));
-        assertFalse(forward, forward.contains("Amina"));
+        assertFalse(forward, forward.contains("Ample"));
         assertTrue(forward.endsWith(WORDS));
         assertTrue(forward(context, only(LEGACY_TEXT_ID)).startsWith(
                 "↪ " + nobody + " · " + NameRules.isolate("Study circle") + "\n"));
@@ -622,8 +622,8 @@ public class GroupRelayedHistoryTest
     public void the_chat_list_and_the_runs_of_the_chat_do_not_name_it_either()
     {
         // KHANDAQ (Android): the list shows a group's newest entry under its author's name, which iOS does not.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
         final Context context = new AppStrings(RuntimeEnvironment.getApplication());
         final GroupMessage relayed = only(TEXT_ID);
         final GroupMessage legacy = only(LEGACY_TEXT_ID);
@@ -640,12 +640,12 @@ public class GroupRelayedHistoryTest
         final long relayedAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(relayed);
         final long legacyAt = GroupMessageLayoutHelper.effectiveSortTimestampMs(legacy);
         assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(relayed), AirTranscript.groupRunKey(
-                live(AUTHOR_KEY, "Amina", relayedAt - 60_000L)), noonAt(relayedAt)));
+                live(AUTHOR_KEY, "Ample", relayedAt - 60_000L)), noonAt(relayedAt)));
         assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(legacy), AirTranscript.groupRunKey(
-                live(LEGACY_KEY, "Bilal", legacyAt - 60_000L)), noonAt(legacyAt)));
+                live(LEGACY_KEY, "Birch", legacyAt - 60_000L)), noonAt(legacyAt)));
         // KHANDAQ (01.12.2026, #102): it is a run of one, so nothing of the author's goes on from it either.
         assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(
-                live(AUTHOR_KEY, "Amina", relayedAt + 60_000L)), AirTranscript.groupRunKey(relayed), noonAt(relayedAt)));
+                live(AUTHOR_KEY, "Ample", relayedAt + 60_000L)), AirTranscript.groupRunKey(relayed), noonAt(relayedAt)));
     }
 
     // ---- GRP-29 (owner, D3 of 22.12.2026; DESIGN-ngc-signed-history-sync.md section 13): the line of its bubble ----
@@ -653,10 +653,10 @@ public class GroupRelayedHistoryTest
     @Test
     public void the_line_over_its_bubble_names_whom_it_claims_and_who_relayed_it_and_nothing_else_does()
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
         // A key this phone does not know, with the name of a member it came with.
-        handOver(RELAY, STRANGER_KEY, STRANGER_TEXT_ID, ts, "Amina", "Salam from nobody known");
+        handOver(RELAY, STRANGER_KEY, STRANGER_TEXT_ID, ts, "Ample", "Salam from nobody known");
         final Context context = new AppStrings(RuntimeEnvironment.getApplication());
         final GroupMessage relayed = only(TEXT_ID);
         final GroupMessage legacy = only(LEGACY_TEXT_ID);
@@ -667,12 +667,12 @@ public class GroupRelayedHistoryTest
         }
 
         // Each name as the group has it for its key, and the member whose packet stored the row (section 11, rule 5).
-        final GroupRelayedRowLine amina = GroupRelayedRowLine.ofRow(context, relayed, AUTHOR_KEY);
-        assertEquals(GroupRelayedRowLine.Shows.CLAIMED_VIA, amina.shows);
-        assertEquals(NameRules.isolate("Amina") + "? (via " + NameRules.isolate("Relay one") + ")", amina.line);
-        assertEquals(NameRules.isolate("Amina") + ", author not confirmed, via " + NameRules.isolate("Relay one"),
-                     amina.spoken);
-        assertEquals(NameRules.isolate("Bilal") + "? (via " + NameRules.isolate("Relay two") + ")",
+        final GroupRelayedRowLine personA = GroupRelayedRowLine.ofRow(context, relayed, AUTHOR_KEY);
+        assertEquals(GroupRelayedRowLine.Shows.CLAIMED_VIA, personA.shows);
+        assertEquals(NameRules.isolate("Ample") + "? (via " + NameRules.isolate("Relay one") + ")", personA.line);
+        assertEquals(NameRules.isolate("Ample") + ", author not confirmed, via " + NameRules.isolate("Relay one"),
+                     personA.spoken);
+        assertEquals(NameRules.isolate("Birch") + "? (via " + NameRules.isolate("Relay two") + ")",
                      GroupRelayedRowLine.ofRow(context, legacy, LEGACY_KEY).line);
         // Never the name the row came with (rule 3): the key it claims is nobody's here.
         final GroupRelayedRowLine nobody = GroupRelayedRowLine.ofRow(context, stranger, STRANGER_KEY);
@@ -701,7 +701,7 @@ public class GroupRelayedHistoryTest
     public void a_row_its_author_relayed_is_named_and_one_kept_unnamed_before_05_12_still_names_nobody()
     {
         // Since 05.12.2026 (K-01) the author's own copy is named as it comes, so its line is the author's.
-        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
         final GroupMessage own = only(LEGACY_TEXT_ID);
         assertEquals(ATTRIBUTED, own.TRIFA_SYNC_TYPE);
         assertTrue(own.tox_group_peer_pubkey_syncer_01,
@@ -722,8 +722,8 @@ public class GroupRelayedHistoryTest
     public void the_gallery_says_author_not_confirmed_for_a_file_nobody_confirmed_and_names_a_proved_ones_author()
     {
         final Context context = new AppStrings(RuntimeEnvironment.getApplication());
-        final GroupMessage relayed = file(AUTHOR_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
-        final GroupMessage proved = file(LEGACY_KEY, "Bilal", LEGACY_KEY, ATTRIBUTED, "lesson.pdf", "B8");
+        final GroupMessage relayed = file(AUTHOR_KEY, "Ample", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
+        final GroupMessage proved = file(LEGACY_KEY, "Birch", LEGACY_KEY, ATTRIBUTED, "lesson.pdf", "B8");
         final long now = System.currentTimeMillis();
         final Map<Long, ChatGalleryRead.Item> items = new HashMap<>();
         for (final List<ChatGallery.Section<ChatGalleryRead.Item>> tab : ChatGalleryRead.read(
@@ -742,20 +742,20 @@ public class GroupRelayedHistoryTest
         // the row claims, whom the group knows by that key, but the words of the list of chats.
         assertEquals(AppStrings.value("air_group_author_unconfirmed"), items.get(relayed.id).author);
         // The item of a file whose author is proved names them as the group knows them by key, as before.
-        assertEquals(NameRules.isolate("Bilal"), items.get(proved.id).author);
+        assertEquals(NameRules.isolate("Birch"), items.get(proved.id).author);
     }
 
     @Test
     public void the_notes_of_a_file_nobody_confirmed_say_its_sender_and_those_of_a_proved_one_name_its_author()
     {
         final Context context = TheirFileBeforeBytesTest.appResources(RuntimeEnvironment.getApplication());
-        final GroupMessage relayed = file(AUTHOR_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
-        final GroupMessage proved = file(LEGACY_KEY, "Bilal", LEGACY_KEY, ATTRIBUTED, "lesson.pdf", "B8");
-        final String bilal = NameRules.isolate("Bilal");
+        final GroupMessage relayed = file(AUTHOR_KEY, "Ample", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
+        final GroupMessage proved = file(LEGACY_KEY, "Birch", LEGACY_KEY, ATTRIBUTED, "lesson.pdf", "B8");
+        final String personC = NameRules.isolate("Birch");
         // Part of each came, then it stopped with its sender offline (no member is online here): the entry says why,
         // by the member's name, or by "its sender" for the row that names nobody (docs/LARGE-FILES.md section 11.2).
         assertEquals(AppStrings.value("air_file_stopped_sender_offline"), noteOf(context, relayed));
-        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_sender_offline_format"), bilal),
+        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_sender_offline_format"), personC),
                      noteOf(context, proved));
         // A tap asked for each again and nothing came (docs/LARGE-FILES.md section 10).
         try
@@ -763,7 +763,7 @@ public class GroupRelayedHistoryTest
             GroupFileNotSentAgain.givenUp(group, relayed.msg_id_hash, true, 0L);
             GroupFileNotSentAgain.givenUp(group, proved.msg_id_hash, true, 0L);
             assertEquals(AppStrings.value("air_file_not_sent_again"), noteOf(context, relayed));
-            assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_not_sent_again_format"), bilal),
+            assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_not_sent_again_format"), personC),
                          noteOf(context, proved));
         }
         finally
@@ -775,21 +775,21 @@ public class GroupRelayedHistoryTest
         assertEquals(AppStrings.value("air_file_stopped_silence"),
                      AirFileEntry.stoppedText(context, LargeFileRules.StoppedNote.SILENCE,
                                               AirFileEntry.groupSenderNamed(context, relayed)));
-        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_silence_format"), bilal),
+        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_silence_format"), personC),
                      AirFileEntry.stoppedText(context, LargeFileRules.StoppedNote.SILENCE,
                                               AirFileEntry.groupSenderNamed(context, proved)));
         // A tap in the gallery on such a file while its sender is offline says what its entry says.
         assertEquals(AppStrings.value("air_file_stopped_sender_offline"),
                      ChatMediaGalleryActivity.senderOfflineWords(context, relayed));
-        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_sender_offline_format"), bilal),
+        assertEquals(String.format(Locale.ROOT, AppStrings.value("air_file_stopped_sender_offline_format"), personC),
                      ChatMediaGalleryActivity.senderOfflineWords(context, proved));
     }
 
     @Test
     public void a_search_names_nobody_for_a_text_nobody_confirmed_in_a_group_without_its_name()
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
         final Context context = new AppStrings(RuntimeEnvironment.getApplication());
         final GroupMessage relayed = only(TEXT_ID);
         final GroupMessage own = only(LEGACY_TEXT_ID);
@@ -806,7 +806,7 @@ public class GroupRelayedHistoryTest
         {
             assertEquals(AppStrings.value("air_group_author_unconfirmed"),
                          GlobalSearchActivity.groupMessageTitle(context, none, relayed));
-            assertEquals("Bilal", GlobalSearchActivity.groupMessageTitle(context, none, own));
+            assertEquals("Birch", GlobalSearchActivity.groupMessageTitle(context, none, own));
         }
     }
 
@@ -815,9 +815,9 @@ public class GroupRelayedHistoryTest
     @Test
     public void a_key_only_rows_nobody_confirmed_name_is_no_member_and_has_its_label()
     {
-        // A member relayed a text and a file under a key this phone never saw in the group, and named it "Amina".
-        kept(STRANGER_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, ts * 1000L);
-        file(STRANGER_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
+        // A member relayed a text and a file under a key this phone never saw in the group, and named it "PersonA".
+        kept(STRANGER_KEY, "Ample", RELAY_KEY, UNATTRIBUTED, ts * 1000L);
+        file(STRANGER_KEY, "Ample", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
         // The key typed or pasted in New contact is nobody's (case 4), and the group names it by its label.
         assertNull(found(STRANGER_KEY));
         assertEquals(HelperFriend.member_fallback_label(STRANGER_KEY),
@@ -829,52 +829,52 @@ public class GroupRelayedHistoryTest
     {
         Tox.leave(AUTHOR);
         Tox.leave(LEGACY);
-        // Amina's own copy of a text, and a newer row another member relayed under that key with another name.
-        kept(AUTHOR_KEY, "Amina", AUTHOR_KEY, ATTRIBUTED, (ts - 600L) * 1000L);
+        // PersonA's own copy of a text, and a newer row another member relayed under that key with another name.
+        kept(AUTHOR_KEY, "Ample", AUTHOR_KEY, ATTRIBUTED, (ts - 600L) * 1000L);
         kept(AUTHOR_KEY, "Karim", RELAY_KEY, UNATTRIBUTED, ts * 1000L);
-        // A text of Bilal's that came live.
-        final GroupMessage bilal = live(LEGACY_KEY, "Bilal", (ts - 300L) * 1000L);
-        bilal.id = db.insertIntoGroupMessage(bilal);
+        // A text of PersonC's that came live.
+        final GroupMessage personC = live(LEGACY_KEY, "Birch", (ts - 300L) * 1000L);
+        personC.id = db.insertIntoGroupMessage(personC);
 
-        final AirNewContactModel.GroupMember amina = found(AUTHOR_KEY);
-        assertNotNull(amina);
-        assertEquals(group, amina.groupId);
-        assertEquals("Amina", amina.name);
-        assertEquals("Amina", GroupContactExchange.memberName(group, AUTHOR_KEY));
+        final AirNewContactModel.GroupMember personA = found(AUTHOR_KEY);
+        assertNotNull(personA);
+        assertEquals(group, personA.groupId);
+        assertEquals("Ample", personA.name);
+        assertEquals("Ample", GroupContactExchange.memberName(group, AUTHOR_KEY));
         final AirNewContactModel.GroupMember other = found(LEGACY_KEY);
         assertNotNull(other);
-        assertEquals("Bilal", other.name);
+        assertEquals("Birch", other.name);
     }
 
     @Test
     public void a_member_in_the_group_is_named_as_toxcore_names_them_whatever_a_row_nobody_confirmed_says()
     {
         kept(AUTHOR_KEY, "Karim", RELAY_KEY, UNATTRIBUTED, ts * 1000L);
-        final AirNewContactModel.GroupMember amina = found(AUTHOR_KEY);
-        assertNotNull(amina);
-        assertEquals("Amina", amina.name);
-        assertEquals("Amina", GroupContactExchange.memberName(group, AUTHOR_KEY));
+        final AirNewContactModel.GroupMember personA = found(AUTHOR_KEY);
+        assertNotNull(personA);
+        assertEquals("Ample", personA.name);
+        assertEquals("Ample", GroupContactExchange.memberName(group, AUTHOR_KEY));
     }
 
     @Test
     public void a_file_nobody_confirmed_puts_its_key_in_the_list_of_members_only_while_the_group_lists_it()
     {
         // The bytes came whole of a file a member relayed under a key this phone never saw in the group.
-        completes(file(STRANGER_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7"));
+        completes(file(STRANGER_KEY, "Ample", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7"));
         assertNull(HelperGroup.lookup_group_peer_by_pubkey(group, STRANGER_KEY));
         assertNull(found(STRANGER_KEY));
         // The same of a key the group lists now puts its member there, by the name toxcore gives it (audit F-6).
-        completes(file(RELAY_TWO_KEY, "Yusuf", RELAY_KEY, UNATTRIBUTED, "lesson.pdf", "B8"));
+        completes(file(RELAY_TWO_KEY, "Yucca", RELAY_KEY, UNATTRIBUTED, "lesson.pdf", "B8"));
         final GroupPeerDB listed = HelperGroup.lookup_group_peer_by_pubkey(group, RELAY_TWO_KEY);
         assertNotNull(listed);
         assertEquals("Relay two", listed.peer_name);
         // A file whose author is proved puts them there though they left the group, as before.
         Tox.leave(AUTHOR);
-        completes(file(AUTHOR_KEY, "Amina", AUTHOR_KEY, ATTRIBUTED, "notes.txt", "C9"));
+        completes(file(AUTHOR_KEY, "Ample", AUTHOR_KEY, ATTRIBUTED, "notes.txt", "C9"));
         assertNotNull(HelperGroup.lookup_group_peer_by_pubkey(group, AUTHOR_KEY));
-        final AirNewContactModel.GroupMember amina = found(AUTHOR_KEY);
-        assertNotNull(amina);
-        assertEquals("Amina", amina.name);
+        final AirNewContactModel.GroupMember personA = found(AUTHOR_KEY);
+        assertNotNull(personA);
+        assertEquals("Ample", personA.name);
     }
 
     // ---- K-01, inbox #72: the delivery receipt (GroupTextReceipts) ----
@@ -883,7 +883,7 @@ public class GroupRelayedHistoryTest
     public void the_live_copy_of_a_text_the_history_brought_unproved_gets_one_receipt_and_names_the_row()
             throws Exception
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
         final GroupMessage kept = only(TEXT_ID);
         assertEquals(UNATTRIBUTED, kept.TRIFA_SYNC_TYPE);
         assertTrue(Tox.receipts(0).isEmpty());
@@ -914,7 +914,7 @@ public class GroupRelayedHistoryTest
     {
         // Relayed within the minute the live dedup looks back by author; a row half an hour old only its lookup by id
         // and words (#89) finds.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, System.currentTimeMillis() / 1000L - 5L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, System.currentTimeMillis() / 1000L - 5L, "Ample", WORDS);
         final GroupMessage kept = only(TEXT_ID);
         assertEquals(UNATTRIBUTED, kept.TRIFA_SYNC_TYPE);
         assertTrue(Tox.receipts(0).isEmpty());
@@ -933,7 +933,7 @@ public class GroupRelayedHistoryTest
     @Test
     public void the_live_copy_of_another_member_with_other_words_leaves_the_row_unnamed() throws Exception
     {
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, System.currentTimeMillis() / 1000L - 5L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, System.currentTimeMillis() / 1000L - 5L, "Ample", WORDS);
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
 
         // The author says something else under that id, and another member says the very words under another id:
@@ -951,7 +951,7 @@ public class GroupRelayedHistoryTest
     {
         // A member relays the text under the author's key, whose key is fresh: the row names nobody. Its words and id
         // then come live from another member, whom toxcore names: the row is theirs (#89), and it takes their name.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
 
         comesLive(LEGACY, TEXT_ID, WORDS);
@@ -972,7 +972,7 @@ public class GroupRelayedHistoryTest
         OwnGroupKeys.note(group, LEGACY_KEY, false);
         try
         {
-            handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
+            handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Birch", WORDS);
             assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
 
             comesLive(LEGACY, TEXT_ID, WORDS);
@@ -993,7 +993,7 @@ public class GroupRelayedHistoryTest
             throws Exception
     {
         // The author without a key: since 05.12.2026 (K-01, rule 28) the history's row names nobody, and no receipt goes.
-        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Birch", LEGACY_WORDS);
         assertEquals(UNATTRIBUTED, only(LEGACY_TEXT_ID).TRIFA_SYNC_TYPE);
         assertTrue(Tox.receipts(0).isEmpty());
 
@@ -1019,7 +1019,7 @@ public class GroupRelayedHistoryTest
     {
         // A member relays the text under the key of a member who never announced a history key: since 05.12.2026 (K-01,
         // rule 28) the row names nobody (ACCEPT_LEGACY proves nothing), and no receipt goes to that member.
-        handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
+        handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Birch", WORDS);
         assertEquals(LEGACY_KEY, only(TEXT_ID).tox_group_peer_pubkey);
         assertEquals(UNATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
         assertTrue(Tox.receipts(0).isEmpty());
@@ -1047,10 +1047,10 @@ public class GroupRelayedHistoryTest
 
         // A member and the author hand it over, NGC hands it over once more, and a member relays its id and words
         // under the key of another member, a copy kept already under another key (#89).
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(AUTHOR, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
         comesLive(AUTHOR, TEXT_ID, WORDS);
-        handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Bilal", WORDS);
+        handOver(RELAY, LEGACY_KEY, TEXT_ID, ts, "Birch", WORDS);
 
         final List<Tox.Sent> receipts = Tox.receipts(1);
         assertEquals(1, receipts.size());
@@ -1071,8 +1071,8 @@ public class GroupRelayedHistoryTest
                                                                                    now - 25 * HOUR_MS)));
         final String staleWords = "Who keeps the key of the hall?";
 
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
-        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
+        handOver(RELAY_TWO, AUTHOR_KEY, TEXT_ID, ts, "Ample", WORDS);
         handOver(RELAY, STALE_KEY, STALE_TEXT_ID, ts, "Stale", staleWords);
         handOver(RELAY_TWO, STALE_KEY, STALE_TEXT_ID, ts, "Stale", staleWords);
 
@@ -1088,13 +1088,13 @@ public class GroupRelayedHistoryTest
             throws Exception
     {
         // Proved by the author's signed copy; the member relayed it a second after it was sent.
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 1L, "Ample", WORDS);
         signedCopy(AUTHOR, TEXT_ID, ts, WORDS, GOOD_SIGNATURE);
         assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
         // Proved by the author handing its own copy over.
         final String other = "Bring the books along";
-        handOver(RELAY, AUTHOR_KEY, OTHER_ID, ts, "Amina", other);
-        handOver(AUTHOR, AUTHOR_KEY, OTHER_ID, ts, "Amina", other);
+        handOver(RELAY, AUTHOR_KEY, OTHER_ID, ts, "Ample", other);
+        handOver(AUTHOR, AUTHOR_KEY, OTHER_ID, ts, "Ample", other);
         assertEquals(ATTRIBUTED, only(OTHER_ID).TRIFA_SYNC_TYPE);
         // The name, and no receipt, as on iOS: a signed copy records a verdict, the dedup a sync confirmation.
         assertTrue(Tox.receipts(0).isEmpty());
@@ -1143,7 +1143,7 @@ public class GroupRelayedHistoryTest
         assertEquals(WORDS, new String(st.textUtf8, StandardCharsets.UTF_8));
         assertArrayEquals(Arrays.copyOf(HelperGroup.history_sync_name_field(HelperGroup.history_sync_author_name(row)),
                                         NgcHistSigParser.PEERNAME_SIZE), st.peerNameRaw);
-        assertTrue(new String(st.peerNameRaw, StandardCharsets.UTF_8).startsWith("Amina"));
+        assertTrue(new String(st.peerNameRaw, StandardCharsets.UTF_8).startsWith("Ample"));
 
         // A member's text that came without one has no signed copy to send, as before.
         comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
@@ -1164,7 +1164,7 @@ public class GroupRelayedHistoryTest
 
         // Here: that member's signed copy, the author is away, then its unsigned copy with the time it received it.
         NgcSignedHistory.handleIncomingSignedText(Tox.group, RELAY, copy, copy.length);
-        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 3L, "Amina", WORDS);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 3L, "Ample", WORDS);
         final GroupMessage row = only(TEXT_ID);
         assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
         assertTrue(NgcSignedHistory.isAuthorVerified(row));
@@ -1330,7 +1330,7 @@ public class GroupRelayedHistoryTest
         final GroupMessage m = new GroupMessage();
         m.group_identifier = group;
         m.tox_group_peer_pubkey = authorKey;
-        m.tox_group_peername = "Amina";
+        m.tox_group_peername = "Ample";
         m.direction = 0;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.TRIFA_SYNC_TYPE = ATTRIBUTED;

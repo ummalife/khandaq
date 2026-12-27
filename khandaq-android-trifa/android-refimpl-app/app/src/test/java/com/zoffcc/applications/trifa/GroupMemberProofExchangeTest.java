@@ -55,8 +55,8 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34, shadows = {GroupRelayedHistoryTest.Tox.class})
 public class GroupMemberProofExchangeTest
 {
-    private static final long MARYAM = 5L;
-    private static final String MARYAM_KEY = key("A1");
+    private static final long PERSON_E = 5L;
+    private static final String PERSON_E_KEY = key("A1");
     /** Our ID: the key of 32 bytes 5A with the antispam DE AD BE EF and the check 60 42. */
     private static final String OWN = repeat("5A", 32) + "DEADBEEF6042";
     /** Carol, a contact of ours: the key 3C, the antispam 01 02 03 04 and the check 02 06. */
@@ -104,7 +104,7 @@ public class GroupMemberProofExchangeTest
         Arrays.fill(chatId, (byte) 0x6E);
         chatId[31] = (byte) n;
         GroupRelayedHistoryTest.Tox.reset(800L + n, chatId);
-        GroupRelayedHistoryTest.Tox.member(MARYAM, MARYAM_KEY, "Maryam");
+        GroupRelayedHistoryTest.Tox.member(PERSON_E, PERSON_E_KEY, "Marble");
         group = HelperGroup.tox_group_by_groupnum__wrapper(GroupRelayedHistoryTest.Tox.group).toLowerCase(Locale.ROOT);
         final GroupDB g = new GroupDB();
         g.group_identifier = group;
@@ -137,13 +137,13 @@ public class GroupMemberProofExchangeTest
     {
         offerComes(CAROL_ID, NONCE);
 
-        // Nothing shows Maryam as Carol.
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
-        assertNull(GroupContactExchange.idOfMember(group, MARYAM_KEY));
+        // Nothing shows PersonE as Carol.
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
+        assertNull(GroupContactExchange.idOfMember(group, PERSON_E_KEY));
         assertTrue(GroupContactExchange.contactsOfMembers(group).isEmpty());
         assertTrue(GroupContactExchange.membersOfContact(CAROL).isEmpty());
-        assertNull(GroupContactExchange.contactOfMemberKey(MARYAM_KEY));
-        // Maryam hears nothing: neither an accept nor our ID.
+        assertNull(GroupContactExchange.contactOfMemberKey(PERSON_E_KEY));
+        // PersonE hears nothing: neither an accept nor our ID.
         assertTrue(groups.sent.isEmpty());
         // The ID of her offer is not kept as Carol's.
         assertNull(ContactIds.addressOf(CAROL));
@@ -167,15 +167,15 @@ public class GroupMemberProofExchangeTest
     @Test
     public void the_contacts_yes_links_the_member_keeps_the_id_and_sends_the_waiting_accept() throws Exception
     {
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         offerComes(CAROL_ID, NONCE);
         assertTrue(groups.sent.isEmpty());
 
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
 
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
-        assertEquals(CAROL_ID, GroupContactExchange.idOfMember(group, MARYAM_KEY));
-        assertEquals(Collections.singletonMap(MARYAM_KEY, CAROL), GroupContactExchange.contactsOfMembers(group));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
+        assertEquals(CAROL_ID, GroupContactExchange.idOfMember(group, PERSON_E_KEY));
+        assertEquals(Collections.singletonMap(PERSON_E_KEY, CAROL), GroupContactExchange.contactsOfMembers(group));
         assertEquals(1, GroupContactExchange.membersOfContact(CAROL).size());
         assertEquals(CAROL_ID, ContactIds.addressOf(CAROL));
         assertTrue(GroupContactExchange.claimsOfContact(CAROL).isEmpty());
@@ -201,11 +201,11 @@ public class GroupMemberProofExchangeTest
     {
         offerComes(CAROL_ID, NONCE);
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertTrue(groups.sent.isEmpty());
         assertTrue(GroupContactExchange.linksOfGroup(group).get(0).acceptWaits);
 
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         assertEquals(1, GroupContactExchange.sendWaitingAccepts(group));
         assertEquals(1, groups.sent.size());
         assertFalse(GroupContactExchange.linksOfGroup(group).get(0).acceptWaits);
@@ -215,11 +215,11 @@ public class GroupMemberProofExchangeTest
     @Test
     public void the_contacts_no_drops_the_claim_silently_and_keeps_a_quiet_day() throws Exception
     {
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         offerComes(CAROL_ID, NONCE);
         answer(CAROL_NUMBER, GroupMemberProof.WHY_NO);
 
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertTrue(GroupContactExchange.claimsOfContact(CAROL).isEmpty());
         assertTrue(groups.sent.isEmpty());
         assertTrue(friends.removed.isEmpty());
@@ -228,7 +228,7 @@ public class GroupMemberProofExchangeTest
         offerComes(CAROL_ID, NEXT_NONCE);
         assertTrue(GroupContactExchange.claimsOfContact(CAROL).isEmpty());
         assertEquals(1, friends.sentTo(CAROL_NUMBER).size());
-        assertTrue(GroupContactExchange.deniedMsAgo(group, MARYAM_KEY, CAROL, System.currentTimeMillis()) >= 0);
+        assertTrue(GroupContactExchange.deniedMsAgo(group, PERSON_E_KEY, CAROL, System.currentTimeMillis()) >= 0);
     }
 
     @Test
@@ -236,27 +236,27 @@ public class GroupMemberProofExchangeTest
     {
         offerComes(CAROL_ID, NONCE);
         answer(DAWUD_NUMBER, GroupMemberProof.WHY_YES);
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         GroupMemberProof.handle(CAROL_NUMBER, new GroupMemberProof.Packet(
                 GroupMemberProof.WHY_YES, GroupMemberProof.subject(group, key("B2"))), 0L);
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertEquals(1, GroupContactExchange.claimsOfContact(CAROL).size());
     }
 
     @Test
     public void a_contact_the_exchange_made_goes_with_its_contacts_no_and_one_the_person_made_stays()
     {
-        assertTrue(GroupContactExchange.keepClaim(group, MARYAM_KEY, CAROL, null, "Maryam", "0102030405060708",
+        assertTrue(GroupContactExchange.keepClaim(group, PERSON_E_KEY, CAROL, null, "Marble", "0102030405060708",
                                                   false, true));
         answer(CAROL_NUMBER, GroupMemberProof.WHY_NO);
         assertEquals(Collections.singletonList(CAROL), friends.removed);
 
         // Behind a link elsewhere, the contact stays.
         friends.removed.clear();
-        assertTrue(GroupContactExchange.keepClaim(group, key("B2"), DAWUD, null, "Bilal", "", false, false));
+        assertTrue(GroupContactExchange.keepClaim(group, key("B2"), DAWUD, null, "Birch", "", false, false));
         answer(DAWUD_NUMBER, GroupMemberProof.WHY_YES, key("B2"));
         assertEquals(DAWUD, GroupContactExchange.contactOfMember(group, key("B2")));
-        assertTrue(GroupContactExchange.keepClaim(group, MARYAM_KEY, DAWUD, null, "Maryam", "", false, true));
+        assertTrue(GroupContactExchange.keepClaim(group, PERSON_E_KEY, DAWUD, null, "Marble", "", false, true));
         answer(DAWUD_NUMBER, GroupMemberProof.WHY_NO);
         assertTrue(friends.removed.isEmpty());
     }
@@ -264,9 +264,9 @@ public class GroupMemberProofExchangeTest
     @Test
     public void an_accept_naming_a_key_that_is_no_contact_adds_nobody_and_the_offer_waits() throws Exception
     {
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         assertEquals(GroupContactExchange.Offered.SENT,
-                     GroupContactExchange.offer(group, MARYAM_KEY, "Maryam", System.currentTimeMillis()));
+                     GroupContactExchange.offer(group, PERSON_E_KEY, "Marble", System.currentTimeMillis()));
         final byte[] ours = groups.sent.get(0);
         final GroupContactPackets.Packet offer = GroupContactPackets.parse(ours, ours.length);
         assertNotNull(offer);
@@ -275,7 +275,7 @@ public class GroupMemberProofExchangeTest
         acceptComes(strangerId, GroupContactPackets.fromHex(offer.nonceHex(), GroupContactPackets.NONCE_BYTES));
 
         assertNull(HelperFriend.lookup_friendlist_by_pubkey(stranger));
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertTrue(GroupContactExchange.claimsOfContact(stranger).isEmpty());
         assertNotNull(HelperGeneric.get_g_opts("kq_group_contact_offer:" + offer.nonceHex()));
     }
@@ -283,19 +283,19 @@ public class GroupMemberProofExchangeTest
     @Test
     public void an_accept_to_our_offer_naming_a_contact_is_a_claim_until_they_say_yes() throws Exception
     {
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         assertEquals(GroupContactExchange.Offered.SENT,
-                     GroupContactExchange.offer(group, MARYAM_KEY, "Maryam", System.currentTimeMillis()));
+                     GroupContactExchange.offer(group, PERSON_E_KEY, "Marble", System.currentTimeMillis()));
         final GroupContactPackets.Packet offer = GroupContactPackets.parse(groups.sent.get(0), groups.sent.get(0).length);
         acceptComes(CAROL_ID, GroupContactPackets.fromHex(offer.nonceHex(), GroupContactPackets.NONCE_BYTES));
 
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertEquals(1, GroupContactExchange.claimsOfContact(CAROL).size());
         assertFalse(GroupContactExchange.claimsOfContact(CAROL).get(0).acceptWaits);
         assertNull(HelperGeneric.get_g_opts("kq_group_contact_offer:" + offer.nonceHex()));
         assertArrayEquals(question(), friends.sentTo(CAROL_NUMBER).get(0));
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         // No accept of ours answers their accept.
         assertEquals(1, groups.sent.size());
     }
@@ -303,9 +303,9 @@ public class GroupMemberProofExchangeTest
     @Test
     public void a_member_kept_before_the_proof_is_a_claim_until_its_contact_says_yes()
     {
-        HelperGeneric.set_g_opts("kq_group_contact_member:" + group + ":" + MARYAM_KEY,
+        HelperGeneric.set_g_opts("kq_group_contact_member:" + group + ":" + PERSON_E_KEY,
                                  "{\"key\":\"" + CAROL + "\",\"address\":\"" + CAROL_ID + "\"}");
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertTrue(GroupContactExchange.contactsOfMembers(group).isEmpty());
         final List<GroupContactExchange.Claim> claims = GroupContactExchange.claimsOfContact(CAROL);
         assertEquals(1, claims.size());
@@ -315,7 +315,7 @@ public class GroupMemberProofExchangeTest
         assertEquals(1, GroupContactExchange.claimsOfContact(CAROL).size());
         assertEquals(1, GroupMemberProof.ask(CAROL));
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
     }
 
     /**
@@ -326,16 +326,16 @@ public class GroupMemberProofExchangeTest
     @Test
     public void a_link_kept_before_the_proof_waits_for_its_contact_while_they_are_ours()
     {
-        HelperGeneric.set_g_opts("kq_group_contact_member:" + group + ":" + MARYAM_KEY,
+        HelperGeneric.set_g_opts("kq_group_contact_member:" + group + ":" + PERSON_E_KEY,
                                  "{\"key\":\"" + CAROL + "\",\"address\":\"" + CAROL_ID + "\"}");
-        assertTrue(GroupContactExchange.keptLinkWaits(group, MARYAM_KEY));
+        assertTrue(GroupContactExchange.keptLinkWaits(group, PERSON_E_KEY));
         assertTrue(GroupContactExchange.keptLinkWaits(group.toUpperCase(Locale.ROOT),
-                                                      MARYAM_KEY.toLowerCase(Locale.ROOT)));
-        assertNull("it is no link", GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+                                                      PERSON_E_KEY.toLowerCase(Locale.ROOT)));
+        assertNull("it is no link", GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         // A claim made since, of the same contact: nothing, an impostor's included.
-        final String bilal = key("B2");
-        assertTrue(GroupContactExchange.keepClaim(group, bilal, CAROL, CAROL_ID, "Bilal", "", false, false));
-        assertFalse("a claim made since", GroupContactExchange.keptLinkWaits(group, bilal));
+        final String personC = key("B2");
+        assertTrue(GroupContactExchange.keepClaim(group, personC, CAROL, CAROL_ID, "Birch", "", false, false));
+        assertFalse("a claim made since", GroupContactExchange.keptLinkWaits(group, personC));
         assertFalse("no record", GroupContactExchange.keptLinkWaits(group, key("C3")));
         HelperGeneric.set_g_opts("kq_group_contact_member:" + group + ":" + key("C3"),
                                  "{\"key\":\"" + key("E5") + "\",\"address\":\"\"}");
@@ -344,20 +344,20 @@ public class GroupMemberProofExchangeTest
 
         // Carol's yes: a link, the line goes.
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
-        assertFalse("a link", GroupContactExchange.keptLinkWaits(group, MARYAM_KEY));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
+        assertFalse("a link", GroupContactExchange.keptLinkWaits(group, PERSON_E_KEY));
     }
 
     @Test
     public void a_claim_goes_after_thirty_days_and_with_its_contact()
     {
-        assertTrue(GroupContactExchange.keepClaim(group, MARYAM_KEY, CAROL, CAROL_ID, "Maryam", "", false, false));
+        assertTrue(GroupContactExchange.keepClaim(group, PERSON_E_KEY, CAROL, CAROL_ID, "Marble", "", false, false));
         GroupContactExchange.pruneClaims(System.currentTimeMillis() + GroupMemberProof.CLAIM_KEEP_MS - 60_000L);
         assertEquals(1, GroupContactExchange.claimsOfContact(CAROL).size());
         GroupContactExchange.pruneClaims(System.currentTimeMillis() + GroupMemberProof.CLAIM_KEEP_MS + 60_000L);
         assertTrue(GroupContactExchange.claimsOfContact(CAROL).isEmpty());
 
-        assertTrue(GroupContactExchange.keepClaim(group, MARYAM_KEY, CAROL, CAROL_ID, "Maryam", "", false, false));
+        assertTrue(GroupContactExchange.keepClaim(group, PERSON_E_KEY, CAROL, CAROL_ID, "Marble", "", false, false));
         GroupContactExchange.forgetClaimsOf(CAROL);
         assertTrue(GroupContactExchange.claimsOfContact(CAROL).isEmpty());
     }
@@ -365,20 +365,20 @@ public class GroupMemberProofExchangeTest
     @Test
     public void our_new_key_in_the_group_offers_itself_silently_to_the_members_we_are_linked_with() throws Exception
     {
-        assertTrue(GroupContactExchange.keepClaim(group, MARYAM_KEY, CAROL, CAROL_ID, "Maryam", "", false, false));
+        assertTrue(GroupContactExchange.keepClaim(group, PERSON_E_KEY, CAROL, CAROL_ID, "Marble", "", false, false));
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
         assertEquals(OUR_KEY, GroupContactExchange.linksOfGroup(group).get(0).selfKey);
 
         // The same key: nothing.
         assertEquals(0, GroupContactExchange.ownKeyChanged(group, OUR_KEY, System.currentTimeMillis()));
         assertTrue(groups.sent.isEmpty());
-        // A join again: Maryam hears our offer from the new key once she is online.
+        // A join again: PersonE hears our offer from the new key once online.
         groups.ownKey = OUR_NEW_KEY;
         assertEquals(1, GroupContactExchange.ownKeyChanged(group, OUR_NEW_KEY, System.currentTimeMillis()));
         assertTrue(groups.sent.isEmpty());
-        assertTrue(GroupContactExchange.waitsFor(group, MARYAM_KEY, System.currentTimeMillis()));
+        assertTrue(GroupContactExchange.waitsFor(group, PERSON_E_KEY, System.currentTimeMillis()));
         assertEquals(OUR_NEW_KEY, GroupContactExchange.linksOfGroup(group).get(0).selfKey);
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         assertEquals(1, GroupContactExchange.tryWaitingOffers(group, System.currentTimeMillis()));
         final GroupContactPackets.Packet offer = GroupContactPackets.parse(groups.sent.get(0), groups.sent.get(0).length);
         assertNotNull(offer);
@@ -388,7 +388,7 @@ public class GroupMemberProofExchangeTest
         acceptComes(CAROL_ID, GroupContactPackets.fromHex(offer.nonceHex(), GroupContactPackets.NONCE_BYTES));
         assertNull(HelperGeneric.get_g_opts("kq_group_contact_offer:" + offer.nonceHex()));
         assertEquals(asked, friends.sentTo(CAROL_NUMBER).size());
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         // A link whose contact is gone offers nothing.
         db.deleteFromFriendList().tox_public_key_stringEq(CAROL).execute();
         assertEquals(0, GroupContactExchange.ownKeyChanged(group, key("10"), System.currentTimeMillis()));
@@ -398,11 +398,11 @@ public class GroupMemberProofExchangeTest
     public void we_answer_only_about_ourselves_and_at_most_thirty_times_a_minute()
     {
         final byte[] ours = GroupMemberProof.subject(group, OUR_KEY);
-        final byte[] maryams = GroupMemberProof.subject(group, MARYAM_KEY);
+        final byte[] personEs = GroupMemberProof.subject(group, PERSON_E_KEY);
         GroupMemberProof.handle(DAWUD_NUMBER, new GroupMemberProof.Packet(GroupMemberProof.WHY_QUESTION, ours), 0L);
-        GroupMemberProof.handle(DAWUD_NUMBER, new GroupMemberProof.Packet(GroupMemberProof.WHY_QUESTION, maryams), 1L);
+        GroupMemberProof.handle(DAWUD_NUMBER, new GroupMemberProof.Packet(GroupMemberProof.WHY_QUESTION, personEs), 1L);
         assertArrayEquals(GroupMemberProof.build(GroupMemberProof.WHY_YES, ours), friends.sentTo(DAWUD_NUMBER).get(0));
-        assertArrayEquals(GroupMemberProof.build(GroupMemberProof.WHY_NO, maryams), friends.sentTo(DAWUD_NUMBER).get(1));
+        assertArrayEquals(GroupMemberProof.build(GroupMemberProof.WHY_NO, personEs), friends.sentTo(DAWUD_NUMBER).get(1));
         // A key we had in the group before is ours too.
         friends.former.add(key("0D"));
         GroupMemberProof.handle(DAWUD_NUMBER, new GroupMemberProof.Packet(
@@ -466,7 +466,7 @@ public class GroupMemberProofExchangeTest
     {
         final String stranger = repeat("77", 32);
         final String strangerId = stranger + "01020304" + checkOf(stranger, "01020304");
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         offerToContactComes(strangerId, NONCE);
 
         assertNull(AirRequestStore.find(stranger));
@@ -484,18 +484,18 @@ public class GroupMemberProofExchangeTest
     @Test
     public void an_offer_to_a_contact_from_a_member_whose_id_is_a_contact_is_their_offer() throws Exception
     {
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         offerToContactComes(CAROL_ID, NONCE);
 
         assertTrue(AirRequestStore.snapshot().isEmpty());
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertTrue(groups.sent.isEmpty());
         final List<GroupContactExchange.Claim> claims = GroupContactExchange.claimsOfContact(CAROL);
         assertEquals(1, claims.size());
         assertTrue(claims.get(0).acceptWaits);
         assertArrayEquals(question(), friends.sentTo(CAROL_NUMBER).get(0));
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertEquals(1, groups.sent.size());
         final GroupContactPackets.Packet accept = sentToMember(0);
         assertNotNull(accept);
@@ -508,21 +508,21 @@ public class GroupMemberProofExchangeTest
             throws Exception
     {
         assertTrue(GroupInviteMembers.recordInvitation(group, CAROL, System.currentTimeMillis() - 60_000L));
-        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, PERSON_E_KEY);
 
-        // Maryam, the key Carol named, is not online: the offer waits for her; nothing is said or shown.
-        assertTrue(GroupContactExchange.waitsFor(group, MARYAM_KEY, System.currentTimeMillis()));
+        // PersonE, the key Carol named, is not online: the offer waits; nothing is said or shown.
+        assertTrue(GroupContactExchange.waitsFor(group, PERSON_E_KEY, System.currentTimeMillis()));
         assertTrue(groups.sent.isEmpty());
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertEquals(-1L, GroupInviteMembers.invitedAt(group, CAROL));
         // A second why 01 of Carol makes nothing more: the first took the record.
-        final String offered = offerTo(MARYAM_KEY);
+        final String offered = offerTo(PERSON_E_KEY);
         assertNotNull(offered);
-        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
-        assertEquals(offered, offerTo(MARYAM_KEY));
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, PERSON_E_KEY);
+        assertEquals(offered, offerTo(PERSON_E_KEY));
 
         // Once she is online it goes as an offer to a contact, with our ID.
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         assertEquals(1, GroupContactExchange.tryWaitingOffers(group, System.currentTimeMillis()));
         final GroupContactPackets.Packet offer = sentToMember(0);
         assertNotNull(offer);
@@ -531,11 +531,11 @@ public class GroupMemberProofExchangeTest
 
         // Her accept names Carol: a claim and the question to Carol, whose yes links them.
         acceptComes(CAROL_ID, GroupContactPackets.fromHex(offer.nonceHex(), GroupContactPackets.NONCE_BYTES));
-        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
         assertArrayEquals(question(), friends.sentTo(CAROL_NUMBER).get(0));
         answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
-        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
-        assertNull(offerTo(MARYAM_KEY));
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, PERSON_E_KEY));
+        assertNull(offerTo(PERSON_E_KEY));
     }
 
     @Test
@@ -543,26 +543,26 @@ public class GroupMemberProofExchangeTest
     {
         final long now = System.currentTimeMillis();
         // No record of ours.
-        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
-        assertNull(offerTo(MARYAM_KEY));
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, PERSON_E_KEY);
+        assertNull(offerTo(PERSON_E_KEY));
         // A why 02: nothing, and the record stays.
         GroupInviteMembers.recordInvitation(group, CAROL, now);
-        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_ALREADY_IN, MARYAM_KEY);
-        assertNull(offerTo(MARYAM_KEY));
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_ALREADY_IN, PERSON_E_KEY);
+        assertNull(offerTo(PERSON_E_KEY));
         assertEquals(now, GroupInviteMembers.invitedAt(group, CAROL));
         // A record thirty days old: taken, and nothing more.
         GroupInviteMembers.recordInvitation(group, CAROL, now - GroupMemberProof.INVITED_KEEP_MS - 1_000L);
-        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
-        assertNull(offerTo(MARYAM_KEY));
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, PERSON_E_KEY);
+        assertNull(offerTo(PERSON_E_KEY));
         assertEquals(-1L, GroupInviteMembers.invitedAt(group, CAROL));
 
         // A member linked already, to anyone.
-        final String bilal = key("B2");
-        assertTrue(GroupContactExchange.keepClaim(group, bilal, DAWUD, null, "Bilal", "", false, false));
-        answer(DAWUD_NUMBER, GroupMemberProof.WHY_YES, bilal);
+        final String personC = key("B2");
+        assertTrue(GroupContactExchange.keepClaim(group, personC, DAWUD, null, "Birch", "", false, false));
+        answer(DAWUD_NUMBER, GroupMemberProof.WHY_YES, personC);
         GroupInviteMembers.recordInvitation(group, CAROL, now);
-        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, bilal);
-        assertNull(offerTo(bilal));
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, personC);
+        assertNull(offerTo(personC));
         assertEquals(-1L, GroupInviteMembers.invitedAt(group, CAROL));
 
         // Carol blocked here.
@@ -630,17 +630,17 @@ public class GroupMemberProofExchangeTest
         final JsonArray all = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("grp23")
                                         .getAsJsonArray("forgets");
         assertEquals(8, all.size());
-        groups.online.add(MARYAM_KEY);
+        groups.online.add(PERSON_E_KEY);
         for (final JsonElement e : all)
         {
             final JsonObject one = e.getAsJsonObject();
             final String name = one.get("name").getAsString();
             final boolean ours = one.get("ours").getAsBoolean();
             final long now = System.currentTimeMillis();
-            // Our record of inviting Carol, and our offer to a contact made for her, which went to Maryam.
+            // Our record of inviting Carol, and our offer to a contact made for that invitation, which went to PersonE.
             GroupInviteMembers.recordInvitation(group, CAROL, now);
-            assertTrue(name, GroupContactExchange.offerToContact(group, MARYAM_KEY, CAROL, 60_000L, now));
-            final String nonce = offerTo(MARYAM_KEY);
+            assertTrue(name, GroupContactExchange.offerToContact(group, PERSON_E_KEY, CAROL, 60_000L, now));
+            final String nonce = offerTo(PERSON_E_KEY);
             assertNotNull(name, nonce);
             assertTrue(name, groups.sent.size() > 0);
             assertNotNull(name, HelperGeneric.get_g_opts("kq_group_contact_offer:" + nonce));
@@ -662,13 +662,13 @@ public class GroupMemberProofExchangeTest
 
             final JsonObject expect = one.getAsJsonObject("expect");
             assertEquals(name, expect.get("record").getAsBoolean(), GroupInviteMembers.invitedAt(group, CAROL) < 0);
-            final boolean offerGone = offerTo(MARYAM_KEY) == null
+            final boolean offerGone = offerTo(PERSON_E_KEY) == null
                                       && HelperGeneric.get_g_opts("kq_group_contact_offer:" + nonce) == null;
             assertEquals(name, expect.get("offer").getAsBoolean(), offerGone);
             // The next case starts from nothing.
             GroupInviteMembers.forgetGroup(group);
             GroupContactExchange.groupLeft(group);
-            assertNull(name, offerTo(MARYAM_KEY));
+            assertNull(name, offerTo(PERSON_E_KEY));
         }
     }
 
@@ -676,8 +676,8 @@ public class GroupMemberProofExchangeTest
     @Test
     public void a_marked_request_with_the_nonce_of_an_offer_to_a_contact_is_an_ordinary_request() throws Exception
     {
-        groups.online.add(MARYAM_KEY);
-        assertTrue(GroupContactExchange.offerToContact(group, MARYAM_KEY, CAROL, 60_000L, System.currentTimeMillis()));
+        groups.online.add(PERSON_E_KEY);
+        assertTrue(GroupContactExchange.offerToContact(group, PERSON_E_KEY, CAROL, 60_000L, System.currentTimeMillis()));
         final GroupContactPackets.Packet offer = sentToMember(0);
         assertNotNull(offer);
         final String stranger = repeat("77", 32);
@@ -692,13 +692,13 @@ public class GroupMemberProofExchangeTest
 
     private static final String VECTORS = "../../../tools/group-contacts/member_proof_vectors.json";
 
-    /** Maryam's offer to a contact (0x63) with this ID and nonce. */
+    /** PersonE's offer to a contact (0x63) with this ID and nonce. */
     private void offerToContactComes(final String id, final byte[] nonce) throws Exception
     {
         final byte[] address = GroupContactPackets.fromHex(id, GroupContactPackets.ADDRESS_BYTES);
         final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_OFFER_TO_CONTACT, address, nonce);
         assertNotNull(packet);
-        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, MARYAM, packet, packet.length);
+        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, PERSON_E, packet, packet.length);
         settle();
     }
 
@@ -724,31 +724,31 @@ public class GroupMemberProofExchangeTest
         return GroupContactPackets.parse(packet, packet.length);
     }
 
-    /** Maryam's offer (0x61) with this ID and nonce, as GroupContactExchange.offer sends it. */
+    /** PersonE's offer (0x61) with this ID and nonce, as GroupContactExchange.offer sends it. */
     private void offerComes(final String id, final byte[] nonce) throws Exception
     {
         final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_OFFER,
                                                         GroupContactPackets.fromHex(id, GroupContactPackets.ADDRESS_BYTES),
                                                         nonce);
         assertNotNull(packet);
-        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, MARYAM, packet, packet.length);
+        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, PERSON_E, packet, packet.length);
         settle();
     }
 
-    /** Maryam's accept (0x62) with this ID and nonce. */
+    /** PersonE's accept (0x62) with this ID and nonce. */
     private void acceptComes(final String id, final byte[] nonce) throws Exception
     {
         final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_ACCEPT,
                                                         GroupContactPackets.fromHex(id, GroupContactPackets.ADDRESS_BYTES),
                                                         nonce);
         assertNotNull(packet);
-        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, MARYAM, packet, packet.length);
+        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, PERSON_E, packet, packet.length);
         settle();
     }
 
     private void answer(final long friendNumber, final byte why)
     {
-        answer(friendNumber, why, MARYAM_KEY);
+        answer(friendNumber, why, PERSON_E_KEY);
     }
 
     private void answer(final long friendNumber, final byte why, final String member)
@@ -759,7 +759,7 @@ public class GroupMemberProofExchangeTest
 
     private byte[] question()
     {
-        return GroupMemberProof.build(GroupMemberProof.WHY_QUESTION, GroupMemberProof.subject(group, MARYAM_KEY));
+        return GroupMemberProof.build(GroupMemberProof.WHY_QUESTION, GroupMemberProof.subject(group, PERSON_E_KEY));
     }
 
     private void contact(final String key, final long number)
@@ -820,7 +820,7 @@ public class GroupMemberProofExchangeTest
         @Override
         public long onlinePeer(final long groupNum, final String groupId, final String memberKey)
         {
-            return online.contains(memberKey.toUpperCase(Locale.ROOT)) ? MARYAM : -1L;
+            return online.contains(memberKey.toUpperCase(Locale.ROOT)) ? PERSON_E : -1L;
         }
 
         @Override

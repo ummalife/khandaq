@@ -139,9 +139,9 @@ public class PushRouteIdsTest
                                                                          LABELS);
         assertEquals("Khandaq", noSender.title);
         assertEquals("Incoming call", noSender.body);
-        final PushPreviewText.Shown normal = PushPreviewText.selectAt(p, "Isa Ahmed", null, NotifyLevel.NORMAL, NOW,
+        final PushPreviewText.Shown normal = PushPreviewText.selectAt(p, "Isa Ahold", null, NotifyLevel.NORMAL, NOW,
                                                                        LABELS);
-        assertEquals("the name this device has comes first", "Isa Ahmed", normal.title);
+        assertEquals("the name this device has comes first", "Isa Ahold", normal.title);
         assertEquals("Incoming call", normal.body);
         assertFalse(normal.messageText);
         // The switch before the levels: on is Normal, off is No text; both say who calls.

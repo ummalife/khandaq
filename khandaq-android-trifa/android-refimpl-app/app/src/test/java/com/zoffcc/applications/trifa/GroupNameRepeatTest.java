@@ -106,10 +106,10 @@ public class GroupNameRepeatTest
         texts("Isa");
         kept("Isa");
 
-        nameTold("Yusuf");
+        nameTold("Yucca");
         assertTrue(written() > 0);
         assertTrue(log.reads.get() > 0);
-        assertEquals(names("Yusuf"), namesOfTheTexts());
+        assertEquals(names("Yucca"), namesOfTheTexts());
     }
 
     @Test

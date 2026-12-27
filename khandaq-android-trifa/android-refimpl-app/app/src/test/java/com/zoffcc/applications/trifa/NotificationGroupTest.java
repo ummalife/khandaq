@@ -130,7 +130,7 @@ public class NotificationGroupTest
     private Notification on(final String channel)
     {
         return NotificationGroup.builder(context, nm, channel).setSmallIcon(R.drawable.ic_stat_khandaq)
-                                .setContentTitle("Amina").setContentText("Secret words").build();
+                                .setContentTitle("Ample").setContentText("Secret words").build();
     }
 
     private void comes(final String key, final String channel)

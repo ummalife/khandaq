@@ -57,13 +57,13 @@ public class MessageLockScreenTest
     {
         app = ApplicationProvider.getApplicationContext();
         app.getSystemService(NotificationManager.class).createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Ali", NotificationManager.IMPORTANCE_HIGH));
+                new NotificationChannel(CHANNEL, "Alp", NotificationManager.IMPORTANCE_HIGH));
     }
 
     private Notification message()
     {
         return new Notification.Builder(app, CHANNEL).setSmallIcon(R.drawable.ic_stat_khandaq).setColor(ACCENT)
-                .setContentTitle("Ali").setContentText("See you at five")
+                .setContentTitle("Alp").setContentText("See you at five")
                 .setStyle(new Notification.BigTextStyle().bigText("See you at five"))
                 .setLargeIcon(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)).setNumber(3).build();
     }
@@ -84,11 +84,11 @@ public class MessageLockScreenTest
         assertEquals(0, shown.number);
         assertEquals(R.drawable.ic_stat_khandaq, shown.getSmallIcon().getResId());
         assertEquals(ACCENT, shown.color);
-        assertFalse(says(shown.extras, "Ali"));
+        assertFalse(says(shown.extras, "Alp"));
         assertFalse(says(shown.extras, "See you"));
 
         // The card itself is as the level made it.
-        assertEquals("Ali", n.extras.getString(Notification.EXTRA_TITLE));
+        assertEquals("Alp", n.extras.getString(Notification.EXTRA_TITLE));
         assertEquals(3, n.number);
     }
 

@@ -61,8 +61,8 @@ public class PeerPhotosTest
     private static final String DRAWER_ICON = "final boolean isSelf, @Nullable final String groupId)";
     private static final String PEER_AVATAR = "final boolean resizeLayout, final boolean own)";
     private static final String OWN_AVATAR = "static void fill_own_avatar_icon(";
-    private static final String AMINA = "A1".repeat(32);
-    private static final String BILAL = "B2".repeat(32);
+    private static final String PERSON_A = "A1".repeat(32);
+    private static final String PERSON_C = "B2".repeat(32);
     private static final String DINA = "D4".repeat(32);
     private static final String ESA = "E5".repeat(32);
     private static final String FARID = "F6".repeat(32);
@@ -312,8 +312,8 @@ public class PeerPhotosTest
     {
         final Store store = new Store();
         store.photo(ESA, "esa.png", 5L);
-        store.photo(AMINA, "amina.png", 6L);
-        store.photo(BILAL, "bilal.png", 7L);
+        store.photo(PERSON_A, "ample.png", 6L);
+        store.photo(PERSON_C, "birch.png", 7L);
         store.photo(GHADA, "ghada.png", 8L);
         store.own = "/own/me.png";
         store.sizes.put("/own/me.png", 10L);
@@ -325,11 +325,11 @@ public class PeerPhotosTest
         try
         {
             final Thread main = Looper.getMainLooper().getThread();
-            bindEveryKind(ESA, AMINA, BILAL, GHADA, "F0".repeat(32));
+            bindEveryKind(ESA, PERSON_A, PERSON_C, GHADA, "F0".repeat(32));
             drain(reader);
             assertTrue(store.asked.toString(), store.asked.containsAll(Arrays.asList(
-                    "friend " + ESA, "size /avatars/esa.png", "friend " + AMINA, "size /avatars/amina.png",
-                    "friend " + BILAL, "size /avatars/bilal.png", "friend " + GHADA, "size /avatars/ghada.png",
+                    "friend " + ESA, "size /avatars/esa.png", "friend " + PERSON_A, "size /avatars/ample.png",
+                    "friend " + PERSON_C, "size /avatars/birch.png", "friend " + GHADA, "size /avatars/ghada.png",
                     "own", "size /own/me.png", "modified /own/me.png")));
             // Your own tile looks up your photo, never a friend row of your key.
             assertFalse(store.asked.toString(), store.asked.contains("friend " + "F0".repeat(32)));
@@ -352,35 +352,35 @@ public class PeerPhotosTest
         for (final PeerPhotos.Kind kind : new PeerPhotos.Kind[]{PeerPhotos.Kind.DRAWER, PeerPhotos.Kind.PEER})
         {
             final Store store = new Store();
-            store.photo(AMINA, "amina.png", 5L);
-            store.photo(BILAL, "bilal.png", 7L);
+            store.photo(PERSON_A, "ample.png", 5L);
+            store.photo(PERSON_C, "birch.png", 7L);
             PeerPhotos.SOURCE = store;
             PeerPhotos.READER = queued::add;
             final ImageView view = new ImageView(context);
             final List<PeerPhotos.Photo> shown = new ArrayList<>();
             now.addAndGet(10_000L);
 
-            // Bound to Amina's row, then to Bilal's before her photo was found: only his goes over the view.
-            PeerPhotos.send(view, kind, AMINA, null, shown::add);
-            PeerPhotos.send(view, kind, BILAL, null, shown::add);
+            // Bound to PersonA's row, then to PersonC's before that photo was found: only PersonC's goes over the view.
+            PeerPhotos.send(view, kind, PERSON_A, null, shown::add);
+            PeerPhotos.send(view, kind, PERSON_C, null, shown::add);
             runQueued();
             assertEquals(kind.name(), Collections.singletonList(
-                    new PeerPhotos.Photo("/avatars/bilal.png", kind.prefix + "/avatars/bilal.png_7")), shown);
+                    new PeerPhotos.Photo("/avatars/birch.png", kind.prefix + "/avatars/birch.png_7")), shown);
 
             // Bound to a row with nothing to look up (the fills forget first): nothing goes over it.
             shown.clear();
             now.addAndGet(10_000L);
-            PeerPhotos.send(view, kind, AMINA, null, shown::add);
+            PeerPhotos.send(view, kind, PERSON_A, null, shown::add);
             PeerPhotos.forget(view);
             runQueued();
             assertTrue(kind.name() + shown, shown.isEmpty());
 
             // Bound and left alone: its photo comes.
             now.addAndGet(10_000L);
-            PeerPhotos.send(view, kind, AMINA, null, shown::add);
+            PeerPhotos.send(view, kind, PERSON_A, null, shown::add);
             runQueued();
             assertEquals(kind.name(), Collections.singletonList(
-                    new PeerPhotos.Photo("/avatars/amina.png", kind.prefix + "/avatars/amina.png_5")), shown);
+                    new PeerPhotos.Photo("/avatars/ample.png", kind.prefix + "/avatars/ample.png_5")), shown);
         }
     }
 
@@ -510,33 +510,33 @@ public class PeerPhotosTest
         {
             store.own = null;
             store.sizes.remove("/own/me.png");
-            assertNull(PeerPhotos.read(own, AMINA));
+            assertNull(PeerPhotos.read(own, PERSON_A));
             store.own = "/own/me.png";
-            assertNull(PeerPhotos.read(own, AMINA));
+            assertNull(PeerPhotos.read(own, PERSON_A));
             store.sizes.put("/own/me.png", 10L);
         }
-        assertEquals(new PeerPhotos.Photo("/own/me.png", null), PeerPhotos.read(PeerPhotos.Kind.DRAWER_OWN, AMINA));
+        assertEquals(new PeerPhotos.Photo("/own/me.png", null), PeerPhotos.read(PeerPhotos.Kind.DRAWER_OWN, PERSON_A));
         assertEquals(new PeerPhotos.Photo("/own/me.png", "/own/me.png_10_1234"),
-                     PeerPhotos.read(PeerPhotos.Kind.OWN, AMINA));
+                     PeerPhotos.read(PeerPhotos.Kind.OWN, PERSON_A));
         // A friend's: no row, a row without a photo, an empty file: none.
         for (final PeerPhotos.Kind friend : new PeerPhotos.Kind[]{PeerPhotos.Kind.DRAWER, PeerPhotos.Kind.PEER})
         {
             store.friends.clear();
-            assertNull(PeerPhotos.read(friend, AMINA));
+            assertNull(PeerPhotos.read(friend, PERSON_A));
             final FriendList bare = new FriendList();
-            bare.tox_public_key_string = AMINA;
-            store.friends.put(AMINA, bare);
-            assertNull(PeerPhotos.read(friend, AMINA));
+            bare.tox_public_key_string = PERSON_A;
+            store.friends.put(PERSON_A, bare);
+            assertNull(PeerPhotos.read(friend, PERSON_A));
             assertFalse(store.asked.contains("size null/null"));
-            store.photo(AMINA, "amina.png", 9L);
-            store.sizes.put("/avatars/amina.png", 0L);
-            assertNull(PeerPhotos.read(friend, AMINA));
-            store.sizes.put("/avatars/amina.png", 1L);
+            store.photo(PERSON_A, "ample.png", 9L);
+            store.sizes.put("/avatars/ample.png", 0L);
+            assertNull(PeerPhotos.read(friend, PERSON_A));
+            store.sizes.put("/avatars/ample.png", 1L);
         }
-        assertEquals(new PeerPhotos.Photo("/avatars/amina.png", "_drawer_avatar_/avatars/amina.png_9"),
-                     PeerPhotos.read(PeerPhotos.Kind.DRAWER, AMINA));
-        assertEquals(new PeerPhotos.Photo("/avatars/amina.png", "_avatar_/avatars/amina.png_9"),
-                     PeerPhotos.read(PeerPhotos.Kind.PEER, AMINA));
+        assertEquals(new PeerPhotos.Photo("/avatars/ample.png", "_drawer_avatar_/avatars/ample.png_9"),
+                     PeerPhotos.read(PeerPhotos.Kind.DRAWER, PERSON_A));
+        assertEquals(new PeerPhotos.Photo("/avatars/ample.png", "_avatar_/avatars/ample.png_9"),
+                     PeerPhotos.read(PeerPhotos.Kind.PEER, PERSON_A));
         // A store that fails: none, and nothing thrown at the reader.
         final Store failing = new Store()
         {
@@ -546,12 +546,12 @@ public class PeerPhotosTest
                 throw new IllegalStateException("the store is not mounted");
             }
         };
-        failing.photo(AMINA, "amina.png", 9L);
+        failing.photo(PERSON_A, "ample.png", 9L);
         failing.own = "/own/me.png";
         PeerPhotos.SOURCE = failing;
         for (final PeerPhotos.Kind kind : PeerPhotos.Kind.values())
         {
-            assertNull(kind.name(), PeerPhotos.read(kind, AMINA));
+            assertNull(kind.name(), PeerPhotos.read(kind, PERSON_A));
         }
     }
 

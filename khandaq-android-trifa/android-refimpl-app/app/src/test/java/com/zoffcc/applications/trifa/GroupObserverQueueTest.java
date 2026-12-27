@@ -46,10 +46,10 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34, shadows = {GroupObserverQueueTest.Tox.class})
 public class GroupObserverQueueTest
 {
-    private static final long AMINA = 3L;
+    private static final long PERSON_A = 3L;
     private static final long DANA = 4L;
     private static final String SELF_KEY = key("5E");
-    private static final String AMINA_KEY = key("A1");
+    private static final String PERSON_A_KEY = key("A1");
     private static final String DANA_KEY = key("D4");
     private static final String PENDING = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX;
     private static final int PRIVATE = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value;
@@ -71,7 +71,7 @@ public class GroupObserverQueueTest
     private GroupResendSettle appSettle;
     private java.util.function.LongSupplier appClock;
     private java.util.function.BiConsumer<String, Long> appLook;
-    /** The group toxcore knows, connected, with Amina and Dana in it besides us. */
+    /** The group toxcore knows, connected, with PersonA and Dana in it besides us. */
     private String group;
     /** A time a minute ago, from which the tests date their rows. */
     private long start;
@@ -105,7 +105,7 @@ public class GroupObserverQueueTest
         chatId[31] = (byte) GROUPS.incrementAndGet();
         Tox.reset(chatId);
         Tox.join(GROUP_NUMBERS.incrementAndGet(), SELF_KEY);
-        Tox.member(AMINA, AMINA_KEY, "Amina");
+        Tox.member(PERSON_A, PERSON_A_KEY, "Ample");
         Tox.member(DANA, DANA_KEY, "Dana");
         Tox.role = AirGroupModel.ROLE_USER;
         Tox.connected = true;
@@ -272,7 +272,7 @@ public class GroupObserverQueueTest
         final GroupMessage waited = insertOwn(group, "Salam", start);
         Tox.role = AirGroupModel.ROLE_USER;
         MainActivity.android_tox_callback_group_moderation_cb_method(
-                Tox.group, AMINA, MainActivity.tox_group_self_get_peer_id(Tox.group),
+                Tox.group, PERSON_A, MainActivity.tox_group_self_get_peer_id(Tox.group),
                 ToxVars.Tox_Group_Mod_Event.TOX_GROUP_MOD_EVENT_USER.value);
         waitForThePasses();
         assertEquals(Collections.singletonList("family Salam"), wire.events);

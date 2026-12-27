@@ -21,7 +21,7 @@ import static org.junit.Assert.assertTrue;
  */
 public class MessagePinsTest
 {
-    private static final String AMINA = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90";
+    private static final String PERSON_A = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90";
     private static final String STUDY = "5717D1AA";
     private static final long A = 41L;
     private static final long B = 57L;
@@ -31,7 +31,7 @@ public class MessagePinsTest
     private static final class Chat
     {
         final MemoryPreferences prefs = new MemoryPreferences();
-        final String key = MessagePins.directKey(AMINA);
+        final String key = MessagePins.directKey(PERSON_A);
         final Set<Long> log = new HashSet<>(Arrays.asList(A, B, C));
         final AirPinnedMessageBar.Plate plate = new AirPinnedMessageBar.Plate();
         List<Long> pins = Collections.emptyList();
@@ -326,18 +326,18 @@ public class MessagePinsTest
     public void each_chat_keeps_its_own_pins_whatever_the_case_of_its_key()
     {
         final MemoryPreferences prefs = new MemoryPreferences();
-        MessagePins.pin(prefs, MessagePins.directKey(AMINA), 41L);
+        MessagePins.pin(prefs, MessagePins.directKey(PERSON_A), 41L);
         MessagePins.pin(prefs, MessagePins.groupKey(STUDY), 9L);
 
-        assertEquals(41L, MessagePins.pinnedId(prefs, MessagePins.directKey(AMINA.toUpperCase())));
+        assertEquals(41L, MessagePins.pinnedId(prefs, MessagePins.directKey(PERSON_A.toUpperCase())));
         assertEquals(9L, MessagePins.pinnedId(prefs, MessagePins.groupKey(STUDY.toLowerCase())));
         // A person and a group never share a key, even with the same characters.
         assertEquals(MessagePins.NONE, MessagePins.pinnedId(prefs, MessagePins.directKey(STUDY)));
-        assertEquals(MessagePins.NONE, MessagePins.pinnedId(prefs, MessagePins.groupKey(AMINA)));
+        assertEquals(MessagePins.NONE, MessagePins.pinnedId(prefs, MessagePins.groupKey(PERSON_A)));
 
         MessagePins.unpin(prefs, MessagePins.groupKey(STUDY), 9L);
-        assertEquals(41L, MessagePins.pinnedId(prefs, MessagePins.directKey(AMINA)));
-        assertTrue(MessagePins.isPinned(prefs, MessagePins.directKey(AMINA), 41L));
+        assertEquals(41L, MessagePins.pinnedId(prefs, MessagePins.directKey(PERSON_A)));
+        assertTrue(MessagePins.isPinned(prefs, MessagePins.directKey(PERSON_A), 41L));
         assertFalse(MessagePins.isPinned(prefs, MessagePins.groupKey(STUDY), 9L));
     }
 
@@ -359,7 +359,7 @@ public class MessagePinsTest
     public void nothing_pinned_asks_nothing_of_the_log()
     {
         final MemoryPreferences prefs = new MemoryPreferences();
-        assertEquals(ids(), MessagePins.resolve(prefs, MessagePins.directKey(AMINA), id -> {
+        assertEquals(ids(), MessagePins.resolve(prefs, MessagePins.directKey(PERSON_A), id -> {
             throw new AssertionError("asked for " + id);
         }));
         assertEquals(0, prefs.commits);
@@ -407,22 +407,22 @@ public class MessagePinsTest
         assertNull(MessagePins.directKey(" "));
         assertNull(MessagePins.groupKey(""));
         MessagePins.pin(prefs, null, 5L);
-        MessagePins.pin(prefs, MessagePins.directKey(AMINA), 0L);
-        MessagePins.pin(prefs, MessagePins.directKey(AMINA), -1L);
+        MessagePins.pin(prefs, MessagePins.directKey(PERSON_A), 0L);
+        MessagePins.pin(prefs, MessagePins.directKey(PERSON_A), -1L);
         assertTrue(prefs.values.isEmpty());
         assertEquals(0, prefs.commits);
-        assertFalse(MessagePins.isPinned(prefs, MessagePins.directKey(AMINA), MessagePins.NONE));
+        assertFalse(MessagePins.isPinned(prefs, MessagePins.directKey(PERSON_A), MessagePins.NONE));
         // A damaged value reads as no pin: in the slot of one pin, or in the list.
-        prefs.values.put(MessagePins.directKey(AMINA), -7L);
-        assertEquals(MessagePins.NONE, MessagePins.pinnedId(prefs, MessagePins.directKey(AMINA)));
-        prefs.values.put(MessagePins.directKey(AMINA), "41");
-        assertEquals(MessagePins.NONE, MessagePins.pinnedId(prefs, MessagePins.directKey(AMINA)));
-        prefs.values.remove(MessagePins.directKey(AMINA));
-        prefs.values.put(MessagePins.listKey(MessagePins.directKey(AMINA)), "41,x,-3,41,,57");
-        assertEquals(ids(41L, 57L), MessagePins.pinnedIds(prefs, MessagePins.directKey(AMINA)));
+        prefs.values.put(MessagePins.directKey(PERSON_A), -7L);
+        assertEquals(MessagePins.NONE, MessagePins.pinnedId(prefs, MessagePins.directKey(PERSON_A)));
+        prefs.values.put(MessagePins.directKey(PERSON_A), "41");
+        assertEquals(MessagePins.NONE, MessagePins.pinnedId(prefs, MessagePins.directKey(PERSON_A)));
+        prefs.values.remove(MessagePins.directKey(PERSON_A));
+        prefs.values.put(MessagePins.listKey(MessagePins.directKey(PERSON_A)), "41,x,-3,41,,57");
+        assertEquals(ids(41L, 57L), MessagePins.pinnedIds(prefs, MessagePins.directKey(PERSON_A)));
         // Unpinning what has no pin writes nothing.
         MessagePins.unpin(prefs, MessagePins.groupKey(STUDY), 9L);
-        MessagePins.unpin(prefs, MessagePins.directKey(AMINA), 9L);
+        MessagePins.unpin(prefs, MessagePins.directKey(PERSON_A), 9L);
         assertEquals(0, prefs.commits);
     }
 
@@ -431,12 +431,12 @@ public class MessagePinsTest
     public void a_profile_replaced_takes_every_pin_of_its_row_ids()
     {
         final MemoryPreferences prefs = new MemoryPreferences();
-        MessagePins.pin(prefs, MessagePins.directKey(AMINA), A);
-        MessagePins.pin(prefs, MessagePins.directKey(AMINA), B);
+        MessagePins.pin(prefs, MessagePins.directKey(PERSON_A), A);
+        MessagePins.pin(prefs, MessagePins.directKey(PERSON_A), B);
         MessagePins.pin(prefs, MessagePins.groupKey(STUDY), C);
-        prefs.values.put(ChatResumeStore.placeKey(MessagePins.directKey(AMINA)), "41,1765500000000,12");
+        prefs.values.put(ChatResumeStore.placeKey(MessagePins.directKey(PERSON_A)), "41,1765500000000,12");
         MessagePins.everythingGone(prefs);
-        assertTrue(MessagePins.pinnedIds(prefs, MessagePins.directKey(AMINA)).isEmpty());
+        assertTrue(MessagePins.pinnedIds(prefs, MessagePins.directKey(PERSON_A)).isEmpty());
         assertTrue(MessagePins.pinnedIds(prefs, MessagePins.groupKey(STUDY)).isEmpty());
         assertEquals(1, prefs.values.size());
         ChatResumeStore.everythingGone(prefs);

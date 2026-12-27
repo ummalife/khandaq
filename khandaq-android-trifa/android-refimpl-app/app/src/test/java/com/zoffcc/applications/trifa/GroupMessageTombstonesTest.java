@@ -32,8 +32,8 @@ public class GroupMessageTombstonesTest
 {
     private static final String GROUP = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private static final String OTHER_GROUP = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
-    private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
-    private static final String YUSUF = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71";
+    private static final String PERSON_A = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String PERSON_D = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71";
     private static final String OURS = "0F2652A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F";
     private static final String LOCATION = "khandaq-location:41.00824,28.97836";
     private static final String TRANSFER = "9C1F0E2D3B4A59687766554433221100FFEEDDCCBBAA99887766554433221100";
@@ -127,98 +127,98 @@ public class GroupMessageTombstonesTest
     public void the_deleted_location_does_not_come_back_from_history()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        final GroupMessage location = text(AMINA, "a1b2c3d4", LOCATION);
+        final GroupMessage location = text(PERSON_A, "a1b2c3d4", LOCATION);
         assertFalse(store.isDeletedRow(fromHistory(location), NOW));
 
         assertTrue(store.record(location, GroupMessageTombstones.Origin.LOCAL, NOW));
 
         // The history sync of the next join, 20 minutes later, and the live path once more.
         assertTrue(store.isDeletedRow(fromHistory(location), NOW + 20 * MINUTE));
-        assertTrue(store.isDeletedText(GROUP, AMINA, "A1B2C3D4", LOCATION, NOW + 20 * MINUTE));
-        assertTrue(store.isDeletedText(GROUP.toUpperCase(Locale.ROOT), AMINA.toLowerCase(Locale.ROOT), "a1b2c3d4",
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "A1B2C3D4", LOCATION, NOW + 20 * MINUTE));
+        assertTrue(store.isDeletedText(GROUP.toUpperCase(Locale.ROOT), PERSON_A.toLowerCase(Locale.ROOT), "a1b2c3d4",
                                        LOCATION, NOW + 20 * MINUTE));
         // Another group has its own.
-        assertFalse(store.isDeletedText(OTHER_GROUP, AMINA, "a1b2c3d4", LOCATION, NOW));
+        assertFalse(store.isDeletedText(OTHER_GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW));
     }
 
     @Test
     public void the_location_shared_again_is_a_new_message()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        store.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
+        store.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
         // Shared again from the same place: the same text, an id of its own.
-        assertFalse(store.isDeletedRow(text(AMINA, "0e0f1011", LOCATION), NOW + MINUTE));
+        assertFalse(store.isDeletedRow(text(PERSON_A, "0e0f1011", LOCATION), NOW + MINUTE));
     }
 
     @Test
     public void a_relay_under_another_key_is_a_copy_by_its_id_and_text()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        store.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
+        store.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
         // As the dedup of the live path collapses it (#89): the id and the text, whoever it names.
-        assertTrue(store.isDeletedText(GROUP, YUSUF, "a1b2c3d4", LOCATION, NOW));
+        assertTrue(store.isDeletedText(GROUP, PERSON_D, "a1b2c3d4", LOCATION, NOW));
         assertTrue(store.isDeletedText(GROUP, null, "a1b2c3d4", LOCATION, NOW));
         // A copy from the author keeps the id, an edited one too.
-        assertTrue(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", "edited", NOW));
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", "edited", NOW));
         // Another member's message under the same id is not it.
-        assertFalse(store.isDeletedText(GROUP, YUSUF, "a1b2c3d4", "hello", NOW));
+        assertFalse(store.isDeletedText(GROUP, PERSON_D, "a1b2c3d4", "hello", NOW));
         // Nor is anything without an id.
-        assertFalse(store.isDeletedText(GROUP, AMINA, "", LOCATION, NOW));
-        assertFalse(store.isDeletedText(GROUP, AMINA, "00000000", LOCATION, NOW));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, "", LOCATION, NOW));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, "00000000", LOCATION, NOW));
     }
 
     @Test
     public void a_delete_for_everyone_stops_only_the_authors_copies()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        store.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.REMOTE, NOW);
-        assertTrue(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, NOW));
-        // Amina deleted hers; a message of Yusuf's is his, even with the same id and text.
-        assertFalse(store.isDeletedText(GROUP, YUSUF, "a1b2c3d4", LOCATION, NOW));
+        store.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.REMOTE, NOW);
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW));
+        // PersonA deleted their own; a message of PersonD's is theirs, even with the same id and text.
+        assertFalse(store.isDeletedText(GROUP, PERSON_D, "a1b2c3d4", LOCATION, NOW));
     }
 
     @Test
     public void a_delete_that_came_before_its_message_stops_it_when_it_comes()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, AMINA, "a1b2c3d4", NOW));
-        assertTrue(store.isDeletedRow(fromHistory(text(AMINA, "a1b2c3d4", LOCATION)), NOW + MINUTE));
-        assertFalse(store.isDeletedText(GROUP, YUSUF, "a1b2c3d4", LOCATION, NOW));
-        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.FILE, AMINA, TRANSFER, NOW));
-        assertTrue(store.isDeletedFile(GROUP, AMINA, TRANSFER.toLowerCase(Locale.ROOT), NOW));
-        assertFalse(store.isDeletedFile(GROUP, YUSUF, TRANSFER, NOW));
+        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, PERSON_A, "a1b2c3d4", NOW));
+        assertTrue(store.isDeletedRow(fromHistory(text(PERSON_A, "a1b2c3d4", LOCATION)), NOW + MINUTE));
+        assertFalse(store.isDeletedText(GROUP, PERSON_D, "a1b2c3d4", LOCATION, NOW));
+        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.FILE, PERSON_A, TRANSFER, NOW));
+        assertTrue(store.isDeletedFile(GROUP, PERSON_A, TRANSFER.toLowerCase(Locale.ROOT), NOW));
+        assertFalse(store.isDeletedFile(GROUP, PERSON_D, TRANSFER, NOW));
         // A delete that names nobody, or nothing, is not kept.
         assertFalse(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, "-1", "a1b2c3d4", NOW));
-        assertFalse(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, AMINA, "00000000", NOW));
-        assertFalse(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.FILE, AMINA, "a1b2c3d4", NOW));
-        assertFalse(store.recordUnseen("-1", GroupMessageTombstones.Kind.TEXT, AMINA, "a1b2c3d4", NOW));
+        assertFalse(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, PERSON_A, "00000000", NOW));
+        assertFalse(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.FILE, PERSON_A, "a1b2c3d4", NOW));
+        assertFalse(store.recordUnseen("-1", GroupMessageTombstones.Kind.TEXT, PERSON_A, "a1b2c3d4", NOW));
     }
 
     @Test
     public void a_file_deleted_here_stays_deleted_whoever_serves_it()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        store.record(file(AMINA, TRANSFER), GroupMessageTombstones.Origin.LOCAL, NOW);
-        assertTrue(store.isDeletedFile(GROUP, AMINA, TRANSFER, NOW));
-        assertTrue(store.isDeletedFile(GROUP, YUSUF, TRANSFER, NOW));
+        store.record(file(PERSON_A, TRANSFER), GroupMessageTombstones.Origin.LOCAL, NOW);
+        assertTrue(store.isDeletedFile(GROUP, PERSON_A, TRANSFER, NOW));
+        assertTrue(store.isDeletedFile(GROUP, PERSON_D, TRANSFER, NOW));
         assertTrue(store.isDeletedFile(GROUP, null, TRANSFER, NOW));
-        assertTrue(store.isDeletedRow(file(AMINA, TRANSFER), NOW));
-        assertFalse(store.isDeletedFile(GROUP, AMINA, TRANSFER.replace('9', '8'), NOW));
+        assertTrue(store.isDeletedRow(file(PERSON_A, TRANSFER), NOW));
+        assertFalse(store.isDeletedFile(GROUP, PERSON_A, TRANSFER.replace('9', '8'), NOW));
         // A file is not a text with that anchor.
-        assertFalse(store.isDeletedText(GROUP, AMINA, TRANSFER.substring(0, 8), "photo.jpg", NOW));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, TRANSFER.substring(0, 8), "photo.jpg", NOW));
     }
 
     @Test
     public void what_nothing_brings_back_is_not_kept()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        final GroupMessage system = text(TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, "", "Amina joined");
+        final GroupMessage system = text(TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, "", "Ample joined");
         assertFalse(store.record(system, GroupMessageTombstones.Origin.LOCAL, NOW));
-        final GroupMessage whisper = text(AMINA, "a1b2c3d4", "only you");
+        final GroupMessage whisper = text(PERSON_A, "a1b2c3d4", "only you");
         whisper.private_message = 1;
         assertFalse(store.record(whisper, GroupMessageTombstones.Origin.LOCAL, NOW));
         assertFalse(store.record(ours("00000000", "not sent yet"), GroupMessageTombstones.Origin.OWN, NOW));
-        assertFalse(store.record(file(AMINA, ""), GroupMessageTombstones.Origin.LOCAL, NOW));
+        assertFalse(store.record(file(PERSON_A, ""), GroupMessageTombstones.Origin.LOCAL, NOW));
         assertFalse(store.record(null, GroupMessageTombstones.Origin.LOCAL, NOW));
         assertEquals(0, store.count(GROUP, NOW));
     }
@@ -227,7 +227,7 @@ public class GroupMessageTombstonesTest
     public void the_insert_refuses_only_a_members_copy()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        final GroupMessage location = text(AMINA, "a1b2c3d4", LOCATION);
+        final GroupMessage location = text(PERSON_A, "a1b2c3d4", LOCATION);
         store.record(location, GroupMessageTombstones.Origin.LOCAL, NOW);
         assertTrue(store.isDeletedRow(fromHistory(location), NOW));
         // Our own rows and the app's lines are never asked about.
@@ -250,12 +250,12 @@ public class GroupMessageTombstonesTest
     {
         final ProfileRows rows = new ProfileRows();
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(rows);
-        store.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
+        store.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
         final String row = GroupMessageTombstones.rowKey(GROUP);
         assertTrue(rows.rows.containsKey(row));
 
-        assertTrue(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, NOW + GroupMessageTombstones.RETENTION_MS));
-        assertFalse(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION,
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW + GroupMessageTombstones.RETENTION_MS));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION,
                                         NOW + GroupMessageTombstones.RETENTION_MS + 1));
         assertFalse("the empty row is removed", rows.rows.containsKey(row));
     }
@@ -267,11 +267,11 @@ public class GroupMessageTombstonesTest
         final int over = GroupMessageTombstones.MAX_PER_GROUP + 40;
         for (int i = 1; i <= over; i++)
         {
-            store.record(text(AMINA, id(i), "text " + i), GroupMessageTombstones.Origin.LOCAL, NOW + i);
+            store.record(text(PERSON_A, id(i), "text " + i), GroupMessageTombstones.Origin.LOCAL, NOW + i);
         }
         assertEquals(GroupMessageTombstones.MAX_PER_GROUP, store.count(GROUP, NOW + over));
-        assertFalse(store.isDeletedText(GROUP, AMINA, id(1), "text 1", NOW + over));
-        assertTrue(store.isDeletedText(GROUP, AMINA, id(over), "text " + over, NOW + over));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, id(1), "text 1", NOW + over));
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, id(over), "text " + over, NOW + over));
     }
 
     @Test
@@ -279,25 +279,25 @@ public class GroupMessageTombstonesTest
     {
         final ProfileRows rows = new ProfileRows();
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(rows);
-        store.record(text(YUSUF, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
+        store.record(text(PERSON_D, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
         final int writesBefore = rows.writes;
 
         // One member sends a thousand deletes for messages nobody has, within a second.
         for (int i = 1; i <= 1000; i++)
         {
-            store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, AMINA, id(i), NOW + i);
+            store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, PERSON_A, id(i), NOW + i);
         }
         assertEquals(1 + GroupMessageTombstones.MAX_UNSEEN_PER_AUTHOR, store.count(GROUP, NOW + 1000));
         assertEquals(GroupMessageTombstones.MAX_UNSEEN_PER_AUTHOR, rows.writes - writesBefore);
         // The first ones hold, the rest were refused.
-        assertTrue(store.isDeletedText(GROUP, AMINA, id(1), "x", NOW + 1000));
-        assertFalse(store.isDeletedText(GROUP, AMINA, id(1000), "x", NOW + 1000));
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, id(1), "x", NOW + 1000));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, id(1000), "x", NOW + 1000));
 
         // Once the oldest has been kept a while, a new one takes its place.
         final long later = NOW + 1 + GroupMessageTombstones.UNSEEN_HOLD_MS;
-        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, AMINA, "0badf00d", later));
-        assertFalse(store.isDeletedText(GROUP, AMINA, id(1), "x", later));
-        assertTrue(store.isDeletedText(GROUP, AMINA, "0badf00d", "x", later));
+        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, PERSON_A, "0badf00d", later));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, id(1), "x", later));
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "0badf00d", "x", later));
 
         // Many members, the same: the group's cap.
         for (int i = 1; i <= 1000; i++)
@@ -307,8 +307,8 @@ public class GroupMessageTombstonesTest
         }
         assertEquals(1 + GroupMessageTombstones.MAX_UNSEEN_PER_GROUP, store.count(GROUP, later + 1000));
         // What was deleted here stays.
-        assertTrue(store.isDeletedText(GROUP, YUSUF, "a1b2c3d4", LOCATION, later + 1000));
-        assertTrue(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, later + 1000));
+        assertTrue(store.isDeletedText(GROUP, PERSON_D, "a1b2c3d4", LOCATION, later + 1000));
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, later + 1000));
     }
 
     @Test
@@ -316,15 +316,15 @@ public class GroupMessageTombstonesTest
     {
         final ProfileRows rows = new ProfileRows();
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(rows);
-        store.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
+        store.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
         final int writes = rows.writes;
-        // Amina deletes it for everyone after we did, and sends the delete again at every join.
-        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, AMINA, "a1b2c3d4", NOW + MINUTE));
-        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, AMINA, "a1b2c3d4", NOW + 2 * MINUTE));
+        // PersonA deletes it for everyone after we did, and sends the delete again at every join.
+        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, PERSON_A, "a1b2c3d4", NOW + MINUTE));
+        assertTrue(store.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, PERSON_A, "a1b2c3d4", NOW + 2 * MINUTE));
         assertEquals(writes, rows.writes);
         assertEquals(1, store.count(GROUP, NOW + 2 * MINUTE));
         // Still the one of a message deleted here: a relay under another key is stopped by the text.
-        assertTrue(store.isDeletedText(GROUP, YUSUF, "a1b2c3d4", LOCATION, NOW + 2 * MINUTE));
+        assertTrue(store.isDeletedText(GROUP, PERSON_D, "a1b2c3d4", LOCATION, NOW + 2 * MINUTE));
     }
 
     @Test
@@ -332,34 +332,34 @@ public class GroupMessageTombstonesTest
     {
         final ProfileRows rows = new ProfileRows();
         final GroupMessageTombstones.Store before = new GroupMessageTombstones.Store(rows);
-        before.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
-        before.record(file(YUSUF, TRANSFER), GroupMessageTombstones.Origin.REMOTE, NOW);
-        before.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, YUSUF, "0badf00d", NOW);
+        before.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
+        before.record(file(PERSON_D, TRANSFER), GroupMessageTombstones.Origin.REMOTE, NOW);
+        before.recordUnseen(GROUP, GroupMessageTombstones.Kind.TEXT, PERSON_D, "0badf00d", NOW);
 
         final GroupMessageTombstones.Store after = new GroupMessageTombstones.Store(rows);
-        assertTrue(after.isDeletedText(GROUP, YUSUF, "a1b2c3d4", LOCATION, NOW + MINUTE));
-        assertTrue(after.isDeletedFile(GROUP, YUSUF, TRANSFER, NOW + MINUTE));
-        assertFalse(after.isDeletedFile(GROUP, AMINA, TRANSFER, NOW + MINUTE));
-        assertTrue(after.isDeletedText(GROUP, YUSUF, "0badf00d", "anything", NOW + MINUTE));
+        assertTrue(after.isDeletedText(GROUP, PERSON_D, "a1b2c3d4", LOCATION, NOW + MINUTE));
+        assertTrue(after.isDeletedFile(GROUP, PERSON_D, TRANSFER, NOW + MINUTE));
+        assertFalse(after.isDeletedFile(GROUP, PERSON_A, TRANSFER, NOW + MINUTE));
+        assertTrue(after.isDeletedText(GROUP, PERSON_D, "0badf00d", "anything", NOW + MINUTE));
 
         // A session of another profile reads its own rows.
         rows.rows.clear();
         after.forgetRead();
-        assertFalse(after.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, NOW + MINUTE));
+        assertFalse(after.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW + MINUTE));
     }
 
     @Test
     public void nothing_is_cached_before_the_database_is_open()
     {
         final ProfileRows rows = new ProfileRows();
-        new GroupMessageTombstones.Store(rows).record(text(AMINA, "a1b2c3d4", LOCATION),
+        new GroupMessageTombstones.Store(rows).record(text(PERSON_A, "a1b2c3d4", LOCATION),
                                                       GroupMessageTombstones.Origin.LOCAL, NOW);
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(rows);
         rows.open = false;
-        assertFalse(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, NOW));
-        assertFalse(store.record(text(AMINA, "0e0f1011", "hi"), GroupMessageTombstones.Origin.LOCAL, NOW));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW));
+        assertFalse(store.record(text(PERSON_A, "0e0f1011", "hi"), GroupMessageTombstones.Origin.LOCAL, NOW));
         rows.open = true;
-        assertTrue(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, NOW));
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW));
     }
 
     @Test
@@ -367,24 +367,24 @@ public class GroupMessageTombstonesTest
     {
         final ProfileRows rows = new ProfileRows();
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(rows);
-        store.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
+        store.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW);
         store.forget(GROUP);
         assertTrue(rows.rows.isEmpty());
-        assertFalse(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, NOW));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW));
     }
 
     @Test
     public void a_damaged_row_reads_as_what_is_left_of_it()
     {
         final List<GroupMessageTombstones.Entry> book = new ArrayList<>();
-        GroupMessageTombstones.add(book, GroupMessageTombstones.ofRow(text(AMINA, "a1b2c3d4", LOCATION),
+        GroupMessageTombstones.add(book, GroupMessageTombstones.ofRow(text(PERSON_A, "a1b2c3d4", LOCATION),
                                                                      GroupMessageTombstones.Origin.LOCAL, NOW), NOW);
         final String stored = GroupMessageTombstones.encode(book);
         assertEquals(1, GroupMessageTombstones.decode(stored).size());
         assertEquals(1, GroupMessageTombstones.decode(stored + "\nt,l,nothex,a1b2c3d4,,1\nx,l,,a1b2c3d4,,1\n"
-                                                      + "t,u,,a1b2c3d4,,1\nt,l," + AMINA + ",a1b2c3d4,,-5\n"
-                                                      + "f,r," + AMINA + "," + TRANSFER + ",abc,1\n"
-                                                      + "t,l," + AMINA + ",a1b2c3d4,,not-a-time\n,,,,\n").size());
+                                                      + "t,u,,a1b2c3d4,,1\nt,l," + PERSON_A + ",a1b2c3d4,,-5\n"
+                                                      + "f,r," + PERSON_A + "," + TRANSFER + ",abc,1\n"
+                                                      + "t,l," + PERSON_A + ",a1b2c3d4,,not-a-time\n,,,,\n").size());
         assertTrue(GroupMessageTombstones.decode(null).isEmpty());
         assertTrue(GroupMessageTombstones.decode("").isEmpty());
         assertTrue(GroupMessageTombstones.decode("v9\n" + stored.substring(3)).isEmpty());
@@ -410,19 +410,19 @@ public class GroupMessageTombstonesTest
     public void a_cleared_history_remembers_what_a_history_sync_could_bring_back()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        final GroupMessage fresh = text(AMINA, "a1b2c3d4", LOCATION);
+        final GroupMessage fresh = text(PERSON_A, "a1b2c3d4", LOCATION);
         fresh.sent_timestamp = NOW - 20 * MINUTE;
-        final GroupMessage old = text(AMINA, "0e0f1011", "from this morning");
+        final GroupMessage old = text(PERSON_A, "0e0f1011", "from this morning");
         old.sent_timestamp = NOW - 5 * 60 * MINUTE;
         final GroupMessage own = ours("1a2b3c4d", "ours");
         own.sent_timestamp = NOW - MINUTE;
-        final GroupMessage line = text(TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, "", "Amina joined");
+        final GroupMessage line = text(TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, "", "Ample joined");
 
         assertEquals(2, store.recordCleared(GROUP, Arrays.asList(fresh, old, own, line, null), NOW));
-        assertTrue(store.isDeletedText(GROUP, AMINA, "a1b2c3d4", LOCATION, NOW));
-        assertTrue(store.isDeletedText(GROUP, YUSUF, "1a2b3c4d", "ours", NOW));
+        assertTrue(store.isDeletedText(GROUP, PERSON_A, "a1b2c3d4", LOCATION, NOW));
+        assertTrue(store.isDeletedText(GROUP, PERSON_D, "1a2b3c4d", "ours", NOW));
         // Older than any history sync takes: nothing could bring it back.
-        assertFalse(store.isDeletedText(GROUP, AMINA, "0e0f1011", "from this morning", NOW));
+        assertFalse(store.isDeletedText(GROUP, PERSON_A, "0e0f1011", "from this morning", NOW));
         // A clear sends nothing: none of it is a delete of ours for everyone.
         assertTrue(store.ownToResend(GROUP, NOW).isEmpty());
         assertEquals(0, store.recordCleared(GROUP, Collections.<GroupMessage>emptyList(), NOW));
@@ -435,40 +435,40 @@ public class GroupMessageTombstonesTest
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
         final GroupMessage first = ours("1a2b3c4d", LOCATION);
-        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW));
+        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW));
 
         assertTrue(store.record(first, GroupMessageTombstones.Origin.OWN, NOW));
         // Until it went, nobody holds it.
-        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW));
-        // It went while Amina was connected, and Yusuf was not.
-        store.noteOwnDeleteSent(first, Collections.singletonList(AMINA), NOW);
-        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW + MINUTE));
+        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW));
+        // It went while PersonA was connected, and PersonD was not.
+        store.noteOwnDeleteSent(first, Collections.singletonList(PERSON_A), NOW);
+        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW + MINUTE));
 
-        // Yusuf joins: it goes again once he can take a broadcast of ours.
-        store.notePeerJoined(GROUP, YUSUF, NOW + MINUTE);
-        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(YUSUF), NOW + MINUTE));
+        // PersonD joins: it goes again once they can take a broadcast of ours.
+        store.notePeerJoined(GROUP, PERSON_D, NOW + MINUTE);
+        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_D), NOW + MINUTE));
         final long ready = NOW + MINUTE + SETTLE;
-        assertEquals(0, store.resendWaitMs(GROUP, Arrays.asList(AMINA, YUSUF), ready));
+        assertEquals(0, store.resendWaitMs(GROUP, Arrays.asList(PERSON_A, PERSON_D), ready));
         final List<GroupMessageTombstones.Entry> again = store.ownToResend(GROUP, ready);
         assertEquals(1, again.size());
         assertEquals("1a2b3c4d", again.get(0).anchor);
-        store.noteOwnDeletesResent(GROUP, Arrays.asList(AMINA, YUSUF), again, ready);
-        assertEquals(-1, store.resendWaitMs(GROUP, Arrays.asList(AMINA, YUSUF), NOW + 2 * MINUTE));
+        store.noteOwnDeletesResent(GROUP, Arrays.asList(PERSON_A, PERSON_D), again, ready);
+        assertEquals(-1, store.resendWaitMs(GROUP, Arrays.asList(PERSON_A, PERSON_D), NOW + 2 * MINUTE));
 
-        // The next delete reaches only Yusuf: Amina lacks it now.
+        // The next delete reaches only PersonD: PersonA lacks it now.
         final GroupMessage second = ours("5e6f7a8b", "second");
         store.record(second, GroupMessageTombstones.Origin.OWN, NOW + 3 * MINUTE);
-        store.noteOwnDeleteSent(second, Collections.singletonList(YUSUF), NOW + 3 * MINUTE);
-        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW + 3 * MINUTE));
-        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(YUSUF), NOW + 3 * MINUTE));
+        store.noteOwnDeleteSent(second, Collections.singletonList(PERSON_D), NOW + 3 * MINUTE);
+        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW + 3 * MINUTE));
+        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_D), NOW + 3 * MINUTE));
 
         // A restart knows nobody: the first join gets them again.
         store.forgetRead();
-        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(YUSUF), NOW + 4 * MINUTE));
+        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_D), NOW + 4 * MINUTE));
         // A key that is no member's is nobody to send to.
         assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList("-1"), NOW + 4 * MINUTE));
         // And once the week is over, nothing goes again.
-        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(AMINA),
+        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A),
                                             NOW + GroupMessageTombstones.RETENTION_MS + 4 * MINUTE));
     }
 
@@ -476,22 +476,22 @@ public class GroupMessageTombstonesTest
     public void a_member_that_had_just_joined_is_not_taken_to_hold_our_delete()
     {
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
-        // Yusuf joined half a second before the delete went: he may have dropped it.
-        store.notePeerJoined(GROUP, YUSUF, NOW);
+        // PersonD joined half a second before the delete went: they may have dropped it.
+        store.notePeerJoined(GROUP, PERSON_D, NOW);
         final GroupMessage own = ours("1a2b3c4d", LOCATION);
         store.record(own, GroupMessageTombstones.Origin.OWN, NOW + 500);
-        store.noteOwnDeleteSent(own, Arrays.asList(AMINA, YUSUF), NOW + 500);
-        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW + 500));
-        assertEquals(SETTLE - 500, store.resendWaitMs(GROUP, Arrays.asList(AMINA, YUSUF), NOW + 500));
+        store.noteOwnDeleteSent(own, Arrays.asList(PERSON_A, PERSON_D), NOW + 500);
+        assertEquals(-1, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW + 500));
+        assertEquals(SETTLE - 500, store.resendWaitMs(GROUP, Arrays.asList(PERSON_A, PERSON_D), NOW + 500));
         // Nor by a pass that went before he was ready.
-        store.noteOwnDeletesResent(GROUP, Arrays.asList(AMINA, YUSUF), store.ownToResend(GROUP, NOW + 600),
+        store.noteOwnDeletesResent(GROUP, Arrays.asList(PERSON_A, PERSON_D), store.ownToResend(GROUP, NOW + 600),
                                    NOW + 600);
-        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(YUSUF), NOW + 600));
+        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_D), NOW + 600));
         // A pass goes at most every JOIN_SETTLE_MS; the next one reaches him.
         final long next = NOW + 600 + SETTLE;
-        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(YUSUF), next));
-        store.noteOwnDeletesResent(GROUP, Arrays.asList(AMINA, YUSUF), store.ownToResend(GROUP, next), next);
-        assertEquals(-1, store.resendWaitMs(GROUP, Arrays.asList(AMINA, YUSUF), next));
+        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_D), next));
+        store.noteOwnDeletesResent(GROUP, Arrays.asList(PERSON_A, PERSON_D), store.ownToResend(GROUP, next), next);
+        assertEquals(-1, store.resendWaitMs(GROUP, Arrays.asList(PERSON_A, PERSON_D), next));
     }
 
     @Test
@@ -500,18 +500,18 @@ public class GroupMessageTombstonesTest
         final GroupMessageTombstones.Store store = new GroupMessageTombstones.Store(new ProfileRows());
         final GroupMessage first = ours("1a2b3c4d", LOCATION);
         store.record(first, GroupMessageTombstones.Origin.OWN, NOW);
-        store.noteOwnDeleteSent(first, Collections.singletonList(AMINA), NOW);
+        store.noteOwnDeleteSent(first, Collections.singletonList(PERSON_A), NOW);
         final List<GroupMessageTombstones.Entry> pass = store.ownToResend(GROUP, NOW + MINUTE);
 
         final GroupMessage second = ours("5e6f7a8b", "second");
         store.record(second, GroupMessageTombstones.Origin.OWN, NOW + MINUTE);
-        store.noteOwnDeletesResent(GROUP, Arrays.asList(AMINA, YUSUF), pass, NOW + MINUTE);
+        store.noteOwnDeletesResent(GROUP, Arrays.asList(PERSON_A, PERSON_D), pass, NOW + MINUTE);
         // Neither holds the second; the next pass goes after the interval.
-        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW + MINUTE));
-        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(YUSUF), NOW + MINUTE));
+        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW + MINUTE));
+        assertEquals(SETTLE, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_D), NOW + MINUTE));
         // A send of another message does not vouch for it either.
-        store.noteOwnDeleteSent(ours("0badf00d", "never kept"), Arrays.asList(AMINA, YUSUF), NOW + 2 * MINUTE);
-        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW + 2 * MINUTE));
+        store.noteOwnDeleteSent(ours("0badf00d", "never kept"), Arrays.asList(PERSON_A, PERSON_D), NOW + 2 * MINUTE);
+        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW + 2 * MINUTE));
     }
 
     @Test
@@ -522,7 +522,7 @@ public class GroupMessageTombstonesTest
         own.direction = 1;
         store.record(own, GroupMessageTombstones.Origin.OWN, NOW);
         // Not sent: the group was not in toxcore.
-        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(AMINA), NOW + MINUTE));
+        assertEquals(0, store.resendWaitMs(GROUP, Collections.singletonList(PERSON_A), NOW + MINUTE));
         final GroupMessageTombstones.Entry entry = store.ownToResend(GROUP, NOW + MINUTE).get(0);
         assertEquals(GroupMessageTombstones.Kind.FILE, entry.kind);
         assertEquals(TRANSFER, entry.anchor);
@@ -539,7 +539,7 @@ public class GroupMessageTombstonesTest
         {
             store.record(ours(id(i), "ours " + i), GroupMessageTombstones.Origin.OWN, NOW + i);
         }
-        store.record(text(AMINA, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW + 100);
+        store.record(text(PERSON_A, "a1b2c3d4", LOCATION), GroupMessageTombstones.Origin.LOCAL, NOW + 100);
         final List<GroupMessageTombstones.Entry> again = store.ownToResend(GROUP, NOW + 100);
         assertEquals(GroupMessageTombstones.MAX_RESEND, again.size());
         assertEquals(id(GroupMessageTombstones.MAX_RESEND + 8), again.get(0).anchor);

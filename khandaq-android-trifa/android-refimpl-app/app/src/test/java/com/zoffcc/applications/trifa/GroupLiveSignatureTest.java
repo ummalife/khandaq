@@ -293,7 +293,7 @@ public class GroupLiveSignatureTest
 
         // The 02 02 a member that serves the row puts together of it (NgcSignedHistory.buildKeptSignedText, whose
         // name is the one of the 01 02: GroupRelayedHistoryTest).
-        final byte[] name = Arrays.copyOf("Amina".getBytes(StandardCharsets.UTF_8), NgcHistSigParser.PEERNAME_SIZE);
+        final byte[] name = Arrays.copyOf("Ample".getBytes(StandardCharsets.UTF_8), NgcHistSigParser.PEERNAME_SIZE);
         final byte[] copy = NgcHistSigParser.buildSignedText(NgcHskStore.fromHex(text.message_id_tox),
                                                              NgcHskStore.fromHex(text.tox_group_peer_pubkey),
                                                              text.author_sig_ts, name,

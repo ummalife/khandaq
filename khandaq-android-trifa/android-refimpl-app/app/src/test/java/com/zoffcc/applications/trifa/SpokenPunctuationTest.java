@@ -28,12 +28,12 @@ public class SpokenPunctuationTest
     {
         for (final String language : ARABIC_COMMA)
         {
-            assertEquals(language, NameRules.isolate("Bilal Rahman") + COMMA + "9:41" + COMMA + "See you",
-                         AirTranscript.spoken(in(language), "Bilal Rahman", "9:41", "", "See you", false,
+            assertEquals(language, NameRules.isolate("Birch Rahman") + COMMA + "9:41" + COMMA + "See you",
+                         AirTranscript.spoken(in(language), "Birch Rahman", "9:41", "", "See you", false,
                                               AirConversationModel.EntryStatus.NONE));
         }
-        assertEquals(NameRules.isolate("Bilal Rahman") + ", 9:41, See you",
-                     AirTranscript.spoken(in("values"), "Bilal Rahman", "9:41", "", "See you", false,
+        assertEquals(NameRules.isolate("Birch Rahman") + ", 9:41, See you",
+                     AirTranscript.spoken(in("values"), "Birch Rahman", "9:41", "", "See you", false,
                                           AirConversationModel.EntryStatus.NONE));
     }
 
@@ -54,14 +54,14 @@ public class SpokenPunctuationTest
     @Test
     public void a_row_of_the_list_is_said_with_the_comma_of_the_language()
     {
-        final AirModel.Entry row = new AirModel.Entry("g1", AirModel.EntryKind.GROUP, "Bilal Rahman",
+        final AirModel.Entry row = new AirModel.Entry("g1", AirModel.EntryKind.GROUP, "Birch Rahman",
                                                       AirModel.Reach.group(6), "Are we on?",
                                                       AirModel.PreviewStyle.MESSAGE, null, "07:55", 0L, 0, 0, false,
                                                       null, 0);
         for (final String language : ARABIC_COMMA)
         {
             final Context context = in(language);
-            assertEquals(language, NameRules.isolate("Bilal Rahman") + COMMA + AirUi.reachText(context, row.reach)
+            assertEquals(language, NameRules.isolate("Birch Rahman") + COMMA + AirUi.reachText(context, row.reach)
                                    + COMMA + "Are we on?" + COMMA + "07:55",
                          AirUi.rowDescription(context, row));
         }

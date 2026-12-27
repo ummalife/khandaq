@@ -104,7 +104,7 @@ public class GroupModerationSheetTest
         assertEquals(Collections.singletonList(text), offer.members);
         assertTrue(offer.own.isEmpty());
         assertSame("Report sends the message chosen", text, offer.chosen);
-        assertEquals("the name its row kept, for the words of the boxes", "Amina", offer.shownName);
+        assertEquals("the name its row kept, for the words of the boxes", "Ample", offer.shownName);
 
         // Its author by a key in lower case, as some rows keep it.
         final GroupModerationSheet.Offer lower = offer(1, text(USER.toLowerCase(Locale.ROOT), "0000000b"));
@@ -121,11 +121,11 @@ public class GroupModerationSheetTest
     public void the_boxes_name_the_author_as_the_reader_gives_the_name_their_row_kept()
     {
         final GroupMessage turned = text(USER, "0000000e");
-        turned.tox_group_peername = "\u202eYu\u200bsuf Rahman";
+        turned.tox_group_peername = "\u202eYu\u200bcca Rahman";
         final GroupModerationSheet.Offer offer = offer(1, turned);
         assertNotNull(offer);
-        assertEquals("Yusuf Rahman", offer.shownName);
-        assertEquals("Yusuf Rahman", GroupModerationSheet.authorName(offer));
+        assertEquals("Yucca Rahman", offer.shownName);
+        assertEquals("Yucca Rahman", GroupModerationSheet.authorName(offer));
 
         final GroupMessage keyed = text(USER, "0000000f");
         keyed.tox_group_peername = HelperFriend.peer_pubkey_short_id(USER);
@@ -320,7 +320,7 @@ public class GroupModerationSheetTest
         ticks.report = true;
         ticks.observer = true;
         final Steps steps = new Steps();
-        GroupModerationSheet.proceed(context, one, ticks, "Amina", steps);
+        GroupModerationSheet.proceed(context, one, ticks, "Ample", steps);
         assertEquals("the entries went before anything else", Collections.singletonList("group entries 1 change"),
                      tox.events);
         assertTrue("on the main thread, after the entries", steps.done.isEmpty());
@@ -334,15 +334,15 @@ public class GroupModerationSheetTest
         every.observer = true;
         every.report = true;
         final Steps everySteps = new Steps();
-        GroupModerationSheet.proceed(context, offer(1, text(USER2, "00000024")), every, "Yusuf", everySteps);
+        GroupModerationSheet.proceed(context, offer(1, text(USER2, "00000024")), every, "Yucca", everySteps);
         idle();
-        assertEquals(Arrays.asList("report", "say " + NameRules.isolate("Yusuf") + " is banned", "done"),
+        assertEquals(Arrays.asList("report", "say " + NameRules.isolate("Yucca") + " is banned", "done"),
                      everySteps.done);
 
         // A box the sheet does not offer does nothing, and nothing else is said.
         final GroupModerationSheet.Offer several = offer(2, text(USER, "00000027"), text(USER2, "00000028"));
         final Steps plain = new Steps();
-        GroupModerationSheet.proceed(context, several, every, "Amina", plain);
+        GroupModerationSheet.proceed(context, several, every, "Ample", plain);
         idle();
         assertEquals(Collections.singletonList("done"), plain.done);
     }
@@ -362,7 +362,7 @@ public class GroupModerationSheetTest
         final GroupModerationSheet.Ticks ban = new GroupModerationSheet.Ticks();
         ban.ban = true;
         final Steps steps = new Steps();
-        GroupModerationSheet.proceed(context, two, ban, "Amina", steps);
+        GroupModerationSheet.proceed(context, two, ban, "Ample", steps);
         idle();
         assertEquals("the entries went, the author not removed before ours",
                      Collections.singletonList("group entries 2 change"), tox.events);
@@ -373,17 +373,17 @@ public class GroupModerationSheetTest
                                                                                  "removed 2"), tox.events);
         assertEquals("the rest on the main thread, after the removal", 1, steps.done.size());
         idle();
-        assertEquals(Arrays.asList("own [" + ours.id + "]", "say " + NameRules.isolate("Amina") + " is banned", "done"),
+        assertEquals(Arrays.asList("own [" + ours.id + "]", "say " + NameRules.isolate("Ample") + " is banned", "done"),
                      steps.done);
         assertTrue(steps.onMain);
 
         // With none of ours, the removal comes right after the entries, then the rest.
         tox.events.clear();
         final Steps none = new Steps();
-        GroupModerationSheet.proceed(context, offer(1, text(USER2, "0000002b")), ban, "Yusuf", none);
+        GroupModerationSheet.proceed(context, offer(1, text(USER2, "0000002b")), ban, "Yucca", none);
         idle();
         assertEquals(Arrays.asList("group entries 2 change", "removed 4"), tox.events);
-        assertEquals(Arrays.asList("say " + NameRules.isolate("Yusuf") + " is banned", "done"), none.done);
+        assertEquals(Arrays.asList("say " + NameRules.isolate("Yucca") + " is banned", "done"), none.done);
     }
 
     /**
@@ -474,7 +474,7 @@ public class GroupModerationSheetTest
 
         tox.connected = false;
         final Steps offline = new Steps();
-        GroupModerationSheet.proceed(context, offer, ticks, "Amina", offline);
+        GroupModerationSheet.proceed(context, offer, ticks, "Ample", offline);
         idle();
         assertEquals(Arrays.asList("say Group is not connected yet. Reconnecting: try again in a moment.",
                                    "not done"), offline.done);
@@ -483,7 +483,7 @@ public class GroupModerationSheetTest
         tox.connected = true;
         tox.selfRole = GroupPhotoRules.ROLE_USER;
         final Steps refused = new Steps();
-        GroupModerationSheet.proceed(context, offer, ticks, "Amina", refused);
+        GroupModerationSheet.proceed(context, offer, ticks, "Ample", refused);
         idle();
         assertEquals(Arrays.asList("say Not done. Try again.", "not done"), refused.done);
         assertTrue(tox.events.isEmpty());
@@ -522,14 +522,14 @@ public class GroupModerationSheetTest
 
         // The toasts of Ban and Unban, the name isolated (docs/NAMES.md 6.2), and of one that could not be made
         // (rules 43 and 44).
-        assertEquals(NameRules.isolate("Yusuf") + " is banned",
-                     GroupModerationSheet.banWords(context, GroupModeration.Result.DONE, true, "Yusuf"));
-        assertEquals(NameRules.isolate("Yusuf") + " is no longer banned",
-                     GroupModerationSheet.banWords(context, GroupModeration.Result.DONE, false, "Yusuf"));
+        assertEquals(NameRules.isolate("Yucca") + " is banned",
+                     GroupModerationSheet.banWords(context, GroupModeration.Result.DONE, true, "Yucca"));
+        assertEquals(NameRules.isolate("Yucca") + " is no longer banned",
+                     GroupModerationSheet.banWords(context, GroupModeration.Result.DONE, false, "Yucca"));
         assertEquals("Not done. Try again.", GroupModerationSheet.banWords(
-                context, GroupModeration.Result.NOT_ALLOWED, false, "Yusuf"));
+                context, GroupModeration.Result.NOT_ALLOWED, false, "Yucca"));
         assertEquals("Group is not connected yet. Reconnecting: try again in a moment.",
-                     GroupModerationSheet.banWords(context, GroupModeration.Result.NOT_CONNECTED, true, "Yusuf"));
+                     GroupModerationSheet.banWords(context, GroupModeration.Result.NOT_CONNECTED, true, "Yucca"));
     }
 
     // ---- the words of the ban list and of the founder's answers (rules 44 and 52) ----
@@ -537,7 +537,7 @@ public class GroupModerationSheetTest
     @Test
     public void the_ban_list_names_a_key_by_the_name_seen_last_else_by_its_first_8_characters()
     {
-        assertEquals("Amina", AirGroupBansActivity.shownName("Amina", PHOTO));
+        assertEquals("Ample", AirGroupBansActivity.shownName("Ample", PHOTO));
         assertEquals("A1B2C3D4", AirGroupBansActivity.shownName("", PHOTO));
         assertEquals("A1B2C3D4", AirGroupBansActivity.shownName(null, PHOTO));
     }
@@ -546,17 +546,17 @@ public class GroupModerationSheetTest
     @Test
     public void the_founders_answers_are_told_in_the_words_of_rule_52()
     {
-        assertEquals("Yusuf is a moderator now", GroupMemberActions.founderWords(
-                context, GroupFounderWord.Outcome.DONE, GroupPhotoRules.ROLE_MODERATOR, "Yusuf"));
-        assertEquals("Yusuf is a member now", GroupMemberActions.founderWords(
-                context, GroupFounderWord.Outcome.DONE, GroupPhotoRules.ROLE_USER, "Yusuf"));
-        assertEquals(context.getString(R.string.air_group_member_not_here_format, NameRules.isolate("Yusuf")),
+        assertEquals("Yucca is a moderator now", GroupMemberActions.founderWords(
+                context, GroupFounderWord.Outcome.DONE, GroupPhotoRules.ROLE_MODERATOR, "Yucca"));
+        assertEquals("Yucca is a member now", GroupMemberActions.founderWords(
+                context, GroupFounderWord.Outcome.DONE, GroupPhotoRules.ROLE_USER, "Yucca"));
+        assertEquals(context.getString(R.string.air_group_member_not_here_format, NameRules.isolate("Yucca")),
                      GroupMemberActions.founderWords(context, GroupFounderWord.Outcome.NOT_HERE,
-                                                     GroupPhotoRules.ROLE_MODERATOR, "Yusuf"));
+                                                     GroupPhotoRules.ROLE_MODERATOR, "Yucca"));
         assertEquals("Could not change member role.", GroupMemberActions.founderWords(
-                context, GroupFounderWord.Outcome.FAILED, GroupPhotoRules.ROLE_MODERATOR, "Yusuf"));
+                context, GroupFounderWord.Outcome.FAILED, GroupPhotoRules.ROLE_MODERATOR, "Yucca"));
         assertEquals("The founder did not answer", GroupMemberActions.founderWords(
-                context, GroupFounderWord.Outcome.NO_ANSWER, GroupPhotoRules.ROLE_USER, "Yusuf"));
+                context, GroupFounderWord.Outcome.NO_ANSWER, GroupPhotoRules.ROLE_USER, "Yucca"));
     }
 
     // ---- helpers ----
@@ -597,7 +597,7 @@ public class GroupModerationSheetTest
         m.id = nextId++;
         m.group_identifier = GROUP;
         m.tox_group_peer_pubkey = author;
-        m.tox_group_peername = "Amina";
+        m.tox_group_peername = "Ample";
         m.direction = 0;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.message_id_tox = id;

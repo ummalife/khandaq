@@ -994,7 +994,7 @@ public class KhandaqCommunityTest
 
     private static final String COMMUNITY_ROW_ID = KhandaqCommunity.CHAT_ID.toLowerCase(Locale.ROOT);
     private static final ListRow SAVED = new ListRow("Saved Messages", null, false);
-    private static final ListRow AMINA = new ListRow("Amina", null, false);
+    private static final ListRow PERSON_A = new ListRow("Ample", null, false);
     private static final ListRow STUDY = new ListRow("Study circle", OTHER_GROUP, false);
     private static final ListRow COMMUNITY = new ListRow("Khandaq Community", COMMUNITY_ROW_ID, false);
     private static final ListRow COMMUNITY_LEFT = new ListRow("Khandaq Community", COMMUNITY_ROW_ID, true);
@@ -1047,15 +1047,15 @@ public class KhandaqCommunityTest
     @Test
     public void its_row_stands_second_right_below_saved_messages()
     {
-        final List<ListRow> all = Arrays.asList(SAVED, AMINA, STUDY, COMMUNITY);
-        assertEquals(Arrays.asList("Saved Messages", "Khandaq Community", "Amina", "Study circle"), pin(all, all));
+        final List<ListRow> all = Arrays.asList(SAVED, PERSON_A, STUDY, COMMUNITY);
+        assertEquals(Arrays.asList("Saved Messages", "Khandaq Community", "Ample", "Study circle"), pin(all, all));
     }
 
     @Test
     public void without_saved_messages_on_top_its_row_stands_first()
     {
-        final List<ListRow> all = Arrays.asList(AMINA, STUDY, COMMUNITY);
-        assertEquals(Arrays.asList("Khandaq Community", "Amina", "Study circle"), pin(all, all));
+        final List<ListRow> all = Arrays.asList(PERSON_A, STUDY, COMMUNITY);
+        assertEquals(Arrays.asList("Khandaq Community", "Ample", "Study circle"), pin(all, all));
         assertEquals(Collections.singletonList("Khandaq Community"), pin(Collections.<ListRow>emptyList(), all));
     }
 
@@ -1063,8 +1063,8 @@ public class KhandaqCommunityTest
     public void a_filter_that_left_it_out_shows_it_as_it_shows_saved_messages()
     {
         // Saved Messages stands in every filter of the list (FavoritesChatHelper.prependPinnedRow); so does it.
-        final List<ListRow> all = Arrays.asList(SAVED, AMINA, STUDY, COMMUNITY);
-        assertEquals(Arrays.asList("Saved Messages", "Khandaq Community", "Amina"), pin(Arrays.asList(SAVED, AMINA), all));
+        final List<ListRow> all = Arrays.asList(SAVED, PERSON_A, STUDY, COMMUNITY);
+        assertEquals(Arrays.asList("Saved Messages", "Khandaq Community", "Ample"), pin(Arrays.asList(SAVED, PERSON_A), all));
     }
 
     @Test
@@ -1076,8 +1076,8 @@ public class KhandaqCommunityTest
         assertFalse(KhandaqCommunity.pinned(OTHER_GROUP, false));
         assertFalse(KhandaqCommunity.pinned(null, false));
         // A row of it the person left is a group like any other: it stays where the list put it.
-        final List<ListRow> all = Arrays.asList(SAVED, AMINA, COMMUNITY_LEFT, STUDY);
-        assertEquals(Arrays.asList("Saved Messages", "Amina", "Khandaq Community", "Study circle"), pin(all, all));
+        final List<ListRow> all = Arrays.asList(SAVED, PERSON_A, COMMUNITY_LEFT, STUDY);
+        assertEquals(Arrays.asList("Saved Messages", "Ample", "Khandaq Community", "Study circle"), pin(all, all));
     }
 
     @Test

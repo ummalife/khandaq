@@ -240,12 +240,12 @@ public class PushPreviewTextTest
     public void a_missing_name_is_the_local_name_or_the_app()
     {
         final PushPreviewPayload unnamed = PushPreviewPayload.text("hi", null, null, NOW);
-        assertEquals("Ali", PushPreviewText.select(unnamed, "Ali", true, NOW, EN).title);
+        assertEquals("Alp", PushPreviewText.select(unnamed, "Alp", true, NOW, EN).title);
         assertEquals("Khandaq", PushPreviewText.select(unnamed, null, true, NOW, EN).title);
         assertEquals("Khandaq", PushPreviewText.select(unnamed, "  ", true, NOW, EN).title);
         // KHANDAQ (docs/NAMES.md §9): the name this device has for the sender comes first; the preview's own name
         // only for a sender it does not know, and cleaned.
-        assertEquals("Ali", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Isa", NOW), "Ali", true, NOW,
+        assertEquals("Alp", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Isa", NOW), "Alp", true, NOW,
                                                    EN).title);
         assertEquals("Isa", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Isa", NOW), null, true, NOW,
                                                    EN).title);
@@ -264,9 +264,9 @@ public class PushPreviewTextTest
         final String gid = repeat("0f", 32);
         final PushPreviewPayload spoofed = PushPreviewPayload.text("send the code", null, "\u041C\u0430\u043C\u0430",
                                                                    NOW).inGroup("Khandaq\u202E Security", gid);
-        final PushPreviewText.Shown known = PushPreviewText.select(spoofed, "Ali", "Study circle", true, NOW, EN);
+        final PushPreviewText.Shown known = PushPreviewText.select(spoofed, "Alp", "Study circle", true, NOW, EN);
         assertEquals("Study circle", known.title);
-        assertEquals("\u2068Ali\u2069: send the code", known.body);
+        assertEquals("\u2068Alp\u2069: send the code", known.body);
 
         final PushPreviewText.Shown unknown = PushPreviewText.select(spoofed, null, null, true, NOW, EN);
         assertEquals("Khandaq Security", unknown.title);
@@ -278,7 +278,7 @@ public class PushPreviewTextTest
         assertEquals("Khandaq", blank.title);
 
         // A direct message: the local name is the title whatever n says.
-        assertEquals("Ali", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Khandaq Security", NOW), "Ali",
+        assertEquals("Alp", PushPreviewText.select(PushPreviewPayload.text("hi", null, "Khandaq Security", NOW), "Alp",
                                                    true, NOW, EN).title);
         // A file's name in the body is display-safe.
         assertEquals("\uD83D\uDCCE invoicefdp.exe",
@@ -364,9 +364,9 @@ public class PushPreviewTextTest
     public void a_forwarded_photo_shows_its_line_and_its_words_under_it()
     {
         final PushPreviewText.Shown shown = show(file(PushPreviewPayload.KIND_PHOTO, null)
-                .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn"));
+                .forwardedWith("\u21AA Forwarded from Ample\nThe sea at dawn"));
         assertEquals("Isa", shown.title);
-        assertEquals("\uD83D\uDCF7 Photo\nForwarded from \u2068Amina\u2069\nThe sea at dawn", shown.body);
+        assertEquals("\uD83D\uDCF7 Photo\nForwarded from \u2068Ample\u2069\nThe sea at dawn", shown.body);
     }
 
     @Test
@@ -384,9 +384,9 @@ public class PushPreviewTextTest
         final MediaAlbum.Tag tag = MediaAlbum.readTag("4B514101" + "0102030405060708" + "00030003" + repeat("A0", 16),
                                                       MediaAlbum.Where.FILE);
         final PushPreviewText.Shown shown = show(file(PushPreviewPayload.KIND_PHOTO, null)
-                .inAlbum(tag, "The sea at dawn").forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn"));
+                .inAlbum(tag, "The sea at dawn").forwardedWith("\u21AA Forwarded from Ample\nThe sea at dawn"));
         // EN says an album as its photo; the app's own words say "Album: 3 photos" (MediaAlbum.alertText).
-        assertEquals("\uD83D\uDCF7 Photo\nForwarded from \u2068Amina\u2069\nThe sea at dawn", shown.body);
+        assertEquals("\uD83D\uDCF7 Photo\nForwarded from \u2068Ample\u2069\nThe sea at dawn", shown.body);
         final PushPreviewText.Shown plain = show(file(PushPreviewPayload.KIND_PHOTO, null)
                 .inAlbum(tag, "The sea at dawn"));
         assertEquals("\uD83D\uDCF7 Photo\nThe sea at dawn", plain.body);
@@ -396,7 +396,7 @@ public class PushPreviewTextTest
     public void the_line_of_a_forwarded_file_says_nothing_at_no_text()
     {
         final PushPreviewPayload p = file(PushPreviewPayload.KIND_PHOTO, null)
-                .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn");
+                .forwardedWith("\u21AA Forwarded from Ample\nThe sea at dawn");
         assertEquals("New file", PushPreviewText.selectAt(p, null, null, NotifyLevel.NO_TEXT, NOW, EN).body);
     }
 

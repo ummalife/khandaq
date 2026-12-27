@@ -215,7 +215,8 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldTtl;
 
 #pragma mark - Building a preview
 
-/// `voice`, `video`, `photo` or `file`, from a file name.
+/// `voice`, `video`, `photo` or `file`, from a file name (docs/PUSH_PREVIEWS.md "Kinds from a file"): a video by its
+/// extension or by the type iOS reports for it, a movie that is not audio; a photo by its extension alone.
 + (NSString *)kindForFileName:(nullable NSString *)fileName;
 
 /// KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"; tools/video-messages voiceNames):

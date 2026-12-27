@@ -236,7 +236,8 @@ final class GroupWholeBook
      * one, each on the part it named, stand on it at its first. Of each member the newest by the time it was sent
      * stands, its time with it, as HelperMessageReaction.handleIncomingGroupReaction keeps them; ours where the first
      * holds none, waiting to go as it waited on its part. KHANDAQ (MSG-46): a reaction that moves takes along when it
-     * was given (HelperMessageReaction.groupReactionShownTime). The later parts keep none.
+     * was given (HelperMessageReaction.groupReactionShownTime), and the reaction the first holds of a member, a later
+     * part holding it too, moves nobody (sameReaction). The later parts keep none.
      */
     private static void oneReactions(final List<GroupMessage> parts)
     {
@@ -255,9 +256,15 @@ final class GroupWholeBook
             for (final String actor : actorsOf(part.reactions))
             {
                 final String emoji = HelperMessageReaction.actorEmoji(part.reactions, actor);
-                final boolean none = HelperMessageReaction.actorEmoji(reactions, actor) == null;
+                final String held = HelperMessageReaction.actorEmoji(reactions, actor);
+                final boolean none = held == null;
                 final long given = (emoji == null)
                                    ? 0 : HelperMessageReaction.groupReactionShownTime(part.reactions, actor);
+                if ((emoji != null) && emoji.equals(held))
+                {
+                    reactions = sameReaction(reactions, part.reactions, actor);
+                    continue;
+                }
                 if (HelperMessageReaction.OWN_MARKER.equals(actor))
                 {
                     if (emoji != null && none)
@@ -297,6 +304,29 @@ final class GroupWholeBook
         }
         first.reactions = reactions;
         reactionMarks(parts, reactions);
+    }
+
+    /**
+     * KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): the reactions of a whole made, whose first holds the reaction
+     * of the actor that the reactions of a later part ({@code part}) hold too. It is no new one: the actor keeps their
+     * place under its emoji, and its chip its place. It was given at the earlier of the two times Who reacted shows
+     * for it, one kept before that time was kept counting by the time of its packet (HelperMessageReaction.shownAt),
+     * and the time of the actor's newest packet is the newer of the two, by which a copy of an older one changes
+     * nothing. Ours as any member's.
+     */
+    private static String sameReaction(final String reactions, final String part, final String actor)
+    {
+        final long now = HelperMessageReaction.nowSeconds();
+        final long kept = HelperMessageReaction.groupReactionShownAt(reactions, actor, now);
+        final long other = HelperMessageReaction.groupReactionShownAt(part, actor, now);
+        final long given = ((other > 0) && ((kept == 0) || (other < kept))) ? other : kept;
+        final long time = HelperMessageReaction.groupReactionTime(part, actor);
+        final long newest = (time > HelperMessageReaction.groupReactionTime(reactions, actor)) ? time : 0;
+        if ((newest == 0) && (given == HelperMessageReaction.groupReactionShownTime(reactions, actor)))
+        {
+            return reactions;
+        }
+        return HelperMessageReaction.withGroupReactionTimes(reactions, actor, newest, given);
     }
 
     /**

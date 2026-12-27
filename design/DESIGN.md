@@ -954,7 +954,8 @@ its rule in `tokens.json`):
   - **Who reacted.** A long press on any chip of a group's message, with faces or with a count, opens a sheet from
     below titled "Who reacted": one row per reaction, yours on top, then the others in the order of the chips and,
     under one emoji, in the order they reacted. A newer packet of the reaction a member shows is no new reaction
-    (MSG-46): the member keeps their place under its emoji, and the chip its place. A row is the member's tile
+    (MSG-46), nor is that reaction on a later part of a long text when its parts become one (MSG-44): the member
+    keeps their place under its emoji, and the chip its place. A row is the member's tile
     (`tile-row`, drawn as the rule of the tiles has it), the name ("You" for ours; a member as the author of their
     messages is named, else the label of the key, "Member #A1B2C3") and the emoji at the end; it is at least a touch
     target high, and the screen reader hears "name, emoji". A long list scrolls under the title. The members hidden
@@ -967,7 +968,8 @@ its rule in `tokens.json`):
     height with large text. The screen reader hears it last: "name, emoji, today at 20:34". The time: ours when it
     was picked; a member's as its packet dates it, never later than it came here (docs/MESSAGE-TIME-AND-EDITS.md
     2.4), and when it came for a packet without a time (a build before 01.12.2026); a copy of the packet, a newer
-    packet of the same reaction and an emoji the message has no room for (a 13th) leave it. It is kept with the
+    packet of the same reaction and an emoji the message has no room for (a 13th) leave it; of the same reaction on
+    the first and a later part of a long text made one, the earlier stands (MSG-44). It is kept with the
     reactions, beside the time of each member's newest packet (the entry of the times: "s" beside "t"); a record
     kept before this has the time of the packet alone, shown never later than now. Where no time was kept (a build
     before 01.12.2026; a profile restored from a backup, whose reactions carry no time, docs/PROFILE-BACKUP.md 4.7)

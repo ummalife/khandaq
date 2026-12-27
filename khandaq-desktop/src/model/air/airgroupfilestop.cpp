@@ -24,10 +24,10 @@ namespace GroupFileStop {
 
 Step step(Reached reached, bool stoppedHere)
 {
-    // As before MED-18: nothing on the main thread reads the stop.
-    static_cast<void>(reached);
-    static_cast<void>(stoppedHere);
-    return Step::Goes;
+    if (!stoppedHere) {
+        return Step::Goes;
+    }
+    return reached == Reached::Written ? Step::Removed : Step::Dropped;
 }
 
 } // namespace GroupFileStop

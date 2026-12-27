@@ -1836,6 +1836,12 @@ void Widget::onCoreChanged(Core& core_)
                 // came of it before (onGroupFileArrivalStarted). KHANDAQ (GRP-24): dated by when
                 // its BEGIN says it was sent (sentMs).
                 if (!groupFileArrivals.contains(fileId)) {
+                    // KHANDAQ (MED-18): one the person stopped here makes no entry, whether the
+                    // history shows it or not: the core handed its BEGIN on before the stop.
+                    if (groupFileReached(Air::GroupFileStop::Reached::Offer, groupnumber, fileId)
+                        == Air::GroupFileStop::Step::Dropped) {
+                        return;
+                    }
                     if (groupFileShownBefore(groupnumber, sender, fileId)) {
                         core->dropGroupFileArrival(groupnumber, fileId);
                     } else {
@@ -1869,6 +1875,12 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileWaitsTap, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName, qint64 fileSize,
                    const QByteArray& fileId, qint64 sentMs) {
+                // KHANDAQ (MED-18): one the person stopped here waits for no tap: the core handed
+                // its BEGIN on before the stop.
+                if (groupFileReached(Air::GroupFileStop::Reached::Offer, groupnumber, fileId)
+                    == Air::GroupFileStop::Step::Dropped) {
+                    return;
+                }
                 // Its entry made already waits, or moves; one the history keeps is shown already,
                 // and a tap fetches it there.
                 if (waitingGroupFiles.contains(fileId) || groupFileArrivals.contains(fileId)
@@ -1883,6 +1895,12 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileWaitsTapRelayed, this,
             [this](int groupnumber, const ToxPk& author, const QString& fileName, qint64 fileSize,
                    const QByteArray& fileId, const QDateTime& time, bool authorProved) {
+                // KHANDAQ (MED-18): one the person stopped here waits for no tap, wherever it
+                // came from, until they ask for it again.
+                if (groupFileReached(Air::GroupFileStop::Reached::Offer, groupnumber, fileId)
+                    == Air::GroupFileStop::Step::Dropped) {
+                    return;
+                }
                 if (waitingGroupFiles.contains(fileId) || groupFileArrivals.contains(fileId)
                     || groupFileShownBefore(groupnumber, author, fileId)) {
                     return;
@@ -6367,6 +6385,12 @@ bool Widget::groupFileShownBefore(int groupnumber, const ToxPk& sender,
     return true;
 }
 
+Air::GroupFileStop::Step Widget::groupFileReached(Air::GroupFileStop::Reached reached,
+                                                  int groupnumber, const QByteArray& fileId) const
+{
+    return Air::GroupFileStop::step(reached, core->groupFileStopped(groupnumber, fileId));
+}
+
 void Widget::updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sender,
                                       const ToxFile& file)
 {
@@ -6402,6 +6426,13 @@ void Widget::takeGroupFile(int groupnumber, const ToxPk& sender, const QString& 
                            bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed,
                            qint64 sentMs)
 {
+    // KHANDAQ (MED-18): one the person stopped here is not kept and makes no entry, wherever it
+    // came from: the core handed it on before the stop, or it was relayed from the history.
+    if (groupFileReached(Air::GroupFileStop::Reached::Whole, groupnumber, fileId)
+        == Air::GroupFileStop::Step::Dropped) {
+        dropGroupFileBytes(bytes);
+        return;
+    }
     // KHANDAQ (X-5, MED-17): one the downloads rule leaves to a tap waits for it.
     if (leaveGroupFileForTap(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
                              authorUnconfirmed, sentMs)) {
@@ -6444,6 +6475,12 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
                                  bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed,
                                  qint64 sentMs)
 {
+    // KHANDAQ (MED-18): one the person stopped here while it waited for its turn is not written.
+    if (groupFileReached(Air::GroupFileStop::Reached::Whole, groupnumber, fileId)
+        == Air::GroupFileStop::Step::Dropped) {
+        dropGroupFileBytes(bytes);
+        return;
+    }
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // 0.2.57: the entry its offer made (startGroupFileEntry) goes on as this file's; where no
     // entry of the file is made below, it ends as not come (stopGroupFileArrival).
@@ -6560,6 +6597,16 @@ void Widget::groupFileWritten(const GroupId& groupId, const ToxPk& sender,
     if (filePath.isEmpty() || !groupList->findGroup(groupId)
         || deletedInGroup(groupId, sender, Air::MessageEffect::Anchor::File, fileId)) {
         stopGroupFileArrival(fileId);
+        return;
+    }
+    // KHANDAQ (MED-18): one the person stopped as it was written goes, and its entry stays as the
+    // stop left it.
+    const int groupnumber = static_cast<int>(groupList->findGroup(groupId)->getId());
+    if (groupFileReached(Air::GroupFileStop::Reached::Written, groupnumber, fileId)
+        == Air::GroupFileStop::Step::Removed) {
+        Air::GroupFileBytes written;
+        written.path = filePath;
+        dropGroupFileBytes(written);
         return;
     }
     if (!arrived) {
@@ -6950,6 +6997,11 @@ void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
         // Another member declares it now: the entry of the first ends, and this one is new.
         stopGroupFileArrival(fileId);
         stoppedGroupFileArrivals.remove(fileId);
+    } else if (groupFileReached(Air::GroupFileStop::Reached::Offer, groupnumber, fileId)
+               == Air::GroupFileStop::Step::Dropped) {
+        // KHANDAQ (MED-18): its entry ended as the person stopped it meanwhile, and it makes no
+        // other: the core handed its BEGIN on before the stop.
+        return;
     }
     startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false, false, false,
                         QDateTime(), false, sentMs);

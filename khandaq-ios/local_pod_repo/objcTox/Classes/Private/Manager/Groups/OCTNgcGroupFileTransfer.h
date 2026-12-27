@@ -180,6 +180,18 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// reached, after its BEGIN, as Android's waitForMember. Called on the upload queue, never on the main one. Without it
 /// every group has a member.
 @property (atomic, copy, nullable) BOOL (^memberToSendToBlock)(uint32_t groupNumber);
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place the send of a file of ours in chunks reached, kept for a
+/// restart of the app: its last chunk sent, given here once every 32 chunks (about 1.2 MB), on the upload queue, once
+/// that chunk went; never for a file cancelled, nor once cancelSendForMsgIdHex: returned. The app keeps it with the
+/// file (OCTNgcKeyValue) until the file went whole or was cancelled. Without it nothing is kept.
+@property (atomic, copy, nullable) void (^keepOwnSendPlaceBlock)(uint32_t groupNumber, NSString *msgIdHex,
+                                                                  NSUInteger lastChunk);
+/// KHANDAQ (MED-16): the place an earlier run of the app kept for the file of ours `msgIdHex` (keepOwnSendPlaceBlock),
+/// its last chunk sent, or -1 for none; asked on the thread of the caller of sendFileAtPath:..., where the app keeps
+/// it. A send of a file this run has not sent goes on after it, after its BEGIN, and a member asks for what it missed;
+/// a place that names no chunk of the file is not taken, and in a run that sent the file its own place counts, as
+/// before. Without it such a file goes from its start.
+@property (atomic, copy, nullable) NSInteger (^keptOwnSendPlaceBlock)(uint32_t groupNumber, NSString *msgIdHex);
 /**
  * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a member's BEGIN of v2 named the notice for old members its
  * sender sends with it, by its hash (8 bytes): that text is hidden where the BEGIN came. On the main thread, whether the
@@ -375,6 +387,16 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 
 /// KHANDAQ (GRP-28, rule 7): the chunks a BEGIN of v1 says for a file of `fileSize` bytes.
 + (NSUInteger)chunksOfFileSize:(uint64_t)fileSize;
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the key of the place the send of the file of ours `msgIdHex` to the
+/// group `chatIdHex` kept (keepOwnSendPlaceBlock), as Android keeps it in g_opts: "kqngcresume_", then the group's id
+/// and the file's in lower case with "|" between them; nil when either is empty.
++ (nullable NSString *)ownSendPlaceKeyForGroupChatIdHex:(nullable NSString *)chatIdHex
+                                               msgIdHex:(nullable NSString *)msgIdHex;
+/// KHANDAQ (MED-16): what every such key starts with.
++ (NSString *)ownSendPlaceKeyPrefix;
+/// KHANDAQ (MED-16): the chunk a kept place says, written as its digits; -1 for anything else.
++ (NSInteger)ownSendPlaceChunkOfValue:(nullable NSString *)value;
 
 /**
  * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member: its assembly goes, with its hidden file and

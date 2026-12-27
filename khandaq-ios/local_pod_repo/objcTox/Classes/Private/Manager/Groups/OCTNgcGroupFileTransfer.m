@@ -55,6 +55,11 @@ static const uint64_t kOCTNgcUploadLongestSleepMs = 50;
 // meanwhile.
 static const uint64_t kOCTNgcNoMemberGraceMs = 5000;
 static const uint64_t kOCTNgcNoMemberLookMs = 500;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): how often the send of a file of ours keeps its place for a restart
+// of the app (keepOwnSendPlaceBlock): once every 32 chunks it sent, about 1.2 MB, as Android's RESUME_POINT_CHUNKS;
+// and what the key of such a place starts with, as Android's key of g_opts.
+static const NSUInteger kOCTNgcOwnSendPlaceChunks = 32;
+static NSString *const kOCTNgcOwnSendPlaceKeyPrefix = @"kqngcresume_";
 
 static const size_t kOCTNgcMaxFileSize = 36701;
 static const size_t kOCTNgcMaxPacketSize = 37000;
@@ -245,6 +250,10 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its send ended with OCTNgcGroupFileTransferErrorNoMember: sent
 // again in this run it goes on from chunksHandedOver. Guarded by the object.
 @property (nonatomic, assign) BOOL waitsForMember;
+// KHANDAQ (MED-16): it is kept by a send of the file in this run (sendChunkedFileAtPath:...), not kept again for the
+// requests of members (keepRestoredFileAtPath:...): a place an earlier run kept counts only for a file this run has not
+// sent. Guarded by the object.
+@property (nonatomic, assign) BOOL ownSend;
 // KHANDAQ (0.2.57): the BEGIN the file went with: it goes first to a member that asks for the whole file.
 @property (nonatomic, copy) NSData *beginPacket;
 // KHANDAQ (0.2.57): the member the whole file goes to now, alone, for its request (wholeFileQueue), and the chunks still
@@ -860,6 +869,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // thread of the caller, where the app keeps it.
     BOOL (^went)(NSString *) = self.largeFileNoticeWentBlock;
     const BOOL noticeWent = went ? went(msgIdHex.lowercaseString) : NO;
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and the place an earlier run kept for its send.
+    NSInteger (^kept)(uint32_t, NSString *) = self.keptOwnSendPlaceBlock;
+    const NSInteger keptChunk = kept ? kept(groupNumber, msgIdHex.lowercaseString) : -1;
 
     dispatch_async(self.uploadQueue, ^{
         NSError *error = nil;
@@ -868,6 +880,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                            msgIdHex:msgIdHex
                                             created:[OCTLargeFileRules createdOfSentMs:(int64_t)(sentAt * 1000.0)]
                                          noticeWent:noticeWent
+                                          keptChunk:keptChunk
                                             offered:offeredBlock
                                            progress:progressBlock
                                               error:&error];
@@ -887,6 +900,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                       msgIdHex:(NSString *)msgIdHex
                        created:(uint32_t)created
                     noticeWent:(BOOL)noticeWent
+                     keptChunk:(NSInteger)keptChunk
                        offered:(void (^)(void))offeredBlock
                       progress:(void (^)(float))progressBlock
                          error:(NSError **)error
@@ -925,6 +939,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                    version:version
                                    created:created
                                 noticeWent:noticeWent
+                                 keptChunk:keptChunk
                                    offered:offeredBlock
                                   progress:progressBlock
                                      error:error];
@@ -1033,6 +1048,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                       version:(uint8_t)version
                       created:(uint32_t)created
                    noticeWent:(BOOL)noticeWent
+                    keptChunk:(NSInteger)keptChunk
                       offered:(void (^)(void))offeredBlock
                      progress:(void (^)(float))progressBlock
                         error:(NSError **)error
@@ -1068,12 +1084,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send of it that ended for want of a member goes on from the
-    // chunk it reached.
+    // chunk it reached; one of a file this run has not sent, after the place an earlier run kept.
     const NSUInteger firstChunk = [self chunkToGoOnFromForMsgIdHex:msgIdHex
                                                           filePath:filePath
                                                        groupNumber:groupNumber
                                                           fileSize:fileSize
-                                                           version:version];
+                                                           version:version
+                                                         keptChunk:keptChunk];
 
     // KHANDAQ (#15): remember this send so we can re-serve chunks a receiver NACKs for.
     OCTNgcSentChunkedFile *sentContext = [self sentContextOfFileAtPath:filePath
@@ -1088,6 +1105,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     const int totalChunks = sentContext.totalChunks;
     NSData *beginPacket = sentContext.beginPacket;
     sentContext.uploadUnderWay = YES;
+    sentContext.ownSend = YES;
     // The chunks before it went to the members that were there (a request of one is answered for them meanwhile).
     sentContext.chunksHandedOver = MIN(firstChunk, (NSUInteger)totalChunks);
     BOOL (^endUpload)(BOOL) = ^BOOL (BOOL sent) {
@@ -1204,6 +1222,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         @synchronized (sentContext) {
             sentContext.chunksHandedOver = (NSUInteger)chunkIndex + 1;
         }
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and once every 32 chunks the app keeps where it stands.
+        [self keepOwnSendPlaceOfMsgIdHex:msgIdHex groupNumber:groupNumber lastChunk:(NSUInteger)chunkIndex];
 
         if (progressBlock || self.transferProgressBlock) {
             float chunkProgress = (float)(chunkIndex + 1) / (float)totalChunks;
@@ -1261,27 +1281,64 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 /**
  * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the chunk a send of the file of ours `msgIdHex` goes on from: the
  * one its send before in this run reached, when that send ended for want of a member (waitsForMember) with the same
- * file to the same group; 0 for any other. A restart forgets it: the file goes from its start then.
+ * file to the same group, and 0 for any other send of a file this run sent. A send of a file this run has not sent (a
+ * restart forgot the run before, and what members asked for since keeps it again for them alone) goes on after the
+ * place an earlier run kept, `keptChunk` (keptOwnSendPlaceBlock), when it names a chunk of the file; from its start
+ * for none. It went from its start after every restart.
  */
 - (NSUInteger)chunkToGoOnFromForMsgIdHex:(NSString *)msgIdHex
                                 filePath:(NSString *)filePath
                              groupNumber:(uint32_t)groupNumber
                                 fileSize:(uint64_t)fileSize
                                  version:(uint8_t)version
+                               keptChunk:(NSInteger)keptChunk
 {
     OCTNgcSentChunkedFile *before = nil;
     @synchronized (self.sentChunkedFiles) {
         before = self.sentChunkedFiles[msgIdHex.lowercaseString];
     }
 
-    if (! before) {
+    if (before) {
+        @synchronized (before) {
+            if (before.ownSend) {
+                const BOOL same = before.groupNumber == groupNumber && before.fileSize == fileSize &&
+                                  before.version == version && [before.filePath isEqualToString:filePath];
+                return (before.waitsForMember && same) ? before.chunksHandedOver : 0;
+            }
+        }
+    }
+
+    const NSUInteger totalChunks = [OCTNgcGroupFileTransfer chunksOfFileSize:fileSize];
+    if (keptChunk < 0 || (NSUInteger)keptChunk >= totalChunks) {
         return 0;
     }
 
-    @synchronized (before) {
-        const BOOL same = before.groupNumber == groupNumber && before.fileSize == fileSize &&
-                          before.version == version && [before.filePath isEqualToString:filePath];
-        return (before.waitsForMember && same) ? before.chunksHandedOver : 0;
+    OCTLogInfo(@"NGC group file %@: the place an earlier run kept, chunk %ld of %lu", OCTNgcShortMsgId(msgIdHex),
+               (long)keptChunk, (unsigned long)totalChunks);
+    return (NSUInteger)keptChunk + 1;
+}
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): where the send of the file of ours `msgIdHex` stands, given to the
+ * app for a restart (keepOwnSendPlaceBlock) once every kOCTNgcOwnSendPlaceChunks chunks, `lastChunk` the last that
+ * went. Never for a file cancelled: given under the lock of the cancels, which cancelSendForMsgIdHex: takes too, so
+ * none is given once that returned. On the upload queue.
+ */
+- (void)keepOwnSendPlaceOfMsgIdHex:(NSString *)msgIdHex
+                       groupNumber:(uint32_t)groupNumber
+                         lastChunk:(NSUInteger)lastChunk
+{
+    void (^keep)(uint32_t, NSString *, NSUInteger) = self.keepOwnSendPlaceBlock;
+
+    if (! keep || (lastChunk + 1) % kOCTNgcOwnSendPlaceChunks != 0) {
+        return;
+    }
+
+    NSString *key = msgIdHex.lowercaseString;
+    @synchronized (self.cancelledMsgIdHexes) {
+        if (! [self.cancelledMsgIdHexes containsObject:key]) {
+            keep(groupNumber, key, lastChunk);
+        }
     }
 }
 
@@ -4168,6 +4225,33 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 + (NSUInteger)chunksOfFileSize:(uint64_t)fileSize
 {
     return (NSUInteger)((fileSize + kOCTNgcChunkPayloadMax - 1) / kOCTNgcChunkPayloadMax);
+}
+
++ (nullable NSString *)ownSendPlaceKeyForGroupChatIdHex:(nullable NSString *)chatIdHex
+                                               msgIdHex:(nullable NSString *)msgIdHex
+{
+    if (chatIdHex.length == 0 || msgIdHex.length == 0) {
+        return nil;
+    }
+
+    return [NSString stringWithFormat:@"%@%@|%@", kOCTNgcOwnSendPlaceKeyPrefix, chatIdHex.lowercaseString,
+            msgIdHex.lowercaseString];
+}
+
++ (NSString *)ownSendPlaceKeyPrefix
+{
+    return kOCTNgcOwnSendPlaceKeyPrefix;
+}
+
++ (NSInteger)ownSendPlaceChunkOfValue:(nullable NSString *)value
+{
+    // Its digits alone, as the app writes it, and few enough for a chunk of a file of 2 GiB.
+    NSCharacterSet *notDigits = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789"] invertedSet];
+    if (value.length == 0 || value.length > 9 || [value rangeOfCharacterFromSet:notDigits].location != NSNotFound) {
+        return -1;
+    }
+
+    return value.integerValue;
 }
 
 - (NSString *)theirServeKeyOfGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex peerId:(uint32_t)peerId

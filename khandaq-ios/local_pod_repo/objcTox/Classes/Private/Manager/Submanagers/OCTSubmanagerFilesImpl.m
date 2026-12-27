@@ -166,6 +166,10 @@ static int64_t OCTFilesNowMs(void)
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 
     NSSet<NSString *> *waiting = [self keepTransfersOfLastRunWaitingForTheConnection];
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of ours the last run was sending to a group waits for it
+    // now, as one queued for it, and goes on from the place its send kept; the places of files that wait no more go.
+    [self queueGroupFilesOfOursTheLastRunWasSending];
+    [self dropOwnSendPlacesOfGroupFilesNotWaiting];
     NSSet<NSString *> *waitingForTheirGroup = [self groupFilesOfOursWaitingForTheirGroup];
 
     OCTLogInfo(@"cancelling pending files...");
@@ -2291,6 +2295,80 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
     }
 
     return kept;
+}
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the files of ours the last run was sending to a group when it ended,
+ * straight, not from the queue of files that wait for their group (groupPendingSend): they wait in it now, their entry
+ * "Waiting for the connection" with its bar, and go once somebody in the group can get them, on from the place their
+ * send kept. Their bytes are all on this device, as every file of ours: the salvage of the start below took such a
+ * file for a member's that had come whole and marked it ready, and nothing of it went again but what a member that
+ * kept a part asked for. A row of ours that history or a backup brought, a private one, or one whose file is not all
+ * here, is left to the start as before.
+ */
+- (void)queueGroupFilesOfOursTheLastRunWasSending
+{
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"groupPendingSend == NO AND senderUniqueIdentifier == nil AND groupSenderPeerId == 0 "
+                              @"AND groupPrivateMessage == NO AND groupHistorySync == NO AND restoredFromBackup == NO "
+                              @"AND messageFile != nil AND messageFile.fileType == %d "
+                              @"AND messageFile.isDelivered == NO",
+                              OCTMessageFileTypeLoading];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    RLMResults *results = [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+
+    NSMutableArray<OCTMessageAbstract *> *sending = [NSMutableArray new];
+    for (OCTMessageAbstract *message in results) {
+        OCTMessageFile *file = message.messageFile;
+        NSString *path = [file storedFilePath];
+        NSDictionary *attributes =
+            path.length > 0 ? [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil] : nil;
+        if (file.groupMsgIdHashHex.length > 0 && file.groupSenderPubkey.length == 0 && file.fileSize > 0
+            && attributes != nil && [attributes fileSize] >= (unsigned long long)file.fileSize) {
+            [sending addObject:message];
+        }
+    }
+
+    for (OCTMessageAbstract *message in sending) {
+        OCTLogInfo(@"a group file of ours the last run was sending waits for its group %@", message.messageFile);
+        [realmManager updateObject:message.messageFile withBlock:^(OCTMessageFile *file) {
+            file.pausedBy |= OCTMessageFilePausedByConnection;
+        }];
+        [realmManager updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
+            abstract.groupPendingSend = YES;
+        }];
+    }
+}
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the places sends of ours kept (OCTNgcGroupFileTransfer
+ * ownSendPlaceKeyForGroupChatIdHex:msgIdHex:) whose file waits for its group no more go at a start: its message, its
+ * chat or its group went, or it went whole or was called off while its place was written. One that waits keeps it.
+ */
+- (void)dropOwnSendPlacesOfGroupFilesNotWaiting
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *prefix = [OCTNgcGroupFileTransfer ownSendPlaceKeyPrefix];
+    NSDictionary<NSString *, NSString *> *places = [realmManager ngcValuesWithKeyPrefix:prefix];
+
+    for (NSString *key in places) {
+        NSArray<NSString *> *ids = [[key substringFromIndex:prefix.length] componentsSeparatedByString:@"|"];
+        OCTChat *chat = ids.count == 2 && ids[0].length > 0 && ids[1].length > 0
+                        ? [realmManager chatWithGroupChatIdHex:ids[0]]
+                        : nil;
+        NSPredicate *predicate = chat == nil ? nil : [NSPredicate predicateWithFormat:
+                                  @"chatUniqueIdentifier == %@ AND groupPendingSend == YES "
+                                  @"AND senderUniqueIdentifier == nil AND groupSenderPeerId == 0 "
+                                  @"AND messageFile != nil AND messageFile.fileType == %d "
+                                  @"AND messageFile.groupMsgIdHashHex ==[c] %@",
+                                  chat.uniqueIdentifier, OCTMessageFileTypeLoading, ids[1]];
+
+        if (predicate == nil
+            || [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate].count == 0) {
+            OCTLogInfo(@"the place a send of ours kept goes, its file waits no more: %@", key);
+            [realmManager removeNgcValueForKey:key];
+        }
+    }
 }
 
 /// KHANDAQ (task 30): the files of ours that wait for their group (groupPendingSend): they are sent once somebody in

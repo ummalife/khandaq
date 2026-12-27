@@ -413,10 +413,31 @@ public class GroupFileSenderAwayTest
         assertFalse(waits());
         assertTrue(HelperGroup.is_ngc_file_transfer_failed(GROUP, hash()));
         assertEquals(ChatTransferProgressHelper.Phase.FAILED, snapshot().phase);
-        // The round armed while it waited is its last.
-        assertEquals(-1L, round(Duration.ofMillis(AWAY_ROUND_MS)));
+        // The stop takes its watchdog off: no round of it comes after Cancel (PARITY MED-18).
+        assertEquals(-1L, armedDelay());
         assertFalse(waits());
         assertTrue(Tox.SENT.isEmpty());
+    }
+
+    /**
+     * PARITY MED-18: a round of its watchdog that its thread took up as Cancel came, its sender back in the group and
+     * the file stalled, runs after the stop and does nothing: it sends its sender nothing (the stop told it, MED-16),
+     * arms no round after it, and its entry still says it stopped.
+     */
+    @Test
+    public void a_round_taken_up_as_cancel_came_asks_nothing_after_it() throws Exception
+    {
+        Tox.senderIn = true;
+        final Runnable round = watchdogTasks().get(progressKey());
+        assertNotNull("its watchdog is armed", round);
+
+        HelperGroup.stop_ngc_incoming_file(file);
+        final int told = Tox.SENT.size();
+        round.run();
+        assertEquals("it asked its sender for the file the person stopped", told, Tox.SENT.size());
+        assertEquals("a round after it", -1L, armedDelay());
+        assertTrue(HelperGroup.is_ngc_file_transfer_failed(GROUP, hash()));
+        assertEquals(ChatTransferProgressHelper.Phase.FAILED, snapshot().phase);
     }
 
     @Test

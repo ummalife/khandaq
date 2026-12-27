@@ -339,6 +339,8 @@ public class PinActivity extends AirScreenActivity
     @Nullable
     private AirStepKit.LineField passwordField;
     private TextView refusal;
+    /** The refusal while the clock of a wait runs on it: its words read once, its clock unread (A-56, level 3). */
+    private RunningLine waitLine;
 
     /** The keys of a hardware keyboard on the keypad (dispatchKeyEvent). */
     private final PinKeys.Keypad keyboard = new PinKeys.Keypad()
@@ -588,6 +590,7 @@ public class PinActivity extends AirScreenActivity
         // The refusal under the input keeps its two lines of room, so nothing below moves when it comes.
         refusal = centred(AirStepKit.fieldNote(this, null));
         column.addView(refusal, spaced(R.dimen.kq_space_8));
+        waitLine = RunningLine.of(column, refusal);
         if (!unlockMode())
         {
             column.addView(room, roomParams);
@@ -2661,9 +2664,40 @@ public class PinActivity extends AirScreenActivity
         // live region and it was none in the same moment, so TalkBack, which reads the change a moment later, said
         // nothing.
         ViewCompat.setAccessibilityLiveRegion(refusal, ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE);
-        sayRefusal(waitWords(seconds));
+        // KHANDAQ (accessibility A-56, level 3, 27.12.2026): the words are read once, with the time left. A lock shown
+        // again during a wait had TalkBack read them three times in 8 seconds: said by the line, read again by
+        // TalkBack's first focus of the screen, which goes to the line while the keys are off, and read at each second
+        // of the clock its focus stood on. The clock's changes go out unread now (RunningLine); on a screen that comes
+        // the words are only shown, and said after TalkBack's first focus of it only if that focus went elsewhere.
+        waitLine.start();
+        if (waitLine.settled())
+        {
+            sayRefusal(waitWords(seconds));
+        }
+        else
+        {
+            showWaitWords(waitWords(seconds));
+            waitLine.owe(this::sayWaitLeft);
+        }
         main.removeCallbacks(waitTick);
         main.postDelayed(waitTick, 1000L);
+    }
+
+    /** The words of a wait on the line, in the colour of a refusal, with nothing said (RunningLine.owe). */
+    private void showWaitWords(final CharSequence words)
+    {
+        AirStepKit.showHint(refusal, words);
+        refusal.setTextColor(AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_danger));
+    }
+
+    /** The words of a wait owed to a screen that comes, said by the line as it shows them now: no fade again. */
+    private void sayWaitLeft()
+    {
+        final SpokenOnce spoken = AirUi.heldForWords(refusal, null);
+        if (spoken != null)
+        {
+            spoken.say(refusal.getText());
+        }
     }
 
     private void onWaitTick()
@@ -2688,6 +2722,8 @@ public class PinActivity extends AirScreenActivity
         waitEndsAt = 0L;
         triesLeft = -1;
         main.removeCallbacks(waitTick);
+        // Every change of the line told again, and nothing owed, before it is a live region of its own again.
+        waitLine.stop();
         ViewCompat.setAccessibilityLiveRegion(refusal, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
         refused = false;
         restRefusal();

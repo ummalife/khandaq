@@ -56,6 +56,51 @@ public class LargeFileRulesTest
         assertEquals(c.get("longSendAskSeconds").getAsLong(), LargeFileRules.LONG_SEND_ASK_SECONDS);
         assertEquals(c.get("paceBytesPerSecond").getAsLong(), NgcUploadPace.BYTES_PER_SECOND);
         assertEquals(c.get("relayPaceBytesPerSecond").getAsLong(), NgcUploadPace.RELAYED_BYTES_PER_SECOND);
+        assertEquals(c.get("stopPacketId").getAsInt(), LargeFileRules.PKT_STOP);
+        assertEquals(c.get("stopLength").getAsInt(), LargeFileRules.STOP_LENGTH);
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): the STOP of a group file, in the version of its file,
+     * byte for byte; and what is not one: another length, magic, version or id.
+     */
+    @Test
+    public void a_stop_byte_for_byte_and_what_is_not_one()
+    {
+        for (final JsonElement e : vectors.getAsJsonArray("stopPacket"))
+        {
+            final JsonObject o = e.getAsJsonObject();
+            final byte[] stop = LargeFileRules.stopPacket((byte) o.get("version").getAsInt(),
+                                                          hex(o.get("msgIdHex").getAsString()));
+            assertEquals(o.get("expectHex").getAsString(), hex(stop));
+        }
+        int cases = 0;
+        for (final JsonElement e : vectors.getAsJsonArray("stopParse"))
+        {
+            final JsonObject o = e.getAsJsonObject();
+            final byte[] data = hex(o.get("hex").getAsString());
+            final byte[] id = LargeFileRules.stopFileId(data, data.length);
+            final String what = o.get("what").getAsString();
+            if (o.get("expect").isJsonNull())
+            {
+                assertNull(what, id);
+            }
+            else
+            {
+                assertNotNull(what, id);
+                assertEquals(what, o.get("expect").getAsString(), hex(id));
+            }
+            // The length the callback gives counts, not the array's: a longer array with the length of a STOP is one.
+            final byte[] longer = Arrays.copyOf(data, data.length + 3);
+            assertEquals(what, id == null ? null : hex(id),
+                         LargeFileRules.stopFileId(longer, data.length) == null ? null
+                         : hex(LargeFileRules.stopFileId(longer, data.length)));
+            cases++;
+        }
+        assertEquals(7, cases);
+        assertNull(LargeFileRules.stopFileId(null, LargeFileRules.STOP_LENGTH));
+        // A length past the array is no STOP.
+        assertNull(LargeFileRules.stopFileId(new byte[LargeFileRules.STOP_LENGTH - 1], LargeFileRules.STOP_LENGTH));
     }
 
     @Test

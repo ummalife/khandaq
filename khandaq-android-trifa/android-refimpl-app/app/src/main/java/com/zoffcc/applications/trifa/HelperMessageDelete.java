@@ -317,6 +317,11 @@ public class HelperMessageDelete
         }
     }
 
+    /** KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): Delete for me on a member's file that still comes. */
+    static void stopTheirFileHere(final GroupMessage gm)
+    {
+    }
+
     /**
      * What goes with a message of a group besides its row (task 31; GRP-33, docs/GROUP-MODERATION.md rule 30, Q16): a
      * file of ours still going stops for good, a member's file that still comes stops coming, its files go from this

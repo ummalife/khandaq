@@ -229,6 +229,16 @@ three ids are reserved in section 5.1 of that document. All numbers are big-endi
 - **CHUNK `02 13`** and **REQUEST `02 14`** have the layout of v1:
   `magic | 02 | 13 | msgId | u32 index | u32 len | payload`, and `magic | 02 | 14 | msgId | n | u32 indices`, at most
   256 indices.
+- **STOP `01 15` and `02 15`**, 40 bytes, in the version of the file it names (MED-16):
+
+  ```
+  magic(6) 66 77 88 11 34 35 | 01 or 02 | 15 | msgId(32)
+  ```
+
+  - A member that gets a file and stops it says so to a member that sends it, to that member alone, as a lossless
+    private packet. Section 5 says when it goes and what the sender does.
+  - A STOP is exactly 40 bytes and comes to one member. One that comes to the whole group is dropped.
+  - The vectors `stopPacket` and `stopParse` give every byte, and what is not a STOP.
 
 **Numbers.** `chunks = ceil(size / 36,952)`, which is 58,116 for 2 GiB. A receiver refuses a BEGIN whose size is over
 the cap, or whose `chunks` or `chunkPayload` does not match its size.

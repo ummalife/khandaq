@@ -449,6 +449,22 @@ final class LargeFileRules
         return created * 1000L;
     }
 
+    // ---- KHANDAQ (MED-16, docs/LARGE-FILES.md section 3): the STOP of a group file; its rules follow ----
+
+    static final byte PKT_STOP = 0x15;
+    static final int STOP_LENGTH = 6 + 1 + 1 + 32;
+
+    static byte[] stopPacket(final byte version, final byte[] msgId)
+    {
+        return new byte[0];
+    }
+
+    @Nullable
+    static byte[] stopFileId(@Nullable final byte[] data, final long length)
+    {
+        return null;
+    }
+
     // ---- KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, and why one stopped ----
 
     /** What a file of theirs is before its bytes are here, by its name (vectors: fileKind). */

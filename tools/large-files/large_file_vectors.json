@@ -42,7 +42,9 @@
    "DRI",
    "SOS",
    "EOI"
-  ]
+  ],
+  "stopPacketId": 21,
+  "stopLength": 40
  },
  "shownBytes": [
   {
@@ -1639,6 +1641,55 @@
     true,
     true
    ]
+  }
+ ],
+ "stopPacket": [
+  {
+   "version": 1,
+   "msgIdHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "expectHex": "6677881134350115000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  },
+  {
+   "version": 2,
+   "msgIdHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "expectHex": "6677881134350215000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  }
+ ],
+ "stopParse": [
+  {
+   "what": "a STOP of a file of v1",
+   "hex": "6677881134350115000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "expect": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  },
+  {
+   "what": "a STOP of a file of v2",
+   "hex": "6677881134350215000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "expect": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+  },
+  {
+   "what": "one byte short",
+   "hex": "6677881134350115000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+   "expect": null
+  },
+  {
+   "what": "one byte more",
+   "hex": "6677881134350115000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f00",
+   "expect": null
+  },
+  {
+   "what": "a version this contract does not have",
+   "hex": "6677881134350315000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "expect": null
+  },
+  {
+   "what": "another id at the length of a STOP",
+   "hex": "6677881134350114000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "expect": null
+  },
+  {
+   "what": "another magic",
+   "hex": "6677881134360115000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+   "expect": null
   }
  ],
  "fileKind": [

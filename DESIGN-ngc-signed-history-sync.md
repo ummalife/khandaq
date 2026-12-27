@@ -152,6 +152,7 @@ Ids observed in use today, under `version=0x01`:
 | `0x12` | chunked file BEGIN; `created` at offset 40, the same |
 | `0x13` | chunked file CHUNK |
 | `0x14` | chunked file REQUEST |
+| `0x15` | chunked file STOP: a member that gets a group file says to a member that sends it, to it alone, that it stopped the file; nothing after the msg_id, 40 bytes; in the version of the file, so `02 15` for a file over 200 MiB (docs/LARGE-FILES.md sections 3 and 5) |
 | `0x21` | live audio |
 | `0x31` | live video |
 | `0x41` / `0x42` / `0x43` | message edit / delete / reaction |
@@ -165,7 +166,8 @@ Ids observed in use today, under `version=0x01`:
 Under `version=0x02`: `0x02` and `0x03` signed history (§4.3), `0x21` live video v2, `0x50` the announcement (§4.2),
 `0x51` the author's live signature of a text (§11), `0x52` the author's live signature of a file, `0x53` the
 record of a file in the history and `0x54` the request for a file to a member that holds it (§12),
-and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 MiB (docs/LARGE-FILES.md, section 3).
+and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 MiB and `0x15` for its STOP
+(docs/LARGE-FILES.md, section 3).
 `0x60` to `0x66` are the history for new members (docs/DESIGN-history-new-members.md, section 4): request,
 answer, preview, voice note, voice part, end, and the founder's setting. `0x68` is the end of a message under its author's
 auto-delete timer (docs/AUTO-DELETE.md, section 4). `0x69` is the time a text of the group that waited on its author's

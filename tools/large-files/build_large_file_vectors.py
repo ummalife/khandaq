@@ -244,6 +244,23 @@ def reoffer_budget(events):
     return out
 
 
+# KHANDAQ (MED-16, sections 3 and 5): a member stops a group file it gets, to the member that sends it alone.
+STOP_ID = 0x15
+STOP_LENGTH = 6 + 1 + 1 + 32
+
+
+def stop_packet(version, msg_id):
+    """The STOP of a group file: magic, the version of the file (1, or 2 over 200 MiB), id 0x15, its message id."""
+    return MAGIC + bytes([version, STOP_ID]) + msg_id
+
+
+def stop_parse(data):
+    """The message id a STOP names, in hex; None for anything else (another length, magic, version or id)."""
+    if len(data) != STOP_LENGTH or data[:6] != MAGIC or data[6] not in (0x01, 0x02) or data[7] != STOP_ID:
+        return None
+    return data[8:].hex()
+
+
 # KHANDAQ (task 24, section 11): what a file of a person or a group is before its bytes are here, told by its name.
 # AVIF (12.12.2026): a photo for a client that can decode it; one that cannot shows it as a file (section 11.1).
 PHOTO_NAMES = ("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "avif")
@@ -493,7 +510,7 @@ def build():
                       "reofferWaitMs": REOFFER_WAIT_MS, "beginV1Length": BEGIN_V1_LENGTH,
                       "tailMagicHex": TAIL_MAGIC.hex(), "tailVersion": TAIL_VERSION, "tailHeader": TAIL_HEADER,
                       "tailKinds": TAIL_KINDS, "posterMaxBytes": POSTER_MAX_BYTES, "posterMaxSide": POSTER_MAX_SIDE,
-                      "posterMarkers": list(POSTER_MARKERS)},
+                      "posterMarkers": list(POSTER_MARKERS), "stopPacketId": STOP_ID, "stopLength": STOP_LENGTH},
         "shownBytes": [{"cap": c, "expect": shown_bytes(c)} for c in caps],
         "verdicts": [{"size": s, "expect": verdict(s)} for s in sizes],
         "chunks": [{"size": s, "expect": chunks(s)} for s in [1, CHUNK_PAYLOAD, CHUNK_PAYLOAD + 1, V1_GROUP_CAP_BYTES,
@@ -530,6 +547,9 @@ def build():
                            "deletedHere": d, "expect": reoffer_serves(o, h, m, c, f, d)}
                           for o, h, m, c, f, d in REOFFER_SERVE_CASES],
         "reofferBudget": [{"events": ev, "expect": reoffer_budget(ev)} for ev in REOFFER_BUDGET_CASES],
+        "stopPacket": [{"version": ver, "msgIdHex": msg_id.hex(), "expectHex": stop_packet(ver, msg_id).hex()}
+                       for ver in (0x01, 0x02)],
+        "stopParse": [{"what": what, "hex": h, "expect": stop_parse(bytes.fromhex(h))} for what, h in STOP_PARSE_CASES],
         "fileKind": [{"name": n, "expect": {"kind": file_kind(n), "box": tile_box(n)}} for n in FILE_KIND_CASES],
         "stoppedNote": [{"byYou": y, "appClosed": c, "senderOnline": o, "expect": stopped_note(y, c, o)}
                         for y, c, o in STOPPED_CASES],
@@ -758,6 +778,16 @@ REOFFER_PARSE_CASES = [
     "a4414101" + bytes(range(32)).hex(),
 ]
 
+STOP_PARSE_CASES = [
+    ("a STOP of a file of v1", stop_packet(0x01, bytes(range(32))).hex()),
+    ("a STOP of a file of v2", stop_packet(0x02, bytes(range(32))).hex()),
+    ("one byte short", stop_packet(0x01, bytes(range(32))).hex()[:-2]),
+    ("one byte more", stop_packet(0x01, bytes(range(32))).hex() + "00"),
+    ("a version this contract does not have", stop_packet(0x03, bytes(range(32))).hex()),
+    ("another id at the length of a STOP", (MAGIC + bytes([0x01, 0x14]) + bytes(range(32))).hex()),
+    ("another magic", (bytes([0x66, 0x77, 0x88, 0x11, 0x34, 0x36, 0x01, STOP_ID]) + bytes(range(32))).hex()),
+]
+
 REOFFER_SERVE_CASES = [
     # offered to them, at its path, as it went, cancelled here by its sender, a friend not blocked, its message deleted
     (True, True, True, False, True, False),
@@ -785,6 +815,10 @@ HAND = {
     "reofferParse": ["000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", None, None, None, None, None],
     "reofferServes": [True, False, False, False, False, False, False],
     "reofferBudget": [[True, False, True], [True] * 8 + [False], [True] * 8 + [True]],
+    "stopHex": ["6677881134350115000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+                "6677881134350215000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"],
+    "stopParse": ["000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+                  "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", None, None, None, None, None],
     "shownBytes": [200_000_000, 500_000_000, 1_536_000_000, 2_000_000_000, 12_345],
     "verdicts.group": ["empty", "v1", "v1", "v2", "v2", "v2", "v2", "v2", "v2", "tooLarge"],
     "chunks": [1, 1, 2, 5_676, 58_116],
@@ -844,6 +878,8 @@ def check_hand(v):
     same("reofferParse", [c["expect"] for c in v["reofferParse"]], HAND["reofferParse"])
     same("reofferServes", [c["expect"] for c in v["reofferServes"]], HAND["reofferServes"])
     same("reofferBudget", [c["expect"] for c in v["reofferBudget"]], HAND["reofferBudget"])
+    same("stopPacket", [c["expectHex"] for c in v["stopPacket"]], HAND["stopHex"])
+    same("stopParse", [c["expect"] for c in v["stopParse"]], HAND["stopParse"])
     same("fileKind", [c["expect"]["kind"] for c in v["fileKind"]], HAND["fileKind"])
     same("fileBox.video", v["fileKind"][7]["expect"]["box"], HAND["fileBox.video"])
     same("stoppedNote", [c["expect"] for c in v["stoppedNote"]], HAND["stoppedNote"])

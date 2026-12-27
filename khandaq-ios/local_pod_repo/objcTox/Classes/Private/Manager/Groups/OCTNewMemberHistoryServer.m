@@ -289,6 +289,8 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
     NSInteger recordsSent = 0;
     uint64_t newest = 0;
     OCTNewMemberHistoryStatus status = OCTNewMemberHistoryStatusComplete;
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the wholes whose map this session sent, by their first parts.
+    NSMutableSet<NSString *> *wholes = [NSMutableSet set];
 
     for (OCTNewMemberHistoryPick *pick in selection.send) {
         if (! [self present:chatIdHex peerKey:asker]) {
@@ -297,6 +299,17 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
             return;
         }
         OCTNewMemberHistoryServeItem *item = pick.row.tag;
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the map of the whole of a text before all that goes with
+        // the first of its parts the session sends, the records due before it too, 50 to 100 ms after what went before
+        // it; no row of the session, counted nowhere. Refused ten times over (rule 23), the serve stops, as for a row.
+        if (item.wholeMap.length > 0 && item.wholeFirst.length > 0 && ! [wholes containsObject:item.wholeFirst]) {
+            [wholes addObject:item.wholeFirst];
+            [NSThread sleepForTimeInterval:(50 + arc4random_uniform(51)) / 1000.0];
+            if (! [self send:item.wholeMap chatIdHex:chatIdHex peerKey:asker]) {
+                status = OCTNewMemberHistoryStatusStopped;
+                break;
+            }
+        }
         // KHANDAQ (GRP-28): first the records of the files before this row that go no other way, and a picture's own
         // right before its preview.
         NSMutableArray<OCTGroupFileRecordFile *> *due =

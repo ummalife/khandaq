@@ -649,6 +649,54 @@ final class GroupFileSendAfterRestartTests: XCTestCase {
         XCTAssertEqual(bed.sent, ["begin"] + (32 ..< 70).map { "\($0)" })
     }
 
+    /// A member asked for chunks of it after the start, and its send began while they went: those before the place go
+    /// once, by the resend of the send, and those after it once, with the send. The resend of the file kept again for
+    /// the member went on beside the send, and each chunk of it still to go went twice.
+    func testTheChunksAMemberAskedForGoOnceWhenTheSendOfTheirFileBegins() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces(kept: 31) else {
+            return
+        }
+        bed.holdFirstChunkUntilBegin()
+        bed.transfer.sentFileLookupBlock = { _, _, reply in reply(path) }
+        bed.transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 4,
+                                          peerPublicKeyHex: String(repeating: "D4", count: 32),
+                                          data: Self.request(msgIdHex: Self.msgIdHex, chunks: [5, 6, 40, 41]))
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.chunkHeld }, "the member's chunks did not go")
+
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+        let expected = (["begin", "5", "6"] + (32 ..< 70).map { "\($0)" }).sorted()
+        _ = GroupFileTransferBed.within(seconds: 5) { bed.sent.count >= expected.count }
+        // What else would go, goes meanwhile.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(bed.sent.sorted(), expected, "a chunk went twice or not at all")
+    }
+
+    /// The file kept again for a member's request is another file under the same id than the one sent: the resend of
+    /// the one kept again keeps its chunks, and the send goes on after the place with its own.
+    func testTheChunksAMemberAskedForOfAnotherFileUnderTheSameIdStayWithIt() throws {
+        let keptAgain = try written("film.mp4")
+        let other = try written("other.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces(kept: 31) else {
+            return
+        }
+        bed.holdFirstChunkUntilBegin()
+        bed.transfer.sentFileLookupBlock = { _, _, reply in reply(keptAgain) }
+        bed.transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 4,
+                                          peerPublicKeyHex: String(repeating: "D4", count: 32),
+                                          data: Self.request(msgIdHex: Self.msgIdHex, chunks: [5, 6, 40, 41]))
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.chunkHeld }, "the member's chunks did not go")
+
+        XCTAssertEqual(bed.send(other, msgIdHex: Self.msgIdHex)?.success, true)
+        let expected = (["begin", "5", "6", "40", "41"] + (32 ..< 70).map { "\($0)" }).sorted()
+        _ = GroupFileTransferBed.within(seconds: 5) { bed.sent.count >= expected.count }
+        // What else would go, goes meanwhile.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(bed.sent.sorted(), expected, "the send took the chunks of another file")
+    }
+
     /// The place is kept under "kqngcresume_", then the group's id and the file's in lower case with "|" between them,
     /// as Android keeps it in g_opts; there is none without either. A kept value is a chunk when it is digits alone.
     func testThePlaceIsKeptUnderTheGroupAndTheFileAsAndroidKeepsIt() throws {
@@ -698,7 +746,8 @@ final class GroupFileSendAfterRestartTests: XCTestCase {
 /// A transfer that sends files of ours to group 0 alone: what it sends the group, by kind ("begin", a chunk by its
 /// index, "single"); whether the group has a member to send to; and its clock, which moves by its sleeps alone. The
 /// members may leave once a chunk went, be back after some time away, and a cancel may come while they are away or as a
-/// chunk goes. KHANDAQ (MED-16): the places of its sends kept for a restart, and the place an earlier run kept.
+/// chunk goes. KHANDAQ (MED-16): the places of its sends kept for a restart, and the place an earlier run kept; the
+/// first chunk may wait until a BEGIN went.
 private final class SendWaitBed {
     private let lock = NSLock()
     private var inGroup = true
@@ -716,11 +765,15 @@ private final class SendWaitBed {
     private var keptPlace = -1
     private var places: [(chunk: UInt, msgIdHex: String, lastSent: String)] = []
     private var asked: [String] = []
+    private var holdArmed = false
+    private var held = false
+    private let beginWent = DispatchSemaphore(value: 0)
     private(set) var transfer: OCTNgcGroupFileTransfer!
 
     init() {
         let transfer = OCTNgcGroupFileTransfer(
             sendPacketBlock: { [weak self] _, packet, _ in
+                self?.holdIfAsked(packet)
                 self?.record(packet)
                 return true
             },
@@ -809,6 +862,17 @@ private final class SendWaitBed {
         return true
     }
 
+    /// The first chunk the transfer sends from now waits until a BEGIN went, 10 s at most; chunkHeld once it waits.
+    func holdFirstChunkUntilBegin() {
+        locked {
+            holdArmed = true
+        }
+    }
+
+    var chunkHeld: Bool {
+        return locked { held }
+    }
+
     /// A cancel of `msgIdHex` as its chunk `index` goes, the next time it does.
     func cancel(whenChunkGoes index: UInt32, msgIdHex: String) {
         locked {
@@ -866,6 +930,9 @@ private final class SendWaitBed {
                 return nil
             }
             log.append(what)
+            if what == "begin" {
+                beginWent.signal()
+            }
             if !inGroup {
                 nobodyLog.append(what)
             }
@@ -881,6 +948,25 @@ private final class SendWaitBed {
         }
         if let cancel = cancel {
             transfer.cancelSend(forMsgIdHex: cancel)
+        }
+    }
+
+    /// The packet waits until a BEGIN went when it is the chunk holdFirstChunkUntilBegin named.
+    private func holdIfAsked(_ packet: Data) {
+        guard packet.count >= 8 else {
+            return
+        }
+        let chunk = packet[packet.startIndex + 7] == 0x13
+        let waits: Bool = locked {
+            guard holdArmed, chunk else {
+                return false
+            }
+            holdArmed = false
+            held = true
+            return true
+        }
+        if waits {
+            _ = beginWent.wait(timeout: .now() + 10)
         }
     }
 

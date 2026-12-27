@@ -655,6 +655,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
@@ -1385,6 +1391,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
@@ -2116,6 +2128,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of
@@ -2693,6 +2711,12 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_sig_key.py to
 # of its own paths. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same
 # change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_onion_self.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (alive count): toxcore counts the alive packets of each friend, the PACKET_ID_ALIVE that the
+# toxcore of every client sends each friend it is linked with every 8 s, over all of the friend's
+# links, and the JNI library reads the count of a friend (docs/NETWORK.md rule 69). Nothing changes on
+# the wire. The desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches
+# above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_alive_count.py toxcore || exit 1 ; cd "$_s_"
 # KHANDAQ (quiet links): after a pause of its loop, the JNI library has toxcore drop, before the first
 # tox_iterate, each link that is up and that no alive packet of ours went to for 32 s, as the friend has
 # dropped it by then (docs/NETWORK.md rule 70). Nothing changes on the wire. The desktop and iOS copies of

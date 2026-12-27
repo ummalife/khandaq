@@ -13,6 +13,7 @@ tox_1get_1all_1udp_1connections NULL
 tox_1khandaq_1drop_1stalled_1tcp_1relays -1
 tox_1khandaq_1forget_1tcp_1relay_1stalls void
 tox_1khandaq_1drop_1quiet_1friend_1links -1
+tox_1khandaq_1friend_1get_1alive_1received -1
 tox_1callback_1friend_1lossless_1packet_1per_1pktid -1
 get_1my_1toxid NULL
 tox_1self_1get_1connection_1status 0

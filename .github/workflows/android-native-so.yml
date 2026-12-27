@@ -136,6 +136,10 @@ jobs:
           onion_self_sites=$(grep -c apply_khandaq_onion_self.py /root/work/circle_scripts/deps.sh)
           echo "wired at $onion_self_sites site(s)"
           [ "$onion_self_sites" -eq 4 ]
+          echo "=== confirm the alive count patch is wired into deps.sh (4 ABIs) ==="
+          alive_count_sites=$(grep -c apply_khandaq_alive_count.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $alive_count_sites site(s)"
+          [ "$alive_count_sites" -eq 4 ]
           echo "=== confirm the quiet links patch is wired into deps.sh (4 ABIs) ==="
           quiet_links_sites=$(grep -c apply_khandaq_quiet_links.py /root/work/circle_scripts/deps.sh)
           echo "wired at $quiet_links_sites site(s)"
@@ -327,6 +331,14 @@ jobs:
               echo "ERROR: onion self MISSING in $tree/toxcore/onion_client.c: the node would announce to itself"
               rc=1
             fi
+            for g in friend_connection.h friend_connection.c tox.h tox.c; do
+              if grep -q 'alive_received' "$tree/toxcore/$g"; then
+                echo "alive count present in $tree/toxcore/$g"
+              else
+                echo "ERROR: alive count MISSING in $tree/toxcore/$g: the JNI library would read no alive packets of a friend"
+                rc=1
+              fi
+            done
             for g in friend_connection.h friend_connection.c tox.h tox.c; do
               if grep -q 'drop_quiet' "$tree/toxcore/$g"; then
                 echo "quiet links present in $tree/toxcore/$g"

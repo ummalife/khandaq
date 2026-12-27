@@ -85,6 +85,10 @@ class CallActiveController: CallBaseController {
         }
     }
 
+    /// KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): this screen comes in the place of `screen`.
+    func takeThePlace(of screen: UIViewController?) {
+    }
+
     // KHANDAQ (CALL-04): the system's picture in picture of this call (AirCallPicture, iOS 15 and later, where the
     // device has it).
     fileprivate var picture: AnyObject?

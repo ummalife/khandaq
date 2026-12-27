@@ -137,6 +137,13 @@ final class GroupFileRecordClient
         /** Tells of a new row of the file, under the mutes of the group and of its member and the budget of a run. */
         void tell(GroupMessage m, long rowId, String displayName);
 
+        /**
+         * Whether the row waits for a tap from its record on, after a restart too (GRP-28, rule 5), as on iOS: a row
+         * of Khandaq Community, and one that does not keep its author's signature whose author is not in the group.
+         * Not one the downloads setting or a member hidden here keep back, which comes by itself once they take it.
+         */
+        boolean waitsFromItsRecord(GroupMessage row);
+
         /** Asks for its bytes when the downloads setting takes them by themselves and its author is online. */
         void fetch(GroupMessage m);
 
@@ -380,6 +387,13 @@ final class GroupFileRecordClient
         }
 
         @Override
+        public boolean waitsFromItsRecord(final GroupMessage row)
+        {
+            return KhandaqCommunity.isCommunity(row.group_identifier)
+                   || (!GroupFileSources.sourced(row) && !HelperGroup.is_group_message_sender_online(row));
+        }
+
+        @Override
         public void fetch(final GroupMessage m)
         {
             HelperGroup.schedule_auto_retry_group_file_download(m);
@@ -619,6 +633,14 @@ final class GroupFileRecordClient
             if (sessionRow)
             {
                 // KHANDAQ (GRP-28, rule 5): a row of a new member's session waits for a tap, whatever comes after.
+                d.waitsForTap(m);
+            }
+            else if (d.waitsFromItsRecord(m))
+            {
+                // KHANDAQ (GRP-28, rule 5): so does a row of Khandaq Community, and one that does not keep its
+                // author's signature whose author is away, as on iOS. Any other row asks as before: one the downloads
+                // setting or a member hidden here keep back comes by itself once they take it, under the count, and
+                // one that keeps its author's signature asks once one of its sources comes when none is in the group.
                 d.waitsForTap(m);
             }
             else

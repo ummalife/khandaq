@@ -705,9 +705,10 @@ This section takes the second way.
    - **Its bytes** come by the rule of docs/LARGE-FILES.md section 2, Automatic download: by themselves or on a tap.
      Rule 6 says from whom.
      On Android and iOS (Android since 27 Dec 2026) a row of a file in chunks asks for its bytes by itself, as a tap
-     does, only while fewer than 4 rows of the history of its chat are coming; past them, and in a new member's
-     session, a row that never asked here waits for a tap, after the app starts again too, as every row does in
-     Khandaq Community (docs/LARGE-FILES.md section 2). A row is coming from its first ask, by itself or on a tap. On
+     does, only while fewer than 4 rows of the history of its chat are coming; past them, in a new member's session,
+     and, for a row that does not keep its author's signature, with its author not in the group as its record comes,
+     a row that never asked here waits for a tap, after the app starts again too, as every row does in Khandaq
+     Community (docs/LARGE-FILES.md section 2). A row is coming from its first ask, by itself or on a tap. On
      Android it is coming until its bytes are whole, it stops, it is given up or it goes; each path that asks for
      bytes asks through that count (`GroupFileRecordClient.asks`), and a row that waits, and one that asked, are kept
      so in g_opts. On iOS it is coming while its file is loading. A row that asked here waits for a tap no more, and
@@ -718,10 +719,20 @@ This section takes the second way.
      state of the row (`takesIncomingGroupFileWithGroupNumber:`).
      A row that keeps its author's signature asks its sources as rule 6 says (24 Dec 2026, `OCTGroupFileSources`, as
      Android's `GroupFileSources`). With none of them in the group it waits and asks nobody, until a source joins or a
-     record says that its sender holds the file. Its transfer is bound to the source it asked, whose BEGIN is taken on
-     the main thread before the transfer takes any chunk. Bytes that come whole from the author name a row that is
+     record says that its sender holds the file; on Android after the app starts again too, which iOS takes next
+     (docs/PARITY.md GRP-28). Its transfer is bound to the source it asked, whose BEGIN is taken on the main thread
+     before the transfer takes any chunk. Bytes that come whole from the author name a row that is
      nobody's, as the author's own BEGIN does; a holder's bytes name nothing. Bytes with another hash than the signed
      one are dropped, their sender is not asked for them again, and the row keeps the signature.
+   - **A row that only the downloads setting or a hidden member keep back**, as its record comes or as a source of
+     it comes, does not wait for a tap: it comes by itself once the setting takes it or the member is shown again,
+     under the count, when it is drawn or its author or a source comes online. With Wi-Fi only, say, the person waits
+     for such files to come on Wi-Fi. Android since 27 Dec 2026; iOS keeps such a row waiting for a tap, and takes it
+     as Android does next (docs/PARITY.md GRP-28).
+   - **A row that asked here, is not whole and did not stop** asks again by itself after the app starts again, by the
+     downloads setting and under the count, when it is drawn or its author or a source comes online: the person
+     wanted that file. Android since 27 Dec 2026; on iOS only a row that keeps its author's signature does, when a
+     source comes, and iOS resumes such a row as Android does next (docs/PARITY.md GRP-28).
    - **A `01 03` after its record** fills the record's row, and its bytes are checked against the signed hash. Bytes with
      another hash are dropped, and the row waits for them as rule 6 says.
    - **A preview `02 62` after its record**, in a new member's session, gives the record's row its picture as a preview

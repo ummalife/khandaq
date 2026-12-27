@@ -123,6 +123,6 @@ public class AirTopBarTest
         assertFalse(air.contains("commandScan.setVisibility("));
         assertTrue(air.contains("finalStringline=AirNewContactModel.pastedCommand(text,"
                                 + "ShareActivity::parseKhandaqGroupId);"));
-        assertTrue(air.contains("LinkRouter.open(activity,text);"));
+        assertTrue(air.contains("LinkRouter.open(activity,outcome.text);"));
     }
 }

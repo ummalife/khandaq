@@ -127,8 +127,9 @@ public class SoundWiringTest
         assertEquals(1, count(confirmed, SENT));
         assertTrue(confirmed.indexOf(SENT) < confirmed.indexOf("OutgoingAttachmentQueue.enqueueGroupUris("));
         // The contact's branch plays through dispatchAttachments, and its caption is a caption (with an album's plan).
+        // KHANDAQ (GRP-16): with no topic, a person's.
         assertTrue(confirmed.indexOf("dispatchAttachments(context, sendable, target, friendnum, groupId, activityPeer, "
-                                     + "album);")
+                                     + "album, null);")
                    > confirmed.indexOf("return;"));
 
         // KHANDAQ (task 14): the files of a forward to Saved Messages are copied off the main thread, and the forward

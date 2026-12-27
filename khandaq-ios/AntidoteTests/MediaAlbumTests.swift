@@ -4,6 +4,7 @@
 
 import AVFoundation
 import ImageIO
+import MobileCoreServices
 import PhotosUI
 import UserNotifications
 import XCTest
@@ -1830,6 +1831,226 @@ final class MediaAlbumViewerTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: - A picture named without a known extension (MED-29)
+
+    /// KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): a tap in the log on a picture named without a known
+    /// extension opens it in the viewer as a tap on a photo does, by its bytes once they are here, as the log draws
+    /// it and the menu takes it: theirs with the type the system made up for its name (a person's file), ours with
+    /// none. It stands among the photos in the order of the log, and the viewer draws it. Bytes that are no picture,
+    /// and a picture's bytes under the name of another type or with another type kept, still open in QuickLook.
+    func testATapOnAPictureNamedWithoutAKnownExtensionOpensItInTheViewerByItsBytes() throws {
+        let chat = try FileChat(for: self)
+        let madeUp = try madeUpType(of: "Photo_20261204_101112")
+        let rows: [(name: String, bytes: Data, type: String?, theirs: Bool)] = [
+            ("photo.png", try pictureBytes(), nil, false),
+            ("Photo_20261204_101112", try pictureBytes(jpeg: true), madeUp, true),
+            ("photo.kqx", try pictureBytes(), nil, false),
+            ("notes", Data("not a picture".utf8), nil, true),
+            ("doc.pdf", try pictureBytes(), nil, false),
+            ("song", try pictureBytes(), "public.mp3", true),
+        ]
+        let messages = try rows.map { row in
+            try chat.add(path: chat.kept(row.bytes, as: row.name), name: row.name, type: row.type,
+                         theirs: row.theirs)
+        }
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { list.indexOfMessage($0) }, [0, 1, 2, 3, 4, 5],
+                       "not the files of the log, in its order")
+        XCTAssertEqual(messages.map { list.indexOfMessage($0).flatMap(list.galleryStartIndex(forMessageIndex:)) },
+                       [0, 1, 2, nil, nil, nil], "the viewer is for photo.png, Photo_20261204_101112 and photo.kqx")
+        let items = list.galleryItems(myName: "Self")
+        XCTAssertEqual(items.map { $0.url.lastPathComponent }, ["photo.png", "Photo_20261204_101112", "photo.kqx"])
+        XCTAssertEqual(items.map { $0.isVideo }, [false, false, false])
+        for item in items {
+            XCTAssertNotNil(SpaceMedia.image(item.url.path), "the viewer draws no \(item.url.lastPathComponent)")
+        }
+    }
+
+    /// KHANDAQ (MED-29): Share of the viewer gives the system's sheet such a picture as a link to it under its name
+    /// with the extension of its bytes, photo.kqx as photo.kqx.png, as Save to phone gives it
+    /// (MediaAlbumActions.sheetFiles): in a folder of its own while the sheet lives, the file left as it is. A photo
+    /// whose name gives its type goes as it is.
+    func testShareOfTheViewerGivesSuchAPictureUnderTheNameOfItsBytes() throws {
+        let chat = try FileChat(for: self)
+        let picture = try chat.kept(pictureBytes(), as: "photo.kqx")
+        let named = try chat.kept(pictureBytes(), as: "photo.png")
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        let items = [picture, named].map {
+            GalleryItem(url: URL(fileURLWithPath: $0), isVideo: false, senderName: "Contact", date: date)
+        }
+
+        let before = try sheetFolders()
+        let sheet = try XCTUnwrap(MediaGalleryViewController(items: items, startIndex: 0).makeShareSheet())
+        try withExtendedLifetime(sheet) {
+            let made = try sheetFolders().subtracting(before)
+            XCTAssertEqual(made.count, 1, "not one folder of its own for the link")
+            guard let folder = made.first else {
+                return
+            }
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder), ["photo.kqx.png"])
+            let link = (folder as NSString).appendingPathComponent("photo.kqx.png")
+            XCTAssertEqual(FileManager.default.contents(atPath: link), FileManager.default.contents(atPath: picture),
+                           "not the bytes of the picture")
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: picture), "the file shared went")
+
+        let beforeNamed = try sheetFolders()
+        let namedSheet = try XCTUnwrap(MediaGalleryViewController(items: items, startIndex: 1).makeShareSheet())
+        try withExtendedLifetime(namedSheet) {
+            XCTAssertEqual(try sheetFolders().subtracting(beforeNamed), [],
+                           "a link for a photo whose name gives its type")
+        }
+    }
+
+    /// KHANDAQ (MED-29): the list reads such a picture of the open second space by the first chunk of its bytes
+    /// alone, never whole (ChatGalleryReading.isPictureByItsHead): it reads every such file of a chat at once, on
+    /// the main thread. Two such JPEGs of three chunks and more, the last chunk of one damaged here, so that a whole
+    /// read finds no picture in it: both stand in the viewer, which draws the other one.
+    func testTheListReadsAPictureOfTheSecondSpaceByTheHeadOfItsBytesAlone() throws {
+        let chat = try FileChat(for: self)
+        let spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+        let folders = SpaceFolders(support: chat.folder.appendingPathComponent("support", isDirectory: true),
+                                   temporary: chat.folder.appendingPathComponent("tmp", isDirectory: true))
+        let primitives = SodiumLockPrimitives()
+        let space = try XCTUnwrap(OpenSpace.open(id: primitives.random(16), sk: primitives.random(32),
+                                                 folders: folders))
+        addTeardownBlock {
+            OpenSpace.current?.close()
+            LockSession.spacesOn = spacesBefore
+        }
+        let bytes = try noisyJPEG()
+        XCTAssertGreaterThan(bytes.count, 2 * Int(kOCTSpaceFilesChunkSize), "the JPEG is not three chunks")
+        let paths = try ["Photo_20261204_101112", "Photo_20261204_101113"].map { name -> String in
+            let url = space.folder.appendingPathComponent("files/\(name)")
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            try bytes.write(to: url)
+            SpaceFiles.seal(url)
+            XCTAssertTrue(SpaceMedia.isSealed(url.path), "\(name) is not sealed")
+            return url.path
+        }
+        let damaged = URL(fileURLWithPath: paths[1])
+        var sealed = try Data(contentsOf: damaged)
+        sealed[sealed.count - 1] ^= 0xFF
+        try sealed.write(to: damaged)
+        XCTAssertEqual(SpaceMedia.data(paths[0]), bytes, "the whole one does not open")
+        XCTAssertNil(SpaceMedia.data(paths[1]), "the damaged one opens whole")
+        let type = try madeUpType(of: "Photo_20261204_101112")
+        let messages = try paths.map { path in
+            try chat.add(path: path, name: (path as NSString).lastPathComponent, type: type, theirs: true)
+        }
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { list.indexOfMessage($0).flatMap(list.galleryStartIndex(forMessageIndex:)) },
+                       [0, 1], "not in the viewer")
+        XCTAssertEqual(list.galleryItems(myName: "Self").map { $0.url.path }, paths)
+        XCTAssertNotNil(SpaceMedia.image(paths[0]), "the viewer draws no picture of the whole one")
+    }
+
+    /// KHANDAQ (MED-29): a chat with a person as the store keeps it, whose files the viewer's list reads, in a
+    /// folder of the test's own that goes after it.
+    private final class FileChat {
+        let folder: URL
+        private let realmManager: OCTRealmManager
+        private let chat: OCTChat
+        private let contact: OCTFriend
+        private var rows = 0
+
+        init(for test: XCTestCase) throws {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("viewer-\(UUID().uuidString)",
+                                                                                       isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+            test.addTeardownBlock {
+                try? FileManager.default.removeItem(at: folder)
+            }
+            let managerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            let store = folder.appendingPathComponent("profile.realm")
+            let realmManager = try XCTUnwrap(managerClass.init(databaseFileURL: store, encryptionKey: nil))
+            let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+            realmManager.add(chat)
+            let contact = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            contact.publicKey = String(repeating: "CD", count: 32)
+            contact.nickname = "Contact"
+            let realm: RLMRealm = realmManager.realm
+            realm.beginWriteTransaction()
+            realm.add(contact)
+            chat.friends.add(contact)
+            try realm.commitWriteTransaction()
+            self.folder = folder
+            self.realmManager = realmManager
+            self.chat = chat
+            self.contact = contact
+        }
+
+        /// `bytes` under `name` in the folder.
+        func kept(_ bytes: Data, as name: String) throws -> String {
+            let url = folder.appendingPathComponent(name)
+            try bytes.write(to: url)
+            return url.path
+        }
+
+        /// A file of the chat that is here, at `path`, named `name` with the type `type` kept, the contact's when
+        /// `theirs`; each after the one added before it in the log.
+        func add(path: String, name: String, type: String?, theirs: Bool) throws -> OCTMessageAbstract {
+            let sender: OCTFriend? = theirs ? contact : nil
+            let added: OCTMessageAbstract? = realmManager.addMessage(withFileNumber: 0, fileType: .ready,
+                                                                     fileSize: 1, fileName: name, filePath: path,
+                                                                     fileUTI: type, chat: chat, sender: sender)
+            let message = try XCTUnwrap(added)
+            rows += 1
+            let realm: RLMRealm = realmManager.realm
+            realm.beginWriteTransaction()
+            message.sortTimestamp = 1_790_000_000 + TimeInterval(rows)
+            message.dateInterval = message.sortTimestamp
+            try realm.commitWriteTransaction()
+            return message
+        }
+
+        /// The viewer's list of the chat, as a tap in its log makes it.
+        func viewerList() -> FilePreviewControllerDataSource {
+            let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+            return FilePreviewControllerDataSource(chat: chat, submanagerObjects: objects)
+        }
+    }
+
+    /// A picture's bytes, a PNG or with `jpeg` a JPEG.
+    private func pictureBytes(jpeg: Bool = false) throws -> Data {
+        return try XCTUnwrap(jpeg ? UIImageJPEGRepresentation(photo(), 0.9) : UIImagePNGRepresentation(photo()))
+    }
+
+    /// A JPEG of noise, which keeps it large: more than two chunks of a sealed file (kOCTSpaceFilesChunkSize), so
+    /// that the first chunk holds only its head.
+    private func noisyJPEG() throws -> Data {
+        let side = 720
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        arc4random_buf(&pixels, pixels.count)
+        let image = pixels.withUnsafeMutableBytes { buffer -> CGImage? in
+            CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                      bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.makeImage()
+        }
+        return try XCTUnwrap(UIImageJPEGRepresentation(UIImage(cgImage: try XCTUnwrap(image)), 0.9))
+    }
+
+    /// The type the system makes up for the extension of `name`, which objcTox keeps for a person's file ("dyn.").
+    private func madeUpType(of name: String) throws -> String {
+        let ext = (name as NSString).pathExtension as CFString
+        let type = try XCTUnwrap(UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext, nil)?
+            .takeRetainedValue() as String?)
+        XCTAssertTrue(ChatGalleryReading.isMadeUpType(type), "\(name): the system knows a type for it: \(type)")
+        return type
+    }
+
+    /// The folders of the links of the sheets in the temporary folder (SheetPictureLinks).
+    private func sheetFolders() throws -> Set<String> {
+        let temporary = NSTemporaryDirectory()
+        let names = try FileManager.default.contentsOfDirectory(atPath: temporary)
+        let folders = names.filter { $0.hasPrefix("sheet-") }
+        return Set(folders.map { (temporary as NSString).appendingPathComponent($0) })
     }
 
     private func shownGallery(_ items: [GalleryItem], at index: Int) throws -> (MediaGalleryViewController, UIWindow) {

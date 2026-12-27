@@ -90,7 +90,13 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
             // KHANDAQ (names, docs/NAMES.md §8): typed and titled by the display-safe name.
             let name = NameDisplay.text(file.fileName) ?? url.lastPathComponent
             let isVideo = MediaGalleryViewController.isVideoFile(name)
-            let isMedia = (isVideo || FilePreviewControllerDataSource.isImageFile(name)) && FileManager.default.fileExists(atPath: path)
+            // KHANDAQ (MED-29, 27.12.2026, docs/CHAT-GALLERY.md section 10): and a picture named without a known
+            // extension, by its bytes once they are here, as the log draws it and the menu takes it; only a file
+            // whose name gives no type is read, a sealed one of the second space by its head alone
+            // (isPictureByItsBytes).
+            let isMedia = (isVideo || FilePreviewControllerDataSource.isImageFile(name)
+                           || FilePreviewControllerDataSource.isPictureByItsBytes(message, file))
+                && FileManager.default.fileExists(atPath: path)
             entries.append(Entry(messageId: messageId,
                                  url: url,
                                  title: NameDisplay.text(file.fileName),
@@ -165,6 +171,14 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
             return LargeFileRules.decodesAVIF
         }
         return ["jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif"].contains(ext)
+    }
+
+    /// KHANDAQ (MED-29, 27.12.2026): whether the viewer shows the file of `message` as a picture by its bytes, by
+    /// the rule of the menu (ChatMessageMenu.isPictureByItsBytes), a sealed file of the open second space read by
+    /// the first chunk of its bytes alone (ChatGalleryReading.isPictureByItsHead).
+    static func isPictureByItsBytes(_ message: OCTMessageAbstract, _ file: OCTMessageFile) -> Bool {
+        return ChatMessageMenu.isPictureByItsBytes(message, type: ChatFileMediaLoader.inferredUTI(for: file),
+                                                   isPicture: ChatGalleryReading.isPictureByItsHead(at:))
     }
 
     // Map a tapped index (into the files, as indexOfMessage gives it) to its position inside the media-only

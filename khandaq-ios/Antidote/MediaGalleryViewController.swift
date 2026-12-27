@@ -466,11 +466,16 @@ final class MediaGalleryViewController: UIViewController {
             return nil
         }
         // KHANDAQ (task 18, I8): a file of the open second space is shared from a copy that goes with the sheet.
-        guard let shared = SpaceMedia.openCopy(url.path, holder: nil) else {
+        // KHANDAQ (MED-29, 27.12.2026): a picture named without a known extension goes as a link to it under its
+        // name with the extension of its bytes, removed with the sheet too, as Save to phone gives it
+        // (MediaAlbumActions.sheetFiles), so that the sheet offers to save it as a picture.
+        let links = SheetPictureLinks()
+        guard let shared = MediaAlbumActions.sheetFiles([url.path], links: links).first else {
             return nil
         }
         let sheet = UIActivityViewController(activityItems: [URL(fileURLWithPath: shared)], applicationActivities: nil)
         SpaceCopyHolder.keep(url.path, by: sheet)
+        links.keep(by: sheet)
         sheet.popoverPresentationController?.sourceView = shareButton
         sheet.popoverPresentationController?.sourceRect = shareButton.bounds
         return sheet

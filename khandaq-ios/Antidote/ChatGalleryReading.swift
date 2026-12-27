@@ -263,7 +263,21 @@ enum ChatGalleryReading {
     /// (MediaAlbumActions.savedName).
     static func pictureType(at path: String) -> String? {
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
-        guard let source = SpaceMedia.imageSource(path, options: options), CGImageSourceGetCount(source) > 0,
+        return pictureType(of: SpaceMedia.imageSource(path, options: options))
+    }
+
+    /// KHANDAQ (MED-29, 27.12.2026): isPicture(at:) that reads a sealed file of the open second space by the first
+    /// chunk of its bytes alone, never whole (SpaceMedia.headImageSource). The viewer's list asks it of every such
+    /// file of a chat at once on the main thread (FilePreviewControllerDataSource), where a large one read whole in
+    /// memory would hold the screen.
+    static func isPictureByItsHead(at path: String) -> Bool {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        return pictureType(of: SpaceMedia.headImageSource(path, options: options)) != nil
+    }
+
+    /// The type of the picture `source` holds; nil for none.
+    private static func pictureType(of source: CGImageSource?) -> String? {
+        guard let source = source, CGImageSourceGetCount(source) > 0,
               let type = CGImageSourceGetType(source), UTTypeConformsTo(type, kUTTypeImage) else {
             return nil
         }

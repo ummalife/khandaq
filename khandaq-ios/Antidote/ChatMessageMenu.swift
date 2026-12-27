@@ -316,13 +316,15 @@ enum ChatMessageMenu {
     /// ChatGalleryReading.isMadeUpType), all of it is here and its header is a picture's
     /// (ChatGalleryReading.isPicture(at:)). The log draws such a file by its header (inlineMediaSize) and the
     /// gallery stands it in Photos and videos; the menu gave it neither Copy Photo nor Save to phone, and its bubble
-    /// has no Save of its own.
-    static func isPictureByItsBytes(_ message: OCTMessageAbstract, type: String?) -> Bool {
+    /// has no Save of its own. `isPicture` reads the header: the viewer's list reads it by the head of the file
+    /// alone (ChatGalleryReading.isPictureByItsHead).
+    static func isPictureByItsBytes(_ message: OCTMessageAbstract, type: String?,
+                                    isPicture: (String) -> Bool = ChatGalleryReading.isPicture(at:)) -> Bool {
         guard type.map(ChatGalleryReading.isMadeUpType) ?? true, isHere(message),
               let path = message.messageFile?.filePath() else {
             return false
         }
-        return ChatGalleryReading.isPicture(at: path)
+        return isPicture(path)
     }
 
     static func isHere(_ message: OCTMessageAbstract) -> Bool {

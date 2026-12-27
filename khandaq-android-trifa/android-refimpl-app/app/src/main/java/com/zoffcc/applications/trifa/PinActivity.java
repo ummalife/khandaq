@@ -2808,10 +2808,11 @@ public class PinActivity extends AirScreenActivity
         {
             cellsRow.setContentDescription(titleView.getText());
         }
-        if (passwordField != null)
-        {
-            passwordField.edit.setContentDescription(titleView.getText());
-        }
+        // KHANDAQ (accessibility A-56, 27.12.2026): the title is the label of the step's field, the name TalkBack
+        // gives it, and the field keeps no description: described as the title, it could be read as the title in
+        // place of what is typed in it, a recovery key's 28 characters among them, and of its hint. The row of the
+        // dots is no field: it keeps its description and its state (updateCells).
+        titleView.setLabelFor(passwordField != null ? passwordField.edit.getId() : View.NO_ID);
     }
 
     /** One dot per digit typed; the cell the next digit goes into has the ink frame. */

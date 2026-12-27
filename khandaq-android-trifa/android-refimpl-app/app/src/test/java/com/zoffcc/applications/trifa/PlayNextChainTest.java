@@ -34,6 +34,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -44,7 +45,8 @@ import static org.robolectric.Shadows.shadowOf;
  * below plays, passing over a text and an audio file; a pause, a seek by hand to the end, a conversation left, a search
  * or a call end the chain; a circle next waits to be on screen; bytes coming by themselves are waited for, at most
  * 30 s, and a tap ends the wait; a circle heard with sound to its end starts the voice note after it; the log follows
- * the next one only when the one that ended was seen; the screen reader hears "Next voice message".
+ * the next one only when the one that ended was seen; the screen reader hears "Next voice message", under a lock once
+ * it goes and only while the next one still plays (KHANDAQ SEC-01, docs/DESIGN-spaces.md 7.1).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -160,6 +162,8 @@ public class PlayNextChainTest
         CirclePlayback.powerSaverForTests = null;
         VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
         Callstate.state = 0;
+        ToastGate.HELD.clear();
+        ToastGate.lockScreens = 0;
     }
 
     @Test
@@ -486,6 +490,105 @@ public class PlayNextChainTest
             playOn(NOTE_MS + 100);
             assertTrue(ChatVoicePlaybackManager.isActivePath(c));
             assertEquals("the log stays", 0, lm.findFirstVisibleItemPosition());
+        }
+        finally
+        {
+            screen.pause().stop().destroy();
+        }
+    }
+
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1, docs/SPOKEN.md section 6; iOS SpokenGate.later): under a lock the
+     * reader hears nothing of the next one; its words wait for the lock to go and are said then once, only while it
+     * still plays.
+     */
+    @Test
+    public void under_a_lock_the_reader_hears_the_next_one_once_the_lock_goes_only_while_it_still_plays()
+    {
+        final ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup();
+        try
+        {
+            final Activity activity = screen.get();
+            PlayNextChain.wordsForTests = new GroupRelayedHistoryTest.AppStrings(activity);
+            log.list = rows(activity, 6);
+            final String a = note("a.file.m4a");
+            final String b = note("b.file.m4a");
+            final String c = note("c.file.m4a");
+            log.add(PlayNext.Kind.VOICE, PlayNext.Bytes.HERE, a)
+               .add(PlayNext.Kind.VOICE, PlayNext.Bytes.HERE, b)
+               .add(PlayNext.Kind.VOICE, PlayNext.Bytes.HERE, c);
+
+            // A page of a lock is up: the next one plays, and its words wait.
+            ToastGate.lockScreens = 1;
+            personPlays(a);
+            playOn(NOTE_MS + 100);
+            assertTrue(ChatVoicePlaybackManager.isActivePath(b));
+            assertTrue(ChatVoicePlaybackManager.isPlaying());
+            assertNull("nothing said under the lock", PlayNextChain.announcedForTests);
+            assertEquals(1, ToastGate.HELD.size());
+
+            // The lock goes while it plays: said once, as the screen is back.
+            ToastGate.lockScreens = 0;
+            ToastGate.release(activity);
+            idle();
+            assertEquals("Next voice message", PlayNextChain.announcedForTests);
+            assertTrue(ToastGate.HELD.isEmpty());
+
+            // Under a lock again the next one starts and is paused before the lock goes: nothing is said.
+            PlayNextChain.announcedForTests = null;
+            ToastGate.lockScreens = 1;
+            playOn(NOTE_MS + 100);
+            assertTrue(ChatVoicePlaybackManager.isActivePath(c));
+            assertEquals(1, ToastGate.HELD.size());
+            ChatVoicePlaybackManager.pause();
+            ToastGate.lockScreens = 0;
+            ToastGate.release(activity);
+            idle();
+            assertNull("it plays no more", PlayNextChain.announcedForTests);
+        }
+        finally
+        {
+            screen.pause().stop().destroy();
+        }
+    }
+
+    /**
+     * KHANDAQ (SEC-01): a circle next, under a lock, is heard once the lock goes while it still waits to come on
+     * screen; once its time is up and the chain ended at it, nothing is said.
+     */
+    @Test
+    public void under_a_lock_a_circle_next_is_heard_once_the_lock_goes_only_while_it_still_waits_to_play()
+    {
+        final ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup();
+        try
+        {
+            final Activity activity = screen.get();
+            PlayNextChain.wordsForTests = new GroupRelayedHistoryTest.AppStrings(activity);
+            log.list = rows(activity, 6);
+            final String a = note("a.file.m4a");
+            log.add(PlayNext.Kind.VOICE, PlayNext.Bytes.HERE, a).add(PlayNext.Kind.CIRCLE, PlayNext.Bytes.HERE, null);
+
+            ToastGate.lockScreens = 1;
+            personPlays(a);
+            playOn(NOTE_MS + 100);
+            assertTrue(CirclePlayback.waitsForNext());
+            assertNull("nothing said under the lock", PlayNextChain.announcedForTests);
+            ToastGate.lockScreens = 0;
+            ToastGate.release(activity);
+            idle();
+            assertEquals("Next video message", PlayNextChain.announcedForTests);
+
+            PlayNextChain.announcedForTests = null;
+            ToastGate.lockScreens = 1;
+            personPlays(a);
+            playOn(NOTE_MS + 100);
+            assertTrue(CirclePlayback.waitsForNext());
+            playOn((int) PlayNextChain.CIRCLE_SHOW_MS + 100);
+            assertFalse("its time to come on screen is up", CirclePlayback.waitsForNext());
+            ToastGate.lockScreens = 0;
+            ToastGate.release(activity);
+            idle();
+            assertNull("it neither plays nor waits", PlayNextChain.announcedForTests);
         }
         finally
         {

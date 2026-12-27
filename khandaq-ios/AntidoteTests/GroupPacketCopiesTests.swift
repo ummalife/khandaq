@@ -12,7 +12,8 @@ import XCTest
  - 0x43 reaction: the newest of each member on a message wins by the time its packet carries, kept with the reactions
    (also after a removal, at most 12 x 128). An older one changes nothing, nor does a copy of the newest (its second and
    its state); another state in that second goes as it came (two quick taps of an older build). A time of 0 is none.
-   Only a change that shows is news. Our own reactions on a message go with times that grow.
+   Only a change that shows is news. Our own reactions on a message go with times that grow. KHANDAQ (MSG-46): beside
+   the times each reaction keeps when it was given, as the list of who reacted shows it; its copies leave it.
  - 0x61 contact offer: an offer declined or accepted here (group, member, nonce; at most 256) asks nothing again, after a
    restart and once the contact is removed; a copy of the offer that waits leaves its card as it is; a contact hears the
    accept again and keeps the link and the ID it has. KHANDAQ (GRP-09): an offer of a member hidden here is not taken,
@@ -158,7 +159,8 @@ final class GroupPacketCopiesTests: XCTestCase {
         XCTAssertEqual(times(of: row)[aminaKey], stamp)
     }
 
-    /// A time of 0 is none: applied as before, and no time is kept for it.
+    /// A time of 0 is none: applied as before, and no time of a packet is kept for it. KHANDAQ (MSG-46): when the
+    /// reaction was given is, the time it came (testAReactionKeepsWhenItWasGivenAndItsCopiesLeaveIt).
     func testATimeOfZeroIsAppliedAsBefore() throws {
         let world = try copiesWorld()
         let row = try storeLiveText(messageId: 83, peerId: Int32(aminaPeer), key: aminaKey, in: world)
@@ -166,7 +168,8 @@ final class GroupPacketCopiesTests: XCTestCase {
         react(reaction(on: 83, emoji: thumbsUp, at: 0), from: aminaPeer, in: world)
         XCTAssertEqual(shown(row), [thumbsUp: [aminaKey]])
         react(reaction(on: 83, emoji: nil, at: 0), from: aminaPeer, in: world)
-        XCTAssertNil(row.reactionsJSON, "a time was kept for a packet without one")
+        XCTAssertNil(times(of: row)[writerKey], "a time was kept for a packet without one")
+        XCTAssertEqual(shown(row), [:])
         react(reaction(on: 83, emoji: heart, at: 0), from: aminaPeer, in: world)
         XCTAssertEqual(shown(row), [heart: [aminaKey]])
 
@@ -320,6 +323,152 @@ final class GroupPacketCopiesTests: XCTestCase {
         react(reaction(on: 0x0A1B_0909, author: aminaKey, emoji: heart, at: stamp), from: aminaPeer, in: world)
         XCTAssertEqual(reactions().count, 1)
         XCTAssertEqual(shown(open)[heart], [aminaKey])
+    }
+
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6; design/DESIGN.md, "Who reacted"): a reaction keeps when it was given,
+    /// as the list of who reacted shows it: the time its packet carried, never later than it came here, and the time it
+    /// came for a packet without one. A copy of it and a newer packet of the same reaction leave it; another reaction
+    /// takes its own. The list reads it so (AirReactionTimes), in the order of the chips. Android:
+    /// GroupPacketCopiesTest.a_reaction_keeps_when_it_was_given_and_its_copies_leave_it.
+    func testAReactionKeepsWhenItWasGivenAndItsCopiesLeaveIt() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 86, peerId: Int32(writerPeer), key: writerKey, in: world)
+
+        react(reaction(on: 86, emoji: thumbsUp, at: stamp), from: writerPeer, in: world)
+        XCTAssertEqual(given(of: row)[writerKey], stamp)
+        // Its copy, and a newer packet of the same reaction: the time it was given stays.
+        react(reaction(on: 86, emoji: thumbsUp, at: stamp), from: writerPeer, in: world)
+        react(reaction(on: 86, emoji: thumbsUp, at: stamp + 50), from: writerPeer, in: world)
+        XCTAssertEqual(times(of: row)[writerKey], stamp + 50)
+        XCTAssertEqual(given(of: row)[writerKey], stamp, "a newer packet of the same reaction moved when it was given")
+        // Another reaction of the writer's: when it was sent.
+        react(reaction(on: 86, emoji: heart, at: stamp + 400), from: writerPeer, in: world)
+        XCTAssertEqual(given(of: row)[writerKey], stamp + 400)
+
+        // A clock ahead: when it came here; the time of the packet is kept as it came.
+        let aheadFrom = UInt32(Date().timeIntervalSince1970)
+        react(reaction(on: 86, emoji: fire, at: aheadFrom + 9_000), from: secondPeer, in: world)
+        let aheadTo = UInt32(Date().timeIntervalSince1970)
+        let aheadGiven = try XCTUnwrap(given(of: row)[secondKey], "no time kept for a reaction sent ahead of our clock")
+        XCTAssertTrue(aheadGiven >= aheadFrom && aheadGiven <= aheadTo, "\(aheadGiven) is not when it came")
+        XCTAssertEqual(times(of: row)[secondKey], aheadFrom + 9_000)
+
+        // A build before 01.12.2026 sends no time: when it came here.
+        let noneFrom = UInt32(Date().timeIntervalSince1970)
+        react(reaction(on: 86, emoji: thumbsUp, at: 0), from: firstPeer, in: world)
+        let noneTo = UInt32(Date().timeIntervalSince1970)
+        let noneGiven = try XCTUnwrap(given(of: row)[firstKey], "no time kept for a packet without one")
+        XCTAssertTrue(noneGiven >= noneFrom && noneGiven <= noneTo, "\(noneGiven) is not when it came")
+        XCTAssertNil(times(of: row)[firstKey])
+
+        // Taken back, the writer's is on the list no more; the list reads the others' in the order of the chips.
+        react(reaction(on: 86, emoji: nil, at: stamp + 450), from: writerPeer, in: world)
+        XCTAssertEqual(shown(row), [fire: [secondKey], thumbsUp: [firstKey]])
+        let listed = ChatReactionsFormat.whoReacted(ChatReactionsFormat.chips(from: row.reactionsJSON),
+                                                    times: AirReactionTimes([row.reactionsJSON]),
+                                                    nowSec: Int64(noneTo) + 60,
+                                                    isYou: { $0 == ChatReactionsFormat.ownActor })
+        XCTAssertEqual(listed.map { $0.actor }, [secondKey, firstKey])
+        XCTAssertEqual(listed.map { $0.emoji }, [fire, thumbsUp])
+        XCTAssertEqual(listed.map { $0.at }, [Int64(aheadGiven), Int64(noneGiven)])
+    }
+
+    /// KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): a newer packet of the reaction a member shows is no new
+    /// reaction. The member stays in the same place under its emoji, and its chip where it is, so the list keeps
+    /// its order: under one emoji in the order of reacting. Only the time of the packet is kept. Android:
+    /// GroupPacketCopiesTest.a_newer_packet_of_the_same_reaction_leaves_its_member_and_its_chip_where_they_were.
+    func testANewerPacketOfTheSameReactionLeavesItsMemberAndItsChipWhereTheyWere() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 88, peerId: Int32(writerPeer), key: writerKey, in: world)
+        react(reaction(on: 88, emoji: heart, at: stamp), from: secondPeer, in: world)
+        react(reaction(on: 88, emoji: thumbsUp, at: stamp + 5), from: writerPeer, in: world)
+        react(reaction(on: 88, emoji: thumbsUp, at: stamp + 10), from: firstPeer, in: world)
+        let listed = ["\(secondKey) \(heart) \(stamp)", "\(writerKey) \(thumbsUp) \(stamp + 5)",
+                      "\(firstKey) \(thumbsUp) \(stamp + 10)"]
+        XCTAssertEqual(whoReacted(row), listed)
+
+        // A newer packet of the writer's, whom the first member followed under the emoji, and one of the second
+        // member's, alone under the other: the writer stays first under the emoji, and the second member's chip first.
+        react(reaction(on: 88, emoji: thumbsUp, at: stamp + 50), from: writerPeer, in: world)
+        react(reaction(on: 88, emoji: heart, at: stamp + 60), from: secondPeer, in: world)
+        XCTAssertEqual(whoReacted(row), listed, "a newer packet of the same reaction moved its member or its chip")
+        XCTAssertEqual(times(of: row)[writerKey], stamp + 50)
+        XCTAssertEqual(times(of: row)[secondKey], stamp + 60)
+
+        // Another reaction of the writer's is a new one: it goes after the second member under the heart, given
+        // when it was sent.
+        react(reaction(on: 88, emoji: heart, at: stamp + 70), from: writerPeer, in: world)
+        XCTAssertEqual(whoReacted(row), ["\(secondKey) \(heart) \(stamp)", "\(writerKey) \(heart) \(stamp + 70)",
+                                         "\(firstKey) \(thumbsUp) \(stamp + 10)"])
+    }
+
+    /// KHANDAQ (MSG-46): ours keeps when it was picked, and a member's reaction after it leaves that alone; picked
+    /// anew, it is when it was picked anew. The entry of the times keeps the times of the packets too, empty, by which
+    /// every client knows it, and stays last.
+    func testOursKeepsWhenItWasPicked() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 87, peerId: Int32(writerPeer), key: writerKey, in: world)
+        let own = ChatReactionsFormat.ownActor
+
+        let pickFrom = UInt32(Date().timeIntervalSince1970)
+        world.groups.toggleReaction(onGroupMessage: row, emoji: heart, in: world.bed.chat)
+        let pickTo = UInt32(Date().timeIntervalSince1970)
+        XCTAssertEqual(shown(row), [heart: [own]])
+        let picked = try XCTUnwrap(given(of: row)[own], "ours keeps no time")
+        XCTAssertTrue(picked >= pickFrom && picked <= pickTo, "\(picked) is not when it was picked")
+        let last = try XCTUnwrap(entries(of: row).last)
+        XCTAssertEqual(last["e"] as? String, "")
+        XCTAssertEqual((last["t"] as? [String: Any])?.count, 0, "the entry of the times keeps no times of the packets")
+
+        react(reaction(on: 87, emoji: heart, at: stamp), from: writerPeer, in: world)
+        XCTAssertEqual(shown(row), [heart: [own, writerKey]])
+        XCTAssertEqual(given(of: row)[own], picked, "a member's reaction moved when ours was given")
+        XCTAssertEqual(given(of: row)[writerKey], stamp)
+        XCTAssertNil(times(of: row)[own], "ours took a time of a packet")
+
+        world.groups.toggleReaction(onGroupMessage: row, emoji: heart, in: world.bed.chat)
+        XCTAssertEqual(shown(row), [heart: [writerKey]])
+        let againFrom = UInt32(Date().timeIntervalSince1970)
+        world.groups.toggleReaction(onGroupMessage: row, emoji: thumbsUp, in: world.bed.chat)
+        XCTAssertEqual(shown(row), [heart: [writerKey], thumbsUp: [own]])
+        XCTAssertGreaterThanOrEqual(given(of: row)[own] ?? 0, againFrom, "ours picked anew kept the time before")
+    }
+
+    /// KHANDAQ (MSG-46): the times stay within 12 x 128 members timed by either time: of the others, the oldest of a
+    /// member with no reaction now goes first by the later of the two times, both of its times with it.
+    func testTheTimesStayWithinTheBoundByTheLaterOfTheTwoTimes() throws {
+        let world = try copiesWorld()
+        let row = try storeLiveText(messageId: 88, peerId: Int32(writerPeer), key: writerKey, in: world)
+        let maxTimes = 12 * 128
+        var sent: [String: UInt32] = [writerKey: stamp - 1]
+        var picked: [String: UInt32] = [:]
+        for index in 1..<maxTimes {
+            if index % 2 == 0 {
+                sent[actor(index)] = stamp + UInt32(index)
+            }
+            else {
+                picked[actor(index)] = stamp + UInt32(index)
+            }
+        }
+        let seeded: [[String: Any]] = [["e": thumbsUp, "p": [writerKey]],
+                                       ["e": "", "p": [String](), "t": sent, "s": picked]]
+        let json = try JSONSerialization.data(withJSONObject: seeded)
+        try write(in: world) {
+            row.reactionsJSON = String(data: json, encoding: .utf8)
+        }
+
+        react(reaction(on: 88, emoji: thumbsUp, at: stamp + 100_000), from: secondPeer, in: world)
+
+        let keptSent = times(of: row)
+        let keptGiven = given(of: row)
+        XCTAssertEqual(Set(keptSent.keys).union(keptGiven.keys).count, maxTimes)
+        XCTAssertNil(keptGiven[actor(1)], "the oldest by the later of its two times did not go first")
+        XCTAssertEqual(keptSent[actor(2)], stamp + 2)
+        XCTAssertEqual(keptGiven[actor(3)], stamp + 3, "a time a reaction was given went")
+        XCTAssertEqual(keptSent[writerKey], stamp - 1, "the time of a member whose reaction shows went first")
+        XCTAssertEqual(keptSent[secondKey], stamp + 100_000)
+        XCTAssertEqual(keptGiven[secondKey], stamp + 100_000)
+        XCTAssertEqual(shown(row), [thumbsUp: [writerKey, secondKey]])
     }
 
     // MARK: - 0x61 contact offer
@@ -960,6 +1109,39 @@ final class GroupPacketCopiesTests: XCTestCase {
         XCTAssertEqual(badgeMarks(in: world), [], "a reaction taken back kept its mark")
     }
 
+    /// KHANDAQ (MSG-46): a member's reaction to our text that an emoji the message has no room for (a 13th) takes
+    /// away takes its mark, as one taken back does; nothing of the 13th is marked. Android does so
+    /// (GroupPacketCopiesTest.only_a_reaction_that_shows_anew_marks_the_chat_of_ours).
+    func testAThirteenthEmojiThatTakesAMembersReactionAwayTakesItsMark() throws {
+        let world = try copiesWorld()
+        let own = try storeOwnText(messageId: 0x00C0_FFEE, in: world)
+        let ownId = try XCTUnwrap(own.uniqueIdentifier)
+        // Eleven emoji of others on our text, as a build kept them: no marks.
+        let eleven = [heart, fire, "\u{1F602}", "\u{1F62E}", "\u{1F622}", "\u{1F64F}", "\u{1F44F}", "\u{1F389}",
+                      "\u{1F91D}", "\u{1F4AF}", "\u{2705}"]
+        let json = try JSONSerialization.data(withJSONObject: eleven.enumerated().map { item -> [String: Any] in
+            ["e": item.element, "p": [actor(item.offset + 1)]]
+        })
+        try write(in: world) {
+            own.reactionsJSON = String(data: json, encoding: .utf8)
+        }
+        // The writer's, then the second member's, under a twelfth.
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: thumbsUp, at: stamp), from: writerPeer, in: world)
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: thumbsUp, at: stamp + 1), from: secondPeer,
+              in: world)
+        XCTAssertEqual(shown(own).count, 12)
+        XCTAssertEqual(badgeMarks(in: world), ["1 \(ownId) \(writerKey) \(thumbsUp)",
+                                               "1 \(ownId) \(secondKey) \(thumbsUp)"])
+
+        // A 13th emoji of the writer's finds no room: the reaction the writer held goes, and its mark with it.
+        react(reaction(on: 0x00C0_FFEE, author: world.ownKey, emoji: "\u{1F319}", at: stamp + 2), from: writerPeer,
+              in: world)
+        XCTAssertEqual(shown(own)[thumbsUp], [secondKey])
+        XCTAssertEqual(shown(own).count, 12)
+        XCTAssertEqual(badgeMarks(in: world), ["1 \(ownId) \(secondKey) \(thumbsUp)"],
+                       "a reaction a 13th emoji took away kept its mark")
+    }
+
     /// A member's live text that names our key in its mention block is a mention mark, one that names another member is
     /// not; an edit that takes our key out takes the mark. A reply to our text counts, by the tail of our key, and so
     /// does a mention the history of the group brings.
@@ -1230,6 +1412,24 @@ final class GroupPacketCopiesTests: XCTestCase {
             if let times = entry["t"] as? [String: NSNumber] {
                 return times.mapValues { $0.uint32Value }
             }
+        }
+        return [:]
+    }
+
+    /// KHANDAQ (MSG-46): who reacted to the row as the list shows them, each "key emoji when", in its order.
+    private func whoReacted(_ row: OCTMessageAbstract) -> [String] {
+        return ChatReactionsFormat.whoReacted(ChatReactionsFormat.chips(from: row.reactionsJSON),
+                                              times: AirReactionTimes([row.reactionsJSON]),
+                                              nowSec: Int64(stamp) + 3_600,
+                                              isYou: { $0 == ChatReactionsFormat.ownActor }).map {
+            "\($0.actor) \($0.emoji) \($0.at)"
+        }
+    }
+
+    /// KHANDAQ (MSG-46): when each member's reaction as it stands now was given, as the row keeps it beside the times.
+    private func given(of row: OCTMessageAbstract) -> [String: UInt32] {
+        for entry in entries(of: row) where entry["t"] is [String: Any] {
+            return (entry["s"] as? [String: NSNumber])?.mapValues { $0.uint32Value } ?? [:]
         }
         return [:]
     }
@@ -1795,4 +1995,15 @@ private final class CopiesProfile: NSObject {
     @objc func managerGetFileStorage() -> NSObject? {
         return nil
     }
+}
+
+/// KHANDAQ (MSG-46): the members of the tests of when a reaction was given, by role, as the bed of the class has them:
+/// the writer of the texts, who reacts too, and the first and the second member, who react.
+private extension GroupPacketCopiesTests {
+    var writerKey: String { return aminaKey }
+    var writerPeer: UInt32 { return aminaPeer }
+    var firstKey: String { return bilalKey }
+    var firstPeer: UInt32 { return bilalPeer }
+    var secondKey: String { return yusufKey }
+    var secondPeer: UInt32 { return yusufPeer }
 }

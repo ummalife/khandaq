@@ -633,6 +633,49 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertEqual(footer(.seen, seenAt: date(2025, 11, 12, 15, 32), now: now)?.text, "12 Nov 2025 at 15:32")
     }
 
+    /// KHANDAQ (MSG-46; design/DESIGN.md, "Who reacted"): a row of Who reacted says when its reaction was given as the
+    /// line under the menu writes a moment, on the system's clock; nothing for a reaction no time was kept for.
+    func testWhoReactedSaysWhenEachWasGivenAsTheLineUnderTheMenuWritesAMoment() {
+        let now = date(2026, 11, 30, 18, 0)
+        let english = Locale(identifier: "en_GB")
+        let given = { (at: Date, twentyFourHours: Bool) -> String? in
+            AirWhoReactedController.Row.given(at: Int64(at.timeIntervalSince1970), now: now,
+                                              calendar: ChatMessageMenuTests.calendar, locale: english,
+                                              twentyFourHours: twentyFourHours)
+        }
+        XCTAssertEqual(given(date(2026, 11, 30, 15, 32), true), "today at 15:32")
+        XCTAssertEqual(given(date(2026, 11, 29, 9, 5), true), "yesterday at 09:05")
+        XCTAssertEqual(given(date(2026, 11, 12, 15, 32), true), "12 Nov at 15:32")
+        XCTAssertEqual(given(date(2025, 11, 12, 15, 32), true), "12 Nov 2025 at 15:32")
+        let twelve = given(date(2026, 11, 30, 15, 32), false) ?? ""
+        XCTAssertEqual(AppDigitsTests.numbers(in: twelve), [3, 32], twelve)
+        XCTAssertNil(AirWhoReactedController.Row.given(at: 0, now: now, calendar: ChatMessageMenuTests.calendar,
+                                                      locale: english))
+    }
+
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): the count of the line of reactions is a plural in every language the
+    /// app offers, the text of Android's air_reactions_count: never the key, never a bare format, and its number in the
+    /// digits of the language.
+    func testTheCountOfTheLineOfReactionsIsAPluralInEveryLanguage() {
+        let words = { (count: Int) in AirReactionLine(count: count, emoji: ["👍"], faces: []).words }
+        XCTAssertEqual(words(1), "1 reaction")
+        XCTAssertEqual(words(3), "3 reactions")
+        AppLanguage.set("ru")
+        XCTAssertEqual(words(1), "1 реакция")
+        XCTAssertEqual(words(2), "2 реакции")
+        XCTAssertEqual(words(5), "5 реакций")
+        XCTAssertEqual(words(21), "21 реакция")
+        for language in AppLanguage.supportedCodes {
+            AppLanguage.set(language)
+            for count in [1, 2, 3, 5, 11, 21, 102] {
+                let said = words(count)
+                let what = "\(language) \(count): \(said)"
+                XCTAssertFalse(said.contains("air_reactions_count") || said.contains("%"), what)
+                XCTAssertTrue(said.contains(AppDigits.number(count)), what)
+            }
+        }
+    }
+
     /// Read before this device kept the moments of receipts: read, without a time.
     func testAMessageReadBeforeTheMomentsWereKeptSaysReadWithoutATime() {
         XCTAssertEqual(footer(.seen, seenAt: nil, deliveredAt: date(2026, 11, 30, 15, 0), now: date(2026, 11, 30, 18, 0)),
@@ -977,6 +1020,83 @@ final class ChatMessageMenuCardTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6; design/DESIGN.md, "Who reacted"): the line of reactions is a row as
+    /// an item after the items, past a rule and over the line of the time left: its emoji where an item has its icon,
+    /// its words where an item has its words, and its faces at the end as large as an icon, each 4 under the one before
+    /// it on a ring of the card's fill, the first on top. One button to a screen reader, read after the items, with the
+    /// system's hint; a tap closes the menu, its message let go, and then opens the list.
+    func testTheLineOfReactionsIsARowAfterTheItemsOverTheTimeLeft() throws {
+        var events: [String] = []
+        let faces = [AirReactionFace(actor: ChatReactionsFormat.ownActor, name: "Me", isYou: true,
+                                     style: .me(initials: "M"), photo: nil),
+                     AirReactionFace(actor: String(repeating: "A1", count: 32), name: "Author", isYou: false,
+                                     style: .person(initials: "A", tone: 1), photo: nil),
+                     AirReactionFace(actor: String(repeating: "B2", count: 32), name: "Reader", isYou: false,
+                                     style: .person(initials: "R", tone: 2), photo: nil)]
+        let spoken = "👍 3 reactions, You, Author, Reader"
+        let counted = AirReactionLine(count: 3, emoji: ["👍"], faces: faces.map { $0.actor })
+        let line = ChatMenuReactionsLine(line: counted, faces: faces, spoken: spoken) { events.append("opened") }
+        let (host, card) = try presentMenu(titles: ["Reply", "Delete"], footer: nil, reactionsLine: line,
+                                           deletesIn: "Deletes in 6 days", onDismiss: { events.append("let go") })
+        let rowH = ChatReactionPopup.menuRowHeight
+        let named = { (view: UIView, name: String) in view.descendants.first { $0.accessibilityIdentifier == name } }
+        let row = try XCTUnwrap(named(card, "chat.menu.reactions") as? UIButton, "the menu has no line of reactions")
+        let place = row.convert(row.bounds, to: card)
+        XCTAssertEqual(place.minY, 2 * rowH, accuracy: 0.5, "the line is not right after the items")
+        XCTAssertEqual(place.height, rowH, accuracy: 0.5)
+        XCTAssertEqual(place.width, card.bounds.width, accuracy: 0.5)
+        let rule = try XCTUnwrap(named(card, "chat.menu.reactions.rule"))
+        XCTAssertEqual(rule.convert(rule.bounds, to: card).minY, 2 * rowH, accuracy: 0.5)
+        let timeLeft = try XCTUnwrap(named(card, "chat.menu.autodelete"))
+        XCTAssertEqual(timeLeft.convert(timeLeft.bounds, to: card).minY, 3 * rowH, accuracy: 0.5)
+        XCTAssertEqual(card.bounds.height, 3 * rowH + ChatReactionPopup.menuFooterHeight, accuracy: 0.5)
+
+        // The emoji where an item has its icon, the words where an item has its words.
+        let reply = try XCTUnwrap(card.descendants.compactMap { $0 as? UIButton }.first)
+        let replyLabel = try XCTUnwrap(reply.subviews.compactMap { $0 as? UILabel }.first)
+        let replyWords = replyLabel.convert(replyLabel.bounds, to: card)
+        let emoji = try XCTUnwrap(named(row, "chat.menu.reactions.emoji") as? UILabel)
+        let words = try XCTUnwrap(named(row, "chat.menu.reactions.words") as? UILabel)
+        XCTAssertEqual(emoji.text, "👍")
+        XCTAssertEqual(words.text, line.line.words)
+        let emojiPlace = emoji.convert(emoji.bounds, to: card)
+        XCTAssertEqual(emojiPlace.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(emojiPlace.width, KQSize.icon - 0.5)
+        XCTAssertEqual(words.convert(words.bounds, to: card).minX, max(replyWords.minX, emojiPlace.maxX + KQSpace.x16),
+                       accuracy: 0.5)
+        XCTAssertEqual(words.textColor, KQColor.ink.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))
+
+        // The faces at the end, as large as an icon, each 4 under the one before it, the first on top.
+        let shownFaces = try XCTUnwrap(named(row, "chat.menu.reactions.faces"))
+        XCTAssertEqual(shownFaces.subviews.count, 3)
+        let ring = AirReactionChipsView.faceRing
+        let frames = shownFaces.subviews.reversed().map { $0.convert($0.bounds, to: card) }
+        for frame in frames {
+            XCTAssertEqual(frame.width, KQSize.icon + 2 * ring, accuracy: 0.5)
+            XCTAssertEqual(frame.height, KQSize.icon + 2 * ring, accuracy: 0.5)
+        }
+        XCTAssertEqual(frames[1].minX - frames[0].minX, KQSize.icon - AirReactionChipsView.faceOverlap, accuracy: 0.5)
+        XCTAssertEqual(frames[2].maxX - ring, card.bounds.width - KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(frames[0].midY, place.midY, accuracy: 0.5)
+        XCTAssertEqual(shownFaces.subviews.first?.backgroundColor, ChatReactionPopup.cardFill(dark: false))
+
+        // One button, read after the items and before the time left, with the system's hint.
+        XCTAssertEqual(row.accessibilityLabel, spoken)
+        XCTAssertTrue(row.accessibilityTraits & UIAccessibilityTraitButton != 0, "the line is no button")
+        XCTAssertNil(row.accessibilityHint)
+        let parts: [UIView] = [emoji, words, shownFaces]
+        XCTAssertFalse(parts.contains { $0.isAccessibilityElement }, "a part of the line is read alone")
+        let stack = try XCTUnwrap(row.superview as? UIStackView)
+        XCTAssertEqual(stack.arrangedSubviews.map { $0.accessibilityLabel ?? "" },
+                       ["Reply", "Delete", spoken, "Deletes in 6 days"])
+        let tap = row.convert(row.bounds, to: host)
+        XCTAssertTrue(host.hitTest(CGPoint(x: tap.midX, y: tap.midY), with: nil) === row, "a tap misses the line")
+
+        row.sendActions(for: .touchUpInside)
+        XCTAssertEqual(events, ["let go", "opened"])
+        XCTAssertFalse(try XCTUnwrap(popup).isVisible, "the menu stayed")
+    }
+
     func testTheMotionOfTheMenu() {
         let full = ChatMenuMotion.appearing(reduceMotion: false)
         XCTAssertEqual(full.duration, KQMotion.state)
@@ -997,9 +1117,11 @@ final class ChatMessageMenuCardTests: XCTestCase {
 
     // MARK: - Helpers
 
-    /// The host and the card of a menu with `titles`; the menu shown before it goes.
+    /// The host and the card of a menu with `titles`; the menu shown before it goes. KHANDAQ (MSG-46): with the line of
+    /// reactions, the line of the time left and what letting the message go does, when given.
     private func presentMenu(titles: [String], footer: ChatMessageMenuFooter?,
-                             width: CGFloat = 390) throws -> (UIView, UIView) {
+                             width: CGFloat = 390, reactionsLine: ChatMenuReactionsLine? = nil,
+                             deletesIn: String? = nil, onDismiss: (() -> Void)? = nil) throws -> (UIView, UIView) {
         popup?.dismiss(animated: false)
         self.window?.isHidden = true
         let host = UIView(frame: CGRect(x: 0, y: 0, width: width, height: 844))
@@ -1013,7 +1135,8 @@ final class ChatMessageMenuCardTests: XCTestCase {
         }
         let popup = ChatReactionPopup()
         popup.presentMenu(in: host, aroundRect: CGRect(x: 40, y: 300, width: 200, height: 60), currentEmoji: nil,
-                          dark: false, actions: actions, footer: footer, onPick: { _ in })
+                          dark: false, actions: actions, footer: footer, reactionsLine: reactionsLine,
+                          deletesIn: deletesIn, onPick: { _ in }, onDismiss: onDismiss)
         self.popup = popup
         host.layoutIfNeeded()
         let card = try XCTUnwrap(host.descendants.first { $0.accessibilityIdentifier == "chat.menu.card" }, "no card")
@@ -1629,6 +1752,52 @@ final class MessageMenuVectorsTests: XCTestCase {
                            expect["groupLimit"] as? Bool, name)
         }
         XCTAssertEqual(seen, 4)
+    }
+
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6, version 5): every reactions case: the rows of Who reacted with when
+    /// each was given (ChatReactionsFormat.whoReacted, AirReactionTimes) and the line of the menu (AirReactionLine), an
+    /// album's reactions those of all its rows and its caption, as its chips merge them (MediaAlbum.mergedChips).
+    func testEveryReactionsCaseListsAndLinesAsTheReferenceSays() throws {
+        let pending = try XCTUnwrap(vectors["reactionsPending"] as? [String], "the vectors have no reactionsPending")
+        XCTAssertFalse(pending.contains("ios"), "the vectors take iOS for one without the line")
+        let cases = try self.cases("reactions")
+        XCTAssertGreaterThanOrEqual(cases.count, 10)
+        let isYou = { (actor: String) in actor == ChatReactionsFormat.ownActor }
+        for vector in cases {
+            let name = vector["name"] as? String ?? "?"
+            let facts = try XCTUnwrap(vector["facts"] as? [String: Any], name)
+            let expect = try XCTUnwrap(vector["expect"] as? [String: Any], name)
+            let rows = try XCTUnwrap(facts["rows"] as? [Any], name).map { row -> String? in
+                (try? JSONSerialization.data(withJSONObject: row)).flatMap { String(data: $0, encoding: .utf8) }
+            }
+            let chips: [AirReactionChip]
+            if facts["kind"] as? String == "album" {
+                chips = MediaAlbum.mergedChips(rows)
+            }
+            else {
+                XCTAssertEqual(rows.count, 1, name)
+                chips = ChatReactionsFormat.chips(from: rows.first ?? nil)
+            }
+            let line = AirReactionLine.menuLine(chips, inGroup: facts["chat"] as? String == "group",
+                                                privateMessage: facts["privateMessage"] as? Bool ?? false, isYou: isYou)
+            let listed = try XCTUnwrap(expect["rows"] as? [[Any]], name)
+            guard let expected = expect["line"] as? [String: Any] else {
+                XCTAssertNil(line, name)
+                XCTAssertTrue(listed.isEmpty, name)
+                continue
+            }
+            let nowSec = try XCTUnwrap((facts["nowSec"] as? NSNumber)?.int64Value, name)
+            let times = AirReactionTimes(rows)
+            let people = ChatReactionsFormat.whoReacted(chips, times: times, nowSec: nowSec, isYou: isYou)
+            XCTAssertEqual(people.map { $0.actor }, listed.map { $0[0] as? String ?? "?" }, name)
+            XCTAssertEqual(people.map { $0.emoji }, listed.map { $0[1] as? String ?? "?" }, name)
+            XCTAssertEqual(people.map { $0.at }, listed.map { ($0[2] as? NSNumber)?.int64Value ?? -1 }, name)
+            let made = try XCTUnwrap(line, name)
+            XCTAssertEqual(made.count, (expected["count"] as? NSNumber)?.intValue, name)
+            XCTAssertEqual(made.count, people.count, name)
+            XCTAssertEqual(made.emoji, expected["emoji"] as? [String] ?? [], name)
+            XCTAssertEqual(made.faces, expected["faces"] as? [String] ?? [], name)
+        }
     }
 
     func testEveryRowCaseGivesItsItems() throws {

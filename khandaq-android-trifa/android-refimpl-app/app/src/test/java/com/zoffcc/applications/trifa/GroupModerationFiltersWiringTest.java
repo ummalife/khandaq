@@ -194,6 +194,26 @@ public class GroupModerationFiltersWiringTest
                 + "{r.redraw(row);}"));
     }
 
+    /**
+     * Rules 32 and 36 from the moment an entry is taken: a file under way whose row takes no more of its bytes stops,
+     * as on Cancel, when the ban is taken, at a chunk of it that finds no assembly, and at its end
+     * (GroupModerationTransferTest).
+     */
+    @Test
+    public void a_file_under_way_stops_from_the_moment_an_entry_keeps_it_out()
+    {
+        assertTrue(bare(body(read(JAVA + "GroupModeration.java"), "public void banHeld(")).endsWith(
+                "NgcGroupFileTransfer.stopKeptOut(groupId);}"));
+        final String transfer = read(JAVA + "NgcGroupFileTransfer.java");
+        assertTrue(bare(body(transfer, "private static void completeReceive(")).startsWith(
+                "{if(stopIfKeptOut(asm,msgIdHex)){return;}"));
+        assertInOrder(bare(body(transfer, "static void handleIncomingChunk(")),
+                      "finalGroupMessagedbMessage=HelperGroup.find_group_message_by_msg_id_hash(groupId,msgIdHex);",
+                      "if(dbMessage!=null&&dbMessage.direction==0&&!GroupModeration.takesBytesNow(dbMessage))"
+                      + "{HelperGroup.stop_ngc_incoming_file(dbMessage);return;}",
+                      "&&GroupFileSources.chunksOpen(dbMessage,peerPubkeyOf(groupNumber,peerId))){asm=");
+    }
+
     @Test
     public void the_authors_own_delete_takes_the_copy_of_a_file_its_transfer_and_its_notification()
     {

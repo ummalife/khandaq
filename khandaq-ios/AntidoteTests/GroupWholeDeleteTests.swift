@@ -14,7 +14,7 @@ import XCTest
  the notification of the whole, which is its first part's, goes with them; Delete for me by any part; Delete for
  everyone of a whole of ours, a 0x42 for each of its parts that went. A 0x42 of another member or of no row takes
  nothing, and a row of no whole goes alone, as before. A whole of ours bears the record of 7.9 as I-A3.1 writes it, on
- each of its parts, a part that waits as its rest too.
+ each of its parts, a part that waits as its rest too, whose places are 0 while it waits, its rows read by their dates.
  */
 final class GroupWholeDeleteTests: XCTestCase {
     private static let words = ["Peace be ", "upon you ", "all"]
@@ -450,16 +450,18 @@ final class GroupWholeDeleteWorld {
     }
 
     /// Texts of ours, each with the id toxcore gave it or waiting for the group (nil), with the record of one whole of
-    /// ours as I-A3.1 writes it where its map goes (7.9): each part its first and its place from 1, a part that waits
-    /// as its rest too, the first the words of the whole and its map.
+    /// ours as I-A3.1 writes it where its map goes (7.9): each part its first, a part that waits as its rest too, and
+    /// the first its map; once no part waits, each part its place from 1 and the first the words of the whole, and
+    /// while one does, the places 0 and no words.
     func ours(_ parts: [String], ids: [UInt32?]) throws -> [OCTMessageAbstract] {
         let rows = try zip(parts, ids).map { try ourText($0.0, id: $0.1) }
+        let restWaits = ids.contains { $0 == nil }
         try write {
             for (place, row) in rows.enumerated() {
                 row.groupWholeFirst = rows[0].uniqueIdentifier
-                row.groupWholeIndex = place + 1
+                row.groupWholeIndex = restWaits ? 0 : place + 1
             }
-            rows[0].messageText?.groupWholeWords = parts.joined()
+            rows[0].messageText?.groupWholeWords = restWaits ? nil : parts.joined()
             rows[0].messageText?.groupWholeMap = Data([0x6E])
         }
         return rows

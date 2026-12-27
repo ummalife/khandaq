@@ -81,16 +81,17 @@ final class GroupWholeEditTests: XCTestCase {
     /// Its first part and a part after it that went, and a part that waits as its rest: none has an Edit, a part within
     /// the window of an edit and a rest that waits for days too.
     func testNoRowOfAWholeOfOursWhoseMapWentHasAnEdit() throws {
-        let first = try part(1, id: 0x0A0B_0C0D, ago: 60)
-        let second = try part(2, id: 0x0A0B_0C0E, ago: 60)
-        // Toxcore refused it as the queue sent it, or the group went away after the map.
-        let rest = try part(3, id: 0, waits: true, ago: 60)
-        for row in [first, second, rest] {
-            XCTAssertTrue(ChatMessageEditRules.isGroupWholeRow(row), "part \(row.groupWholeIndex)")
-            XCTAssertNil(ChatMessageEditRules.howInGroup(of: row, now: now), "part \(row.groupWholeIndex)")
-            XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(row, now: now), "part \(row.groupWholeIndex)")
+        // Toxcore refused its rest as the queue sent it, or the group went away after the map: while it waits, the
+        // places of the rows of its whole are 0.
+        let first = try part(0, id: 0x0A0B_0C0D, ago: 60)
+        let second = try part(0, id: 0x0A0B_0C0E, ago: 60)
+        let rest = try part(0, id: 0, waits: true, ago: 60)
+        for (name, row) in [("first", first), ("second", second), ("rest", rest)] {
+            XCTAssertTrue(ChatMessageEditRules.isGroupWholeRow(row), name)
+            XCTAssertNil(ChatMessageEditRules.howInGroup(of: row, now: now), name)
+            XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(row, now: now), name)
         }
-        XCTAssertNil(ChatMessageEditRules.howInGroup(of: try part(2, id: 0, waits: true, ago: 5 * 24 * hour), now: now),
+        XCTAssertNil(ChatMessageEditRules.howInGroup(of: try part(0, id: 0, waits: true, ago: 5 * 24 * hour), now: now),
                      "a rest that waits for days")
         XCTAssertNil(ChatMessageEditRules.howInGroup(of: try part(2, id: 0x0A0B_0C0F, ago: 1), now: now),
                      "a part that went a second ago")
@@ -170,7 +171,8 @@ final class GroupWholeEditTests: XCTestCase {
         return message
     }
 
-    /// The row of the part `index`, from 1, of a whole of ours, as I-A3.1 writes the record of one (7.9).
+    /// The row of a part of a whole of ours, as I-A3.1 writes the record of one (7.9): its first, and `index`, the
+    /// place of its part from 1, or 0 while a part of its whole waits as its rest.
     private func part(_ index: Int, id: OCTToxMessageId, waits: Bool = false,
                       ago: TimeInterval) throws -> OCTMessageAbstract {
         let row = try text(id: id, waits: waits, ago: ago)

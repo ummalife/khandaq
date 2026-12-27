@@ -325,6 +325,25 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (OCTMessageAbstract *)addAutoDeleteLineWithText:(NSString *)text payload:(NSString *)payload inChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.9): the rows of a message of ours whose map went, in the order
+ * of its parts, become one whole in one write transaction: each the uniqueIdentifier of the first, which keeps `map`
+ * as it went. When none of them waits, each the place of its part from 1 too and the first the words of the whole, as
+ * a whole of a member is bound; while its rest waits the places stay 0, and the log shows its parts until the last of
+ * them went (completeOwnGroupWholeOfRow:). Nothing is written for fewer than two rows, a row gone, of no text or of
+ * another chat, and one that is a part of a whole already.
+ */
+- (void)bindOwnGroupWholeRows:(NSArray<OCTMessageAbstract *> *)rows map:(NSData *)map;
+
+/**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.6 rule 4): the whole of ours `row` is a part of, once no part
+ * of it waits, is one message, as a whole of a member is bound: in one write transaction its rows, read by its first,
+ * the places of their parts from 1, its first the words of the whole, and the reactions that came on its later parts
+ * on its first, with the marks of the list of chats of those that stand there. Nothing for a row of no whole, of one
+ * whose places are written and of one a part of which still waits.
+ */
+- (void)completeOwnGroupWholeOfRow:(OCTMessageAbstract *)row;
+
+/**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4 and 7.9): the rows, in the order of their parts, become one whole of
  * `author` in one write transaction: each its first's uniqueIdentifier and the place of its part from 1, the first the
  * whole's words and its map, and a mark of a mention of us on a part after the first moved to the first, which then

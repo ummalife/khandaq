@@ -2260,6 +2260,11 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
             [self.forumTopics takeEventOfRow:made[k] inChat:chat own:YES];
         }
         [self followOwnGroupParts:made went:went chat:chat groupNumber:tried.groupNumber];
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.9): a message whose map went is one whole of ours from
+        // then on, its rest too while it waits; the parts that went of one refused are messages of their own.
+        if (map != nil && (went == parts.count || tried.waits)) {
+            [realmManager bindOwnGroupWholeRows:made map:map];
+        }
         [self wakeAwayContactsForGroupTextWithMessageId:tried.ids.firstObject.unsignedIntValue
                                                    text:parts.firstObject
                                             groupNumber:tried.groupNumber];
@@ -13012,6 +13017,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     const NSTimeInterval writtenAt = pendingMessage.dateInterval;
     [self recordOwnGroupText:text messageId:(OCTToxMessageId)messageId selfKeyHex:selfKeyHex chatIdHex:chatIdHex];
     [realmManager markGroupPendingMessageSent:pendingMessage messageId:messageId];
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the last part of the rest of a whole of ours to go makes the
+    // whole one message.
+    [realmManager completeOwnGroupWholeOfRow:pendingMessage];
     // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 9 and 12.15): an event of ours that waited is taken as toxcore
     // takes it, with our key and our role in the group now; one that ended while it waited never went.
     [self.forumTopics takeEventOfRow:pendingMessage inChat:chat own:YES];
@@ -13116,6 +13124,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         [self.forumTopics takeEventOfRow:rows[k] inChat:chat own:YES];
     }
     [self followOwnGroupParts:rows went:ids.count chat:chat groupNumber:groupNumber];
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.9): a whole that waited is one whole of ours as its map
+    // goes, its rest too while it waits, refused or not.
+    if (map != nil) {
+        [realmManager bindOwnGroupWholeRows:rows map:map];
+    }
 
     if (ids.count < parts.count) {
         OCTLogInfo(@"NGC pending group text went to its part %lu of %lu chat=%@ error=%@",

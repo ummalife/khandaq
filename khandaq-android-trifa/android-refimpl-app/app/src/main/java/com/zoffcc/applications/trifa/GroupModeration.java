@@ -483,6 +483,24 @@ final class GroupModeration
         return serves(row);
     }
 
+    /**
+     * Rules 36 and 32 from the moment an entry is taken: whether a row of a file held here takes its file's bytes now,
+     * its transfer under way too. None does for which rule 36 holds (takesBytes); nor, while its author is banned
+     * here, a file that its author sent live, whenever it began (rule 32). A row of the history of a member banned
+     * since its file was written still takes the bytes that its holders send; our own rows and a message private to
+     * the group are not read here.
+     */
+    static boolean takesBytesNow(@Nullable final com.zoffcc.applications.sorm.GroupMessage row)
+    {
+        if (!takesBytes(row))
+        {
+            return false;
+        }
+        return row == null || row.direction != 0 || row.was_synced || row.private_message != 0
+               || admitsLive(row.group_identifier, row.tox_group_peer_pubkey, GroupModerationRules.WHAT_FILE,
+                             row.msg_id_hash);
+    }
+
     /** Rules 32, 36 and 37 against the entries held for the group: a message of no group or no key is never out. */
     boolean admits(@Nullable final String groupId, @Nullable final String author, final String way, final String what,
                    @Nullable final String anchorHex, final long timeMs)
@@ -1535,6 +1553,9 @@ final class GroupModeration
         public void banHeld(final String groupId, final String key)
         {
             HelperGroup.forget_group_peer_first_sight(groupId, key);
+            // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): the files of the group under way here that
+            // take no more of their bytes stop now.
+            NgcGroupFileTransfer.stopKeptOut(groupId);
         }
 
         @Override

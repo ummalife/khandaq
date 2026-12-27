@@ -339,7 +339,7 @@ public final class AirNetworkActivity extends AirScreenActivity
     /**
      * The state now, as this screen and the Connection row of Settings read it, and with them every reader of our own
      * node, the sends that wait for it too (NET-01). KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): connecting
-     * while the check of a return of battery saving holds it (ReturnCheck).
+     * while the check of a return to the screen holds it (ReturnCheck).
      */
     static AirModel.NetworkState stateNow()
     {

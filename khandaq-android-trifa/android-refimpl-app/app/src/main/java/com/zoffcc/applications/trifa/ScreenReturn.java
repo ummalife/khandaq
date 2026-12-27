@@ -36,6 +36,10 @@ final class ScreenReturn
 
     /** The screen, as the pacer of the loop last heard it. */
     private final BooleanSupplier screenOn;
+    /** A pause that ended with the screen off waits for the screen: one of the session waitingSession, at endedMs. */
+    private boolean waiting;
+    private long waitingSession;
+    private long endedMs;
 
     ScreenReturn(final BooleanSupplier screenOn)
     {
@@ -48,6 +52,23 @@ final class ScreenReturn
      */
     Check before(final long pausedMs, final long session, final long nowMs)
     {
+        if (waiting && ((session != waitingSession) || (nowMs - endedMs > SCREEN_FOLLOWS_MS)))
+        {
+            waiting = false;
+        }
+        final boolean on = screenOn.getAsBoolean();
+        if (pausedMs > LoopPause.CHECK_AFTER_MS)
+        {
+            waiting = !on;
+            waitingSession = session;
+            endedMs = nowMs;
+            return on ? Check.AT_THE_END : Check.NONE;
+        }
+        if (waiting && on)
+        {
+            waiting = false;
+            return Check.AFTER_THE_END;
+        }
         return Check.NONE;
     }
 }

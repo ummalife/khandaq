@@ -75,8 +75,9 @@ final class BootstrapPlanner
     /** Rule 13: the app in front and a push wake start over at most this often ({@link #wake}). */
     static final long WAKE_START_OVER_MS = 5L * 60L * 1000L;
     /**
-     * KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): after a return of battery saving with the screen on, this long
-     * a pass plans as offline whatever our node's status ({@link #doubtConnectedRelays}).
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): after a return to the screen (of battery saving, or from a
+     * pause of the loop: ScreenReturn), this long a pass plans as offline whatever our node's status
+     * ({@link #doubtConnectedRelays}).
      */
     static final long RETURN_CHECK_MS = 15_000L;
     static final double JITTER = 0.30;
@@ -864,12 +865,13 @@ final class BootstrapPlanner
     }
 
     /**
-     * KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): the return of battery saving with the screen on, at nowMs. The
-     * relays toxcore lists connected may have died with their connections in the sleep, and toxcore's word that our
-     * node is online is as old as it: for RETURN_CHECK_MS a pass plans as offline (rules 10 and 11), so 3 connected
-     * relays let it add up to OFFLINE_RELAYS, of ASNs none of them is in, while toxcore takes a connected one that does
-     * not answer for dead. Then online counts again. A later return keeps its own end; an earlier one never shortens
-     * it. The drop of the relays that stall goes by our node's status as it is (rule 16).
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rule 67): a return to the screen at nowMs, of battery saving with the
+     * screen on or from a pause of the loop (ScreenReturn). The relays toxcore lists connected may have died with their
+     * connections in the pause, and toxcore's word that our node is online is as old as it: for RETURN_CHECK_MS a pass
+     * plans as offline (rules 10 and 11), so 3 connected relays let it add up to OFFLINE_RELAYS, of ASNs none of them
+     * is in, while toxcore takes a connected one that does not answer for dead. Then online counts again. A later
+     * return keeps its own end; an earlier one never shortens it. The drop of the relays that stall goes by our node's
+     * status as it is (rule 16).
      */
     synchronized void doubtConnectedRelays(final long nowMs)
     {

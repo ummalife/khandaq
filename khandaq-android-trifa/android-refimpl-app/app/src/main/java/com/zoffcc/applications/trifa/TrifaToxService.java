@@ -1849,7 +1849,8 @@ public class TrifaToxService extends Service
 
     /**
      * KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): our node as the app reads it changed with no word of toxcore,
-     * as the check of a return ended: what reads it reads it again, as after toxcore's own word on it.
+     * as a check of a return to the screen started or ended: what reads it reads it again, as after toxcore's own word
+     * on it.
      */
     private static void own_node_shown_changed()
     {
@@ -2646,8 +2647,9 @@ public class TrifaToxService extends Service
      * KHANDAQ (NET-02, docs/NETWORK.md rule 48): toxcore's loop, unless this run of Tox holds its network: its first
      * turn would connect to the relays the profile saved, past the proxy that cannot be used, and a group's turn to
      * the relays of its saved members. Every tox_iterate of the app goes through here. KHANDAQ (Android NET-09, rules
-     * 66, 67 and 70): right before it, the pause of the loop since the last one ends (LoopPause); right after it, the
-     * end of this one is kept, whether it threw or not.
+     * 66, 67, 69 and 70): right before it, the pause of the loop since the last one ends (LoopPause), and a return to
+     * the screen starts its check (ScreenReturn); right after it, the end of this one is kept, whether it threw or not,
+     * and what toxcore says from then on is new to the check of a pause that ended with the screen on.
      */
     static void tox_iterate_unless_held()
     {
@@ -2655,8 +2657,15 @@ public class TrifaToxService extends Service
         {
             return;
         }
-        loop_pause.ends(LoopPause.Kind.LOOP, tox_session_number.get(), SystemClock.elapsedRealtime(),
-                        SystemClock.uptimeMillis(), System.currentTimeMillis());
+        final long paused_ms = loop_pause.ends(LoopPause.Kind.LOOP, tox_session_number.get(),
+                                               SystemClock.elapsedRealtime(), SystemClock.uptimeMillis(),
+                                               System.currentTimeMillis());
+        final ScreenReturn.Check check = screen_return.before(paused_ms, tox_session_number.get(),
+                                                              SystemClock.elapsedRealtime());
+        if (check != ScreenReturn.Check.NONE)
+        {
+            screen_return_starts(check == ScreenReturn.Check.AFTER_THE_END);
+        }
         try
         {
             MainActivity.tox_iterate();
@@ -2664,6 +2673,38 @@ public class TrifaToxService extends Service
         finally
         {
             loop_pause.iterated(tox_session_number.get(), SystemClock.elapsedRealtime(), SystemClock.uptimeMillis());
+            if (check == ScreenReturn.Check.AT_THE_END)
+            {
+                ReturnCheck.SHARED.socketsRead();
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (Android NET-09, docs/NETWORK.md rules 67 and 69): a return to the screen from a pause of the loop
+     * (ScreenReturn), on the tox thread right before a tox_iterate, checked as the return of battery saving with the
+     * screen on is: for 15 s the passes plan as offline, and the check of the return starts with toxcore's status of
+     * our node. While toxcore says it is online, what reads our node reads it again, and the pass of the return goes at
+     * once; offline, the passes go by their backoff, as before (rules 13 and 41). {@code sockets_read}: the screen came
+     * on after the end of the pause, so the loop has read the sockets since, and what toxcore says from now on is new.
+     */
+    private static void screen_return_starts(final boolean sockets_read)
+    {
+        final long back_ms = SystemClock.elapsedRealtime();
+        final int status = tox_self_get_connection_status();
+        final boolean online = status != TOX_CONNECTION_NONE.value;
+        bootstrap_planner.doubtConnectedRelays(back_ms);
+        ReturnCheck.SHARED.returned(online, back_ms);
+        if (sockets_read)
+        {
+            ReturnCheck.SHARED.socketsRead();
+        }
+        NetworkDiagnosticsLog.log("screen_return", "screen=" + (sockets_read ? "came_on" : "on") + " status="
+                                                   + NetworkDiagnosticsReport.connectionName(status));
+        if (online)
+        {
+            own_node_shown_changed();
+            bootstrap_me(true);
         }
     }
 
@@ -2776,6 +2817,9 @@ public class TrifaToxService extends Service
             return MainActivity.tox_self_get_connection_status();
         }
     }, pause_meter, what -> NetworkDiagnosticsLog.log("loop_pause", what));
+    // KHANDAQ (Android NET-09, rules 67 and 69): which pause of the loop is a return to the screen, on the tox thread,
+    // by the screen as the pacer of the loop last heard it.
+    static final ScreenReturn screen_return = new ScreenReturn(() -> PowerSignals.pacer.isScreenOn());
 
     static void bootstrap_me(boolean force)
     {

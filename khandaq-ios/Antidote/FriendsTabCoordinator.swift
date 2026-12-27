@@ -135,8 +135,8 @@ extension FriendsTabCoordinator: FriendRequestControllerDelegate {
 }
 
 extension FriendsTabCoordinator: AirNewContactControllerDelegate {
-    func newContactScanQR(_ controller: AirNewContactController, found: @escaping (String) -> Void) {
-        presentScanner(validateCodeHandler: { AirToxId.clean($0).count == AirToxId.length }, didScanHander: found)
+    func newContactScanQR(_ controller: AirNewContactController, take: @escaping ([String]) -> Bool) {
+        presentScanner(take: take)
     }
 
     func newContactOpenChat(_ controller: AirNewContactController, publicKey: String) {
@@ -174,7 +174,13 @@ extension FriendsTabCoordinator: AddFriendControllerDelegate {
     func addFriendControllerScanQRCode(_ controller: AddFriendController,
                                        validateCodeHandler: @escaping (String) -> Bool,
                                        didScanHander: @escaping (String) -> Void) {
-        presentScanner(validateCodeHandler: validateCodeHandler, didScanHander: didScanHander)
+        presentScanner(take: { codes in
+            guard let code = codes.first(where: validateCodeHandler) else {
+                return false
+            }
+            didScanHander(code)
+            return true
+        })
     }
 
     func addFriendControllerDidFinish(_ controller: AddFriendController) {
@@ -183,14 +189,19 @@ extension FriendsTabCoordinator: AddFriendControllerDelegate {
 }
 
 private extension FriendsTabCoordinator {
-    func presentScanner(validateCodeHandler: @escaping (String) -> Bool, didScanHander: @escaping (String) -> Void) {
+    /// KHANDAQ (parity CNT-03): the camera of New contact. The codes of each picture go to `take`, the form's; the
+    /// camera stops and closes once it took them, and else says there is no ID in them and reads on once that is
+    /// closed. Its blocks hold it weakly, so that it goes once it is closed, on a code or by Cancel: a camera that
+    /// stayed would turn on again, with no screen of it, each time the app comes back to the foreground.
+    func presentScanner(take: @escaping ([String]) -> Bool) {
         let scanner = QRScannerController(theme: theme)
 
-        scanner.didScanStringsBlock = { [unowned self, scanner] in
-            let qrCode = $0.filter { validateCodeHandler($0) }.first
-
-            if let code = qrCode {
-                didScanHander(code)
+        scanner.didScanStringsBlock = { [unowned self, weak scanner] codes in
+            guard let scanner = scanner else {
+                return
+            }
+            if take(codes) {
+                scanner.pauseScanning = true
                 self.navigationController.dismiss(animated: true, completion: nil)
             }
             else {
@@ -202,8 +213,8 @@ private extension FriendsTabCoordinator {
 
                 let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
 
-                alert.addAction(UIAlertAction(title: button, style: .default) { [unowned scanner ] _ -> Void in
-                    scanner.pauseScanning = false
+                alert.addAction(UIAlertAction(title: button, style: .default) { [weak scanner] _ -> Void in
+                    scanner?.pauseScanning = false
                 })
 
                 scanner.present(alert, animated: true, completion: nil)

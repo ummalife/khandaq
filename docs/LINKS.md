@@ -340,7 +340,11 @@ it does not define; a picture file of more than 40 million pixels is refused bef
 a longer side is brought down to 2560. A link goes where a pasted one goes: to the router from the
 command line and from Import appearance; into the field of New contact as a person's ID (a group's
 link holds none) and of Join a group as a group's key or a person's ID, which the field says is a
-person's.
+person's. iOS reads them so too (CNT-03, 27.12.2026): every code of a picture file, or of each picture
+its camera reads codes in, in the order the system gives them, which it does not define, by the same
+limits; the command line, Import appearance, New contact and Join a group take them as Android's do.
+Its camera closes on what the form takes and on a link of ours refused, which the form then says; on a
+picture of nothing else it says so in an alert, and reads on once the alert is closed.
 
 A camera gives pictures, and each is such a picture. The desktop's camera (Camera, first in the QR menu of New
 contact and of joining a group, before a picture file, the clipboard and the screen; parity CNT-03, wave 3) is the

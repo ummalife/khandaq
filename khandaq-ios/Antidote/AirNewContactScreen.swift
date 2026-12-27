@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import CoreImage
 import SnapKit
 import UIKit
 
@@ -15,8 +14,9 @@ import UIKit
 // request went to; Done filled at the foot.
 
 protocol AirNewContactControllerDelegate: class {
-    /// Opens the camera; `found` gets the text of the first QR code that holds an ID.
-    func newContactScanQR(_ controller: AirNewContactController, found: @escaping (String) -> Void)
+    /// Opens the camera; `take` gets the codes of each picture it reads until it takes them (takeCodes), and the camera
+    /// closes then.
+    func newContactScanQR(_ controller: AirNewContactController, take: @escaping ([String]) -> Bool)
     func newContactOpenChat(_ controller: AirNewContactController, publicKey: String)
     func newContactOpenRequests(_ controller: AirNewContactController)
     func newContactDidFinish(_ controller: AirNewContactController)
@@ -899,8 +899,8 @@ final class AirNewContactController: AirScrollController {
 
     @objc private func scanTapped() {
         view.endEditing(true)
-        delegate?.newContactScanQR(self) { [weak self] text in
-            self?.setId(AirToxId.clean(text), fromUser: true)
+        delegate?.newContactScanQR(self) { [weak self] codes in
+            return self?.takeCodes(codes) ?? false
         }
     }
 
@@ -910,6 +910,33 @@ final class AirNewContactController: AirScrollController {
         picker.sourceType = .photoLibrary
         picker.delegate = self
         present(picker, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (parity CNT-03): the codes of one picture, by the camera or from a photo, read as docs/LINKS.md
+    /// section 7 says (AirQrCodes): a person's link gives its ID, and a bare ID or key goes in as if pasted; a link of
+    /// ours that does not open says why (section 4.1). True when the codes said one of these, and the camera closes
+    /// then; anything else, a group's link too, holds no ID, and the camera reads on. An ID in other words is not taken
+    /// out.
+    @discardableResult
+    func takeCodes(_ codes: [String]) -> Bool {
+        let outcome = AirQrCodes.read(codes)
+        if outcome.target?.kind != "g", let hex = outcome.hex {
+            setId(hex, fromUser: true)
+            return true
+        }
+        if let message = outcome.message {
+            AirToast.show(message.text, in: view)
+            return true
+        }
+        return false
+    }
+
+    /// A photo picked: its codes, read from its file when the picker gives one (AirQrCodes.photoCodes); a photo of
+    /// nothing New contact takes says there is no ID in it.
+    func takeQrPhoto(_ decoded: UIImage?, file: URL? = nil) {
+        if !takeCodes(AirQrCodes.photoCodes(file: file, decoded: decoded)) {
+            AirToast.show(String(localized: "air_nc_wrong_qr"), in: view)
+        }
     }
 
     @objc private func copyOwnTapped() {
@@ -1116,31 +1143,13 @@ extension AirNewContactController: UIImagePickerControllerDelegate, UINavigation
             guard let self = self else {
                 return
             }
-            guard let image = info[UIImagePickerControllerOriginalImage] as? UIImage,
-                  let text = AirNewContactController.qrText(in: image),
-                  AirToxId.clean(text).count == AirToxId.length else {
-                AirToast.show(String(localized: "air_nc_wrong_qr"), in: self.view)
-                return
-            }
-            self.setId(AirToxId.clean(text), fromUser: true)
+            self.takeQrPhoto(info[UIImagePickerControllerOriginalImage] as? UIImage,
+                             file: info[UIImagePickerControllerImageURL] as? URL)
         }
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
         picker.dismiss(animated: true, completion: nil)
-    }
-
-    static func qrText(in image: UIImage) -> String? {
-        guard let ciImage = CIImage(image: image) else {
-            return nil
-        }
-        let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
-        for feature in detector?.features(in: ciImage) ?? [] {
-            if let code = feature as? CIQRCodeFeature, let text = code.messageString, !text.isEmpty {
-                return text
-            }
-        }
-        return nil
     }
 }
 

@@ -312,8 +312,9 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
     /// The key and the password, nil without one. Returns the words of a refusal, nil once joined.
     var onJoin: ((String, String?) -> String?)?
     var onCancel: (() -> Void)?
-    /// Scans a QR code and hands back what it says.
-    var onScan: ((@escaping (String) -> Void) -> Void)?
+    /// Opens the camera; `take` gets the codes of each picture it reads until it takes them (takeCodes), and the camera
+    /// closes then.
+    var onScan: ((@escaping ([String]) -> Bool) -> Void)?
     /// The group of a key, when it is already on this device.
     var existingGroup: ((String) -> OCTChat?)?
     var onOpenExisting: ((OCTChat) -> Void)?
@@ -473,8 +474,8 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
 
     @objc private func scanTapped() {
         view.endEditing(true)
-        onScan? { [weak self] text in
-            self?.takeScanned(text)
+        onScan? { [weak self] codes in
+            return self?.takeCodes(codes) ?? false
         }
     }
 
@@ -486,23 +487,34 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
         present(picker, animated: true, completion: nil)
     }
 
-    /// What a code says, read by the camera or from a photo: a group's link reads as its key; the note under the field
-    /// then says what it is.
-    private func takeScanned(_ text: String) {
-        let key = GroupJoinHelper.normalizedGroupChatIdHex(from: text) ?? AirGroupKey.clean(text).text
-        keyField.text = AirKeyFormat.lines(key)
-        refresh()
+    /// KHANDAQ (parity CNT-03): the codes of one picture, by the camera or from a photo, read as docs/LINKS.md
+    /// section 7 says (AirQrCodes): a group's link gives its key and a person's its ID, a bare key or ID goes in as if
+    /// pasted, and the note under the field then says what it is; a link of ours that does not open says why (section
+    /// 4.1). True when the codes said one of these, and the camera closes then; anything else holds no key, and the
+    /// camera reads on. A key in other words is not taken out.
+    @discardableResult
+    func takeCodes(_ codes: [String]) -> Bool {
+        let outcome = AirQrCodes.read(codes)
+        if let hex = outcome.hex {
+            keyField.text = AirKeyFormat.lines(hex)
+            refresh()
+            return true
+        }
+        if let message = outcome.message {
+            AirToast.show(message.text, in: view)
+            return true
+        }
+        return false
     }
 
-    /// KHANDAQ (redesign v2, C02; Android 174ff36d5): the code in a photo picked, read as New contact reads one
-    /// (AirNewContactController.qrText) and taken as a scanned one; a photo with no code says the words of a key
-    /// that is none, as Android says them, in a toast as New contact says its own.
-    func takeQrPhoto(_ image: UIImage) {
-        guard let text = AirNewContactController.qrText(in: image) else {
+    /// KHANDAQ (redesign v2, C02; Android 174ff36d5): the codes of a photo picked, read as New contact reads them, from
+    /// its file when the picker gives one (AirQrCodes.photoCodes), and taken as the camera's are; a photo of nothing
+    /// Join a group takes says the words of a key that is none, as Android says them, in a toast as New contact says
+    /// its own.
+    func takeQrPhoto(_ decoded: UIImage?, file: URL? = nil) {
+        if !takeCodes(AirQrCodes.photoCodes(file: file, decoded: decoded)) {
             AirToast.show(String(localized: "air_join_key_not_key"), in: view)
-            return
         }
-        takeScanned(text)
     }
 
     @objc private func openTapped() {
@@ -541,11 +553,8 @@ extension AirJoinGroupController: UIImagePickerControllerDelegate, UINavigationC
             guard let self = self else {
                 return
             }
-            guard let image = info[UIImagePickerControllerOriginalImage] as? UIImage else {
-                AirToast.show(String(localized: "air_join_key_not_key"), in: self.view)
-                return
-            }
-            self.takeQrPhoto(image)
+            self.takeQrPhoto(info[UIImagePickerControllerOriginalImage] as? UIImage,
+                             file: info[UIImagePickerControllerImageURL] as? URL)
         }
     }
 

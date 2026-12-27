@@ -135,6 +135,7 @@
 		KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */; };
 		KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */; };
 		KHJOINQRPHOTO00T1B2C3001 /* JoinGroupPhotoQrTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHJOINQRPHOTO00T1B2C3002 /* JoinGroupPhotoQrTests.swift */; };
+		KHQRCODESREAD000T1B2C301 /* AirQrCodesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHQRCODESREAD000T1B2C302 /* AirQrCodesTests.swift */; };
 		KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */; };
 		KHREACTINBUBBLET1B2C3001 /* AirReactionsInBubbleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREACTINBUBBLET1B2C3002 /* AirReactionsInBubbleTests.swift */; };
 		KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */; };
@@ -802,6 +803,7 @@
 		B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000004 /* AirNewContactScreen.swift */; };
 		B3C343706707710000000003 /* AirNewContactModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343706707710000000002 /* AirNewContactModel.swift */; };
 		KQLINKS0000000000000A003 /* KhandaqLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000A002 /* KhandaqLink.swift */; };
+		KQQRCODES000000000000001 /* AirQrCodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQQRCODES000000000000002 /* AirQrCodes.swift */; };
 		KQLINKS0000000000000B003 /* KhandaqLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */; };
 		KQLINKS0000000000000C003 /* KhandaqLinkCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */; };
 		KQLINKS0000000000000D003 /* KhandaqLinkPaste.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */; };
@@ -1188,6 +1190,7 @@
 		KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueueTests.swift; sourceTree = "<group>"; };
 		KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StalledDownloadTests.swift; sourceTree = "<group>"; };
 		KHJOINQRPHOTO00T1B2C3002 /* JoinGroupPhotoQrTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = JoinGroupPhotoQrTests.swift; sourceTree = "<group>"; };
+		KHQRCODESREAD000T1B2C302 /* AirQrCodesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirQrCodesTests.swift; sourceTree = "<group>"; };
 		KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ComposerPartsKitTests.swift; sourceTree = "<group>"; };
 		KHREACTINBUBBLET1B2C3002 /* AirReactionsInBubbleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirReactionsInBubbleTests.swift; sourceTree = "<group>"; };
 		KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileNoticesTests.swift; sourceTree = "<group>"; };
@@ -1859,6 +1862,7 @@
 		B3C343706707710000000004 /* AirNewContactScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactScreen.swift; sourceTree = "<group>"; };
 		B3C343706707710000000002 /* AirNewContactModel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewContactModel.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000A002 /* KhandaqLink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLink.swift; sourceTree = "<group>"; };
+		KQQRCODES000000000000002 /* AirQrCodes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirQrCodes.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkRouter.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkCard.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkPaste.swift; sourceTree = "<group>"; };
@@ -2369,6 +2373,7 @@
 				KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */,
 				KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */,
 				KHJOINQRPHOTO00T1B2C3002 /* JoinGroupPhotoQrTests.swift */,
+				KHQRCODESREAD000T1B2C302 /* AirQrCodesTests.swift */,
 				KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */,
 				KHREACTINBUBBLET1B2C3002 /* AirReactionsInBubbleTests.swift */,
 				KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */,
@@ -3039,6 +3044,7 @@
 				B3C343706707710000000004 /* AirNewContactScreen.swift */,
 				B3C343706707710000000002 /* AirNewContactModel.swift */,
 				KQLINKS0000000000000A002 /* KhandaqLink.swift */,
+				KQQRCODES000000000000002 /* AirQrCodes.swift */,
 				KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */,
 				KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */,
 				KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */,
@@ -3914,6 +3920,7 @@
 				B3C343706707710000000005 /* AirNewContactScreen.swift in Sources */,
 				B3C343706707710000000003 /* AirNewContactModel.swift in Sources */,
 				KQLINKS0000000000000A003 /* KhandaqLink.swift in Sources */,
+				KQQRCODES000000000000001 /* AirQrCodes.swift in Sources */,
 				KQLINKS0000000000000B003 /* KhandaqLinkRouter.swift in Sources */,
 				KQLINKS0000000000000C003 /* KhandaqLinkCard.swift in Sources */,
 				KQLINKS0000000000000D003 /* KhandaqLinkPaste.swift in Sources */,
@@ -4573,6 +4580,7 @@
 				KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */,
 				KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */,
 				KHJOINQRPHOTO00T1B2C3001 /* JoinGroupPhotoQrTests.swift in Sources */,
+				KHQRCODESREAD000T1B2C301 /* AirQrCodesTests.swift in Sources */,
 				KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */,
 				KHREACTINBUBBLET1B2C3001 /* AirReactionsInBubbleTests.swift in Sources */,
 				KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */,

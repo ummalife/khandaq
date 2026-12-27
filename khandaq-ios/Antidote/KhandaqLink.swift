@@ -491,7 +491,13 @@ extension KhandaqLink {
     /// else `no_link`. A word counts only if it starts with one of our schemes once the wrappers around it are
     /// gone: a link glued to a word or inside another address is not dug out.
     static func find(_ text: String) -> Parsed {
-        var refused: Parsed?
+        return findWord(text).parsed
+    }
+
+    /// What `find` gives, and the word it read that from once the wrappers around it are gone: the link as the text
+    /// holds it, for the router (KHANDAQ, parity CNT-03: the codes of a picture, AirQrCodes); nil with `no_link`.
+    static func findWord(_ text: String) -> (parsed: Parsed, word: String?) {
+        var refused: (parsed: Parsed, word: String?)?
         for word in words(text) {
             var scalars = word
             while let first = scalars.first, leadingWrappers.contains(first) {
@@ -508,14 +514,17 @@ extension KhandaqLink {
             let result = parse(candidate)
             switch result {
                 case .link:
-                    return result
+                    return (result, candidate)
                 case .refused(let refusal, _):
                     if refused == nil, refusal.isOurs {
-                        refused = result
+                        refused = (result, candidate)
                     }
             }
         }
-        return refused ?? .refused(.noLink, nil)
+        if let refused = refused {
+            return refused
+        }
+        return (.refused(.noLink, nil), nil)
     }
 
     /// Whether a link kept before the profile was open is still delivered: younger than the TTL by the wall clock.

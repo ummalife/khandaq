@@ -210,16 +210,11 @@ final class AirAppearanceExportController: AirScrollController {
 /// a code (the scanner of IDs, whose result goes through the router like every scan: a look opens the preview, a
 /// person's or a group's link its card).
 enum AirAppearanceImport {
-    /// The code of a picture handed to the router: the first that is a link of ours (a look, a person, a group) or
-    /// one of ours that is refused; nil when none is.
+    /// The link of ours the codes of a picture hold, handed to the router, read as docs/LINKS.md section 7 says
+    /// (AirQrCodes, parity CNT-03): the word of the first link that opens (a person's, a group's), out of the words
+    /// around it; else of the first of ours refused, a look's among them, which the router opens; nil when none is.
     static func scanned(_ codes: [String]) -> String? {
-        for code in codes {
-            if case .refused(.noLink, _) = KhandaqLink.find(code) {
-                continue
-            }
-            return KhandaqLinkRoute.trimmed(code)
-        }
-        return nil
+        return AirQrCodes.read(codes).text
     }
 
     /// Choose a file or Scan a code, an action sheet from `row`.

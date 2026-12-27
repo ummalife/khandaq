@@ -48,7 +48,8 @@ members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours r
 
 - **Android**
   - The group request budget (`NgcFileNackBudget`, 24 requests) lasts for the whole life of a file.
-  - After a restart the sender begins again at chunk 0.
+  - After a restart the sender began again at chunk 0. Since 27.12.2026 (MED-16) it goes on after its BEGIN from
+    the chunk its send kept, once every 32 chunks (section 5).
   - A REQUEST is served by reading the stream from the start (`skipFully`).
   - The watchdog of an incoming group file runs on the main thread, loads every message of the group, and waits up to
     2 s per member.
@@ -318,10 +319,15 @@ from zero while the part is there.
   - The desktop checks its writes.
 - **Groups**
   - The sender keeps on disk each `msgId` with its path, its size and the chunks sent (Android `kqngcsend_`; the
-    desktop and iOS gain it). What each keeps now: Android the mark `kqngcsend_` until a file went whole; iOS the
-    row's `groupPendingSend` while a file waits for the group; the desktop its row in the history, PAUSED from its
-    entry until it went whole, was cancelled or failed (13.12.2026). None keeps the chunks sent on disk yet: after a
-    restart a file goes again from its start. On Android (MED-16, 24.12.2026) a file that waits for a member, all of
+    desktop and iOS gain it). What each keeps now: Android the mark `kqngcsend_` until a file went whole, and with
+    it the last chunk its send reached, `kqngcresume_`, written once every 32 chunks while the file is pending and
+    removed with the mark (MED-16, 27.12.2026); iOS the row's `groupPendingSend` while a file waits for the group;
+    the desktop its row in the history, PAUSED from its entry until it went whole, was cancelled or failed
+    (13.12.2026). After a restart a file goes again from its start on iOS and the desktop. On Android it goes on
+    after its BEGIN from the place its send kept last, the chunks sent since that place going again, and a member
+    asks for what it missed; it went again from its start, and in a walk a member on iOS with 181.5 MB of a file
+    of 215 MB got nothing new for 5 min 38 s after the app on Android was stopped and started again, while the
+    chunks it had came to it a second time. On Android (MED-16, 24.12.2026) a file that waits for a member, all of
     them gone, goes on from the chunk it reached in this run once one is back, after its BEGIN, and a member asks for
     what it missed; it went again from its start. On iOS (MED-16, 24.12.2026) a file of ours, one of one packet too,
     stops before its next packet once its group has had no member to send to for 5 s (none confirmed by toxcore but

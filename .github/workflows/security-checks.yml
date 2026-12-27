@@ -811,9 +811,9 @@ jobs:
       # nothing failed, because the header check verifies the headers rather than the pages under them.
       - name: Page assets must survive the site's own CSP
         run: python3 scripts/check-site-csp-assets.py
-      # KHANDAQ (#250, 27.12.2026): the dot beside the members online pulsed without end. It painted nothing, yet a
-      # running animation keeps the browser making frames while the page is open, and on a phone of the low end the
-      # page stopped answering until its tab was closed. Every animation of the site runs a number of times, then
+      # KHANDAQ (inbox #250, 27.12.2026): the dot beside the members online pulsed without end. It painted nothing,
+      # yet a running animation keeps the browser making frames while the page is open, and on a phone of the low end
+      # the page stopped answering until its tab was closed. Every animation of the site runs a number of times, then
       # stands still; the self-test gives the gate each case it is there to catch.
       - name: No animation of the site may run without end
         run: |

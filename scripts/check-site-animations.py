@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """No animation of khandaq.org may run without end.
 
-KHANDAQ (#250, 27.12.2026): the dot beside the members online on the home page pulsed with an iteration count of
-infinite. The animation was composited and painted nothing, yet a running animation keeps the browser making frames
-for as long as the page is open, and on a phone of the low end that alone took most of a core: the page stopped
-answering until its tab was closed. An animation of the site may run a number of times, then stand still.
+KHANDAQ (inbox #250, 27.12.2026): the dot beside the members online on the home page pulsed with an iteration count
+of infinite. The animation was composited and painted nothing, yet a running animation keeps the browser making
+frames for as long as the page is open, and on a phone of the low end that alone took most of a core: the page
+stopped answering until its tab was closed. An animation of the site may run a number of times, then stand still.
 
 What is read, with comments left out:
   * every stylesheet under web/ (web/style.css, web/assets/*.css): an animation or animation-iteration-count, or a

@@ -2655,9 +2655,13 @@ public class PinActivity extends AirScreenActivity
     {
         waitEndsAt = SystemClock.elapsedRealtime() + seconds * 1000L;
         setInputEnabled(false);
-        sayRefusal(waitWords(seconds));
-        // The count is not read out every second; the words were said once.
+        // The count is not read out every second: the line is no live region of its own during the wait. KHANDAQ
+        // (accessibility A-56, 27.12.2026): taken off before the words, which the line then says once as a line
+        // that is none (SpokenOnce). Taken off after them, with reduced motion the words went out from its own
+        // live region and it was none in the same moment, so TalkBack, which reads the change a moment later, said
+        // nothing.
         ViewCompat.setAccessibilityLiveRegion(refusal, ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE);
+        sayRefusal(waitWords(seconds));
         main.removeCallbacks(waitTick);
         main.postDelayed(waitTick, 1000L);
     }

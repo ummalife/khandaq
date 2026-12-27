@@ -83,6 +83,7 @@ may ignore its events. The app says a change in one of three ways, by what shows
    of the PIN takes it off): only its description tells the words. A line that comes into sight with its words (a
    fade from nothing with a 4 dp rise) tells nothing on its way, its text set again the same neither: it says them
    as the fade ends, at once with reduced motion; a fade cut short by other words or by the line's end says nothing.
+   A wait of the PIN takes the line's live region off before its words, so they are heard with reduced motion too.
 2. **The step of a page** is the title of its pane (`setAccessibilityPaneTitle`): a screen reader says a new title of a
    pane as it says the title of a new screen. A title that stays the same is not said again. A bar that comes over a
    part of the screen for a task of its own is a pane too, with ViewCompat on every Android the app runs on: the bar

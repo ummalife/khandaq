@@ -24,6 +24,8 @@ import java.util.List;
  * emoji in place of the count (AirReactionFaces), and a long press on any chip lists who reacted with what
  * (AirReactionWho). A person's chat keeps the emoji and the count, and a long press on a chip there opens the menu of
  * its message (holdOpensMenu).
+ *
+ * <p>KHANDAQ (accessibility A-30): to TalkBack a chip with a tap is a button, selected when it holds our reaction.
  */
 public class ChatReactionsUiHelper
 {
@@ -94,10 +96,16 @@ public class ChatReactionsUiHelper
                 final View shown = faces ? AirReactionFaces.chip(chip, groupId, emoji,
                                                                  AirReactionFaces.facesOf(actorsOf(actors)))
                                          : chip;
+                // KHANDAQ (accessibility A-30): a chip with a tap is a button to TalkBack, and the chip that holds
+                // our reaction is selected, as the bar over a message says ours (AirReactionBar): its ground alone
+                // showed it, and a double tap put the reaction or took it away unheard. A chip with no tap is no
+                // button, yet says ours. Both grounds are plain shapes: the state changes nothing on the screen.
                 if (cb != null)
                 {
                     shown.setOnClickListener(v -> cb.onTap(emoji));
+                    AirUi.markAsToggle(shown);
                 }
+                shown.setSelected(own);
                 // KHANDAQ (MSG-45): the chip says its emoji, for the motion of a double tap (AirQuickReaction.chipOf).
                 shown.setTag(R.id.kq_reaction_chip_emoji, emoji);
                 if (groupId != null && !groupId.isEmpty())

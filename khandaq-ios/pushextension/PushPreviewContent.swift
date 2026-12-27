@@ -76,6 +76,27 @@ struct PushPreview: Equatable {
         }
         return topicTitle ?? unnamed
     }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 63): what stands between the group and its place in the title of
+    /// the notification of a place: the sign between a topic and its author in the row of a group (ForumTopicScreens).
+    static let groupAndPlace = " \u{203A} "
+
+    /// KHANDAQ (GRP-16, rule 63): the title of the notification of a place, "Group › Place", each isolated
+    /// (docs/NAMES.md §6.2) so that neither turns the other around; the group alone with no place, as a group without
+    /// topics says it.
+    static func titled(_ group: String, place: String?) -> String {
+        guard let place = place, !place.isEmpty, !group.isEmpty else {
+            return group
+        }
+        return KhandaqNames.isolate(group) + groupAndPlace + KhandaqNames.isolate(place)
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 68): the key of the place of a topic, its group's chat
+    /// id, "#" and the topic: the thread of the topic's previews, and the key whose hash the record of the push
+    /// extension keeps the topic's mute by (AirLocalStore.topicPushKey).
+    static func placeKey(groupId: String, topic: String) -> String {
+        return groupId + "#" + topic
+    }
 }
 
 enum PushPreviewCrypto {
@@ -649,6 +670,7 @@ extension PushPreviewStore {
 /// limit of the last push that rang. What the app rang itself is not known here: it keeps its own notifications quiet
 /// after a push of the same message (WakeBanners.rang(deliveredAt:now:)). KHANDAQ (push sounds, 30.11.2026): the file is
 /// the chat's own set, else the global set, from the shared record (rule 14); a muted chat's push is passive.
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 68): so is the push of a topic whose own mute holds.
 enum PushSound {
     /// When a push last rang, in the extension's own defaults.
     static let lastSoundKey = "khandaq-sounds/last-push-sound"
@@ -673,10 +695,23 @@ enum PushSound {
         return sender.uppercased()
     }
 
-    /// What decides a push's sound and how it shows (ChatSoundFacts).
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 68): the key the record keeps the mute of a push's topic by,
+    /// the key of its place (PushPreview.placeKey) in the group of `chatKey`; nil for a push of no topic, General's,
+    /// and for one whose preview did not open, whose chat is not known.
+    static func placeKey(of userInfo: [AnyHashable: Any], chatKey: String?) -> String? {
+        guard let chatKey = chatKey, let group = userInfo["khq_gid"] as? String,
+              group.uppercased() == chatKey.uppercased(),
+              let topic = PushPreviewCrypto.forumTopicId(userInfo[PushPreviewPresenter.topicKey]) else {
+            return nil
+        }
+        return PushPreview.placeKey(groupId: chatKey.uppercased(), topic: topic)
+    }
+
+    /// What decides a push's sound and how it shows (ChatSoundFacts). KHANDAQ (GRP-16, rule 68): `placeKey`, the place
+    /// of a topic, whose own mute holds the push back as its group's does.
     static func facts(eventKey: String?, chatKey: String?, record: PushNotifyRecord?, inCall: Bool,
                       lastChatSoundAt: Date?, now: Date, busyQuiet: Bool = false, groupMentionsOnly: Bool = false,
-                      isGroup: Bool = false, mentionsYou: Bool = false) -> ChatSoundFacts {
+                      isGroup: Bool = false, mentionsYou: Bool = false, placeKey: String? = nil) -> ChatSoundFacts {
         var facts = ChatSoundFacts(event: ChatSoundEvent(pushEventKey: eventKey))
         facts.busyQuiet = busyQuiet
         // KHANDAQ (GRP-08): a group's message that does not say it mentions us comes passive, as on a muted chat; a
@@ -692,6 +727,10 @@ enum PushSound {
         if let chat = record?.chat(chatKey) {
             facts.mutedUntil = chat.mutedUntil ?? 0
             facts.chatSound = ChatSound(stored: chat.sound)
+        }
+        // KHANDAQ (GRP-16, rule 68): whichever of the two mutes holds longer; a topic has no sound of its own.
+        if let topic = record?.chat(placeKey) {
+            facts.mutedUntil = max(facts.mutedUntil, topic.mutedUntil ?? 0)
         }
         return facts
     }
@@ -712,7 +751,8 @@ enum PushSound {
                                                            busyQuiet: busyQuiet,
                                                            groupMentionsOnly: groupMentionsOnly,
                                                            isGroup: content.userInfo["khq_gid"] != nil,
-                                                           mentionsYou: content.userInfo[mentionKey] != nil))
+                                                           mentionsYou: content.userInfo[mentionKey] != nil,
+                                                           placeKey: placeKey(of: content.userInfo, chatKey: chatKey)))
         switch decision.presentation {
             case .passive, .hidden:
                 content.sound = nil
@@ -887,6 +927,8 @@ enum PushPreviewText {
         /// names nobody.
         let forwardedFrom: String
         let forwarded: String
+        /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 68): the title of a topic a preview names without `tt`.
+        let unnamedTopic: String
     }
 
     static func strings(_ language: String) -> Strings {
@@ -911,7 +953,8 @@ enum PushPreviewText {
                        incomingCall: words("air_call_incoming"),
                        missedCall: words("air_call_missed"),
                        forwardedFrom: words("chat_forwarded_from_format"),
-                       forwarded: words("chat_forwarded_noname"))
+                       forwarded: words("chat_forwarded_noname"),
+                       unnamedTopic: words("air_forum_topic_unnamed"))
     }
 
     /// KHANDAQ (media albums, DESIGN-media-albums.md 1.5): what an album of `count` items, `videos` of them videos,
@@ -1048,6 +1091,9 @@ enum PushPreviewText {
     /// "Khandaq", "New message", as a wake without a preview does.
     /// KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): `late`, a call's preview that came more than
     /// `callRings` after its ts, says "Missed call" in place of "Incoming call".
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 63 and 68): where the title is the group's, a preview of a
+    /// topic names the topic after it, "Group › Topic", by `tt`, else Unnamed topic: the extension opens no profile
+    /// and holds no topic. One without `tid` names its group alone, as the extension knows no group to have topics.
     static func content(for preview: PushPreview, showsContent: Bool, language: String,
                         names: PushNamesRecord? = nil, senderKey: String? = nil,
                         hidesLivingBeings: Bool = false, level: NotifyLevel? = nil,
@@ -1076,7 +1122,8 @@ enum PushPreviewText {
             case .sender:
                 title = senderName ?? "Khandaq"
             case .group:
-                title = groupName ?? "Khandaq"
+                let topic = preview.shownTopic(heldHere: nil, unnamed: s.unnamedTopic)
+                title = groupName.map { PushPreview.titled($0, place: topic) } ?? "Khandaq"
             case .khandaq:
                 title = "Khandaq"
         }
@@ -1160,6 +1207,9 @@ enum PushPreviewText {
 enum PushPreviewPresenter {
     /// KHANDAQ (media albums): the key of userInfo that names the album a notification was for.
     static let albumKey = "khq_al"
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 68): the key of userInfo that names the topic of a group's
+    /// preview, its `tid`; none for General's.
+    static let topicKey = "khq_tid"
 
     /// The preview sealed for this device under `masterKey` by an allowed sender, fresh enough; nil otherwise.
     static func open(_ sealed: String, sender: String, masterKey: Data?, allowedSenders: Data?, now: Date) -> PushPreview? {
@@ -1223,7 +1273,7 @@ enum PushPreviewPresenter {
                                                 && now.timeIntervalSince1970 - preview.sentAt > callRings)
         content.title = shown.title
         content.body = shown.body
-        content.threadIdentifier = preview.groupId ?? sender.uppercased()
+        content.threadIdentifier = thread(of: preview, sender: sender)
 
         var info = content.userInfo
         if inSecond {
@@ -1237,6 +1287,14 @@ enum PushPreviewPresenter {
         }
         if let groupId = preview.groupId {
             info["khq_gid"] = groupId
+        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 64, 65 and 68): the topic of the preview, whose place a
+        // tap opens and opening takes the notification away with; none for General's, whatever the wake carried.
+        if let topic = preview.topicId {
+            info[topicKey] = topic
+        }
+        else {
+            info.removeValue(forKey: topicKey)
         }
         // KHANDAQ (GRP-08): a group's message that mentions us, which Only when someone mentions you lets through.
         if preview.mentionsYou {
@@ -1257,6 +1315,19 @@ enum PushPreviewPresenter {
         }
         content.userInfo = info
         return true
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 68): the thread of the notification of a preview: a
+    /// topic's by the key of its place (PushPreview.placeKey), General's by its group's chat id, as a group's was
+    /// before topics; a contact's by the key that sent it.
+    static func thread(of preview: PushPreview, sender: String) -> String {
+        guard let groupId = preview.groupId else {
+            return sender.uppercased()
+        }
+        guard let topic = preview.topicId else {
+            return groupId
+        }
+        return PushPreview.placeKey(groupId: groupId, topic: topic)
     }
 
     /// The sealed preview in `userInfo`, opened as `apply` opens it: from an allowed sender, with the main space's key

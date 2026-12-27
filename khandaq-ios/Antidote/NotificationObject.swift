@@ -7,6 +7,9 @@ import UIKit
 
 enum NotificationAction {
     case openChat(chatUniqueIdentifier: String)
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 64): a place of a group with topics, General's (nil)
+    /// or a topic's: a tap opens it over the list of topics.
+    case openGroupPlace(chatUniqueIdentifier: String, topic: String?)
     case openRequest(requestUniqueIdentifier: String)
     /// An invitation to a group from a contact: Requests, where it waits as a card (E12, E22).
     case openGroupInvite(inviteIdentifier: String)
@@ -19,6 +22,9 @@ extension NotificationAction {
         static let ArgumentKey = "ArgumentKey"
 
         static let OpenChatValue = "OpenChatValue"
+        static let OpenGroupPlaceValue = "OpenGroupPlaceValue"
+        /// The topic of a place; none for General.
+        static let TopicKey = "TopicKey"
         static let OpenRequestValue = "OpenRequestValue"
         static let OpenGroupInviteValue = "OpenGroupInviteValue"
         static let AnswerIncomingCallValue = "AnswerIncomingCallValue"
@@ -35,6 +41,13 @@ extension NotificationAction {
                     return nil
                 }
                 self = .openChat(chatUniqueIdentifier: argument)
+            case Constants.OpenGroupPlaceValue:
+                guard let argument = dictionary[Constants.ArgumentKey] else {
+                    return nil
+                }
+                // A topic id that is none stands for General, as a row of one does (ForumTopicScreens.topicOfRow).
+                let topic = dictionary[Constants.TopicKey].flatMap { OCTForumTopicRules.isTopicId($0) ? $0 : nil }
+                self = .openGroupPlace(chatUniqueIdentifier: argument, topic: topic)
             case Constants.OpenRequestValue:
                 guard let argument = dictionary[Constants.ArgumentKey] else {
                     return nil
@@ -58,7 +71,7 @@ extension NotificationAction {
     /// What a tap on the in-app band does, for VoiceOver.
     var bandHint: String {
         switch self {
-            case .openChat:
+            case .openChat, .openGroupPlace:
                 return String(localized: "air_banner_hint")
             case .openRequest:
                 return String(localized: "air_banner_hint_request")
@@ -76,6 +89,13 @@ extension NotificationAction {
                     Constants.ValueKey: Constants.OpenChatValue,
                     Constants.ArgumentKey: identifier,
                 ]
+            case .openGroupPlace(let identifier, let topic):
+                var archived = [
+                    Constants.ValueKey: Constants.OpenGroupPlaceValue,
+                    Constants.ArgumentKey: identifier,
+                ]
+                archived[Constants.TopicKey] = topic
+                return archived
             case .openRequest(let identifier):
                 return [
                     Constants.ValueKey: Constants.OpenRequestValue,

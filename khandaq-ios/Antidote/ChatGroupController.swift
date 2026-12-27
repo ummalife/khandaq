@@ -1240,6 +1240,13 @@ class ChatGroupController: PortraitChatController {
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 54 and 55): a topic's Rename topic, and Close topic or
         // Reopen topic as it is held, while we manage the topics of the group.
         if let topic = place.topicId {
+            // KHANDAQ (GRP-16, rule 66): first the topic's own Mute notifications, for every member.
+            if let mute = ChatMuteMenu.topicSubmenu(topic, of: chat, groups: submanagerGroups,
+                                                    present: { [weak self] controller in
+                self?.present(controller, animated: true, completion: nil)
+            }) {
+                entries.append(mute)
+            }
             let actions: [UIMenuElement] = ForumTopicManage.topicActions(topic, chat: chat, groups: submanagerGroups,
                                                                          presenter: self)
             entries.append(contentsOf: actions)

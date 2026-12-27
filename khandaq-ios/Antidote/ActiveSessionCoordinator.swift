@@ -329,6 +329,9 @@ class ActiveSessionCoordinator: NSObject {
         notificationCoordinator.groupWholeHolds = { [weak self] message in
             return self?.toxManager?.groups.groupWholeHolds(message) ?? false
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 to 65): a message of a group with topics notifies in its
+        // place, titled by the topics the groups hold.
+        notificationCoordinator.submanagerGroups = toxManager.groups
 
         MessageDeliveryWatchdog.shared.bind(toxManager: toxManager)
         MessageDeliveryWatchdog.shared.start()
@@ -812,6 +815,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             switch action {
             case .openChat(let identifier):
                 openChatWithUniqueIdentifier(identifier)
+            case .openGroupPlace(let identifier, let topic):
+                openGroupPlace(identifier, topic: topic)
             case .openRequest(let identifier):
                 if let request = toxManager.objects.object(withUniqueIdentifier: identifier, for: .friendRequest) as? OCTFriendRequest {
                     showFriendRequest(request)
@@ -825,8 +830,10 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         }
 
         // KHANDAQ (0.2.64): a push about a group (a reaction in it) opens the group, not the chat with the
-        // contact who sent the wake.
-        if let groupId = userInfo["khq_gid"] as? String, openGroupChatWithChatIdHex(groupId) {
+        // contact who sent the wake. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 64 and 68): at the place of
+        // its preview, a topic's by `khq_tid`, else General's.
+        if let groupId = userInfo["khq_gid"] as? String,
+           openGroupChatWithChatIdHex(groupId, topic: ForumTopicNotify.topic(ofPush: userInfo)) {
             return
         }
 
@@ -1244,6 +1251,10 @@ extension ActiveSessionCoordinator: NotificationCoordinatorDelegate {
         showChat(chat)
     }
 
+    func notificationCoordinator(_ coordinator: NotificationCoordinator, showPlaceOf chat: OCTChat, topic: String?) {
+        showChat(chat, for: ForumTopicNotify.opening(of: chat, topic: topic, groups: toxManager.groups))
+    }
+
     func notificationCoordinatorShowFriendRequest(_ coordinator: NotificationCoordinator, showRequest request: OCTFriendRequest) {
         showFriendRequest(request)
     }
@@ -1343,6 +1354,10 @@ extension ActiveSessionCoordinator: ChatsTabCoordinatorDelegate {
         IdleIterationPolicy.chatShown(chat.uniqueIdentifier, false)
     }
 
+    func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, placeWillAppear place: ForumTopicPlace, of chat: OCTChat) {
+        notificationCoordinator.placeOpened(place, of: chat)
+    }
+
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, callToChat chat: OCTChat, enableVideo: Bool) {
         callCoordinator.callToChat(chat, enableVideo: enableVideo)
     }
@@ -1371,6 +1386,8 @@ extension ActiveSessionCoordinator: ChatGroupControllerDelegate {
     func chatGroupControllerWillAppear(_ controller: ChatGroupController) {
         notificationCoordinator.banNotificationsForChat(controller.chat)
         IdleIterationPolicy.chatShown(controller.chat.uniqueIdentifier, true)
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 65): its place takes away its own notifications.
+        notificationCoordinator.placeOpened(controller.place, of: controller.chat)
     }
 
     func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {
@@ -1768,9 +1785,21 @@ private extension ActiveSessionCoordinator {
         showChat(chat)
     }
 
-    /// Opens the group with this chat id when this profile is in it; false otherwise.
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 64): the place of a group that a notification names, General's
+    /// for a nil `topic`, over the list of its topics; the feed with Show as messages on; the group as before when it is
+    /// not known here to have topics.
+    func openGroupPlace(_ identifier: String, topic: String?) {
+        guard let chat = toxManager.objects.object(withUniqueIdentifier: identifier, for: .chat) as? OCTChat else {
+            return
+        }
+        showChat(chat, for: ForumTopicNotify.opening(of: chat, topic: topic, groups: toxManager.groups))
+    }
+
+    /// Opens the group with this chat id when this profile is in it; false otherwise. KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md rule 64): a group with topics at the place of the push, the topic `topic` or
+    /// General, over the list of its topics (ForumTopicNotify.opening); a group without topics as before.
     @discardableResult
-    func openGroupChatWithChatIdHex(_ chatIdHex: String) -> Bool {
+    func openGroupChatWithChatIdHex(_ chatIdHex: String, topic: String?) -> Bool {
         guard chatIdHex.count == 64 else {
             return false
         }
@@ -1778,7 +1807,8 @@ private extension ActiveSessionCoordinator {
         guard groups.count > 0 else {
             return false
         }
-        showChat(groups[0])
+        let chat = groups[0]
+        showChat(chat, for: ForumTopicNotify.opening(of: chat, topic: topic, groups: toxManager.groups))
         return true
     }
 

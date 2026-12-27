@@ -77,6 +77,36 @@ enum ChatNotifications {
         NotificationCenter.default.post(name: .chatNotificationsDidChange, object: nil)
     }
 
+    // MARK: The mute of a topic
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 66): the muted_until of `topic` of the group of `chat` on this
+    /// device; 0 for General (nil), whose mute is the group's, and for anything that is no topic of a group.
+    static func topicMutedUntil(_ topic: String?, of chat: OCTChat, store: AirLocalStore = .shared) -> Int64 {
+        guard let topic = topic, OCTForumTopicRules.isTopicId(topic), !chat.isInvalidated, chat.isGroup,
+              let key = key(of: chat) else {
+            return 0
+        }
+        return store.topicMutedUntil(groupKey: key, topic: topic)
+    }
+
+    /// Mutes `topic` of the group of `chat` until `value` (0 unmutes, FOREVER mutes for good), on this device alone:
+    /// the wake sets of the group stay as they are, and the relay never learns the mute of a topic.
+    static func setTopicMutedUntil(_ value: Int64, topic: String, of chat: OCTChat, store: AirLocalStore = .shared) {
+        guard OCTForumTopicRules.isTopicId(topic), !chat.isInvalidated, chat.isGroup, let key = key(of: chat) else {
+            return
+        }
+        store.setTopicMutedUntil(value, groupKey: key, topic: topic)
+        NotificationCenter.default.post(name: .chatNotificationsDidChange, object: nil)
+    }
+
+    /// KHANDAQ (GRP-16, rule 67): whether `place` of the group of `chat` is muted at `now`, as its row in the list of
+    /// topics shows it: a topic while its own mute or the group's holds, General and the feed while the group's holds.
+    static func isMuted(_ place: ForumTopicPlace, of chat: OCTChat, now: Date = Date(),
+                        store: AirLocalStore = .shared) -> Bool {
+        return isMuted(chat, now: now, store: store)
+            || ChatMute.isMuted(topicMutedUntil(place.topicId, of: chat, store: store), at: now)
+    }
+
     /// The first start of version 2 turns the old switches into muted_until, once per profile (AirLocalStore
     /// convertOldMutes): the contacts' from the store, the groups' from Realm. Run after KhandaqCommunity.restoreSound
     /// on the same start; both are idempotent. True when it ran.
@@ -132,8 +162,9 @@ enum ChatNotifications {
         store.setChatSound("", chatKey: key)
     }
 
-    /// Forgets what a group had of its own here when the person leaves it (docs/SOUNDS.md, rule 10). A contact's go
-    /// with the contact (AirLocalStore.forget).
+    /// Forgets what a group had of its own here when the person leaves it (docs/SOUNDS.md, rule 10), the mutes of its
+    /// topics among it (GRP-16, docs/DESIGN-group-topics.md rule 66). A contact's go with the contact
+    /// (AirLocalStore.forget).
     static func forget(_ chat: OCTChat, store: AirLocalStore = .shared) {
         // KHANDAQ (inbox #123): and the place it was left at.
         if !chat.isInvalidated {
@@ -450,6 +481,75 @@ enum ChatMuteMenu {
                 }
                 present(PortraitNavigationController(rootViewController: picker))
         }
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 66): the items of the mute of a topic: a chat's, without those
+    /// of the sound, which a topic has not of its own: every place of a group sounds as the group.
+    static func topicEntries(mutedUntil: Int64, now: Date) -> [Entry] {
+        return entries(mutedUntil: mutedUntil, now: now).filter { entry in
+            entry != .chooseSound && entry != .soundOff && entry != .soundOn
+        }
+    }
+
+    /// Does what `entry` says for `topic` of the group of `chat` at `now`; "Until a date and time" opens its screen
+    /// through `present`. The items of the sound are no items of a topic, and do nothing here.
+    static func perform(_ entry: Entry, topic: String, of chat: OCTChat, now: Date = Date(),
+                        store: AirLocalStore = .shared, present: (UIViewController) -> Void) {
+        guard !chat.isInvalidated else {
+            return
+        }
+        switch entry {
+            case .unmute:
+                ChatNotifications.setTopicMutedUntil(0, topic: topic, of: chat, store: store)
+            case .duration(let duration):
+                ChatNotifications.setTopicMutedUntil(ChatMute.until(duration, now: now), topic: topic, of: chat,
+                                                     store: store)
+            case .forever:
+                ChatNotifications.setTopicMutedUntil(ChatMute.forever, topic: topic, of: chat, store: store)
+            case .untilDate:
+                let picker = ChatMuteUntilController { [weak chat] value in
+                    guard let chat = chat, !chat.isInvalidated else {
+                        return
+                    }
+                    ChatNotifications.setTopicMutedUntil(value, topic: topic, of: chat, store: store)
+                }
+                present(PortraitNavigationController(rootViewController: picker))
+            case .chooseSound, .soundOff, .soundOn:
+                break
+        }
+    }
+
+    /// KHANDAQ (GRP-16, rule 66): "Mute notifications" of `topic`, for the menu of its screen and of its row in the
+    /// list, read when the menu opens; it shows how the topic's own mute stands. Nil for General (nil), whose mute is
+    /// the group's, and in a group not known here to have topics, a group left among them.
+    static func topicSubmenu(_ topic: String?, of chat: OCTChat, groups: OCTSubmanagerGroups?,
+                             present: @escaping (UIViewController) -> Void) -> UIMenu? {
+        guard let topic = topic, OCTForumTopicRules.isTopicId(topic), ForumTopicScreens.hasTopics(chat, groups: groups),
+              ChatNotifications.key(of: chat) != nil else {
+            return nil
+        }
+        let now = Date()
+        let mutedUntil = ChatNotifications.topicMutedUntil(topic, of: chat)
+        let children: [UIMenuElement] = topicEntries(mutedUntil: mutedUntil, now: now).map { entry in
+            let action = UIAction(title: title(of: entry), image: image(of: entry)) { [weak chat] _ in
+                guard let chat = chat else {
+                    return
+                }
+                perform(entry, topic: topic, of: chat, present: present)
+            }
+            action.accessibilityIdentifier = identifier(of: entry)
+            return action
+        }
+        let muted = ChatMute.isMuted(mutedUntil, at: now)
+        let menu = UIMenu(title: String(localized: "chat_notify_mute"),
+                          image: muted ? AirIcon.image("bell-off") : UIImage(systemName: "bell"),
+                          identifier: UIMenu.Identifier("topic.notify"),
+                          children: children)
+        if muted {
+            menu.subtitle = ChatNotifications.valueText(ChatNotifications.state(mutedUntil: mutedUntil, now: now),
+                                                        now: now)
+        }
+        return menu
     }
 
     /// The items for `chat`, read when the menu opens.

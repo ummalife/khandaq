@@ -1822,7 +1822,7 @@ final class AirFileEntry
     /**
      * KHANDAQ (accessibility, 22.12.2026): the word of the mark {@code status} for a sentence that has just said
      * {@code note}, or none when the note says that state already. One of ours not sent was said "Not sent, not sent"
-     * (window ns5): its note (sayFailed) and the word of its mark are the same words, and in Arabic, Pashto, Portuguese
+     * because its note (sayFailed) and the word of its mark are the same words, and in Arabic, Pashto, Portuguese
      * and Swahili the same in another form.
      */
     static String spokenState(final Context context, final AirConversationModel.EntryStatus status,

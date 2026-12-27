@@ -9,10 +9,10 @@ import android.widget.FrameLayout;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -52,6 +52,9 @@ public class AirFileSpokenTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String VOICE = "Voice message";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     @Test
     public void a_voice_note_under_the_player_is_a_voice_message()
@@ -107,14 +110,14 @@ public class AirFileSpokenTest
     // ---- the state of one of ours not sent, said once ----
 
     /**
-     * KHANDAQ (accessibility A-06, 22.12.2026, window ns5): one of ours not sent was said "Not sent, not sent", its
+     * KHANDAQ (accessibility A-06, 22.12.2026): one of ours not sent was said "Not sent, not sent", its
      * note (sayFailed) and the word of its mark one after the other. The word goes when the note says it already. A
      * circle's sentence is made here as its entry ends (CircleEntry.draw), with the app's words read from its sources.
      */
     @Test
     public void ours_not_sent_says_it_once_in_the_sentence_of_a_circle()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final FrameLayout container = new FrameLayout(activity);
         activity.setContentView(container, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                       ViewGroup.LayoutParams.MATCH_PARENT));

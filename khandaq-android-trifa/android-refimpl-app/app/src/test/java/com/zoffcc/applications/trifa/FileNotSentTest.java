@@ -14,9 +14,9 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
@@ -59,6 +59,9 @@ public class FileNotSentTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
+    @Rule
+    public final Screens screens = new Screens();
+
     private Application app;
     private SharedPreferences prefs;
     private ActivityController<AirChatSpeechTest.Chat> screen;
@@ -73,7 +76,7 @@ public class FileNotSentTest
         prefs.edit().clear().commit();
         AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
         AppLockHelper.markProcessUnlocked();
-        screen = Robolectric.buildActivity(AirChatSpeechTest.Chat.class).setup();
+        screen = screens.build(AirChatSpeechTest.Chat.class).setup();
         screen.windowFocusChanged(true);
         idle();
         chat = screen.get();
@@ -131,7 +134,7 @@ public class FileNotSentTest
     public void a_screen_made_again_keeps_nothing_of_the_one_before()
     {
         AirFileEntry.MarksShown.of(row(chat)).turnsNotSent(false, 7L, SENDING);
-        final AirChatSpeechTest.Chat again = Robolectric.buildActivity(AirChatSpeechTest.Chat.class).setup().get();
+        final AirChatSpeechTest.Chat again = screens.build(AirChatSpeechTest.Chat.class).setup().get();
         final AirFileEntry.MarksShown marks = AirFileEntry.MarksShown.of(row(again));
         assertNotSame(AirFileEntry.MarksShown.of(row(chat)), marks);
         assertFalse(marks.turnsNotSent(false, 7L, FAILED));

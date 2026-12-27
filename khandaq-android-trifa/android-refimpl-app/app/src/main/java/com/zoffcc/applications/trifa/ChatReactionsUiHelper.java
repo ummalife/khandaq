@@ -26,9 +26,13 @@ import java.util.List;
  * its message (holdOpensMenu).
  *
  * <p>KHANDAQ (accessibility A-30): to TalkBack a chip with a tap is a button, selected when it holds our reaction.
+ * A focus on a chip, TalkBack's or a keyboard's, stays with the row drawn anew (keepFocus, giveFocus).
  */
 public class ChatReactionsUiHelper
 {
+    /** KHANDAQ (accessibility A-30): the key of the message, where the focus goes as its row of reactions goes. */
+    static final String MESSAGE_KEY = "reactions:message";
+
     interface OnChipTap
     {
         void onTap(String emoji);
@@ -49,6 +53,7 @@ public class ChatReactionsUiHelper
             {
                 return;
             }
+            final String[] focus = keepFocus(row);
             row.removeAllViews();
             JSONArray arr = null;
             try
@@ -64,6 +69,7 @@ public class ChatReactionsUiHelper
             if (arr == null || arr.length() == 0)
             {
                 row.setVisibility(View.GONE);
+                giveFocus(itemView, focus);
                 return;
             }
 
@@ -108,6 +114,7 @@ public class ChatReactionsUiHelper
                 shown.setSelected(own);
                 // KHANDAQ (MSG-45): the chip says its emoji, for the motion of a double tap (AirQuickReaction.chipOf).
                 shown.setTag(R.id.kq_reaction_chip_emoji, emoji);
+                AirFocusKeep.mark(shown, chipKey(emoji));
                 if (groupId != null && !groupId.isEmpty())
                 {
                     AirReactionWho.holdToShow(shown, groupId, reactionsJson);
@@ -119,10 +126,65 @@ public class ChatReactionsUiHelper
                 row.addView(shown);
             }
             row.setVisibility(row.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+            giveFocus(itemView, focus);
         }
         catch (Exception ignored)
         {
         }
+    }
+
+    /** KHANDAQ (accessibility A-30): a chip's key, by its emoji: the chip of an emoji has it in every drawing. */
+    static String chipKey(final String emoji)
+    {
+        return "reaction:" + emoji;
+    }
+
+    /**
+     * KHANDAQ (accessibility A-30, docs/SPOKEN.md section 4, "Reactions drawn anew"): before the row is drawn
+     * anew, at a press of a chip or at any binding of its message, the keys the focus a chip of it holds,
+     * TalkBack's or a keyboard's, goes back to, in turn: that chip's, the chip's after it, the chip's before it,
+     * the message's. Null when no chip holds one (a finger's tap, a focus elsewhere), and then nothing moves.
+     */
+    @Nullable
+    static String[] keepFocus(final ViewGroup row)
+    {
+        final String held = AirFocusKeep.keyNow(row);
+        if (held == null)
+        {
+            return null;
+        }
+        String after = null;
+        String before = null;
+        for (int i = 0; i < row.getChildCount(); i++)
+        {
+            if (held.equals(AirFocusKeep.keyOf(row.getChildAt(i))))
+            {
+                after = i + 1 < row.getChildCount() ? AirFocusKeep.keyOf(row.getChildAt(i + 1)) : null;
+                before = i > 0 ? AirFocusKeep.keyOf(row.getChildAt(i - 1)) : null;
+                break;
+            }
+        }
+        return AirFocusKeep.keys(held, after, before, MESSAGE_KEY);
+    }
+
+    /**
+     * KHANDAQ (accessibility A-30): the focus keepFocus kept, given back once the row drawn anew is laid out,
+     * before its first frame (AirFocusKeep.restore): to the first of the keys there, the message's
+     * (layout_message_container, which speaks for it) where the row went. TalkBack says what it comes to, the
+     * chip's new state included; nothing is announced.
+     */
+    static void giveFocus(final View itemView, @Nullable final String[] keys)
+    {
+        if (keys == null)
+        {
+            return;
+        }
+        final View message = itemView.findViewById(R.id.layout_message_container);
+        if (message != null)
+        {
+            AirFocusKeep.mark(message, MESSAGE_KEY);
+        }
+        AirFocusKeep.restore(itemView, keys);
     }
 
     /**

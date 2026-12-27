@@ -429,7 +429,9 @@ extension ChatGroupController {
         // KHANDAQ (tester 21.11, 8256/8261): locally through the groups submanager, which keeps them deleted when the
         // history sync brings them again.
         var localOnly = [OCTMessageAbstract]()
-        for message in toRemove {
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.6 rule 3): a text of ours retracted takes the parts of its whole with
+        // it, which may be among those picked, and a row gone is read no more.
+        for message in toRemove where !message.isInvalidated {
             if retractsForEveryoneHere(message) {
                 submanagerGroups.deleteGroupMessage(forBoth: message, in: chat)
             } else {

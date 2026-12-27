@@ -87,11 +87,11 @@ final class GroupWholeLiveTests: XCTestCase {
     /// whole at its first part with its words, every other row with its own, a row deleted not at all; what is
     /// notified, off the notices of the wholes and the rows the receive path notifies itself, those no map holds as
     /// they come. The runs whose maps end at their 60 s (j06, j21) are the receiver's with a clock of its own
-    /// (GroupWholeReceiveTests); those of a delete of a part of a whole and of the history (j15, h01 to h08) are for
-    /// the levels that take those. Every run is played before the test says anything.
+    /// (GroupWholeReceiveTests); those of the history (h01 to h08) are for the level that takes those. Every run is
+    /// played before the test says anything.
     func testTheRunsOfTheReferencePlayThroughTheSubmanager() throws {
         let cases = try LongTextVectors.cases("wholeRuns")
-        let notHere = ["j06", "j15", "j21", "h01", "h02", "h03", "h04", "h05", "h06", "h07", "h08"]
+        let notHere = ["j06", "j21", "h01", "h02", "h03", "h04", "h05", "h06", "h07", "h08"]
         var notPlayed: [String] = []
         var differ: [String] = []
         var how = ""

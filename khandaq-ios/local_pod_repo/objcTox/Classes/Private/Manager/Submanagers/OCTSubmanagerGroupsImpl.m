@@ -7528,6 +7528,9 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
 
 - (void)removeGroupMessages:(NSArray<OCTMessageAbstract *> *)messages inChat:(OCTChat *)chat
 {
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 3): Delete for me and the end of a timer take the whole
+    // of a group a row is a part of, all its parts; a row deleted meanwhile is left out.
+    messages = [[self.dataSource managerGetRealmManager] messagesWithTheirGroupWholes:messages];
     if (messages.count == 0) {
         return;
     }
@@ -8029,12 +8032,23 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
     });
 }
 
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 3): Delete for everyone of a part of a whole of ours takes
+/// the whole: each of its parts goes as a message of its own goes, with its 0x42 when it went, which a client before
+/// this version takes part by part. A row deleted meanwhile, as a part that went with its whole, takes nothing.
+- (void)deleteGroupMessageForBoth:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+{
+    NSArray<OCTMessageAbstract *> *rows = message
+        ? [[self.dataSource managerGetRealmManager] messagesWithTheirGroupWholes:@[message]] : @[];
+    for (OCTMessageAbstract *row in rows) {
+        [self deleteOneGroupMessageForBoth:row inChat:chat];
+    }
+}
 
 // KHANDAQ (#193/#179): SEND side of group delete-for-both (the RECEIVE side already exists at
 // handleIncomingGroupDeletePacketWithGroupNumber). Broadcasts the 16-byte 0x42 packet, byte-compatible
 // with Android's HelperMessageDelete.buildGroupDeletePacket. TEXT-only + own message (a file variant
 // needs a 32-byte-anchor packet on both platforms). Local removal always happens.
-- (void)deleteGroupMessageForBoth:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+- (void)deleteOneGroupMessageForBoth:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
 {
     do {
         // KHANDAQ (audit F-6): peerId 0 alone is not "ours" — a history-synced row carries 0 whenever
@@ -8129,6 +8143,11 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
     // asks for one, since the edit goes to the whole group: the row stays as it is and nothing goes, as for the
     // retraction.
     if (message.groupPrivateMessage) {
+        return;
+    }
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 1): nor a row of a whole whose map went, whoever asks:
+    // the 0x41 names one message, and the map that went the bytes of each of its parts.
+    if (message.groupWholeFirst.length > 0) {
         return;
     }
     int32_t messageId = (int32_t)message.messageText.messageId;
@@ -12766,6 +12785,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                                      class:[OCTMessageAbstract class]];
     if (! current || current.isInvalidated || ! current.groupPendingSend || ! current.messageText
         || current.messageText.messageId != 0) {
+        return NO;
+    }
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 1): nor a part that waits as the rest of a whole whose map
+    // went: the map names the bytes of each of its parts.
+    if (current.groupWholeFirst.length > 0) {
         return NO;
     }
     // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): a caption goes with its file in messages of the group of its
@@ -18257,6 +18281,11 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
     if (! chat || chat.isInvalidated) {
         return;
     }
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 3): a part of a whole goes with its whole here too, by a
+    // 0x42 of its author and by a deletion or a purge of a moderator alike, so that the screens and the notifications
+    // are told of every part; the 0x42 of another part of it, which Delete for everyone sends too, then finds no row.
+    // removeGroupMessages, under it, takes the wholes again and finds no row more: each is here once.
+    messages = [[self.dataSource managerGetRealmManager] messagesWithTheirGroupWholes:messages];
     NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray array];
     NSMutableArray<NSString *> *identifiers = [NSMutableArray array];
     NSMutableArray<NSString *> *eventKeys = [NSMutableArray array];

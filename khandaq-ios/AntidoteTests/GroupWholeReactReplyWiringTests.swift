@@ -81,7 +81,7 @@ final class GroupWholeReactReplyWiringTests: XCTestCase {
 
     /// The body of the Swift function whose declaration starts with `head`: from its first brace to the one that closes
     /// it.
-    private static func body(of head: String, in source: String) -> String? {
+    static func body(of head: String, in source: String) -> String? {
         guard let at = source.range(of: head), let open = source[at.upperBound...].firstIndex(of: "{") else {
             return nil
         }

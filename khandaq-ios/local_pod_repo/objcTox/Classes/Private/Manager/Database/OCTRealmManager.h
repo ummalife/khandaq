@@ -344,6 +344,13 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (NSArray<OCTMessageAbstract *> *)groupWholeRowsOfFirst:(NSString *)first inChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 3): `messages`, each with the whole of a group it is a part
+ * of, the rows of its chat whose first part is its first (7.9), in the order of their parts; each row once, and a
+ * row deleted meanwhile left out. A row of no whole is itself alone.
+ */
+- (NSArray<OCTMessageAbstract *> *)messagesWithTheirGroupWholes:(NSArray<OCTMessageAbstract *> *)messages;
+
+/**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 5): in one write transaction, the whole `message` is a part
  * of ends, each of its rows a message of its own again and its words and map gone from its first, and `updateBlock`
  * changes `message`: the readers of the chat see the two together, never one without the other. A row of no whole is

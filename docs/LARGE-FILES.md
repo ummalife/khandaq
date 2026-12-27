@@ -179,11 +179,12 @@ names, order and place) belong to the settings work (task 19C); this is what eac
   too. A row is coming from its first ask, by itself or on a tap, until its bytes are whole or it stops; a tap is
   never refused, and counts. A BEGIN takes such a row only when it asked here, whatever the count: one that comes,
   one tapped, one given up, one that asked before a restart, and one tapped before a restart, by the downloads
-  setting; one that never asked, or that waits for a tap, it takes not, even under the count. On Android a row that
-  only this rule or a hidden member keep back as its record comes does not wait for a tap, and comes by itself once
-  they take it, under the count; and a row that asked here, is not whole and did not stop asks again by itself after
-  a restart, by this rule and under the count. iOS does both next. Android since 27.12.2026
-  (`GroupFileRecordClient.COMING_MOST`), iOS (`kOCTGroupFileRecordFetchesMost`); the desktop takes no record yet.
+  setting; one that never asked, or that waits for a tap, it takes not, even under the count. A row that only this
+  rule or a hidden member keep back as its record comes does not wait for a tap, and comes by itself once they take
+  it, under the count; and a row that asked here, is not whole and did not stop asks again by itself after a restart,
+  by this rule and under the count; each when it is drawn or its author or a source comes. Android since 27.12.2026
+  (`GroupFileRecordClient.COMING_MOST`), iOS since 27.12.2026 too (`kOCTGroupFileRecordFetchesMost`); the desktop
+  takes no record yet.
 - A file that would come by itself needs the free space of this section too; without it, it waits with the words of
   section 7.
 - **The choice (SET-10, 13.12.2026).** One choice a client, for a person's file and a group file alike, and nothing

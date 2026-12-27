@@ -2805,6 +2805,11 @@ private extension ChatGroupController {
         guard let messageFile = message.messageFile else {
             return
         }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a member's row of the history drawn,
+        // in its own entry, an album or a voice message, may come by itself now (groupFileRowDrawn:).
+        if !message.isOutgoing() {
+            submanagerGroups?.groupFileRowDrawn(message)
+        }
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of someone else in Khandaq Community that waits for
         // Accept is not opened by any parser before the tap, the player that reads a voice's length included.
         let hold = KhandaqCommunity.fileHold(of: message, in: chat)

@@ -91,6 +91,16 @@ typedef NS_ENUM(NSInteger, OCTMessageFilePausedBy) {
      * says so. Asking for it again clears it.
      */
     OCTMessageFilePausedByAppClosed = 1 << 4,
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): no pause, and nothing of its entry shows
+     * it. A member's row of the history of a file in chunks that waits (WaitingConfirmation), kept back by the downloads
+     * setting, by its member hidden here, or by no source of its bytes in the group: it asks for its bytes by itself
+     * once they let it, under the count of the rows of the history of its chat that come, when it is drawn or its
+     * author or a source of it comes, after a start too. A row without it waits for a tap. Asking for it, a stop, the
+     * count refusing it and its bytes here whole clear it.
+     */
+    OCTMessageFilePausedByKeptBack = 1 << 5,
 };
 
 typedef NS_ENUM(NSInteger, OCTMessageCallEvent) {

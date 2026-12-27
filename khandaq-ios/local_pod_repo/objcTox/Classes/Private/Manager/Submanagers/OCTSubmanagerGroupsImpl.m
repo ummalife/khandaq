@@ -132,6 +132,9 @@ static const NSTimeInterval kOCTGroupPendingFlushAfterJoinSec = 3.0;
 static const NSTimeInterval kOCTGroupResendSettleQuietSec = 3.0;
 // ... and this long after our node came back at the most, whoever is still to confirm.
 static const NSTimeInterval kOCTGroupResendSettleLimitSec = 15.0;
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a member's row of the history drawn is looked
+// at again this long after (groupFileRowDrawn:), as Android's GROUP_FILE_AUTO_RETRY_COOLDOWN_MS; a test shortens it.
+static const NSUInteger kOCTGroupFileRowDrawnPauseMs = 15000;
 
 /**
  * KHANDAQ (group connection): whether a message sent to the group now reaches somebody, for the status
@@ -185,10 +188,21 @@ NSString *const kOCTGroupForumTopicsChangedGroupIdKey = @"groupId";
 /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the answers to the requests to a member that
 /// holds a file (02 54) that come to us alone, made with the transfer (this object its device).
 @property (nonatomic, strong, nullable) OCTGroupFileHolderServe *holderServe;
-/// KHANDAQ (GRP-28, rule 6): the rows of the history keeping their authors' signatures that would have asked for their
-/// bytes by themselves when no source of theirs was in the group: a source that comes asks for them then. The chat of
-/// each row by the row's id, in this run; main thread.
-@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *groupFileRowsAwaitingSource;
+/// KHANDAQ (GRP-28, rules 5 and 6): the rows of the history that come by themselves once what keeps them back lets them
+/// (OCTGroupFileRowComesByItself): their author or a source of them that joins asks for them then. The chat of each row
+/// by the row's id, in this run: read from the profile the first time a chat is asked of (groupFileChatsRead), then as
+/// the rows change; main thread.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *groupFileRowsComingByThemselves;
+/// KHANDAQ (GRP-28, rule 5): the chats whose rows that come by themselves were read from the profile in this run.
+@property (nonatomic, strong) NSMutableSet<NSString *> *groupFileChatsRead;
+/// KHANDAQ (GRP-28, rule 5): the rows of the history whose transfer was given up in this run, one for each file given
+/// up: drawn or their author joining, they ask no more by themselves until the app starts again. Main thread.
+@property (nonatomic, strong) NSMutableSet<NSString *> *groupFileRowsGivenUp;
+/// KHANDAQ (GRP-28, rule 5): when each row drawn was last looked at (groupFileRowDrawn:), by the row's id, in seconds of
+/// the system's clock since its start. Main thread.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *groupFileRowsDrawnAt;
+/// KHANDAQ (GRP-28, rule 5): the pause before a row drawn is looked at again, 15 s, as Android's.
+@property (nonatomic, assign) NSUInteger groupFileRowDrawnPauseMs;
 /// KHANDAQ (PRS-02): 0x72 to members and what each member asked, made when first needed.
 @property (nonatomic, strong) OCTOnlineSeenMembers *memberOnlineSeen;
 @property (nonatomic, strong) OCTNgcGroupLiveAudio *liveAudio;
@@ -523,7 +537,11 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     _pendingGroupPeerRefreshes = [NSMutableSet set];
     // KHANDAQ (GRP-28): here, as the queues that send read it.
     _ownFileHashes = [NSMutableDictionary dictionary];
-    _groupFileRowsAwaitingSource = [NSMutableDictionary dictionary];
+    _groupFileRowsComingByThemselves = [NSMutableDictionary dictionary];
+    _groupFileChatsRead = [NSMutableSet set];
+    _groupFileRowsGivenUp = [NSMutableSet set];
+    _groupFileRowsDrawnAt = [NSMutableDictionary dictionary];
+    _groupFileRowDrawnPauseMs = kOCTGroupFileRowDrawnPauseMs;
 #if TARGET_OS_IPHONE
     _pendingGroupLeaveBackgroundTask = UIBackgroundTaskInvalid;
 #endif
@@ -10427,11 +10445,19 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         return;
     }
 
-    if ([[self.dataSource managerGetRealmManager] markGroupIncomingFileInterruptedInChat:chat
-                                                                               msgIdHash:msgIdHex
-                                                                            senderPubkey:senderPublicKeyHex]) {
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    if ([realmManager markGroupIncomingFileInterruptedInChat:chat msgIdHash:msgIdHex senderPubkey:senderPublicKeyHex]) {
         OCTLogInfo(@"NGC group file dropped before it was complete, its card ends failed group=%u msgId=%@",
                    groupNumber, msgIdHex);
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): given up, a row of the history asks
+        // for its bytes by itself no more in this run (groupFileRowDrawn:, groupFileSourceJoinedGroupNumber:peerId:).
+        OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                    senderPubkey:senderPublicKeyHex
+                                                                            chat:chat];
+        if (row.groupHistorySync && row.uniqueIdentifier) {
+            [self.groupFileRowsGivenUp addObject:row.uniqueIdentifier];
+        }
     }
 }
 
@@ -12374,8 +12400,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // Asked for again: nothing is said of it until it comes to nothing again.
     if (message.uniqueIdentifier) {
         [self.groupFilesNotSentAgain removeObject:message.uniqueIdentifier];
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): nor is it one kept back or given up,
+        // until it stops coming again.
+        [self.groupFileRowsComingByThemselves removeObjectForKey:message.uniqueIdentifier];
+        [self.groupFileRowsGivenUp removeObject:message.uniqueIdentifier];
     }
-    // KHANDAQ (task 24): asked for again, it is no longer one the person stopped or the app closed on.
+    // KHANDAQ (task 24): asked for again, it is no longer one the person stopped or the app closed on, nor one kept
+    // back (GRP-28).
     [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *f) {
         f.fileType = OCTMessageFileTypeLoading;
         f.pausedBy = OCTMessageFilePausedByNone;
@@ -12385,9 +12416,6 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // signature asks its sources for its bytes, one at a time, each alone, never the whole group, from the first again;
     // any other row asks the group, as before, a live one that keeps the 02 52 of its author's BEGIN too (rule 3).
     if ([self isSourcedGroupFileRow:message]) {
-        if (message.uniqueIdentifier) {
-            [self.groupFileRowsAwaitingSource removeObjectForKey:message.uniqueIdentifier];
-        }
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): one whose file the group's moderation keeps out asks
         // nobody, and comes to nothing as a file with no source in the group does.
         [self moderationKeepsOutSourcesOfGroupFileRow:message inChat:chat groupNumber:(uint32_t)chat.groupNumber];
@@ -16955,42 +16983,40 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
 }
 
 /**
- * Rule 5 and docs/LARGE-FILES.md section 2: the new row of a record of a file in chunks asks for its bytes by itself
- * when the downloads setting takes them now, a source of them is in the group and fewer than
- * kOCTGroupFileRecordFetchesMost rows of the history of the chat are coming; else it waits for a tap. Its source: for a
- * row that keeps its author's signature, its author or a member whose record said it holds the file (rule 6), and such
- * a row asks once one comes when none is in the group (groupFileSourceMayHaveComeForRow:...); for any other row its
- * author. Never in Khandaq Community, nor of a member hidden here (GRP-09). A file of one packet comes whole in the
- * 01 03 right after its record.
+ * Rule 5 and docs/LARGE-FILES.md section 2: a member's row of the history of a file in chunks asks for its bytes by
+ * itself when the downloads setting takes them now, a source of them is in the group and fewer than
+ * kOCTGroupFileRecordFetchesMost rows of the history of the chat are coming. Its source: for a row that keeps its
+ * author's signature, its author or a member whose record said it holds the file (rule 6); for any other row its author.
+ * A row that waits, kept back by its member hidden here (GRP-09), by no source in the group or by the setting, carries
+ * the mark of a row kept back (OCTMessageFilePausedByKeptBack) and asks once they let it, when it is drawn or its author
+ * or a source comes (groupFileRowDrawn:, groupFileSourceJoinedGroupNumber:peerId:); the count refusing it takes the
+ * mark, and it waits for a tap. A row without its author's signature whose author is not in the group stays as it is:
+ * as its record comes, it waits for a tap from then on. A row that asked here and stopped coming stays as it is when it
+ * does not ask. Never in Khandaq Community. A file of one packet comes whole in the 01 03 right after its record.
  */
 - (void)fetchGroupFileRecordRowIfItComesByItself:(OCTMessageAbstract *)row
                                           inChat:(OCTChat *)chat
                                     authorPeerId:(uint32_t)authorPeerId
 {
     OCTMessageFile *file = row.messageFile;
-    NSString *rowId = row.uniqueIdentifier;
 
-    if (rowId) {
-        [self.groupFileRowsAwaitingSource removeObjectForKey:rowId];
-    }
     if (! [OCTNgcGroupFileTransfer shouldUseChunkedTransferForFileSize:(uint64_t)file.fileSize]
-        || [OCTNewMemberHistory isCommunityChatId:chat.groupChatIdHex] || [self isGroupMemberHiddenWithKey:file.groupSenderPubkey]) {
+        || [OCTNewMemberHistory isCommunityChatId:chat.groupChatIdHex]) {
         return;
     }
 
-    if ([self isSourcedGroupFileRow:row]) {
-        if (! [self hasSourceOfGroupFileRow:row inChat:chat]) {
-            [self awaitSourceOfGroupFileRow:row inChat:chat];
-            return;
-        }
-    }
-    else if (authorPeerId == 0) {
+    const BOOL sourced = [self isSourcedGroupFileRow:row];
+
+    if (! sourced && authorPeerId == 0) {
         return;
     }
 
     BOOL (^rule)(OCTChat *, NSString *, OCTToxFileSize) = self.groupFileComesByItself;
 
-    if (rule && ! rule(chat, file.fileName ?: @"", file.fileSize)) {
+    if ([self isGroupMemberHiddenWithKey:file.groupSenderPubkey]
+        || (sourced && ! [self hasSourceOfGroupFileRow:row inChat:chat])
+        || (rule && ! rule(chat, file.fileName ?: @"", file.fileSize))) {
+        [self groupFileRow:row inChat:chat keptBack:YES];
         return;
     }
 
@@ -16999,6 +17025,7 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
 
     if ([[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class] predicate:coming].count
         >= kOCTGroupFileRecordFetchesMost) {
+        [self groupFileRow:row inChat:chat keptBack:NO];
         return;
     }
 
@@ -17805,8 +17832,34 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
 
 #pragma mark - KHANDAQ (GRP-28) the sources of a member's file and a member that holds one (section 12, rules 6 and 7)
 
-/// The most rows of the history that wait for a source of their bytes in this run (groupFileRowsAwaitingSource).
-static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
+/// The most rows of the history that come by themselves kept in memory in this run (groupFileRowsComingByThemselves),
+/// and the most rows drawn whose last look is kept (groupFileRowsDrawnAt).
+static const NSUInteger kOCTGroupFileRowsComingByThemselvesMost = 1024;
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): whether `row` is a member's row of the history
+ * of a file in chunks that comes by itself once what keeps it back lets it: one that waits with the mark of a row kept
+ * back (OCTMessageFilePausedByKeptBack), or one that asked here and stopped coming, cut off by a close or given up, that
+ * the person did not stop. A row that waits without the mark waits for a tap.
+ */
+static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
+{
+    OCTMessageFile *file = (! row || row.isInvalidated) ? nil : row.messageFile;
+
+    if (! file || ! row.groupHistorySync || [row isOutgoing] || file.groupSenderPubkey.length == 0
+        || file.groupMsgIdHashHex.length == 0
+        || ! [OCTNgcGroupFileTransfer shouldUseChunkedTransferForFileSize:(uint64_t)file.fileSize]) {
+        return NO;
+    }
+    switch (file.fileType) {
+        case OCTMessageFileTypeWaitingConfirmation:
+            return (file.pausedBy & OCTMessageFilePausedByKeptBack) != 0;
+        case OCTMessageFileTypeCanceled:
+            return (file.pausedBy & OCTMessageFilePausedByUserCancel) == 0;
+        default:
+            return NO;
+    }
+}
 
 /// The rows of the chat of the file `fileIdHex`, ours and members'. Main thread, as the Realm.
 - (RLMResults *)groupFileRowsWithFileIdHex:(NSString *)fileIdHex inChat:(OCTChat *)chat
@@ -18020,30 +18073,134 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
                                                        nowMs:OCTGroupFileSourcesNowMs()];
 }
 
-/// Rule 6: `row` would have asked for its bytes by itself, and no source of them is in the group: one that comes asks
-/// for them (groupFileSourceJoinedGroupNumber:peerId:). Main thread.
-- (void)awaitSourceOfGroupFileRow:(OCTMessageAbstract *)row inChat:(OCTChat *)chat
+/**
+ * Rule 5: `row` is kept back now (`keptBack`), by its member hidden here, by no source of its bytes in the group or by
+ * the downloads setting, or refused by the count of the rows of the history of its chat that come (not). A row that
+ * waits carries the mark of a row kept back while it is, and comes by itself once they let it; refused, it waits for a
+ * tap. One that asked here and stopped coming stays as it is, and comes by itself later. Main thread.
+ */
+- (void)groupFileRow:(OCTMessageAbstract *)row inChat:(OCTChat *)chat keptBack:(BOOL)keptBack
 {
+    OCTMessageFile *file = row.messageFile;
     NSString *rowId = row.uniqueIdentifier;
     NSString *chatId = chat.uniqueIdentifier;
 
     if (rowId.length == 0 || chatId.length == 0) {
         return;
     }
-    // A bound: the rows that waited go with the rest, and wait for a tap.
-    if (self.groupFileRowsAwaitingSource.count >= kOCTGroupFileRowsAwaitingSourceMost
-        && ! self.groupFileRowsAwaitingSource[rowId]) {
-        [self.groupFileRowsAwaitingSource removeAllObjects];
+    if (keptBack) {
+        [self groupFileRowId:rowId comesByItselfInChatId:chatId];
     }
-    self.groupFileRowsAwaitingSource[rowId] = chatId;
+    if (file.fileType != OCTMessageFileTypeWaitingConfirmation) {
+        return;
+    }
+    if (! keptBack) {
+        [self.groupFileRowsComingByThemselves removeObjectForKey:rowId];
+    }
+    if (((file.pausedBy & OCTMessageFilePausedByKeptBack) != 0) == keptBack) {
+        return;
+    }
+    [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *theFile) {
+        if (keptBack) {
+            theFile.pausedBy |= OCTMessageFilePausedByKeptBack;
+        }
+        else {
+            theFile.pausedBy &= ~OCTMessageFilePausedByKeptBack;
+        }
+    }];
+}
+
+/// Rule 5: the row of `rowId` comes by itself in the chat of `chatId` (groupFileRowsComingByThemselves). A bound: past
+/// it the rows kept go, and the chats are read from the profile again, which keeps their marks. Main thread.
+- (void)groupFileRowId:(NSString *)rowId comesByItselfInChatId:(NSString *)chatId
+{
+    if (self.groupFileRowsComingByThemselves.count >= kOCTGroupFileRowsComingByThemselvesMost
+        && ! self.groupFileRowsComingByThemselves[rowId]) {
+        [self.groupFileRowsComingByThemselves removeAllObjects];
+        [self.groupFileChatsRead removeAllObjects];
+    }
+    self.groupFileRowsComingByThemselves[rowId] = chatId;
+}
+
+/// Rule 5: the ids of the rows of the history of `chat` that come by themselves (OCTGroupFileRowComesByItself), read
+/// from the profile the first time in this run, then kept as they change. Main thread, as the Realm.
+- (NSArray<NSString *> *)groupFileRowIdsComingByThemselvesInChat:(OCTChat *)chat
+{
+    NSString *chatId = chat.uniqueIdentifier;
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    if (chatId.length == 0 || ! realmManager) {
+        return @[];
+    }
+    if (! [self.groupFileChatsRead containsObject:chatId]) {
+        [self.groupFileChatsRead addObject:chatId];
+        NSPredicate *waiting = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND groupHistorySync == YES AND (messageFile.fileType == %d OR messageFile.fileType == %d)",
+                                chatId, (int)OCTMessageFileTypeWaitingConfirmation, (int)OCTMessageFileTypeCanceled];
+        for (OCTMessageAbstract *row in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:waiting]) {
+            if (OCTGroupFileRowComesByItself(row) && row.uniqueIdentifier) {
+                [self groupFileRowId:row.uniqueIdentifier comesByItselfInChatId:chatId];
+            }
+        }
+    }
+    return [self.groupFileRowsComingByThemselves allKeysForObject:chatId];
+}
+
+- (void)groupFileRowDrawn:(OCTMessageAbstract *)message
+{
+    NSString *rowId = message.uniqueIdentifier;
+    OCTChat *chat = OCTGroupFileRowComesByItself(message) ? [self groupOfIncomingFile:message] : nil;
+
+    if (! chat || rowId.length == 0 || [self.groupFileRowsGivenUp containsObject:rowId]) {
+        return;
+    }
+    // A row without its author's signature is looked at while its author is in the group: at once once they are back.
+    if (! [self isSourcedGroupFileRow:message]
+        && [[self.dataSource managerGetTox] groupPeerIdForPublicKeyHex:message.messageFile.groupSenderPubkey
+                                                             groupNumber:(uint32_t)chat.groupNumber
+                                                                   error:nil] == 0) {
+        return;
+    }
+
+    const NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
+    NSNumber *lookedAt = self.groupFileRowsDrawnAt[rowId];
+
+    if (lookedAt && (now - lookedAt.doubleValue) * 1000.0 < (double)self.groupFileRowDrawnPauseMs) {
+        return;
+    }
+    if (! lookedAt && self.groupFileRowsDrawnAt.count >= kOCTGroupFileRowsComingByThemselvesMost) {
+        [self.groupFileRowsDrawnAt removeAllObjects];
+    }
+    self.groupFileRowsDrawnAt[rowId] = @(now);
+
+    // Out of the drawing of the screen: asking for it writes its row.
+    NSString *chatId = chat.uniqueIdentifier;
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) self = weakSelf;
+        if (! self) {
+            return;
+        }
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        OCTMessageAbstract *row = [realmManager objectWithUniqueIdentifier:rowId class:[OCTMessageAbstract class]];
+        OCTChat *again = (OCTChat *)[realmManager objectWithUniqueIdentifier:chatId class:[OCTChat class]];
+
+        if (! OCTGroupFileRowComesByItself(row) || ! again || again.isInvalidated || again.groupNumber < 0
+            || [self.groupFileRowsGivenUp containsObject:rowId]) {
+            return;
+        }
+        const uint32_t authorPeerId = [[self.dataSource managerGetTox] groupPeerIdForPublicKeyHex:row.messageFile.groupSenderPubkey
+                                                                                       groupNumber:(uint32_t)again.groupNumber
+                                                                                             error:nil];
+        [self fetchGroupFileRecordRowIfItComesByItself:row inChat:again authorPeerId:authorPeerId];
+    });
 }
 
 /**
  * Rule 6: a source of the bytes of a row of the history that keeps its author's signature came, into the group or by a
  * record that said it holds the file (Android's group_file_source_came). A row coming that found no source is asked
  * again from its first source; one given up or cut off is asked again from it as such a row asks by itself, and one
- * that waited for a source asks as such a row does. One the person stopped, one waiting for its tap and one here whole
- * stay as they are. Main thread.
+ * kept back (OCTMessageFilePausedByKeptBack) asks as such a row does. One the person stopped, one waiting for its tap
+ * and one here whole stay as they are. Main thread.
  */
 - (void)groupFileSourceMayHaveComeForRow:(OCTMessageAbstract *)row
                                   inChat:(OCTChat *)chat
@@ -18078,7 +18235,7 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
             }
             break;
         case OCTMessageFileTypeWaitingConfirmation:
-            if (row.uniqueIdentifier && self.groupFileRowsAwaitingSource[row.uniqueIdentifier]) {
+            if ((file.pausedBy & OCTMessageFilePausedByKeptBack) != 0) {
                 [self fetchGroupFileRecordRowIfItComesByItself:row inChat:chat authorPeerId:0];
             }
             break;
@@ -18088,17 +18245,30 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
 }
 
 /**
- * Rule 6: the member of `peerId` joined the group: the rows of the history whose source it is, as their author or as a
- * member whose record said it holds the file, and the rows that waited for a source, ask for their bytes as a source
- * that came makes them (groupFileSourceMayHaveComeForRow:...). Main thread.
+ * Rule 6: the member of `peerId` joined the group: the rows of the history whose source it is in this run, as their
+ * author or as a member whose record said it holds the file, ask for their bytes as a source that came makes them
+ * (groupFileSourceMayHaveComeForRow:...). Rule 5: and its own rows that come by themselves, after a start too, ask as
+ * such a row does, unless their transfer was given up in this run (Android's retry_pending_incoming_group_files_for_peer).
+ * Main thread.
  */
 - (void)groupFileSourceJoinedGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
-    OCTChat *chat = self.fileTransfer ? [self chatForGroupNumber:groupNumber createIfNeeded:NO] : nil;
-    NSString *memberKey = chat ? [self holderMemberKeyOfGroupNumber:groupNumber peerId:peerId] : nil;
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
 
-    if (! realmManager || ! chat || chat.isInvalidated || memberKey.length == 0) {
+    if (! realmManager || ! chat || chat.isInvalidated) {
+        return;
+    }
+
+    NSArray<NSString *> *comingIds = [self groupFileRowIdsComingByThemselvesInChat:chat];
+
+    if (comingIds.count > 0) {
+        [self setupFileTransferIfNeeded];
+    }
+
+    NSString *memberKey = self.fileTransfer ? [self holderMemberKeyOfGroupNumber:groupNumber peerId:peerId] : nil;
+
+    if (memberKey.length == 0) {
         return;
     }
 
@@ -18113,22 +18283,30 @@ static const NSUInteger kOCTGroupFileRowsAwaitingSourceMost = 1024;
             }
         }
     }
-    for (NSString *rowId in [self.groupFileRowsAwaitingSource allKeysForObject:chat.uniqueIdentifier]) {
+    NSMutableArray<OCTMessageAbstract *> *own = [NSMutableArray new];
+
+    for (NSString *rowId in comingIds) {
         if ([rowIds containsObject:rowId]) {
             continue;
         }
         OCTMessageAbstract *row = [realmManager objectWithUniqueIdentifier:rowId class:[OCTMessageAbstract class]];
-        if (! row || row.isInvalidated) {
-            [self.groupFileRowsAwaitingSource removeObjectForKey:rowId];
+        if (! OCTGroupFileRowComesByItself(row)) {
+            [self.groupFileRowsComingByThemselves removeObjectForKey:rowId];
             continue;
         }
-        [rowIds addObject:rowId];
-        [rows addObject:row];
+        if ([row.messageFile.groupSenderPubkey caseInsensitiveCompare:memberKey] == NSOrderedSame) {
+            [own addObject:row];
+        }
     }
 
     for (OCTMessageAbstract *row in rows) {
         if (! row.isInvalidated) {
             [self groupFileSourceMayHaveComeForRow:row inChat:chat groupNumber:groupNumber];
+        }
+    }
+    for (OCTMessageAbstract *row in own) {
+        if (OCTGroupFileRowComesByItself(row) && ! [self.groupFileRowsGivenUp containsObject:row.uniqueIdentifier]) {
+            [self fetchGroupFileRecordRowIfItComesByItself:row inChat:chat authorPeerId:peerId];
         }
     }
 }

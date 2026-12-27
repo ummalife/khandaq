@@ -1313,6 +1313,49 @@ public class GroupFileRecordClientTest
                       "record_ngc_transfer_started(message.group_identifier,message.msg_id_hash);");
     }
 
+    @Test
+    public void a_begin_nobody_asked_for_takes_a_row_of_the_history_only_under_the_count()
+    {
+        // Three rows ask; a BEGIN nobody here asked for takes a fourth, which then comes and counts.
+        for (final GroupMessage row : historyRows(GROUP, 3))
+        {
+            assertTrue(asks(row));
+        }
+        final GroupMessage fourth = historyRow(GROUP, CHUNKED);
+        assertTrue(beginTakes(fourth));
+        assertTrue(device.waited.isEmpty());
+        // Past the four, a BEGIN takes nothing, and its row waits for a tap from then on.
+        final GroupMessage fifth = historyRow(GROUP, CHUNKED);
+        assertFalse(beginTakes(fifth));
+        assertEquals(Collections.singletonList(fifth), device.waited);
+        // A BEGIN of a row that comes goes on, and so does one of a tapped row, of a live file, of a file of one
+        // packet of the history and of a file with no row yet.
+        assertTrue(beginTakes(fourth));
+        final GroupMessage tapped = historyRow(GROUP, CHUNKED);
+        device.tapped.add(tapped.id);
+        assertTrue(beginTakes(tapped));
+        final GroupMessage live = historyRow(GROUP, CHUNKED);
+        live.was_synced = false;
+        assertTrue(beginTakes(live));
+        assertTrue(beginTakes(historyRow(GROUP, ONE_PACKET)));
+        assertTrue(beginTakes(null));
+        assertEquals(1, device.waited.size());
+    }
+
+    @Test
+    public void a_begin_asks_the_count_after_the_downloads_setting_and_before_its_assembly()
+    {
+        // After the downloads setting, so that a file it does not take counts for nothing; before the assembly that a
+        // BEGIN taken over a stalled one replaces, so that a BEGIN refused costs nothing.
+        final String transfer = read(JAVA + "NgcGroupFileTransfer.java");
+        assertInOrder(bare(body(transfer, "static void handleIncomingBegin(")),
+                      "if(!HelperGroup.ngc_incoming_download_allowed(groupId,msgIdHex,displayFilename,totalSize,"
+                      + "beginFromPubkey)||((v2!=null)&&!wantedV2(groupId,msgIdHex)))",
+                      "if(!beginTakes(dbMessage)){return;}",
+                      "if(replaceExisting)",
+                      "createAssembly(");
+    }
+
     // =============================================================================================
     // Helpers
     // =============================================================================================
@@ -1358,6 +1401,46 @@ public class GroupFileRecordClientTest
         {
             throw new AssertionError("no GroupFileRecordClient.asks (DESIGN-ngc-signed-history-sync.md section 12"
                                      + " rule 5)");
+        }
+        method.setAccessible(true);
+        try
+        {
+            return (Boolean) method.invoke(null, row);
+        }
+        catch (InvocationTargetException e)
+        {
+            final Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException)
+            {
+                throw (RuntimeException) cause;
+            }
+            if (cause instanceof Error)
+            {
+                throw (Error) cause;
+            }
+            throw new AssertionError(cause);
+        }
+        catch (IllegalAccessException e)
+        {
+            throw new AssertionError(e);
+        }
+    }
+
+    /**
+     * NgcGroupFileTransfer.beginTakes (GRP-28, rule 5): whether a BEGIN takes the row it names, a row of the history
+     * only under the count. Reached by its name: missing, it fails as an assertion that names it.
+     */
+    private static boolean beginTakes(final GroupMessage row)
+    {
+        final Method method;
+        try
+        {
+            method = NgcGroupFileTransfer.class.getDeclaredMethod("beginTakes", GroupMessage.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no NgcGroupFileTransfer.beginTakes (DESIGN-ngc-signed-history-sync.md section"
+                                     + " 12 rule 5)");
         }
         method.setAccessible(true);
         try

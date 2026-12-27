@@ -314,7 +314,11 @@ public class HelperMsgNotification
                 // KHANDAQ (0.2.64): the kind as a push preview gives it (PushPreviewPayload.fileKind, the rule of every
                 // client): a voice message is a ".file.m4a", any other audio a file with its name. Both paths name a
                 // file alike, so the message coming over Tox after its preview does not relabel it.
-                final String kind = PushPreviewPayload.fileKind(file_name, null);
+                // KHANDAQ (28.12.2026): with the type the phone gives the name, as the push and the event of this
+                // notification ask for it (incoming_file_event): a .3gpp the phone calls a video was a video in its
+                // push and a file here (FileKindAsPushTest).
+                final String type = HelperFiletransfer.guess_mime_type_from_filename(file_name);
+                final String kind = PushPreviewPayload.fileKind(file_name, type);
                 if (PushPreviewPayload.KIND_PHOTO.equals(kind))
                 {
                     return ctx.getString(R.string.notification_media_photo);

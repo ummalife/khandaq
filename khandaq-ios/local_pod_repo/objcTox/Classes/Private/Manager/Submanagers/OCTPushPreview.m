@@ -1149,8 +1149,9 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewFor
 
 // KHANDAQ (28.12.2026, docs/PUSH_PREVIEWS.md "Kinds from a file"): the video type the platform reports for a name,
 // as Android's push takes the MIME type it guesses from the name (video/*). Here the type of the extension of the
-// name as it is shown (fileUTIFromFileName takes it so too) conforms to public.movie and not to public.audio, since
-// an m4a is an MPEG-4 movie and audio to iOS. An extension iOS does not know gives a dynamic type of public.data.
+// name as it is shown (fileUTIFromFileName takes it so too) conforms to public.movie and not to public.audio: audio
+// stays a file on any version of iOS that would declare a type both. On iOS 26.5 none of 196 extensions probed is
+// both, an m4a being audio alone. An extension iOS does not know gives a dynamic type of public.data.
 + (BOOL)platformReportsVideoForName:(NSString *)fileName
 {
     NSString *extension = [OCTFileTools displaySafeFileName:fileName].lowercaseString.pathExtension;

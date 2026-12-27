@@ -36,10 +36,12 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (accessibility A-39, A-42, WCAG 1.1.1, 2.4.2; docs/DESIGN-history-new-members.md rule 31): the photo viewer
  * for TalkBack. Its window is named "Photo", and the video viewer's "Video", where TalkBack said the app's name as
  * either opened. Its picture says what it is, after the top bar, where TalkBack passed it over: "Photo". A picture a
- * new member got as a preview says the words of rule 31 after it, as its tile in the chat's gallery says them: the
- * photo viewer, which every picture of a group opens in, said them nowhere. The viewers are not built in a JVM test
- * here: their names and the order are read from the manifest and the layout, the wiring from the sources, the words
- * from res/values (GroupRelayedHistoryTest.AppStrings); a preview is asked of a group's row in InMemoryOrma.
+ * new member got as a preview says the words of rule 31 after it, as its tile in the chat's gallery says them, and
+ * shows them over the album's caption, on its plate, as iOS shows them over its caption; on a plate of their own where
+ * the page has no caption. The photo viewer, which every picture of a group opens in, said and showed them nowhere.
+ * The viewers are not built in a JVM test here: their names and the order are read from the manifest and the layout,
+ * the wiring from the sources, the words from res/values (GroupRelayedHistoryTest.AppStrings); a preview is asked of a
+ * group's row in InMemoryOrma.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -48,6 +50,7 @@ public class MediaViewerSpokenTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String PHOTO_VIEWER = JAVA + "ImageviewerActivity_SD.java";
     private static final String VIDEO_VIEWER = JAVA + "MediaViewerActivity.java";
+    private static final String ALBUM_VIEWER = JAVA + "MediaAlbumViewer.java";
     private static final String MANIFEST = "src/main/AndroidManifest.xml";
     private static final String PHOTO_LAYOUT = "src/main/res/layout/activity_imageviewer.xml";
     private static final String GROUP = "5a3f0c7e9b1d2468ace0135792468ace0135792468ace0135792468ace013579";
@@ -105,11 +108,34 @@ public class MediaViewerSpokenTest
     {
         final String create = body(bare(read(PHOTO_VIEWER)), "protectedvoidonCreate(BundlesavedInstanceState)");
         assertInOrder(create, "finalPhotoViewphotoView=(PhotoView)findViewById(R.id.big_image);",
-                      "photoView.setContentDescription(photoWords(this,ChatMediaHelper.isGroupPreview(this,"
-                      + "getIntent())));",
-                      "GlideApp.");
+                      "finalbooleanpreview=ChatMediaHelper.isGroupPreview(this,getIntent());",
+                      "photoView.setContentDescription(photoWords(this,preview));", "GlideApp.");
         // Nothing is said by an announcement as it opens: the words would go under the field of the chat behind it.
         assertFalse(create, create.contains("AirComposerNotice.say("));
+    }
+
+    @Test
+    public void a_preview_shows_the_words_over_the_caption_as_on_ios()
+    {
+        final String words = "Preview only: the picture was sent before you joined.";
+        assertEquals(words, MediaAlbumViewer.overCaption(words, null));
+        assertEquals(words, MediaAlbumViewer.overCaption(words, ""));
+        assertEquals(words + "\nBring water", MediaAlbumViewer.overCaption(words, "Bring water"));
+    }
+
+    @Test
+    public void the_words_go_over_the_caption_of_the_page_or_on_a_plate_of_their_own()
+    {
+        final String create = body(bare(read(PHOTO_VIEWER)), "protectedvoidonCreate(BundlesavedInstanceState)");
+        // The page's caption, if its album has one, is up before them: they go over it.
+        assertInOrder(create, "MediaAlbumViewer.attach(", "finalbooleanpreview=",
+                      "if(preview){MediaAlbumViewer.showOverCaption(this,"
+                      + "getString(R.string.air_history_preview_only));}");
+        final String over = body(bare(read(ALBUM_VIEWER)),
+                                 "staticvoidshowOverCaption(finalActivityactivity,finalStringwords)");
+        assertInOrder(over, "finalTextViewcaption=activity.findViewById(R.id.media_album_caption);",
+                      "if(caption!=null){caption.setText(overCaption(words,caption.getText()));return;}",
+                      "showCaption(activity,words);");
     }
 
     @Test

@@ -103,8 +103,14 @@ public class ImageviewerActivity_SD extends KqActivity
         final PhotoView photoView = (PhotoView) findViewById(R.id.big_image);
         photoView.setImageResource(R.drawable.round_loading_animation);
         // KHANDAQ (accessibility A-39, WCAG 1.1.1; docs/DESIGN-history-new-members.md rule 31): TalkBack comes to the
-        // picture after the top bar and says what it is; a picture a new member got as a preview says so after it.
-        photoView.setContentDescription(photoWords(this, ChatMediaHelper.isGroupPreview(this, getIntent())));
+        // picture after the top bar and says what it is; a picture a new member got as a preview says so after it,
+        // and shows the words over the album's caption, as on iOS.
+        final boolean preview = ChatMediaHelper.isGroupPreview(this, getIntent());
+        photoView.setContentDescription(photoWords(this, preview));
+        if (preview)
+        {
+            MediaAlbumViewer.showOverCaption(this, getString(R.string.air_history_preview_only));
+        }
 
         String image_cache_key = getIntent().getStringExtra("image_cache_key");
         if ((image_cache_key == null) || (image_cache_key.isEmpty()))

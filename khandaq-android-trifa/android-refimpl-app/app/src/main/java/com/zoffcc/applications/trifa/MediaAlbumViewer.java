@@ -525,6 +525,32 @@ final class MediaAlbumViewer
         }
     }
 
+    /**
+     * KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31; accessibility A-39): {@code words} over the
+     * album's caption, on its plate, as iOS shows a preview's words over its caption; on a plate of their own where the
+     * page has no caption. The caption is up first (attach).
+     */
+    static void showOverCaption(final Activity activity, final String words)
+    {
+        if ((activity == null) || (words == null) || words.trim().isEmpty())
+        {
+            return;
+        }
+        final TextView caption = activity.findViewById(R.id.media_album_caption);
+        if (caption != null)
+        {
+            caption.setText(overCaption(words, caption.getText()));
+            return;
+        }
+        showCaption(activity, words);
+    }
+
+    /** The text of the caption's plate: {@code words}, then the caption on a line of its own when there is one. */
+    static String overCaption(final String words, @Nullable final CharSequence caption)
+    {
+        return ((caption == null) || (caption.length() == 0)) ? words : words + "\n" + caption;
+    }
+
     /** The album's caption at the bottom, over the photo, on the plate of the media. */
     private static void showCaption(final Activity activity, final String caption)
     {

@@ -102,6 +102,8 @@ public class AutoDownloadRuleTest
         assertTrue(flat(helper).contains("final long size, @Nullable final String author) { if"
                                          + " (is_ngc_incoming_stopped(groupId, msgIdHash)) { return false; } if"
                                          + " (GroupHiddenMembers.isHidden(groupId, author)) { return"
+                                         + " is_ngc_manual_download_requested(groupId, msgIdHash); } if"
+                                         + " (is_ngc_waits_for_tap(groupId, msgIdHash)) { return"
                                          + " is_ngc_manual_download_requested(groupId, msgIdHash); } return"
                                          + " KhandaqCommunity.fileComesByItself(groupId,"
                                          + " HelperFiletransfer.attachment_comes_by_itself(fileName, size)) ||"

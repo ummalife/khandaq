@@ -3116,7 +3116,13 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                                              reply);
     }
 
-    static void add_attachment_ngc(Context c, Intent data, Intent orig_intent, String groupid_local, boolean activity_group_num)
+    /**
+     * A file picked or shared, to the group. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): the screen's
+     * ({@code activity_group_num}) goes into the place on screen; any other into {@code topic}, the topic chosen for
+     * it (null for General).
+     */
+    static void add_attachment_ngc(Context c, Intent data, Intent orig_intent, String groupid_local,
+                                   boolean activity_group_num, @Nullable final String topic)
     {
         HelperGeneric.logI(TAG, "add_attachment:001");
 
@@ -3228,6 +3234,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                 else
                 {
                     HelperGeneric.logI(TAG, "add_outgoing_file:activity_group_num:FALSE");
+                    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4): into the topic chosen for it, its id
+                    // carrying it (ForumTopicRules.fileIdIn).
+                    final HelperFileReply.SendReply into_topic = new HelperFileReply.SendReply(null, topic);
                     final Thread t2 = new Thread()
                     {
                         @Override
@@ -3280,7 +3289,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                             }
                             final GroupOutgoingFileHandle handle = OutgoingMedia.sendingAsFiles(as_files, () -> {
                                 return add_outgoing_file(c, groupid_local, data.getData().toString(), fileName_,
-                                                         data.getData(), 0, false, activity_group_num, false);
+                                                         data.getData(), 0, false, activity_group_num, false, true,
+                                                         into_topic);
                             });
                             if (handle != null)
                             {
@@ -3297,6 +3307,13 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             e.printStackTrace();
             HelperGeneric.logI(TAG, "select_file:22:EE1:" + e.getMessage());
         }
+    }
+
+    /** As above; a file that is not the screen's goes into General. */
+    static void add_attachment_ngc(Context c, Intent data, Intent orig_intent, String groupid_local,
+                                   boolean activity_group_num)
+    {
+        add_attachment_ngc(c, data, orig_intent, groupid_local, activity_group_num, null);
     }
 
     /**
@@ -5881,7 +5898,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
     /**
      * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): as above; {@code place}, the place chosen for a group
-     * with topics a text is shared to, which it opens on, the text under its field; null for none.
+     * with topics a text or files are shared to, which it opens on, a text under its field; null for none.
      */
     static void show_messagelist_for_id(Context c, String id, String fill_out_text, @Nullable ForumTopicPlace place)
     {

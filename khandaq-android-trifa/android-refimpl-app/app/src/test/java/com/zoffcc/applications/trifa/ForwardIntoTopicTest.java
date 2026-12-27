@@ -399,12 +399,11 @@ public class ForwardIntoTopicTest
     public void a_share_into_a_place_goes_there_and_a_text_opens_there()
     {
         final String share = read(JAVA + "ShareActivity.java");
+        // To one group with topics as to one chat, files too: none of it goes as to several chats (section 7).
         assertInOrder(bare(body(share, "private void shareTo(")),
-                      "finalbooleanwords=\"text/plain\".equals(type)&&(text!=null);",
-                      "finalbooleanintoPlace=(chats.size()==1)&&(chats.get(0).kind==AirForwardTargets.Kind.GROUP)"
-                      + "&&(chats.get(0).place!=null)&&!words&&!uris.isEmpty();",
-                      "if((chats.size()==1)&&!intoPlace&&",
+                      "if((chats.size()==1)&&((comment==null)||comment.trim().isEmpty())&&",
                       "caseGROUP:sharePlace=chat.place;deliverTo(2,");
+        assertFalse(bare(share).contains("intoPlace"));
         assertInOrder(bare(body(share, "void handleSendTextToGroup(")),
                       "GroupMessageListActivity.show_messagelist_for_id(this,group_id,sharedText,sharePlace);");
         assertInOrder(bare(body(share, "void handleSendMultipleTextToGroup(")),
@@ -415,6 +414,119 @@ public class ForwardIntoTopicTest
                                       + " @Nullable ForumTopicPlace place)"));
         assertInOrder(open, "if((place==null)&&ForumTopicScreens.opensOnList(c,id,fill_out_text))",
                       "intent.putExtra(ForumTopicPlace.EXTRA,ForumTopicScreens.sharedPlace(id,fill_out_text,place));");
+    }
+
+    /**
+     * Section 7: files shared to one group with topics go as to one chat, into the place chosen for it: a file after
+     * the question of a send of more than 15 minutes, photos and videos through the preview of one chat, its caption
+     * and Group with them, and the place opens, as with a text. The place is the one this share chose, whatever share
+     * comes while its files are opened or its preview is open. Before, they went at once, as to several chats.
+     */
+    @Test
+    public void files_shared_into_a_place_go_through_the_preview_of_one_chat_and_open_it()
+    {
+        final String share = bare(read(JAVA + "ShareActivity.java"));
+        final String opens = "GroupMessageListActivity.show_messagelist_for_id(this,id,null,place);";
+        final String one = body(share, "voidhandleSendImage(Intentintent,Stringid,inttype)");
+        assertTrue(one, one.startsWith("{finalForumTopicPlaceplace=sharePlace;"));
+        assertInOrder(one, "if(held.uris.isEmpty()){openChosen(id,type,place);this.finish();return;}",
+                      "add_attachment_ngc(this,intent_fixup,intent,id,false,topicOf(place));"
+                      + "KhandaqSounds.messageSent();" + opens);
+        final String many = body(share, "voidhandleSendMultipleImages(Intentintent,Stringid,inttype)");
+        assertTrue(many, many.startsWith("{finalForumTopicPlaceplace=sharePlace;"));
+        assertInOrder(many, "if(openPreview(imageUris,id,type,place)){return;}",
+                      "holdThen(imageUris,held->sendShared(held,id,type,place));");
+        assertInOrder(body(share, "privatebooleanopenPreview("),
+                      "previewChatId=id;previewChatType=type;previewPlace=place;",
+                      "previewChatId=null;previewPlace=null;returnfalse;");
+        assertInOrder(body(share, "privatevoidonPreviewResult("),
+                      "finalForumTopicPlaceplace=previewPlace;previewPlace=null;previewChatId=null;",
+                      "holdThen(uris,held->sendPreviewed(id,type,place,data,held));");
+        assertInOrder(body(share, "privatevoidsendPreviewed("),
+                      "if(held.uris.isEmpty()){openChosen(id,type,place);finishUnlessNewerShare();return;}",
+                      "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,-1,id,"
+                      + "false,topicOf(place),()->GroupMessageListActivity.show_messagelist_for_id(this,id,null,"
+                      + "place),held::release,this::finishUnlessNewerShare);");
+        assertInOrder(body(share, "privatevoidsendShared("),
+                      "MediaSendPreviewHelper.dispatchAttachments(this,shared,MediaSendPreviewHelper.TARGET_GROUP,-1,"
+                      + "id,false,null,topicOf(place));" + opens);
+        assertInOrder(body(share, "privatevoidopenChosen("), opens);
+        // Every group a share of files opens is on the place chosen for it.
+        assertEquals(0, occurrences(share, "show_messagelist_for_id(this,id,null);"));
+        assertEquals("{return(place==null)?null:place.topic;}", body(share, "staticStringtopicOf("));
+    }
+
+    /**
+     * Section 7 and 12.4: the topic of the place a share chose goes with its files, the id of each carrying it, and
+     * with their caption, the caption of files all refused too. A send of the screen of the group goes into the place
+     * on screen, as before, and one the question of a long send sends to a person instead carries no topic.
+     */
+    @Test
+    public void the_topic_of_a_share_goes_with_its_files_and_their_caption()
+    {
+        final String media = bare(read(JAVA + "MediaSendPreviewHelper.java"));
+        assertInOrder(body(media, "staticvoidhandlePreviewResult(finalActivityactivity,finalIntentdata,"
+                                  + "finalStringtarget,finallongfriendnum,finalStringgroupId,"
+                                  + "finalbooleanactivityPeer,@NullablefinalStringtopic,"),
+                      "if(!TARGET_GROUP.equals(target)){OutgoingMedia.sendingAsFiles(asFiles,()->{sendConfirmedMedia("
+                      + "activity,uris,caption,target,friendnum,groupId,activityPeer,grouped,null);});",
+                      "publicvoidtoGroup(){went=true;OutgoingMedia.sendingAsFiles(asFiles,()->{sendConfirmedMedia("
+                      + "activity,uris,caption,target,friendnum,groupId,activityPeer,grouped,topic);});",
+                      "sendConfirmedMedia(activity,uris,caption,TARGET_FRIEND,friendNumber,null,false,grouped,"
+                      + "null);");
+        assertTrue(media.contains("{handlePreviewResult(activity,data,target,friendnum,groupId,activityPeer,null,"
+                                  + "null,null,null);}"));
+        assertInOrder(body(media, "staticvoidsendConfirmedMedia("),
+                      "elseif(captionText!=null){sendGroupCaption(context,groupId,captionText,0L,"
+                      + "activityPeer?HelperFileReply.topicForGroupSend(groupId):topic);return;}",
+                      "OutgoingAttachmentQueue.enqueueGroupUris(context,groupUris,groupId,activityPeer,captionText,"
+                      + "MediaAlbumSend.planFor(context,groupUris,captionText,grouped),null,topic);return;}",
+                      "dispatchAttachments(context,sendable,target,friendnum,groupId,activityPeer,album,null);");
+        assertInOrder(body(media, "publicstaticvoiddispatchAttachments(finalContextcontext,finalList<Uri>uris,"
+                                  + "finalStringtarget,finallongfriendnum,finalStringgroupId,"
+                                  + "finalbooleanactivityPeer,finalMediaAlbum.Planalbum,@NullablefinalStringtopic)"),
+                      "if(TARGET_GROUP.equals(target)){OutgoingAttachmentQueue.enqueueGroupUris(context,sendable,"
+                      + "groupId,activityPeer,null,null,null,topic);return;}");
+        assertTrue(media.contains("{dispatchAttachments(context,uris,target,friendnum,groupId,activityPeer,null,"
+                                  + "null);}"));
+
+        final String group = bare(read(JAVA + "GroupMessageListActivity.java"));
+        assertInOrder(body(group, "staticvoidadd_attachment_ngc(Contextc,Intentdata,Intentorig_intent,"
+                                  + "Stringgroupid_local,booleanactivity_group_num,@NullablefinalStringtopic)"),
+                      "finalHelperFileReply.SendReplyreply=HelperFileReply.forGroupFile(groupid_local);",
+                      "finalHelperFileReply.SendReplyinto_topic=newHelperFileReply.SendReply(null,topic);"
+                      + "finalThreadt2=newThread()",
+                      "add_outgoing_file(c,groupid_local,data.getData().toString(),fileName_,data.getData(),0,false,"
+                      + "activity_group_num,false,true,into_topic);");
+        assertTrue(group.contains("staticvoidadd_attachment_ngc(Contextc,Intentdata,Intentorig_intent,"
+                                  + "Stringgroupid_local,booleanactivity_group_num){add_attachment_ngc(c,data,"
+                                  + "orig_intent,groupid_local,activity_group_num,null);}"));
+    }
+
+    /**
+     * Rule 60 and section 8: files shared into a topic closed to us since it was chosen take nothing, as a forward into
+     * it: before the question of a long send, the files held for them are closed, and the place opens with "The topic
+     * is closed" under its field. General and a group without topics are never closed.
+     */
+    @Test
+    public void files_shared_into_a_topic_closed_since_take_nothing_and_its_place_says_so()
+    {
+        final String share = bare(read(JAVA + "ShareActivity.java"));
+        final String closed = "if(closedSince(id,place,held)){";
+        assertInOrder(body(share, "voidhandleSendImage(Intentintent,Stringid,inttype)"),
+                      closed + "this.finish();return;}", "GroupLongSend.sendOrAsk(this,id,one,");
+        assertInOrder(body(share, "privatevoidsendShared("), closed + "this.finish();return;}",
+                      "GroupLongSend.sendOrAsk(this,id,shared,");
+        assertInOrder(body(share, "privatevoidsendPreviewed("), closed + "finishUnlessNewerShare();return;}",
+                      "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,");
+        assertEquals(3, occurrences(share, "closedSince(id,place,held)"));
+        assertEquals("{if(!ForumTopicScreens.closedToUs(id,topicOf(place))){returnfalse;}held.release();"
+                     + "AirComposerNotice.sayOnReturn(getString(R.string.forum_topic_closed),false);"
+                     + "GroupMessageListActivity.show_messagelist_for_id(this,id,null,place);returntrue;}",
+                     body(share, "privatebooleanclosedSince("));
+        ForumTopicPlaces.groupHasTopics(LESSONS_ID);
+        assertFalse(ForumTopicScreens.closedToUs(LESSONS_ID, null));
+        assertFalse(ForumTopicScreens.closedToUs(FAMILY_ID, null));
     }
 
     /** Rule 42: a text shared to a group with topics opens the place chosen for it, General when none was. */
@@ -435,6 +547,17 @@ public class ForwardIntoTopicTest
     }
 
     // ---- parts ----
+
+    /** How many times {@code part} stands in {@code text}. */
+    private static int occurrences(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1))
+        {
+            n++;
+        }
+        return n;
+    }
 
     private static AirForwardPicker.Choice withTopics(final AirForwardTargets.Chat... chats)
     {

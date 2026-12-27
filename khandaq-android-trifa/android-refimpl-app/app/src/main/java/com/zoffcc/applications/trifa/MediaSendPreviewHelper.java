@@ -328,7 +328,7 @@ public final class MediaSendPreviewHelper
                                            final String target, final long friendnum,
                                            final String groupId, final boolean activityPeer)
     {
-        handlePreviewResult(activity, data, target, friendnum, groupId, activityPeer, null, null, null);
+        handlePreviewResult(activity, data, target, friendnum, groupId, activityPeer, null, null, null, null);
     }
 
     /**
@@ -336,12 +336,14 @@ public final class MediaSendPreviewHelper
      * asks first (GroupLongSend; task 24, D2), and may go to a person instead, with its caption, whose chat opens;
      * {@code afterGroup} runs once it went to the group, {@code done} after any answer, Cancel too. Without a question
      * both run at once. KHANDAQ (SYS-01): {@code left} runs before {@code done} when nothing went, as after Cancel: a
-     * share closes the files it held for the send (SharedSources).
+     * share closes the files it held for the send (SharedSources). KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md
+     * section 7): {@code topic}, the topic a share's files and their caption go into in the group (null for General);
+     * a send of the screen goes into the place on screen.
      */
     static void handlePreviewResult(final Activity activity, final Intent data, final String target,
                                     final long friendnum, final String groupId, final boolean activityPeer,
-                                    @Nullable final Runnable afterGroup, @Nullable final Runnable left,
-                                    @Nullable final Runnable done)
+                                    @Nullable final String topic, @Nullable final Runnable afterGroup,
+                                    @Nullable final Runnable left, @Nullable final Runnable done)
     {
         final ArrayList<Uri> uris = (data == null) ? null : data.getParcelableArrayListExtra(EXTRA_URI_LIST);
         if (uris == null || uris.isEmpty())
@@ -366,7 +368,7 @@ public final class MediaSendPreviewHelper
         if (!TARGET_GROUP.equals(target))
         {
             OutgoingMedia.sendingAsFiles(asFiles, () -> {
-                sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+                sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped, null);
             });
             if (done != null)
             {
@@ -384,7 +386,8 @@ public final class MediaSendPreviewHelper
             {
                 went = true;
                 OutgoingMedia.sendingAsFiles(asFiles, () -> {
-                    sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped);
+                    sendConfirmedMedia(activity, uris, caption, target, friendnum, groupId, activityPeer, grouped,
+                                       topic);
                 });
                 if (afterGroup != null)
                 {
@@ -397,7 +400,8 @@ public final class MediaSendPreviewHelper
             {
                 went = true;
                 OutgoingMedia.sendingAsFiles(asFiles, () -> {
-                    sendConfirmedMedia(activity, uris, caption, TARGET_FRIEND, friendNumber, null, false, grouped);
+                    sendConfirmedMedia(activity, uris, caption, TARGET_FRIEND, friendNumber, null, false, grouped,
+                                       null);
                 });
                 MessageListActivity.show_messagelist_for_friend(activity, publicKey, null);
             }
@@ -417,9 +421,14 @@ public final class MediaSendPreviewHelper
         });
     }
 
+    /**
+     * What the preview confirmed, to its chat. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): to a group,
+     * a send of the screen ({@code activityPeer}) goes into the place on screen; any other into {@code topic}, the
+     * topic chosen for it (null for General), its caption too.
+     */
     static void sendConfirmedMedia(final Context context, final List<Uri> uris, final String caption,
                                    final String target, final long friendnum, final String groupId,
-                                   final boolean activityPeer, final boolean grouped)
+                                   final boolean activityPeer, final boolean grouped, @Nullable final String topic)
     {
         final String captionText = (caption == null || caption.trim().isEmpty()) ? null : caption.trim();
         // KHANDAQ (task 14): a file over the limit is refused here, named with its size and the limit, before the
@@ -444,12 +453,13 @@ public final class MediaSendPreviewHelper
                 // Every file was refused: the caption goes as a text, as it did when the group refused them later.
                 // KHANDAQ (GRP-16): into the topic the files would have gone into.
                 sendGroupCaption(context, groupId, captionText, 0L,
-                                 activityPeer ? HelperFileReply.topicForGroupSend(groupId) : null);
+                                 activityPeer ? HelperFileReply.topicForGroupSend(groupId) : topic);
                 return;
             }
             // KHANDAQ (owner task 4): two to twenty photos and videos with "Group" on go as one album.
             OutgoingAttachmentQueue.enqueueGroupUris(context, groupUris, groupId, activityPeer, captionText,
-                                                     MediaAlbumSend.planFor(context, groupUris, captionText, grouped));
+                                                     MediaAlbumSend.planFor(context, groupUris, captionText, grouped),
+                                                     null, topic);
             return;
         }
 
@@ -464,7 +474,7 @@ public final class MediaSendPreviewHelper
         final MediaAlbum.Plan album = MediaAlbumSend.planFor(context, sendable, captionText, grouped);
         try
         {
-            dispatchAttachments(context, sendable, target, friendnum, groupId, activityPeer, album);
+            dispatchAttachments(context, sendable, target, friendnum, groupId, activityPeer, album, null);
         }
         finally
         {
@@ -594,11 +604,12 @@ public final class MediaSendPreviewHelper
     /**
      * Send picked URIs through the legacy attachment path (async friendnum wait, proven stable).
      * KHANDAQ (owner task 4): {@code album}, when not null, is the plan of a send to a person, the uris its items in
-     * index order.
+     * index order. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): to a group, files that are not the
+     * screen's go into {@code topic} (null for General); the screen's into the place on screen.
      */
     public static void dispatchAttachments(final Context context, final List<Uri> uris, final String target,
                                            final long friendnum, final String groupId, final boolean activityPeer,
-                                           final MediaAlbum.Plan album)
+                                           final MediaAlbum.Plan album, @Nullable final String topic)
     {
         if (context == null || uris == null || uris.isEmpty())
         {
@@ -620,7 +631,7 @@ public final class MediaSendPreviewHelper
         // in-flight sibling, so only the LAST picked photo/video survived.
         if (TARGET_GROUP.equals(target))
         {
-            OutgoingAttachmentQueue.enqueueGroupUris(context, sendable, groupId, activityPeer);
+            OutgoingAttachmentQueue.enqueueGroupUris(context, sendable, groupId, activityPeer, null, null, null, topic);
             return;
         }
 
@@ -642,7 +653,7 @@ public final class MediaSendPreviewHelper
                                            final String target, final long friendnum,
                                            final String groupId, final boolean activityPeer)
     {
-        dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer, null);
+        dispatchAttachments(context, uris, target, friendnum, groupId, activityPeer, null, null);
     }
 
     public static void persistUriPermissions(final Context context, final List<Uri> uris)

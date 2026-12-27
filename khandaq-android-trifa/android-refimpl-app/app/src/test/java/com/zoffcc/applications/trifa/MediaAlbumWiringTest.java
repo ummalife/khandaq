@@ -362,7 +362,7 @@ public class MediaAlbumWiringTest
         // Photos and videos shared from another app go through the preview of the chat chosen, and from there as
         // one album with its caption; anything else among them goes as before.
         final String share = java("ShareActivity.java");
-        assertInOrder(share, "voidhandleSendMultipleImages(", "if(openPreview(imageUris,id,type)){return;}",
+        assertInOrder(share, "voidhandleSendMultipleImages(", "if(openPreview(imageUris,id,type,place)){return;}",
                       "MediaSendPreviewHelper.dispatchAttachments(this,imageUris,");
         assertInOrder(share, "privatebooleanopenPreview(", "if(!MediaSendPreviewHelper.allPreviewableMedia(this,uris))",
                       "MediaSendPreviewHelper.launchPreviewIfNeeded(this,shared,");
@@ -373,8 +373,8 @@ public class MediaAlbumWiringTest
                       // share waits for the answer before it opens the group and goes. KHANDAQ (SYS-01): a send left
                       // at the question closes the files held for it (SharedSourcesWiringTest).
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,-1,id,"
-                      + "false,()->GroupMessageListActivity.show_messagelist_for_id(this,id,null),held::release,"
-                      + "this::finishUnlessNewerShare);",
+                      + "false,topicOf(place),()->GroupMessageListActivity.show_messagelist_for_id(this,id,null,place),"
+                      + "held::release,this::finishUnlessNewerShare);",
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_FRIEND,");
         assertTrue(java("MediaSendPreviewHelper.java").contains(
                 "elseif(friendnum>=0&&(contextinstanceofMessageListActivity||contextinstanceofShareActivity))"));

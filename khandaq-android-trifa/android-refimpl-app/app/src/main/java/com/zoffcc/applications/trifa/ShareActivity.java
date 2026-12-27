@@ -63,12 +63,15 @@ public class ShareActivity extends KqActivity
     @Nullable
     private String previewChatId = null;
     private int previewChatType = 0;
+    /** KHANDAQ (GRP-16): the place chosen for the group that preview answers for (previewChatId); null for none. */
+    @Nullable
+    private ForumTopicPlace previewPlace = null;
     /** KHANDAQ (SYS-01): the opening of the files of the share to one chat (holdThen) while it runs, else null. */
     @Nullable
     private SharedSources.Preparation preparing = null;
     /**
      * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): the place chosen for the one group with topics a text
-     * is shared to, which opens with it; null for none.
+     * or files are shared to, which opens with them; null for none.
      */
     @Nullable
     private ForumTopicPlace sharePlace = null;
@@ -202,16 +205,12 @@ public class ShareActivity extends KqActivity
         action = shared.getAction();
         type = shared.getType();
         final ArrayList<Uri> uris = sharedStreams(shared);
-        final String text = collect_shared_text_from_intent(shared);
-        final boolean words = "text/plain".equals(type) && (text != null);
-        // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): files shared into a place of a group with topics
-        // go there at once, as to several chats, and that place opens; a text opens there with it under the field.
-        final boolean intoPlace = (chats.size() == 1) && (chats.get(0).kind == AirForwardTargets.Kind.GROUP)
-                                  && (chats.get(0).place != null) && !words && !uris.isEmpty();
         // KHANDAQ (SYS-01): to a person or a group, the files of a share are held open until they are copied
         // (holdThen); more than are held at once (SharedSources.MAX_HELD) go as to several chats, copied while this
-        // screen stays.
-        if ((chats.size() == 1) && !intoPlace && ((comment == null) || comment.trim().isEmpty())
+        // screen stays. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): to a group with topics as to any
+        // group, into the place chosen for it, which opens: a text under its field, files through the preview of one
+        // chat or after the question of a long send.
+        if ((chats.size() == 1) && ((comment == null) || comment.trim().isEmpty())
             && ((chats.get(0).kind == AirForwardTargets.Kind.SAVED) || "text/plain".equals(type)
                 || (uris.size() <= SharedSources.MAX_HELD)))
         {
@@ -232,6 +231,8 @@ public class ShareActivity extends KqActivity
             }
             return;
         }
+        final String text = collect_shared_text_from_intent(shared);
+        final boolean words = "text/plain".equals(type) && (text != null);
         if (words)
         {
             final List<AirForwardSend.Ready> ready = Collections.singletonList(
@@ -613,6 +614,9 @@ public class ShareActivity extends KqActivity
 
     void handleSendImage(Intent intent, String id, int type)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): the place chosen for the group, as this share chose
+        // it, whatever share comes next.
+        final ForumTopicPlace place = sharePlace;
         Uri imageUri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
         if (imageUri != null && !isUnsafeShareUri(imageUri))
         {
@@ -650,16 +654,22 @@ public class ShareActivity extends KqActivity
                 holdThen(one, held -> {
                     if (held.uris.isEmpty())
                     {
-                        openChosen(id, type);
+                        openChosen(id, type, place);
+                        this.finish();
+                        return;
+                    }
+                    if (closedSince(id, place, held))
+                    {
                         this.finish();
                         return;
                     }
                     // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a file that takes more than 15 minutes asks
-                    // first (task 24, D2), and this screen waits for the answer.
+                    // first (task 24, D2), and this screen waits for the answer. KHANDAQ (GRP-16): into the place
+                    // chosen for the group, which opens.
                     GroupLongSend.sendOrAsk(this, id, one, closingIfLeft(held, GroupLongSend.files(this, one, () -> {
-                        add_attachment_ngc(this, intent_fixup, intent, id, false);
+                        add_attachment_ngc(this, intent_fixup, intent, id, false, topicOf(place));
                         KhandaqSounds.messageSent();
-                        GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                        GroupMessageListActivity.show_messagelist_for_id(this, id, null, place);
                     }, this::finish)));
                 });
             }
@@ -668,6 +678,9 @@ public class ShareActivity extends KqActivity
 
     void handleSendMultipleImages(Intent intent, String id, int type)
     {
+        // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 7): the place chosen for the group, as this share chose
+        // it, whatever share comes next.
+        final ForumTopicPlace place = sharePlace;
         ArrayList<Uri> imageUris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
         if (imageUris != null)
         {
@@ -682,17 +695,21 @@ public class ShareActivity extends KqActivity
             // KHANDAQ (task 14, DESIGN-media-albums.md 1.1): photos and videos go through the preview, as from the
             // attach sheet: the counter, the order, one caption and "Group", and from there as one album. Anything
             // else among them (a document) goes as before, each a file of its own.
-            if (openPreview(imageUris, id, type))
+            if (openPreview(imageUris, id, type, place))
             {
                 return;
             }
             // KHANDAQ (SYS-01): opened first, while this screen may read them (holdThen).
-            holdThen(imageUris, held -> sendShared(held, id, type));
+            holdThen(imageUris, held -> sendShared(held, id, type, place));
         }
     }
 
-    /** The files of a share opened for one chat (holdThen), each a file of its own: to it, and it opens. */
-    private void sendShared(final SharedSources.Prepared held, final String id, final int type)
+    /**
+     * The files of a share opened for one chat (holdThen), each a file of its own: to it, and it opens. KHANDAQ
+     * (GRP-16): to a group, into the place chosen for it, {@code place}, which opens; null for none.
+     */
+    private void sendShared(final SharedSources.Prepared held, final String id, final int type,
+                            @Nullable final ForumTopicPlace place)
     {
         final List<Uri> imageUris = held.uris;
         if (type == 0)
@@ -704,13 +721,18 @@ public class ShareActivity extends KqActivity
         }
         else if (type == 2)
         {
+            if (closedSince(id, place, held))
+            {
+                this.finish();
+                return;
+            }
             // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks first
             // (task 24, D2), and this screen waits for the answer.
             final List<Uri> shared = imageUris;
             GroupLongSend.sendOrAsk(this, id, shared, closingIfLeft(held, GroupLongSend.files(this, shared, () -> {
                 MediaSendPreviewHelper.dispatchAttachments(this, shared,
-                        MediaSendPreviewHelper.TARGET_GROUP, -1, id, false);
-                GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+                        MediaSendPreviewHelper.TARGET_GROUP, -1, id, false, null, topicOf(place));
+                GroupMessageListActivity.show_messagelist_for_id(this, id, null, place);
             }, this::finish)));
             return;
         }
@@ -718,8 +740,12 @@ public class ShareActivity extends KqActivity
         this.finish();
     }
 
-    /** KHANDAQ (task 14): opens the preview for the photos and videos shared; false when they are not all such. */
-    private boolean openPreview(final List<Uri> uris, final String id, final int type)
+    /**
+     * KHANDAQ (task 14): opens the preview for the photos and videos shared; false when they are not all such. KHANDAQ
+     * (GRP-16): {@code place}, the place chosen for the group, is kept for the answer of the preview.
+     */
+    private boolean openPreview(final List<Uri> uris, final String id, final int type,
+                                @Nullable final ForumTopicPlace place)
     {
         if (!MediaSendPreviewHelper.allPreviewableMedia(this, uris))
         {
@@ -730,6 +756,7 @@ public class ShareActivity extends KqActivity
         final boolean group = (type == 2);
         previewChatId = id;
         previewChatType = type;
+        previewPlace = place;
         if (MediaSendPreviewHelper.launchPreviewIfNeeded(this, shared,
                 group ? MediaSendPreviewHelper.TARGET_GROUP : MediaSendPreviewHelper.TARGET_FRIEND,
                 group ? -1 : tox_friend_by_public_key__wrapper(id), group ? id : null, false))
@@ -737,6 +764,7 @@ public class ShareActivity extends KqActivity
             return true;
         }
         previewChatId = null;
+        previewPlace = null;
         return false;
     }
 
@@ -748,7 +776,9 @@ public class ShareActivity extends KqActivity
     {
         final String id = previewChatId;
         final int type = previewChatType;
+        final ForumTopicPlace place = previewPlace;
         // Taken once: a result delivered twice sends nothing twice.
+        previewPlace = null;
         previewChatId = null;
         if ((id != null) && (resultCode == RESULT_OK))
         {
@@ -757,19 +787,23 @@ public class ShareActivity extends KqActivity
                                         : data.getParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST);
             if ((uris != null) && !uris.isEmpty())
             {
-                holdThen(uris, held -> sendPreviewed(id, type, data, held));
+                holdThen(uris, held -> sendPreviewed(id, type, place, data, held));
                 return;
             }
         }
         finishUnlessNewerShare();
     }
 
-    /** KHANDAQ (task 14): what the preview held, opened (holdThen), to the chat chosen, which opens. */
-    private void sendPreviewed(final String id, final int type, final Intent data, final SharedSources.Prepared held)
+    /**
+     * KHANDAQ (task 14): what the preview held, opened (holdThen), to the chat chosen, which opens. KHANDAQ (GRP-16):
+     * to a group, into the place chosen for it, {@code place}, which opens; null for none.
+     */
+    private void sendPreviewed(final String id, final int type, @Nullable final ForumTopicPlace place,
+                               final Intent data, final SharedSources.Prepared held)
     {
         if (held.uris.isEmpty())
         {
-            openChosen(id, type);
+            openChosen(id, type, place);
             finishUnlessNewerShare();
             return;
         }
@@ -779,13 +813,18 @@ public class ShareActivity extends KqActivity
         {
             if (type == 2)
             {
+                if (closedSince(id, place, held))
+                {
+                    finishUnlessNewerShare();
+                    return;
+                }
                 // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): a send that takes more than 15 minutes asks
                 // first (task 24, D2), and this screen waits for the answer before it goes; Cancel closes the files
                 // held for it.
                 MediaSendPreviewHelper.handlePreviewResult(this, data, MediaSendPreviewHelper.TARGET_GROUP, -1,
-                                                           id, false,
+                                                           id, false, topicOf(place),
                                                            () -> GroupMessageListActivity.show_messagelist_for_id(
-                                                                   this, id, null),
+                                                                   this, id, null, place),
                                                            held::release, this::finishUnlessNewerShare);
                 return;
             }
@@ -873,17 +912,49 @@ public class ShareActivity extends KqActivity
         };
     }
 
-    /** The chat chosen opens, with nothing sent: it says why (SharedSources.prepare). */
-    private void openChosen(final String id, final int type)
+    /**
+     * The chat chosen opens, with nothing sent: it says why (SharedSources.prepare). KHANDAQ (GRP-16): a group on the
+     * place chosen for it, {@code place}; null for none.
+     */
+    private void openChosen(final String id, final int type, @Nullable final ForumTopicPlace place)
     {
         if (type == 2)
         {
-            GroupMessageListActivity.show_messagelist_for_id(this, id, null);
+            GroupMessageListActivity.show_messagelist_for_id(this, id, null, place);
         }
         else
         {
             MessageListActivity.show_messagelist_for_friend(this, id, null);
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60, docs/DESIGN-forward-multi.md section 8): files shared
+     * into a topic closed to us since it was chosen take nothing, as a forward into it: the files held for them are
+     * closed, and the place opens with "The topic is closed" under its field. False for General, a group without
+     * topics and a topic open to us, where they go.
+     */
+    private boolean closedSince(final String id, @Nullable final ForumTopicPlace place,
+                                final SharedSources.Prepared held)
+    {
+        if (!ForumTopicScreens.closedToUs(id, topicOf(place)))
+        {
+            return false;
+        }
+        held.release();
+        AirComposerNotice.sayOnReturn(getString(R.string.forum_topic_closed), false);
+        GroupMessageListActivity.show_messagelist_for_id(this, id, null, place);
+        return true;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2 and 12.4): the topic that files shared into
+     * {@code place} go into, as a forward's (AirForwardTargets.Chat.topic); null for General and for none.
+     */
+    @Nullable
+    static String topicOf(@Nullable final ForumTopicPlace place)
+    {
+        return (place == null) ? null : place.topic;
     }
 
     @Override

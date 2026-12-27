@@ -609,8 +609,8 @@ Android follows them first, then iOS and the desktop.
 | 9 | The icon of a new topic | one of the app's reactions; one from another client, up to 64 bytes, shows as it came |
 
 42. **Where a group opens.** A group with topics here, held (12.5) or named by a message here (12.8), opens on its list
-    of topics; with Show as messages on, on its feed; with a text shared to it, on the place chosen for it in the
-    picker, General without one (decision 6). A group without topics opens as before. A message found in the list of
+    of topics; with Show as messages on, on its feed; with a text or files shared to it, on the place chosen for it,
+    a text without one on General (decision 6). A group without topics opens as before. A message found in the list of
     chats opens the place it stands in, with the list under it, so that back leads to the list; with Show as messages
     on, the feed. Where a message of a member hidden here stands makes no group one with topics: in a group not known to
     have topics it stands in General, out of sight, whatever its block, the id of its file or, for an event, the topic

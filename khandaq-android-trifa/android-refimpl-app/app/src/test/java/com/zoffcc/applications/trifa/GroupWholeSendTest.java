@@ -477,7 +477,7 @@ public class GroupWholeSendTest
                 "newThread(()->MediaSendPreviewHelper.sendGroupCaption(app,gid,pin,0L,topic),\"grp-location-send\");"));
         final String preview = read(JAVA + "MediaSendPreviewHelper.java");
         assertTrue(bare(preview).contains("elseif(captionText!=null){sendGroupCaption(context,groupId,captionText,0L,"
-                                          + "activityPeer?HelperFileReply.topicForGroupSend(groupId):null);return;}"));
+                                          + "activityPeer?HelperFileReply.topicForGroupSend(groupId):topic);return;}"));
         assertTrue(bare(body(read(JAVA + "OutgoingAttachmentQueue.java"), "private static void stageGroupBatch("))
                            .contains("MediaSendPreviewHelper.sendGroupCaption(appContext,groupId,caption,0L,"
                                      + "(reply==null)?null:reply.topic);"));

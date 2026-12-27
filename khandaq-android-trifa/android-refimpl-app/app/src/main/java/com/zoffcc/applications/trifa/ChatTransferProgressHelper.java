@@ -416,7 +416,8 @@ final class ChatTransferProgressHelper
 
         final FileRowFacts.Facts facts = FileRowFacts.of(message);
         final Snapshot snap = snapshotFromMessage(context, message, outgoing, facts);
-        final String mime = HelperFiletransfer.guess_message_file_mime_type(context, message);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final String mime = PictureHead.drawnType(context, message);
         final boolean isImage = mime != null && mime.startsWith("image/");
         final boolean isVideo = mime != null && mime.startsWith("video/");
         final boolean isAudio = isAudioMessage(context, message);
@@ -455,7 +456,8 @@ final class ChatTransferProgressHelper
         }
 
         final Snapshot snap = snapshotFromGroupMessage(context, message, outgoing);
-        final boolean isImage = isGroupImageMessage(context, message);
+        // KHANDAQ (MED-29): a name that gives no type is drawn by its first bytes once whole (PictureHead).
+        final boolean isImage = PictureHead.isGroupPicture(context, message);
         final boolean isVideo = isGroupVideoMessage(context, message);
         final boolean isAudio = isGroupAudioMessage(context, message);
         final boolean isMediaPreview = isImage || isVideo;

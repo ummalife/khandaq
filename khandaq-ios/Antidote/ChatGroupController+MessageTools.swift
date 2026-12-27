@@ -1010,7 +1010,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             if #available(iOS 10.0, *) {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             }
-            presentWhoReacted(chips)
+            presentWhoReacted(chips, times: reactionTimes(of: cell))
             return
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): the menu of an album reacts on its item 0.
@@ -1069,6 +1069,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                                   bubbleSnapshot: snapshot,
                                   keepingAbove: logBottom,
                                   showsReactions: offersQuickReactions(on: message),
+                                  reactionsLine: menuReactionsLine(for: cell, message: message),
                                   deletesIn: AutoDeleteWords.menuLine(of: message),
                                   onPick: { [weak self] emoji in
                                       // KHANDAQ (MSG-07): a pick made once we became an observer or left while the menu was
@@ -1251,11 +1252,11 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         let name = String(localized: "air_reaction_who_reacted")
-        cell.whoReactedAction = UIAccessibilityCustomAction(name: name) { [weak self, weak chipsView] _ in
+        cell.whoReactedAction = UIAccessibilityCustomAction(name: name) { [weak self, weak chipsView, weak cell] _ in
             guard let self = self, let chips = chipsView?.chips, !chips.isEmpty else {
                 return false
             }
-            self.presentWhoReacted(chips)
+            self.presentWhoReacted(chips, times: cell.map { self.reactionTimes(of: $0) } ?? AirReactionTimes([]))
             return true
         }
     }
@@ -1305,15 +1306,50 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     }
 
     /// The list of who reacted to the entry whose chips are `chips`, with what (AirWhoReactedController): you on top,
-    /// then the others. With the keyboard up it goes down first.
-    func presentWhoReacted(_ chips: [AirReactionChip]) {
-        let rows = ChatReactionsFormat.whoReacted(chips, isYou: isYouInReactions).map {
-            AirWhoReactedController.Row(face: reactionFace(for: $0.actor), emoji: $0.emoji)
+    /// then the others. With the keyboard up it goes down first. KHANDAQ (MSG-46): each with when it was given, as
+    /// `times` keep it (reactionTimes), where a time was kept.
+    func presentWhoReacted(_ chips: [AirReactionChip], times: AirReactionTimes) {
+        let now = Date()
+        let nowSec = Int64(now.timeIntervalSince1970)
+        let rows = ChatReactionsFormat.whoReacted(chips, times: times, nowSec: nowSec, isYou: isYouInReactions).map {
+            AirWhoReactedController.Row(face: reactionFace(for: $0.actor), emoji: $0.emoji,
+                                        given: AirWhoReactedController.Row.given(at: $0.at, now: now))
         }
         guard !rows.isEmpty else {
             return
         }
         presentOverLog(AirWhoReactedController(rows: rows))
+    }
+
+    /// KHANDAQ (MSG-46): when the reactions the chips of `cell` show were given: an album's of all its rows and its
+    /// caption, as its chips merge them; a message's own. None for a row no longer drawn.
+    func reactionTimes(of cell: UITableViewCell) -> AirReactionTimes {
+        guard let shown = drawnEntry(of: cell)?.message else {
+            return AirReactionTimes([])
+        }
+        if cell is ChatAlbumCell, let album = albumLog.album(anchoredAt: shown) {
+            return AirReactionTimes((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON })
+        }
+        return AirReactionTimes([shown.reactionsJSON])
+    }
+
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): the line of reactions the menu of `message` ends with, of the
+    /// reactions the chips of `cell` show, as a long press on them finds them (an album's merged, those of a member
+    /// hidden here and an emoji the rules hide left out, as on the chips); a tap on it opens Who reacted with those.
+    /// None for a private message of the group, which takes no reactions, and none without reactions.
+    func menuReactionsLine(for cell: ChatMovableDateCell, message: OCTMessageAbstract) -> ChatMenuReactionsLine? {
+        // The chips the row shows, as a long press finds them: an album's merged; none while they are hidden.
+        let chips = AirReactionChipsView.shown(in: cell).first?.chips ?? []
+        guard let line = AirReactionLine.menuLine(chips, inGroup: true, privateMessage: message.groupPrivateMessage,
+                                                  isYou: isYouInReactions) else {
+            return nil
+        }
+        let faces = line.faces.map { reactionFace(for: $0) }
+        let names = faces.map { $0.isYou ? String(localized: "air_you") : NameDisplay.spokenName($0.name) }
+        let times = reactionTimes(of: cell)
+        return ChatMenuReactionsLine(line: line, faces: faces, spoken: line.spoken(names: names)) { [weak self] in
+            self?.presentWhoReacted(chips, times: times)
+        }
     }
 }
 

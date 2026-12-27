@@ -129,6 +129,84 @@ final class GroupWholeReactReplyTests: XCTestCase {
         XCTAssertEqual(emoji(of: firstKey, on: rows[0]), two, "a copy of an older reaction changed the whole")
     }
 
+    /// KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): a reaction that came on a later part before the whole was one
+    /// takes along, as it moves to the first, when it was given, beside the time of its newest packet: the list of who
+    /// reacted shows it. Android: GroupWholeBook.oneReactions.
+    func testAReactionOnALaterPartKeepsWhenItWasGivenAsTheWholeIsBound() throws {
+        let world = try reactWorld()
+        let rows = try ["mn", "op"].enumerated().map {
+            try store($0.element, id: 0x0C00_0001 + UInt32($0.offset), in: world)
+        }
+        // The first member on part 2, then a newer packet of the same.
+        react(on: 0x0C00_0002, emoji: one, at: reacted, from: firstPeer, in: world)
+        react(on: 0x0C00_0002, emoji: one, at: reacted + 5, from: firstPeer, in: world)
+        XCTAssertEqual(whoReacted(rows[1]), ["\(firstKey) \(one) \(reacted)"])
+
+        XCTAssertTrue(bind(rows, words: "mnop", in: world), "the texts are not bound as a whole")
+
+        XCTAssertEqual(whoReacted(rows[0]), ["\(firstKey) \(one) \(reacted)"], "when it was given did not go along")
+    }
+
+    /// KHANDAQ (MSG-46, design/DESIGN.md "Who reacted"): the reaction a member holds on the first part, held on a
+    /// later part too, is no new one as the whole is bound: the member keeps the same place under its emoji, and its
+    /// chip its place, given when first given; the time of the member's newest packet goes with it, so that one sent
+    /// between the two changes nothing. Android: GroupWholeReactReplyInTest, the same.
+    func testANewerOneOfTheSameReactionOnALaterPartMovesNobodyAndKeepsWhenItWasGiven() throws {
+        let world = try reactWorld()
+        let rows = try ["qr", "st", "uv"].enumerated().map {
+            try store($0.element, id: 0x0D00_0001 + UInt32($0.offset), in: world)
+        }
+        // On part 1 the first member alone under one, then the second member and the author under two; on part 2
+        // the first and the second member again with the same, later.
+        react(on: 0x0D00_0001, emoji: one, at: reacted, from: firstPeer, in: world)
+        react(on: 0x0D00_0001, emoji: two, at: reacted + 1, from: secondPeer, in: world)
+        react(on: 0x0D00_0001, emoji: two, at: reacted + 2, from: authorPeer, in: world)
+        react(on: 0x0D00_0002, emoji: one, at: reacted + 3, from: firstPeer, in: world)
+        react(on: 0x0D00_0002, emoji: two, at: reacted + 4, from: secondPeer, in: world)
+        let listed = ["\(firstKey) \(one) \(reacted)", "\(secondKey) \(two) \(reacted + 1)",
+                      "\(authorKey) \(two) \(reacted + 2)"]
+        XCTAssertEqual(whoReacted(rows[0]), listed)
+
+        XCTAssertTrue(bind(rows, words: "qrstuv", in: world), "the texts are not bound as a whole")
+
+        XCTAssertEqual(whoReacted(rows[0]), listed, "a member moved, or took the later time")
+        // The newest of the first member went with it: a two of that member's sent between the two ones, naming the
+        // first part, changes nothing.
+        react(on: 0x0D00_0001, emoji: two, at: reacted + 2, from: firstPeer, in: world)
+        XCTAssertEqual(whoReacted(rows[0]), listed, "an older packet changed the whole")
+        XCTAssertNil(rows[1].reactionsJSON, "part 2 keeps reactions")
+    }
+
+    /// KHANDAQ (MSG-46): the same reaction given to a later part before the first: the whole has it given then, the
+    /// time of the newest packet staying; so with ours, and with one kept before the time each was given was kept,
+    /// which counts as given when its packet was sent, as the list of who reacted shows it.
+    func testAnOlderOneOfTheSameReactionOnALaterPartGivesTheWholeItsEarlierTimeOursToo() throws {
+        let world = try reactWorld()
+        let rows = try ["wx", "yz", "ab"].enumerated().map {
+            try store($0.element, id: 0x0E00_0001 + UInt32($0.offset), in: world)
+        }
+        react(on: 0x0E00_0002, emoji: one, at: reacted, from: firstPeer, in: world)
+        react(on: 0x0E00_0001, emoji: one, at: reacted + 2, from: firstPeer, in: world)
+        // The second member's two on part 1 as a build before the time each was given kept it: the time of its
+        // packet alone.
+        try keep(secondKey, under: two, sent: reacted + 1, given: nil, on: rows[0], in: world)
+        react(on: 0x0E00_0002, emoji: two, at: reacted + 3, from: secondPeer, in: world)
+        // Ours, three on both, picked on part 2 first.
+        try keep(own, under: three, sent: nil, given: reacted + 4, on: rows[1], in: world)
+        try keep(own, under: three, sent: nil, given: reacted + 5, on: rows[0], in: world)
+        XCTAssertEqual(whoReacted(rows[0]), ["\(own) \(three) \(reacted + 5)", "\(firstKey) \(one) \(reacted + 2)",
+                                             "\(secondKey) \(two) \(reacted + 1)"])
+
+        XCTAssertTrue(bind(rows, words: "wxyzab", in: world), "the texts are not bound as a whole")
+
+        XCTAssertEqual(whoReacted(rows[0]), ["\(own) \(three) \(reacted + 4)", "\(firstKey) \(one) \(reacted)",
+                                             "\(secondKey) \(two) \(reacted + 1)"], "not each given when first given")
+        // The newest of the second member went with it: a one of that member's sent before it, naming the first
+        // part, changes nothing.
+        react(on: 0x0E00_0001, emoji: one, at: reacted + 2, from: secondPeer, in: world)
+        XCTAssertEqual(emoji(of: secondKey, on: rows[0]), two, "an older packet changed the whole")
+    }
+
     /// Our reaction on a whole, from the bar over its message held down, names its first part and its author.
     func testOurReactionToAWholeNamesItsFirstPart() throws {
         let world = try reactWorld()
@@ -322,6 +400,45 @@ final class GroupWholeReactReplyTests: XCTestCase {
             return nil
         }
         return entries.first { ($0["p"] as? [String])?.contains(actor) == true }?["e"] as? String
+    }
+
+    /// KHANDAQ (MSG-46): who reacted to the row as the list shows them, each "key emoji when", in its order.
+    private func whoReacted(_ row: OCTMessageAbstract) -> [String] {
+        return ChatReactionsFormat.whoReacted(ChatReactionsFormat.chips(from: row.reactionsJSON),
+                                              times: AirReactionTimes([row.reactionsJSON]),
+                                              nowSec: Int64(reacted) + 600,
+                                              isYou: { $0 == ChatReactionsFormat.ownActor }).map {
+            "\($0.actor) \($0.emoji) \($0.at)"
+        }
+    }
+
+    /// KHANDAQ (MSG-46): `actor` put under `emoji` on the row, after those there, with the time of their packet
+    /// (`sent`) and when it was given (`given`), each nil for none, as a build kept them.
+    private func keep(_ actor: String, under emoji: String, sent: UInt32?, given: UInt32?, on row: OCTMessageAbstract,
+                      in world: ReactWorld) throws {
+        var entries = row.reactionsJSON?.data(using: .utf8).flatMap {
+            (try? JSONSerialization.jsonObject(with: $0)) as? [[String: Any]]
+        } ?? []
+        var times = entries.first { $0["t"] is [String: Any] } ?? ["e": "", "p": [String](), "t": [String: Any]()]
+        entries.removeAll { $0["t"] is [String: Any] }
+        if let index = entries.firstIndex(where: { $0["e"] as? String == emoji }) {
+            entries[index]["p"] = (entries[index]["p"] as? [String] ?? []) + [actor]
+        }
+        else {
+            entries.append(["e": emoji, "p": [actor]])
+        }
+        for (key, time) in [("t", sent), ("s", given)] {
+            if let time = time {
+                var kept = times[key] as? [String: Any] ?? [:]
+                kept[actor] = time
+                times[key] = kept
+            }
+        }
+        entries.append(times)
+        let json = try JSONSerialization.data(withJSONObject: entries)
+        try write(in: world) {
+            row.reactionsJSON = String(data: json, encoding: .utf8)
+        }
     }
 
     /// The reactions (0x43) that went to the group since `count` packets went, each the id and the author it names.

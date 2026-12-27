@@ -164,6 +164,15 @@ enum ChatReactionsFormat {
         return yours + others
     }
 
+    /// KHANDAQ (MSG-46; design/DESIGN.md, "Who reacted"): who reacted with what (whoReacted), each with when it was
+    /// given, in seconds, as `times` keep it (AirReactionTimes.givenAt): 0 where none was kept.
+    static func whoReacted(_ chips: [AirReactionChip], times: AirReactionTimes, nowSec: Int64,
+                           isYou: (String) -> Bool) -> [(actor: String, emoji: String, at: Int64)] {
+        return whoReacted(chips, isYou: isYou).map {
+            (actor: $0.actor, emoji: $0.emoji, at: times.givenAt($0.actor, nowSec: nowSec))
+        }
+    }
+
     /// KHANDAQ (GRP-09): `actors` without the members in `hiding` (keys in any case).
     static func shown(_ actors: [String], hiding: [String]) -> [String] {
         guard !hiding.isEmpty else {
@@ -201,6 +210,115 @@ enum ChatReactionsFormat {
             }
         }
         return nil
+    }
+}
+
+/// KHANDAQ (MSG-46, 26.12.2026; design/DESIGN.md, "Who reacted"): when the reactions of a group's message were given,
+/// as reactionsJSON keeps them in its entry of the times (OCTSubmanagerGroupsImpl): "t" the time of each member's
+/// newest packet and "s" when their reaction as it stands now was given, in seconds by the member's key, ours under
+/// ChatReactionsFormat.ownActor. An album's are those of its rows and its caption, each person's from the first row
+/// that keeps one, as Android merges them (MediaAlbum.mergedReactions).
+struct AirReactionTimes: Equatable {
+    private var sent: [String: Int64] = [:]
+    private var given: [String: Int64] = [:]
+
+    /// The times kept in `reactionsJSONs`: a message's own, or an album's rows and caption in their order.
+    init(_ reactionsJSONs: [String?]) {
+        for json in reactionsJSONs {
+            guard let json = json, !json.isEmpty, let data = json.data(using: .utf8),
+                  let entries = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
+                continue
+            }
+            for entry in entries {
+                guard let packets = entry["t"] as? [String: Any] else {
+                    continue
+                }
+                AirReactionTimes.add(packets, to: &sent)
+                if let picked = entry["s"] as? [String: Any] {
+                    AirReactionTimes.add(picked, to: &given)
+                }
+            }
+        }
+    }
+
+    /// When the reaction of `actor` was given, in seconds: the time kept for it; for a reaction kept before that was
+    /// kept, the time of the member's newest packet, never later than `nowSec`; 0 for none, never a guess (a build
+    /// before 01.12.2026 sends no time; a profile restored from a backup keeps none, docs/PROFILE-BACKUP.md 4.7).
+    func givenAt(_ actor: String, nowSec: Int64) -> Int64 {
+        if let at = AirReactionTimes.time(of: actor, in: given) {
+            return at
+        }
+        if let at = AirReactionTimes.time(of: actor, in: sent) {
+            return min(at, nowSec)
+        }
+        return 0
+    }
+
+    /// The times of `times` into `kept`, of each person who has none there yet; a time no packet can carry is none.
+    private static func add(_ times: [String: Any], to kept: inout [String: Int64]) {
+        for (actor, value) in times where kept[actor] == nil {
+            if let seconds = (value as? NSNumber)?.int64Value, seconds > 0, seconds <= Int64(UInt32.max) {
+                kept[actor] = seconds
+            }
+        }
+    }
+
+    /// The time `times` keep for `actor`, a key in any case.
+    private static func time(of actor: String, in times: [String: Int64]) -> Int64? {
+        return times[actor] ?? times.first { $0.key.caseInsensitiveCompare(actor) == .orderedSame }?.value
+    }
+}
+
+/// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): the line of reactions at the bottom of the menu of a group's message: as
+/// many reactions as the list of who reacted has rows, their emoji (three at most, each once, in the order of the
+/// chips) and the faces of the members of its first rows (three at most, each once: you first). Android:
+/// AirReactionWho.Line.
+struct AirReactionLine: Equatable {
+    /// The rows of Who reacted, one a reaction: a member twice in an album that holds two of theirs.
+    let count: Int
+    let emoji: [String]
+    /// Whose faces it shows, as the rows of Who reacted name them (ChatReactionsFormat.ownActor for yours).
+    let faces: [String]
+
+    /// The most emoji and faces the line shows, as many as a chip shows faces.
+    static let most = ChatReactionsFormat.facesAtMost
+
+    /// The line of the menu of a message whose chips are `chips` (an album's of all its rows and its caption, as its
+    /// chips merge them): in a group only, and never for a private message of one, which takes no reactions; nil for
+    /// no line, so none in a chat with a person and none in Saved Messages.
+    static func menuLine(_ chips: [AirReactionChip], inGroup: Bool, privateMessage: Bool,
+                         isYou: (String) -> Bool) -> AirReactionLine? {
+        guard inGroup, !privateMessage else {
+            return nil
+        }
+        let rows = ChatReactionsFormat.whoReacted(chips, isYou: isYou)
+        guard !rows.isEmpty else {
+            return nil
+        }
+        // Each person once, you by the marker or by your key alike, a key in any case.
+        var faces: [String] = []
+        var seen = Set<String>()
+        for row in rows where faces.count < most {
+            if seen.insert(isYou(row.actor) ? ChatReactionsFormat.ownActor : row.actor.uppercased()).inserted {
+                faces.append(row.actor)
+            }
+        }
+        var emoji: [String] = []
+        for chip in chips where emoji.count < most && !emoji.contains(chip.emoji) {
+            emoji.append(chip.emoji)
+        }
+        return AirReactionLine(count: rows.count, emoji: emoji, faces: faces)
+    }
+
+    /// The count in the words of the app's language, a plural: "3 reactions".
+    var words: String {
+        return String(localized: "air_reactions_count", count)
+    }
+
+    /// What a screen reader hears of the line: its emoji, its words and the names of its faces (`names`, "You" for
+    /// yours), between the parts of the app's language: "👍 ❤️ 3 reactions, You, <name>".
+    func spoken(names: [String]) -> String {
+        return ([(emoji + [words]).joined(separator: " ")] + names).joined(separator: SpokenJoin.current.parts)
     }
 }
 

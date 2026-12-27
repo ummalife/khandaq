@@ -2090,7 +2090,9 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
  their faces on its chip, yours first, and a screen reader hears their names; one that four chose shows its count. A
  long press on the chips lists who reacted with what, under the title Who reacted, you on top, then the others in the
  order of the chips, and opens no menu; beside the chips the long press opens the menu, as before. A screen reader
- offers Who reacted on an entry with reactions, and on no other.
+ offers Who reacted on an entry with reactions, and on no other. KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): each row
+ says when its reaction was given, where a time was kept, and the menu of a message with reactions ends with their line,
+ which opens the list.
  */
 final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
     fileprivate let lastRead = Date().timeIntervalSince1970
@@ -2103,12 +2105,14 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
     /// Four who are no members the group lists now.
     private let gone = ["C1", "C2", "C3", "C4"].map { String(repeating: $0, count: 32) }
     private var ours: OCTMessageAbstract?
+    private var realmManager: OCTRealmManager?
 
     override func tearDown() {
         window?.rootViewController?.presentedViewController?.dismiss(animated: false)
         screen?.reactionPopup.dismiss(animated: false)
         closeGroupScreen()
         ours = nil
+        realmManager = nil
         super.tearDown()
     }
 
@@ -2196,11 +2200,160 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
         XCTAssertNotNil(cell.whoReactedAction, "a row not shown yet offers no Who reacted")
     }
 
+    /// KHANDAQ (MSG-46; design/DESIGN.md, "Who reacted"): under the name a row says when its reaction was given, as the
+    /// line under the menu writes a moment, in `caption` and `ink-3` on one line, and a screen reader hears it last;
+    /// the name keeps one line then. A row whose reaction kept no time says none, and its name keeps its two lines.
+    func testEachRowOfTheListSaysWhenItsReactionWasGiven() throws {
+        let yours: Int64 = 1_766_750_340
+        let memberAt: Int64 = 1_766_743_200
+        let theirs = try openGroup(times: ["t": [memberKey: memberAt + 5],
+                                           "s": [ChatReactionsFormat.ownActor: yours, memberKey: memberAt]])
+        let screen = try XCTUnwrap(self.screen)
+        let table = try XCTUnwrap(screen.tableView)
+        let plate = try XCTUnwrap(try shownChips(of: theirs, in: screen).shownPlates.first)
+        let onPlate = plate.convert(CGPoint(x: plate.bounds.midX, y: plate.bounds.midY), to: table)
+        screen.longPressOnGroupTable(HeldPress(at: onPlate))
+        let list = try presentedList()
+
+        let moment = { (at: Int64) in AirWhoReactedController.Row.given(at: at) }
+        XCTAssertNotNil(moment(yours))
+        let none = Array(repeating: String?.none, count: 5)
+        XCTAssertEqual(list.rows.map { $0.given }, [moment(yours), moment(memberAt)] + none)
+        list.loadViewIfNeeded()
+        let you = try XCTUnwrap(list.rowViews.first)
+        XCTAssertEqual(you.shownGiven, moment(yours))
+        let parts = SpokenJoin.current.parts
+        XCTAssertEqual(you.accessibilityLabel,
+                       [String(localized: "air_you"), "👍", moment(yours) ?? "?"].joined(separator: parts))
+        XCTAssertEqual(you.nameLabel.numberOfLines, 1)
+        XCTAssertEqual(you.givenLabel.numberOfLines, 1)
+        XCTAssertEqual(you.givenLabel.lineBreakMode, .byTruncatingTail)
+        XCTAssertEqual(you.givenLabel.textColor, KQColor.ink3)
+        XCTAssertEqual(you.givenLabel.font, AirKit.label(.caption).font)
+        XCTAssertEqual(list.rowViews[1].shownGiven, moment(memberAt))
+        let author = list.rowViews[2]
+        XCTAssertEqual(list.rows[2].face.actor, authorKey)
+        XCTAssertEqual(author.shownName, list.rows[2].face.name)
+        XCTAssertNil(author.shownGiven, "a row whose reaction kept no time says one")
+        XCTAssertEqual(author.accessibilityLabel, list.rows[2].face.name + parts + "👍")
+        XCTAssertEqual(author.nameLabel.numberOfLines, 2)
+    }
+
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): the menu of a group's message with reactions ends with their line:
+    /// as many reactions as the list has rows, the emoji of the chips and the faces of its first three rows, you first;
+    /// one button to a screen reader, after the last item. A tap closes the menu and opens the list.
+    func testTheMenuOfAMessageWithReactionsEndsWithTheirLineWhichOpensWhoReacted() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let faces = try XCTUnwrap(try shownChips(of: theirs, in: screen).chips.first).faces
+        XCTAssertEqual(faces.map { $0.actor }, [ChatReactionsFormat.ownActor, memberKey, authorKey])
+        let card = try openMenu(of: theirs, in: screen)
+        let found = views(under: card).first { $0.accessibilityIdentifier == "chat.menu.reactions" }
+        let line = try XCTUnwrap(found as? UIButton, "the menu has no line of reactions")
+
+        let count = String(localized: "air_reactions_count", 7)
+        let names = [String(localized: "air_you")] + faces.dropFirst().map { NameDisplay.spokenName($0.name) }
+        let spoken = (["👍 ❤️ " + count] + names).joined(separator: SpokenJoin.current.parts)
+        XCTAssertEqual(line.accessibilityLabel, spoken)
+        XCTAssertTrue(line.accessibilityTraits & UIAccessibilityTraitButton != 0, "the line is no button")
+        XCTAssertNil(line.accessibilityHint, "the line has words of its own after the hint of a button")
+        let shown = { (name: String) in self.views(under: line).first { $0.accessibilityIdentifier == name } }
+        XCTAssertEqual((shown("chat.menu.reactions.emoji") as? UILabel)?.text, "👍❤️")
+        XCTAssertEqual((shown("chat.menu.reactions.words") as? UILabel)?.text, count)
+        XCTAssertEqual(shown("chat.menu.reactions.faces")?.subviews.count, 3)
+        // A screen reader reads the card from the top, by the places of its rows: each item stands above the line.
+        card.layoutIfNeeded()
+        let items = (line.superview?.subviews ?? []).compactMap { $0 as? UIButton }.filter { $0 !== line }
+        XCTAssertFalse(items.isEmpty, "the menu has no items")
+        XCTAssertTrue(items.allSatisfy { $0.frame.maxY <= line.frame.minY + 0.5 }, "the line is not after the items")
+
+        line.sendActions(for: .touchUpInside)
+        let list = try presentedList()
+        XCTAssertFalse(screen.reactionPopup.isVisible, "the menu stayed")
+        XCTAssertEqual(list.rows.count, 7)
+        XCTAssertEqual(list.rows.first?.face.isYou, true)
+    }
+
+    /// KHANDAQ (MSG-46): no line in the menu of a message without reactions, and none for a private message of the
+    /// group, which takes no reactions, whatever its row keeps.
+    func testTheMenuOfAMessageWithoutReactionsOrOfAPrivateOneHasNoLine() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let card = try openMenu(of: try XCTUnwrap(ours), in: screen)
+        XCTAssertFalse(views(under: card).contains { $0.accessibilityIdentifier == "chat.menu.reactions" },
+                       "a message without reactions has a line of them")
+        screen.reactionPopup.dismiss(animated: false)
+
+        XCTAssertNotNil(screen.menuReactionsLine(for: try shownCell(of: theirs, in: screen), message: theirs))
+        try inOneWrite(try XCTUnwrap(realmManager)) {
+            theirs.groupPrivateMessage = true
+        }
+        settle(for: 0.6)
+        let cell = try shownCell(of: theirs, in: screen)
+        XCTAssertFalse(try shownChips(of: theirs, in: screen).chips.isEmpty)
+        XCTAssertNil(screen.menuReactionsLine(for: cell, message: theirs), "a private message has a line of reactions")
+    }
+
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): the line of an album and the times of its list are those of all its
+    /// items together, as its chips merge them: a member once for each emoji, the time of the first item that keeps
+    /// one, the anchor (the earliest item) or a later one.
+    func testTheLineAndTheTimesOfAnAlbumAreThoseOfAllItsItems() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        var items: [OCTMessageAbstract] = []
+        for (index, id) in plan.itemIds.enumerated() {
+            items.append(try storePicture(of: authorKey, at: lastRead - 20 + TimeInterval(index), in: chat,
+                                          realmManager, id: id))
+        }
+        let given: Int64 = 1_766_749_500
+        // The author's time on the second item only, not on the anchor: it is read from all the items or not at all.
+        let authorGiven: Int64 = 1_766_749_620
+        let reactions: [[[String: Any]]] = [
+            [["e": "👍", "p": [memberKey]],
+             ["e": "", "p": [String](), "t": [memberKey: given], "s": [memberKey: given]]],
+            [["e": "👍", "p": [authorKey, memberKey]], ["e": "❤️", "p": [memberKey]],
+             ["e": "", "p": [String](), "t": [authorKey: authorGiven], "s": [authorKey: authorGiven]]],
+        ]
+        try inOneWrite(realmManager) {
+            for (item, entries) in zip(items, reactions) {
+                item.reactionsJSON = String(data: try JSONSerialization.data(withJSONObject: entries), encoding: .utf8)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the feed has no album")
+        let drawn = screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
+        let cell = try XCTUnwrap(drawn as? ChatAlbumCell)
+        let anchor = screen.messageEntry(atDisplayIndex: row).message
+
+        let line = try XCTUnwrap(screen.menuReactionsLine(for: cell, message: anchor),
+                                 "an album with reactions has no line")
+        XCTAssertEqual(line.line.count, 3)
+        XCTAssertEqual(line.line.emoji, ["👍", "❤️"])
+        XCTAssertEqual(line.line.faces, [memberKey, authorKey])
+        let nowSec = Int64(Date().timeIntervalSince1970)
+        let times = screen.reactionTimes(of: cell)
+        XCTAssertEqual(times.givenAt(memberKey, nowSec: nowSec), given)
+        XCTAssertEqual(times.givenAt(authorKey, nowSec: nowSec), authorGiven, "a time a later item keeps is not read")
+
+        line.open()
+        let list = try presentedList()
+        let moment = AirWhoReactedController.Row.given(at: given)
+        let authorMoment = AirWhoReactedController.Row.given(at: authorGiven)
+        XCTAssertNotNil(moment)
+        XCTAssertNotNil(authorMoment)
+        XCTAssertEqual(list.rows.map { $0.emoji }, ["👍", "👍", "❤️"])
+        XCTAssertEqual(list.rows.map { $0.given }, [moment, authorMoment, moment])
+    }
+
     // MARK: - Helpers
 
     /// A group with Amina and Bilal, a text of ours without reactions, and a text of Bilal's: Amina, you and Bilal chose
-    /// 👍, four who left ❤️.
-    private func openGroup() throws -> OCTMessageAbstract {
+    /// 👍, four who left ❤️. KHANDAQ (MSG-46): with `times`, the entry of the times its row keeps after them.
+    private func openGroup(times: [String: Any]? = nil) throws -> OCTMessageAbstract {
         let (chat, realmManager) = try group()
         for (peerId, name, key) in [(Int32(3), "Amina", aminaKey), (Int32(7), "Bilal", bilalKey)] {
             let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
@@ -2210,11 +2363,17 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
             peer.peerPublicKeyHex = key
             realmManager.add(peer)
         }
+        self.realmManager = realmManager
         ours = try store("See you at six", at: lastRead - 20, in: chat, realmManager, messageId: 41)
         let theirs = try store("Fine by me", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 42)
         let reactions: [[String: Any]] = [["e": "👍", "p": [aminaKey, ChatReactionsFormat.ownActor, bilalKey]],
                                           ["e": "❤️", "p": gone]]
-        let json = try JSONSerialization.data(withJSONObject: reactions)
+        var entries = reactions
+        if let times = times {
+            let entry: [String: Any] = ["e": "", "p": [String]()]
+            entries.append(entry.merging(times) { kept, _ in kept })
+        }
+        let json = try JSONSerialization.data(withJSONObject: entries)
         try inOneWrite(realmManager) {
             theirs.reactionsJSON = String(data: json, encoding: .utf8)
         }
@@ -2245,6 +2404,25 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
     private func shownChips(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> AirReactionChipsView {
         let cell = try shownCell(of: message, in: screen)
         return try XCTUnwrap(AirReactionChipsView.shown(in: cell).first, "the entry shows no chips")
+    }
+
+    /// KHANDAQ (MSG-46): the card of the menu a long press on the words of `message` opens.
+    private func openMenu(of message: OCTMessageAbstract, in screen: ChatGroupController,
+                          file: StaticString = #file, line: UInt = #line) throws -> UIView {
+        let table = try XCTUnwrap(screen.tableView, file: file, line: line)
+        let cell = try shownCell(of: message, in: screen)
+        let bubble = cell.menuTargetRect()
+        let onWords = CGPoint(x: bubble.minX + KQSpace.x12, y: bubble.minY + KQSpace.x12)
+        screen.longPressOnGroupTable(HeldPress(at: table.convert(onWords, from: cell)))
+        settle(for: 0.3)
+        XCTAssertTrue(screen.reactionPopup.isVisible, "the menu did not open", file: file, line: line)
+        return try XCTUnwrap(views(under: screen.view).first { $0.accessibilityIdentifier == "chat.menu.card" },
+                             "the menu has no card", file: file, line: line)
+    }
+
+    /// Every view under `view`.
+    private func views(under view: UIView) -> [UIView] {
+        return view.subviews + view.subviews.flatMap { views(under: $0) }
     }
 }
 
@@ -14586,4 +14764,11 @@ final class GroupRelayedRowLineScreenTests: XCTestCase, GroupScreenTesting {
                                            submanagerGroups: groups)
         return outcome.messages.first { $0.chat.uniqueIdentifier == chat.uniqueIdentifier }?.author
     }
+}
+
+/// KHANDAQ (MSG-46): the members of the tests of who reacted when, by role, as the group of the class has them: the
+/// author of its text, and a member who reacted to it first.
+private extension GroupWhoReactedTests {
+    var authorKey: String { return bilalKey }
+    var memberKey: String { return aminaKey }
 }

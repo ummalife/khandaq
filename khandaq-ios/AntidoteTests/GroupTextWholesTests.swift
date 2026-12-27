@@ -534,6 +534,46 @@ final class GroupTextWholesTests: XCTestCase {
         XCTAssertEqual(try marks(in: world), [first.uniqueIdentifier ?? ""])
     }
 
+    /// KHANDAQ (MSG-46 iOS, as Android takes a copy of a reaction, #2381): a member's reaction on a later part of a
+    /// whole of ours that waited, the same as theirs on its first, is no new one once the rest went
+    /// (docs/DESIGN-chatlist-badges.md 2.1 rule 1): it stands on the whole once, and the list of chats marks it no
+    /// more, though the mark of the first was seen.
+    func testTheSameReactionOnALaterPartIsMarkedNoMoreOnceItsRestWent() throws {
+        let world = try start()
+        world.tox.refuse("all", with: .failSend)
+        _ = send([["Peace be ", "upon you ", "all"]], at: Self.nowMs() + 3_000, in: world)
+        waitForWire(2, of: "02 51", on: world.tox)
+        let ids = world.tox.ids
+        guard ids.count == 2 else {
+            XCTFail("not two parts went: \(ids)")
+            return
+        }
+        try react(on: ids[0], emoji: "\u{1F44D}", from: 9, in: world)
+        try react(on: ids[1], emoji: "\u{1F44D}", from: 9, in: world)
+        let first = try XCTUnwrap(try rows(in: world).first, "no first part")
+        let second = try XCTUnwrap(try rows(in: world).dropFirst().first, "no second part")
+        let firstId = try XCTUnwrap(first.uniqueIdentifier, "the first part has no id")
+        XCTAssertEqual(Set(try marks(in: world)), [firstId, second.uniqueIdentifier ?? ""])
+        // The first part's mark seen, as the screen of the chat takes it: its OCTChatBadge deleted.
+        let badgeClass: AnyClass = try GroupTestBed.appClass("OCTChatBadge", as: AnyClass.self)
+        let kind = NSNumber(value: OCTChatBadgeKind.reaction.rawValue)
+        let predicate = NSPredicate(format: "messageUniqueIdentifier == %@ AND kind == %@", firstId, kind)
+        let seen = try XCTUnwrap(world.bed.realmManager.objects(with: badgeClass, predicate: predicate))
+        guard seen.count == 1 else {
+            XCTFail("the first part has \(seen.count) marks")
+            return
+        }
+        world.bed.realmManager.delete(unsafeBitCast(seen.object(at: 0) as AnyObject, to: OCTChatBadge.self))
+        XCTAssertEqual(try marks(in: world), [second.uniqueIdentifier ?? ""], "the first part's mark was not seen")
+
+        world.tox.take("all")
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertEqual(try rows(in: world).map { $0.groupWholeIndex }, [1, 2, 3])
+        XCTAssertEqual(emoji(of: Self.firstKey, on: first), "\u{1F44D}", "the reaction is not on the whole")
+        XCTAssertNil(second.reactionsJSON, "the later part kept a reaction")
+        XCTAssertEqual(try marks(in: world), [], "the same reaction was marked again")
+    }
+
     /// The rows of a whole of ours whose rest waits, places 0, are read in the order of their parts, by their dates,
     /// in whatever order they were stored.
     func testTheRowsOfAWholeWhoseRestWaitsAreReadInTheOrderOfTheirParts() throws {

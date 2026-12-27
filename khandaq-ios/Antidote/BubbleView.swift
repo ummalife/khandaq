@@ -1677,6 +1677,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
     private var menuBottomLimit: CGFloat?
     private var menuLayout: ChatContextMenuLayout?
     private var actionHandlers: [() -> Void] = []
+    /// KHANDAQ (MSG-46): what a tap on the line of reactions does once the menu is closed (ChatMenuReactionsLine.open).
+    private var reactionsHandler: (() -> Void)?
     /// KHANDAQ (B2, 12.12.2026): the full list of emoji once the expand button of the bar was tapped, in the place of
     /// the bar and the card; the theme the menu was opened in, which the list takes.
     private var fullList: UIView?
@@ -1779,6 +1781,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
                      keepingAbove bottomLimit: CGFloat? = nil,
                      showsReactions: Bool = true,
                      footer: ChatMessageMenuFooter? = nil,
+                     reactionsLine: ChatMenuReactionsLine? = nil,
                      deletesIn: String? = nil,
                      onPick: @escaping (String) -> Void,
                      onDismiss: (() -> Void)? = nil) {
@@ -1835,7 +1838,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         self.bar = bar
 
         // --- action menu card (below) ---
-        let card = buildMenuCard(actions: actions, dark: dark, footer: footer, deletesIn: deletesIn)
+        let card = buildMenuCard(actions: actions, dark: dark, footer: footer, reactionsLine: reactionsLine,
+                                 deletesIn: deletesIn)
         backdrop.addSubview(card)
         self.menuCard = card
         menuCardSize = card.bounds.size
@@ -2068,14 +2072,18 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
     /// colour and the words in ink, Delete both in danger, hairlines of the line token between the rows.
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 4): `deletesIn`, the time left of a message with an end ("Deletes in
     /// 6 days"), a line of its own under the line of delivery, or alone where that has none.
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): `reactionsLine`, the line of reactions of a group's message, a row
+    /// as an item after the items, past a rule, over the line of the time left.
     private func buildMenuCard(actions: [ChatContextMenuAction], dark: Bool, footer: ChatMessageMenuFooter? = nil,
-                               deletesIn: String? = nil) -> UIView {
-        let cardW = ChatReactionPopup.cardWidth(titles: actions.map { $0.title },
-                                                lines: [footer?.text, deletesIn].compactMap { $0 })
+                               reactionsLine: ChatMenuReactionsLine? = nil, deletesIn: String? = nil) -> UIView {
+        let cardW = max(ChatReactionPopup.cardWidth(titles: actions.map { $0.title },
+                                                    lines: [footer?.text, deletesIn].compactMap { $0 }),
+                        reactionsLine.map { ChatReactionPopup.reactionsRowWidth($0) } ?? 0)
         let rowH = ChatReactionPopup.menuRowHeight
         let footerH: CGFloat = footer == nil ? 0 : ChatReactionPopup.menuFooterHeight
+        let reactionsH: CGFloat = reactionsLine == nil ? 0 : rowH
         let deletesH: CGFloat = deletesIn == nil ? 0 : ChatReactionPopup.menuFooterHeight
-        let contentH = rowH * CGFloat(actions.count) + footerH + deletesH
+        let contentH = rowH * CGFloat(actions.count) + reactionsH + footerH + deletesH
         // KHANDAQ (21.12.2026): made with its size. The rows below stretch with it, and in a card that got its size
         // after them they came out twice as high: in a room too short for all of them the last ones hung under the
         // card, out of the reach of a tap, and nothing scrolled.
@@ -2171,11 +2179,19 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
                 sep.frame = CGRect(x: 0, y: rowH * CGFloat(i + 1) - KQStroke.hairline / 2, width: cardW, height: KQStroke.hairline)
             }
         }
+        if let reactionsLine = reactionsLine {
+            let rule = UIView()
+            rule.backgroundColor = ChatReactionPopup.footerRuleColor(dark: dark)
+            rule.accessibilityIdentifier = "chat.menu.reactions.rule"
+            rows.addSubview(rule)
+            rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count), width: cardW, height: 1)
+            stack.addArrangedSubview(reactionsRow(reactionsLine, dark: dark, height: reactionsH))
+        }
         if let footer = footer {
             let rule = UIView()
             rule.backgroundColor = ChatReactionPopup.footerRuleColor(dark: dark)
             rows.addSubview(rule)
-            rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count), width: cardW, height: 1)
+            rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count) + reactionsH, width: cardW, height: 1)
             stack.addArrangedSubview(ChatReactionPopup.footerRow(footer, dark: dark, height: footerH))
         }
         if let deletesIn = deletesIn {
@@ -2183,11 +2199,103 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
                 let rule = UIView()
                 rule.backgroundColor = ChatReactionPopup.footerRuleColor(dark: dark)
                 rows.addSubview(rule)
-                rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count), width: cardW, height: 1)
+                rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count) + reactionsH, width: cardW, height: 1)
             }
             stack.addArrangedSubview(ChatReactionPopup.deletesInRow(deletesIn, dark: dark, height: deletesH))
         }
         return container
+    }
+
+    /// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6; design/DESIGN.md, "Who reacted"): the line of reactions, a row of the
+    /// card as an item: its emoji where an item has its icon, its words ("3 reactions") where an item has its words,
+    /// and the faces at the end, as large as an icon, each 4 under the one before it with a ring of the card's fill cut
+    /// out of it, the first on top. One button to a screen reader, read after the last item: the emoji, the words and
+    /// the names of the faces, with the system's hint of a button. A tap closes the menu and opens Who reacted.
+    private func reactionsRow(_ line: ChatMenuReactionsLine, dark: Bool, height: CGFloat) -> UIView {
+        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+        let row = UIButton(type: .system)
+        row.contentHorizontalAlignment = .fill
+        row.accessibilityLabel = line.spoken
+        row.accessibilityIdentifier = "chat.menu.reactions"
+        row.addTarget(self, action: #selector(reactionsRowTapped(_:)), for: .touchUpInside)
+        reactionsHandler = line.open
+
+        let emoji = UILabel()
+        emoji.text = line.emojiText
+        emoji.font = KQFont.unscaled(.body)
+        emoji.textAlignment = .center
+        emoji.isAccessibilityElement = false
+        emoji.accessibilityIdentifier = "chat.menu.reactions.emoji"
+        emoji.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let words = UILabel()
+        words.text = line.line.words
+        words.font = KQFont.unscaled(.body)
+        words.textColor = KQColor.ink.resolvedColor(with: traits)
+        words.isAccessibilityElement = false
+        words.accessibilityIdentifier = "chat.menu.reactions.words"
+        let faces = UIView()
+        faces.isUserInteractionEnabled = false
+        faces.isAccessibilityElement = false
+        faces.accessibilityIdentifier = "chat.menu.reactions.faces"
+        let side = ChatMenuReactionsLine.faceSide
+        let ring = AirReactionChipsView.faceRing
+        let fill = ChatReactionPopup.cardFill(dark: dark)
+        let rings = line.faces.map { face -> UIView in
+            let view = AirReactionChipsView.ringedFace(face, side: side)
+            view.backgroundColor = fill
+            return view
+        }
+        // The first face over the others, as on a chip.
+        rings.reversed().forEach { faces.addSubview($0) }
+
+        [emoji, words, faces].forEach {
+            $0.translatesAutoresizingMaskIntoConstraints = false
+            row.addSubview($0)
+        }
+        var constraints = [
+            emoji.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: KQSpace.x16),
+            emoji.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+            // An item's icon is this wide: one emoji stands where it does, and the words where an item's do.
+            emoji.widthAnchor.constraint(greaterThanOrEqualToConstant: KQSize.icon),
+            words.leadingAnchor.constraint(equalTo: emoji.trailingAnchor, constant: KQSpace.x16),
+            words.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+            words.trailingAnchor.constraint(lessThanOrEqualTo: faces.leadingAnchor, constant: -KQSpace.x8),
+            faces.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -KQSpace.x16),
+            faces.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+            faces.widthAnchor.constraint(equalToConstant: ChatMenuReactionsLine.facesWidth(line.faces.count)),
+            faces.heightAnchor.constraint(equalToConstant: side),
+        ]
+        for (index, view) in rings.enumerated() {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            constraints += [
+                view.leadingAnchor.constraint(equalTo: faces.leadingAnchor,
+                                              constant: CGFloat(index) * ChatMenuReactionsLine.faceStep - ring),
+                view.centerYAnchor.constraint(equalTo: faces.centerYAnchor),
+                view.widthAnchor.constraint(equalToConstant: side + 2 * ring),
+                view.heightAnchor.constraint(equalToConstant: side + 2 * ring),
+            ]
+        }
+        NSLayoutConstraint.activate(constraints)
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.heightAnchor.constraint(equalToConstant: height).isActive = true
+        return row
+    }
+
+    /// KHANDAQ (MSG-46): the width the line of reactions takes on one line: its emoji, its words and its faces with the
+    /// insets of a row.
+    private static func reactionsRowWidth(_ line: ChatMenuReactionsLine) -> CGFloat {
+        let font = KQFont.unscaled(.body)
+        let emojiWidth = (line.emojiText as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+        let emoji = max(emojiWidth, KQSize.icon)
+        let words = (line.line.words as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+        return KQSpace.x16 + emoji + KQSpace.x16 + words + KQSpace.x8
+            + ChatMenuReactionsLine.facesWidth(line.faces.count) + KQSpace.x16
+    }
+
+    @objc private func reactionsRowTapped(_ sender: UIButton) {
+        let open = reactionsHandler
+        dismiss(animated: true)
+        open?()
     }
 
     /// KHANDAQ (21.12.2026): the width of the card: what the longest words of its rows (`titles`) and of the `lines` under
@@ -2404,6 +2512,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         fullList = nil
         pickHandler = nil
         actionHandlers = []
+        reactionsHandler = nil
         let onDismiss = dismissHandler
         dismissHandler = nil
         onDismiss?()
@@ -2660,6 +2769,33 @@ private final class ChatMenuFadeView: UIView {
     }
 }
 
+/// KHANDAQ (MSG-46, docs/MESSAGE-MENU.md 3.6): the line of reactions the card of the menu of a group's message ends
+/// with (ChatReactionPopup.presentMenu): the line (AirReactionLine), the faces it shows, what a screen reader hears of
+/// it, and what a tap on it does once the menu is closed: it opens Who reacted.
+struct ChatMenuReactionsLine {
+    let line: AirReactionLine
+    let faces: [AirReactionFace]
+    let spoken: String
+    let open: () -> Void
+
+    /// The side of a face on the line: an icon's (`icon`), drawn as on a chip.
+    static let faceSide = KQSize.icon
+    /// How far each face stands after the one before it: its side less the 4 they share, as on a chip.
+    static var faceStep: CGFloat {
+        return faceSide - AirReactionChipsView.faceOverlap
+    }
+
+    /// The width `count` faces take: the first whole, each after it a step on.
+    static func facesWidth(_ count: Int) -> CGFloat {
+        return count > 0 ? faceSide + CGFloat(count - 1) * faceStep : 0
+    }
+
+    /// Its emoji as the row shows them, one after another as on Android.
+    var emojiText: String {
+        return line.emoji.joined()
+    }
+}
+
 /// KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): one of those who chose a reaction in a group, as
 /// a chip and the list of who reacted show them: their name and their tile, with their photo where the group shows one.
 struct AirReactionFace: Equatable {
@@ -2905,22 +3041,23 @@ final class AirReactionChipsView: UIView {
         return faceSide - faceOverlap
     }
 
-    /// The side of a face with its ring.
-    static var ringSide: CGFloat {
-        return faceSide + 2 * faceRing
-    }
-
     /// A face of a chip: its tile, with the photo the group shows or the initials, on a ring of the chip's fill.
     private static func ring(_ face: AirReactionFace) -> UIView {
-        let ring = UIView(frame: CGRect(x: 0, y: 0, width: ringSide, height: ringSide))
+        return ringedFace(face, side: faceSide)
+    }
+
+    /// A face `side` square as a chip draws it, on a ring `faceRing` wide whose fill the caller gives. KHANDAQ
+    /// (MSG-46): the line of reactions of the menu draws them as large as an icon (ChatMenuReactionsLine.faceSide).
+    static func ringedFace(_ face: AirReactionFace, side: CGFloat) -> UIView {
+        let ring = UIView(frame: CGRect(x: 0, y: 0, width: side + 2 * faceRing, height: side + 2 * faceRing))
         ring.isUserInteractionEnabled = false
         ring.isAccessibilityElement = false
         // Round the tile's corners (quarter circles at 34 % of its side, AirTileView.shape) at the width of the ring.
-        ring.layer.cornerRadius = faceSide * KQRatio.avatarCorner + faceRing
-        let tile = AirTileView(side: faceSide, cornerRadius: faceSide * KQRatio.avatarCorner)
+        ring.layer.cornerRadius = side * KQRatio.avatarCorner + faceRing
+        let tile = AirTileView(side: side, cornerRadius: side * KQRatio.avatarCorner)
         tile.sideShares = (corner: KQRatio.avatarCorner, initials: faceInitials)
         tile.configure(style: face.style, photo: face.photo)
-        tile.frame = CGRect(x: faceRing, y: faceRing, width: faceSide, height: faceSide)
+        tile.frame = CGRect(x: faceRing, y: faceRing, width: side, height: side)
         tile.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         ring.addSubview(tile)
         return ring

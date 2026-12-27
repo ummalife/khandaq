@@ -429,8 +429,10 @@ no longer names iOS. The desktop has its Save in the bubble of a file and is not
 draws as a picture (a video); a client that does not read it ignores it.
 
 Version 5, the line of reactions (3.6): Android with this version (`AirReactionWho.menuLine`, `AirReactionWho.menuRow`,
-the menu's `whoReacted`; the 10 cases in AirReactionLineTest). iOS next, with its own step of MSG-46. The desktop with
-MSG-39, after the phones, by the owner's rule: `reactionsPending` names it.
+the menu's `whoReacted`; the 10 cases in AirReactionLineTest). iOS with its own step (`AirReactionLine.menuLine`, the
+row of the card for `ChatMenuReactionsLine` in `ChatReactionPopup.presentMenu`, `ChatGroupController.menuReactionsLine`;
+the 10 cases in MessageMenuVectorsTests). The desktop with MSG-39, after the phones, by the owner's rule:
+`reactionsPending` names it.
 
 ## 8. Choices made here that the owner's words do not settle
 

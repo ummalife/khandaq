@@ -1005,8 +1005,19 @@ its rule in `tokens.json`):
     element and its chips as none, so Who reacted is an action of the entry wherever it shows reactions
     (`ChatMovableDateCell.whoReactedAction`). The string `air_reaction_who_reacted`; tests `AirReactionFacesTests`
     (the order, an album, the faces and their place, right to left, a press) and `GroupWhoReactedTests` (the faces,
-    the sheet on a long press, the menu beside the chips, the VoiceOver action). The time of a row and the line of
-    the menu: next (PARITY MSG-46).
+    the sheet on a long press, the menu beside the chips, the VoiceOver action). KHANDAQ (MSG-46):
+    `AirWhoReactedController.Row.given` and `AirWhoReactedRow.givenLabel` (the time of a row), `AirReactionTimes` (the
+    times a message or an album keeps, "s" else "t" never later than now), `AirReactionLine.menuLine` (the line),
+    `ChatMenuReactionsLine` and the row of the card in `ChatReactionPopup.presentMenu` (the faces by
+    `AirReactionChipsView.ringedFace` at `icon`), `ChatGroupController.menuReactionsLine` and `reactionTimes`; the
+    time kept by objcTox (`kqGroupReactionsWithActorTimes` in `OCTGroupReactions`, "s" beside "t" as on Android),
+    taken by `OCTSubmanagerGroupsImpl` as a reaction shows anew, a newer packet of it moving nobody and one a 13th
+    emoji takes away taking its mark, and carried by a whole as it is bound (`kqGroupReactionsOfWhole`,
+    `kqGroupReactionsOfSame`); the plural `air_reactions_count` in `Localizable.stringsdict`; tests
+    `MessageMenuVectorsTests` (the cases of tools/message-menu), `ChatMessageMenuTests` (the moment of a row, the
+    words in every language), `ChatMessageMenuCardTests` (the row of the card), `GroupWhoReactedTests` (the time of a
+    row, the line in the menu, none without reactions or on a private message), the receive path in
+    `GroupPacketCopiesTests` and a whole in `GroupWholeReactReplyTests`.
   - **The desktop:** next (PARITY MSG-39, MSG-46).
 - **The double-tap reaction (task 52, MSG-45, docs/QUICK-REACTION.md).** A double tap on a message (a double click
   on a computer) puts the reaction Settings > Chats names, a thumbs up at first, and a second takes it back, as a pick

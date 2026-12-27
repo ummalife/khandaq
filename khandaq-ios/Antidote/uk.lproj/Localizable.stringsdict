@@ -822,5 +822,25 @@
 			<string>Видалити %d повідомлення?</string>
 		</dict>
 	</dict>
+	<key>air_reactions_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reactions@</string>
+		<key>reactions</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d реакція</string>
+			<key>few</key>
+			<string>%d реакції</string>
+			<key>many</key>
+			<string>%d реакцій</string>
+			<key>other</key>
+			<string>%d реакції</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

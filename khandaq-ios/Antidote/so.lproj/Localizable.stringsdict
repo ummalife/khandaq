@@ -658,5 +658,21 @@
 			<string>Ma tirtirtaa %d fariimood?</string>
 		</dict>
 	</dict>
+	<key>air_reactions_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reactions@</string>
+		<key>reactions</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d falcelin</string>
+			<key>other</key>
+			<string>%d falcelin</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -613,6 +613,20 @@ final class AirLocalStore {
         }
     }
 
+    // MARK: The mute of a topic (KHANDAQ GRP-16)
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 66): its tests come first; no topic is muted yet.
+    static func topicPushKey(groupKey: String, topic: String) -> String {
+        return ""
+    }
+
+    func topicMutedUntil(groupKey: String, topic: String) -> Int64 {
+        return 0
+    }
+
+    func setTopicMutedUntil(_ value: Int64, groupKey: String, topic: String) {
+    }
+
     /// Whether the old switches were turned into muted_until in this profile (convertOldMutes).
     var oldMutesConverted: Bool {
         return mutesConverted

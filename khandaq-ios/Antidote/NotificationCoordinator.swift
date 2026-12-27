@@ -742,6 +742,12 @@ extension NotificationCoordinator {
         return ForumTopicNotify.place(of: message, hasTopics: ForumTopicScreens.hasTopics(chat, groups: submanagerGroups))
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 67): whether a mute holds `message` back now
+    /// (areNotificationsMuted).
+    func heldByMute(message: OCTMessageAbstract) -> Bool {
+        return areNotificationsMuted(for: message)
+    }
+
     /// KHANDAQ (GRP-16, rule 62): what a new message is to the chat sounds: a text or a file a message; a line of the
     /// group, and an event taken (rule 9), which the screens draw as a service line, a line that plays nothing in the
     /// chat open on screen.

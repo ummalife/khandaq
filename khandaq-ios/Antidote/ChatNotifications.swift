@@ -77,6 +77,22 @@ enum ChatNotifications {
         NotificationCenter.default.post(name: .chatNotificationsDidChange, object: nil)
     }
 
+    // MARK: The mute of a topic
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 66 and 67): its tests come first; no topic is muted yet, and
+    /// a place shows the group's mute.
+    static func topicMutedUntil(_ topic: String?, of chat: OCTChat, store: AirLocalStore = .shared) -> Int64 {
+        return 0
+    }
+
+    static func setTopicMutedUntil(_ value: Int64, topic: String, of chat: OCTChat, store: AirLocalStore = .shared) {
+    }
+
+    static func isMuted(_ place: ForumTopicPlace, of chat: OCTChat, now: Date = Date(),
+                        store: AirLocalStore = .shared) -> Bool {
+        return isMuted(chat, now: now, store: store)
+    }
+
     /// The first start of version 2 turns the old switches into muted_until, once per profile (AirLocalStore
     /// convertOldMutes): the contacts' from the store, the groups' from Realm. Run after KhandaqCommunity.restoreSound
     /// on the same start; both are idempotent. True when it ran.
@@ -450,6 +466,20 @@ enum ChatMuteMenu {
                 }
                 present(PortraitNavigationController(rootViewController: picker))
         }
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 66): its tests come first; a topic has no menu yet.
+    static func topicEntries(mutedUntil: Int64, now: Date) -> [Entry] {
+        return []
+    }
+
+    static func perform(_ entry: Entry, topic: String, of chat: OCTChat, now: Date = Date(),
+                        store: AirLocalStore = .shared, present: (UIViewController) -> Void) {
+    }
+
+    static func topicSubmenu(_ topic: String?, of chat: OCTChat, groups: OCTSubmanagerGroups?,
+                             present: @escaping (UIViewController) -> Void) -> UIMenu? {
+        return nil
     }
 
     /// The items for `chat`, read when the menu opens.

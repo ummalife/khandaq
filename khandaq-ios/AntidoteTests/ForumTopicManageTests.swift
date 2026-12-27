@@ -308,7 +308,8 @@ final class ForumTopicManageTests: ForumTopicTestCase {
 
     /// The row of a topic in the list, on a long press, and the menu of the screen of a topic offer Rename topic, and
     /// Close topic or Reopen topic as the topic is held, while we manage the topics of the group; General's row and
-    /// screen, and a member, get none. Close and Reopen send the event of the state, past the state held.
+    /// screen get none, and a member none of them (the mute of a topic is every member's, ForumTopicMuteTests). Close
+    /// and Reopen send the event of the state, past the state held.
     func testRenameCloseAndReopenAreInTheMenuOfATopicAndOfItsRowWhileWeManage() throws {
         let (bed, groups) = try manageBed("menus")
         try hold(in: bed.chat, groups)
@@ -352,7 +353,8 @@ final class ForumTopicManageTests: ForumTopicTestCase {
                        "General's screen offers Rename topic")
 
         groups.selfRoles[chat.groupNumber] = .user
-        XCTAssertNil(list.rowMenu(at: lessons), "a member has the menu of a topic's row")
+        XCTAssertEqual(Self.identifiers(list.rowMenu(at: lessons)?.children ?? []), [],
+                       "a member has the items of a manager on a topic's row")
         XCTAssertFalse(Self.identifiers(screen.groupMoreEntries()).contains("forum.topic.rename"),
                        "a member is offered Rename topic")
     }

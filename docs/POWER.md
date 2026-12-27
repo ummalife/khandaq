@@ -469,7 +469,7 @@ What commit 8 of [DESIGN-start-without-screen.md](DESIGN-start-without-screen.md
 - The list is calm when `ChatListController` (the Air screen of a phone) shows, nothing is presented over it (a
   sheet, an alert, a call: from the list, one of its parents or the window's root), no chat's screen is shown and the
   app is not in the background. Then the pace is idle, with no call and no file, as in the background. The PIN lock
-  has a window of its own, and the list under it may go idle. An iPad's list, `PrimaryIpadController`: step 3b.
+  has a window of its own, and the list under it may go idle. An iPad shows the same list: step 3b.
 - Any other screen, tab, sheet, alert or call is toxcore's pace at once; a call that starts or ends sets the pace again
   at once. The list becoming calm again, from any of them, from the background or on another manager (a new profile,
   a restart of the core), holds toxcore's pace 30 s first, as on Android.
@@ -479,13 +479,14 @@ What commit 8 of [DESIGN-start-without-screen.md](DESIGN-start-without-screen.md
 - On the calm list the loop wakes 5 times a second in place of 20, and the list looks once a second: the run below,
   with the receipt by LAT (section 2) and the gaps over 245 ms.
 
-**Step 3b: the iPad's list** (the coordinator's decision, 16.12.2026).
+**Step 3b: the iPad's list** (the coordinator's decision, 16.12.2026; corrected 27.12.2026).
 
-- An iPad shows `PrimaryIpadController` as its list, with a column beside it (Friends at the start, a chat, Settings,
-  the profile); `ChatListController` never starts there. The list is calm the same way, and also only while no chat
-  is open beside it: a person's or a group's screen anywhere in that column's navigation, so a dossier pushed over a
-  chat leaves it open. Friends, Settings or the profile beside the list leave it calm. The same holds, the same look
-  once a second and the same 30 s before the idle pace.
+- An iPad takes the phone's layout since task 23 (06.12.2026, `InterfaceIdiom`; PARITY.md APP-11), so its list is
+  `ChatListController`, calm as in step 3. Step 3b gave the same calm to `PrimaryIpadController`, the list of the old
+  split view of the iPad, which nothing shows on any device: calm also only while no chat is open in the column beside
+  it (a person's or a group's screen anywhere in that column's navigation, so a dossier pushed over a chat leaves it
+  open; Friends, Settings or the profile beside the list leave it calm), with the same look once a second and the
+  same 30 s before the idle pace. That code runs in its tests only and goes with the split (PARITY-settings.md, G-32).
 
 **The run** (inbox #87, 16.12.2026). Two simulator windows, one for each build, the change first:
 

@@ -1,10 +1,10 @@
 # Video messages (circles)
 
-Version 1, 6 December 2026 (task 26). The owner, 06.12.2026: «Сделай возможность записывать кружки как в телеграм в
-мессенджере» ("Make it possible to record circles in the messenger, as in Telegram").
+Version 1, 6 December 2026 (task 26). The owner, 06.12.2026: «Сделай возможность записывать кружки как в
+[другом мессенджере] в мессенджере» ("Make it possible to record circles in the messenger, as in [another messenger]").
 
-Version 1.1, 13 December 2026 (task 30). The owner, 13.12.2026, on a real iPhone: a circle he sent stood turned a
-quarter to the side, in a group he could not send one, and circles are to work everywhere: with a person, in a group
+Version 1.1, 13 December 2026 (task 30). The owner, 13.12.2026, on a real iPhone: a circle they sent stood turned a
+quarter to the side, in a group they could not send one, and circles are to work everywhere: with a person, in a group
 and in Saved Messages, on iOS, Android and the desktop. What changed: how the picture is stood upright (section 2,
 vectors `uprights`), and Saved Messages (sections 0, 1, 3, 4 and 7).
 
@@ -14,8 +14,9 @@ sends a circle of the front camera as its live circle shows it (sections 1, 2, 6
 `mirrored_file`; SET-16). The desktop is as it was: new things come to the phones first.
 
 Version 1.3, 22 December 2026 (task 47). The owner, 22.12.2026, on a circle recorded and then sent: both stood dark
-until they played; «сделай как в телеграм что бы сразу играл кружочек или нормально выглядел» ("make it as in
-Telegram, so that the circle plays at once or looks right"). The first frames a camera gives as it starts are dark
+until they played; «сделай как в [другом мессенджере] что бы сразу играл кружочек или нормально выглядел» ("make
+it as in [another messenger], so that the circle plays at once or looks right"). The first frames a camera gives as
+it starts are dark
 until its exposure settles, and a circle showed its first frame. What changed: a circle shows its **cover**, a second
 in (section 5, vectors `covers`), in the log, in a reply's quote, in the gallery and as the poster of its BEGIN, whose
 tail iOS now writes with the tag's length and side (section 4); on iOS Play stands on a disc of `media-shade`, as on a
@@ -59,7 +60,7 @@ and can test is in `tools/video-messages/video_messages.py`, with its vectors in
 ## 1. Recording on the phones
 
 **The button.** The microphone at the end of the field (where a voice note is recorded today) becomes a two-way
-button, as in Telegram, in every conversation: with a person, in a group and in Saved Messages:
+button, as in another messenger, in every conversation: with a person, in a group and in Saved Messages:
 - a short tap (released within 250 ms, without moving) switches it between the microphone and the camera (the
   `video` glyph), with a light haptic tick; the choice stays on this device until it is switched again;
 - the button records what it shows, with the gesture the voice note has on that phone: hold to record, slide up to lock,
@@ -266,11 +267,12 @@ under its play mark until it plays; nothing on the tile stops its sending, the m
 next voice note or circle below in the conversation, as `docs/PLAY-NEXT.md` says (MED-24).
 
 **Played or not:** a circle of theirs not yet played with sound to its end has the unread dot (`accent`, 8 across) at
-its end edge, as Telegram does; it is a mark of this device only and nothing is sent. Ours shows the delivery marks
-any file shows.
+its end edge, as another messenger does; it is a mark of this device only and nothing is sent. Ours shows the
+delivery marks any file shows.
 
 **Elsewhere:**
-- the chat list says **Video message** with its length ("Video message, 0:12"; in a group "Amina: Video message, 0:12");
+- the chat list says **Video message** with its length ("Video message, 0:12"; in a group
+  "Member: Video message, 0:12");
 - a reply quotes it as a small circle (its cover, round, 32 across) and **Video message**;
 - the notifications follow the push kind `video` (section 4).
 
@@ -289,7 +291,7 @@ in its viewer with the same libraries since MED-04 (10.12.2026); a circle keeps 
   on a card of its own with its line under it (section 8), off by default. A setting of the device, as the other rows
   of Chats: no backup of the profile carries it (`PROFILE-BACKUP.md` section 5), and the second space keeps its own
   (`DESIGN-spaces.md` 3.1). The desktop has none yet (phones first).
-- **Accessibility:** a circle is one element: "Video message, 0:12, from Amina" (theirs), "Video message, 0:12" (ours),
+- **Accessibility:** a circle is one element: "Video message, 0:12, from Sender" (theirs), "Video message, 0:12" (ours),
   "not played yet" while it is not; actions Play and Pause; its autoplay says nothing. The recording button as in
   section 1. Sizes do not grow with the text size; its plate's text does.
 - **Right to left:** the tile on the start side for theirs; slide to cancel towards the start edge; the picture never

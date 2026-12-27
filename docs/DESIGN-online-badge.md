@@ -1,7 +1,7 @@
 # The online dot on a tile, and who sees that I am online (v1)
 
 Inbox #127 (testers' ideas, Android, 01.12.2026; taken by the owner on 03.12.2026): a mark that a person is online,
-as in Telegram. The owner's condition: an online status only with a setting of who sees it.
+as in another messenger. The owner's condition: an online status only with a setting of who sees it.
 
 **Status:** contract for every client; its choices were decided on 04.12.2026 (§11), and the clients start after the
 chat list badges of task 19 B. The setting (§6) is a request that Khandaq apps honour, because Tox does not let any
@@ -35,21 +35,20 @@ Task 19 A (branches `t19a/*`, not on master) takes the band, the day strip, the 
 of groups away, and writes into design/DESIGN.md: "Tox shows the connection to every friend anyway, so there is no
 setting to hide presence." It keeps the dot and the word of a row, the sections and the members' dots.
 
-So the dot the testers asked for is there, beside the name; Telegram puts it on the picture, and the members' lists
-of iOS and the desktop do so already.
+So the dot the testers asked for is there, beside the name; the first way of §1 puts it on the picture, and the
+members' lists of iOS and the desktop do so already.
 
 ## 1. What the others do
 
-- **Telegram:** a green dot on the picture of a person online, in the list of chats and of members; "online" or "last
+- **One way:** a green dot on the picture of a person online, in the list of chats and of members; "online" or "last
   seen" under the name in a chat. Settings > Privacy > Last Seen & Online: Everybody, My Contacts or Nobody, with
   exceptions both ways. It is mutual: who does not show their last seen to someone does not see theirs, and sees an
-  approximate word instead: recently (a minute to about three days), within a week, within a month, a long time ago
-  ([Telegram](https://telegram.org/blog/privacy-revolution)). Its server holds the presence and gives each person only
-  what the setting allows.
-- **WhatsApp:** no dot; "online" or "last seen" under the name in a chat. Last seen and online: Everyone, My contacts,
-  My contacts except, Nobody; who sees that I am online: Everyone or the same as last seen. Mutual for last seen. Its
-  server enforces it.
-- **Signal:** shows no presence at all.
+  approximate word instead: recently (a minute to about three days), within a week, within a month, a long time ago.
+  Its server holds the presence and gives each person only what the setting allows.
+- **A second way:** no dot; "online" or "last seen" under the name in a chat. Last seen and online: Everyone, My
+  contacts, My contacts except, Nobody; who sees that I am online: Everyone or the same as last seen. Mutual for last
+  seen. Its server enforces it.
+- **A third way:** shows no presence at all.
 
 Both settings stand on a server that knows the presence and decides who gets it. Khandaq has none.
 
@@ -82,7 +81,7 @@ Both settings stand on a server that knows the presence and decides who gets it.
 ## 4. The row of the list (decision O1)
 
 With the dot on the tile, the dot and the word beside the name say the same twice. Decided (O1): they go, and a row says
-nothing more of presence; "5 min ago" is said by the line under the name in the chat (task 19 A), as in Telegram.
+nothing more of presence; "5 min ago" is said by the line under the name in the chat (task 19 A), as in §1's first way.
 
 **No section by presence (O5, 22.12.2026).** All has the sections it had while our own node was not online, whatever
 anybody's presence: Pinned, Requests, Chats, and Just for you (Saved Messages, once unpinned); the rows of Chats by
@@ -132,15 +131,15 @@ connection as today.
 - **Everyone:** nothing is asked. **My contacts:** the members of groups are asked not to show it; contacts see it.
   **Nobody:** contacts and members are asked.
 - **What a Khandaq app shows for someone who asked:** no dot; in the line under the name, in place of "online" and
-  "offline for 25 minutes", the approximate words of Telegram: "last seen recently" (online now or within three days),
-  "last seen within a week", "within a month", "a long time ago"; in a group's member list the same words, and the
-  member stands among the offline ones by name, not first among the online ones.
+  "offline for 25 minutes", the approximate words of the first way of §1: "last seen recently" (online now or within
+  three days), "last seen within a week", "within a month", "a long time ago"; in a group's member list the same words,
+  and the member stands among the offline ones by name, not first among the online ones.
 - **What stays:** the counts of a group ("128 members, 37 online") and the hints that stop Send count real connections,
   because they say who gets a message (docs/MEMBERS.md); in a small group the count can tell who is online. The tray,
   delivery, calls: §5. What goes by the connection and what by the request, place by place: §12.6.
-- **Mutual (O3),** as in Telegram: who asks contacts (Nobody) sees the approximate words for every contact, and
-  who asks members (My contacts or Nobody) sees them for every member; the dot goes too. A contact connected to us
-  shows the same in a group as in the chat list (§12.6, rule 2).
+- **Mutual (O3),** as in the first way of §1: who asks contacts (Nobody) sees the approximate words for every contact,
+  and who asks members (My contacts or Nobody) sees them for every member; the dot goes too. A contact connected to
+  us shows the same in a group as in the chat list (§12.6, rule 2).
 - **Exceptions (O4):** "never show to" and "always show to" lists of contacts are possible on the same packet (it goes
   to each contact separately); later, not in the first version.
 
@@ -247,7 +246,7 @@ are the setting and its packets (an exception list would ride the same packet 16
 |---|---|---|---|
 | O1 | The row of the list | the dot on the tile; the dot and the word beside the name go | the dot on the tile, and the words stay |
 | O2 | The setting the owner asked for | yes, as a request Khandaq apps honour, with the note of §6 that says plainly what it cannot hide | no setting: Tox shows the connection anyway, the dot for everyone |
-| O3 | Mutual, as Telegram | yes | no: hiding mine does not hide theirs |
+| O3 | Mutual, as the first way of §1 | yes | no: hiding mine does not hide theirs |
 | O4 | Exceptions per contact | later | in the first version, lists of contacts |
 | O5 | The sections Online now and Offline of All (22.12.2026, the owner's task 36: the rows jumped as a phone connected) | they go on every client; presence shows by the dot and the filter Online (§4) | they stay, and the rows move between them |
 
@@ -378,7 +377,7 @@ Read in the sources of the last releases before this section:
 
 | The connection, as toxcore has it: no request changes it | What is shown: approximate for one who asks |
 |---|---|
-| sending and the tray of messages in transit ("Goes when Yusuf is online"), delivered and read marks | the dot (§3): none |
+| sending and the tray of messages in transit ("Goes when Contact is online"), delivered and read marks | the dot (§3): none |
 | files: what one waits for, who can send it | the words, wherever a person stands: those of 12.7 in place of "online", "connecting", away, busy and any time last seen |
 | calls | the order and the sections of lists (rule 5) |
 | invitations: what one waits for, whether the inviter is there | the filter Online of the chat list (12.8) |
@@ -409,15 +408,15 @@ Read in the sources of the last releases before this section:
 | Where | Of somebody away, as today | Of somebody approximate, connected or not |
 |---|---|---|
 | Invite and New group, the line under a name | "gets the invitation once online" | no such line. The toast after the tap counts the invitations that wait, and the note under the list names nobody: both stay |
-| the card of an invitation to a group | "You can join once Yusuf is online." | not on the card. Join says it when Yusuf is not there |
-| a private message to a member (iOS) | "Yusuf is offline: write when they are back", Send dimmed | no line, Send on. What did not go stays in the field and says so under it, as on Android for everybody |
-| the menu and the page of a member (docs/GROUP-SETTINGS.md section 7) | no Write privately, no change of role, no Remove | what a member toxcore lists has. When it does not list them as one is chosen, rule 4 there: "Yusuf is not in the group now" |
-| a file of theirs that stopped coming (docs/LARGE-FILES.md 11.2) | "Yusuf is offline. Download it again when they are back." | "Nothing came from Yusuf for a minute." (`silence`) |
+| the card of an invitation to a group | "You can join once Inviter is online." | not on the card. Join says it when the inviter is not there |
+| a private message to a member (iOS) | "Member is offline: write when they are back", Send dimmed | no line, Send on. What did not go stays in the field and says so under it, as on Android for everybody |
+| the menu and the page of a member (docs/GROUP-SETTINGS.md section 7) | no Write privately, no change of role, no Remove | what a member toxcore lists has. When it does not list them as one is chosen, rule 4 there: "Member is not in the group now" |
+| a file of theirs that stopped coming (docs/LARGE-FILES.md 11.2) | "Sender is offline. Download it again when they are back." | "Nothing came from Sender for a minute." (`silence`) |
 | joining a group by its ID (Android) | "2 contacts online will be asked to let you in", or "No contact is online to let you in yet" | not counted. When the count is 0 and one of the contacts is approximate, the words of the iPhone, which count nobody: "The group is found once one of its members is online…" (`air_join_how`) |
 | the card of a contact on the iPad | Call and Video call dimmed | both on. A call that cannot go says so after the tap |
 
    Forward has nothing before the tap but the dot and the words of 12.7. In a chat the buttons of a call are on for
-   everybody already, and "Yusuf is offline: the call will not get through" comes after the tap, so that stays.
+   everybody already, and "Contact is offline: the call will not get through" comes after the tap, so that stays.
 
 ### 12.7 The approximate words
 

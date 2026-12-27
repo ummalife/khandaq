@@ -5,7 +5,7 @@ The owner's report of 26.11.2026, the same on every client:
 1. "Copy key" on a group member, then New contact with that key, said "12 characters missing".
 2. A message written with "Write privately" must stand out in the group by colour, with a note that
    only you and that member see it, and nobody else may see it.
-3. Typing `@` in a group must offer the members to pick, as Telegram does, and the picked name must
+3. Typing `@` in a group must offer the members to pick, as another messenger does, and the picked name must
    stand out in the message.
 
 ## 1. Why a member key never makes a contact
@@ -131,7 +131,7 @@ client has one. In the feed it is drawn so that it cannot be taken for a message
 Each client checks its own history-sync serving code for this and has a test that a stored private
 message is not in what it serves.
 
-## 3. @mentions as in Telegram
+## 3. @mentions picked from the members
 
 The wire format stays the one all three clients read since 2026-08: a block before the body
 (after a reply header, if any)

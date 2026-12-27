@@ -519,12 +519,12 @@ not busy (section 7).
 
 ### 9.1 The swap on macOS and Linux (13.12.2026)
 
-The owner, 13.12.2026: Update on macOS and Linux should be as simple as on Windows; on his Mac it only opened the
-folder of the zip. The cause, from the log of his copy: it is portable (`makeToxPortable=true` in
+The owner, 13.12.2026: Update on macOS and Linux should be as simple as on Windows; on their Mac it only opened the
+folder of the zip. The cause, from the log of their copy: it is portable (`makeToxPortable=true` in
 `Contents/MacOS/khandaq.ini`, the profile beside the program), and `UpdateInstaller::canSwap` refused every portable
-bundle, so every update went to "the verified file is left to install by hand". His bundle is his own
-(his user, group `staff`) in `/Applications` (`root:admin`, writable by the group admin he is in); `/Applications/Khandaq.app`
-of `root:wheel` on that Mac is the iOS app from the App Store, not the desktop.
+bundle, so every update went to "the verified file is left to install by hand". Their bundle is their own
+(their user, group `staff`) in `/Applications` (`root:admin`, writable by the group admin they are in);
+`/Applications/Khandaq.app` of `root:wheel` on that Mac is the iOS app from the App Store, not the desktop.
 
 **The route** (`UpdatePlatform::route`, from `UpdatePlatform::inspect`):
 

@@ -1,8 +1,8 @@
 # Forward to several chats at once (v1)
 
 Inbox #122 (testers' ideas, iOS, 01.12.2026; taken by the owner on 03.12.2026): when a message is forwarded, the
-chats it can go to must be seen, as in Telegram, the person chooses where it goes, and may choose more than one chat;
-one Send for all of them.
+chats it can go to must be seen, as in another messenger, the person chooses where it goes, and may choose more than
+one chat; one Send for all of them.
 
 **Status:** contract for every client, ready to build; its choices were decided on 04.12.2026 (§10). The owner may
 change any of them later, so each lives in one place of each client. Amended 14.12.2026 (inbox #153): a picture
@@ -55,16 +55,16 @@ So MSG-05 ("Forward, Saved Messages") says `yes` where every client has a part o
 
 ## 1. What the others do
 
-- **Telegram:** Forward opens the list of chats with a search at the top, the latest first. On the phones a tap on one
+- **One way:** Forward opens the list of chats with a search at the top, the latest first. On the phones a tap on one
   chat sends there and opens it; several chats are chosen with a long press (or Select), then sent together under one
   optional comment, which goes first. Options hide the author's name or the captions. A group with topics asks for the
   topic.
-- **WhatsApp:** a tap marks a chat and nothing goes until Send; the chosen stand in a bar at the bottom with the Send
-  arrow. At most five chats at a time; a message forwarded many times goes to one chat only
-  ([help page](https://faq.whatsapp.com/1053543185312573)).
-- **Signal:** a list with a search; a tap marks a chat, the chosen stand in a bar with an optional message and Send.
+- **A second way:** a tap marks a chat and nothing goes until Send; the chosen stand in a bar at the bottom with the
+  Send arrow. At most five chats at a time; a message forwarded many times goes to one chat only.
+- **A third way:** a list with a search; a tap marks a chat, the chosen stand in a bar with an optional message and
+  Send.
 
-The testers asked for the list and for more than one chat; the WhatsApp and Signal way gives both with one gesture,
+The testers asked for the list and for more than one chat; the second and the third way give both with one gesture,
 and nothing goes by accident (§10, F1).
 
 ## 2. Words
@@ -209,7 +209,7 @@ album's caption, and flags bit 0 set even with no words. A circle keeps its circ
 "Forwarded from" and the name over the picture, the album, the voice note, the circle or the file, as over a
 forwarded text (design/DESIGN.md "Replies, forwards, reactions"), and the words after the header as the caption of a
 photo, a video or an album; a voice note, a circle and a file show no words. **The sender's own row shows it too:** the
-sender keeps its line as it sent it, joined by the same rule, so the file it forwarded says "Forwarded from Amina" on
+sender keeps its line as it sent it, joined by the same rule, so the file it forwarded says "Forwarded from Author" on
 its side as on the other.
 
 **A forward of a forwarded file** writes the header `tools/forwards` writes for a text of that row: a forward of ours
@@ -254,7 +254,7 @@ vectors".
 
 ## 6. After Send
 
-- **One chat chosen:** that chat opens, at its end (the desktop does so today, Telegram too) (F3).
+- **One chat chosen:** that chat opens, at its end (the desktop does so today, the first way of §1 too) (F3).
 - **Several:** the picker closes, the chat the person was in stays, and a toast says "Forwarded to chats: 3".
 - **Something was not sent:** the toast names each chat that did not take all of it (nothing, or the texts without a
   file it refused), with the reason in its own words: "Not sent to «Lessons»: Read only." It stays until it is
@@ -347,7 +347,7 @@ log of the copy said only that no file of its name was there.
 - **A chosen chat goes** (a contact removed or blocked, a group left) while the picker is open: its row goes and its
   mark with it; the bar counts again.
 - **Our node offline:** texts wait in transit as from each chat; a group follows its own hint (§2).
-- **The same chat** the message is in may be chosen, as in Telegram.
+- **The same chat** the message is in may be chosen, as in another messenger.
 - **A message near the limit:** the header and the comment never make a message longer than its limit (1334 bytes to
   a person after the msgV3 header, 1372 in a group); the words go in parts instead.
 - **Twenty chats and a large file:** twenty transfers, each as today; MED-14 refuses a file over the limit of a chat
@@ -417,7 +417,7 @@ the desktop's offscreen render; Android's Robolectric render, labelled as not a 
 
 | Id | Feature | Android | iOS | macOS | Windows | Linux |
 |---|---|---|---|---|---|---|
-| MSG-24 | Forward like Telegram: one picker of chats with a search, several chats at once with one Send and an optional comment, every kind of message to a person, a group and Saved Messages, the result said (DESIGN-forward-multi.md) | no | no | no | no | no |
+| MSG-24 | Forward: one picker of chats with a search, several chats at once with one Send and an optional comment, every kind of message to a person, a group and Saved Messages, the result said (DESIGN-forward-multi.md) | no | no | no | no | no |
 | MSG-05 | Forward, Saved Messages (corrected) | part (G1, G2) | part (G3, G4) | part (G5, G6) | part | part |
 
 The rows go into `docs/PARITY.md` with the commit of the reference; each client's commit turns its marks. The ids
@@ -458,8 +458,8 @@ that write it), what a tap does (the picker's tap handler), what follows Send (o
 
 | | Question | Decided | Other way |
 |---|---|---|---|
-| F1 | What a tap on a chat does | marks it; one Send sends (WhatsApp, Signal) | Telegram's phones: a tap sends to that one chat at once, a long press starts choosing several; two gestures, and the long press is hidden |
-| F2 | How many chats at once | up to 20 | 5 as WhatsApp (against chains of forwards), or no cap |
+| F1 | What a tap on a chat does | marks it; one Send sends (the second and the third way of §1) | the first way of §1 on the phones: a tap sends to that one chat at once, a long press starts choosing several; two gestures, and the long press is hidden |
+| F2 | How many chats at once | up to 20 | 5, as the second way of §1 (against chains of forwards), or no cap |
 | F3 | After Send | one chat: it opens; several: the person stays where they were, with "Forwarded to chats: N" | stay in every case, as the phones do today |
 | F4 | A comment with the forward | yes, it goes first | no field |
-| F5 | Forward without the author's name (Telegram's option) | not in this task: it changes the header contract of `tools/forwards` | an option in the bar, with a case set of its own |
+| F5 | Forward without the author's name (an option of the first way of §1) | not in this task: it changes the header contract of `tools/forwards` | an option in the bar, with a case set of its own |

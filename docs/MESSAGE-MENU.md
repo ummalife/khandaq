@@ -1,8 +1,8 @@
 # The menu of a message, the line under it, the attach menu and the menu of a chat's row
 
 Version 5, 26.12.2026: the line of reactions at the bottom of the menu of a group's message (the owner, 26.12.2026,
-after Telegram; PARITY MSG-46): as many reactions as the list Who reacted has rows, their emoji and faces, and a tap
-opens that list (3.6), with its cases.
+after another messenger; PARITY MSG-46): as many reactions as the list Who reacted has rows, their emoji and faces,
+and a tap opens that list (3.6), with its cases.
 Version 4, 23.12.2026: the Contacts list of the phones (inbox #242): a long press on a person opens the menu of their
 row in the chat list, without Select (5.4).
 Version 3, 17.12.2026: Save to phone, item 10 of the menu of a message on the phones, for a photo or a video that is
@@ -221,8 +221,8 @@ translations in every language offered.
 
 ### 3.6 The line of reactions of a group's message (version 5)
 
-The owner (26.12.2026), after Telegram: the menu of a message says who reacted to it, where people look for it, and
-leads to the list of them (design/DESIGN.md, "Who reacted").
+The owner (26.12.2026), after another messenger: the menu of a message says who reacted to it, where people look for
+it, and leads to the list of them (design/DESIGN.md, "Who reacted").
 
 - **When.** In the menu of a message of a group, ours or a member's, of any kind, that shows at least one reaction.
   It reads the reactions the chips of the message show: an album's of all its rows and its caption, as its chips
@@ -235,7 +235,7 @@ leads to the list of them (design/DESIGN.md, "Who reacted").
   emoji, each once, in the order of the chips; then the count in the words of the language ("3 reactions", a plural:
   Android `air_reactions_count`, iOS and the desktop the same text); at the end the faces of up to three members,
   each once, those of the first rows of Who reacted (you first), drawn as on a chip at the size of an icon. No "of how
-  many": Telegram's "1/2" counts those who saw the message, and a group here keeps no reads.
+  many": another messenger's "1/2" counts those who saw the message, and a group here keeps no reads.
 - **What is counted.** The rows of Who reacted, one a reaction: the count and the list always agree. On one message a
   member holds one reaction, so it is the number of members who reacted. An album counts each member once per emoji
   among all its rows and its caption, as its chips do: a member who reacted to two of its items with two emoji is two
@@ -459,9 +459,9 @@ MSG-39, after the phones, by the owner's rule: `reactionsPending` names it.
    one chat does.
 10. **Save to phone** (version 3): right after Save to Saved Messages, by the album's Save all, for a photo and a
     video alone; the menu of an album keeps Save all.
-11. **The line of reactions** (version 5; the owner, 26.12.2026, asked for it after Telegram): at the bottom of the
-    card, as Telegram has it; the count of the rows of Who reacted, so the line and the list agree, and no "of how
-    many"; up to three emoji in the order of the chips, up to three faces of the first rows of the list.
+11. **The line of reactions** (version 5; the owner, 26.12.2026, asked for it after another messenger): at the bottom
+    of the card, as that messenger has it; the count of the rows of Who reacted, so the line and the list agree, and
+    no "of how many"; up to three emoji in the order of the chips, up to three faces of the first rows of the list.
 
 ## 9. Found on the way, outside this contract
 

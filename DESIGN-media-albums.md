@@ -1,7 +1,7 @@
 # Media albums: several photos and videos in one send, shown as a grid
 
 The owner's request of 30.11.2026, for every client: "Make it possible to choose and send a group of
-photos at once: now a photo can only be sent one at a time. Do it as Telegram does."
+photos at once: now a photo can only be sent one at a time. Do it as [another messenger] does."
 
 **Status:** albums of 2 to 10 are in every client: the desktop since 0.2.95 (#451), Android since
 0.2.97 (#485), iOS since 143030, 1.4.34 (#507). Albums of up to 20, the counter, the progress of the
@@ -508,7 +508,7 @@ there (`AirBubble::widestOf`, which gives four fifths of the column, at most 520
 text size), but at most 480 px, and the grid is laid out again whenever the window changes its
 width. A window narrower than 240 px of bubble shrinks the grid with it, as today.
 
-Telegram also looks at the photos' shapes; this grid does not, so it needs nothing on the wire and
+Another messenger also looks at the photos' shapes; this grid does not, so it needs nothing on the wire and
 never moves when an item comes. The shapes come in a second step, from the pictures each client
 holds (§4.3).
 
@@ -878,7 +878,7 @@ on some receivers and a row of photos on others.
    last item after the caption (a BEGIN sent again to one who came later) sees the caption apart, as
    today. Recommendation: not in this wave; add it only if mispaired captions show up, with its place
    in toxcore's resend list.
-2. **Telegram's shapes.** Telegram lays out by the photos' proportions. Before the items come that
+2. **The photos' shapes.** Another messenger lays out by the photos' proportions. Before the items come that
    needs each item's width and height on the wire, a version 2 of the tag, which every client of
    version 1 would read as no album. Decided 03.12.2026: the shapes from the pictures each client
    holds, one layout once every picture is here (§4.3), as part 2 of task 14.

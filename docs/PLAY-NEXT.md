@@ -99,9 +99,9 @@ The first voice note or circle below the one that ended, of either kind, ours an
 `next`), found in the log as it stands at that moment, so one that came while the last one played counts (n1 to n5):
 
 - **passed over:** every kind that is not chained (n5); **an audio file** (MED-06, n6): it is a document with its own
-  player and speed, often long (a lecture, a recitation), not a spoken message of the conversation, and Telegram does
-  not chain it either; **a video** that is not a circle (n7); **a message the log does not show**: a hidden member's
-  (GRP-09, `DESIGN-group-mentions-hidden.md` §3.3, n8 and n16), one deleted since (n9);
+  player and speed, often long (a lecture, a recitation), not a spoken message of the conversation, and another
+  messenger does not chain it either; **a video** that is not a circle (n7); **a message the log does not show**: a
+  hidden member's (GRP-09, `DESIGN-group-mentions-hidden.md` §3.3, n8 and n16), one deleted since (n9);
 - never one above (n11): the chain goes down the conversation, as it is read;
 - the conversation's own log only: a group's topic its own (once `DESIGN-group-topics.md` lands); nothing of another
   chat;
@@ -181,8 +181,8 @@ away from what they read.
 
 ## 8. The end
 
-After the last one nothing more plays and it rests as today. **No sound and no words** mark the end: Telegram has
-none, and `SOUNDS.md` keeps a closed set of short sounds for messages and calls, with no tunes.
+After the last one nothing more plays and it rests as today. **No sound and no words** mark the end: another
+messenger has none, and `SOUNDS.md` keeps a closed set of short sounds for messages and calls, with no tunes.
 
 ## 9. What each client changes
 
@@ -222,9 +222,9 @@ Taken for v1 where the owner's words do not settle it; the owner may change them
 |---|---|---|---|
 | P1 | Which messages chain | voice notes and circles, ours and theirs, either after the other | theirs only; only those not heard yet |
 | P2 | An audio file between | passed over, never played | played in the chain; or the chain ends at it |
-| P3 | A next one waiting for a tap, or stopped | the chain ends at it; nothing fetched | fetched by the chain (Telegram), against the download choice |
+| P3 | A next one waiting for a tap, or stopped | the chain ends at it; nothing fetched | fetched by the chain (as another messenger does), against the download choice |
 | P4 | A next one whose bytes are coming | waited for up to 30 s | not waited for; waited for without a limit |
-| P5 | The conversation left, the app in the background, the screen locked | nothing more starts (the one that plays goes on where it does today) | Telegram's way, which plays on behind with a player bar and lock-screen controls no client has |
+| P5 | The conversation left, the app in the background, the screen locked | nothing more starts (the one that plays goes on where it does today) | another messenger's way, which plays on behind with a player bar and lock-screen controls no client has |
 | P6 | The log | follows only when the one that ended was seen, never while the person scrolls | always follows; never follows |
 | P7 | A circle in the chain | with sound, grown, at 1x | at the voice notes' speed (a circle has no speed control in v1) |
 | P8 | The end | no sound, no words | a short sound |

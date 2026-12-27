@@ -130,7 +130,7 @@ to the outer ones), `/*a*/` is italic `*a*`, `***a***` is bold `*a*`. Of two cro
    section 4 finds them. A character of a link or of a mention is never a mark, so a span never begins or ends inside
    one.
 2. A span holds a link or a mention whole and gives it its style, which adds to what a link or a mention looks like:
-   `*https://example.com/page*` is a bold link to `https://example.com/page`; `*@Amina*` a bold mention.
+   `*https://example.com/page*` is a bold link to `https://example.com/page`; `*@Member*` a bold mention.
 3. Section 16 decides what is an address, also next to marks: `_https://example.com/page_` is underlined and no link
    (an underscore glues a word to the scheme, rule 1); in `~https://example.com/page~` and `/https://example.com/`
    the last sign is part of the address, so neither is a span (cases l07 to l09).

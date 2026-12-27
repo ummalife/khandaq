@@ -222,7 +222,7 @@ group, a file id, a SHA-256. Times are milliseconds since 1970-01-01 UTC, intege
 ### 4.1 meta
 
 ```json
-{"format":"khandaq-backup","made":1765503600000,"client":"ios","app":"1.4.40","name":"Amina",
+{"format":"khandaq-backup","made":1765503600000,"client":"ios","app":"1.4.40","name":"User",
  "counts":{"chats":3,"messages":21,"files":2,"fileBytes":540}}
 ```
 

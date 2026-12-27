@@ -765,7 +765,7 @@
   "Files": "ھۆججەتلەر",
   "Files exported to:\n{1}": "ھۆججەتلەر بۇ يەرگە چىقىرىلدى:\n{1}",
   "Files only": "پەقەت ھۆججەتلەر",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "گۇرۇپپىدا يوللانغان ھۆججەتلەر كېلىشى بىلەنلا ساقلىنىدۇ، ھەر بىر گۇرۇپپا Khandaq Groups ئىچىدىكى ئۆز قىسقۇچىدا.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "گۇرۇپپىدا يوللانغان ھۆججەتلەر Khandaq Groups ئىچىدە ساقلىنىدۇ، ھەر بىر گۇرۇپپا ئۆز قىسقۇچىدا.",
   "Files that are not on this device yet can't be forwarded": "بۇ ئۈسكۈنىدە تېخى يوق ھۆججەتلەرنى ئۇلاپ يوللىغىلى بولمايدۇ",
   "Files that do not download by themselves wait for Accept in the chat.": "ئۆزلۈكىدىن چۈشمەيدىغان ھۆججەتلەر سۆھبەتتە «قوبۇل قىلىش» كۇنۇپكىسىنى كۈتىدۇ.",
   "Filter messages in this chat": "بۇ سۆھبەتتىكى ئۇچۇرلارنى سۈزۈش",

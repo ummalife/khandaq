@@ -932,7 +932,7 @@
   "Files": "الملفات",
   "Files exported to:\n{1}": "تم تصدير الملفات إلى:\n{1}",
   "Files only": "الملفات فقط",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "تُحفظ ملفات المجموعات فور وصولها، ولكل مجموعة مجلدها داخل Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "تُحفظ ملفات المجموعات في Khandaq Groups، ولكل مجموعة مجلدها.",
   "Files that are not on this device yet can't be forwarded": "لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد",
   "Files that do not download by themselves wait for Accept in the chat.": "الملفات التي لا تُنزَّل تلقائيًا تنتظر «قبول» في المحادثة.",
   "Filter messages in this chat": "تصفية الرسائل في هذه المحادثة",

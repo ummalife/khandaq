@@ -792,7 +792,7 @@
   "Files": "Файлдар",
   "Files exported to:\n{1}": "Файлдар мына жерге экспортталды:\n{1}",
   "Files only": "Тек файлдар",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Топта жіберілген файлдар келген бойда сақталады, әр топ Khandaq Groups ішіндегі өз қалтасында.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Топта жіберілген файлдар Khandaq Groups ішінде сақталады, әр топ өз қалтасында.",
   "Files that are not on this device yet can't be forwarded": "Осы құрылғыда әлі жоқ файлдарды қайта жіберу мүмкін емес",
   "Files that do not download by themselves wait for Accept in the chat.": "Өздігінен жүктеп алынбайтын файлдар чатта «Қабылдау» түймесін күтеді.",
   "Filter messages in this chat": "Осы чаттағы хабарларды сүзу",

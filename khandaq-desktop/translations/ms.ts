@@ -5106,9 +5106,9 @@
         <translation>Lesen</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>Fail yang dihantar dalam kumpulan disimpan sebaik sahaja diterima, setiap kumpulan dalam foldernya sendiri dalam Khandaq Groups.</translation>
+        <translation>Fail yang dihantar dalam kumpulan disimpan dalam Khandaq Groups, setiap kumpulan dalam foldernya sendiri.</translation>
     </message>
     <message>
         <source>Downloads</source>

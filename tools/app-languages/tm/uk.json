@@ -807,7 +807,7 @@
   "Files": "Файли",
   "Files exported to:\n{1}": "Файли експортовано до:\n{1}",
   "Files only": "Лише файли",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Файли, надіслані в групі, зберігаються в міру надходження, кожна група у власній папці в Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Файли, надіслані в групі, зберігаються в Khandaq Groups, кожна група у власній папці.",
   "Files that are not on this device yet can't be forwarded": "Файли, яких ще немає на цьому пристрої, не можна переслати",
   "Files that do not download by themselves wait for Accept in the chat.": "Файли, які не завантажуються самі, чекають у чаті, поки ви натиснете «Прийняти».",
   "Filter messages in this chat": "Фільтр повідомлень у цьому чаті",

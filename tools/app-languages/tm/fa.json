@@ -774,7 +774,7 @@
   "Files": "فایل‌ها",
   "Files exported to:\n{1}": "فایل‌ها در این مسیر خروجی گرفته شدند:\n{1}",
   "Files only": "فقط فایل‌ها",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "فایل‌هایی که در گروه فرستاده می‌شوند همان‌طور که می‌رسند ذخیره می‌شوند، هر گروه در پوشهٔ خودش در Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "فایل‌هایی که در گروه فرستاده می‌شوند در Khandaq Groups ذخیره می‌شوند، هر گروه در پوشهٔ خودش.",
   "Files that are not on this device yet can't be forwarded": "فایل‌هایی که هنوز روی این دستگاه نیستند قابل بازارسال نیستند",
   "Files that do not download by themselves wait for Accept in the chat.": "فایل‌هایی که خودبه‌خود دانلود نمی‌شوند، در گفت‌وگو منتظر «پذیرفتن» می‌مانند.",
   "Filter messages in this chat": "فیلتر پیام‌های این گفت‌وگو",

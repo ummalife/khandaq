@@ -780,7 +780,7 @@
   "Files": "Pel",
   "Files exported to:\n{1}": "Pel hatin derxistin bo:\n{1}",
   "Files only": "Tenê pel",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Pelên ku di komekê de tên şandin gava tên tên tomarkirin, her kom di peldanka xwe de di «Khandaq Groups» de.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Pelên ku di komekê de tên şandin di «Khandaq Groups» de tên tomarkirin, her kom di peldanka xwe de.",
   "Files that are not on this device yet can't be forwarded": "Pelên ku hîn li ser vê amûrê nînin nayên pêşve şandin",
   "Files that do not download by themselves wait for Accept in the chat.": "Pelên ku bi serê xwe nayên daxistin di sohbetê de li benda «Qebûl bikin» dimînin.",
   "Filter messages in this chat": "Peyamên di vê sohbetê de parzûn bikin",

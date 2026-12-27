@@ -777,7 +777,7 @@
   "Files": "ፋይሎች",
   "Files exported to:\n{1}": "ፋይሎቹ ወደዚህ ተልከዋል፦\n{1}",
   "Files only": "ፋይሎች ብቻ",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "በቡድን ውስጥ የሚላኩ ፋይሎች እንደደረሱ ይቀመጣሉ፤ እያንዳንዱ ቡድን በKhandaq Groups ውስጥ የራሱ አቃፊ አለው።",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "በቡድን ውስጥ የሚላኩ ፋይሎች በKhandaq Groups ውስጥ ይቀመጣሉ፤ እያንዳንዱ ቡድን የራሱ አቃፊ አለው።",
   "Files that are not on this device yet can't be forwarded": "ገና በዚህ መሣሪያ ላይ ያልደረሱ ፋይሎችን ማስተላለፍ አይቻልም",
   "Files that do not download by themselves wait for Accept in the chat.": "በራሳቸው የማይወርዱ ፋይሎች በውይይቱ ውስጥ «ተቀበል»ን ይጠብቃሉ።",
   "Filter messages in this chat": "በዚህ ውይይት ውስጥ መልእክቶችን አጣራ",

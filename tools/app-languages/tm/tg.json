@@ -762,7 +762,7 @@
   "Files": "Файлҳо",
   "Files exported to:\n{1}": "Файлҳо ба ин ҷо содир шуданд:\n{1}",
   "Files only": "Танҳо файлҳо",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Файлҳое, ки дар гурӯҳ фиристода мешаванд, ҳангоми омадан захира мешаванд, ҳар гурӯҳ дар ҷузвдони худ дар Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Файлҳое, ки дар гурӯҳ фиристода мешаванд, дар Khandaq Groups захира мешаванд, ҳар гурӯҳ дар ҷузвдони худ.",
   "Files that are not on this device yet can't be forwarded": "Файлҳоеро, ки ҳанӯз дар ин дастгоҳ нестанд, бозфиристодан мумкин нест",
   "Files that do not download by themselves wait for Accept in the chat.": "Файлҳое, ки худ ба худ боргирӣ намешаванд, дар чат интизори «Қабул кардан» мемонанд.",
   "Filter messages in this chat": "Филтри паёмҳо дар ин чат",

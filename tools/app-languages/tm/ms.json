@@ -772,7 +772,7 @@
   "Files": "Fail",
   "Files exported to:\n{1}": "Fail dieksport ke:\n{1}",
   "Files only": "Fail sahaja",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Fail yang dihantar dalam kumpulan disimpan sebaik sahaja diterima, setiap kumpulan dalam foldernya sendiri dalam Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Fail yang dihantar dalam kumpulan disimpan dalam Khandaq Groups, setiap kumpulan dalam foldernya sendiri.",
   "Files that are not on this device yet can't be forwarded": "Fail yang belum ada pada peranti ini tidak boleh dimajukan",
   "Files that do not download by themselves wait for Accept in the chat.": "Fail yang tidak dimuat turun secara automatik menunggu “Terima” dalam sembang.",
   "Filter messages in this chat": "Tapis mesej dalam sembang ini",

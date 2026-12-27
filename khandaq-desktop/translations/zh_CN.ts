@@ -5101,9 +5101,9 @@
         <translation>许可证</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>群组中的文件会在收到时直接保存，每个群组在 Khandaq Groups 中有自己的文件夹。</translation>
+        <translation>群组中的文件保存在 Khandaq Groups 中，每个群组有自己的文件夹。</translation>
     </message>
     <message>
         <source>Downloads</source>

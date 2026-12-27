@@ -832,7 +832,7 @@
   "Files": "Bestanden",
   "Files exported to:\n{1}": "Bestanden geëxporteerd naar:\n{1}",
   "Files only": "Alleen bestanden",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Bestanden die in een groep worden verstuurd, worden opgeslagen zodra ze binnenkomen, elke groep in een eigen map in Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Bestanden die in een groep worden verstuurd, worden opgeslagen in Khandaq Groups, elke groep in een eigen map.",
   "Files that are not on this device yet can't be forwarded": "Bestanden die nog niet op dit apparaat staan, kunnen niet worden doorgestuurd",
   "Files that do not download by themselves wait for Accept in the chat.": "Bestanden die niet vanzelf worden gedownload, wachten in de chat op “Accepteren”.",
   "Filter messages in this chat": "Berichten in deze chat filteren",

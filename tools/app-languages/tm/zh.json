@@ -901,7 +901,7 @@
   "Files": "文件",
   "Files exported to:\n{1}": "文件已导出到：\n{1}",
   "Files only": "仅文件",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "群组中的文件会在收到时直接保存，每个群组在 Khandaq Groups 中有自己的文件夹。",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "群组中的文件保存在 Khandaq Groups 中，每个群组有自己的文件夹。",
   "Files that are not on this device yet can't be forwarded": "尚未下载到此设备的文件无法转发",
   "Files that do not download by themselves wait for Accept in the chat.": "没有自动下载的文件会在聊天中等待“接收”。",
   "Filter messages in this chat": "筛选此聊天中的消息",

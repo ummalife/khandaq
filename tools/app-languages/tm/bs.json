@@ -798,7 +798,7 @@
   "Files": "Datoteke",
   "Files exported to:\n{1}": "Datoteke su izvezene u:\n{1}",
   "Files only": "Samo datoteke",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Datoteke poslane u grupi čuvaju se kako stižu, svaka grupa u svom folderu u Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Datoteke poslane u grupi čuvaju se u Khandaq Groups, svaka grupa u svom folderu.",
   "Files that are not on this device yet can't be forwarded": "Datoteke kojih još nema na ovom uređaju ne mogu se proslijediti",
   "Files that do not download by themselves wait for Accept in the chat.": "Datoteke koje se ne preuzimaju same čekaju na „Prihvati“ u razgovoru.",
   "Filter messages in this chat": "Filtriraj poruke u ovom razgovoru",

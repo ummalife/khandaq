@@ -5132,9 +5132,9 @@
         <translation>Иҷозатномаҳо</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>Файлҳое, ки дар гурӯҳ фиристода мешаванд, ҳангоми омадан захира мешаванд, ҳар гурӯҳ дар ҷузвдони худ дар Khandaq Groups.</translation>
+        <translation>Файлҳое, ки дар гурӯҳ фиристода мешаванд, дар Khandaq Groups захира мешаванд, ҳар гурӯҳ дар ҷузвдони худ.</translation>
     </message>
     <message>
         <source>Downloads</source>

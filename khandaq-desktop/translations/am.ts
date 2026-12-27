@@ -5132,9 +5132,9 @@
         <translation>የሶፍትዌር ፈቃዶች</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>በቡድን ውስጥ የሚላኩ ፋይሎች እንደደረሱ ይቀመጣሉ፤ እያንዳንዱ ቡድን በKhandaq Groups ውስጥ የራሱ አቃፊ አለው።</translation>
+        <translation>በቡድን ውስጥ የሚላኩ ፋይሎች በKhandaq Groups ውስጥ ይቀመጣሉ፤ እያንዳንዱ ቡድን የራሱ አቃፊ አለው።</translation>
     </message>
     <message>
         <source>Downloads</source>

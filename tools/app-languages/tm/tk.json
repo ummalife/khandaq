@@ -793,7 +793,7 @@
   "Files": "Faýllar",
   "Files exported to:\n{1}": "Faýllar şu ýere eksport edildi:\n{1}",
   "Files only": "Diňe faýllar",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Toparda iberilen faýllar gelişi ýaly ýatda saklanýar, her topar “Khandaq Groups” içinde öz bukjasynda.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Toparda iberilen faýllar “Khandaq Groups” içinde ýatda saklanýar, her topar öz bukjasynda.",
   "Files that are not on this device yet can't be forwarded": "Entek bu enjamda bolmadyk faýllary ugradyp bolmaýar",
   "Files that do not download by themselves wait for Accept in the chat.": "Özbaşdak ýüklenip alynmaýan faýllar çatda “Kabul et” düwmesine garaşýar.",
   "Filter messages in this chat": "Bu çatdaky habarlary süz",

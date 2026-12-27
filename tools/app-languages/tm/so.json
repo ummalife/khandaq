@@ -793,7 +793,7 @@
   "Files": "Faylasha",
   "Files exported to:\n{1}": "Faylasha waxaa loo dhoofiyay:\n{1}",
   "Files only": "Faylasha keliya",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Faylasha kooxda lagu diro waxaa la keydiyaa marka ay yimaadaan, koox walba galkeeda gaarka ah ee “Khandaq Groups”.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Faylasha kooxda lagu diro waxaa lagu keydiyaa “Khandaq Groups”, koox walba galkeeda gaarka ah.",
   "Files that are not on this device yet can't be forwarded": "Faylasha aan weli qalabkan ku jirin looma sii diri karo",
   "Files that do not download by themselves wait for Accept in the chat.": "Faylasha aan iskood u soo degin waxay sugaan “Aqbal” ee wada-sheekaysiga.",
   "Filter messages in this chat": "Shaandhee fariimaha wada-sheekaysigan",

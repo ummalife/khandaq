@@ -5132,9 +5132,9 @@
         <translation>Shatiyada</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>Faylasha kooxda lagu diro waxaa la keydiyaa marka ay yimaadaan, koox walba galkeeda gaarka ah ee “Khandaq Groups”.</translation>
+        <translation>Faylasha kooxda lagu diro waxaa lagu keydiyaa “Khandaq Groups”, koox walba galkeeda gaarka ah.</translation>
     </message>
     <message>
         <source>Downloads</source>

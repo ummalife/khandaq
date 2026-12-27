@@ -5132,9 +5132,9 @@
         <translation>ئىجازەتنامىلەر</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>گۇرۇپپىدا يوللانغان ھۆججەتلەر كېلىشى بىلەنلا ساقلىنىدۇ، ھەر بىر گۇرۇپپا Khandaq Groups ئىچىدىكى ئۆز قىسقۇچىدا.</translation>
+        <translation>گۇرۇپپىدا يوللانغان ھۆججەتلەر Khandaq Groups ئىچىدە ساقلىنىدۇ، ھەر بىر گۇرۇپپا ئۆز قىسقۇچىدا.</translation>
     </message>
     <message>
         <source>Downloads</source>

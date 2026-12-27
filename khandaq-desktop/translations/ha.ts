@@ -5132,9 +5132,9 @@
         <translation>Lasisoshi</translation>
     </message>
     <message>
-        <source>Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.</source>
+        <source>Files sent in a group are saved in Khandaq Groups, each group in its own folder.</source>
         <comment>Settings, Network: under Download attachments; Khandaq Groups is the name of a folder, keep it</comment>
-        <translation>Ana ajiye fayilolin da aka aika a rukuni yayin da suke zuwa, kowane rukuni a babban fayil nasa a cikin Khandaq Groups.</translation>
+        <translation>Ana ajiye fayilolin da aka aika a rukuni a cikin Khandaq Groups, kowane rukuni a babban fayil nasa.</translation>
     </message>
     <message>
         <source>Downloads</source>

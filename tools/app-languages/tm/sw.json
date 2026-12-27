@@ -781,7 +781,7 @@
   "Files": "Faili",
   "Files exported to:\n{1}": "Faili zimehamishwa kwenda:\n{1}",
   "Files only": "Faili pekee",
-  "Files sent in a group are saved as they come, each group in its own folder in Khandaq Groups.": "Faili zinazotumwa kwenye kikundi huhifadhiwa zinapofika, kila kikundi kwenye folda yake ndani ya Khandaq Groups.",
+  "Files sent in a group are saved in Khandaq Groups, each group in its own folder.": "Faili zinazotumwa kwenye kikundi huhifadhiwa ndani ya Khandaq Groups, kila kikundi kwenye folda yake.",
   "Files that are not on this device yet can't be forwarded": "Faili ambazo bado hazipo kwenye kifaa hiki haziwezi kusambazwa",
   "Files that do not download by themselves wait for Accept in the chat.": "Faili ambazo hazipakuliwi zenyewe zinasubiri “Pokea” kwenye gumzo.",
   "Filter messages in this chat": "Chuja jumbe kwenye gumzo hili",

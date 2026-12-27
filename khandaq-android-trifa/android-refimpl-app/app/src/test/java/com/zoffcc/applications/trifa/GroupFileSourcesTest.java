@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.trifa.GroupModerationRules.Entry;
 
 import org.junit.After;
 import org.junit.Before;
@@ -44,7 +45,8 @@ import static org.junit.Assert.assertTrue;
  * its author's signature come from its sources, one at a time: the member whose record made the row when it holds the
  * file, the author, the other members that hold it. The member asked stays the source while it is one; bytes with
  * another hash name the member that sent them; with no source left the file stops until a tap or a source comes. The
- * order is that of the source cases of ngc_histsync_vectors.py.
+ * order is that of the source cases of ngc_histsync_vectors.py. A file that the group's moderation keeps out
+ * (docs/GROUP-MODERATION.md rule 36), as a ban older than the file leaves its row, has no source while the entry holds.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -55,6 +57,7 @@ public class GroupFileSourcesTest
     private static final String HOLDER_1 = "C1".repeat(32);
     private static final String HOLDER_2 = "C2".repeat(32);
     private static final long NOW_MS = 1_766_400_000_000L;
+    private static final String PHOTO_NAME = "photo_20261222_101500.jpg";
 
     private final Set<String> inGroup = new HashSet<>();
 
@@ -70,6 +73,7 @@ public class GroupFileSourcesTest
     {
         GroupFileSources.clearForTest();
         GroupFileSignature.useForTest(null, null, null, null);
+        GroupModeration.use(null);
     }
 
     @Test
@@ -299,51 +303,11 @@ public class GroupFileSourcesTest
     @Test
     public void a_holder_asked_begins_the_file_with_the_name_the_size_and_the_tail_its_author_signed() throws Exception
     {
-        final KeyPair author = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
-        GroupFileSignature.useForTest(null, new GroupFileSignature.Keys()
-        {
-            @Override
-            public String ours(final String groupId)
-            {
-                return null;
-            }
-
-            @Override
-            public byte[] sign(final String groupId, final byte[] preimage)
-            {
-                return null;
-            }
-
-            @Override
-            public byte[] oursHsk(final String groupId)
-            {
-                return null;
-            }
-
-            @Override
-            public byte[] theirs(final String groupId, final String memberKey)
-            {
-                return (GROUP.equalsIgnoreCase(groupId) && AUTHOR.equalsIgnoreCase(memberKey)) ? raw(author) : null;
-            }
-
-            @Override
-            public boolean verifies(final byte[] preimage, final byte[] sig, final byte[] hskPub)
-            {
-                return jdkVerify(hskPub, preimage, sig);
-            }
-        }, null, null);
-        final byte[] fileId = NgcHskStore.fromHex(FILE);
-        final byte[] name = utf8("photo_20261222_101500.jpg");
-        final byte[] sha = sha256(utf8("the bytes of the photo"));
         final GroupMessage row = row();
-        row.file_sha256 = hex(sha).toUpperCase(Locale.ROOT);
-        row.file_tail_sha256 = hex(sha256(PHOTO_TAIL)).toUpperCase(Locale.ROOT);
-        row.file_sig = hex(jdkSign(author, GroupFileSignature.preimage(NgcHskStore.fromHex(GROUP),
-                                                                       NgcHskStore.fromHex(AUTHOR), fileId,
-                                                                       row.file_sig_ts, row.filesize, sha, name,
-                                                                       PHOTO_TAIL))).toUpperCase(Locale.ROOT);
+        final byte[] begin = signPhoto(row);
+        final byte[] fileId = NgcHskStore.fromHex(FILE);
+        final byte[] name = utf8(PHOTO_NAME);
         final int chunks = GroupFileHolderServe.chunksOf(row.filesize);
-        final byte[] begin = begin(fileId, name, row.filesize, chunks, row.file_sig_ts, PHOTO_TAIL);
         came(OTHER, true, true);
         came(HOLDER_1, true, false);
 
@@ -367,6 +331,70 @@ public class GroupFileSourcesTest
         inGroup.remove(AUTHOR);
         assertNull(pick(row));
         assertFalse(GroupFileSources.takesBegin(row, HOLDER_2, begin, begin.length));
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): the row of a record that came before the ban of its
+     * author stays; when its author wrote the file after the ban's time, the row takes none of its bytes: none of its
+     * sources is asked, by a tap or when one comes, and no BEGIN of it is taken, from the member asked before the ban
+     * came or from its author, nor any chunk.
+     */
+    @Test
+    public void a_file_that_the_groups_moderation_keeps_out_is_asked_of_nobody_and_takes_no_begin_nor_chunk()
+            throws Exception
+    {
+        final GroupMessage row = rowAsItCame();
+        final byte[] begin = signPhoto(row);
+        came(OTHER, true, true);
+        came(HOLDER_1, true, false);
+        // Before the ban: the member whose record made the row is asked, and its BEGIN is taken.
+        assertEquals(OTHER, pick(row));
+        assertTrue(GroupFileSources.takesBegin(row, OTHER, begin, begin.length));
+
+        // The ban of its author, older than the file, comes while that member is asked.
+        hold(Entry.ban(key(AUTHOR), shownS(row) - 60L));
+        assertFalse("the BEGIN of the member asked before it", GroupFileSources.takesBegin(row, OTHER, begin,
+                                                                                            begin.length));
+        assertTrue(GroupFileSources.notAsked(row, OTHER));
+        assertFalse("nor a chunk", GroupFileSources.chunksOpen(row, OTHER));
+        assertFalse("no source", GroupFileSources.hasSource(row, inGroup::contains, NOW_MS));
+        assertNull(pick(row));
+        assertTrue(GroupFileSources.stopped(row));
+        // A tap, or a source that comes: nobody is asked; its author's BEGIN is not taken either.
+        GroupFileSources.askedAgain(GROUP, FILE);
+        assertNull(pick(row));
+        assertTrue(GroupFileSources.notAsked(row, AUTHOR));
+        assertFalse(GroupFileSources.takesBegin(row, HOLDER_1, begin, begin.length));
+    }
+
+    /**
+     * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 31 to 33 and 36): a file written before the ban of its author, or
+     * after the time of a purge of theirs, comes from its sources as before, and one no longer kept out gets them back.
+     */
+    @Test
+    public void a_file_written_before_the_ban_keeps_its_sources_and_one_no_longer_kept_out_gets_them_back()
+    {
+        final GroupMessage row = rowAsItCame();
+        final long t = shownS(row);
+        came(OTHER, true, true);
+        hold(Entry.ban(key(AUTHOR), t + 60L));
+        assertEquals(OTHER, pick(row));
+        assertFalse(GroupFileSources.notAsked(row, OTHER));
+        assertTrue(GroupFileSources.chunksOpen(row, OTHER));
+        hold(Entry.purge(key(AUTHOR), t - 1L));
+        assertEquals(OTHER, pick(row));
+        // A purge up to its time keeps it out; another member's keeps nothing of it out.
+        hold(Entry.purge(key(AUTHOR), t));
+        assertNull(pick(row));
+        hold(Entry.purge(key(HOLDER_1), t + 60L));
+        GroupFileSources.askedAgain(GROUP, FILE);
+        assertEquals(OTHER, pick(row));
+        // A ban older than the file, then an unban newer than it (rule 33): a tap asks its first source again.
+        hold(Entry.ban(key(AUTHOR), t - 60L));
+        assertNull(pick(row));
+        hold(Entry.unban(key(AUTHOR), t + 120L));
+        GroupFileSources.askedAgain(GROUP, FILE);
+        assertEquals(OTHER, pick(row));
     }
 
     @Test
@@ -497,6 +525,84 @@ public class GroupFileSourcesTest
     private String pick(final GroupMessage row)
     {
         return GroupFileSources.pick(row, inGroup::contains, NOW_MS);
+    }
+
+    /**
+     * Signs the row as its author's photo, under a key of the author's that this device knows (rule 1), and returns the
+     * BEGIN of v1 a member that holds the file sends of it (rule 7).
+     */
+    private static byte[] signPhoto(final GroupMessage row) throws Exception
+    {
+        final KeyPair author = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        GroupFileSignature.useForTest(null, new GroupFileSignature.Keys()
+        {
+            @Override
+            public String ours(final String groupId)
+            {
+                return null;
+            }
+
+            @Override
+            public byte[] sign(final String groupId, final byte[] preimage)
+            {
+                return null;
+            }
+
+            @Override
+            public byte[] oursHsk(final String groupId)
+            {
+                return null;
+            }
+
+            @Override
+            public byte[] theirs(final String groupId, final String memberKey)
+            {
+                return (GROUP.equalsIgnoreCase(groupId) && AUTHOR.equalsIgnoreCase(memberKey)) ? raw(author) : null;
+            }
+
+            @Override
+            public boolean verifies(final byte[] preimage, final byte[] sig, final byte[] hskPub)
+            {
+                return jdkVerify(hskPub, preimage, sig);
+            }
+        }, null, null);
+        final byte[] fileId = NgcHskStore.fromHex(FILE);
+        final byte[] name = utf8(PHOTO_NAME);
+        final byte[] sha = sha256(utf8("the bytes of the photo"));
+        row.file_sha256 = hex(sha).toUpperCase(Locale.ROOT);
+        row.file_tail_sha256 = hex(sha256(PHOTO_TAIL)).toUpperCase(Locale.ROOT);
+        row.file_sig = hex(jdkSign(author, GroupFileSignature.preimage(NgcHskStore.fromHex(GROUP),
+                                                                       NgcHskStore.fromHex(AUTHOR), fileId,
+                                                                       row.file_sig_ts, row.filesize, sha, name,
+                                                                       PHOTO_TAIL))).toUpperCase(Locale.ROOT);
+        return begin(fileId, name, row.filesize, GroupFileHolderServe.chunksOf(row.filesize), row.file_sig_ts,
+                     PHOTO_TAIL);
+    }
+
+    /** These entries of the group's moderation held and no other, as after a restart of the app. */
+    private static void hold(final Entry... entries)
+    {
+        GroupModerationAdmitsTest.hold(new GroupModerationTest.World(), GROUP, entries);
+    }
+
+    private static byte[] key(final String hex)
+    {
+        return GroupContactPackets.fromHex(hex, GroupModerationRules.KEY_SIZE);
+    }
+
+    /** The row as a record makes it: dated by the time its author signed, a second before it came. */
+    private static GroupMessage rowAsItCame()
+    {
+        final GroupMessage m = row();
+        m.sent_timestamp = m.file_sig_ts * 1000L;
+        m.rcvd_timestamp = m.sent_timestamp + 1000L;
+        return m;
+    }
+
+    /** The row's time as the chat shows it, in seconds. */
+    private static long shownS(final GroupMessage row)
+    {
+        return MessageClock.shownMs(row) / 1000L;
     }
 
     /** The BEGIN of v1 a member sends of the file, with the tail after it, as a holder sends it (rule 7). */

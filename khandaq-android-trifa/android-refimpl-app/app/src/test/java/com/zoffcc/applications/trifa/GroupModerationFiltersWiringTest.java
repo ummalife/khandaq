@@ -168,6 +168,32 @@ public class GroupModerationFiltersWiringTest
                                    + "row.tox_group_peer_pubkey,row.msg_id_hash)||!GroupModeration.serves(row);}"));
     }
 
+    /**
+     * Rule 36 for a row of a file that this device stored before the entry came, as a ban leaves it: it reads the
+     * entries as rule 37 reads a row it would serve, and its sources read them where a source is looked for (a tap, a
+     * source that comes, whether one is there: GroupFileSourcesTest's wiring), where a BEGIN or a chunk of it comes,
+     * and where the tail of a BEGIN goes to it.
+     */
+    @Test
+    public void a_row_that_a_late_ban_leaves_takes_none_of_its_files_bytes()
+    {
+        assertTrue(bare(body(read(JAVA + "GroupModeration.java"), "static boolean takesBytes(")).equals(
+                "{returnserves(row);}"));
+        final String sources = read(JAVA + "GroupFileSources.java");
+        assertTrue(bare(body(sources, "private static List<String> sourcesNow(")).startsWith(
+                "{if(!GroupModeration.takesBytes(row)){returnCollections.emptyList();}"));
+        assertInOrder(bare(body(sources, "static boolean notAsked(")), "if(!sourced(row)||fromKey==null){returnfalse;}",
+                      "if(!GroupModeration.takesBytes(row)){returntrue;}", "finalStringasked=asked(row);");
+        assertInOrder(bare(body(sources, "static boolean chunksOpen(")), "if(!sourced(row)){returntrue;}",
+                      "if(!GroupModeration.takesBytes(row)){returnfalse;}", "finalStringasked=asked(row);");
+        assertTrue(bare(body(sources, "static boolean takesBegin(")).startsWith(
+                "{if(!sourced(row)||fromKey==null||fromKey.equalsIgnoreCase(row.tox_group_peer_pubkey)"
+                + "||!GroupModeration.takesBytes(row)){returnfalse;}"));
+        assertTrue(bare(body(read(JAVA + "GroupFileSignature.java"), "private static void keepTailOfBegin(")).contains(
+                "if(GroupModeration.takesBytes(row)&&GroupFileTailBook.keepUnlessKept(row,offer.tail))"
+                + "{r.redraw(row);}"));
+    }
+
     @Test
     public void the_authors_own_delete_takes_the_copy_of_a_file_its_transfer_and_its_notification()
     {

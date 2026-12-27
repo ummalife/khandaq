@@ -562,7 +562,7 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * most once in 15 seconds, while its author is in the group for a row without its author's signature; one given up in
  * this run is not. Main thread; it is looked at on a later turn of the main queue, out of the drawing of the screen.
  */
-- (void)groupFileRowDrawn:(OCTMessageAbstract *)message;
+- (void)groupFileRowDrawn:(nonnull OCTMessageAbstract *)message;
 
 /**
  * KHANDAQ (02.12.2026, MED-13): Send again on a file of ours in a group that did not go, cancelled or failed. The same

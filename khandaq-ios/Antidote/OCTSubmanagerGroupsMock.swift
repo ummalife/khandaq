@@ -712,7 +712,7 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     /// KHANDAQ (GRP-28): the rows of members' files the screen drew (groupFileRowDrawn(_:)), in their order.
     private(set) var drawnGroupFileRows: [OCTMessageAbstract] = []
 
-    func groupFileRowDrawn(_ message: OCTMessageAbstract!) {
+    func groupFileRowDrawn(_ message: OCTMessageAbstract) {
         drawnGroupFileRows.append(message)
     }
 

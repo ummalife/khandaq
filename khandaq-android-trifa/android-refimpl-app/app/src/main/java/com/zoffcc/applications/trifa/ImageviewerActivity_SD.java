@@ -21,6 +21,7 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
 
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.MotionEvent;
@@ -254,6 +255,13 @@ public class ImageviewerActivity_SD extends KqActivity
                 finish();
             }
         }
+    }
+
+    /** What Share and Open in another app hand over: the file shown. */
+    static ChatFileShare.Source shareSource(final Intent intent)
+    {
+        return new ChatFileShare.Source(intent.getStringExtra("image_filename"),
+                                        "1".equals(intent.getStringExtra("storage_frame_work")), null, null);
     }
 
     private com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> imageLoadListener()

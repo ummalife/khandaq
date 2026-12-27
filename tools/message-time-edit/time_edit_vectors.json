@@ -34,6 +34,10 @@
   "oldestMs": 2592000000,
   "length": 48
  },
+ "place": {
+  "windowMs": 2000,
+  "linkMs": 60000
+ },
  "cases": {
   "cycle": [
    {
@@ -1230,6 +1234,120 @@
      }
     }
    ]
-  }
+  },
+  "place": [
+   {
+    "name": "p1 a clock that is right, the link not known: in its window, where it came, dated by its second",
+    "facts": {
+     "sentMs": 1797260400000,
+     "arrivedMs": 1797260400700,
+     "linkMs": null,
+     "quotedMs": null
+    },
+    "expect": {
+     "stands": "came",
+     "shownMs": 1797260400000,
+     "headMs": 1797260400000
+    }
+   },
+   {
+    "name": "p2 the tester's report: a clock about a minute behind on a link that stood 5 min: where it came, dated 2 s before it came",
+    "facts": {
+     "sentMs": 1797260400000,
+     "arrivedMs": 1797260461400,
+     "linkMs": 300000,
+     "quotedMs": null
+    },
+    "expect": {
+     "stands": "came",
+     "shownMs": 1797260459400,
+     "headMs": 1797260400000
+    }
+   },
+   {
+    "name": "p3 a clock a minute ahead: where it came, dated when it came; the head says its second",
+    "facts": {
+     "sentMs": 1797260460000,
+     "arrivedMs": 1797260400500,
+     "linkMs": 300000,
+     "quotedMs": null
+    },
+    "expect": {
+     "stands": "came",
+     "shownMs": 1797260400500,
+     "headMs": 1797260460000
+    }
+   },
+   {
+    "name": "p4 a text that waited an hour, 3 s after the link came up: at its second, dated by it",
+    "facts": {
+     "sentMs": 1797260400000,
+     "arrivedMs": 1797264000300,
+     "linkMs": 3000,
+     "quotedMs": null
+    },
+    "expect": {
+     "stands": "second",
+     "shownMs": 1797260400000,
+     "headMs": 1797260400000
+    }
+   },
+   {
+    "name": "p5 a reply that waited from a clock a minute behind, to a message before its second: at its second, dated by that clock",
+    "facts": {
+     "sentMs": 1797260400000,
+     "arrivedMs": 1797264060000,
+     "linkMs": 2000,
+     "quotedMs": 1797260280000
+    },
+    "expect": {
+     "stands": "second",
+     "shownMs": 1797260400000,
+     "headMs": 1797260400000
+    }
+   },
+   {
+    "name": "p6 a reply 10 s after the link came up, from a clock a minute behind, to a message that stands 30 s before it came: where it came",
+    "facts": {
+     "sentMs": 1797260400000,
+     "arrivedMs": 1797260462000,
+     "linkMs": 10000,
+     "quotedMs": 1797260432000
+    },
+    "expect": {
+     "stands": "came",
+     "shownMs": 1797260460000,
+     "headMs": 1797260400000
+    }
+   },
+   {
+    "name": "p7 the tail of a queue: a text that waited 10 min and went 75 s after the link came up: where it came, dated 2 s before it came",
+    "facts": {
+     "sentMs": 1797260400000,
+     "arrivedMs": 1797261000000,
+     "linkMs": 75000,
+     "quotedMs": null
+    },
+    "expect": {
+     "stands": "came",
+     "shownMs": 1797260998000,
+     "headMs": 1797260400000
+    }
+   },
+   {
+    "name": "p8 a text of an older client without the trailer: where it came, dated and named by when it came",
+    "facts": {
+     "sentMs": null,
+     "arrivedMs": 1797260400900,
+     "linkMs": 300000,
+     "quotedMs": null
+    },
+    "expect": {
+     "stands": "came",
+     "shownMs": 1797260400900,
+     "headMs": 1797260400900
+    }
+   }
+  ]
  }
 }

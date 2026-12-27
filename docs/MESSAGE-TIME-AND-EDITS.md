@@ -24,7 +24,12 @@ Past 1300 bytes the packet 186 goes as its version 2, in up to 16 packets: that 
 docs/LONG-TEXTS.md's (section 6), which a client before it drops. Version 10, 24.12.2026 (task 50, MSG-44): a text of
 a group that went as a whole of more than one part, its parts with their map (docs/LONG-TEXTS.md section 7), has no
 Edit (section 3.1, rules 4 and 5, the `whole` cases); one that went as one message is edited as before, and one that
-waits for its group changes in place as any other (3).
+waits for its group changes in place as any other (3). Version 11, 27.12.2026 (a tester's report on Android, main): a
+clock of its author's that runs behind ours no longer stands a person's text that came live over the texts before it,
+nor dates it back. A text that came while the link to its person had stood for 60 s, or that quotes a message standing
+after its second, came live: it stands where it came and is dated by its second, never more than 2 s before it came;
+and the head of a reply to a person's text carries the second the text says (sections 2.4 and 2.4.3, the `place`
+cases). Nothing changes on the wire.
 
 | File | What |
 |---|---|
@@ -37,6 +42,7 @@ waits for its group changes in place as any other (3).
 | `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "late" | version 8: a person's caption a phone stands over their picture (section 2.4.4, rule 4) |
 | `tools/long-texts/long_text_vectors.json` `editWrites`, `editReads`, `counter` | version 9: the packets 186 of an edit past 1300 bytes and the counter of an edit (docs/LONG-TEXTS.md sections 3 and 6); `python3 -I tools/long-texts/build_long_text_vectors.py --check` checks them |
 | `tools/message-time-edit/time_edit_vectors.json` `whole` | version 10: a text of a group that went as a whole of more than one part has no Edit, one that waits changes in place; `parts` the count of its parts (section 3.1, rule 5) |
+| `tools/message-time-edit/time_edit_vectors.json` `place` | version 11: where a person's text stands, the moment it is dated by and the time the head of a reply to it carries (sections 2.4 and 2.4.3); the numbers of 2.4.3 under the top-level `place` (`windowMs`, `linkMs`) |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed. Paths:
@@ -104,22 +110,31 @@ say. A clock the person sets (the time of a mute, Until a date and time) uses th
 ### 2.4 Which moment
 
 Version 4 (inbox #198, a tester on iOS 1.4.34, 08.12.2026: a message of a person said 15:19 in the chat and 16:30 in
-the list of chats). A message is dated by one moment, the same in every place of 2.3, on every client, and in the head
-of a reply to it (design/DESIGN.md "Replies, forwards, reactions"):
+the list of chats). A message is dated by one moment, the same in every place of 2.3, on every client, and, but for a
+person's text (version 11, below), in the head of a reply to it (design/DESIGN.md "Replies, forwards, reactions"):
 
 1. **Ours:** when we sent it, as each client keeps it today (a text that waited in transit says when it was written).
 2. **Another's:** when its author sent it, as the message itself says: the time of the msgV3 trailer of a text to a
    person, the time of the record of a text of a group's history, the `created` of a group's file (version 5,
    docs/LARGE-FILES.md section 12), the `written` of the packet `02 69` of a text of a group that waited (version 6,
    section 2.5); **never later than it came here**, so a clock of the author's that runs ahead never dates it after
-   its arrival.
+   its arrival. A person's text that stands where it came (2.4.3: it came live, or is a part after one that did) is
+   dated so **never more than 2 s before it came** either (version 11), so a clock of its author's that runs behind
+   never dates it back.
 3. **A message that says no such time** (a file of a person, a group's file of an older sender, whose `created` is 0,
    a call line, a text of a group that came live and did not wait, or whose author's client sends no `02 69`, a text
    of an older client without the trailer): when it came here.
 
 So a text written while its person was away, which came an hour later, says when it was written, in its bubble and
-in the row of the list alike; a clock of the author's that runs behind dates it that far back (the coordinator,
-14.12.2026: accepted).
+in the row of the list alike. A clock of the author's that runs behind still dates a text that came late that far
+back, as nothing tells the two apart then; one that came live it no longer dates back (version 11: the choice of
+14.12.2026 to believe such a clock, revisited after a tester's report).
+
+**The head of a reply to a person's text** (version 11) carries the second the text says, its trailer's, whatever
+moment it is dated by; for a text that says none, when it came. The device of its author keeps its own time of the
+text and finds it by that second (tools/replies, `sameTimeMs`); by the moment it was dated by, a text from a clock that
+runs behind or ahead of ours was found by its words alone. The head of a reply to any other message carries the moment
+it is dated by.
 
 A group's file (version 5) is dated so from its first packet: the `created` of the single packet or of the first
 BEGIN of it, which every packet starting the same file repeats; a later BEGIN changes nothing of its time. A forward is
@@ -160,29 +175,57 @@ second its author's client sent it in; iOS stood the text at that second, the st
 come within it, so the caption stood over its photo, a text of its own, and Delete of the photo left it. The desktop
 stands everything of a person in the order it came (D model/sessionchatlog.cpp), and its caption was under its photo.
 
-1. A person's text that says the second it was sent and came **no later than 2 s after the start of that second**
-   came live: the second its author's client cut it to, and one more for the way. It stands where it came, after
-   everything that came before it, as on the desktop. So a caption that comes after its photo stands under it, also
-   when it crosses into the next second (main: a photo at 12:00:00.9, its caption at 12:00:01.1 saying 12:00:00).
-2. One that came **later** came late (its person was away, or something held it on the way). A client that stands a
-   late text by its time stands it at the second it says, never later than it came, among the messages of that
-   moment (iOS, #H5, unchanged); the desktop stands it where it came. Only a late text may stand by its time.
+1. A person's text that says the second it was sent came **live** when it came **no later than 2 s after the start
+   of that second**: the second its author's client cut it to, and one more for the way; or (version 11) when it came
+   **while the link to its person had stood for 60 s**, whatever second it says; or (version 11) when it quotes a
+   message that stands after that second (5). It stands where it came, after everything that came before it, as on
+   the desktop. So a caption that comes after its photo stands under it, also when it crosses into the next second
+   (main: a photo at 12:00:00.9, its caption at 12:00:01.1 saying 12:00:00).
+2. One that came **otherwise** came late: its person was away and it waited on their device, which sends what waited
+   in the first moments of a link, or something held it on the way. A client that stands a late text by its time
+   stands it at the second it says, never later than it came, among the messages of that moment (iOS, #H5,
+   unchanged); the desktop stands it where it came. Only a late text may stand by its time.
 3. A part of a long text stands after the parts of the same person and second that came before it: one that came
-   past the window after a part that came live stands where it came too.
+   past the window after a part that came live stands where it came too, and is dated so (2.4, 2, version 11).
 4. A text that says no second, a file and a call line stand where they came; a text of ours where we sent it.
+5. **A reply never stands before the message it quotes** (version 11). A text whose head names a message that stands
+   after the second the text says came live: it stands where it came, so after that message, and is dated as a text
+   that came live (2.4, 2). The message is the one the chat finds for the quote (tools/replies).
 
-A clock of its author's that runs behind ours by more than the window still makes a live text late, and stands it
-earlier (as 2.4 dates it, accepted there). A clock that runs ahead makes it live.
+Version 11 (27.12.2026, a tester's report on Android, main): the reply of a person whose clock ran about a minute
+behind ours said a second a minute old, came later than the window of rule 1, and stood over the texts written before
+it, the one it quotes among them, dated a minute back. A clock that runs behind ours by more than the window made every
+live text of its author's late. What waited on a device goes in the first moments of the link to its person (iOS and the
+desktop all at once, Android ten at once and ten every 15 s), so a text that comes once the link has stood for 60 s was
+written then, whatever its clock says. A clock that runs ahead makes a text live, as before. What stays: a text that
+waited on its author's device is dated by their clock; the tail of a queue of Android that goes on past 60 s of its
+link, and a text its sender sends again on a link that stood that long, stand and are dated where they came; a row
+stored before stays where it stood.
 
 - **Android:** 1 to 4 since version 7 (A DirectTextPlace.java, as HelperGeneric.java `receive_incoming_message`
   stores the text: its row keeps the second it says, `rcvd_timestamp_ms` marks one that stands where it came; the log
   is read by `sent_timestamp` and each row then stands at its place, MessageListFragment.java `get_messages`). Rule 3
   by what the app keeps in memory of the person's last part that stands where it came, never by a read of the log: a
   part stands after it while the app runs and no later than 10 s after it (`PART_WINDOW_MS`), else at its second. A
-  row stored before stays where it stood.
+  row stored before stays where it stood. Version 11: the link of rule 1 is how long the person's link had stood when
+  the text came (HelperFiletransfer.java `friend_online_for_ms`, from the moment it last came up from none while the
+  app runs; not known before that, and then rule 1 goes by the window alone). Rule 5 for a text that would come late
+  and opens with a head: the message it quotes is looked for among the last 64 rows of the chat
+  (HelperReply.java `quotedPlaceMs`, ReplyTargetMatcher.java). The date of 2.4, 2 is MessageClock.java `shownMs` of the
+  row, which the bubble, the row of the list, the history of an edit and Attachments read; the head is HelperReply.java
+  `replyDate`, by which a delete here is kept too, and the rows near a head are read by both their times.
 - **iOS:** 1 to 4 since version 7 (objcTox OCTRealmManager.m `sortTimestampOfTextWrittenInSecond:arrivedAt:`
-  `afterALiveRow:`); a row stored before stays where it stood.
-- **Desktop:** where it came (D model/sessionchatlog.cpp), a late text too.
+  `afterALiveRow:`); a row stored before stays where it stood. The link of rule 1, rule 5, the date of 2.4, 2 and the
+  head of version 11 not yet (docs/PARITY.md MSG-47).
+- **Desktop:** where it came (D model/sessionchatlog.cpp), a late text too. The date of 2.4, 2 and the head of
+  version 11 not yet (docs/PARITY.md MSG-47).
+
+`place` of `tools/message-time-edit/time_edit_vectors.json` (version 11): what a client knows of a person's text as it
+comes (`sentMs`: the second it says times 1000, null for none; `arrivedMs`; `linkMs`: how long the link to its person
+had stood, null when not known; `quotedMs`: where the message its head names stands, null for none) and where it
+stands (`stands`: `came` or `second`), the moment it is dated by (`shownMs`) and the time the head of a reply to it
+carries (`headMs`); the numbers of rules 1 and 2 under the top-level `place` (`windowMs`, `linkMs`). A client's test
+stores each case as its receiver stores the text and reads them back through the functions its screens call.
 
 #### 2.4.4 A picture and its caption between two people
 
@@ -399,8 +442,8 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
 ## 4. Cases
 
 `tools/message-time-edit/time_edit_vectors.json`, made by `tools/message-time-edit/build_time_edit_vectors.py`
-(4 cycle, 10 clock, 23 edit, 5 forward and 16 shown cases, and the `written` cases of version 6: 2 packets, 8 drops,
-6 goes, 8 takes and 5 shown):
+(4 cycle, 10 clock, 23 edit, 5 forward and 16 shown cases, the `written` cases of version 6: 2 packets, 8 drops,
+6 goes, 8 takes and 5 shown, the 4 `whole` cases of version 10 and the 8 `place` cases of version 11):
 
 - `cycle`: the system's `setting` (`24`, `12` or `auto`) and the `regionDefault` (`h23` or `h12`); the clock, `h23` or
   `h12`. A client's test feeds its own reading of the setting (Android `is24HourFormat` with a stubbed setting, iOS a
@@ -424,6 +467,9 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
   writer, and feeds `takes` to the function that dates a text of a group.
 - `shown` (version 4): the moment a message is dated by (section 2.4), in a list of its own for the same reason. A client's test also reads `forwarded` off a row of
   its own whose words open with a header line, and off one that only has the mark further on.
+- `place` (version 11): where a person's text stands, the moment it is dated by and the time the head of a reply to it
+  carries (section 2.4.3), in a list of its own for the same reason. Its texts that came live are dated within 2 s
+  before they came; a `shown` case of a person's text is one that came late or within the window of 2.4.3, 1.
 
 ## 5. Choices made here that the coordinator's words do not settle
 
@@ -439,8 +485,13 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
    all the same. To change the words, send them as a new message.
 5. **A message is dated by when its author sent it, never after it came** (version 4, inbox #198; the coordinator,
    14.12.2026, decisions D1 to D4): the list keeps its order of what came last; the desktop keeps the trailer's time
-   in a column of its own (schema 21), read for this alone; the head of a reply carries the same moment; a clock that
-   runs behind is believed.
+   in a column of its own (schema 21), read for this alone; the head of a reply carries the same moment, but for a
+   person's text, whose head carries its second (version 11); a clock that runs behind is believed for a text that
+   came late (version 11).
+6. **60 s of a link that stood** (version 11): longer than what waited on a phone takes to go once the link comes up,
+   but for a long queue of Android, and shorter than a pause between two texts that anyone notices. A text that comes
+   after them stands where it came even when its sender sent it again only then. The last 64 rows of a chat that
+   Android looks for a quoted message in hold the message an answer that comes now quotes.
 
 ## 6. The quote of a reply after an edit
 

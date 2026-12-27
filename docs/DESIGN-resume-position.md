@@ -1,8 +1,8 @@
 # A chat opens where it was left (v1)
 
-Inbox #123 (testers' ideas, iOS, 01.12.2026; taken by the owner on 03.12.2026): as in Telegram, a chat opened again
-shows the message where the person stopped reading, not the last message; with a button down to the latest messages
-and the unread line.
+Inbox #123 (testers' ideas, iOS, 01.12.2026; taken by the owner on 03.12.2026): as in another messenger, a chat
+opened again shows the message where the person stopped reading, not the last message; with a button down to the
+latest messages and the unread line.
 
 **Status:** contract for every client, ready to build; its choices were decided on 04.12.2026 (§9). **Clients:** Android
 (`khandaq-android-trifa`), iOS (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux). **PARITY:** a
@@ -31,13 +31,13 @@ no button down.
 
 ## 1. What the others do
 
-- **Telegram** keeps the place in each chat. A chat with nothing unread opens there; one with unread messages opens at
-  the first of them under "Unread messages". While the log is above the end, a round button with an arrow down shows
+- **One messenger** keeps the place in each chat. A chat with nothing unread opens there; one with unread messages opens
+  at the first of them under "Unread messages". While the log is above the end, a round button with an arrow down shows
   the count of unread messages below; the `@` and reaction buttons stand over it.
-- **WhatsApp** and **Signal** open at the first unread message under a line that counts them, and otherwise at the
+- **Two others** open at the first unread message under a line that counts them, and otherwise at the
   end; a button down with a count.
 
-The testers asked for Telegram's way.
+The testers asked for the first messenger's way.
 
 ## 2. Words
 
@@ -59,7 +59,7 @@ back, the app goes to the background, the window is minimised, hidden or covered
 per leave; nothing is written while scrolling.
 
 - It is written where the log stands, after a jump too (a quote, a pin, a search result, a mention, a reaction):
-  Telegram does the same.
+  the first messenger of §1 does the same.
 - It is not written while the log shows something else than the chat: a search that filters the log, the files
   alone, Select (Select ends, the place of the log under it is written).
 - Sending a message puts the log at the end, as today, so a place written after it is "at the end".
@@ -185,6 +185,6 @@ place (on disk, or in memory for the session); R3 is the one function `count` of
 
 | | Question | Decided | Other way |
 |---|---|---|---|
-| R1 | Is the place kept after the app is closed | yes, on disk, as Telegram | for the session only |
-| R2 | Opening reads every message of the chat | yes, no change now; the kept place is what brings the person back | Telegram reads only what was seen: a change of the unread count and of read receipts (packet 189) on every client, a task of its own |
+| R1 | Is the place kept after the app is closed | yes, on disk, as the first messenger of §1 | for the session only |
+| R2 | Opening reads every message of the chat | yes, no change now; the kept place is what brings the person back | the first messenger of §1 reads only what was seen: a change of the unread count and of read receipts (packet 189) on every client, a task of its own |
 | R3 | The count of the button down | the messages of others below, not seen yet | the unread count of the chat |

@@ -6,7 +6,7 @@ stands in its bubble in one
 box, the same on Android, iOS and the desktop. Before, iOS and the desktop drew it at most 240 by 300 in its own shape,
 so a picture of a phone's screen stood 138 wide with its caption wrapped every two or three words, while Android drew it
 300 by 400 in a shape held between 3:4 and 16:9 (the owner's decision of 15.12.2026: Android's box, about four fifths of
-a phone's screen, as Telegram draws one).
+a phone's screen, as another messenger draws one).
 
 | File | What it is |
 |---|---|

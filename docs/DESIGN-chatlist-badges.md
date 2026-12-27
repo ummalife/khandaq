@@ -1,7 +1,7 @@
 # New reactions and unread mentions on the chat list (v1)
 
-The owner's task 19, part B (03.12.2026), for every client, with two Telegram pictures for reference: a row with a
-small heart at its end for a new reaction, and a group row with an `@` next to its unread count.
+The owner's task 19, part B (03.12.2026), for every client, with two pictures of another messenger for reference: a
+row with a small heart at its end for a new reaction, and a group row with an `@` next to its unread count.
 
 > 5. Reactions: when someone reacts to my message in a personal chat or a group, the chat list shows a compact mark at
 > the end of the row, without opening the chat. It looks unlike the unread count. Several new reactions are possible.
@@ -9,9 +9,9 @@ small heart at its end for a new reaction, and a group row with an `@` next to i
 > after the app was closed, after a reconnect and after a history sync.
 >
 > 6. Mentions: when someone mentions me in a group (`@`), an `@` mark next to the unread count, both shown. A quick way
-> to the message, and from one unread mention to the next, like the `@` button of Telegram in a chat. It goes once the
-> mention was seen. It works in groups with many unread messages. A mention is found by the member's key, never by
-> words or a name.
+> to the message, and from one unread mention to the next, like the `@` button of [another messenger] in a chat. It
+> goes once the mention was seen. It works in groups with many unread messages. A mention is found by the member's
+> key, never by words or a name.
 >
 > Reactions, mentions and the count must sit together compactly, without clutter.
 
@@ -109,8 +109,8 @@ under any of them (rule 2), names us. The desktop counts the key it has now only
 1. Only the key counts: an `@word` in the text, our name or our handle without our key in the block is no mention here
    (`m2`). The highlight of such a message stays as each client draws it today (Android and iOS still match a message
    without keys by our name for it); only the mark, the count and the jump go by key.
-2. A reply to a message of ours counts as a mention, as in Telegram (`m5`; decision D2): it is found by the key of the
-   quoted message's author that the reply head carries (MSG-18), never by the quoted words.
+2. A reply to a message of ours counts as a mention, as in another messenger (`m5`; decision D2): it is found by the key
+   of the quoted message's author that the reply head carries (MSG-18), never by the quoted words.
 3. Our own message, a private message to us in the group (it is ours anyway, `DESIGN-group-contacts-private-mentions.md`
    §2), and a message of a blocked or hidden member are no mention (`m4`). Between two people nothing is a mention
    (`m9`).
@@ -292,7 +292,7 @@ The proposed way was taken for each, D5 with an addendum (below).
 | | Question | Taken | Other way |
 |---|---|---|---|
 | D1 | Where a tap on a row with unread messages and a mark opens | the unread line, as today; the jump buttons lead on (§4) | the first mark's message, skipping the unread line |
-| D2 | A reply to our message counts as a mention | yes, as Telegram does; it is found by key (MSG-18) | `@` only |
+| D2 | A reply to our message counts as a mention | yes, as another messenger does; it is found by key (MSG-18) | `@` only |
 | D3 | The reaction mark | the newest emoji on `bubble-own` | one fixed heart glyph for every emoji |
 | D4 | Mark all as read on a long press or right click of a jump button | yes | no menu |
 | D5 | Group reactions made while the device was offline (lost today on every client, §0) | the marks first, with the limit stated in the PARITY rows; then, in this task, an addendum to this contract (with its vectors, agreed before code) that carries the reactions of a group through its existing history sync, so that an older client ignores them and nothing breaks for it | a task of its own |

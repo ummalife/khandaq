@@ -127,7 +127,7 @@ The same widths decide on the iPad's detail column and on an Android tablet: the
   and the ID never do.
 - Light and dark today; the black themes of APP-01 by the same tokens when they land.
 - Large text: nothing is cut. Tiles go to two rows, then to one column; the QR card stacks; names and status wrap.
-- A screen reader reads the identity as one element ("Samir, Online"), each tile as a button, the QR card as
+- A screen reader reads the identity as one element ("User, Online"), each tile as a button, the QR card as
   "QR code of your link, button, Opens the code full screen", Details with its expanded state.
 
 ## 3. Old to new

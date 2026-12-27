@@ -312,7 +312,7 @@ is a new version of the wire.
 
 | | Question | Decided | Other way |
 |---|---|---|---|
-| Q1 | Who sets the photo | founder and moderators, always (rule 1) | whoever may change the topic: every user too while the topic lock is off, as Telegram's "change group info" |
+| Q1 | Who sets the photo | founder and moderators, always (rule 1) | whoever may change the topic: every user too while the topic lock is off, as another messenger's "change group info" |
 | Q2 | The size | 512 px and 36,701 bytes in one packet (section 11) | 1,024 px up to about 150 KB in chunks: sharper in the viewer, with the chunk machinery of group files |
 | Q3 | A line in the log at a change | yes, local (rule 37), with its two strings in every language of the app | none: the photo changes without a word, as the founder's other settings |
 | Q4 | A member who joins while no founder or moderator is online | initials until one comes online (section 11) | members relay the state: anyone could show any picture to newcomers |

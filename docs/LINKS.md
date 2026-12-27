@@ -44,7 +44,7 @@ reference plus the vectors win and the contract gets fixed.
   the least predictable with `#`; a path has no such trouble.
 - **Only the apex host.** `www.khandaq.org` is a Cloudflare 301 to the apex and serves no
   `.well-known` files, so a link never names it and an app refuses it.
-- **The query is ignored, never used.** Facebook appends `fbclid`, others `utm_*`; refusing them
+- **The query is ignored, never used.** A social network appends `fbclid`, others `utm_*`; refusing them
   would break shared links, and reading them would invite injection.
 - **The name in a link is a hint**, at most 64 UTF-8 bytes of whole words (48 bytes for a group). It
   is shown only through docs/NAMES.md, labelled as given by the link, next to the key label. The
@@ -602,10 +602,9 @@ price of a server that knows nothing: the preview tells the kind of a link, neve
 
 ### 11.5 Browsers inside other apps
 
-Telegram, WhatsApp, Instagram, Facebook and TikTok often open links in their own web view, where
-Universal Links and App Links do not fire. The page detects them by user agent (Instagram:
-`Instagram`; Facebook: `FBAN`, `FBAV`, `FB_IAB`, `FBIOS`; TikTok: `musical_ly`, `BytedanceWebview`,
-`TikTok`; Telegram on Android: `Telegram-Android`; any Android web view: `; wv)`), and shows "Open in
+Social and messaging apps often open links in their own web view, where Universal Links and App Links
+do not fire. The page detects them by user agent (the web views of social and messaging apps, matched
+by their user agent tokens in `web/assets/link.js`; any Android web view: `; wv)`), and shows "Open in
 Khandaq" first plus «Открыть в браузере» / “Open in your browser” with the menu hint for that app
 and Copy link. On iOS 17+ the browser button MAY use `x-safari-https://` (reported to work, not in
 Apple's documentation). **None of this is verified on devices in stage 1**: it is from the platforms'
@@ -623,7 +622,7 @@ loads; where the page does load, it does what each platform allows:
 | Safari on a Mac | Nothing by itself: the invitation and its button. | Safari may answer an unknown scheme with an alert that the address is invalid. |
 | Android, Chrome or another browser | Nothing by itself. With the app installed and its App Links verified (§3), a tap on `https://khandaq.org/<kind>#<body>` in another app opens the app and the page never loads. The page loads when the app is missing, or the link was typed or opened from within the browser, or the build's certificate is not in `assetlinks.json` (testers' APKs); there "Open in Khandaq" is the `intent:` address with `S.browser_fallback_url` to Play. | Chrome starts no app from an `intent:` address without a user gesture, so firing it on load does nothing in the case that matters; verified App Links do the job before the page exists. |
 | iPhone and iPad | Nothing by itself. Universal Links open the app when a link is tapped in another app: the AASA pattern `"/": "/?"` matches every one-letter path, `/u`, `/g` and `/a` alike, and leaves the fragment and query free (§3). | Safari alerts "the address is invalid" for an unknown scheme, so the page never fires `khandaq://` unasked. A link typed in Safari or opened from a page of khandaq.org itself stays in Safari by Apple's rule; the button is there for it. |
-| A browser inside another app (§11.5) | Nothing by itself: the note, "Open in your browser" and "Open in Khandaq". | Their web views often refuse app schemes and Universal Links. Telegram on iOS hands an https link to the system first, which opens the app when it is installed; Telegram on Android opens its own web view, where the page shows the browser button (assumption from Telegram's behaviour, not checked on a device in this task). Telegram Desktop opens the system browser, which is the computer row. |
+| A browser inside another app (§11.5) | Nothing by itself: the note, "Open in your browser" and "Open in Khandaq". | Their web views often refuse app schemes and Universal Links. One messaging app hands an https link to the system first on iOS, which opens the app when it is installed; on Android it opens its own web view, where the page shows the browser button (assumption from that app's behaviour, not checked on a device in this task). Its desktop version opens the system browser, which is the computer row. |
 
 The link never travels in a query: the frame's address is the app scheme, which no server sees, and the
 page itself keeps the body in the fragment. Without JavaScript nothing of this runs and the page is the
@@ -677,7 +676,7 @@ clients released now already say "update" for it.
    accept or unblock happened; then tap Add twice fast and assert one request.
 4. Pending TTL, last-wins, delivery clears the slot.
 5. Stage 3, on the real domain, a manual matrix: installed / not installed × profile / no profile ×
-   Safari, Chrome, Firefox, Samsung Internet, Telegram, WhatsApp, Instagram, Facebook, TikTok, the
+   Safari, Chrome, Firefox, Samsung Internet, the web views of social and messaging apps, the
    camera's QR reader; desktop Chrome, Firefox, Edge, Safari with the app installed by the installer,
    the portable zip and the `.deb`.
 

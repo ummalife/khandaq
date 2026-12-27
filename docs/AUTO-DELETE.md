@@ -457,7 +457,7 @@ both at one moment, are used by hand before a client's commit is done (docs/PARI
    own content in that group, not a timer of the group set by the founder or the moderators. Each of their messages
    carries their end (`02 68`) and every client keeps it. An observer, who cannot write, has none; the roles change
    nothing. (Version 1's timer of a group, packet `02 67`, is gone.) A chat with a person keeps one timer for both, as
-   the reference behaviour has it; main asks the owner whether he wants "only my own" there too.
+   the reference behaviour has it; main asks the owner whether they want "only my own" there too.
 2. **Hours:** 1 hour on the first page; 2, 3, 6 and 12 hours under Other period; days, weeks and months as before.
 3. **An older client:** our devices delete at the end, and the person is told that the other side keeps the messages.
 4. **The desktop's download folder:** a received file goes at its message's end only when untouched (the same path,

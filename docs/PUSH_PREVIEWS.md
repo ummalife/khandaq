@@ -436,14 +436,14 @@ compares the parsed object, an encrypting test compares the bytes with this nonc
 x 32 (`gf:` + "CD" x 32 in a group); the body's lines are joined by a line feed, and every name put into it is
 isolated (U+2068 before it, U+2069 after it), as in any notification:
 
-    photo to a person      k photo, n "Isa", fn "Amina", fc "The sea at dawn"
-                           title "Isa", body "📷 Photo" / "Forwarded from Amina" / "The sea at dawn"
-                           ru: "📷 Фото" / "Переслано от Amina" / "The sea at dawn"
-    voice note in a group  k voice, n "Isa", g "Line walk", fn "" (a line that names nobody), no fc
-                           title "Line walk", body "Isa: 🎤 Voice message" / "Forwarded"
-                           ru: "Isa: 🎤 Голосовое сообщение" / "Переслано"
-    album to a person      k photo, al "0102030405060708", an 3, av 0, ac "The sea at dawn", fn "Amina"
-                           title "Isa", body "📷 Album: 3 photos" / "Forwarded from Amina" / "The sea at dawn"
+    photo to a person      k photo, n "Sender", fn "Author", fc "The sea at dawn"
+                           title "Sender", body "📷 Photo" / "Forwarded from Author" / "The sea at dawn"
+                           ru: "📷 Фото" / "Переслано от Author" / "The sea at dawn"
+    voice note in a group  k voice, n "Sender", g "Line walk", fn "" (a line that names nobody), no fc
+                           title "Line walk", body "Sender: 🎤 Voice message" / "Forwarded"
+                           ru: "Sender: 🎤 Голосовое сообщение" / "Переслано"
+    album to a person      k photo, al "0102030405060708", an 3, av 0, ac "The sea at dawn", fn "Author"
+                           title "Sender", body "📷 Album: 3 photos" / "Forwarded from Author" / "The sea at dawn"
 
 **Over 900 bytes**, every name and text at its longest in `A` = U+1D49C (one character, 4 bytes of UTF-8), `gid` =
 `0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20`:

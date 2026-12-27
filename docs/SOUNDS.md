@@ -255,7 +255,7 @@ here, never CC-BY-SA or a license we cannot name.
     - A push for a muted chat cannot be dropped: an extension may change a notification but not
       withdraw it without Apple's filtering entitlement, which we do not have. It is delivered with no
       sound and `interruptionLevel = .passive` (iOS 15, our minimum): no banner, no sound, the screen
-      stays dark, and it waits in Notification Center. Telegram shows no banner for a muted chat, and
+      stays dark, and it waits in Notification Center. Another messenger shows no banner for a muted chat, and
       this is the nearest an extension gets. The app removes such notifications when it next runs.
       Chats muted for good get no push at all (wake sets, rule 11).
     - The sound files today are only in the app target's resources, and the extension finds

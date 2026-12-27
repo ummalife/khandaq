@@ -480,12 +480,12 @@ text (§8), plain, without any parser.
 ### 6.4 A row nobody confirmed
 
 A row of a group that came through the history and whose author nobody proved names nobody. Since 22.12.2026 its line
-says the author it claims and the member that relayed it: «Amina? (через Yusuf)» / "Amina? (via Yusuf)"
+says the author it claims and the member that relayed it: «Author? (через Member)» / "Author? (via Member)"
 (DESIGN-ngc-signed-history-sync.md section 13).
 - The claimed name is the one this device knows for that key: the alias, else the member's own name as this device
   knows it. It is never the 25 bytes the row came with (§9).
 - A word for nobody, a word for whoever uses the device (§9), no name, or this device's own key in the group give
-  «Автор не подтверждён (через Yusuf)» / "Author not confirmed (via Yusuf)".
+  «Автор не подтверждён (через Member)» / "Author not confirmed (via Member)".
 - The relayer is named the same way, else by the fallback label of its key (§5.2).
 - Each name is isolated on its own (§6.2).
 - The claimed name never leaves the bubble: not into the list of chats, a notification, the head of a reply or a

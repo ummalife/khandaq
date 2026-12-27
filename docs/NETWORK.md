@@ -494,12 +494,16 @@ and the drop of quiet links (rule 70).
     before (rule 13); online the pass of the return runs at once, as before. A shorter time away, or one not known,
     checks nothing. The desktop keeps its link in the background and is unchanged. **Android**, back from a pause of
     its loop of more than 30 s (rule 66), has toxcore forget the stalls of the relays and ping each connected one right
-    before the first `tox_iterate` after it, and again right after that `tox_iterate` (rule 19). Only the return of
-    battery saving with the screen on (debug builds) also has the passes plan as offline for 15 s, from before the pass
-    of the return (`BootstrapPlanner.doubtConnectedRelays`): a pause the device slept through with the screen off adds
-    no relay, as each would cost a TCP handshake at every wake while nobody looks.
+    before the first `tox_iterate` after it, and again right after that `tox_iterate` (rule 19). A return to the
+    screen also has the passes plan as offline for 15 s, from before the pass of the return
+    (`BootstrapPlanner.doubtConnectedRelays`): the return of battery saving with the screen on (debug builds), and, in
+    every build, a pause of the loop of more than 30 s that ends with the screen on, or whose end the screen follows
+    within 10 s, as Android may run the loop before it tells the app that the screen came on (`ScreenReturn`, a line
+    `screen_return` in the network log; added 27.12.2026). Such a pause has the pass of the return go at once while
+    toxcore says our node is online; offline, the passes go as before (rules 13 and 41). A pause the device slept
+    through with the screen off adds no relay, as each would cost a TCP handshake at every wake while nobody looks.
     **Tests:** `BootstrapPlannerTests`, `BootstrapStalledRelaysTests`, `AirNetworkTests`; Android: `LoopPauseTest`,
-    `BootstrapPlannerTest`, `LoopPauseWiringTest`.
+    `BootstrapPlannerTest`, `ScreenReturnTest`, `LoopPauseWiringTest`.
 68. **Each departure keeps a background task of its own.** Leaving the screen, the app begins a background task, and
     iOS lets it run until the task ends, then suspends it. The app kept one task: each departure began it and ended it
     25 s later, whichever task ran then. Away, back and away again within 25 s, the first departure's 25 s ended the
@@ -530,18 +534,22 @@ and the drop of quiet links (rule 70).
     It changes what shows, the marks of messages and the tray with it; sending, files, calls and the passes go by the
     links as toxcore has them. A shorter time away, or one not known, checks nothing. The iPad's status view, the
     connection pill and the band of no network read toxcore's status as before. The desktop keeps its link in the
-    background and is unchanged. **Android**, on the return of battery saving after more than 30 s with the screen on
-    (debug builds), has our node read connecting until toxcore brings up the link of a friend (from none to TCP or
-    UDP), until the relays' check of the return is over (15 s, rule 67) with toxcore still saying it is online, or
-    until toxcore says anything of our node again (`ReturnCheck`). What the first `tox_iterate` of the return takes
-    waited in the sockets through the sleep: of what it brings, only toxcore saying our node is offline counts. Our
+    background and is unchanged. **Android**, at a return to the screen after more than 30 s (rule 67: from battery
+    saving with the screen on, debug builds, or from a pause of its loop, every build), has our node read connecting
+    until toxcore brings up the link of a friend (from none to TCP or UDP), until the relays' check of the return is
+    over (15 s, rule 67) with toxcore still saying it is online, or until toxcore says anything of our node again
+    (`ReturnCheck`). What the first `tox_iterate` of the return takes waited in the sockets through the sleep: of what
+    it brings, only toxcore saying our node is offline counts. At a return the screen made after the end of the pause,
+    the turns of the loop since have read the sockets already, so what toxcore says from the check on counts. Our
     node reads so wherever the app reads it (`AirNetworkActivity.stateNow`), and on Android that is also what lets
     texts and the groups' queues go (NET-01): unlike on iOS, they wait for the check as they wait while our node
     connects, since after a sleep of 5 minutes or more the friends have dropped our links on their side. The bootstrap
     of the return counts as done (`check_if_still_bootstrapping`: the reconnect attempts end, the delivery is restored)
     only once the check is over and toxcore says online. Its friends read as toxcore says: Android's toxcore counts no
     alive packets, and a friend who dropped the link while the loop stood has it dropped on our side before the first
-    `tox_iterate` after the pause (rule 70).
+    `tox_iterate` after the pause (rule 70). Of what shows our node besides, the notification of the service says no
+    status, and the header over Settings and You has no mark (E4); the band of no network reads toxcore's status, as
+    on iOS.
     **The count of alive packets** (`tox_khandaq_friend_get_alive_received`, toxcore's `PACKET_ID_ALIVE` of each
     friend over all of their links, counted in `friend_connection`; nothing changes on the wire) is in every copy of
     toxcore, the same bytes:
@@ -556,7 +564,7 @@ and the drop of quiet links (rule 70).
 
     **Tests:** `khandaq_alive_received` (toxcore), `OCTToxFriendsAfterReturnTests`, `ReturnCheckTests`,
     `AirNetworkTests`, `FriendListDataSourceTest`, `PresenceInTheTitleTests`, `SpaceSingletonsTests`; Android:
-    `ReturnCheckTest`, `LoopPauseWiringTest`.
+    `ReturnCheckTest`, `ScreenReturnTest`, `LoopPauseWiringTest`.
 70. **A link the friend dropped goes before the first pass after a pause.** A friend's toxcore drops our link once no
     alive packet of ours came for 32 s (`FRIEND_CONNECTION_TIMEOUT`), and its drop does not always reach us: the
     packet that ends the link goes once, on a way that may be gone. Back from a pause of the loop that long, the app

@@ -6561,6 +6561,39 @@ static BOOL OCTGroupModerationServesRow(OCTGroupModerationServe *_Nullable serve
                         timeMs:(int64_t)(MAX(0.0, [message shownDateInterval]) * 1000.0)];
 }
 
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): `packet` of a row of the group as a serve of the
+// history makes it, with the row as OCTGroupModerationServesRow asks of it, so that the sync asks of it again right
+// before it goes (OCTNgcGroupHistSync servesPacketBlock): a message private to the group, a line and a row of neither
+// text nor file give a packet of no row.
+static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRow(NSData *packet,
+                                                              OCTMessageAbstract *message,
+                                                              NSString *_Nullable selfKey)
+{
+    OCTMessageFile *file = message.messageFile;
+    if (message.groupPrivateMessage || message.groupSystemMessage || (! file && ! message.messageText)) {
+        return [OCTNgcHistoryServePacket packetOfNoRow:packet];
+    }
+    return [[OCTNgcHistoryServePacket alloc]
+        initWithPacket:packet
+                author:OCTGroupModerationAuthorOfRow(message, selfKey)
+                  what:file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage
+                anchor:file ? [OCTGroupModeration fileAnchorOfHex:file.groupMsgIdHashHex]
+                            : [OCTGroupModeration textAnchorOfId:(uint32_t)message.messageText.messageId]
+                timeMs:(int64_t)(MAX(0.0, [message shownDateInterval]) * 1000.0)];
+}
+
+// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): `packet` of the record of `file` (its end or its
+// 02 53) as a serve of the history makes it, with the file as a new member's session asks of its records
+// (moderationServedRecordFiles:groupNumber:).
+static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet, OCTGroupFileRecordFile *file)
+{
+    return [[OCTNgcHistoryServePacket alloc] initWithPacket:packet
+                                                     author:[OCTNgcHskStore hexFromData:file.authorKey]
+                                                       what:kOCTGroupModerationWhatFile
+                                                     anchor:file.fileId
+                                                     timeMs:(int64_t)file.sentTs * 1000];
+}
+
 /// KHANDAQ (#48 packet copies): whether the group keeps a public text of this author under this message id that a
 /// record of the history adds nothing to: one that came live, one proved theirs (-isGroupMessageAttributable:inChat:,
 /// as the chat names it), or one they edited. The dedup by words misses it once an edit changed the words kept, and its
@@ -11657,7 +11690,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                         rowId:message.uniqueIdentifier];
     };
 
-    self.histSync.historySyncPacketsForGroupBlock = ^NSArray<NSData *> *(uint32_t groupNumber, uint32_t peerId) {
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): each packet of a serve, by the entries held as
+    // it goes, as a new member's session asks of its rows (servesItemBlock).
+    self.histSync.servesPacketBlock = ^BOOL (uint32_t groupNumber, OCTNgcHistoryServePacket *packet) {
+        return [weakSelf moderationServesPacket:packet groupNumber:groupNumber];
+    };
+
+    self.histSync.historySyncPacketsForGroupBlock = ^NSArray<OCTNgcHistoryServePacket *> *(uint32_t groupNumber,
+                                                                                         uint32_t peerId) {
         __strong typeof(weakSelf) self = weakSelf;
 
         if (! self || ! self.histSync) {
@@ -11706,11 +11746,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // record alone, in its place after its end. One plan gives the records of the files of both parts of the serve
     // under one cap: the 130 minutes go from here too, when `recent`, and else their files keep their places in the cap
     // and their records do not go again.
-    self.histSync.historyLongPartPacketsForGroupBlock = ^NSArray<NSData *> *(uint32_t groupNumber,
-                                                                             BOOL recent,
-                                                                             NSString *askerPubHex,
-                                                                             uint64_t since,
-                                                                             NSTimeInterval now) {
+    self.histSync.historyLongPartPacketsForGroupBlock = ^NSArray<OCTNgcHistoryServePacket *> *(uint32_t groupNumber,
+                                                                                             BOOL recent,
+                                                                                             NSString *askerPubHex,
+                                                                                             uint64_t since,
+                                                                                             NSTimeInterval now) {
         __strong typeof(weakSelf) self = weakSelf;
 
         if (! self || ! self.histSync) {
@@ -11791,8 +11831,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                        signedCopy:signedTwin != nil
                             bytes:packet.length + signedTwin.length]) {
                 NSData *end = [autoDelete groupEndPacketOfMessage:message inChat:servedChat];
+                OCTNgcHistoryServePacket *servedTwin = OCTNgcHistoryServePacketOfRow(signedTwin, message, selfKey);
+                OCTNgcHistoryServePacket *servedText = OCTNgcHistoryServePacketOfRow(packet, message, selfKey);
 
-                [rows addObject:end ? @[end, signedTwin, packet] : @[signedTwin, packet]];
+                [rows addObject:end ? @[OCTNgcHistoryServePacketOfRow(end, message, selfKey), servedTwin, servedText]
+                                    : @[servedTwin, servedText]];
             }
 
             return YES;
@@ -11807,7 +11850,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                                     autoDelete:autoDelete
                                                                     servedChat:servedChat];
         OCTGroupFileRecordPlan *longRecords = [records takeLongCatchUp];
-        NSMutableArray<NSData *> *packets = [NSMutableArray new];
+        NSMutableArray<OCTNgcHistoryServePacket *> *packets = [NSMutableArray new];
 
         if (recent) {
             [packets addObjectsFromArray:[self recentHistoryPacketsOfGroupNumber:groupNumber
@@ -16056,6 +16099,20 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                           timeMs:(int64_t)item.ts * 1000];
 }
 
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): whether a packet of a serve of the history still
+/// goes as the sync sends it, by the entries held now. Main thread, in a hop of the sync.
+- (BOOL)moderationServesPacket:(OCTNgcHistoryServePacket *)packet groupNumber:(uint32_t)groupNumber
+{
+    if (! packet.what) {
+        return YES;
+    }
+    return [self.groupModerations servesOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]
+                                          author:packet.author
+                                            what:packet.what
+                                          anchor:packet.anchor
+                                          timeMs:packet.timeMs];
+}
+
 /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): of the records of `files` a new member's session sends, those
 /// that still go by the entries held now; nil when nothing is held, as all go. Main thread, in a hop of the server.
 - (nullable NSArray<OCTGroupFileRecordFile *> *)moderationServedRecordFiles:(NSArray<OCTGroupFileRecordFile *> *)files
@@ -17432,15 +17489,16 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
            && [OCTNgcGroupFileTransfer sentFileAtPath:filePath servableWithSize:(uint64_t)file.fileSize sentAt:row.dateInterval];
 }
 
-/// The end and the record of each file of `files`, in its place among `packets`.
-- (void)appendRecordsOfFiles:(NSArray<OCTGroupFileRecordFile *> *)files toPackets:(NSMutableArray<NSData *> *)packets
+/// The end and the record of each file of `files`, in its place among `packets`, each with its file.
+- (void)appendRecordsOfFiles:(NSArray<OCTGroupFileRecordFile *> *)files
+                   toPackets:(NSMutableArray<OCTNgcHistoryServePacket *> *)packets
 {
     for (OCTGroupFileRecordFile *file in files) {
         if (file.end) {
-            [packets addObject:file.end];
+            [packets addObject:OCTNgcHistoryServePacketOfRecord(file.end, file)];
         }
         if (file.record) {
-            [packets addObject:file.record];
+            [packets addObject:OCTNgcHistoryServePacketOfRecord(file.record, file)];
         }
     }
 }
@@ -17589,7 +17647,7 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
  * (01 03) signed only and right before it. On the main thread, once the key of the group is prepared and the kept live
  * signatures written.
  */
-- (NSArray<NSData *> *)recentHistoryPacketsOfGroupNumber:(uint32_t)groupNumber
+- (NSArray<OCTNgcHistoryServePacket *> *)recentHistoryPacketsOfGroupNumber:(uint32_t)groupNumber
                                                     now:(NSTimeInterval)now
                                                 records:(OCTGroupFileRecordPlan *)records
                                              autoDelete:(nullable OCTAutoDeleteBook *)autoDelete
@@ -17604,13 +17662,13 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
 
     // Filled from inside the per-message block below, which Realm runs serially on its own queue,
     // so no locking is needed and every twin belongs to the row built immediately before it.
-    NSMutableArray<NSData *> *signedPackets = [NSMutableArray new];
+    NSMutableArray<OCTNgcHistoryServePacket *> *signedPackets = [NSMutableArray new];
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): each row that has an end goes right after its 02 68.
-    NSMutableArray<NSData *> *withEnds = [NSMutableArray new];
+    NSMutableArray<OCTNgcHistoryServePacket *> *withEnds = [NSMutableArray new];
 
-    NSArray<NSData *> *packets = [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber
-                                                                                 now:now
-                                                                   packetFromMessage:^NSData *(OCTMessageAbstract *message) {
+    [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber
+                                                    now:now
+                                      packetFromMessage:^NSData *(OCTMessageAbstract *message) {
         [self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]
                          toPackets:withEnds];
         if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
@@ -17626,28 +17684,27 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
         // would be a signature over a message the peer never receives, which reads on the far side
         // as a signed record for a row that does not exist.
         if (packet && signedTwin) {
-            [signedPackets addObject:signedTwin];
+            [signedPackets addObject:OCTNgcHistoryServePacketOfRow(signedTwin, message, selfKey)];
         }
         if (packet || recorded) {
             NSData *end = servedChat ? [autoDelete groupEndPacketOfMessage:message inChat:servedChat] : nil;
             if (end) {
-                [withEnds addObject:end];
+                [withEnds addObject:OCTNgcHistoryServePacketOfRow(end, message, selfKey)];
             }
             if (recorded.record) {
-                [withEnds addObject:recorded.record];
+                [withEnds addObject:OCTNgcHistoryServePacketOfRecord(recorded.record, recorded)];
             }
             if (packet) {
-                [withEnds addObject:packet];
+                [withEnds addObject:OCTNgcHistoryServePacketOfRow(packet, message, selfKey)];
             }
         }
 
         return packet;
     }];
     [self appendRecordsOfFiles:[records takeFilesLeft] toPackets:withEnds];
-    packets = withEnds;
 
     if (signedPackets.count == 0) {
-        return packets;
+        return withEnds;
     }
 
     // KHANDAQ (external audit 2026-08-21, K-01): signed copies now go FIRST.
@@ -17658,7 +17715,7 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
     // 0x02 handler still inserts nothing, so the unsigned packet still creates the row; it simply
     // has to arrive second, or the receiver would reject every legitimately signed message in the
     // group. Clients that have not upgraded drop 0x02 unread and are unaffected by the order.
-    return [signedPackets arrayByAddingObjectsFromArray:packets];
+    return [signedPackets arrayByAddingObjectsFromArray:withEnds];
 }
 
 #pragma mark - KHANDAQ (GRP-28) the sources of a member's file and a member that holds one (section 12, rules 6 and 7)

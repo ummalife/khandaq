@@ -30,6 +30,9 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     private static let authorPeer: UInt32 = 9
     private static let otherPeer: UInt32 = 11
     private static let writerPeer: UInt32 = 13
+    /// A moderator of the group, whose entries its moderation takes (GRP-33).
+    private static let moderatorKey = String(repeating: "E5E5", count: 16)
+    private static let moderatorPeer: UInt32 = 15
     /// The bytes of a chunk of a file of v1 (OCTNgcGroupFileTransfer).
     private static let chunkPayload = 37000 - 48
     /// A file in chunks: two whole chunks and a part.
@@ -411,7 +414,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         world.groups.setupHistSyncIfNeeded()
         let historyServe = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historySyncPacketsForGroupBlock)
 
-        let packets = historyServe(world.bed.group, Self.otherPeer)
+        let packets = historyServe(world.bed.group, Self.otherPeer).map { $0.packet }
 
         let names = try served.names()
         XCTAssertEqual(packets.compactMap { Self.said($0, texts: ["Before the film", "After the film"], names: names) },
@@ -448,7 +451,8 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         api.groupFileWouldComeByItself = { _, _, _ in takes }
         // The flags of the record of the file named `name` in the serve of the 130 minutes to the other member.
         func flags(of name: String) throws -> UInt8 {
-            let records = historyServe(world.bed.group, Self.otherPeer).compactMap { OCTGroupFileRecord.read($0) }
+            let records = historyServe(world.bed.group, Self.otherPeer)
+                .compactMap { OCTGroupFileRecord.read($0.packet) }
             return try XCTUnwrap(records.first { $0.name == Data(name.utf8) }, "\(name) has no record").flags
         }
 
@@ -500,6 +504,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
 
         let longPart = serve(world.bed.group, false, Self.otherKey, now - 24 * hour, TimeInterval(now))
+            .map { $0.packet }
 
         XCTAssertEqual(longPart.compactMap { Self.said($0, texts: texts, names: names) },
                        ["01 02 Three hours ago", "02 53 note.txt", "01 02 Four hours ago", "02 53 film.mp4",
@@ -513,7 +518,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         XCTAssertEqual(noteRecord.flags, kOCTGroupFileRecordFlagSigned)
         XCTAssertTrue(try verifies(noteRecord, with: authorSigner.publicKey, in: world.bed))
 
-        let whole = serve(world.bed.group, true, Self.otherKey, now - 24 * hour, TimeInterval(now))
+        let whole = serve(world.bed.group, true, Self.otherKey, now - 24 * hour, TimeInterval(now)).map { $0.packet }
 
         XCTAssertEqual(whole.compactMap { Self.said($0, texts: texts, names: names) },
                        ["01 02 Ten minutes ago", "02 53 fresh.pdf", "01 02 Three hours ago", "02 53 note.txt",
@@ -549,7 +554,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
         func records(recent: Bool) -> [String] {
             return serve(world.bed.group, recent, Self.otherKey, now - 24 * 3_600, TimeInterval(now))
-                .compactMap { Self.said($0, texts: [], names: names) }
+                .compactMap { Self.said($0.packet, texts: [], names: names) }
         }
 
         XCTAssertEqual(records(recent: true), (1 ... 63).map { "02 53 r\($0).pdf" } + ["02 53 older.jpg"])
@@ -582,9 +587,64 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
 
         let packets = serve(world.bed.group, false, Self.otherKey, now - 24 * 3_600, TimeInterval(now))
+            .map { $0.packet }
 
         XCTAssertEqual(packets.compactMap { Self.said($0, texts: heads, names: names) },
                        heads.prefix(7).map { "01 02 " + $0 } + ["02 53 film.mp4"])
+    }
+
+    /// docs/GROUP-MODERATION.md section 6 and rule 37: a long request of the other member gets the long part a packet
+    /// at a time, and a ban of the author, dated before their files and taken as its first text goes, keeps out the
+    /// records of their files that are left (02 53); the texts of ours between them go, to the last.
+    func testABanTakenDuringTheLongPartKeepsOutTheRecordsOfTheFilesOfItsMemberThatAreLeft() throws {
+        let world = try start(privacy: .public)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let hour: UInt64 = 3_600
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * hour), in: world.bed)
+        try ourText("Five hours ago", id: 0x0A1B_3411, at: TimeInterval(now - 5 * hour), in: world.bed)
+        let film = try memberRow("film.mp4", tag: 0x91, size: Self.chunked, tail: GroupFileVectors.videoTail,
+                                 at: TimeInterval(now - 4 * hour - 1_800), signer: authorSigner, in: world.bed)
+        try ourText("Four hours ago", id: 0x0A1B_3412, at: TimeInterval(now - 4 * hour), in: world.bed)
+        let note = try memberRow("note.txt", tag: 0x92, size: 3_000, onDevice: true,
+                                 at: TimeInterval(now - 3 * hour - 1_800), signer: authorSigner, in: world.bed)
+        try ourText("Three hours ago", id: 0x0A1B_3413, at: TimeInterval(now - 3 * hour), in: world.bed)
+        let names = [try Self.fileId(of: film): "film.mp4", try Self.fileId(of: note): "note.txt"]
+        let texts = ["Five hours ago", "Four hours ago", "Three hours ago"]
+        func served() -> [String] {
+            return world.tox.packets(to: Self.otherPeer).compactMap { Self.said($0, texts: texts, names: names) }
+        }
+        // A moderator's ban of the author, of 6 hours ago, taken on the main thread as the first text goes, before the
+        // sync asks there of the packet that follows.
+        world.tox.members.peers.append(MembersTox.Peer(peerId: Self.moderatorPeer, key: Self.moderatorKey,
+                                                       name: "Moderator", role: .moderator, online: true))
+        let ban = ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [
+            ModerationClasses.entry.ban(key: Data(Self.hexBytes(Self.authorKey)), at: now - 6 * hour),
+        ])
+        let groups = world.groups
+        let group = world.bed.group
+        world.tox.whenSent = { [weak tox = world.tox] packet in
+            guard Self.said(packet, texts: texts, names: names) == "01 02 Three hours ago", let tox = tox else {
+                return false
+            }
+            DispatchQueue.main.async {
+                groups.tox(tox, groupCustomPacketWithGroupNumber: group, peerId: Self.moderatorPeer, data: ban)
+            }
+            return true
+        }
+        world.groups.setupHistSyncIfNeeded()
+
+        world.groups.histSync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: Self.otherPeer,
+                                                         data: OCTNgcHistoryCatchUp.longRequest(since: now - 24 * hour))
+        // The oldest text goes last, whatever is taken; a packet still to come would come within half a second.
+        XCTAssertTrue(Self.within(seconds: 20) { served().last == "01 02 Five hours ago" }, "the long part did not end")
+        _ = Self.within(seconds: 0.5) { false }
+
+        XCTAssertTrue(world.groups.groupModerations.isBanned(key: Self.authorKey,
+                                                             chatId: try XCTUnwrap(world.bed.chat.groupChatIdHex)),
+                      "the ban was not taken")
+        XCTAssertEqual(served(), ["01 02 Three hours ago", "01 02 Four hours ago", "01 02 Five hours ago"],
+                       "the record of a file of the banned author went after the ban was taken")
     }
 
     /// A new member's session (docs/DESIGN-history-new-members.md rule 9): the row of each file of its window carries
@@ -671,8 +731,8 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         }
     }
 
-    private func start() throws -> World {
-        let bed = try GroupTestBed(peerName: "This phone")
+    private func start(privacy: OCTToxGroupPrivacyState = .private) throws -> World {
+        let bed = try GroupTestBed(peerName: "This phone", privacy: privacy)
         beds.append(bed)
         let members = MembersTox(real: bed.tox, selfKey: try bed.tox.groupSelfPublicKeyHex(forGroupNumber: bed.group),
                                  peers: [
@@ -1104,10 +1164,11 @@ final class GroupFileLiveSignatureTests: XCTestCase {
 /// Stands in for OCTTox: the members (MembersTox), a group that is connected, and every custom packet handed to toxcore,
 /// to the group or to one member alone, kept in order with its bytes. Sent from the transfer's queues: locked.
 private final class LiveFileTox: NSObject {
-    private let members: MembersTox
+    let members: MembersTox
     private let lock = NSLock()
     private var sentToGroup: [Data] = []
     private var sentToMembers: [(peer: UInt32, data: Data)] = []
+    private var onSent: ((Data) -> Bool)?
 
     init(members: MembersTox) {
         self.members = members
@@ -1143,6 +1204,28 @@ private final class LiveFileTox: NSObject {
         return sentToMembers.filter { Self.packet($0.data, isOfFile: fileId) }.map { $0.data }
     }
 
+    /// Every packet that went to the member `peer` alone, in order.
+    func packets(to peer: UInt32) -> [Data] {
+        lock.lock()
+        defer { lock.unlock() }
+        return sentToMembers.filter { $0.peer == peer }.map { $0.data }
+    }
+
+    /// Run on the queue that sends, right after each packet to a member alone is kept, until it returns true: what a
+    /// test does as the packets of a serve go.
+    var whenSent: ((Data) -> Bool)? {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return onSent
+        }
+        set {
+            lock.lock()
+            onSent = newValue
+            lock.unlock()
+        }
+    }
+
     @objc(groupConnectionStatusForGroupNumber:error:)
     func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
         return 1
@@ -1161,7 +1244,11 @@ private final class LiveFileTox: NSObject {
                                       error: NSErrorPointer) -> Bool {
         lock.lock()
         sentToMembers.append((peer: peerId, data: data))
+        let then = onSent
         lock.unlock()
+        if let then = then, then(data) {
+            whenSent = nil
+        }
         return true
     }
 

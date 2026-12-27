@@ -88,6 +88,9 @@ typedef NS_ENUM(NSInteger, OCTNgcHistRecordFill) {
 @property (nonatomic, copy) OCTNgcGroupHistSyncIsBlockedPeerBlock isBlockedPeerBlock;
 @property (nonatomic, copy) OCTNgcGroupHistSyncDeliveryReceiptBlock deliveryReceiptBlock;
 @property (nonatomic, copy) OCTNgcGroupHistSyncFileSyncConfirmationBlock fileSyncConfirmationBlock;
+/// The queue that sends a serve a packet at a time. KHANDAQ (GRP-33): it waits for the main thread as each packet of a
+/// row is asked of again (servesPacket:groupNumber:), so the main thread never waits for it: nothing goes onto it but
+/// by dispatch_async and dispatch_after, and nothing waits for what it runs.
 @property (nonatomic, strong) dispatch_queue_t syncQueue;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *lastServedRequestTimes;
 /// KHANDAQ (docs/NETWORK.md C6 rule 36): when a long part last went to a member, by the key of lastServedRequestTimes
@@ -101,6 +104,34 @@ typedef NS_ENUM(NSInteger, OCTNgcHistRecordFill) {
 /// KHANDAQ (task 19A, PWR-02): the members a join does not bring are served by the joins of a group at most once in this
 /// time; the member who comes is served at each join.
 static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
+
+@implementation OCTNgcHistoryServePacket
+
++ (instancetype)packetOfNoRow:(NSData *)packet
+{
+    return [[self alloc] initWithPacket:packet author:nil what:nil anchor:nil timeMs:0];
+}
+
+- (instancetype)initWithPacket:(NSData *)packet
+                        author:(nullable NSString *)author
+                          what:(nullable NSString *)what
+                        anchor:(nullable NSData *)anchor
+                        timeMs:(int64_t)timeMs
+{
+    self = [super init];
+
+    if (self) {
+        _packet = [packet copy];
+        _author = [author copy];
+        _what = [what copy];
+        _anchor = [anchor copy];
+        _timeMs = timeMs;
+    }
+
+    return self;
+}
+
+@end
 
 @implementation OCTNgcGroupHistSync
 
@@ -632,7 +663,7 @@ static uint64_t OCTNgcHistNow(void)
             return;
         }
 
-        NSArray<NSData *> *packets = @[];
+        NSArray<OCTNgcHistoryServePacket *> *packets = @[];
 
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): a serve with a long part is made whole
         // by its block, the 130 minutes first when `recent`, so that the records of the files of both take one cap.
@@ -658,13 +689,47 @@ static uint64_t OCTNgcHistNow(void)
                 return;
             }
 
-            for (NSData *packet in packets) {
+            for (OCTNgcHistoryServePacket *served in packets) {
                 uint32_t delayMs = 50 + arc4random_uniform(51);
                 usleep(delayMs * 1000);
-                self.sendPrivatePacketBlock(groupNumber, peerId, packet, NULL);
+
+                // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): an entry taken since the serve was
+                // made keeps out what is left of the rows it keeps out.
+                if (! [self servesPacket:served groupNumber:groupNumber]) {
+                    continue;
+                }
+
+                self.sendPrivatePacketBlock(groupNumber, peerId, served.packet, NULL);
             }
         });
     });
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): whether a packet of a serve still goes, by the
+/// entries held now (servesPacketBlock), asked on the main thread, where the moderation is read: at once there, else
+/// waited for from the sync's queue. The main thread never waits for that queue (syncQueue), so this cannot deadlock,
+/// as the hops of OCTNewMemberHistoryServer. A packet of no row is not asked of.
+- (BOOL)servesPacket:(OCTNgcHistoryServePacket *)packet groupNumber:(uint32_t)groupNumber
+{
+    if (! packet.what) {
+        return YES;
+    }
+
+    __block BOOL serves = YES;
+    dispatch_block_t ask = ^{
+        if (self.servesPacketBlock) {
+            serves = self.servesPacketBlock(groupNumber, packet);
+        }
+    };
+
+    if ([NSThread isMainThread]) {
+        ask();
+    }
+    else {
+        dispatch_sync(dispatch_get_main_queue(), ask);
+    }
+
+    return serves;
 }
 
 - (nullable NSData *)buildSyncPacketForMessage:(OCTMessageAbstract *)message groupNumber:(uint32_t)groupNumber

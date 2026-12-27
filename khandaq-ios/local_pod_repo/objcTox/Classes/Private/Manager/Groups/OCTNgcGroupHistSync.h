@@ -163,6 +163,36 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 
 @end
 
+/**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): a packet of a serve of the history with the row it
+ * is of, as the group's moderation asks of that row (-[OCTGroupModerations servesOfChatId:author:what:anchor:timeMs:]).
+ * A serve is made at once and sent a packet at a time, and each packet is asked of again right before it goes: an entry
+ * taken while the serve goes keeps out what is left of the rows it keeps out. `what` nil: a packet of no row asked of,
+ * which goes.
+ */
+@interface OCTNgcHistoryServePacket : NSObject
+
+@property (nonatomic, copy, readonly, nonnull) NSData *packet;
+/// The key of the row's author in hex; nil for a row that kept none.
+@property (nonatomic, copy, readonly, nullable) NSString *author;
+/// kOCTGroupModerationWhatMessage or kOCTGroupModerationWhatFile; nil for a packet of no row asked of.
+@property (nonatomic, copy, readonly, nullable) NSString *what;
+/// The row's text or file as the moderation names it (OCTGroupModeration textAnchorOfId:, fileAnchorOfHex:).
+@property (nonatomic, copy, readonly, nullable) NSData *anchor;
+/// The row's time as the chat shows it, in ms since 1970.
+@property (nonatomic, assign, readonly) int64_t timeMs;
+
+/// A packet of no row asked of.
++ (nonnull instancetype)packetOfNoRow:(nonnull NSData *)packet;
+- (nonnull instancetype)initWithPacket:(nonnull NSData *)packet
+                                author:(nullable NSString *)author
+                                  what:(nullable NSString *)what
+                                anchor:(nullable NSData *)anchor
+                                timeMs:(int64_t)timeMs NS_DESIGNATED_INITIALIZER;
+- (nonnull instancetype)init NS_UNAVAILABLE;
+
+@end
+
 @interface OCTNgcGroupHistSync : NSObject
 
 /// KHANDAQ (inbox #137): the sessions of a new member; nil keeps every row to the 200 minutes, as before.
@@ -170,7 +200,8 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 
 /// The packets of a serve of the 130 minutes to the member `peerId`. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md
 /// section 12 rule 4): the member, whose own files get no record.
-@property (nonatomic, copy, nullable) NSArray<NSData *> *(^historySyncPacketsForGroupBlock)(uint32_t groupNumber, uint32_t peerId);
+@property (nonatomic, copy, nullable) NSArray<OCTNgcHistoryServePacket *> *(^historySyncPacketsForGroupBlock)
+    (uint32_t groupNumber, uint32_t peerId);
 
 /**
  * KHANDAQ (docs/NETWORK.md C6 rule 36): the long part of a serve to the member with the key `askerPubHex`, of its long
@@ -178,8 +209,12 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
  * DESIGN-ngc-signed-history-sync.md section 12 rule 4): the 130 minutes before it too, when `recent`: the records of
  * the files of both take one cap, those of the 130 minutes also when they do not go.
  */
-@property (nonatomic, copy, nullable) NSArray<NSData *> *(^historyLongPartPacketsForGroupBlock)
+@property (nonatomic, copy, nullable) NSArray<OCTNgcHistoryServePacket *> *(^historyLongPartPacketsForGroupBlock)
     (uint32_t groupNumber, BOOL recent, NSString *askerPubHex, uint64_t since, NSTimeInterval now);
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md section 6 and rule 37): whether a packet of a serve of a row still goes,
+/// by the entries held now, asked right before it goes. On the main thread; nil sends every packet.
+@property (nonatomic, copy, nullable) BOOL (^servesPacketBlock)(uint32_t groupNumber, OCTNgcHistoryServePacket *packet);
 
 /**
  * KHANDAQ (docs/NETWORK.md C6 rule 35): the client of the long catch-up, which this sync is the device of (on the main

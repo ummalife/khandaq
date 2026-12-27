@@ -29,6 +29,12 @@ final class GroupModerationWiringTests: XCTestCase {
     private static let fileTransfer = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.m"
     private static let fileTransferHeader = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.h"
     private static let histSync = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupHistSync.m"
+    private static let histSyncHeader = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupHistSync.h"
+    /// The heads of the packets of a serve of the 130 minutes and of its long part (OCTSubmanagerGroupsImpl).
+    private static let recentHead = "- (NSArray<OCTNgcHistoryServePacket *> *)recentHistoryPacketsOfGroupNumber:"
+        + "(uint32_t)groupNumber\n"
+    private static let longHead = "self.histSync.historyLongPartPacketsForGroupBlock = "
+        + "^NSArray<OCTNgcHistoryServePacket *> *"
     private static let memberHistoryServer = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistoryServer.m"
     private static let session = "Antidote/ActiveSessionCoordinator.swift"
 
@@ -461,15 +467,16 @@ final class GroupModerationWiringTests: XCTestCase {
     /// Every way of the history serves nothing the entries keep out, by a snapshot of them taken on the main thread
     /// before its walk of the realm: the 130 minutes and the records of their files, the long part, the rows of a new
     /// member's session, which count for nothing, and a member's file this device holds (02 54), as a file deleted
-    /// here. A session asks again as each row and each record goes (testTheServerOfASessionAsksAgainInTheHopsItMakes).
+    /// here. A session asks again as each row and each record goes (testTheServerOfASessionAsksAgainInTheHopsItMakes),
+    /// and the sync as each packet of the 130 minutes and of the long part goes
+    /// (testAServeOfTheHistoryAsksOfEachPacketAgainAsItGoes).
     func testEveryWayOfTheHistoryServesNothingTheEntriesKeepOut() throws {
         let impl = try Self.source(Self.groups)
         let snapshot = "OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];"
-        let recent = try XCTUnwrap(Self.body(of: "- (NSArray<NSData *> *)recentHistoryPacketsOfGroupNumber:(uint32_t)groupNumber\n",
-                                             in: impl))
+        let recent = try XCTUnwrap(Self.body(of: Self.recentHead, in: impl))
         Self.assertBareInOrder(recent, [
             snapshot, "NSString *selfKey = [self groupPhotoSelfKey:groupNumber];",
-            "NSArray<NSData *> *packets = [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber",
+            "[realmManager groupHistorySyncPacketsForGroupNumber:groupNumber",
             "[self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]"
                 + " toPackets:withEnds];",
             "if (! OCTGroupModerationServesRow(moderation, message, selfKey)) { return nil; }",
@@ -482,8 +489,7 @@ final class GroupModerationWiringTests: XCTestCase {
             "if (! OCTGroupModerationServesRow(moderation, message, selfKey)) { return nil; }",
             "return message.dateInterval > since ? [self recordFileOfMessage:message",
         ], "the records of the 130 minutes")
-        let long = try XCTUnwrap(Self.between("self.histSync.historyLongPartPacketsForGroupBlock = ^NSArray<NSData *> *",
-                                              "self.histSync.newestHistoryRowBlock = ", in: impl))
+        let long = try XCTUnwrap(Self.between(Self.longHead, "self.histSync.newestHistoryRowBlock = ", in: impl))
         Self.assertBareInOrder(long, [
             snapshot, "[realmManager groupHistoryLongPartForGroupNumber:groupNumber",
             "rowFromMessage:^BOOL (OCTMessageAbstract *message) {"
@@ -538,6 +544,101 @@ final class GroupModerationWiringTests: XCTestCase {
         let asks = try XCTUnwrap(Self.body(of: "- (NSArray<OCTGroupFileRecordFile *> *)servedRecords:(nullable NSArray<OCTGroupFileRecordFile *> *)files\n",
                                            in: server))
         XCTAssertEqual(Self.count("OCTNewMemberHistoryOnProfileThread(", in: asks), 1)
+    }
+
+    /// A serve of the history is made at once and goes a packet at a time from the sync's queue: each packet of a row
+    /// is asked of again right before it goes, by the entries held then, in a hop to the main thread. Nothing waits
+    /// for that queue, so the hop cannot deadlock. The submanager gives each packet the row it is of, as the walk asks
+    /// of that row, or the file of its record, as a new member's session asks of it, and answers by the entries held
+    /// now.
+    func testAServeOfTheHistoryAsksOfEachPacketAgainAsItGoes() throws {
+        let sync = try Self.source(Self.histSync)
+        let serve = try XCTUnwrap(Self.body(of: "- (void)syncHistoryToPeerWithGroupNumber:(uint32_t)groupNumber\n"
+                                            + "                                  peerId:(uint32_t)peerId\n"
+                                            + "                                  recent:(BOOL)recent\n", in: sync))
+        Self.assertBareInOrder(serve, [
+            "NSArray<OCTNgcHistoryServePacket *> *packets = @[];",
+            "dispatch_async(self.syncQueue, ^{",
+            "for (OCTNgcHistoryServePacket *served in packets) {",
+            "usleep(delayMs * 1000);",
+            "if (! [self servesPacket:served groupNumber:groupNumber]) { continue; }",
+            "self.sendPrivatePacketBlock(groupNumber, peerId, served.packet, NULL);",
+        ], "the serve")
+        let asks = try XCTUnwrap(Self.body(of: "- (BOOL)servesPacket:(OCTNgcHistoryServePacket *)packet"
+                                           + " groupNumber:(uint32_t)groupNumber\n", in: sync))
+        Self.assertBareInOrder(asks, [
+            "if (! packet.what) { return YES; }",
+            "dispatch_block_t ask = ^{ if (self.servesPacketBlock) {"
+                + " serves = self.servesPacketBlock(groupNumber, packet); } };",
+            "if ([NSThread isMainThread]) { ask(); } else { dispatch_sync(dispatch_get_main_queue(), ask); }",
+            "return serves;",
+        ], "the question of a packet")
+        // The hop is the one wait of the sync, and nothing waits for its queue, which only the sync sees.
+        XCTAssertEqual(Self.count("dispatch_sync(", in: sync), 1, "the sync waits elsewhere too")
+        for wait in ["dispatch_barrier_sync(", "dispatch_semaphore_wait(", "dispatch_group_wait(",
+                     "waitUntilDone:YES"] {
+            XCTAssertEqual(Self.count(wait, in: sync), 0, "the sync waits: \(wait)")
+        }
+        XCTAssertFalse(try Self.source(Self.histSyncHeader).contains("syncQueue"), "another class sees the queue")
+
+        let impl = try Self.source(Self.groups)
+        XCTAssertTrue(Self.bare(impl).contains(Self.bare(
+            "self.histSync.servesPacketBlock = ^BOOL (uint32_t groupNumber, OCTNgcHistoryServePacket *packet) {"
+                + " return [weakSelf moderationServesPacket:packet groupNumber:groupNumber]; };")),
+            "the sync is not answered")
+        let answers = try XCTUnwrap(Self.body(of: "- (BOOL)moderationServesPacket:(OCTNgcHistoryServePacket *)packet"
+                                              + " groupNumber:(uint32_t)groupNumber\n", in: impl))
+        Self.assertBareInOrder(answers, [
+            "if (! packet.what) { return YES; }",
+            "return [self.groupModerations servesOfChatId:[self groupPhotoChatIdOfGroupNumber:groupNumber]"
+                + " author:packet.author what:packet.what anchor:packet.anchor timeMs:packet.timeMs];",
+        ], "the answer")
+
+        // Each packet with its row: the 130 minutes, the long part and the records of their files.
+        let recent = try XCTUnwrap(Self.body(of: Self.recentHead, in: impl))
+        Self.assertBareInOrder(recent, [
+            "[signedPackets addObject:OCTNgcHistoryServePacketOfRow(signedTwin, message, selfKey)];",
+            "[withEnds addObject:OCTNgcHistoryServePacketOfRow(end, message, selfKey)];",
+            "[withEnds addObject:OCTNgcHistoryServePacketOfRecord(recorded.record, recorded)];",
+            "[withEnds addObject:OCTNgcHistoryServePacketOfRow(packet, message, selfKey)];",
+            "[self appendRecordsOfFiles:[records takeFilesLeft] toPackets:withEnds];",
+        ], "the packets of the 130 minutes")
+        let long = try XCTUnwrap(Self.between(Self.longHead, "self.histSync.newestHistoryRowBlock = ", in: impl))
+        Self.assertBareInOrder(long, [
+            "OCTNgcHistoryServePacket *servedTwin = OCTNgcHistoryServePacketOfRow(signedTwin, message, selfKey);",
+            "OCTNgcHistoryServePacket *servedText = OCTNgcHistoryServePacketOfRow(packet, message, selfKey);",
+            "[rows addObject:end ? @[OCTNgcHistoryServePacketOfRow(end, message, selfKey), servedTwin, servedText]"
+                + " : @[servedTwin, servedText]];",
+            "[self appendRecordsOfFiles:recorded ? @[recorded] : @[] toPackets:packets];",
+        ], "the packets of the long part")
+        let records = try XCTUnwrap(Self.body(of: "- (void)appendRecordsOfFiles:"
+                                              + "(NSArray<OCTGroupFileRecordFile *> *)files\n", in: impl))
+        Self.assertBareInOrder(records, [
+            "[packets addObject:OCTNgcHistoryServePacketOfRecord(file.end, file)];",
+            "[packets addObject:OCTNgcHistoryServePacketOfRecord(file.record, file)];",
+        ], "the packets of the records")
+        // The row as the walk asks of it, and the file of a record as a new member's session asks of it.
+        let walk = try XCTUnwrap(Self.body(of: "static BOOL OCTGroupModerationServesRow(", in: impl))
+        let row = try XCTUnwrap(Self.body(of: "static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRow(",
+                                          in: impl))
+        for part in ["message.groupPrivateMessage || message.groupSystemMessage || (! file && ! message.messageText)",
+                     "OCTGroupModerationAuthorOfRow(message, selfKey)",
+                     "file ? kOCTGroupModerationWhatFile : kOCTGroupModerationWhatMessage",
+                     "file ? [OCTGroupModeration fileAnchorOfHex:file.groupMsgIdHashHex]"
+                         + " : [OCTGroupModeration textAnchorOfId:(uint32_t)message.messageText.messageId]",
+                     "(int64_t)(MAX(0.0, [message shownDateInterval]) * 1000.0)"] {
+            XCTAssertTrue(Self.bare(walk).contains(Self.bare(part)), "the walk asks otherwise: \(part)")
+            XCTAssertTrue(Self.bare(row).contains(Self.bare(part)), "the packet of a row asks otherwise: \(part)")
+        }
+        let session = try XCTUnwrap(Self.body(of: "- (nullable NSArray<OCTGroupFileRecordFile *> *)"
+                                              + "moderationServedRecordFiles:", in: impl))
+        let record = try XCTUnwrap(Self.body(of: "static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(",
+                                             in: impl))
+        for part in ["[OCTNgcHskStore hexFromData:file.authorKey]", "kOCTGroupModerationWhatFile", "file.fileId",
+                     "(int64_t)file.sentTs * 1000"] {
+            XCTAssertTrue(session.contains(part), "a session asks otherwise: \(part)")
+            XCTAssertTrue(record.contains(part), "the packet of a record asks otherwise: \(part)")
+        }
     }
 
     // MARK: - The founder's word (section 10.2)

@@ -627,7 +627,7 @@ final class GroupModerationStoreTests: XCTestCase {
 
         groups.setupHistSyncIfNeeded()
         let serve = try XCTUnwrap(groups.histSync.historySyncPacketsForGroupBlock, "no serve of the 130 minutes")
-        let served = serve(bed.group, 3).compactMap { Self.historyText($0) }
+        let served = serve(bed.group, 3).compactMap { Self.historyText($0.packet) }
         XCTAssertEqual(Set(served), ["Before the ban", "The founder's", "Ours"])
         XCTAssertEqual(served.count, 3, "a row went twice")
     }
@@ -647,7 +647,7 @@ final class GroupModerationStoreTests: XCTestCase {
 
         groups.setupHistSyncIfNeeded()
         let serve = try XCTUnwrap(groups.histSync.historySyncPacketsForGroupBlock, "no serve of the 130 minutes")
-        let records = serve(bed.group, 3).compactMap { OCTGroupFileRecord.read($0)?.fileIdHex.uppercased() }
+        let records = serve(bed.group, 3).compactMap { OCTGroupFileRecord.read($0.packet)?.fileIdHex.uppercased() }
         XCTAssertEqual(records, [Self.fileIdHex], "a record of a file its author sent after their ban went, or none of"
                                                   + " the file sent before it")
     }

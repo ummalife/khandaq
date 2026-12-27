@@ -114,6 +114,12 @@ public final class ChatMediaHelper
         intent.putExtra(EXTRA_MESSAGE_CHAT, group ? CHAT_GROUP : CHAT_PERSON);
     }
 
+    /** Whether a viewer shows a group's picture a new member got as a preview: the photo viewer asks no row now. */
+    static boolean isGroupPreview(final Context context, final Intent intent)
+    {
+        return false;
+    }
+
     // KHANDAQ (Figma): fills the media viewer top overlay (back + sender name + date).
     static void bindMediaOverlay(final android.app.Activity activity)
     {

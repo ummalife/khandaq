@@ -21,6 +21,7 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -263,6 +264,12 @@ public class ImageviewerActivity_SD extends KqActivity
         return new ChatFileShare.Source(intent.getStringExtra("image_filename"),
                                         "1".equals(intent.getStringExtra("storage_frame_work")), null,
                                         intent.getStringExtra(ChatMediaHelper.EXTRA_MIME_TYPE));
+    }
+
+    /** What TalkBack says of the picture: nothing, as the viewer is now. */
+    static String photoWords(final Context context, final boolean preview)
+    {
+        return null;
     }
 
     private com.bumptech.glide.request.RequestListener<android.graphics.drawable.Drawable> imageLoadListener()

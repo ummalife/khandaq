@@ -1090,9 +1090,9 @@ final class PushPreviewTests: XCTestCase {
 
     /// KHANDAQ (28.12.2026, docs/PUSH_PREVIEWS.md "Kinds from a file"): a video is one by its extension or by
     /// the type the platform reports for it, as Android's push takes a `video/*` MIME type: here the type of the
-    /// extension of the name as it is shown, when it conforms to public.movie and not to public.audio. An m4a is
-    /// an MPEG-4 movie and audio to iOS, so audio stays a file; a photo is one by its extension alone. A .3gpp, a
-    /// .3g2, an .mpg and a .qt were a file here and a video on Android.
+    /// extension of the name as it is shown, when it conforms to public.movie and not to public.audio, so that
+    /// audio stays a file (on iOS 26.5 an m4a is audio alone, and none of 196 extensions probed is both); a photo
+    /// is one by its extension alone. A .3gpp, a .3g2, an .mpg and a .qt were a file here and a video on Android.
     func testAVideoIsOneByTheTypeItsPlatformReports() {
         for name in ["clip.3gpp", "CLIP.3G2", "clip.3gp2", "film.mpg", "film.MPEG", "old.qt", " clip.3gpp "] {
             XCTAssertEqual(OCTPushPreview.kind(forFileName: name), "video", name)

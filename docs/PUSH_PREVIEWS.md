@@ -95,8 +95,19 @@ sent (the wake goes without one).
 
 **Kinds from a file** (sender side): `voice`: the file name is a voice note's by the one rule of every
 client (`.file.m4a` at the end, design/DESIGN.md "Files, voice and calls on the phone"); `video`: the
-extension is one of `mp4 mov m4v webm mkv 3gp avi` or the platform reports a video type; `photo`: one of
-`jpg jpeg png gif heic heif webp avif` (avif since 12.12.2026, LARGE-FILES.md 11.1); otherwise `file`.
+extension is one of `mp4 mov m4v webm mkv 3gp avi` or the platform reports a video type: on Android a
+`video/*` MIME type it guesses from the name, on iOS (since 28.12.2026) a type of the extension that
+conforms to `public.movie` and not to `public.audio`; `photo`: one of `jpg jpeg png gif heic heif webp avif`
+(avif since 12.12.2026, LARGE-FILES.md 11.1), by its extension alone; otherwise `file`.
+
+What the two platforms report differs (28.12.2026: iOS 26.5 by a probe of 196 extensions on a simulator,
+Android by the MIME tables of its framework, API 34 and API 28). Past the list, a video on both:
+`3gpp 3g2 3gp2 mpg mpeg mpe qt ts m2v dv dif flv f4v fli wm wmv wmx wvx`; on iOS alone:
+`rm rmvb mxf f4a f4b f4p m15 m75 mpg4 sdv vfw`; on Android (API 34) alone: `asf asx`, audiovisual content
+to iOS and no movie, and 25 extensions iOS has no type for (`3gpp2 m2ts mts ogv mng mxu` among them).
+API 28 names 20 fewer, `3gp2 f4v flv m2v` among them: a video on iOS, a file on Android 9. On iOS 26.5
+none of the 196 is both a movie and audio (an m4a is audio alone); `mkv`, which iOS has no type for, is a
+video by the list.
 
 **Event key `h`**, identical on both ends so the recipient can match a push to the message that
 arrives later over Tox:

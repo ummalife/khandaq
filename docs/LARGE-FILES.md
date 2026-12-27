@@ -350,7 +350,8 @@ from zero while the part is there.
     marked it ready, and it went on only through the requests of a member that kept a part; one from the queue of
     files that wait for their group went again from its first chunk. Since 27.12.2026 such a file waits for its
     group after the start, as one queued for it, its entry "Waiting for the connection" with its progress, and once
-    somebody can get it, it goes on as on Android. On Android it goes on
+    somebody can get it, it goes on as on Android; the chunks a member asked for of it after the start go once, those
+    before its place by the resend of the send and the others with the send. On Android it goes on
     after its BEGIN from the place its send kept last, the chunks sent since that place going again, and a member
     asks for what it missed; it went again from its start, and in a walk a member on iOS with 181.5 MB of a file
     of 215 MB got nothing new for 5 min 38 s after the app on Android was stopped and started again, while the

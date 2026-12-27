@@ -452,7 +452,10 @@ part it does send, and a serve that sends no part of a whole sends no map of it.
 every part it holds, each under its id (a part of ours that waits as the rest of its whole has none yet, 7.1), and
 serves the parts as before. The map goes before all that goes with that part: its end (`02 68`, docs/AUTO-DELETE.md
 section 8, rule 1) and its signed copy (`02 02`), and in a new member's session the records (`02 53`) of the files
-that go right before it too. One serve sends the map of a whole once: the 130 minutes and their long part
+that go right before it too. A serve that sends the signed copies of its rows ahead of them, as one block, sends the
+map after that block, so after that part's signed copy, and before the rest that goes with that part: its end, the
+records that go right before it and its row (`01 02`). A receiver puts the whole together in either order (`h01` and
+`h09` of `wholeRuns`, section 9). One serve sends the map of a whole once: the 130 minutes and their long part
 (docs/NETWORK.md C6, rule 36) are one serve, and as the long part goes newest first, there the map goes before the
 newest of the parts it sends. When toxcore refuses the map, the 130 minutes try it no more in that serve and serve
 its parts all the same; a new member's session tries it as it tries each of its packets, and ends with `02 65`
@@ -464,10 +467,12 @@ A member that gets one drops it when its map is to be dropped by 7.3 rule 1, whe
 history-signing key, or when the signature does not verify. Otherwise it keeps it, at most 64 for a group, a new one
 pushing out the one that came first, and each for 60 s, until it holds a text of that author under each of its ids,
 live or of the history. It looks for them when the map comes and when a text of that author under one of its ids
-comes with the history; a live text that comes after the map does not make it look. Once it holds them all, the map
-is done: those texts are a whole when they open with one block or with none, and their lengths and the SHA-256 of
-them put together, without their blocks, are the map's; texts of a whole already, or a text that a map of the group
-that waits took (7.4), never are. A whole made so notifies nothing, and its parts after the first count as unread no
+comes with the history; a live text that comes after the map does not make it look, nor does a signed copy, which
+proves who wrote a row and is no row. A text of the history that the client does not hold as ours is the text of the
+member it names, whether a signed copy proved it or not. Once it holds them all, the map is done: those texts are a
+whole when they open with one block or with none, and their lengths and the SHA-256 of them put together, without
+their blocks, are the map's; texts of a whole already, a text that a map of the group that waits took (7.4), or a
+text of ours never are. A whole made so notifies nothing, and its parts after the first count as unread no
 more. So the parts of a whole whose map did not come live are put together by the next serve of the history that
 has it.
 
@@ -567,11 +572,12 @@ and that key's public `hsk`).
   where it reads one, whether it `verifies` with the history-signing key of member A.
 - `relayedWrites` (1) and `relayedReads` (5): the private `02 6E` of the history (7.5), its `map`, `author`, `ids`
   and `packet`; what a receiver `reads` of one (`lengths`, `author`, `ids`), or null.
-- `wholeRuns` (34): what reaches a receiver that knows (`known`) the history-signing keys of these members, in
-  `events`, each its time `at` in ms, the member it comes `from` and its `kind`: `map` and `relayed` with their
-  `packet`, `text` and `history` with the `id` and `words` of a text (the block of a topic opening them where it is
-  in one), `delete` of an `id` and `edit` of an `id` to its `words`; the messages it shows, `shown`, in the order of
-  the log, each `from`, `ids` and `words` (a whole's by 7.4), and its
+- `wholeRuns` (35): what reaches a receiver that knows (`known`) the history-signing keys of these members, in
+  `events`, each its time `at` in ms, the member it comes `from` (the author, for a text of the history and its
+  signed copy) and its `kind`: `map` and `relayed` with their `packet`, `text` and `history` with the `id` and
+  `words` of a text (the block of a topic opening them where it is in one), `signed`, the signed copy (`02 02`) of a
+  text of the history with its `id` and `words`, `delete` of an `id` and `edit` of an `id` to its `words`; the
+  messages it shows, `shown`, in the order of the log, each `from`, `ids` and `words` (a whole's by 7.4), and its
   notifications, `notified`, each its `at` and the `ids` of its message.
 - `wholeSearch` (3): the `parts` of a whole, as strings, and a `query`; whether the search finds the whole, `found`.
 

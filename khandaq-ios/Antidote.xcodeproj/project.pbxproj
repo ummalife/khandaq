@@ -562,6 +562,7 @@
 		KQT50J15DT00000000000001 /* GroupWholeDeleteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50J15DT00000000000002 /* GroupWholeDeleteTests.swift */; };
 		KQT50J15ET00000000000001 /* GroupWholeEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50J15ET00000000000002 /* GroupWholeEditTests.swift */; };
 		KQT50J15DW00000000000001 /* GroupWholeDeleteWiringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50J15DW00000000000002 /* GroupWholeDeleteWiringTests.swift */; };
+		KQT50A51RT00000000000001 /* GroupWholeRelayedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50A51RT00000000000002 /* GroupWholeRelayedTests.swift */; };
 		KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI112TT0000000000000002 /* TranslationTouchTests.swift */; };
 		KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */; };
 		KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */; };
@@ -1623,6 +1624,7 @@
 		KQT50J15DT00000000000002 /* GroupWholeDeleteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeDeleteTests.swift; sourceTree = "<group>"; };
 		KQT50J15ET00000000000002 /* GroupWholeEditTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeEditTests.swift; sourceTree = "<group>"; };
 		KQT50J15DW00000000000002 /* GroupWholeDeleteWiringTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeDeleteWiringTests.swift; sourceTree = "<group>"; };
+		KQT50A51RT00000000000002 /* GroupWholeRelayedTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeRelayedTests.swift; sourceTree = "<group>"; };
 		KQI112TT0000000000000002 /* TranslationTouchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranslationTouchTests.swift; sourceTree = "<group>"; };
 		KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyQuoteShownTests.swift; sourceTree = "<group>"; };
 		KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SearchCloseRowsTests.swift; sourceTree = "<group>"; };
@@ -2141,6 +2143,7 @@
 				KQT50J15DT00000000000002 /* GroupWholeDeleteTests.swift */,
 				KQT50J15ET00000000000002 /* GroupWholeEditTests.swift */,
 				KQT50J15DW00000000000002 /* GroupWholeDeleteWiringTests.swift */,
+				KQT50A51RT00000000000002 /* GroupWholeRelayedTests.swift */,
 				KQI112TT0000000000000002 /* TranslationTouchTests.swift */,
 				KQW1QUOTES00000000000002 /* ReplyQuoteShownTests.swift */,
 				KQI114SC0000000000000002 /* SearchCloseRowsTests.swift */,
@@ -4374,6 +4377,7 @@
 				KQT50J15DT00000000000001 /* GroupWholeDeleteTests.swift in Sources */,
 				KQT50J15ET00000000000001 /* GroupWholeEditTests.swift in Sources */,
 				KQT50J15DW00000000000001 /* GroupWholeDeleteWiringTests.swift in Sources */,
+				KQT50A51RT00000000000001 /* GroupWholeRelayedTests.swift in Sources */,
 				KQI112TT0000000000000001 /* TranslationTouchTests.swift in Sources */,
 				KQW1QUOTES00000000000001 /* ReplyQuoteShownTests.swift in Sources */,
 				KQI114SC0000000000000001 /* SearchCloseRowsTests.swift in Sources */,

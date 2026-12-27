@@ -22,6 +22,13 @@ import XCTest
  its map waits makes no whole, one edited to the same words does (7.6a). The rows of a whole are read by its first
  alone, wherever they were stored: a whole whose later parts were stored before its first, as the history serves the
  newest first, is unbound whole.
+
+ KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): a map of a whole a member serves with the history, to us alone,
+ makes a whole of the texts of its author under its ids once they are all here, rows of the history among them,
+ proved by a signed copy or not, and notifies nothing. It looks for them as it comes and as a row of the history
+ comes, one the sync finds here already too; a live text makes it look for nothing. The texts of ours the history
+ brought back are never a whole, nor is a text a map of the group holds, a text of another chat, a private message or
+ a line of the group.
  */
 final class GroupWholeLiveTests: XCTestCase {
     /// Teacher, an observer of the group.
@@ -86,12 +93,15 @@ final class GroupWholeLiveTests: XCTestCase {
     /// the keys of the members each run knows learned in the profile. What the log shows is read off the rows: each
     /// whole at its first part with its words, every other row with its own, a row deleted not at all; what is
     /// notified, off the notices of the wholes and the rows the receive path notifies itself, those no map holds as
-    /// they come. The runs whose maps end at their 60 s (j06, j21) are the receiver's with a clock of its own
-    /// (GroupWholeReceiveTests); those of the history (h01 to h08) are for the level that takes those. Every run is
-    /// played before the test says anything.
+    /// they come. A run of the history plays in a public group as member C serves it to us alone: each map of the
+    /// history with its author's map signed again for the group, each row of the history and each signed copy; a row
+    /// of the history shows where it came, and the signed copy of a member the run knows proves its row. The runs whose
+    /// maps end at their 60 s play by the times of their events (LongTextVectorsTests): j06 and j21 through the
+    /// receiver, whose live path GroupWholeReceiveTests holds to its 60 s, h07 through the maps of the history, which
+    /// GroupWholeRelayedTests holds to theirs. Every run is played before the test says anything.
     func testTheRunsOfTheReferencePlayThroughTheSubmanager() throws {
         let cases = try LongTextVectors.cases("wholeRuns")
-        let notHere = ["j06", "j21", "h01", "h02", "h03", "h04", "h05", "h06", "h07", "h08"]
+        let notHere = ["j06", "j21", "h07"]
         var notPlayed: [String] = []
         var differ: [String] = []
         var how = ""
@@ -101,12 +111,14 @@ final class GroupWholeLiveTests: XCTestCase {
                 notPlayed.append(name)
                 continue
             }
-            let world = try make()
-            for label in try LongTextVectors.strings(c["known"]) {
+            let world = try make(privacy: name.hasPrefix("h") ? .public : .private)
+            let learned = try LongTextVectors.strings(c["known"])
+            for label in learned {
                 try world.learn(label)
             }
             var shownRows: [(label: String, row: String)] = []
             var notified: [String] = []
+            var proved: [(label: String, id: UInt32)] = []
             for event in try XCTUnwrap(c["events"] as? [[String: Any]], LongTextVectors.name(c)) {
                 let at = try LongTextVectors.int(event["at"])
                 let label = try LongTextVectors.string(event["from"])
@@ -131,6 +143,24 @@ final class GroupWholeLiveTests: XCTestCase {
                     case "delete":
                         let id = try XCTUnwrap(UInt32(try LongTextVectors.string(event["id"]), radix: 16))
                         world.delete(id, from: label)
+                    case "relayed":
+                        world.privately(try world.relayed(try LongTextVectors.data(event["packet"])), from: label)
+                    case "history":
+                        let id = try XCTUnwrap(UInt32(try LongTextVectors.string(event["id"]), radix: 16))
+                        let known = Set(shownRows.map { $0.row })
+                        world.privately(try world.historyRow(try LongTextVectors.string(event["words"]), id: id,
+                                                             by: label), from: "C")
+                        if let row = try world.textRows(id: id, by: label).first, let unique = row.uniqueIdentifier,
+                           !known.contains(unique) {
+                            shownRows.append((label: label, row: unique))
+                        }
+                    case "signed":
+                        let id = try XCTUnwrap(UInt32(try LongTextVectors.string(event["id"]), radix: 16))
+                        world.privately(try world.signedCopy(try LongTextVectors.string(event["words"]), id: id,
+                                                             by: label), from: "C")
+                        if learned.contains(label) {
+                            proved.append((label: label, id: id))
+                        }
                     default:
                         XCTFail("\(LongTextVectors.name(c)): an event of a later level")
                 }
@@ -141,6 +171,13 @@ final class GroupWholeLiveTests: XCTestCase {
                 if let row = inHand, let unique = row.uniqueIdentifier, !world.api.groupWholeHolds(row),
                    !said.contains(where: { $0.rows.contains(unique) }) {
                     notified.append("\(at) \(WholeRunList.of([try world.idText(of: unique)]))")
+                }
+            }
+            for proof in proved {
+                let row = try world.textRows(id: proof.id, by: proof.label).first
+                if row.map({ !world.api.isGroupMessageAttributable($0, in: world.bed.chat) }) ?? true {
+                    differ.append(name)
+                    how += "\n\(LongTextVectors.name(c))\n  the signed copy did not prove \(proof.label) \(proof.id)"
                 }
             }
             let shown = try world.shown(shownRows)
@@ -354,6 +391,165 @@ final class GroupWholeLiveTests: XCTestCase {
                                                    map: Data([0x6E])), "a part of a whole was bound in another")
         XCTAssertEqual(two.groupWholeFirst, id(one))
         XCTAssertNil(three.groupWholeFirst)
+
+        // 7.5: a row of the history is a text of the author it claims, proved or not, under a key we had in the group
+        // too; a text of ours the history brought back is none, whatever key of ours it claims.
+        let author = try world.key("A")
+        let served = realmManager.addGroupSyncedMessage(withText: "gh", type: .normal, chat: chat, peerId: 0,
+                                                        peerName: nil, senderPubkeyHex: author, messageId: 9,
+                                                        dateInterval: start + 8, relayerPubkeyHex: nil)
+        XCTAssertTrue(realmManager.bindGroupWhole(rows: [id(three), id(served)], in: chat, author: author,
+                                                  words: "efgh", map: Data([0x6E])),
+                      "a row of the history was not a text of the author it claims")
+        XCTAssertEqual(served.groupWholeFirst, id(three))
+        let had = String(repeating: "C3D4", count: 16)
+        let theirs = realmManager.addGroupSyncedMessage(withText: "ij", type: .normal, chat: chat, peerId: 0,
+                                                        peerName: nil, senderPubkeyHex: had, messageId: 10,
+                                                        dateInterval: start + 9, relayerPubkeyHex: nil)
+        let ourOwn = realmManager.addGroupOwnRelayedMessage(withText: "kl", type: .normal, chat: chat,
+                                                            authorPubkeyHex: had, messageId: 11,
+                                                            dateInterval: start + 10)
+        XCTAssertFalse(realmManager.bindGroupWhole(rows: [id(theirs), id(ourOwn)], in: chat, author: had,
+                                                   words: "ijkl", map: Data([0x6E])),
+                       "a text of ours the history brought back was bound")
+        XCTAssertNil(theirs.groupWholeFirst)
+        XCTAssertNil(ourOwn.groupWholeFirst)
+        let theirsToo = realmManager.addGroupSyncedMessage(withText: "mn", type: .normal, chat: chat, peerId: 0,
+                                                           peerName: nil, senderPubkeyHex: had, messageId: 12,
+                                                           dateInterval: start + 11, relayerPubkeyHex: nil)
+        XCTAssertTrue(realmManager.bindGroupWhole(rows: [id(theirs), id(theirsToo)], in: chat, author: had,
+                                                  words: "ijmn", map: Data([0x6E])),
+                      "rows of the history under a key we had were not a member's")
+    }
+
+    // MARK: - The history
+
+    /// A map of the history takes the first text of its author under each of its ids, the one that came first, and a
+    /// text of the group alone: a text of another chat, a private message or a line of the group under one of its ids
+    /// is none, and the map waits on for the rows of the history, which it makes one whole of.
+    func testAMapOfTheHistoryTakesTheFirstTextOfItsAuthorUnderAnIdAndATextOfTheGroupAlone() throws {
+        let world = try make(privacy: .public)
+        try world.learn("A")
+        let start = Date().timeIntervalSince1970 - 600
+        let early = try world.store("zz", id: 1, by: "A", at: start)
+        let late = try world.store("ab", id: 1, by: "A", at: start + 1)
+        let second = try world.store("cd", id: 2, by: "A", at: start + 2)
+        world.privately(try world.relayedMap(["ab", "cd"], by: "A", ids: [1, 2]), from: "C")
+        XCTAssertTrue([early, late, second].allSatisfy { $0.groupWholeFirst == nil },
+                      "the text under an id that came later was taken")
+
+        let otherChat = try XCTUnwrap(world.bed.realmManager.getOrCreateGroupChat(
+            withGroupNumber: world.bed.group + 1, chatIdHex: String(repeating: "7A", count: 32), groupName: "Other",
+            privacyState: .private))
+        let elsewhere = try world.store("xx", id: 3, by: "A", at: start + 3, in: otherChat)
+        let privately = try world.store("yy", id: 4, by: "A", at: start + 4)
+        let line = try world.store("ww", id: 5, by: "A", at: start + 5)
+        try world.write {
+            privately.groupPrivateMessage = true
+            line.groupSystemMessage = true
+        }
+        world.privately(try world.relayedMap(["ef", "gh", "ij"], by: "A", ids: [3, 4, 5]), from: "C")
+        XCTAssertTrue([elsewhere, privately, line].allSatisfy { $0.groupWholeFirst == nil })
+        for (id, words) in [(UInt32(3), "ef"), (4, "gh"), (5, "ij")] {
+            world.privately(try world.historyRow(words, id: id, by: "A"), from: "C")
+        }
+        let rows = try [UInt32(3), 4, 5].map { id in
+            try XCTUnwrap(world.textRows(id: id, by: "A").first { $0.groupHistorySync }, "row \(id) of the history")
+        }
+        XCTAssertEqual(rows.map { $0.groupWholeIndex }, [1, 2, 3], "the rows of the history are not one whole")
+        XCTAssertEqual(rows[0].messageText?.groupWholeWords, "efghij")
+        XCTAssertTrue([elsewhere, privately, line].allSatisfy { $0.groupWholeFirst == nil },
+                      "a text of another chat, a private message or a line was bound")
+    }
+
+    /// A text a map of the group that waits took (7.4) is no part of a whole of the history, and it stays held.
+    func testATextAMapOfTheGroupTookIsNoPartOfAWholeOfTheHistory() throws {
+        let world = try make(privacy: .public)
+        try world.learn("A")
+        world.deliver(try world.map(["Peace be ", "zzz"], by: "A"), from: "A")
+        try world.text("Peace be ", id: 1, from: "A")
+        let first = try XCTUnwrap(world.row(id: 1, by: "A"))
+        XCTAssertTrue(world.api.groupWholeHolds(first))
+        world.privately(try world.relayedMap(["Peace be ", "upon you ", "all"], by: "A", ids: [1, 2, 3]), from: "C")
+        world.privately(try world.historyRow("upon you ", id: 2, by: "A"), from: "C")
+        world.privately(try world.historyRow("all", id: 3, by: "A"), from: "C")
+        let rows = try [first] + [UInt32(2), 3].map { try XCTUnwrap(world.textRows(id: $0, by: "A").first) }
+        XCTAssertTrue(rows.allSatisfy { $0.groupWholeFirst == nil }, "a text a map of the group holds was bound")
+        XCTAssertTrue(world.api.groupWholeHolds(first), "the text the map of the group took is no longer held")
+    }
+
+    /// Texts of ours the history brought back under a key we had are never a whole, though a map of that key its
+    /// signing key verifies names them all; rows of the history under that key that are not ours are a member's, and
+    /// a map of them makes them one whole.
+    func testAMapOfTheHistoryMakesNoWholeOfTextsOfOursTheHistoryBroughtBack() throws {
+        let world = try make(privacy: .public)
+        let realmManager = world.bed.realmManager
+        let chat = world.bed.chat
+        let had = String(repeating: "C3D4", count: 16)
+        try world.learn("C", as: had)
+        let start = Date().timeIntervalSince1970 - 600
+        let ours = ["ab", "cd"].enumerated().map {
+            realmManager.addGroupOwnRelayedMessage(withText: $0.element, type: .normal, chat: chat,
+                                                   authorPubkeyHex: had, messageId: OCTToxMessageId($0.offset + 1),
+                                                   dateInterval: start + Double($0.offset))
+        }
+        let theirs = ["ef", "gh"].enumerated().map {
+            realmManager.addGroupSyncedMessage(withText: $0.element, type: .normal, chat: chat, peerId: 0,
+                                               peerName: nil, senderPubkeyHex: had,
+                                               messageId: OCTToxMessageId($0.offset + 3),
+                                               dateInterval: start + Double($0.offset + 2), relayerPubkeyHex: nil)
+        }
+        world.privately(try world.relayedMap(["ab", "cd"], by: "C", as: had, ids: [1, 2]), from: "B")
+        XCTAssertTrue(ours.allSatisfy { $0.groupWholeFirst == nil }, "texts of ours were bound as a whole")
+        world.privately(try world.relayedMap(["ef", "gh"], by: "C", as: had, ids: [3, 4]), from: "B")
+        XCTAssertEqual(theirs.map { $0.groupWholeIndex }, [1, 2], "rows of the history under a key we had are no whole")
+    }
+
+    /// A live text that comes after a map of the history makes it look for nothing: the map waits on. A row of the
+    /// history of one of those texts, a copy the sync finds here already and stores no second time, makes it look, and
+    /// the live texts are one whole, which notifies nothing.
+    func testALiveTextMakesAMapOfTheHistoryLookForNothingARowOfTheHistoryDoes() throws {
+        let world = try make(privacy: .public)
+        try world.learn("A")
+        world.privately(try world.relayedMap(["ab", "cd"], by: "A", ids: [1, 2]), from: "C")
+        try world.text("ab", id: 1, from: "A")
+        try world.text("cd", id: 2, from: "A")
+        let rows = try [UInt32(1), 2].map { try XCTUnwrap(world.row(id: $0, by: "A")) }
+        XCTAssertTrue(rows.allSatisfy { $0.groupWholeFirst == nil }, "a live text made the map of the history look")
+        world.privately(try world.historyRow("cd", id: 2, by: "A"), from: "C")
+        XCTAssertEqual(try world.textRows(id: 2, by: "A").count, 1, "the copy of a live text was stored")
+        XCTAssertEqual(rows.map { $0.groupWholeIndex }, [1, 2], "a row of the history found here made no whole")
+        XCTAssertEqual(world.said(), [], "a whole of the history was notified")
+    }
+
+    /// The end of the session drops the maps of the history: a row of the history after it makes none look.
+    func testTheEndOfTheSessionDropsTheMapsOfTheHistory() throws {
+        let world = try make(privacy: .public)
+        try world.learn("A")
+        world.privately(try world.relayedMap(["ab", "cd"], by: "A", ids: [1, 2]), from: "C")
+        world.privately(try world.historyRow("ab", id: 1, by: "A"), from: "C")
+        world.api.endGroupWholeMapsNow()
+        world.privately(try world.historyRow("cd", id: 2, by: "A"), from: "C")
+        let rows = try [UInt32(1), 2].map { try XCTUnwrap(world.textRows(id: $0, by: "A").first) }
+        XCTAssertTrue(rows.allSatisfy { $0.groupWholeFirst == nil }, "a map of the history outlived the session")
+    }
+
+    /// A map of the history is taken to us alone: the same packet to the group is no map the live path takes nor one of
+    /// the history, and one an observer serves to us is dropped, as all an observer sends.
+    func testAMapOfTheHistoryIsTakenToUsAloneAndNotFromAnObserver() throws {
+        let world = try make(privacy: .public)
+        try world.learn("A")
+        let start = Date().timeIntervalSince1970 - 600
+        let rows = [try world.store("ab", id: 1, by: "A", at: start),
+                    try world.store("cd", id: 2, by: "A", at: start + 1)]
+        let packet = try world.relayedMap(["ab", "cd"], by: "A", ids: [1, 2])
+        world.deliver(packet, from: "C")
+        world.groups.tox(world.tox, groupCustomPrivatePacketWithGroupNumber: world.bed.group, peerId: Self.teacherPeer,
+                         data: packet)
+        XCTAssertTrue(rows.allSatisfy { $0.groupWholeFirst == nil }, "a map of the history was taken")
+        world.privately(packet, from: "C")
+        XCTAssertEqual(rows.map { $0.groupWholeIndex }, [1, 2], "the map of the history to us alone made no whole")
+        XCTAssertEqual(world.said(), [], "a whole of the history was notified")
     }
 
     // MARK: - What is no map of a member's
@@ -421,8 +617,9 @@ final class GroupWholeLiveTests: XCTestCase {
 
     // MARK: - The bed
 
-    private func make() throws -> World {
-        let bed = try GroupTestBed(peerName: "This phone")
+    /// A world of the test's own; a group of the history is `privacy` .public, as only those take it (rule 38).
+    private func make(privacy: OCTToxGroupPrivacyState = .private) throws -> World {
+        let bed = try GroupTestBed(peerName: "This phone", privacy: privacy)
         beds.append(bed)
         let members = try GroupWholeLiveTests.members()
         var peers: [MembersTox.Peer] = []
@@ -540,15 +737,16 @@ private final class World {
         return WholeCast.peers[label] ?? 0
     }
 
-    /// The signing key of `label` learned in the profile for this group, as the announce of their key leaves it.
-    func learn(_ label: String) throws {
+    /// The signing key of `label` learned in the profile for this group, as the announce of their key leaves it;
+    /// `author`, the key in the group it was announced for when another than theirs.
+    func learn(_ label: String, as author: String? = nil) throws {
         let member = try XCTUnwrap(members[label], "no member \(label)")
         let recordClass = try GroupTestBed.appClass("OCTNgcHskRecord", as: OCTNgcHskRecord.Type.self)
         let directoryClass = try GroupTestBed.appClass("OCTNgcHskDirectory", as: OCTNgcHskDirectory.Type.self)
         let now = UInt64(Date().timeIntervalSince1970 * 1000)
         let record = recordClass.init(hskPub: member.hsk, firstSeenMs: now - 60_000, lastSeenMs: now - 1_000)
         let groupId = try bed.tox.groupChatIdHex(forGroupNumber: bed.group)
-        let rowKey = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: member.key))
+        let rowKey = try XCTUnwrap(directoryClass.rowKey(groupId: groupId, peerGroupPubHex: author ?? member.key))
         XCTAssertTrue(bed.realmManager.setNgcValue(try XCTUnwrap(directoryClass.encodeRecord(record)), forKey: rowKey))
     }
 
@@ -590,6 +788,75 @@ private final class World {
     /// A packet of `label` to the group, as toxcore hands it over.
     func deliver(_ packet: Data, from label: String) {
         groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: peer(label), data: packet)
+    }
+
+    /// A packet of `label` to us alone, as toxcore hands it over.
+    func privately(_ packet: Data, from label: String) {
+        groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: peer(label), data: packet)
+    }
+
+    /// When the texts the history of the tests serves were sent: within the 130 minutes a serve holds.
+    let historyTime = UInt32(Date().timeIntervalSince1970) - 600
+
+    /// A row of the history (01 02) of `label`'s text `id` with `words`, as a member serves it.
+    func historyRow(_ words: String, id: UInt32, by label: String) throws -> Data {
+        var bytes: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x02] + World.bigEndian(id)
+        bytes += [UInt8](try LongTextVectors.data(try key(label)))
+        bytes += World.bigEndian(historyTime)
+        bytes += World.name(of: label)
+        bytes += Array(words.utf8)
+        return Data(bytes)
+    }
+
+    /// The signed copy (02 02) of `label`'s text `id` with `words` at the time of its row, as the history serves it:
+    /// signed with their key over the pre-image of DESIGN-ngc-signed-history-sync.md section 4.3.
+    func signedCopy(_ words: String, id: UInt32, by label: String) throws -> Data {
+        let member = try XCTUnwrap(members[label], "no member \(label)")
+        let groupId = try LongTextVectors.data(try bed.tox.groupChatIdHex(forGroupNumber: bed.group))
+        let author = try LongTextVectors.data(member.key)
+        let messageId = Data(World.bigEndian(id))
+        let text = Data(words.utf8)
+        let preimage = try XCTUnwrap(OCTNgcHistSigHistPreimage(groupId, author, messageId, UInt64(historyTime), text))
+        let signature = try Curve25519.Signing.PrivateKey(rawRepresentation: member.seed).signature(for: preimage)
+        return try XCTUnwrap(OCTNgcHistSigBuildSignedText(messageId, author, UInt64(historyTime),
+                                                          Data(World.name(of: label)), text, signature))
+    }
+
+    /// A map of the history of the reference made again for this group: its author's map signed again by the key the
+    /// reference signed it with (resigned), then the author's key and the ids as they came.
+    func relayed(_ packet: Data) throws -> Data {
+        let read = try XCTUnwrap(OCTGroupWholeRelayed.read(packet), "no map of the history")
+        let label = try XCTUnwrap(members.first { $0.value.key == read.author }?.key, "no member wrote it")
+        return try XCTUnwrap(OCTGroupWholeRelayed.packet(map: try resigned(read.map, by: label), author: read.author,
+                                                         ids: read.ids))
+    }
+
+    /// The map of the history of these parts by `label` (as `author` when another key), under these ids.
+    func relayedMap(_ parts: [String], by label: String, as author: String? = nil, ids: [UInt32]) throws -> Data {
+        return try XCTUnwrap(OCTGroupWholeRelayed.packet(map: try map(parts, by: label, as: author),
+                                                         author: author ?? key(label),
+                                                         ids: ids.map { String(format: "%08x", $0) }))
+    }
+
+    /// The texts `id` of `label` in the chat, live or of the history, in the order they came.
+    func textRows(id: UInt32, by label: String) throws -> [OCTMessageAbstract] {
+        let author = try key(label)
+        let found = try XCTUnwrap(bed.realmManager.objects(
+            with: try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self),
+            predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText.messageId == %d"
+                                   + " AND (groupPrivatePeerPubkey ==[c] %@ OR messageText.groupSenderPubkey ==[c] %@)",
+                                   bed.chat.uniqueIdentifier, Int32(bitPattern: id), author, author)))
+        return (0 ..< found.count).map { unsafeBitCast(found.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    private static func bigEndian(_ value: UInt32) -> [UInt8] {
+        return [UInt8(value >> 24 & 0xFF), UInt8(value >> 16 & 0xFF), UInt8(value >> 8 & 0xFF), UInt8(value & 0xFF)]
+    }
+
+    /// The name of `label` as a row of the history carries it, in 25 bytes.
+    private static func name(of label: String) -> [UInt8] {
+        let name = Array((WholeCast.names[label] ?? label).utf8.prefix(25))
+        return name + [UInt8](repeating: 0, count: 25 - name.count)
     }
 
     /// A text of `label` to the group, as toxcore hands it over.

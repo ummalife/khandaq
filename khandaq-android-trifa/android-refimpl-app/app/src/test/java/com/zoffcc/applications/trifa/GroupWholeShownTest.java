@@ -129,9 +129,10 @@ public class GroupWholeShownTest
      * then (GroupWholeBook.theirs), and the rows of the group read in their order through GroupWholeShown. Each message
      * says its author, the ids of its rows and its words. A map of the history goes to GroupWholeRelayed, which looks
      * for its texts in the rows of the group and binds them; a row of the history is stored as the receive path stores
-     * it, a copy of one here not, and goes to GroupWholeRelayed then (docs/LONG-TEXTS.md 7.5). The runs of a delete
-     * (j15, j25, j26) play through the path of a delete (GroupWholeDeleteInTest), that of an edit (j16) through the
-     * path of an edit (GroupWholeEditInTest).
+     * it, a copy of one here not, and goes to GroupWholeRelayed then (docs/LONG-TEXTS.md 7.5); its signed copy (02 02)
+     * stores nothing and makes no map look, so it is nothing here (GroupWholeRelayedInTest plays it through the receive
+     * path). The runs of a delete (j15, j25, j26) play through the path of a delete (GroupWholeDeleteInTest), that of
+     * an edit (j16) through the path of an edit (GroupWholeEditInTest).
      */
     @Test
     public void the_log_shows_each_run_of_the_reference_one_message_where_its_first_part_stands() throws Exception
@@ -199,6 +200,10 @@ public class GroupWholeShownTest
                 {
                     final byte[] packet = bytes(event.get("packet").getAsString());
                     WholeRelayedProbe.relayed(groupId, packet, packet.length, at);
+                    continue;
+                }
+                if (kind.equals("signed"))
+                {
                     continue;
                 }
                 assertTrue(name + " " + kind, kind.equals("text") || kind.equals("history"));

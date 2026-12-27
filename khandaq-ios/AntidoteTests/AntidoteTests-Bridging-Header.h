@@ -1787,6 +1787,17 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 @property (nonatomic, copy, nullable) NSTimeInterval (^newestHistoryRowBlock)(uint32_t groupNumber);
 @property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^onlineMemberKeysBlock)(uint32_t groupNumber);
 @end
+// 27.12.2026 (docs/NETWORK.md rule 74, GRP-36): the first sight of a member forgotten with its row kept, and a member
+// noted seen at an exit that is no leave, as objcTox writes them (GroupLongCatchUpTests). objcTox is unchanged by these
+// declarations.
+@interface OCTRealmManager (PrivateCatchUp)
+- (void)forgetGroupMemberFirstSeenWithPublicKeyHex:(nullable NSString *)publicKeyHex forChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(forgetGroupMemberFirstSeen(key:chat:));
+- (void)noteGroupMemberSeenWithPublicKeyHex:(nullable NSString *)publicKeyHex
+                                    forChat:(nonnull OCTChat *)chat
+                                         at:(NSTimeInterval)dateInterval
+    NS_SWIFT_NAME(noteGroupMemberSeen(key:chat:at:));
+@end
 
 // 25.12.2026 (task 50, MSG-44, docs/LONG-TEXTS.md 7.3): the map of a whole (OCTGroupWholeMap.h), which
 // LongTextVectorsTests holds against the reference and GroupTextWholesTests reads off the wire, and the signature of a

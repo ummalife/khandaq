@@ -546,7 +546,8 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  * on them, and not ending by part.now; kOCTNgcHistoryCatchUpLongPartRead of them at most, and none when
  * part.readsRows is NO. Returns how many it gave. `rowBlock` reads the message only: it may not call back into the
  * realm manager. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): and its files among them, by
- * the same rules, the key of their author kept with the file.
+ * the same rules, the key of their author kept with the file; KHANDAQ (docs/NETWORK.md rule 74): texts alone for a part
+ * that holds no file (part.holdsFiles NO).
  */
 - (NSUInteger)groupHistoryLongPartForGroupNumber:(uint32_t)groupNumber
                                             part:(OCTNgcHistoryLongPart *)part
@@ -761,6 +762,13 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  */
 - (NSTimeInterval)groupMemberFirstSeenDateIntervalForChat:(OCTChat *)chat
                                                publicKeyHex:(nullable NSString *)publicKeyHex;
+
+/**
+ * KHANDAQ (docs/NETWORK.md rule 74): forgets when this device first saw the member with this key in the group, so that
+ * its next sight online is its first: toxcore removed it from the group, or a ban of it came to hold there. Its row
+ * stays.
+ */
+- (void)forgetGroupMemberFirstSeenWithPublicKeyHex:(nullable NSString *)publicKeyHex forChat:(OCTChat *)chat;
 
 /**
  * KHANDAQ (inbox #50): the member was online until `dateInterval` (toxcore no longer lists them, they did not leave).

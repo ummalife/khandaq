@@ -1773,6 +1773,29 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     });
 }
 
+- (void)forgetGroupMemberFirstSeenWithPublicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    if (publicKeyHex.length != 64 || chat.uniqueIdentifier.length == 0) {
+        return;
+    }
+
+    NSString *uniqueIdentifier = [self groupMemberIdentifierForChatUniqueIdentifier:chat.uniqueIdentifier publicKeyHex:publicKeyHex];
+
+    dispatch_sync(self.queue, ^{
+        OCTGroupMember *member = [OCTGroupMember objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
+
+        if (! member || member.firstSeenDateInterval <= 0) {
+            return;
+        }
+
+        [self.realm beginWriteTransaction];
+        member.firstSeenDateInterval = 0;
+        [self.realm commitWriteTransaction];
+    });
+}
+
 - (BOOL)setGroupMemberHidesOnline:(BOOL)hidesOnline
           forChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
                      publicKeyHex:(NSString *)publicKeyHex
@@ -3238,6 +3261,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                   part.askerPubHex ?: @""];
         RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
         results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(part.now * 1000.0)]];
+
+        // KHANDAQ (docs/NETWORK.md rule 74): a part that holds no file reads texts alone, so that no file takes the
+        // place of a text among the rows it reads.
+        if (! part.holdsFiles) {
+            results = [results objectsWithPredicate:[NSPredicate predicateWithFormat:@"messageFile == nil"]];
+        }
+
         RLMResults *newestFirst =
             [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:NO]];
 
@@ -3262,19 +3292,23 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     __block NSTimeInterval newest = 0;
 
     dispatch_sync(self.queue, ^{
-        OCTChat *chat = [[OCTChat objectsInRealm:self.realm
-                                           where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
+        // KHANDAQ (GRP-36): in a pool of its own, as the lookups of task 48: what the query leaves goes as the read
+        // ends, not with the pool of the caller, which can be the event of a member's join.
+        @autoreleasepool {
+            OCTChat *chat = [[OCTChat objectsInRealm:self.realm
+                                               where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
 
-        if (! chat) {
-            return;
+            if (! chat) {
+                return;
+            }
+
+            RLMResults *rows = [OCTMessageAbstract objectsInRealm:self.realm
+                                                            where:@"chatUniqueIdentifier == %@ AND "
+                                                                  @"groupPrivateMessage == NO AND groupSystemMessage == NO "
+                                                                  @"AND (messageText != nil OR messageFile != nil)",
+                                                                  chat.uniqueIdentifier];
+            newest = MAX(0.0, [[rows maxOfProperty:@"dateInterval"] doubleValue]);
         }
-
-        RLMResults *rows = [OCTMessageAbstract objectsInRealm:self.realm
-                                                        where:@"chatUniqueIdentifier == %@ AND "
-                                                              @"groupPrivateMessage == NO AND groupSystemMessage == NO "
-                                                              @"AND (messageText != nil OR messageFile != nil)",
-                                                              chat.uniqueIdentifier];
-        newest = MAX(0.0, [[rows maxOfProperty:@"dateInterval"] doubleValue]);
     });
 
     return newest;

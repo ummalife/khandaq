@@ -573,6 +573,42 @@ final class GroupModerationRuntimeTests: XCTestCase {
         XCTAssertEqual(tox.sent.last?.entries.first?.at, nowS + 1)
     }
 
+    /// docs/NETWORK.md rule 74: a ban of another member's key that comes to hold here, taken from a manager or made by
+    /// our action, is told to the device, which forgets when it first saw the key. A deletion, Delete all from, an
+    /// unban, a ban held already and a ban of our own key are not.
+    func testABanThatComesToHoldIsToldAndNothingElseIs() {
+        tox.peer(1, Self.moderator, .moderator)
+        tox.peer(2, Self.user, .user)
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [
+            ModerationClasses.entry.deletionOfText(key: key(Self.user), at: nowS, textId: 5),
+            ModerationClasses.entry.purge(key: key(Self.user), at: nowS),
+        ]))
+        XCTAssertEqual(tox.bansHeld, [])
+        // Taken from a manager, as at a join: with an answer's bit too.
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagLast,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.user2), at: nowS)]))
+        XCTAssertEqual(tox.bansHeld, ["7777 " + Self.group])
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.user2), at: nowS)]))
+        XCTAssertEqual(tox.bansHeld.count, 1, "a ban held already")
+
+        // Our action: the ban it makes, not its deletion nor the unban after it.
+        tox.selfRole = .moderator
+        let ban = ModerationClasses.action.init().deleteText(author: Self.user, textId: 7).ban(author: Self.user)
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ban), .done)
+        XCTAssertEqual(tox.bansHeld, ["7777 " + Self.group, "6666 " + Self.group])
+        XCTAssertEqual(moderation.moderate(chatId: Self.group, action: ModerationClasses.action.init().unban(author: Self.user)),
+                       .done)
+        XCTAssertEqual(tox.bansHeld.count, 2)
+
+        // A ban of our own key leaves the group, and is not one of another member.
+        tox.selfRole = .user
+        receive(1, ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange,
+                                                         entries: [ModerationClasses.entry.ban(key: key(Self.selfKey), at: nowS)]))
+        XCTAssertEqual(tox.left, [Self.group + " banned"])
+        XCTAssertEqual(tox.bansHeld.count, 2)
+    }
+
     // MARK: - Our own device (rules 39 to 41)
 
     func testABanOfOurOwnKeyLeavesTheGroupWithItsLineAndRefusesAJoin() {
@@ -758,6 +794,9 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
     /// at the moment of the action.
     private(set) var applied: [String] = []
     private(set) var left: [String] = []
+    /// The bans of other members' keys that came to hold here (docs/NETWORK.md rule 74): the first 4 digits of the key
+    /// and the group's chat id.
+    private(set) var bansHeld: [String] = []
     /// The rows of the profile read, by their keys, in order.
     private(set) var reads: [String] = []
     private(set) var changed: [String] = []
@@ -895,6 +934,10 @@ final class ModerationWorld: NSObject, OCTGroupModerationsPlatform {
 
     func moderationLeave(chatId: String) {
         left.append(chatId + " " + (moderation?.line(chatId: chatId) ?? "none"))
+    }
+
+    func moderationBanHeld(key: String, chatId: String) {
+        bansHeld.append("\(key.prefix(4)) \(chatId)")
     }
 
     func moderationLine(chatId: String) -> String? {

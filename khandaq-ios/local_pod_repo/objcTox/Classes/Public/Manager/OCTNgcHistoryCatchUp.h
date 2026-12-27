@@ -45,12 +45,19 @@ FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpGap;
 FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpStartDelay;
 /// How long a client waits for an answer from the pair it asked before it asks the next.
 FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpAskWait;
+/// KHANDAQ (docs/NETWORK.md rule 74): how old in seconds a client's newest row in a private group was as it read it
+/// before it asks there: a member that hears nothing from another for 58 s stops sending to it (rule 73).
+FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpPrivateAbsence;
+/// KHANDAQ (rule 74): how long in seconds a member asked in a private group may serve after the request to it or the
+/// last row taken from it.
+FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpPrivateTakeWait;
 
 /// How a catch-up of a group ended (rule 35).
 typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpEnd) {
     /// Going on.
     OCTNgcHistoryCatchUpEndAsking = 0,
-    /// A row older than 130 minutes, its author's signature proving it, came from a member it asked.
+    /// A row older than 130 minutes, its author's signature proving it, came from a member it asked; in a private group
+    /// the first row taken from a member it asked, whatever its age (rule 74).
     OCTNgcHistoryCatchUpEndAnswered = 1,
     /// Three pairs were asked.
     OCTNgcHistoryCatchUpEndThreePairs = 2,
@@ -130,6 +137,34 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 /// Whether a row its author's signature proves, dated `timestamp`, answers a catch-up at `now`: past 130 minutes.
 + (BOOL)rowAnswersCatchUpAt:(uint64_t)timestamp now:(uint64_t)now NS_SWIFT_NAME(rowAnswersCatchUp(at:now:));
 
+/**
+ * KHANDAQ (docs/NETWORK.md rule 74): the since of a client's long request in a private group, in Unix seconds, or
+ * kOCTNgcHistoryCatchUpPlain: the time of its newest row there (`newest`, 0 or less for none) when it was more than
+ * 60 s old at `readAt`, the moment the client read it, less 5 minutes, at most a day back. The 130 minutes are no
+ * bound here.
+ */
++ (int64_t)privateSinceOfNewestRowAt:(NSTimeInterval)newest readAt:(NSTimeInterval)readAt
+    NS_SWIFT_NAME(privateSince(newestRowAt:readAt:));
+
+/**
+ * KHANDAQ (rule 74): whether a client starts a catch-up of a private group at `now`: once in 30 minutes after the last
+ * one it started there (`lastStart`, nil for none; one ahead of the clock holds nothing back), whatever its since:
+ * once a run for one since does not hold there, as a member away again from a group nobody wrote in has the same
+ * since.
+ */
++ (BOOL)mayStartPrivateCatchUpAfter:(nullable NSNumber *)lastStart now:(NSTimeInterval)now
+    NS_SWIFT_NAME(mayStartPrivateCatchUp(lastStart:now:));
+
+/**
+ * KHANDAQ (rule 74): whether a client takes a row of the history dated `timestamp` in a private group, a 01 02 or its
+ * 02 02, from a member its catch-up there asked from `since`: `waited` seconds after the request to that member or the
+ * last row taken from it, at most 60, and below 0 when the clock was set back since (not taken); its time from since
+ * on and at most 5 minutes ahead of `now` (Unix seconds). A 01 02 is taken only with its 02 02 verified, and no file
+ * there.
+ */
++ (BOOL)privateTakesRowAt:(uint64_t)timestamp since:(uint64_t)since waited:(NSTimeInterval)waited now:(uint64_t)now
+    NS_SWIFT_NAME(privateTakesRow(at:since:waited:now:));
+
 @end
 
 /// What the client of the long catch-up reads and does beyond its state (rule 35): the history sync's, or a test's.
@@ -140,6 +175,9 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 
 /// Whether the group is public: the history is served there.
 - (BOOL)catchUpIsPublicGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(catchUpIsPublic(groupNumber:));
+
+/// KHANDAQ (docs/NETWORK.md rule 74): whether the group's privacy reads as private: its long catch-up asks there too.
+- (BOOL)catchUpIsPrivateGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(catchUpIsPrivate(groupNumber:));
 
 /// The time of the newest text or file of the group here, of either direction, neither private nor a system line
 /// (Unix seconds); 0 for none.
@@ -176,6 +214,12 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
  * members it asks got the plain request with the others: within the 20 s of that serve, theirs sends the long part
  * alone (rule 36). A group is kept by its number, as the history sync keeps the rest of a group's state.
  *
+ * KHANDAQ (docs/NETWORK.md rule 74): in a private group it asks at the same moments when its newest row there was more
+ * than 60 s old as it read it, once in 30 minutes whatever its since; a look that finds nobody to ask keeps the row it
+ * read there too. Only a member it asked may serve it there, while 60 s did not pass since the request to that member
+ * or the last row taken from it (takesPrivateRowInGroupNumber:from:at:); the first row taken ends the catch-up
+ * (privateRowCameInGroupNumber:from:), and the members asked go on.
+ *
  * Every call is on the device's one queue (the main thread for the history sync); the device is kept weakly.
  */
 @interface OCTNgcHistoryCatchUpClient : NSObject
@@ -188,7 +232,8 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 /**
  * A request for the history goes to a member of the group: the group's newest row is read now, before a member can
  * answer, and whether to start a catch-up from it is looked at 10 s on (GRP-32). The rows the serves of the 130 minutes
- * bring meanwhile are newer than the absence; the requests that come meanwhile read nothing.
+ * bring meanwhile are newer than the absence; the requests that come meanwhile read nothing. In a private group the
+ * row's age as it was read decides (rule 74): what rule 73 or a live text bring meanwhile is no answer.
  */
 - (void)requestedInGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(requested(groupNumber:));
 
@@ -199,6 +244,23 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
  */
 - (void)rowCameInGroupNumber:(uint32_t)groupNumber from:(nullable NSString *)member at:(uint64_t)timestamp
     NS_SWIFT_NAME(rowCame(groupNumber:from:at:));
+
+/**
+ * KHANDAQ (docs/NETWORK.md rule 74): whether a row of the history dated `timestamp` in a private group, a 01 02 or its
+ * 02 02, is taken from `member`: only from a member a catch-up there asked, while 60 s did not pass since the request
+ * to it or the last row taken from it, from that catch-up's since to 5 minutes ahead. A 01 02 is taken only with its
+ * 02 02 verified (the history sync asks that).
+ */
+- (BOOL)takesPrivateRowInGroupNumber:(uint32_t)groupNumber from:(nullable NSString *)member at:(uint64_t)timestamp
+    NS_SWIFT_NAME(takesPrivateRow(groupNumber:from:at:));
+
+/**
+ * KHANDAQ (rule 74): a row takesPrivateRowInGroupNumber:from:at: let in came from `member`, its 02 02 verified, stored
+ * or already here: the member may serve 60 s more, and the catch-up that asked it ends as it comes, as by an answer of
+ * rule 35; the members asked go on.
+ */
+- (void)privateRowCameInGroupNumber:(uint32_t)groupNumber from:(nullable NSString *)member
+    NS_SWIFT_NAME(privateRowCame(groupNumber:from:));
 
 @end
 
@@ -224,6 +286,17 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
                                 now:(NSTimeInterval)now
                           firstSeen:(NSTimeInterval)firstSeen NS_DESIGNATED_INITIALIZER;
 
+/**
+ * KHANDAQ (docs/NETWORK.md rule 74): what a member serves to the long request in a private group: the texts a long part
+ * holds, up to `now` with no bound of 130 minutes, as no serve of them comes before it; and no file, neither its 01 03
+ * nor its record (GRP-28).
+ */
+- (instancetype)initPrivateWithAskerPubHex:(nullable NSString *)askerPubHex
+                                     since:(uint64_t)since
+                                       now:(NSTimeInterval)now
+                                 firstSeen:(NSTimeInterval)firstSeen
+    NS_SWIFT_NAME(init(privateAskerPubHex:since:now:firstSeen:));
+
 @property (nonatomic, copy, readonly, nullable) NSString *askerPubHex;
 @property (nonatomic, assign, readonly) NSTimeInterval now;
 
@@ -232,8 +305,10 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 @property (nonatomic, assign, readonly) BOOL readsRows;
 /// Its rows are dated after this, the later of since and the first sight (Unix seconds) ...
 @property (nonatomic, assign, readonly) NSTimeInterval after;
-/// ... and at this or before: 130 minutes before `now`.
+/// ... and at this or before: 130 minutes before `now`; `now` for the part of a private group.
 @property (nonatomic, assign, readonly) NSTimeInterval until;
+/// Whether it holds files: NO for the part of a private group, which offers texts alone (rule 74).
+@property (nonatomic, assign, readonly) BOOL holdsFiles;
 
 /// Whether its texts are full: no later one goes.
 @property (nonatomic, assign, readonly) BOOL full;

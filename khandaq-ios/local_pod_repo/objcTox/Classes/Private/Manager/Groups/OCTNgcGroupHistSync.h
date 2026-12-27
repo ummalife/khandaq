@@ -230,6 +230,25 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 /// nil: none. On the main thread.
 @property (nonatomic, copy, nullable) NSArray<NSString *> *(^onlineMemberKeysBlock)(uint32_t groupNumber);
 
+/// KHANDAQ (docs/NETWORK.md rule 74): whether the group's privacy reads as private, where the long catch-up asks,
+/// serves and takes too; nil: no group is. On the main thread.
+@property (nonatomic, copy, nullable) BOOL (^isPrivateGroupBlock)(uint32_t groupNumber);
+
+/// KHANDAQ (rule 74): whether this device serves the member with the key `askerPubHex` in a private group: one it first
+/// saw there and does not hold banned; nil: none. On the main thread.
+@property (nonatomic, copy, nullable) BOOL (^servesPrivateCatchUpBlock)(uint32_t groupNumber,
+                                                                        NSString *_Nonnull askerPubHex);
+
+/**
+ * KHANDAQ (rule 74): what this device serves in a private group to the long request from `since` at `now` (Unix
+ * seconds) of the member with the key `askerPubHex`: its texts up to now, each 02 02 before its 01 02, and no file
+ * (OCTNgcHistoryLongPart initPrivateWithAskerPubHex:since:now:firstSeen:). Nil serves nothing there. On the main
+ * thread.
+ */
+@property (nonatomic, copy, nullable) NSArray<OCTNgcHistoryServePacket *> *_Nonnull
+    (^historyPrivatePartPacketsForGroupBlock)(uint32_t groupNumber, NSString *_Nonnull askerPubHex, uint64_t since,
+                                              NSTimeInterval now);
+
 /**
  * KHANDAQ (inbox #74): asked first for every text record (0x02), before the anti-downgrade gate (K-01): is it one of our
  * own texts under a key we had in the group before, as the ledger of what we sent proves (OCTGroupOwnSentLedger)? Nil

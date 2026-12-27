@@ -164,6 +164,14 @@ names, order and place) belong to the settings work (task 19C); this is what eac
   (DESIGN-ngc-signed-history-sync.md section 12). Every sender keeps a file of one packet for such a request as it keeps a
   file of chunks, by its path, and answers it with a BEGIN and its one chunk, read again from the file (decision X-5,
   10.12.2026).
+- **A row of the history** of a file in chunks (the row a record makes of a file before its bytes,
+  DESIGN-ngc-signed-history-sync.md section 12 rule 5) follows the rule too, with two cases of its own, on every
+  client that takes records. It comes by itself only while fewer than 4 rows of the history of its chat are coming:
+  a serve brings up to 64 records, and the network, the battery, the members that hold the files and a phone's memory
+  take them 4 at a time. Past them, and in a new member's session, it waits for a tap, after the app starts again
+  too. A row is coming from its first ask, by itself or on a tap, until its bytes are whole or it stops; a tap is
+  never refused, and counts. Android since 27.12.2026 (`GroupFileRecordClient.COMING_MOST`), iOS
+  (`kOCTGroupFileRecordFetchesMost`); the desktop takes no record yet.
 - A file that would come by itself needs the free space of this section too; without it, it waits with the words of
   section 7.
 - **The choice (SET-10, 13.12.2026).** One choice a client, for a person's file and a group file alike, and nothing
@@ -180,8 +188,8 @@ Vectors: `autoDownload` (the phone limit and the voice note size are in `constan
 
 | Client | Today | Changes |
 |---|---|---|
-| Android | the rule, for a person's file and a group file (MED-17); since 12.12.2026 a file the history sync relays and the rule does not take waits for its tap (it was refused with no entry), and the tap on a file of one packet asks its author (REQUEST 0x14) | none |
-| iOS | the rule for a person's file and a group file (inbox #106), the same function for both since 10.12 (MED-17: a voice note of a person comes on any network); Khandaq Community's waits for a tap whatever its size, a voice note too, and is fetched on it, the person's from then on (decision X-5, 10.12); one that came whole without a tap (one packet, or relayed by the history sync) keeps nothing and waits for the tap too, and a file of ours of one packet is kept for a member who asks, from the history too, by its path, and goes as a BEGIN and its one chunk; one that came by itself before waits for Show | none |
+| Android | the rule, for a person's file and a group file (MED-17); since 12.12.2026 a file the history sync relays and the rule does not take waits for its tap (it was refused with no entry), and the tap on a file of one packet asks its author (REQUEST 0x14); since 27.12.2026 a row of the history in chunks comes by itself only while fewer than 4 of its chat are coming, and one of a new member's session waits for its tap | none |
+| iOS | the rule for a person's file and a group file (inbox #106), the same function for both since 10.12 (MED-17: a voice note of a person comes on any network); Khandaq Community's waits for a tap whatever its size, a voice note too, and is fetched on it, the person's from then on (decision X-5, 10.12); one that came whole without a tap (one packet, or relayed by the history sync) keeps nothing and waits for the tap too, and a file of ours of one packet is kept for a member who asks, from the history too, by its path, and goes as a BEGIN and its one chunk; one that came by itself before waits for Show; a row of the history in chunks comes by itself only while fewer than 4 of its chat are coming, and one of a new member's session waits for its tap | none |
 | Desktop | the rule for a person's file and a group file (inbox #106); Khandaq Community's is fetched on the tap, as on Android, of any size (X-5, 10.12.2026; it came and was held until Show up to 200 MiB) | none |
 
 ## 3. Groups: the v2 offer

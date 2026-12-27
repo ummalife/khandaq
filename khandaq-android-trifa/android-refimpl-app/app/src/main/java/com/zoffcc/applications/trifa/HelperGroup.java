@@ -3296,6 +3296,12 @@ public class HelperGroup
         {
             return;
         }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a row of the history asks by itself
+        // only while fewer than 4 rows of the history of its chat come; past them it waits for a tap.
+        if (!GroupFileRecordClient.asks(message))
+        {
+            return;
+        }
 
         clear_ngc_file_transfer_failed(message.group_identifier, message.msg_id_hash);
 
@@ -9781,6 +9787,56 @@ public class HelperGroup
         ngc_manual_download_requested.remove(ngc_file_progress_key(groupId, msgIdHash));
     }
 
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the rows of the history that wait for a
+     * tap, by group and message: a row of a new member's session, and a row past the rows of the history of its chat
+     * that come (GroupFileRecordClient.asks). Kept in g_opts under {@code WAITS_FOR_TAP_PREFIX}, so that a restart
+     * does not take them up by themselves, and read from there once a run. Such a row comes only on a tap
+     * (ngc_incoming_download_allowed), as a file of a member hidden here does.
+     */
+    static final String WAITS_FOR_TAP_PREFIX = "kqngctap_";
+    private static final java.util.Map<String, Boolean> ngc_waits_for_tap =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String ngc_waits_for_tap_key(final String groupId, final String msgIdHash)
+    {
+        return WAITS_FOR_TAP_PREFIX + groupId.toLowerCase(Locale.ROOT) + "|" + msgIdHash.toLowerCase(Locale.ROOT);
+    }
+
+    /** KHANDAQ (GRP-28, rule 5): the row waits for a tap from now on, after a restart too. */
+    static void mark_ngc_waits_for_tap(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return;
+        }
+        final String key = ngc_waits_for_tap_key(groupId, msgIdHash);
+        if (!Boolean.TRUE.equals(ngc_waits_for_tap.put(key, Boolean.TRUE)))
+        {
+            HelperGeneric.set_g_opts(key, "1");
+        }
+    }
+
+    static boolean is_ngc_waits_for_tap(final String groupId, final String msgIdHash)
+    {
+        if (groupId == null || msgIdHash == null)
+        {
+            return false;
+        }
+        final String key = ngc_waits_for_tap_key(groupId, msgIdHash);
+        Boolean waits = ngc_waits_for_tap.get(key);
+        if (waits == null)
+        {
+            waits = HelperGeneric.get_g_opts(key) != null;
+            if (ngc_waits_for_tap.size() > 1024)
+            {
+                ngc_waits_for_tap.clear();
+            }
+            ngc_waits_for_tap.put(key, waits);
+        }
+        return waits;
+    }
+
     // KHANDAQ (#120): the single chokepoint deciding whether we may pull/save an incoming group file
     // right now. True when the global policy permits auto-download (Always, or Wi-Fi only on Wi-Fi),
     // OR the user explicitly tapped download for this specific file.
@@ -9797,6 +9853,12 @@ public class HelperGroup
         if (is_ngc_incoming_stopped(groupId, msgIdHash))
         {
             return false;
+        }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a row of the history that waits for a
+        // tap comes only on it.
+        if (is_ngc_waits_for_tap(groupId, msgIdHash))
+        {
+            return is_ngc_manual_download_requested(groupId, msgIdHash);
         }
         return KhandaqCommunity.fileComesByItself(groupId, HelperFiletransfer.attachment_auto_download_allowed())
                 || is_ngc_manual_download_requested(groupId, msgIdHash);
@@ -9816,7 +9878,8 @@ public class HelperGroup
     /**
      * KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 5): as above, with the key of the member who
      * sent it ({@code author}, null when not known): a file of a member hidden here waits for a tap, whatever its size
-     * and the download setting, as every file of Khandaq Community does.
+     * and the download setting, as every file of Khandaq Community does. So does a row of the history that waits for a
+     * tap (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5).
      */
     static boolean ngc_incoming_download_allowed(final String groupId, final String msgIdHash, final String fileName,
                                                  final long size, @Nullable final String author)
@@ -9826,6 +9889,10 @@ public class HelperGroup
             return false;
         }
         if (GroupHiddenMembers.isHidden(groupId, author))
+        {
+            return is_ngc_manual_download_requested(groupId, msgIdHash);
+        }
+        if (is_ngc_waits_for_tap(groupId, msgIdHash))
         {
             return is_ngc_manual_download_requested(groupId, msgIdHash);
         }
@@ -9909,6 +9976,11 @@ public class HelperGroup
         // KHANDAQ (#120): never auto-pull when the attachment-download policy forbids it; a manual tap
         // sets the bypass marker first, so explicit downloads still proceed.
         if (!ngc_incoming_download_allowed(message))
+        {
+            return;
+        }
+        // KHANDAQ (GRP-28, rule 5): a row drawn asks as a retry does.
+        if (!GroupFileRecordClient.asks(message))
         {
             return;
         }

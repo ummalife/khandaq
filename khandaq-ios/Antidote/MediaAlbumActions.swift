@@ -253,12 +253,10 @@ extension OCTMessageAbstract {
     /// .shownInterval): a text of a person by when its trailer says it was sent (tssent), never later than it came here
     /// (dateInterval); a row of a group's history is kept by its record already, bounded so (objcTox); ours and anything
     /// else by dateInterval. The bubble said tssent, later than it came for a clock that runs ahead, and the list said
-    /// when it came.
+    /// when it came. KHANDAQ (MSG-47, version 11): objcTox's moment (shownDateInterval), which keeps that rule and dates
+    /// a text of a person that stands where it came never more than 2 s before it came (rule 2).
     func shownDate() -> Date {
-        let outgoing = isOutgoing()
-        return Date(timeIntervalSince1970: MessageClock.shownInterval(ours: outgoing,
-                                                                    sent: outgoing ? dateInterval : tssent,
-                                                                    arrived: outgoing ? 0 : dateInterval))
+        return Date(timeIntervalSince1970: shownDateInterval())
     }
 
     /// A file of ours, cancelled, that nobody called off (OCTMessageFilePausedByUserCancel): it failed, and Send again

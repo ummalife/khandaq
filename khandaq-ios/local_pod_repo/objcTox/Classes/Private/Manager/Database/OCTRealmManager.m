@@ -29,6 +29,7 @@
 #import "OCTForumTopicPlaces.h"
 #import "OCTForumTopicBook.h"
 #import "OCTForumTopicRules.h"
+#import "OCTPersonTextPlace.h"
 #import "OCTToxConstants.h"
 #import "OCTGroupPhoto.h"
 #import "OCTLogging.h"
@@ -137,13 +138,9 @@ static BOOL OCTCompactionFitsInMemory(unsigned long long fileSize)
     return YES;
 }
 
-/// KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a person's text that came no later than this after the
-/// start of the whole second its msgV3 trailer says came live: that second, as its author's client cut it, and one
-/// more for the way.
-static const NSTimeInterval kOCTLiveTextWindow = 2.0;
-
 /// Whether a person's text written in the whole second tssent and stored at arrival came live (2.4.3): within the
-/// window, a clock of its author's ahead of ours too. A text that says no second stands where it came as well.
+/// window (kOCTLiveTextWindow, 16.12.2026), a clock of its author's ahead of ours too. A text that says no second stands
+/// where it came as well.
 static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
 {
     return tssent == 0 || arrival - (NSTimeInterval)tssent <= kOCTLiveTextWindow;
@@ -2288,6 +2285,73 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
                                      tssent:tssent
                                      tsrcvd:tsrcvd
                            sentDateInterval:sentDateInterval];
+}
+
+- (OCTMessageAbstract *)addPersonText:(NSString *)text
+                                 type:(OCTToxMessageType)type
+                                 chat:(OCTChat *)chat
+                               sender:(OCTFriend *)sender
+                         msgv3HashHex:(NSString *)msgv3HashHex
+                               tssent:(UInt32)tssent
+                          linkStoodMs:(int64_t)linkStoodMs
+                          quotedPlace:(NSTimeInterval (^)(void))quotedPlace
+{
+    NSParameterAssert(text);
+    NSParameterAssert(sender);
+
+    OCTLogInfo(@"adding a text of a person to chat %@", chat);
+
+    OCTMessageText *messageText = [OCTMessageText new];
+    messageText.text = text;
+    messageText.isDelivered = NO;
+    messageText.type = type;
+    messageText.messageId = 0;
+    messageText.msgv3HashHex = msgv3HashHex;
+    messageText.sentPush = NO;
+
+    return [self addMessageAbstractWithChat:chat
+                                     sender:sender
+                                messageText:messageText
+                                messageFile:nil
+                                messageCall:nil
+                                     tssent:tssent
+                                     tsrcvd:0
+                           sentDateInterval:0
+                                linkStoodMs:linkStoodMs
+                                quotedPlace:quotedPlace];
+}
+
+- (NSTimeInterval)placeOfMessageQuotedByText:(NSString *)text
+                                      inChat:(OCTChat *)chat
+                             personPublicKey:(NSString *)personPublicKey
+                                ownPublicKey:(NSString *)ownPublicKey
+{
+    id<OCTPersonTextQuoteFinder> finder = OCTPersonTextPlace.quoteFinder;
+    if (! finder || text.length == 0 || chat.isInvalidated || [finder quotedTimeMsOfText:text] <= 0) {
+        return 0;
+    }
+
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+    __block NSTimeInterval place = 0;
+    dispatch_sync(self.queue, ^{
+        // The latest rows, by when they were stored here, as Android reads the latest by their ids.
+        RLMResults *rows = [[OCTMessageAbstract objectsInRealm:self.realm
+                                                         where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier]
+                            sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+        const NSUInteger count = MIN(rows.count, kOCTPersonTextQuotedRows);
+        NSMutableArray<OCTMessageAbstract *> *latest = [NSMutableArray arrayWithCapacity:count];
+        for (NSUInteger index = 0; index < count; index++) {
+            [latest addObject:rows[index]];
+        }
+        OCTMessageAbstract *quoted = [finder messageQuotedByText:text
+                                                    ownPublicKey:ownPublicKey
+                                                 personPublicKey:personPublicKey
+                                                           among:latest];
+        if (quoted && ! quoted.isInvalidated) {
+            place = (quoted.sortTimestamp > 0) ? quoted.sortTimestamp : quoted.dateInterval;
+        }
+    });
+    return place;
 }
 
 - (OCTMessageAbstract *)addGroupMessageWithText:(NSString *)text
@@ -4893,9 +4957,27 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
                                            arrivedAt:(NSTimeInterval)arrival
                                        afterALiveRow:(BOOL)afterALiveRow
 {
+    return [self sortTimestampOfTextWrittenInSecond:tssent
+                                          arrivedAt:arrival
+                                      afterALiveRow:afterALiveRow
+                                        linkStoodMs:0
+                                        quotedPlace:nil];
+}
+
++ (NSTimeInterval)sortTimestampOfTextWrittenInSecond:(UInt32)tssent
+                                           arrivedAt:(NSTimeInterval)arrival
+                                       afterALiveRow:(BOOL)afterALiveRow
+                                         linkStoodMs:(int64_t)linkStoodMs
+                                         quotedPlace:(NSTimeInterval (^)(void))quotedPlace
+{
     // A part of a long text after a part of its second that came live stands after it, though it came past the
-    // window.
-    if (afterALiveRow || OCTTextCameLive(tssent, arrival)) {
+    // window. KHANDAQ (MSG-47, version 11): and a text that came on a link that had stood for a minute: a clock of its
+    // author's that runs behind ours put it at its second, over the texts of ours written before it.
+    if (afterALiveRow || OCTTextCameLive(tssent, arrival) || linkStoodMs >= kOCTPersonTextLinkStoodMs) {
+        return arrival;
+    }
+    // Rule 5: a reply to a message that stands after the start of its second stands where it came, under that message.
+    if (quotedPlace && quotedPlace() > (NSTimeInterval)tssent) {
         return arrival;
     }
     return MIN((NSTimeInterval)tssent, arrival);
@@ -4932,6 +5014,35 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
                                             tsrcvd:(UInt32)tsrcvd
                                   sentDateInterval:(NSTimeInterval)sentDateInterval
 {
+    return [self addMessageAbstractWithChat:chat
+                                     sender:sender
+                                messageText:messageText
+                                messageFile:messageFile
+                                messageCall:messageCall
+                                     tssent:tssent
+                                     tsrcvd:tsrcvd
+                           sentDateInterval:sentDateInterval
+                                linkStoodMs:0
+                                quotedPlace:nil];
+}
+
+/**
+ * @param linkStoodMs For a text of a person, how long the link to them had stood as it came, in ms (MSG-47); 0 when it
+ *        was not up, is not known, and for anything else.
+ * @param quotedPlace For a text of a person, where the message it quotes stands (MSG-47, rule 5), asked of a text that
+ *        would come late otherwise, outside the queue; nil for anything else.
+ */
+- (OCTMessageAbstract *)addMessageAbstractWithChat:(OCTChat *)chat
+                                            sender:(OCTFriend *)sender
+                                       messageText:(OCTMessageText *)messageText
+                                       messageFile:(OCTMessageFile *)messageFile
+                                       messageCall:(OCTMessageCall *)messageCall
+                                            tssent:(UInt32)tssent
+                                            tsrcvd:(UInt32)tsrcvd
+                                  sentDateInterval:(NSTimeInterval)sentDateInterval
+                                       linkStoodMs:(int64_t)linkStoodMs
+                                       quotedPlace:(NSTimeInterval (^)(void))quotedPlace
+{
     NSParameterAssert(chat);
 
     NSAssert( (messageText && ! messageFile && ! messageCall) ||
@@ -4950,15 +5061,18 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
     // is identical across devices. dateInterval == arrival here, so MIN keeps future-skewed senders put.
     // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a late one only; a text that came live stands
     // where it came, so the caption of a person's photo that came a moment before it stands under the photo.
-    // Only a text that came past the window asks the store for a live part of its second.
+    // Only a text that came past the window asks the store for a live part of its second. KHANDAQ (MSG-47): on a link
+    // that had stood for a minute it came live, and asks nothing.
     BOOL afterALiveRow = NO;
     if (tssent > 0 && sentDateInterval <= 0 && sender.uniqueIdentifier.length > 0
-        && !OCTTextCameLive(tssent, messageAbstract.dateInterval)) {
+        && !OCTTextCameLive(tssent, messageAbstract.dateInterval) && linkStoodMs < kOCTPersonTextLinkStoodMs) {
         afterALiveRow = [self holdsALiveTextInChat:chat fromSender:sender.uniqueIdentifier writtenInSecond:tssent];
     }
     messageAbstract.sortTimestamp = [OCTRealmManager sortTimestampOfTextWrittenInSecond:tssent
                                                                               arrivedAt:messageAbstract.dateInterval
-                                                                          afterALiveRow:afterALiveRow];
+                                                                          afterALiveRow:afterALiveRow
+                                                                            linkStoodMs:linkStoodMs
+                                                                            quotedPlace:quotedPlace];
     if (sentDateInterval > 0) {
         // KHANDAQ (caption above its own photo): a text this device sends sorts at the moment it was
         // sent, to the fraction of a second, as a file sorts by its own fractional time. By tssent,
@@ -5027,11 +5141,14 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
 }
 
 /// Inside a write transaction, while the messages are still there: each one's date in milliseconds, as a reply to
-/// it carries it (the moment it is shown, shownDateInterval: ChatReplyController.replyMeta, shownDate()), and its
-/// uniqueIdentifier, which a reply written here names it by (MessageReplyHelper.stableLocalId), go into its chat's row.
+/// it carries it (replyDateInterval: ChatReplyController.replyMeta), and its uniqueIdentifier, which a reply written
+/// here names it by (MessageReplyHelper.stableLocalId), go into its chat's row.
 /// KHANDAQ (27.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): one that came late (a member's text that waited,
 /// MSG-35; a member's file, GRP-24; a person's text, inbox #198) is shown by when it was sent; kept by when it came,
 /// hours from the head of a reply to it, a quote of it went on saying its words.
+/// KHANDAQ (MSG-47, version 11): the head of a reply to a text of a person carries the second the text says, which its
+/// bubble may not show (shownDateInterval: at most 2 s before it came); kept by the moment shown, a text from a clock
+/// ahead of ours, or one that waited and came live, stood apart from that head, and its quote went on saying its words.
 - (void)recordDeletedReplyTargetsOfMessages:(id)messages
 {
     NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *byChat = [NSMutableDictionary new];
@@ -5039,7 +5156,7 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
         if (message.isInvalidated || message.chatUniqueIdentifier.length == 0 || message.uniqueIdentifier.length == 0) {
             continue;
         }
-        long long dateMs = (long long)([message shownDateInterval] * 1000);
+        long long dateMs = (long long)([message replyDateInterval] * 1000);
         if (dateMs <= 0) {
             continue;
         }

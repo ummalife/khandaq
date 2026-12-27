@@ -225,6 +225,51 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                        afterALiveRow:(BOOL)afterALiveRow;
 
 /**
+ * KHANDAQ (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3, version 11): the same, with what else carries a text live
+ * (OCTPersonTextPlace): a link to the person that had stood for kOCTPersonTextLinkStoodMs as it came, and a message it
+ * quotes that stands after the start of its second (rule 5). Android: DirectTextPlace.place.
+ *
+ * @param linkStoodMs How long the link to the person had stood as the text came, in ms; 0 when it was not up or is not
+ *        known.
+ * @param quotedPlace Where the message the text quotes stands (its sortTimestamp, seconds since 1970), 0 for none:
+ *        called once, and only for a text that would come late otherwise. nil: it quotes none.
+ */
++ (NSTimeInterval)sortTimestampOfTextWrittenInSecond:(UInt32)tssent
+                                           arrivedAt:(NSTimeInterval)arrival
+                                       afterALiveRow:(BOOL)afterALiveRow
+                                         linkStoodMs:(int64_t)linkStoodMs
+                                         quotedPlace:(nullable NSTimeInterval (^)(void))quotedPlace;
+
+/**
+ * KHANDAQ (MSG-47, version 11): a text of the person `sender` that came now, written in the whole second `tssent` its
+ * msgV3 trailer says (0: it says none), stored where it stands (the rule above) with its chat's last message and time in
+ * one write, as a text of a person is.
+ *
+ * @param linkStoodMs How long the link to the person had stood as it came, in ms (OCTFriendKeepalive); 0 when not known.
+ * @param quotedPlace Where the message it quotes stands (placeOfMessageQuotedByText:inChat:personPublicKey:
+ *        ownPublicKey:), asked outside the queue of the realm manager of a text that would come late otherwise.
+ */
+- (OCTMessageAbstract *)addPersonText:(NSString *)text
+                                 type:(OCTToxMessageType)type
+                                 chat:(OCTChat *)chat
+                               sender:(OCTFriend *)sender
+                         msgv3HashHex:(nullable NSString *)msgv3HashHex
+                               tssent:(UInt32)tssent
+                          linkStoodMs:(int64_t)linkStoodMs
+                          quotedPlace:(nullable NSTimeInterval (^)(void))quotedPlace;
+
+/**
+ * KHANDAQ (MSG-47, rule 5): where the message that the text of a person `text` quotes stands in `chat` (its
+ * sortTimestamp, dateInterval on a row without one), as the app's quote over the reply finds it (OCTPersonTextPlace
+ * quoteFinder) among the latest kOCTPersonTextQuotedRows rows of the chat; 0 when its head names no time, none of them is
+ * the one it names, or the app gave no finder. The rows are read for a text whose head names a time only.
+ */
+- (NSTimeInterval)placeOfMessageQuotedByText:(NSString *)text
+                                      inChat:(OCTChat *)chat
+                             personPublicKey:(nullable NSString *)personPublicKey
+                                ownPublicKey:(nullable NSString *)ownPublicKey;
+
+/**
  * KHANDAQ (caption above its own photo): a text this device sends, sorted at the moment it was sent.
  *
  * @param sentDateInterval The moment the text was sent, to the fraction of a second. tssent is the same

@@ -42,9 +42,10 @@ final class ForumTopicWiringTests: XCTestCase {
         "addOwnGroupCaptionTexts:chat:firstMs:",
         "splitGroupPendingMessage:intoParts:messageIds:chat:",
     ]
-    /// The rows of a person, which stand in no topic.
+    /// The rows of a person, which stand in no topic. KHANDAQ (MSG-47): the add that knows how long the link had stood
+    /// and where the message a text quotes stands; the add before it hands its rows on to it.
     private static let personAdd = "addMessageAbstractWithChat:sender:messageText:messageFile:messageCall:"
-        + "tssent:tsrcvd:sentDateInterval:"
+        + "tssent:tsrcvd:sentDateInterval:linkStoodMs:quotedPlace:"
 
     func testEveryAddOfARowOfAGroupPutsItsPlaceInTheWriteThatAddsIt() throws {
         let source = try Self.source(Self.realmManager)
@@ -94,8 +95,7 @@ final class ForumTopicWiringTests: XCTestCase {
         }
         XCTAssertEqual(adding, Set(["addGroupMessageWithText:type:chat:peerId:peerName:messageId:authorKeyHex:",
                                     "addPlacedMessage:inChat:"] + Self.placedWrites))
-        let person = try XCTUnwrap(methods["addMessageAbstractWithChat:sender:messageText:messageFile:messageCall:tssent:"
-                                           + "tsrcvd:sentDateInterval:"])
+        let person = try XCTUnwrap(methods[Self.personAdd])
         XCTAssertTrue(person.contains("[self addObject:messageAbstract]"))
         // No row of a message is made anywhere else in objcTox.
         for file in try Self.files(in: "local_pod_repo/objcTox/Classes", ending: ".m") where !file.hasSuffix("OCTRealmManager.m") {

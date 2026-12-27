@@ -398,3 +398,41 @@ enum ReplyTargetMatcher {
         return first.utf16.elementsEqual(second.utf16)
     }
 }
+
+/// KHANDAQ (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3 rule 5, version 11): the message a text of a person quotes, as
+/// the quote over the reply finds it, for objcTox to tell where a text that would come late stands (OCTPersonTextPlace):
+/// a reply to a message that stands after the second the reply says came live, and stands where it came, under that
+/// message. By the rows of the chat with one person, as Android's DirectTextPlace.quotedPlaceMs finds it.
+final class PersonTextQuoteFinder: NSObject, OCTPersonTextQuoteFinder {
+    static let shared = PersonTextQuoteFinder()
+
+    /// Set once as the app starts, before a text of a person is stored.
+    static func install() {
+        OCTPersonTextPlace.quoteFinder = shared
+    }
+
+    func quotedTimeMs(ofText text: String?) -> Int64 {
+        return Self.head(of: text)?.sortTimestampMs ?? 0
+    }
+
+    func message(quotedByText text: String, ownPublicKey: String?, personPublicKey: String?,
+                 among rows: [OCTMessageAbstract]) -> OCTMessageAbstract? {
+        guard let head = Self.head(of: text) else {
+            return nil
+        }
+        let ownTail = ownPublicKey.map { MessageReplyHelper.pubkeyTail($0) }
+        let personTail = personPublicKey.map { MessageReplyHelper.pubkeyTail($0) }
+        let found = ReplyTargetMatcher.find(rows.map { row -> ReplyTargetMatcher.Row? in
+            row.isInvalidated ? nil : ReplyTargetMatcher.directRow(row, ownTail: ownTail, personTail: personTail)
+        }, meta: head)
+        return found.map { rows[$0] }
+    }
+
+    /// The head of the reply `text`, when it names a time: a legacy quote and a head without one name no message here.
+    private static func head(of text: String?) -> MessageReplyHelper.ReplyMeta? {
+        guard let head = MessageReplyHelper.parse(text).reply, !head.legacyQuote, head.sortTimestampMs > 0 else {
+            return nil
+        }
+        return head
+    }
+}

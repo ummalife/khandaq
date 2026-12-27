@@ -231,8 +231,19 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
  * where a group relays it, by the rule of the app's MessageClock.shownInterval: ours by dateInterval; another's by when
  * it says it was sent (tssent: the msgV3 trailer of a text of a person, the created of a member's file of a group),
  * never later than it came (dateInterval); by dateInterval when it says nothing.
+ * KHANDAQ (MSG-47, version 11, rule 2): a text of a person that stands where it came (sortTimestamp == dateInterval)
+ * never more than 2 s (kOCTLiveTextWindow) before it came: a clock of its author's that runs behind ours dated it a
+ * minute back.
  */
 - (NSTimeInterval)shownDateInterval;
+
+/**
+ * KHANDAQ (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 2.4, version 11): the moment the head of a reply to the message
+ * carries (ChatReplyController.replyMeta), by which the device of its author finds it: a text of a person by the second
+ * its trailer says (tssent), whatever moment it is shown at, or when it came when it says none; any other message by
+ * the moment it is shown at (shownDateInterval). Android: HelperReply.replyDate.
+ */
+- (NSTimeInterval)replyDateInterval;
 
 /**
  * KHANDAQ (inbox #185): the moment the words the message has now were written: the last edit's, or while nobody edited

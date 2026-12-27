@@ -215,8 +215,17 @@ stored before stays where it stood.
   row, which the bubble, the row of the list, the history of an edit and Attachments read; the head is HelperReply.java
   `replyDate`, by which a delete here is kept too, and the rows near a head are read by both their times.
 - **iOS:** 1 to 4 since version 7 (objcTox OCTRealmManager.m `sortTimestampOfTextWrittenInSecond:arrivedAt:`
-  `afterALiveRow:`); a row stored before stays where it stood. The link of rule 1, rule 5, the date of 2.4, 2 and the
-  head of version 11 not yet (docs/PARITY.md MSG-47).
+  `afterALiveRow:`); a row stored before stays where it stood. Version 11 (OCTRealmManager.m
+  `sortTimestampOfTextWrittenInSecond:arrivedAt:afterALiveRow:linkStoodMs:quotedPlace:`, as OCTSubmanagerChatsImpl.m
+  stores the text): the link of rule 1 is how long the person's link had stood when the text came (OCTFriendKeepalive.m
+  `linkedMsOfFriendNumber:atMs:`, from the moment toxcore last said it came up from none: every link does after a start
+  of the app, and one its person dropped while the app was paused goes before the first pass after it, docs/NETWORK.md
+  rule 70). Rule 5 for a text that would come late and opens with a head: the message it quotes is looked for among
+  the last 64 rows of the chat as the quote over the reply finds it (OCTPersonTextPlace.h, the app's
+  PersonTextQuoteFinder in ReplyTargetMatcher.swift). The date of 2.4, 2 is OCTMessageAbstract.m `shownDateInterval` of
+  the row, which the bubble, the row of the list, the history of an edit, Attachments and the search read; the head is
+  `replyDateInterval`, by which a delete here is kept too (OCTRealmManager.m `recordDeletedReplyTargetsOfMessages`),
+  and the rows near a head are read by both their times and dated so (`ChatDeletedReplyTargets.messages(near:)`).
 - **Desktop:** where it came (D model/sessionchatlog.cpp), a late text too. The date of 2.4, 2 and the head of
   version 11 not yet (docs/PARITY.md MSG-47).
 
@@ -569,9 +578,9 @@ On every client the marks of messages deleted here that a quote already reads fo
 `ChatDeletedReplyTargets`, Android `ReplyTargetTombstones`, the desktop `IChatLog::deletedTargets`) tell a caption saved
 empty (6.2, 6), and the picture's label is the one a reply to a picture without a caption quotes, in the words of
 this device. docs/PARITY.md MSG-33 follows each client's commit. A mark is dated as the head of a reply written
-here names its message (section 2.4: Android `HelperReply.replyDate`, iOS the moment it is shown,
-`shownDateInterval`, since 27.12.2026), and so are a picture whose caption may have gone and the rows near a head,
-which are read by both their times; the desktop keeps when an entry came (docs/PARITY.md GRP-24).
+here names its message (section 2.4: Android `HelperReply.replyDate`, iOS `replyDateInterval` since 27.12.2026: the
+moment it is shown, a text of a person the second it says), and so are a picture whose caption may have gone and the
+rows near a head, which are read by both their times; the desktop keeps when an entry came (docs/PARITY.md GRP-24).
 
 ### 6.4 Cases
 

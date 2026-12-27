@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ अब आपके संपर्कों में हैं";
 
-"air_group_contact_failed" = "अनुरोध नहीं जा सका: फिर से कोशिश करें";
+"air_group_contact_failed" = "अनुरोध नहीं जा सका। फिर से कोशिश करें।";
 
 "air_group_member_key_title" = "इस ग्रुप में कुंजी";
 

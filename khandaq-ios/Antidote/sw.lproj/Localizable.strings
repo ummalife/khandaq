@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ sasa yuko kwenye waasiliani wako";
 
-"air_group_contact_failed" = "Ombi halikuondoka: jaribu tena";
+"air_group_contact_failed" = "Ombi halikuondoka. Jaribu tena.";
 
 "air_group_member_key_title" = "Ufunguo kwenye kikundi hiki";
 

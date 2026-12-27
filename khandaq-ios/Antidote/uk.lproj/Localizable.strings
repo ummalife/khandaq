@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ тепер у ваших контактах";
 
-"air_group_contact_failed" = "Запит не надіслано: спробуйте ще раз";
+"air_group_contact_failed" = "Запит не надіслано. Спробуйте ще раз.";
 
 "air_group_member_key_title" = "Ключ у цій групі";
 

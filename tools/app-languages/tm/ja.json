@@ -2165,7 +2165,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "このプロファイルのネットワーク設定にあるプロキシが動作しなかったため、プロファイルを開けませんでした。プロキシが動作しているか確認するか、プロキシなしでログインしてください。",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "このプロファイルのネットワーク設定でプロキシがオフになります。連絡先とリレーには、このコンピュータのアドレスがわかります。",
   "The quoted message is not in this chat": "引用されたメッセージはこのチャットにありません",
-  "The request did not go out: try again": "リクエストを送信できませんでした。もう一度お試しください",
   "The request did not leave. Try again.": "リクエストを送信できませんでした。もう一度お試しください。",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "相手がオンラインになりしだい、リクエストが送信されます。相手が承認すると名前がわかります。それまでは一覧に「返事待ち」として表示されます。",
   "The request goes when «{1}» is back in «{2}».": "「{1}」が「{2}」に戻ると、リクエストが送信されます。",

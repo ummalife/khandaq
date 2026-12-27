@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ এখন আপনার কন্টাক্টে আছেন";
 
-"air_group_contact_failed" = "অনুরোধ পাঠানো যায়নি: আবার চেষ্টা করুন";
+"air_group_contact_failed" = "অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।";
 
 "air_group_member_key_title" = "এই গ্রুপে পাবলিক কি";
 

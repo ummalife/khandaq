@@ -881,19 +881,43 @@ final class AirNewContactController: AirScrollController {
                             break
                         }
                         view.endEditing(true)
-                        AirGroupContactOffer.send(toMemberKey: member.memberKey, name: member.name, in: member.chat, submanagerGroups: groups) { [weak self] text in
-                            guard let self = self else {
-                                return
-                            }
-                            AirToast.show(text, in: self.view)
-                            // An offer that waits for the member changes the line to say so.
-                            self.refresh(animated: true, fromUser: false)
-                        }
+                        offer(to: member, submanagerGroups: groups)
                     default:
                         break
                 }
             default:
                 break
+        }
+    }
+
+    /// KHANDAQ (CNT-13, Android's AirNewContactActivity.followVerdict): the offer to the member the line of a key
+    /// names, and what became of it. One that went: its toast stands on the stack New contact goes from, and the screen
+    /// is done. One that did not go: its words stand under Send and are the hint of Send, said once after what
+    /// VoiceOver says of the tap (design/DESIGN.md, Errors and questions on the phone: errors never come as toasts);
+    /// the link stays to ask again, and the next change of the form draws the line anew. One that waits for the member,
+    /// or a member who is a contact already: the toast says so, and the line changes to say it.
+    private func offer(to member: AirGroupMemberMatch, submanagerGroups groups: OCTSubmanagerGroups) {
+        var said: String?
+        let result = AirGroupContactOffer.send(toMemberKey: member.memberKey, name: member.name, in: member.chat,
+                                               submanagerGroups: groups) { text in
+            said = text
+        }
+        guard let outcome = result, let text = said else {
+            return
+        }
+        switch outcome {
+            case .sent:
+                let stack: UIView = navigationController?.view ?? view
+                delegate?.newContactDidFinish(self)
+                AirToast.show(text, in: stack)
+            case .failed:
+                whyLabel.text = text
+                whyLabel.isHidden = false
+                sendButton.accessibilityHint = text
+                AirNewContactController.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(text))
+            default:
+                AirToast.show(text, in: view)
+                refresh(animated: true, fromUser: false)
         }
     }
 

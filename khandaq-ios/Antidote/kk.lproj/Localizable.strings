@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ енді контактілеріңізде";
 
-"air_group_contact_failed" = "Сұрауды жіберу мүмкін болмады: қайталап көріңіз";
+"air_group_contact_failed" = "Сұрауды жіберу мүмкін болмады. Қайталап көріңіз.";
 
 "air_group_member_key_title" = "Осы топтағы кілті";
 

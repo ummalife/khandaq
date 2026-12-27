@@ -2211,7 +2211,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Прокси из сетевых настроек этого профиля не сработал, поэтому профиль не открылся. Проверьте, что прокси запущен, или войдите без него.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Прокси в сетевых настройках этого профиля будет выключен: контакты и ретрансляторы увидят адрес этого компьютера.",
   "The quoted message is not in this chat": "Исходного сообщения нет в этом чате",
-  "The request did not go out: try again": "Запрос не ушёл: попробуйте ещё раз",
   "The request did not leave. Try again.": "Запрос не ушёл. Попробуйте ещё раз.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Запрос уйдёт, как только собеседник будет в сети. Имя станет известно после того, как он примет запрос. Пока что он в списке со строкой «ждёт ответа».",
   "The request goes when «{1}» is back in «{2}».": "Запрос уйдёт, когда «{1}» снова появится в группе «{2}».",

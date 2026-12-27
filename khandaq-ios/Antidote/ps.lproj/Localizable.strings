@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ اوس ستاسو په اړیکو کې شته";
 
-"air_group_contact_failed" = "غوښتنه ونه لېږل شوه: بیا هڅه وکړئ";
+"air_group_contact_failed" = "غوښتنه ونه لېږل شوه. بیا هڅه وکړئ.";
 
 "air_group_member_key_title" = "په دې ګروپ کې کیلي";
 

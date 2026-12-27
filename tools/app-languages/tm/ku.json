@@ -2172,7 +2172,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Proksiya di mîhengên torê yên vê profîlê de nexebitî, ji ber vê profîl venebû. Kontrol bikin ka proksî dixebite, an bê wê têkevin.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Proksî di mîhengên torê yên vê profîlê de tê vemirandin: têkilî û navbeynkar dê navnîşana vê komputerê bibînin.",
   "The quoted message is not in this chat": "Peyama jêgirtî ne di vê sohbetê de ye",
-  "The request did not go out: try again": "Daxwaz neçû: dîsa biceribînin",
   "The request did not leave. Try again.": "Daxwaz neçû. Dîsa biceribînin.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Gava ew serhêl bibin, daxwaz dê biçe. Navê wan gava ew wê qebûl bikin tê zanîn. Heta wê demê ew di lîsteyê de wek «li benda bersivê» ne.",
   "The request goes when «{1}» is back in «{2}».": "Gava «{1}» vegere «{2}», daxwaz dê biçe.",

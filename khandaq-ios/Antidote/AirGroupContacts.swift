@@ -13,17 +13,21 @@ import UIKit
 enum AirGroupContactOffer {
     /// Asks the member with `memberKey` (their key in the group) to exchange IDs; `toast` says what came of it. To a
     /// member who is not online in the group the offer waits, and goes once they are back (DESIGN-contact-ids.md §3).
+    /// KHANDAQ (CNT-13): what came of it, for a place that says each outcome where it belongs, as Android's
+    /// GroupContactExchange.offer gives it; nil when nothing was asked (the group went, or no key).
+    @discardableResult
     static func send(toMemberKey memberKey: String,
                      name: String,
                      in chat: OCTChat,
                      submanagerGroups: OCTSubmanagerGroups,
-                     toast: (String) -> Void) {
+                     toast: (String) -> Void) -> OCTGroupContactOfferResult? {
         guard !chat.isInvalidated, !memberKey.isEmpty else {
-            return
+            return nil
         }
         let groupName = groupTitle(of: chat)
         let result = submanagerGroups.sendContactOfferToMember(withPublicKeyHex: memberKey, in: chat)
         toast(text(for: result, name: name, groupName: groupName))
+        return result
     }
 
     /// What the place the offer was made from says about it.

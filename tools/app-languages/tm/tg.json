@@ -2154,7 +2154,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Прокси дар танзимоти шабакаи ин профил кор накард, бинобар ин профил кушода нашуд. Санҷед, ки прокси кор мекунад, ё бе он ворид шавед.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Прокси дар танзимоти шабакаи ин профил хомӯш карда мешавад: мухотабон ва миёнаравҳо суроғаи ин компютерро мебинанд.",
   "The quoted message is not in this chat": "Паёми иқтибосшуда дар ин чат нест",
-  "The request did not go out: try again": "Дархост нарафт: боз кӯшиш кунед",
   "The request did not leave. Try again.": "Дархост нарафт. Боз кӯшиш кунед.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Дархост ҳамин ки ӯ ба шабака ояд, меравад. Номи ӯ пас аз қабули дархост маълум мешавад. То он вақт ӯ дар рӯйхат ҳамчун «интизори ҷавоб» аст.",
   "The request goes when «{1}» is back in «{2}».": "Дархост вақте меравад, ки «{1}» ба «{2}» баргардад.",

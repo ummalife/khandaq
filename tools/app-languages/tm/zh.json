@@ -2238,7 +2238,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "这个档案网络设置中的代理不可用，所以档案没有打开。请确认代理正在运行，或者不使用代理登录。",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "这个档案网络设置中的代理将被关闭：联系人和中继服务器会看到这台电脑的地址。",
   "The quoted message is not in this chat": "此聊天中没有被引用的消息",
-  "The request did not go out: try again": "请求未发出：请重试",
   "The request did not leave. Try again.": "请求未能发出。请重试。",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "对方一上线，请求就会发出。对方接受后才会显示其名字。在此之前，对方在列表中显示为「等待回复」。",
   "The request goes when «{1}» is back in «{2}».": "「{1}」回到群组「{2}」时，请求会自动发出。",

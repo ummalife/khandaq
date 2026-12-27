@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ tani është në kontaktet tuaja";
 
-"air_group_contact_failed" = "Kërkesa nuk u nis: provoni sërish";
+"air_group_contact_failed" = "Kërkesa nuk u nis. Provoni sërish.";
 
 "air_group_member_key_title" = "Çelësi në këtë grup";
 

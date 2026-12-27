@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ artık kişileriniz arasında";
 
-"air_group_contact_failed" = "İstek gönderilemedi: yeniden deneyin";
+"air_group_contact_failed" = "İstek gönderilemedi. Yeniden deneyin.";
 
 "air_group_member_key_title" = "Bu gruptaki anahtar";
 

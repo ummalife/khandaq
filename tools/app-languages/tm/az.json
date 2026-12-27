@@ -2185,7 +2185,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Bu profilin şəbəkə ayarlarındakı proksi işləmədi, ona görə profil açılmadı. Proksinin işlədiyini yoxlayın və ya onsuz daxil olun.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Bu profilin şəbəkə ayarlarında proksi söndürülür: kontaktlar və retranslyatorlar bu kompüterin ünvanını görəcək.",
   "The quoted message is not in this chat": "Sitat gətirilən mesaj bu çatda yoxdur",
-  "The request did not go out: try again": "Sorğunu göndərmək alınmadı: yenidən cəhd edin",
   "The request did not leave. Try again.": "Sorğunu göndərmək alınmadı. Yenidən cəhd edin.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Sorğu o, onlayn olan kimi göndəriləcək. Onun adı sorğunu qəbul etdikdən sonra bəlli olacaq. O vaxta qədər o, siyahıda «cavab gözləyir» kimi görünür.",
   "The request goes when «{1}» is back in «{2}».": "Sorğu «{1}» yenidən «{2}» qrupunda olanda göndəriləcək.",

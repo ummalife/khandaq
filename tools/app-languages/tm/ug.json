@@ -2165,7 +2165,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "بۇ ئارخىپنىڭ تور تەڭشەكلىرىدىكى ۋاكالەتچى مۇلازىمېتىر ئىشلىمىدى، شۇڭا ئارخىپ ئېچىلمىدى. ۋاكالەتچىنىڭ ئىجرا بولۇۋاتقانلىقىنى تەكشۈرۈڭ ياكى ئۇنىڭسىز كىرىڭ.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "بۇ ئارخىپنىڭ تور تەڭشەكلىرىدە ۋاكالەتچى تاقىلىدۇ: ئالاقىداشلار ۋە ۋاسىتىچىلەر بۇ كومپيۇتېرنىڭ ئادرېسىنى كۆرىدۇ.",
   "The quoted message is not in this chat": "نەقىل ئېلىنغان ئۇچۇر بۇ سۆھبەتتە يوق",
-  "The request did not go out: try again": "ئىلتىماس يوللانمىدى: قايتا سىناڭ",
   "The request did not leave. Try again.": "ئىلتىماس يوللانمىدى. قايتا سىناڭ.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "ئۇ تورغا چىقىشى بىلەنلا ئىلتىماس يولغا چىقىدۇ. ئۇ قوبۇل قىلغاندىن كېيىن ئىسمى مەلۇم بولىدۇ. ئۇنىڭغىچە ئۇ تىزىملىكتە «جاۋاب كۈتۈۋاتىدۇ» دەپ تۇرىدۇ.",
   "The request goes when «{1}» is back in «{2}».": "«{1}» «{2}» گۇرۇپپىسىغا قايتىپ كەلگەندە ئىلتىماس يولغا چىقىدۇ.",

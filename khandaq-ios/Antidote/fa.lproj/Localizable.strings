@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ اکنون در مخاطبان شماست";
 
-"air_group_contact_failed" = "درخواست ارسال نشد: دوباره تلاش کنید";
+"air_group_contact_failed" = "درخواست ارسال نشد. دوباره تلاش کنید.";
 
 "air_group_member_key_title" = "کلید در این گروه";
 

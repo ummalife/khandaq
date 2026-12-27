@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ акнун дар мухотабони шумост";
 
-"air_group_contact_failed" = "Дархост нарафт: боз кӯшиш кунед";
+"air_group_contact_failed" = "Дархост нарафт. Боз кӯшиш кунед.";
 
 "air_group_member_key_title" = "Калид дар ин гурӯҳ";
 

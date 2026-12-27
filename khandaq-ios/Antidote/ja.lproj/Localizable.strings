@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@が連絡先に追加されました";
 
-"air_group_contact_failed" = "リクエストを送信できませんでした。もう一度お試しください";
+"air_group_contact_failed" = "リクエストを送信できませんでした。もう一度お試しください。";
 
 "air_group_member_key_title" = "このグループでの公開鍵";
 

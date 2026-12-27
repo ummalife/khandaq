@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ staat nu in je contacten";
 
-"air_group_contact_failed" = "Het verzoek is niet verstuurd: probeer het opnieuw";
+"air_group_contact_failed" = "Het verzoek is niet verstuurd. Probeer het opnieuw.";
 
 "air_group_member_key_title" = "Sleutel in deze groep";
 

@@ -1108,7 +1108,7 @@
 "air_group_contact_waiting_format" = "「%1$@」回到群组「%2$@」时，请求会自动发出。";
 "air_group_contact_request_sent_format" = "请求已发送：%@ 接受后将出现在你的联系人中";
 "air_group_contact_now_format" = "%@ 已成为你的联系人";
-"air_group_contact_failed" = "请求未发出：请重试";
+"air_group_contact_failed" = "请求未能发出。请重试。";
 "air_group_member_key_title" = "此群组中的密钥";
 "air_group_member_key_note" = "此密钥仅在此群组中属于对方：无法用它添加联系人。请使用“添加为联系人”。";
 "air_group_member_key_note_alone" = "此密钥仅在此群组中属于对方：无法用它添加联系人。";

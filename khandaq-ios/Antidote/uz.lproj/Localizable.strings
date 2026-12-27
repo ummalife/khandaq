@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ endi kontaktlaringizda";
 
-"air_group_contact_failed" = "So‘rovni yuborib bo‘lmadi: qayta urinib ko‘ring";
+"air_group_contact_failed" = "So‘rovni yuborib bo‘lmadi. Qayta urinib ko‘ring.";
 
 "air_group_member_key_title" = "Bu guruhdagi kalit";
 

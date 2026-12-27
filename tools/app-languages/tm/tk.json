@@ -2183,7 +2183,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Bu profiliň tor sazlamalaryndaky proksi işlemedi, şonuň üçin profil açylmady. Proksiniň işleýändigini barlaň ýa-da onsuz giriň.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Bu profiliň tor sazlamalarynda proksi öçürilýär: kontaktlar we aralykçylar bu kompýuteriň salgysyny görer.",
   "The quoted message is not in this chat": "Sitata getirilen habar bu çatda ýok",
-  "The request did not go out: try again": "Haýyşy iberip bolmady: täzeden synanyşyň",
   "The request did not leave. Try again.": "Haýyşy iberip bolmady. Täzeden synanyşyň.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Haýyş ol adam onlaýn bolan badyna gider. Onuň ady haýyşy kabul edenden soň belli bolar. Oňa çenli ol sanawda “jogaba garaşýar” hökmünde durýar.",
   "The request goes when «{1}» is back in «{2}».": "“{1}” agza “{2}” toparyna gaýdyp gelende, haýyş gider.",

@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ indi kontaktlaryňyzda";
 
-"air_group_contact_failed" = "Haýyşy iberip bolmady: täzeden synanyşyň";
+"air_group_contact_failed" = "Haýyşy iberip bolmady. Täzeden synanyşyň.";
 
 "air_group_member_key_title" = "Bu topardaky açary";
 

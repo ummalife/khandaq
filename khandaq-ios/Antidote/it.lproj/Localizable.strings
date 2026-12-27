@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ ora è nei tuoi contatti";
 
-"air_group_contact_failed" = "La richiesta non è partita: riprova";
+"air_group_contact_failed" = "La richiesta non è partita. Riprova.";
 
 "air_group_member_key_title" = "Chiave in questo gruppo";
 

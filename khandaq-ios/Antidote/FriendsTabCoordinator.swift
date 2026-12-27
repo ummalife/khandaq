@@ -152,7 +152,9 @@ extension FriendsTabCoordinator: AirNewContactControllerDelegate {
     }
 
     func newContactDidFinish(_ controller: AirNewContactController) {
-        navigationController.popViewController(animated: true)
+        // KHANDAQ (CNT-13): New contact may stand on the stack of Contacts, not this one: it goes from the stack it
+        // stands on. Done took the top of this one away, a conversation open there, and left New contact.
+        (controller.navigationController ?? navigationController).popViewController(animated: true)
     }
 
     /// KHANDAQ (redesign v2, C08; main 17.12, DECISIONS-W1): your own QR page full screen at full brightness, as My

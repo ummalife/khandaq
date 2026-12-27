@@ -2215,7 +2215,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Проксі в мережевих налаштуваннях цього профілю не спрацював, тому профіль не відкрився. Перевірте, чи проксі запущено, або увійдіть без нього.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Проксі буде вимкнено в мережевих налаштуваннях цього профілю: контакти й ретранслятори бачитимуть адресу цього комп’ютера.",
   "The quoted message is not in this chat": "Цитованого повідомлення немає в цьому чаті",
-  "The request did not go out: try again": "Запит не надіслано: спробуйте ще раз",
   "The request did not leave. Try again.": "Запит не надіслано. Спробуйте ще раз.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Запит вирушить, щойно людина з’явиться в мережі. Її ім’я стане відомим, коли вона прийме запит. До того часу вона в списку з позначкою «чекає на відповідь».",
   "The request goes when «{1}» is back in «{2}».": "Запит вирушить, коли «{1}» повернеться в «{2}».",

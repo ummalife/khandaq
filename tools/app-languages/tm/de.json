@@ -2220,7 +2220,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Der Proxy in den Netzwerkeinstellungen dieses Profils hat nicht funktioniert, daher hat sich das Profil nicht geöffnet. Prüfen Sie, ob der Proxy läuft, oder melden Sie sich ohne ihn an.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Der Proxy wird in den Netzwerkeinstellungen dieses Profils ausgeschaltet: Kontakte und Relays sehen dann die Adresse dieses Computers.",
   "The quoted message is not in this chat": "Die zitierte Nachricht ist nicht in diesem Chat",
-  "The request did not go out: try again": "Die Anfrage wurde nicht gesendet: Versuchen Sie es erneut",
   "The request did not leave. Try again.": "Die Anfrage wurde nicht gesendet. Versuchen Sie es erneut.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "Die Anfrage wird gesendet, sobald die Person online ist. Der Name der Person wird bekannt, sobald sie annimmt. Bis dahin steht sie in der Liste als „wartet auf Antwort“.",
   "The request goes when «{1}» is back in «{2}».": "Die Anfrage wird gesendet, wenn „{1}“ wieder in „{2}“ ist.",

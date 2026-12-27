@@ -2169,7 +2169,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Bu profilin ağ ayarlarındaki proxy çalışmadı, bu yüzden profil açılmadı. Proxy’nin çalıştığından emin olun ya da proxy olmadan giriş yapın.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Bu profilin ağ ayarlarında proxy kapatılır: kişiler ve aktarıcılar bu bilgisayarın adresini görür.",
   "The quoted message is not in this chat": "Alıntılanan mesaj bu sohbette yok",
-  "The request did not go out: try again": "İstek gönderilemedi: yeniden deneyin",
   "The request did not leave. Try again.": "İstek gönderilemedi. Yeniden deneyin.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "İstek, kişi çevrimiçi olur olmaz gönderilir. Kişinin adı, isteği kabul ettiğinde görünür. O zamana kadar listede “yanıt bekleniyor” olarak durur.",
   "The request goes when «{1}» is back in «{2}».": "İstek, “{1}” yeniden “{2}” grubuna geldiğinde gönderilir.",

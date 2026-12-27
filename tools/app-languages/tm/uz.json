@@ -2180,7 +2180,6 @@
   "The proxy in this profile's network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.": "Bu profil tarmoq sozlamalaridagi proksi ishlamadi, shuning uchun profil ochilmadi. Proksi ishlayotganini tekshiring yoki proksisiz kiring.",
   "The proxy is turned off in the network settings of this profile: contacts and relays will see this computer's address.": "Bu profilning tarmoq sozlamalarida proksi o‘chiriladi: kontaktlar va vositachilar bu kompyuterning manzilini ko‘radi.",
   "The quoted message is not in this chat": "Iqtibos keltirilgan xabar bu chatda yo‘q",
-  "The request did not go out: try again": "So‘rovni yuborib bo‘lmadi: qayta urinib ko‘ring",
   "The request did not leave. Try again.": "So‘rovni yuborib bo‘lmadi. Qayta urinib ko‘ring.",
   "The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.": "So‘rov u onlayn bo‘lishi bilan jo‘naydi. Uning ismi so‘rovni qabul qilganidan keyin ma’lum bo‘ladi. Ungacha u ro‘yxatda «javob kutilmoqda» holatida turadi.",
   "The request goes when «{1}» is back in «{2}».": "So‘rov «{1}» «{2}» guruhiga qaytganda jo‘naydi.",

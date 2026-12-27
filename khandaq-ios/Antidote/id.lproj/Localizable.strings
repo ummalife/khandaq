@@ -1979,7 +1979,7 @@
 
 "air_group_contact_now_format" = "%@ sekarang ada di kontak Anda";
 
-"air_group_contact_failed" = "Permintaan gagal dikirim: coba lagi";
+"air_group_contact_failed" = "Permintaan gagal dikirim. Coba lagi.";
 
 "air_group_member_key_title" = "Kunci di grup ini";
 

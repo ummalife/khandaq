@@ -1108,7 +1108,7 @@
 "air_group_contact_waiting_format" = "سيُرسل الطلب عندما يعود «%1$@» إلى المجموعة «%2$@».";
 "air_group_contact_request_sent_format" = "أُرسل الطلب: سيصبح %@ في جهات اتصالك عندما يقبله";
 "air_group_contact_now_format" = "أصبح %@ في جهات اتصالك";
-"air_group_contact_failed" = "لم يُرسل الطلب: حاول مرة أخرى";
+"air_group_contact_failed" = "لم يُرسَل الطلب. حاول مرة أخرى.";
 "air_group_member_key_title" = "المفتاح في هذه المجموعة";
 "air_group_member_key_note" = "هذا المفتاح له في هذه المجموعة فقط: لا يضيفه إلى جهات الاتصال. استخدم «إضافة إلى جهات الاتصال».";
 "air_group_member_key_note_alone" = "هذا المفتاح له في هذه المجموعة فقط: لا يضيفه إلى جهات الاتصال.";

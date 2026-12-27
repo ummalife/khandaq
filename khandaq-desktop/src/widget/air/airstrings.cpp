@@ -296,6 +296,27 @@ const Source sources[] = {
     {Text::AttachmentsEmpty, QT_TRANSLATE_NOOP3("Air", "Nothing here yet", "Attachments: a tab with no files in it")},
     {Text::AttachmentsNotDownloaded, QT_TRANSLATE_NOOP3("Air", "This file has not been downloaded yet.", "Attachments: under a file of theirs that has not come whole")},
     {Text::AttachmentsGone, QT_TRANSLATE_NOOP3("Air", "This file is no longer on this computer.", "Attachments: under a file that was moved or deleted from where it was kept")},
+    // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 8): the words of the phones.
+    {Text::AttachmentsMedia,
+     QT_TRANSLATE_NOOP3("Air", "Photos and videos",
+                        "Attachments: the tab of the photos and the videos of this conversation, "
+                        "its first")},
+    {Text::AttachmentsVoiceMessages,
+     QT_TRANSLATE_NOOP3("Air", "Voice messages",
+                        "Attachments: the tab of the voice messages and the video messages of "
+                        "this conversation")},
+    {Text::AttachmentsReadFailed,
+     QT_TRANSLATE_NOOP3("Air", "The attachments could not be read.",
+                        "Attachments: in place of a tab whose files could not be read; Retry "
+                        "under it reads them again")},
+    {Text::ShowInChat,
+     QT_TRANSLATE_NOOP3("Air", "Show in chat",
+                        "Attachments: the menu of a photo, a video, a file or a voice message: "
+                        "closes Attachments and brings its message up in the conversation")},
+    {Text::MessageNotOnDevice,
+     QT_TRANSLATE_NOOP3("Air", "This message is not on this device",
+                        "toast after Show in chat of Attachments when the conversation no longer "
+                        "holds the message; as chat_reply_target_missing on the phones")},
     {Text::AttachmentMeta, QT_TRANSLATE_NOOP3("Air", "%1, %2 at %3", "Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time")},
     {Text::AttachmentShowInFolder, QT_TRANSLATE_NOOP3("Air", "Show %1 in folder", "Attachments, for a screen reader: the button beside a file; %1 is the file name")},
     {Text::DossierClearHistory, QT_TRANSLATE_NOOP3("Air", "Clear history", "dossier of a person, button under Files, and the verb of its question")},

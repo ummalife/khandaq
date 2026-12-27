@@ -415,7 +415,8 @@ QVector<Air::Attachment> SessionChatLog::attachments(const Air::AttachmentPlace&
             Air::attachmentOf(static_cast<qint64>(item.first.get()),
                               timeMsOf(item.second.getTimestamp()),
                               item.second.getSender().toString(),
-                              item.second.getContentAsFile().file);
+                              item.second.getContentAsFile().file,
+                              item.second.getDisplayName());
         if (Air::standsBefore(one, place, byTime)) {
             found.append(one);
         }

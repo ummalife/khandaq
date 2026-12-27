@@ -207,7 +207,10 @@ public:
     bool clearHistory() override;
     int systemMessageCount() const override;
     void removeSystemMessages() override;
-    /** Of the history, while it keeps the conversation: those not loaded too. */
+    /**
+     * Of the history, while it keeps the conversation: those not loaded too. KHANDAQ (MED-29): a
+     * file of theirs under way as its entry shows it, which its row says only at its start and end.
+     */
     QVector<Air::Attachment> attachments(const Air::AttachmentPlace& place, int count,
                                          bool byTime, bool* failed = nullptr) const override;
     SessionChatLog::EffectResult applyEffect(const ToxPk& sender, const Air::MessageEffect& effect,

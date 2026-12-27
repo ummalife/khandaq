@@ -1192,6 +1192,31 @@
         <translation>File ini sudah tidak ada di komputer ini.</translation>
     </message>
     <message>
+        <source>Photos and videos</source>
+        <comment>Attachments: the tab of the photos and the videos of this conversation, its first</comment>
+        <translation>Foto dan video</translation>
+    </message>
+    <message>
+        <source>Voice messages</source>
+        <comment>Attachments: the tab of the voice messages and the video messages of this conversation</comment>
+        <translation>Pesan suara</translation>
+    </message>
+    <message>
+        <source>The attachments could not be read.</source>
+        <comment>Attachments: in place of a tab whose files could not be read; Retry under it reads them again</comment>
+        <translation>Lampiran tidak dapat dibaca.</translation>
+    </message>
+    <message>
+        <source>Show in chat</source>
+        <comment>Attachments: the menu of a photo, a video, a file or a voice message: closes Attachments and brings its message up in the conversation</comment>
+        <translation>Tampilkan di chat</translation>
+    </message>
+    <message>
+        <source>This message is not on this device</source>
+        <comment>toast after Show in chat of Attachments when the conversation no longer holds the message; as chat_reply_target_missing on the phones</comment>
+        <translation>Pesan ini tidak ada di perangkat ini</translation>
+    </message>
+    <message>
         <source>%1, %2 at %3</source>
         <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
         <translation>%1, %2 pukul %3</translation>

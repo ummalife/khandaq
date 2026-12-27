@@ -1220,6 +1220,31 @@
         <translation>Цього файлу більше немає на цьому комп’ютері.</translation>
     </message>
     <message>
+        <source>Photos and videos</source>
+        <comment>Attachments: the tab of the photos and the videos of this conversation, its first</comment>
+        <translation>Фото і відео</translation>
+    </message>
+    <message>
+        <source>Voice messages</source>
+        <comment>Attachments: the tab of the voice messages and the video messages of this conversation</comment>
+        <translation>Голосові повідомлення</translation>
+    </message>
+    <message>
+        <source>The attachments could not be read.</source>
+        <comment>Attachments: in place of a tab whose files could not be read; Retry under it reads them again</comment>
+        <translation>Не вдалося прочитати вкладення.</translation>
+    </message>
+    <message>
+        <source>Show in chat</source>
+        <comment>Attachments: the menu of a photo, a video, a file or a voice message: closes Attachments and brings its message up in the conversation</comment>
+        <translation>Показати в чаті</translation>
+    </message>
+    <message>
+        <source>This message is not on this device</source>
+        <comment>toast after Show in chat of Attachments when the conversation no longer holds the message; as chat_reply_target_missing on the phones</comment>
+        <translation>Цього повідомлення немає на цьому пристрої</translation>
+    </message>
+    <message>
         <source>%1, %2 at %3</source>
         <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
         <translation>%1, %2 о %3</translation>

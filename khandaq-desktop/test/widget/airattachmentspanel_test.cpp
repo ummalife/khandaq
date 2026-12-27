@@ -945,9 +945,15 @@ void TestAirAttachmentsPanel::theListReadsOnAtItsEnd()
     const int firstEnd = bar->maximum();
     bar->setValue(firstEnd);
     QTRY_COMPARE(rowsOf(*panel).size(), 2 * Air::AttachmentList::pageSize);
-    QTRY_VERIFY(bar->maximum() > firstEnd);
-    bar->setValue(bar->maximum());
-    QTRY_COMPARE(rowsOf(*panel).size(), 450);
+    // Every end after it reads one page more, up to the first file.
+    int end = firstEnd;
+    for (int read = 2 * Air::AttachmentList::pageSize; read < chat.files.size();) {
+        QTRY_VERIFY(bar->maximum() > end);
+        end = bar->maximum();
+        bar->setValue(end);
+        read = std::min(read + Air::AttachmentList::pageSize, chat.files.size());
+        QTRY_COMPARE(rowsOf(*panel).size(), read);
+    }
     QCOMPARE(heardName(rowsOf(*panel).last()), QStringLiteral("file 1.pdf"));
 }
 

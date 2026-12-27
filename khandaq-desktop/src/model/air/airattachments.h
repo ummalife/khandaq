@@ -137,19 +137,16 @@ public:
     /** KHANDAQ (MED-29): the tab a file stands in. */
     using TabOf = std::function<ChatGallery::Tab(const Attachment& file)>;
 
-    static constexpr int pageSize = 200;
+    /** KHANDAQ (MED-29): a small page: the rows are read on the main thread. */
+    static constexpr int pageSize = 60;
     /** The pages one call reads: a conversation of photos alone holds the window no longer. */
     static constexpr int pagesAtOnce = 5;
 
     explicit AttachmentList(Read read, TabOf tabOf = galleryTabOf);
 
     /** Those read so far. */
-    const QVector<Attachment>& of(AttachmentKind kind) const;
-    /** Reads on for more of kind, until the conversation ends or pagesAtOnce are read. */
-    void loadMore(AttachmentKind kind, int count);
-    /** KHANDAQ (MED-29): those of tab read so far. */
     const QVector<Attachment>& of(ChatGallery::Tab tab) const;
-    /** KHANDAQ (MED-29): reads on for more of tab, until the end or pagesAtOnce are read. */
+    /** Reads on for more of tab, until the conversation ends or pagesAtOnce are read. */
     void loadMore(ChatGallery::Tab tab, int count);
     /** KHANDAQ (MED-29, section 2): reads on until count files are read, the end or a failure. */
     void readAsFarAs(int count);
@@ -163,12 +160,17 @@ public:
     void reload();
 
 private:
+    void readPage();
+
     Read read;
+    TabOf tabOf;
+    QVector<Attachment> media;
     QVector<Attachment> files;
-    QVector<Attachment> audio;
     QVector<Attachment> voice;
     AttachmentPlace next;
+    int rows = 0;
     bool ended = false;
+    bool broke = false;
 };
 
 } // namespace Air

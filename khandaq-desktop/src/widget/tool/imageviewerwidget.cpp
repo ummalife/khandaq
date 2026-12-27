@@ -527,9 +527,16 @@ void ImageViewerWidget::showWords()
         return;
     }
     const QString note = notes.value(current);
+    // KHANDAQ (MED-29): in the viewer of the gallery, the caption of the album of the item shown.
+    QString caption = albumCaption;
+    if (!galleryPlaces.isEmpty()) {
+        caption = galleryPlaces.value(current).count > 0 && galleryCaption
+                      ? galleryCaption(current)
+                      : QString();
+    }
     QStringList lines;
-    if (!albumCaption.trimmed().isEmpty()) {
-        lines.append(albumCaption);
+    if (!caption.trimmed().isEmpty()) {
+        lines.append(caption);
     }
     if (!note.isEmpty()) {
         lines.append(note);
@@ -539,17 +546,39 @@ void ImageViewerWidget::showWords()
     setAccessibleDescription(note);
 }
 
+void ImageViewerWidget::showCount()
+{
+    if (!counter) {
+        return;
+    }
+    if (galleryPlaces.isEmpty()) {
+        counter->setText(AirStrings::text(AirStrings::Text::AlbumViewerCount)
+                             .arg(AirStrings::appNumber(current + 1),
+                                  AirStrings::appNumber(items.size())));
+        counter->setVisible(items.size() > 1);
+        return;
+    }
+    // KHANDAQ (MED-29): among the items of its album that are here; an item alone says nothing.
+    const Place place = galleryPlaces.value(current);
+    counter->setText(place.count > 0 ? AirStrings::text(AirStrings::Text::AlbumViewerCount)
+                                           .arg(AirStrings::appNumber(place.number),
+                                                AirStrings::appNumber(place.count))
+                                     : QString());
+    counter->setVisible(place.count > 0);
+}
+
 void ImageViewerWidget::setPlaces(const QVector<Place>& places,
                                   const std::function<QString(int index)>& captionOf)
 {
-    // KHANDAQ (MED-29, level 2): not yet.
-    std::ignore = places;
-    std::ignore = captionOf;
+    galleryPlaces = places;
+    galleryCaption = captionOf;
+    showCount();
+    showWords();
 }
 
 QString ImageViewerWidget::shownCount() const
 {
-    return QString();
+    return counter && !counter->isHidden() ? counter->text() : QString();
 }
 
 QFuture<bool> ImageViewerWidget::saveShownAs(const QString& target) const
@@ -629,12 +658,7 @@ void ImageViewerWidget::showItem(int index)
             original = QPixmap::fromImage(probe.read());
         }
     }
-    if (counter) {
-        counter->setText(AirStrings::text(AirStrings::Text::AlbumViewerCount)
-                             .arg(AirStrings::appNumber(index + 1),
-                                  AirStrings::appNumber(items.size())));
-        counter->setVisible(items.size() > 1);
-    }
+    showCount();
     if (marks) {
         static_cast<VideoMarks*>(marks)->setLength(videoLength);
     }

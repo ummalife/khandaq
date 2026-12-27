@@ -321,6 +321,12 @@ bool placeIs(const IChatLog& log, const IChatLog::DatedPlace& place, ChatLogIdx 
     return idx < place.idx && log.idxOf(place) == idx;
 }
 
+/**
+ * KHANDAQ (MED-29): how far from the time of its row the gallery looks for the entry of a file:
+ * the entry stands at that time, and its id tells it from every other.
+ */
+constexpr qint64 fileEntryWindowMs = 60 * 1000;
+
 /** KHANDAQ (29.11.2026, owner item 2): every entry IChatLog::entriesDated finds. */
 bool anyEntry(const ChatLogItem& item)
 {
@@ -355,6 +361,12 @@ struct DatedEntry
      */
     bool circle;
     QString circlePath;
+    /**
+     * KHANDAQ (MED-29): the id of a file, and of an item of an album the words of the album's
+     * caption as they came (ChatWidget::albumCaptionOf).
+     */
+    QByteArray fileId;
+    QString captionRaw;
 };
 
 /** KHANDAQ (01.12.2026, inbox #109): whether the words of raw stand under no quote or forward. */
@@ -393,10 +405,13 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
                                           false,
                                           Air::Album::Tag(),
                                           false,
+                                          QString(),
+                                          QByteArray(),
                                           QString()};
                          if (ChatAlbums::rowOf(item, forOne, person, -1, &entry.part)) {
                              if (entry.part.file) {
                                  const ToxFile& file = item.getContentAsFile().file;
+                                 entry.fileId = file.resumeFileId;
                                  entry.fileName = file.fileName;
                                  entry.pictured = Air::Album::isMedia(file.fileName);
                                  entry.ofAlbum = Air::Album::readTag(
@@ -443,6 +458,8 @@ std::vector<DatedEntry> entriesSaying(const IChatLog& log, ChatWidget::Kind kind
             }
             inAlbum[static_cast<size_t>(file)] = true;
             if (grid.caption >= 0) {
+                entries[static_cast<size_t>(file)].captionRaw =
+                    entries[static_cast<size_t>(grid.caption)].raw;
                 entries[static_cast<size_t>(file)].row.words =
                     entries[static_cast<size_t>(grid.caption)].row.words;
                 // KHANDAQ (B1): and whether they were edited.
@@ -4946,18 +4963,58 @@ void ChatWidget::showEntry(ChatLogIdx idx)
 
 bool ChatWidget::showFileEntry(const QByteArray& fileId, bool ours, qint64 timeMs)
 {
-    // KHANDAQ (MED-29, level 2): not yet.
-    std::ignore = fileId;
-    std::ignore = ours;
-    std::ignore = timeMs;
-    return false;
+    if (fileId.isEmpty()) {
+        return false;
+    }
+    const ToxFile::FileDirection direction = ours ? ToxFile::SENDING : ToxFile::RECEIVING;
+    bool found = false;
+    ChatLogIdx idx{0};
+    chatLog.entriesDated(
+        timeMs - fileEntryWindowMs, timeMs + fileEntryWindowMs,
+        [&fileId, direction](const ChatLogItem& item) -> bool {
+            if (item.getContentType() != ChatLogItem::ContentType::fileTransfer) {
+                return false;
+            }
+            const ToxFile& file = item.getContentAsFile().file;
+            return file.direction == direction && file.resumeFileId == fileId;
+        },
+        [this, &found, &idx](const IChatLog::DatedPlace& place, const ChatLogItem&) {
+            if (!found) {
+                idx = chatLog.idxOf(place);
+                found = true;
+            }
+        });
+    if (!found || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        return false;
+    }
+    showEntry(idx);
+    return true;
 }
 
 QString ChatWidget::albumCaptionOf(const QByteArray& fileId, qint64 timeMs) const
 {
-    // KHANDAQ (MED-29, level 2): not yet.
-    std::ignore = fileId;
-    std::ignore = timeMs;
+    if (!Air::Album::readTag(fileId, Air::Album::Where::File)) {
+        return QString();
+    }
+    const Kind kind = personChat ? Kind::Person : notesChat ? Kind::Notes : Kind::Group;
+    // As far on as the caption of an album may stand, as a quote of its item looks (nearbyOf).
+    constexpr qint64 captionsMs = Air::replySameTimeMs + Air::captionWindowMs;
+    for (const DatedEntry& entry :
+         entriesSaying(chatLog, kind, timeMs - Air::replySameTimeMs, timeMs + captionsMs, anyEntry,
+                       core.getSelfPublicKey(), groupSelfKey)) {
+        if (!entry.part.file || entry.fileId != fileId) {
+            continue;
+        }
+        if (entry.captionRaw.isEmpty()) {
+            return QString();
+        }
+        // As the log hands the caption to the viewer of the album (KHANDAQ inbox #171: a forwarded
+        // album's caption is its line).
+        const QString said = AirStrings::transcriptWords(entry.captionRaw);
+        return AirStrings::emojiLine(Air::FileLine::readTag(fileId).forwarded
+                                         ? Air::FileLine::lineWords(said)
+                                         : said);
+    }
     return QString();
 }
 

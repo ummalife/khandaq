@@ -20,12 +20,12 @@
 #include "airattachments.h"
 
 #include "src/core/toxfile.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/message.h"
 
 #include <QSet>
 
-#include <tuple>
 #include <utility>
 
 namespace Air {
@@ -50,11 +50,40 @@ AttachmentKind attachmentKind(const QString& fileName)
     return audio ? AttachmentKind::Audio : AttachmentKind::File;
 }
 
+namespace {
+
+/**
+ * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 5): where the bytes of a file are, as its entry
+ * reads them: theirs offered, under way (paused too, its progress kept), waiting for the connection
+ * of the person, stopped, or declined here; ours is done.
+ */
+ChatGallery::Transfer transferOf(const ToxFile& file)
+{
+    if (file.direction == ToxFile::SENDING) {
+        return ChatGallery::Transfer::Done;
+    }
+    switch (file.status) {
+    case ToxFile::FINISHED:
+        return ChatGallery::Transfer::Done;
+    case ToxFile::INITIALIZING:
+        return ChatGallery::Transfer::Offered;
+    case ToxFile::TRANSMITTING:
+        return ChatGallery::Transfer::Moving;
+    case ToxFile::PAUSED:
+        return file.connectionLost ? ChatGallery::Transfer::WaitsConnection
+                                   : ChatGallery::Transfer::Moving;
+    case ToxFile::BROKEN:
+    case ToxFile::CANCELED:
+        break;
+    }
+    return file.refusedHere ? ChatGallery::Transfer::Declined : ChatGallery::Transfer::Stopped;
+}
+
+} // namespace
+
 Attachment attachmentOf(qint64 order, qint64 timeMs, const QString& author, const ToxFile& file,
                         const QString& authorName)
 {
-    // KHANDAQ (MED-29, level 2): its id, its transfer and its author's name not yet.
-    std::ignore = authorName;
     Attachment attachment;
     attachment.order = order;
     attachment.timeMs = timeMs;
@@ -68,6 +97,11 @@ Attachment attachmentOf(qint64 order, qint64 timeMs, const QString& author, cons
     if (attachment.ours || file.status == ToxFile::FINISHED) {
         attachment.path = file.filePath;
     }
+    attachment.fileId = file.resumeFileId;
+    attachment.transfer = transferOf(file);
+    attachment.moved = static_cast<qint64>(file.progress.getBytesSent());
+    attachment.held = file.held;
+    attachment.authorName = authorName;
     return attachment;
 }
 
@@ -87,9 +121,7 @@ bool standsBefore(const Attachment& one, const AttachmentPlace& place, bool byTi
 
 ChatGallery::Tab galleryTabOf(const Attachment& file)
 {
-    // KHANDAQ (MED-29, level 2): every file in Files yet.
-    std::ignore = file;
-    return ChatGallery::Tab::Files;
+    return ChatGallery::tabOf(file.name, file.size, file.fileId, LargeFiles::drawsPhoto).tab;
 }
 
 constexpr int AttachmentList::pageSize;
@@ -97,65 +129,69 @@ constexpr int AttachmentList::pagesAtOnce;
 
 AttachmentList::AttachmentList(Read read_, TabOf tabOf_)
     : read{std::move(read_)}
+    , tabOf{std::move(tabOf_)}
 {
-    // KHANDAQ (MED-29, level 2): no tabs yet.
-    std::ignore = tabOf_;
-}
-
-const QVector<Attachment>& AttachmentList::of(AttachmentKind kind) const
-{
-    return kind == AttachmentKind::Voice ? voice : kind == AttachmentKind::Audio ? audio : files;
-}
-
-void AttachmentList::loadMore(AttachmentKind kind, int count)
-{
-    const int wanted = of(kind).size() + count;
-    for (int page = 0; page < pagesAtOnce && !ended && of(kind).size() < wanted; ++page) {
-        const QVector<Attachment> got = read(next, pageSize, nullptr);
-        for (const Attachment& attachment : got) {
-            switch (attachmentKind(attachment.name)) {
-            case AttachmentKind::File:
-                files.append(attachment);
-                break;
-            case AttachmentKind::Audio:
-                audio.append(attachment);
-                break;
-            case AttachmentKind::Voice:
-                voice.append(attachment);
-                break;
-            }
-        }
-        ended = got.size() < pageSize;
-        if (!got.isEmpty()) {
-            next = AttachmentPlace(got.last());
-        }
-    }
 }
 
 const QVector<Attachment>& AttachmentList::of(ChatGallery::Tab tab) const
 {
-    // KHANDAQ (MED-29, level 2): no tabs yet.
-    std::ignore = tab;
-    static const QVector<Attachment> none;
-    return none;
+    switch (tab) {
+    case ChatGallery::Tab::Media:
+        return media;
+    case ChatGallery::Tab::Voice:
+        return voice;
+    case ChatGallery::Tab::Files:
+        break;
+    }
+    return files;
 }
 
 void AttachmentList::loadMore(ChatGallery::Tab tab, int count)
 {
-    // Reads nothing, and so ends.
-    std::ignore = tab;
-    std::ignore = count;
-    ended = true;
+    const int wanted = of(tab).size() + count;
+    for (int page = 0; page < pagesAtOnce && !ended && !broke && of(tab).size() < wanted; ++page) {
+        readPage();
+    }
 }
 
 void AttachmentList::readAsFarAs(int count)
 {
-    std::ignore = count;
+    while (!ended && !broke && rows < count) {
+        readPage();
+    }
 }
 
 int AttachmentList::rowsRead() const
 {
-    return 0;
+    return rows;
+}
+
+void AttachmentList::readPage()
+{
+    bool failedNow = false;
+    const QVector<Attachment> got = read ? read(next, pageSize, &failedNow) : QVector<Attachment>();
+    if (failedNow) {
+        broke = true;
+        return;
+    }
+    for (const Attachment& attachment : got) {
+        switch (tabOf ? tabOf(attachment) : galleryTabOf(attachment)) {
+        case ChatGallery::Tab::Media:
+            media.append(attachment);
+            break;
+        case ChatGallery::Tab::Files:
+            files.append(attachment);
+            break;
+        case ChatGallery::Tab::Voice:
+            voice.append(attachment);
+            break;
+        }
+    }
+    rows += got.size();
+    ended = got.size() < pageSize;
+    if (!got.isEmpty()) {
+        next = AttachmentPlace(got.last());
+    }
 }
 
 bool AttachmentList::atEnd() const
@@ -165,16 +201,18 @@ bool AttachmentList::atEnd() const
 
 bool AttachmentList::failed() const
 {
-    return false;
+    return broke;
 }
 
 void AttachmentList::reload()
 {
+    media.clear();
     files.clear();
-    audio.clear();
     voice.clear();
     next = AttachmentPlace();
+    rows = 0;
     ended = false;
+    broke = false;
 }
 
 } // namespace Air

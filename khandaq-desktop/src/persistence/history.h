@@ -553,10 +553,11 @@ public:
     QList<DatedEntry> getEntriesAmongFirst(const ChatId& chatId, size_t count);
     /**
      * KHANDAQ (parity MSG-14): the files of the chat before place, count at most, the newest first
-     * (Air::standsBefore); one its sender deleted, or the person did, is none.
+     * (Air::standsBefore); one its sender deleted, or the person did, is none. KHANDAQ (MED-29):
+     * failed, when given, is set when the database could not be read.
      */
     QVector<Air::Attachment> getAttachments(const ChatId& chatId, const Air::AttachmentPlace& place,
-                                            int count, bool byTime);
+                                            int count, bool byTime, bool* failed = nullptr);
     /** KHANDAQ (29.11.2026, owner item 2): where the row stands among the messages of the chat. */
     size_t getIndexInChat(const ChatId& chatId, RowId id);
     /**

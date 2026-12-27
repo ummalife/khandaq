@@ -24,15 +24,17 @@
 #include "src/widget/air/airpanels.h"
 
 #include <QByteArray>
+#include <QDate>
 #include <QFutureWatcher>
+#include <QHash>
 #include <QImage>
-#include <QPointer>
 #include <QSet>
 #include <QTimer>
 #include <QVector>
 
 #include <functional>
 
+class AirButton;
 class AirIconButton;
 class AirSegment;
 class IChatLog;
@@ -40,13 +42,21 @@ class QLabel;
 class QVBoxLayout;
 
 /**
- * KHANDAQ (parity MSG-14, 02.12.2026): Attachments, the files, the audio and the voice messages of
- * one conversation, as iOS ChatAttachmentsController lists them. It unfolds over the dossier it
- * opens from, its parent, on Files, the newest first, and reads on as it is scrolled to its end. A
- * file opens with a click or Enter and shows in its folder; an audio file and a voice message play
- * in place, from the one player of the transcript. A file that comes while it is open stands on
- * top, without opening it again. Esc, the close button or a click on the dimmed part fold it back
- * to the dossier.
+ * KHANDAQ (parity MSG-14, 02.12.2026): Attachments of one conversation. It unfolds over the dossier
+ * it opens from, its parent, reads on as it is scrolled to its end, and a file that comes while it
+ * is open stands in its place without opening it again. Esc, the close button or a click on the
+ * dimmed part fold it back to the dossier.
+ *
+ * KHANDAQ (MED-29, level 2, docs/CHAT-GALLERY.md): the gallery of the chat. Its tabs are Photos and
+ * videos, Files and Voice messages, and it opens on the first every time. The items stand under
+ * their days, the newest first: the photos and videos as tiles three to a row, the newest day as
+ * the mosaic, the files and the voice messages as rows. An item that is not here shows the mark of
+ * its state. A photo or a video opens the viewer over every photo and video of the tab that is
+ * here; a file opens as from the log and shows in its folder; an audio file and a voice note play
+ * in their row from the one player; a circle, and an item that is not here, go to their message,
+ * as Show in chat of the context menu does for any item. The rows of the store are read on the main
+ * thread page by page, the files on this computer off it; an item goes at the end its auto-delete
+ * set. A read that fails says so, with Retry.
  */
 class AirAttachmentsPanel : public AirFoldPanel
 {
@@ -66,6 +76,32 @@ public:
      */
     using PictureReader =
         std::function<Picture(const QString& path, Air::ChatGallery::Kind kind, int side)>;
+
+    /** KHANDAQ (MED-29): what is known of the file of an item on this computer. */
+    struct Look
+    {
+        /** Where it was read; empty: not read yet, and it counts as here. */
+        QString path;
+        bool onDisk = false;
+        qint64 lengthMs = -1;
+        QImage picture;
+    };
+    /** KHANDAQ (MED-29): an item as the gallery shows it. */
+    struct Entry
+    {
+        Air::Attachment file;
+        Air::ChatGallery::Kind kind = Air::ChatGallery::Kind::File;
+        Air::ChatGallery::Standing standing;
+        /** The day it stands under, in the time zone of this computer. */
+        QDate day;
+        /** The album it is in, by its author; empty for none; and its place in it. */
+        QByteArray album;
+        int albumIndex = 0;
+        /** A picture a new member got as a preview (docs/DESIGN-history-new-members.md rule 31). */
+        bool preview = false;
+        /** Of a group: a voice message names the member who sent it. */
+        bool group = false;
+    };
 
     explicit AirAttachmentsPanel(QWidget* parent);
     ~AirAttachmentsPanel() override;
@@ -92,17 +128,11 @@ public:
     /** KHANDAQ (MED-29): what reads the pictures; null takes the log's own back. For a test. */
     static void setPictureReader(PictureReader reader);
 
-    /** Opens on Files, read afresh, with the focus on the tab. */
-    void openOnFiles();
     /** KHANDAQ (MED-29, section 3): opens on Photos and videos, read afresh, focus on the tab. */
     void openOnMedia();
     /** The tab shown. */
-    Air::AttachmentKind kind() const;
-    /** KHANDAQ (MED-29): the tab of the gallery shown. */
     Air::ChatGallery::Tab tab() const;
-    /** Shows the tab of kind from its newest. */
-    void showKind(Air::AttachmentKind kind);
-    /** KHANDAQ (MED-29): shows tab from its newest. */
+    /** Shows tab from its newest. */
     void showTab(Air::ChatGallery::Tab tab);
     /**
      * The entries of the conversation changed: while the panel is open the files are read again
@@ -119,8 +149,8 @@ signals:
     /** A file was opened: it opens as from the transcript, an executable after a question. */
     void fileOpenRequested(const QString& path);
     /**
-     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 items 4, 5 and 7): the message of file is
-     * asked for, to bring it up in the conversation (Show in chat).
+     * KHANDAQ (MED-29, section 6 items 4, 5 and 6): Show in chat, a circle, or an item that is not
+     * here: its message is asked for, and the gallery closes with its dossier.
      */
     void messageRequested(const Air::Attachment& file);
 
@@ -130,34 +160,42 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
 
 private:
-    /** What a read off the main thread found of the file of a row. */
-    struct Look
+    /** What a read off the main thread asks of the file of an item. */
+    struct Probe
     {
-        bool onDisk = false;
-        qint64 lengthMs = -1;
+        QString path;
+        Air::ChatGallery::Kind kind = Air::ChatGallery::Kind::File;
+        /** Its picture is read: a photo, a video, a circle. */
+        bool pictured = false;
+        /** Its length is read: a voice note, an audio file that plays in its row. */
+        bool plays = false;
+        int side = 0;
     };
 
     void retranslate();
     void restyle();
-    /** Takes every row away, and with them the read of the list so far. */
-    void clearRows();
-    /** Makes the row of file and stands it at index at. */
-    void insertRow(int at, const Air::Attachment& file);
-    /** Takes the row at index at away; whether it held the focus. */
-    bool removeRow(int at);
-    void openFile(QWidget* row);
-    /** Makes the rows of the files the list read and no row shows yet. */
-    void takeFromList();
-    /** After rows came or went: the empty words, the order of Tab and the read of the files. */
-    void rowsChanged();
-    /** Reads on, once the rows reach the end of the view, or while they do not fill it. */
-    void readOnIfShort();
+    /** Takes every item, every day and the words of the tab away. */
+    void clearViews();
     /**
-     * Reads the newest files: one that came stands in its place, one that changed is made again,
-     * one deleted goes.
+     * Makes what the tab shows of the files read so far: their days, their tiles and rows (those
+     * of the same files kept), the empty words or those of a failure; plans the next end.
      */
-    void takeNewest();
-    /** Reads, off the main thread, whether the files of the rows not read yet are here. */
+    void showEntries();
+    /** The view of entry, kept from before when it is of the same sort; made when not. */
+    QWidget* viewFor(const Entry& entry, QHash<qint64, QWidget*>& old);
+    /** Reads the files of the tab again as far as they were read, once the changes settle. */
+    void readAgain();
+    /** Reads on, once the items reach the end of the view, or while they do not fill it. */
+    void readOnIfShort();
+    /** A click or Enter on the item of order. */
+    void tapped(qint64 order);
+    /** The menu of the item of order at a point of the screen: Show in chat. */
+    void showMenu(qint64 order, const QPoint& globalPos);
+    /** The viewer over every photo and video of the tab that is here, on the one of order. */
+    void openViewer(qint64 order);
+    /** The caption of the album of file, read once while the tab shows. */
+    QString captionFor(const Air::Attachment& file);
+    /** Reads, off the main thread, the files of the items not read yet. */
     void lookOn();
     void onLooked();
 
@@ -165,24 +203,39 @@ private:
     Air::AttachmentList list;
     /** The order of a group, by time (Air::standsBefore). */
     bool byTime = false;
-    Air::AttachmentKind shownKind = Air::AttachmentKind::File;
+    Air::ChatGallery::Tab shownTab = Air::ChatGallery::Tab::Media;
+    std::function<qint64(const QByteArray& fileId)> endOf;
+    std::function<QString(const Air::Attachment& file)> captionOf;
+    std::function<bool(const QByteArray& fileId)> isPreview;
 
     QLabel* title = nullptr;
     AirIconButton* closeButton = nullptr;
     AirSegment* tabs = nullptr;
     QLabel* empty = nullptr;
+    QWidget* failed = nullptr;
+    QLabel* failedText = nullptr;
+    AirButton* retryButton = nullptr;
     QWidget* rowsHolder = nullptr;
     QVBoxLayout* rows = nullptr;
-    /** The rows of the tab and their files, in their order, the newest first. */
-    QVector<QWidget*> rowWidgets;
-    QVector<Air::Attachment> shown;
-    QSet<qint64> shownOrders;
-    /** How many of the files the list read have rows. */
-    int taken = 0;
+
+    /** The items the tab shows, in their order, and where each stands among them by its order. */
+    QVector<Entry> entries;
+    QHash<qint64, int> entryAt;
+    /** Their views by their order; the days by their date: their marks, and blocks of tiles. */
+    QHash<qint64, QWidget*> views;
+    QHash<QDate, QLabel*> dayLabels;
+    QHash<QDate, QWidget*> dayBlocks;
+    /** What was read of the files of the items, by their order, and the reads under way. */
+    QHash<qint64, Look> looks;
+    QSet<qint64> asked;
+    /** The captions of the albums by their key, while the tab shows. */
+    QHash<QByteArray, QString> captions;
     bool readingOn = false;
 
     QTimer settle;
+    /** KHANDAQ (MED-29, section 2): at the next end of an item. */
+    QTimer nextEnd;
     QFutureWatcher<QVector<Look>> looking;
-    /** The rows the read under way is of, in its order. */
-    QVector<QPointer<QWidget>> lookTargets;
+    /** The orders of the items the read under way is of, in its order. */
+    QVector<qint64> lookOrders;
 };

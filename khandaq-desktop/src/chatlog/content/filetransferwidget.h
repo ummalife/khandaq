@@ -79,6 +79,13 @@ struct Look
      */
     qint64 voiceLengthMs = -1;
 };
+
+/**
+ * KHANDAQ (MED-29): a photo, or the first picture of a video, at path as a square of side pixels
+ * cut from its middle, as an album about to go shows it; null when it is not to be read. Off the
+ * main thread: the tiles of the gallery of a chat are read so.
+ */
+QImage mediaSquare(const QString& path, int side);
 } // namespace FileEntryParts
 
 /**

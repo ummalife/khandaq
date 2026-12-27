@@ -1431,7 +1431,7 @@ QList<History::DatedEntry> History::entriesAmongFirst(const ChatId& chatId, size
 
 QVector<Air::Attachment> History::getAttachments(const ChatId& chatId,
                                                  const Air::AttachmentPlace& place, int count,
-                                                 bool byTime)
+                                                 bool byTime, bool* failed)
 {
     if (historyAccessBlocked() || count <= 0) {
         return {};
@@ -1450,15 +1450,21 @@ QVector<Air::Attachment> History::getAttachments(const ChatId& chatId,
         if (!row[8].isNull()) {
             file.sentTime = QDateTime::fromMSecsSinceEpoch(row[8].toLongLong());
         }
+        // KHANDAQ (MED-29): its id (a circle, an album, its entry) and its refusal here, as the
+        // log reads them (getMessagesForChat).
+        file.resumeFileId = row[9].toByteArray();
+        file.refusedHere = file.direction == ToxFile::RECEIVING && file.status == ToxFile::CANCELED;
         attachments.append(Air::attachmentOf(row[0].toLongLong(), row[1].toLongLong(),
-                                             ToxPk{row[7].toByteArray()}.toString(), file));
+                                             ToxPk{row[7].toByteArray()}.toString(), file,
+                                             nameOf(row[10])));
     };
 
     QVector<QByteArray> boundParams;
     QString queryString = QStringLiteral(
         "SELECT history.id, history.timestamp, file_transfers.file_name, "
         "    file_transfers.file_path, file_transfers.file_size, file_transfers.direction, "
-        "    file_transfers.file_state, authors.public_key, file_transfers.sent_at "
+        "    file_transfers.file_state, authors.public_key, file_transfers.sent_at, "
+        "    file_transfers.file_restart_id, aliases.display_name "
         "FROM history "
         "JOIN file_transfers ON file_transfers.id = history.id "
         "JOIN aliases ON aliases.id = file_transfers.sender_alias "
@@ -1479,7 +1485,13 @@ QVector<Air::Attachment> History::getAttachments(const ChatId& chatId,
                            .arg(place.order)
                            .arg(count);
     }
-    db->execNow({queryString, boundParams, rowCallback});
+    if (!db->execNow({queryString, boundParams, rowCallback})) {
+        qWarning() << "The files of a chat could not be read";
+        if (failed) {
+            *failed = true;
+        }
+        return {};
+    }
 
     return attachments;
 }

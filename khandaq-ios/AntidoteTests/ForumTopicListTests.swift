@@ -219,6 +219,126 @@ final class ForumTopicListTests: ForumTopicTestCase {
         counts("Lessons read", [1, 0, 0], group: 1)
     }
 
+    // MARK: - A whole of a group (docs/LONG-TEXTS.md 7.4)
+
+    /// j18 of the reference: a whole whose parts each open with the block of Lessons comes through a receiver of
+    /// objcTox and is bound as the profile binds one. The row of Lessons shows it once, at its first part, in the words
+    /// of the whole without the block and at the time of that part; General shows nothing; the group's row in the list
+    /// of chats shows the whole so too; and it counts once, the places adding up to the group.
+    func testAWholeOfATopicIsTheNewestOfItsTopicAtItsFirstPartInTheWordsOfTheWhole() throws {
+        let (bed, groups, objects) = try listBed("whole-j18")
+        try hold(in: bed.chat, groups)
+        let run = try referenceRun("j18")
+        let parts = try receive(run.events, by: run.receiver, in: bed)
+        XCTAssertEqual(parts.map { $0.groupWholeIndex }, [1, 2, 3], "the whole is not bound")
+
+        let rows = ForumTopicListController.rows(of: bed.chat, groups: groups, objects: objects,
+                                                 timeFormatter: timeFormatter, dateFormatter: dateFormatter)
+        let lessons = try entry(.topic(Bed.lessons), of: rows)
+        XCTAssertEqual(lessons.preview, "Peace be upon you all")
+        XCTAssertEqual(lessons.activity, parts[0].dateInterval, "the row is not at the time of the first part")
+        XCTAssertEqual(lessons.unreadCount, 1)
+        let general = try entry(.general, of: rows)
+        XCTAssertEqual(general.preview, "")
+        XCTAssertEqual(general.unreadCount, 0)
+        let group = ChatListContent.unreadCount(for: bed.chat, submanagerGroups: groups, submanagerObjects: objects)
+        XCTAssertEqual(group, 1)
+        XCTAssertEqual(rows.entries.reduce(0) { $0 + $1.unreadCount }, group, "the places do not add up to the group")
+        XCTAssertEqual(ChatListContent.shownLastMessage(in: bed.chat)?.uniqueIdentifier, parts[0].uniqueIdentifier,
+                       "the group's row does not show the whole at its first part")
+        XCTAssertEqual(ChatListContent.preview(in: bed.chat, friend: nil, groups: groups).text, "Peace be upon you all")
+    }
+
+    /// j19 of the reference: a part in another topic ends the map, and the three texts are messages of their own, each
+    /// in the place of its block: Lessons shows its newest and counts two, the topic no topic held names shows its one,
+    /// and the group's row the newest of all. No whole is in it: it holds before the lists show a whole at its first
+    /// part.
+    func testAPartInAnotherTopicEndsTheMapAndEachTextIsAMessageOfItsPlace() throws {
+        let (bed, groups, objects) = try listBed("whole-j19")
+        try hold(in: bed.chat, groups)
+        let run = try referenceRun("j19")
+        let texts = try receive(run.events, by: run.receiver, in: bed)
+        XCTAssertEqual(texts.map { $0.groupWholeIndex }, [0, 0, 0], "a whole is bound")
+
+        let rows = ForumTopicListController.rows(of: bed.chat, groups: groups, objects: objects,
+                                                 timeFormatter: timeFormatter, dateFormatter: dateFormatter)
+        let lessons = try entry(.topic(Bed.lessons), of: rows)
+        XCTAssertEqual(lessons.preview, "all")
+        XCTAssertEqual(lessons.unreadCount, 2)
+        let other = try entry(.topic("5d9a2b7c41e08f36"), of: rows)
+        XCTAssertEqual(other.preview, "upon you")
+        XCTAssertEqual(other.unreadCount, 1)
+        XCTAssertEqual(try entry(.general, of: rows).unreadCount, 0)
+        let group = ChatListContent.unreadCount(for: bed.chat, submanagerGroups: groups, submanagerObjects: objects)
+        XCTAssertEqual(group, 3)
+        XCTAssertEqual(rows.entries.reduce(0) { $0 + $1.unreadCount }, group, "the places do not add up to the group")
+        XCTAssertEqual(ChatListContent.shownLastMessage(in: bed.chat)?.uniqueIdentifier, texts[2].uniqueIdentifier)
+        XCTAssertEqual(ChatListContent.preview(in: bed.chat, friend: nil, groups: groups).text, "all")
+    }
+
+    /// j01 of the reference, a whole of General, then a text of Lessons: the group's newest stands in Lessons, so
+    /// General's row reads General's own rows, and shows the whole at its first part, in its words, at the time of that
+    /// part; it counts once.
+    func testAWholeOfGeneralIsTheNewestOfGeneralUnderANewerMessageOfATopic() throws {
+        let (bed, groups, objects) = try listBed("whole-j01")
+        try hold(in: bed.chat, groups)
+        let run = try referenceRun("j01")
+        let lesson = WholeEvent.text(Bed.topic(Bed.lessons, "A later lesson"), Bed.memberB, 10)
+        let texts = try receive(run.events + [lesson], by: run.receiver, in: bed)
+        XCTAssertEqual(texts.map { $0.groupWholeIndex }, [1, 2, 3, 0], "the whole is not bound")
+
+        let rows = ForumTopicListController.rows(of: bed.chat, groups: groups, objects: objects,
+                                                 timeFormatter: timeFormatter, dateFormatter: dateFormatter)
+        let general = try entry(.general, of: rows)
+        XCTAssertEqual(general.preview, "Peace be upon you all")
+        XCTAssertEqual(general.activity, texts[0].dateInterval, "the row is not at the time of the first part")
+        XCTAssertEqual(general.unreadCount, 1)
+        XCTAssertEqual(try entry(.topic(Bed.lessons), of: rows).preview, "A later lesson")
+        let group = ChatListContent.unreadCount(for: bed.chat, submanagerGroups: groups, submanagerObjects: objects)
+        XCTAssertEqual(group, 2)
+        XCTAssertEqual(rows.entries.reduce(0) { $0 + $1.unreadCount }, group, "the places do not add up to the group")
+        XCTAssertEqual(ChatListContent.shownLastMessage(in: bed.chat)?.uniqueIdentifier, texts[3].uniqueIdentifier)
+    }
+
+    /// The place of a whole is that of its first part: a whole whose first part answers a message of General stands in
+    /// General with it (rule 33: a reply stands where the message it quotes stands), though each part opens with the
+    /// block of Lessons, where its later parts are stored. General's row and the group's show the whole in its words;
+    /// Lessons shows nothing of it and counts none of it.
+    func testAWholeWhoseFirstPartAnswersAMessageOfGeneralStandsInGeneral() throws {
+        let (bed, groups, objects) = try listBed("whole-reply")
+        try hold(in: bed.chat, groups)
+        try bed.store(try bed.text(Bed.memberB, Bed.t, "Where do we meet?"))
+        let words = [Bed.reply(Bed.memberB, Bed.t, "Where do we meet?", "Peace be "), "upon you ", "all"]
+        let signed = try XCTUnwrap(OCTGroupWholeMap.signedBytes(of: words.map { Data($0.utf8) }))
+        // Member A's key is not known here, so their map is taken unchecked, as j11 of the reference takes one.
+        let map = try XCTUnwrap(OCTGroupWholeMap.packet(signedBytes: signed, signature: Data(count: 64)))
+        let receiver = OCTGroupWholeReceiver(groupId: Bed.group, signingKey: { _ in nil })
+        var events = [WholeEvent.map(map, Bed.memberA, 60)]
+        for (index, part) in words.enumerated() {
+            events.append(.text(Bed.topic(Bed.lessons, part), Bed.memberA, 61 + Int64(index)))
+        }
+        let parts = try receive(events, by: receiver, in: bed)
+        XCTAssertNil(parts[0].forumTopic, "the first part does not stand with the message it answers")
+        XCTAssertEqual(parts[1].forumTopic, Bed.lessons)
+        XCTAssertEqual(parts.map { $0.groupWholeIndex }, [1, 2, 3], "the whole is not bound")
+
+        let rows = ForumTopicListController.rows(of: bed.chat, groups: groups, objects: objects,
+                                                 timeFormatter: timeFormatter, dateFormatter: dateFormatter)
+        let general = try entry(.general, of: rows)
+        XCTAssertEqual(general.preview, "Peace be upon you all")
+        XCTAssertEqual(general.unreadCount, 2)
+        let lessons = try entry(.topic(Bed.lessons), of: rows)
+        XCTAssertEqual(lessons.preview, "")
+        XCTAssertEqual(lessons.timeText, "")
+        XCTAssertEqual(lessons.unreadCount, 0)
+        let group = ChatListContent.unreadCount(for: bed.chat, submanagerGroups: groups, submanagerObjects: objects)
+        XCTAssertEqual(group, 2)
+        XCTAssertEqual(rows.entries.reduce(0) { $0 + $1.unreadCount }, group, "the places do not add up to the group")
+        XCTAssertEqual(ChatListContent.shownLastMessage(in: bed.chat)?.uniqueIdentifier, parts[0].uniqueIdentifier,
+                       "the group's row does not show the whole at its first part")
+        XCTAssertEqual(ChatListContent.preview(in: bed.chat, friend: nil, groups: groups).text, "Peace be upon you all")
+    }
+
     // MARK: - Helpers
 
     /// A profile of the test's own whose group has topics, with the managers of the list on it.
@@ -241,6 +361,92 @@ final class ForumTopicListTests: ForumTopicTestCase {
         let news = try TopicEvents.appTopic(openedAt: 1_798_106_000, opener: Bed.memberB, namedAt: 1_798_106_000, icon: nil,
                                             title: "News", stateAt: 1_798_106_500, closed: true)
         groups.setForumTopicsHeld([Bed.lessons: lessons, Bed.news: news], in: chat)
+    }
+
+    /// The row of `place` among `rows`.
+    private func entry(_ place: ForumTopicPlace, of rows: (entries: [AirEntry], places: [ForumTopicPlace]),
+                       file: StaticString = #filePath, line: UInt = #line) throws -> AirEntry {
+        let index = try XCTUnwrap(rows.places.firstIndex(of: place), "no row of \(place)", file: file, line: line)
+        return rows.entries[index]
+    }
+
+    /// A map (02 6E) or a text of a member, by their key, at a time of its run, in seconds.
+    private enum WholeEvent {
+        case map(Data, String, Int64)
+        case text(String, String, Int64)
+    }
+
+    /// The events of the run `name` of the reference (wholeRuns), each member by their key, and a receiver of objcTox
+    /// for the group of the reference that knows the signing keys of the members the run knows.
+    private func referenceRun(_ name: String) throws -> (events: [WholeEvent], receiver: OCTGroupWholeReceiver) {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        let members = try LongTextVectors.object(group["members"])
+        let run = try XCTUnwrap(try LongTextVectors.cases("wholeRuns").first { ($0["name"] as? String) == name }, name)
+        func member(_ label: Any?) throws -> [String: Any] {
+            return try LongTextVectors.object(members[try LongTextVectors.string(label)])
+        }
+        var keys: [String: Data] = [:]
+        for label in try LongTextVectors.strings(run["known"]) {
+            let known = try member(label)
+            let key = try LongTextVectors.string(known["key"]).uppercased()
+            keys[key] = try LongTextVectors.data(known["hsk"])
+        }
+        let known = keys
+        let receiver = OCTGroupWholeReceiver(groupId: try LongTextVectors.string(group["groupId"]),
+                                             signingKey: { known[$0.uppercased()] })
+        var events: [WholeEvent] = []
+        for event in try XCTUnwrap(run["events"] as? [[String: Any]], name) {
+            let author = try LongTextVectors.string(try member(event["from"])["key"]).uppercased()
+            let at = Int64(try LongTextVectors.int(event["at"]))
+            switch try LongTextVectors.string(event["kind"]) {
+                case "map":
+                    events.append(.map(try LongTextVectors.data(event["packet"]), author, at))
+                case "text":
+                    events.append(.text(try LongTextVectors.string(event["words"]), author, at))
+                default:
+                    XCTFail("\(name): an event the lists do not read")
+            }
+        }
+        return (events, receiver)
+    }
+
+    /// What the receive path of a group does with `events` in the bed: each text stored as a row of its member as it
+    /// comes, in the place its block or the message it answers puts it, in one write with the group's newest, as a
+    /// member's text is stored; then handed to `receiver`, as each map is; a whole the receiver tells of bound as the
+    /// profile binds one (OCTRealmManager bindGroupWholeRows). The rows of the texts, in their order.
+    private func receive(_ events: [WholeEvent], by receiver: OCTGroupWholeReceiver,
+                         in bed: ForumTopicBed) throws -> [OCTMessageAbstract] {
+        var rows: [OCTMessageAbstract] = []
+        for event in events {
+            var told: [OCTGroupWholeNotice] = []
+            var author = ""
+            switch event {
+                case let .map(packet, member, at):
+                    author = member
+                    told = receiver.map(packet, from: member, at: at)
+                case let .text(words, member, at):
+                    author = member
+                    let row = try bed.text(member, Bed.t + at * 1_000, words)
+                    row.groupPrivatePeerPubkey = member.lowercased()
+                    row.chatUniqueIdentifier = bed.chat.uniqueIdentifier
+                    let realm = bed.realm
+                    realm.beginWriteTransaction()
+                    bed.places.place(row, in: bed.chat, realm: realm)
+                    realm.add(row)
+                    bed.chat.lastMessage = row
+                    try realm.commitWriteTransaction()
+                    rows.append(row)
+                    told = receiver.text(Data(words.utf8), row: row.uniqueIdentifier, from: member, at: at)
+            }
+            for notice in GroupWholeNotices.read(told) {
+                guard notice.rows.count > 1, let words = notice.words, let map = notice.map else {
+                    continue
+                }
+                XCTAssertTrue(bed.realmManager.bindGroupWhole(rows: notice.rows, in: bed.chat, author: author,
+                                                              words: words, map: map), "\(notice.rows) not bound")
+            }
+        }
+        return rows
     }
 }
 

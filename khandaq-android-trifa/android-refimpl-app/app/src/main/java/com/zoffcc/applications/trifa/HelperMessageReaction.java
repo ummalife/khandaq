@@ -91,8 +91,9 @@ public class HelperMessageReaction
      * KHANDAQ (MSG-46, 26.12.2026): when each member's reaction as it stands now was given, as this device dates it, in
      * seconds, by the key of the member (ours under OWN_MARKER), in the same entry as the times: the time its packet
      * carried, never later than it came here (docs/MESSAGE-TIME-AND-EDITS.md section 2.4), and the time it came for a
-     * packet without one; ours when it was picked. Taken when the reaction changes, so that a copy of it, which
-     * toxcore may hand over again, leaves it. The list of who reacted shows it (AirReactionWho).
+     * packet without one; ours when it was picked. A member's is taken when their reaction shows anew, so that a copy
+     * of it, which toxcore may hand over again, a newer packet of the same reaction and an emoji the message has no
+     * room for leave it. The list of who reacted shows it (AirReactionWho).
      */
     private static final String SHOWN_KEY = "s";
 
@@ -1182,10 +1183,13 @@ public class HelperMessageReaction
             // KHANDAQ (01.12.2026): changed is what shows; stored also takes a newer time of the same reaction,
             // which notifies nobody.
             final boolean changed = (applied == null) ? (oldJson != null) : !applied.equals(oldJson);
-            // KHANDAQ (MSG-46): a reaction given takes the time the list of who reacted shows (SHOWN_KEY); a copy of
-            // it, and a newer time of the same reaction, leave the one kept.
+            // KHANDAQ (MSG-46): a reaction given, one that shows anew, takes the time the list of who reacted shows
+            // (SHOWN_KEY). A copy of it, a newer packet of the same reaction (which only puts its member after those
+            // who followed under its emoji) and an emoji the message has no room for leave the one kept.
+            final boolean given = add && !emoji.equals(actorEmoji(oldJson, actor))
+                                  && emoji.equals(actorEmoji(applied, actor));
             final long sentAt = (time != 0 && !sameSecond) ? time : 0;
-            final long shownAt = (changed && add) ? shownTimeOf(time, nowSeconds()) : 0;
+            final long shownAt = given ? shownTimeOf(time, nowSeconds()) : 0;
             final String newJson = (sentAt != 0 || shownAt != 0)
                                    ? withGroupReactionTimes(applied, actor, sentAt, shownAt) : applied;
             final boolean stored = (newJson == null) ? (oldJson != null) : !newJson.equals(oldJson);

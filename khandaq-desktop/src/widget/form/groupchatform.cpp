@@ -2047,7 +2047,8 @@ void GroupChatForm::sendCircle(const QString& path, const QByteArray& tag)
             AirStrings::text(AirStrings::Text::FileUnreadable).arg(Names::isolate(info.fileName())));
     } else {
         QString replyHeader = fileReplyHeader();
-        if (!core.queueGroupAlbumItem(group->getId(), info.fileName(), path, replyHeader, tag)) {
+        if (!core.queueGroupAlbumItem(group->getId(), info.fileName(), path, replyHeader, tag,
+                                      sentNowMs())) {
             refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
         } else {
             if (!replyHeader.isEmpty()) {
@@ -2100,7 +2101,7 @@ void GroupChatForm::sendAlbumToGroup(const QStringList& paths, const QString& ca
         const QByteArray tag = Air::FileLine::makeTag(forwardId, Air::FileLine::fileIndex);
         QString replyHeader = fileReplyHeader();
         if (!core.queueGroupAlbumItem(group->getId(), names.first(), going.first(), replyHeader,
-                                      tag)) {
+                                      tag, sentNowMs())) {
             sayFilesNotSent({AirStrings::text(AirStrings::Text::FileGroupNotConnected)});
             return;
         }
@@ -2131,7 +2132,7 @@ void GroupChatForm::sendAlbumToGroup(const QStringList& paths, const QString& ca
     bool sentAny = false;
     for (int i = 0; i < going.size(); ++i) {
         if (!core.queueGroupAlbumItem(group->getId(), album.names.at(i), going.at(i), replyHeader,
-                                      album.itemIds.at(i))) {
+                                      album.itemIds.at(i), sentNowMs())) {
             refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
             continue;
         }
@@ -2214,7 +2215,7 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
             // the words of this Send wait for the last file's (captionFile).
             QByteArray queued;
             if (!core.sendGroupFileFromPath(group->getId(), sendName, path, replyHeader,
-                                            &queued)) {
+                                            &queued, sentNowMs())) {
                 refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
             } else {
                 went();
@@ -2231,7 +2232,7 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
 
         QByteArray queued;
         if (!core.sendGroupFile(group->getId(), sendName, path, payload, replyHeader,
-                                &queued)) {
+                                &queued, sentNowMs())) {
             refusals.append(AirStrings::text(AirStrings::Text::FileGroupNotConnected));
         } else {
             went();
@@ -2246,6 +2247,11 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
     }
     sayFilesNotSent(refusals);
     return sentAny;
+}
+
+qint64 GroupChatForm::sentNowMs()
+{
+    return messageDispatcher.nextEntryTime().toMSecsSinceEpoch();
 }
 
 /**

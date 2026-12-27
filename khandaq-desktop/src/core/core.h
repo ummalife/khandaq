@@ -657,11 +657,13 @@ public slots:
      * it to (groupFileSent). Else it waits for one in the queue of the files of more packets, and
      * goes from the loop of the node as they do (sendGroupFileFromPath): groupFileSendStarted,
      * then groupFileSendWaiting, then groupFileSent or groupFileSendFailed. queuedId: as
-     * sendGroupFileFromPath takes it.
+     * sendGroupFileFromPath takes it. sentMs: KHANDAQ (27.12.2026, GRP-24), when it is sent,
+     * which its entry stands at and its packets say: the next stamp of its chat, as the window
+     * gives it (GroupChatForm), so that it goes after the texts before it; 0 for now.
      */
     bool sendGroupFile(int groupId, const QString& fileName, const QString& localPath,
                        const QByteArray& fileData, const QString& replyHeader = QString(),
-                       QByteArray* queuedId = nullptr);
+                       QByteArray* queuedId = nullptr, qint64 sentMs = 0);
     /**
      * A file of more than one packet goes as its BEGIN and then its chunks, which the loop of the
      * node sends at their pace (sendGroupFileChunks): groupFileSendStarted, then
@@ -670,18 +672,19 @@ public slots:
      * there): nothing is sent then. replyHeader: as sendGroupFile takes it. queuedId: KHANDAQ
      * (inbox #44), the id of a file that waits in the queue, for its BEGIN (groupFileOffered)
      * or, of one packet, for a member (groupFileSent); left empty for one that went in its one
-     * packet at once.
+     * packet at once. sentMs: as sendGroupFile takes it.
      */
     bool sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
                                const QString& replyHeader = QString(),
-                               QByteArray* queuedId = nullptr);
+                               QByteArray* queuedId = nullptr, qint64 sentMs = 0);
     /**
      * KHANDAQ (30.11.2026): an item of an album (DESIGN-media-albums.md 2.5): into the queue of the
      * files of the group under fileId, its tag, a file of one packet too, so that the items go one
      * after another in the order of their index. As sendGroupFileFromPath otherwise: false, and
      * nothing sent, when the file cannot be read or the group would refuse its packets now.
      * sentMs: KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12), of a file sent again under its id,
-     * when its row says it was sent, which its packets say again; 0 for a new one, sent now.
+     * when its row says it was sent, which its packets say again; of a new one, the next stamp of
+     * its chat, as sendGroupFile takes it (27.12.2026); 0 for now.
      */
     bool queueGroupAlbumItem(int groupId, const QString& fileName, const QString& localPath,
                              const QString& replyHeader, const QByteArray& fileId,

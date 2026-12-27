@@ -6297,7 +6297,7 @@ void Core::askForMissingChunks(uint32_t groupId, uint32_t senderPeer, const QByt
  */
 bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& localPath,
                          const QByteArray& fileData, const QString& replyHeader,
-                         QByteArray* queuedId)
+                         QByteArray* queuedId, qint64 sentMs)
 {
     QMutexLocker ml{&coreLoopLock};
 
@@ -6305,7 +6305,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
         queuedId->clear();
     }
     if (fileData.isEmpty()) {
-        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId);
+        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId, sentMs);
     }
 
     if (fileData.size() > Air::LargeFiles::groupSendCap(groupV2SendOn)) {
@@ -6314,7 +6314,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     }
 
     if (static_cast<size_t>(fileData.size()) > NGC_SINGLE_PKT_MAX_FILESIZE) {
-        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId);
+        return sendGroupFileFromPath(groupId, fileName, localPath, replyHeader, queuedId, sentMs);
     }
 
     // KHANDAQ (29.11.2026, owner: the files sent from the desktop did not reach the phones of a
@@ -6329,7 +6329,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     if (groupFileMembers(groupId) <= 0 || groupFileQueue.waits(groupId)
         || groupFileTails.contains(groupId)) {
         return queueGroupFile(groupId, fileName, localPath, fileData.size(), replyHeader,
-                              fileData, queuedId);
+                              fileData, queuedId, QByteArray(), sentMs);
     }
 
     QByteArray msgId(32, 0);
@@ -6344,8 +6344,8 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     kept.replyHeader = replyHeader;
     kept.data = fileData;
     // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): sent now, which its entry and its packet
-    // say.
-    kept.sentMs = QDateTime::currentMSecsSinceEpoch();
+    // say: the time the window gives, the next stamp of its chat (27.12.2026), or now.
+    kept.sentMs = sentMs > 0 ? sentMs : QDateTime::currentMSecsSinceEpoch();
     if (!sendGroupFilePacket(static_cast<uint32_t>(groupId), msgId, kept)) {
         return false;
     }
@@ -6445,7 +6445,7 @@ void Core::setGroupFileNotices(std::function<QString(const QString&, qint64)> wo
 }
 
 bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QString& localPath,
-                                 const QString& replyHeader, QByteArray* queuedId)
+                                 const QString& replyHeader, QByteArray* queuedId, qint64 sentMs)
 {
     // KHANDAQ (internal audit 2026-08-22): every other entry point into toxcore takes this lock; this
     // one did not, so a group file sent from the GUI thread raced tox_iterate on the core thread.
@@ -6475,14 +6475,14 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
     if (static_cast<uint64_t>(fileSize) <= NGC_SINGLE_PKT_MAX_FILESIZE) {
         const QByteArray payload = in.readAll();
         in.close();
-        return sendGroupFile(groupId, wireName, localPath, payload, replyHeader, queuedId);
+        return sendGroupFile(groupId, wireName, localPath, payload, replyHeader, queuedId, sentMs);
     }
     in.close();
 
     // 0.2.56: the chunks go from the loop of the node, at their pace (sendGroupFileChunks); the
     // window's thread only queues the file. Air::GroupFileQueue says why.
     return queueGroupFile(groupId, wireName, localPath, fileSize, replyHeader, QByteArray(),
-                          queuedId);
+                          queuedId, QByteArray(), sentMs);
 }
 
 bool Core::queueGroupAlbumItem(int groupId, const QString& fileName, const QString& localPath,

@@ -128,6 +128,8 @@ public:
     size_t heldCaptions() const;
     /** KHANDAQ (inbox #137, 04.12.2026): toxcore's key of ours in the group now. */
     ToxPk groupSelfKey() const override;
+    /** KHANDAQ (27.12.2026): the next stamp of the group, as its texts take it. */
+    QDateTime nextEntryTime() override;
     void onMessageReceived(ToxPk const& sender, bool isAction, QString const& content,
                            uint32_t wireId = 0);
     /**

@@ -170,6 +170,11 @@ public:
     Message processIncomingCoreMessage(bool isAction, const QString& message);
     Message processIncomingExtMessage(const QString& content);
     /**
+     * KHANDAQ (27.12.2026): the date of a new entry of this chat that is no message, a file: the
+     * next stamp, as a message takes it (EntryStamps).
+     */
+    QDateTime nextEntryTime();
+    /**
      * KHANDAQ (27.12.2026): the clock the dates of the entries of this chat read (EntryStamps),
      * for the tests; an empty one is the system's.
      */

@@ -360,6 +360,22 @@ void ChatHistory::markOursWaiting(const ToxFile& file)
 
 void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
 {
+    // KHANDAQ (27.12.2026): a file whose entry is made now is dated as a text is, by the next stamp
+    // of the chat (IMessageDispatcher::nextEntryTime), not by the clock: the stamps of the texts
+    // just before it may run ahead of the clock, and it would stand before them. Its row and its
+    // entry take that one time (ToxFile::entryTime); a start of a transfer shown already takes a
+    // stamp too and keeps the time of its entry.
+    if (file.status != ToxFile::INITIALIZING) {
+        takeFileUpdate(sender, file);
+        return;
+    }
+    ToxFile entered = file;
+    entered.enteredTime = dispatcher.nextEntryTime();
+    takeFileUpdate(sender, entered);
+}
+
+void ChatHistory::takeFileUpdate(const ToxPk& sender, const ToxFile& file)
+{
     if (canUseHistory()) {
         switch (file.status) {
         case ToxFile::INITIALIZING: {

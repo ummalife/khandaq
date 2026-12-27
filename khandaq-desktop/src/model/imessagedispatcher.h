@@ -152,6 +152,17 @@ public:
         return ToxPk();
     }
 
+    /**
+     * @brief KHANDAQ (27.12.2026): the time a new entry of a file takes, one that came
+     * (ChatHistory::onFileUpdated) or one of ours that goes now (GroupChatForm): the next stamp of
+     * the chat, as a message takes it, so that it stands after every entry made before it. Now by
+     * default, for a chat that stands its entries as they came, not by their time.
+     */
+    virtual QDateTime nextEntryTime()
+    {
+        return QDateTime::currentDateTime();
+    }
+
 signals:
     /**
      * @brief Emitted when a message is received and processed

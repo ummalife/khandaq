@@ -168,8 +168,15 @@ struct ToxFile
      */
     QDateTime sentTime;
     /**
+     * KHANDAQ (27.12.2026): the time a new entry of a file takes when it is not relayed and not
+     * ours with a sentTime: the next stamp of its chat (ChatHistory::onFileUpdated), as a text
+     * takes it, after every entry made before it, where now could stand before texts dated ahead
+     * of the clock. Invalid until then.
+     */
+    QDateTime enteredTime;
+    /**
      * The time a new entry of the file and its row in the history take: relayedTime, of ours its
-     * sentTime, or now.
+     * sentTime, else enteredTime, or now.
      */
     QDateTime entryTime() const;
     /** KHANDAQ (0.2.57): of a file of the person, what tells the file it goes to (Stamp). */

@@ -75,7 +75,10 @@ QDateTime ToxFile::entryTime() const
     if (relayedTime.isValid()) {
         return relayedTime;
     }
-    return direction == SENDING && sentTime.isValid() ? sentTime : QDateTime::currentDateTime();
+    if (direction == SENDING && sentTime.isValid()) {
+        return sentTime;
+    }
+    return enteredTime.isValid() ? enteredTime : QDateTime::currentDateTime();
 }
 
 void ToxFile::setFilePath(QString path)

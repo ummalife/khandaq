@@ -56,8 +56,8 @@ TABS = ("media", "files", "voice")
 CLIENTS = ("android", "ios", "desktop")
 # What a client may leave out until it does it.
 PARTS = ("tab", "shown", "order", "state", "tap.play")
-# The desktop has no gallery of a chat in version 1 (section 10): it reads none of these yet.
-PENDING = {"desktop": list(PARTS[:4])}
+# No client leaves a part out: the desktop reads all of them since the rules of its gallery (MED-29).
+PENDING = {}
 
 MINUTE = 60 * 1000
 HOUR = 60 * MINUTE

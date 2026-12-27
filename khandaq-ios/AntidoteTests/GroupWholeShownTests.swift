@@ -197,7 +197,7 @@ final class GroupWholeBed {
     /// The rows of the profile `predicate` names, by their time. They are of the app's class, which a cast of this
     /// bundle's does not take (GroupWholeLiveTests).
     func ids(_ predicate: NSPredicate) throws -> [String] {
-        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
         let found = try XCTUnwrap(realmManager.objects(with: messageClass, predicate: predicate))
             .sortedResults(usingKeyPath: "dateInterval", ascending: true)
         return (0..<found.count).map {

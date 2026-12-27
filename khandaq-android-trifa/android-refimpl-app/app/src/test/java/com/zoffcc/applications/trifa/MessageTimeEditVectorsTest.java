@@ -116,11 +116,62 @@ public class MessageTimeEditVectorsTest
                 assertEquals(name, HelperGeneric.short_time_format(shown),
                              HelperGeneric.format_chat_message_time(m, ours));
                 assertEquals(name, shown, AirRepository.shownMs(m));
-                assertEquals(name, shown, HelperReply.replyDate(m));
+                // KHANDAQ (version 11, 2.4): the head of a reply to a person's text names it by the second it says.
+                assertEquals(name, ours ? shown : sent, HelperReply.replyDate(m));
             }
             cases++;
         }
         assertEquals(16, cases);
+    }
+
+    /** KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): the window and the link are the contract's. */
+    @Test
+    public void the_window_and_the_link_of_a_text_of_a_person_are_the_contracts()
+    {
+        final JsonObject numbers = vectors.getAsJsonObject("place");
+        assertEquals(numbers.get("windowMs").getAsLong(), DirectTextPlace.LIVE_WINDOW_MS);
+        assertEquals(numbers.get("linkMs").getAsLong(), DirectTextPlace.LINK_STOOD_MS);
+    }
+
+    /**
+     * KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): every place case on a row stored as
+     * receive_incoming_message stores a person's text, placed by DirectTextPlace with how long the link had stood and
+     * where the message it quotes stands: where the log stands it, the moment of its bubble, of the row of the list and
+     * of its first version in the history of an edit, and the time the head of a reply to it carries.
+     */
+    @Test
+    public void every_place_case_stands_dates_and_names_a_text_of_a_person_alike()
+    {
+        int cases = 0;
+        for (final JsonElement e : vectors.getAsJsonObject("cases").getAsJsonArray("place"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final JsonObject f = c.getAsJsonObject("facts");
+            final JsonObject expect = c.getAsJsonObject("expect");
+            final String name = c.get("name").getAsString();
+            final long arrived = f.get("arrivedMs").getAsLong();
+            final long sentSec = f.get("sentMs").isJsonNull() ? 0L : f.get("sentMs").getAsLong() / 1000L;
+            final long link = f.get("linkMs").isJsonNull() ? -1L : f.get("linkMs").getAsLong();
+            final long quoted = f.get("quotedMs").isJsonNull() ? 0L : f.get("quotedMs").getAsLong();
+            final Message m = new Message();
+            m.tox_friendpubkey = "D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4DDDD0047";
+            m.direction = 0;
+            m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+            m.rcvd_timestamp = arrived;
+            m.sent_timestamp = (sentSec > 0L) ? sentSec * 1000L : arrived;
+            new DirectTextPlace().place(m, sentSec, link, () -> quoted);
+            final long shown = expect.get("shownMs").getAsLong();
+            final boolean came = "came".equals(expect.get("stands").getAsString());
+            assertEquals(name, came ? arrived : m.sent_timestamp, DirectTextPlace.placeMs(m));
+            assertEquals(name, shown, MessageClock.shownMs(m));
+            assertEquals(name, HelperGeneric.short_time_format(shown),
+                         HelperGeneric.format_chat_message_time(m, false));
+            assertEquals(name, shown, AirRepository.shownMs(m));
+            assertEquals(name, shown, EditHistoryBook.firstMs(m));
+            assertEquals(name, expect.get("headMs").getAsLong(), HelperReply.replyDate(m));
+            cases++;
+        }
+        assertEquals(8, cases);
     }
 
     /**

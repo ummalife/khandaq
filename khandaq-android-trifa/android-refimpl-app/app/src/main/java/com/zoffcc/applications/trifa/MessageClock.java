@@ -129,7 +129,22 @@ final class MessageClock
     /** The moment of a message of a person or of Saved Messages (a row of ours there, sent then). */
     static long shownMs(final com.zoffcc.applications.sorm.Message m)
     {
-        return shownMs(m.direction == 1, m.sent_timestamp, m.rcvd_timestamp);
+        return shownMs(m.direction == 1, m);
+    }
+
+    /**
+     * KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4, 2): the moment of a row of a chat with a person or of
+     * Saved Messages, ours as the screen that shows it says (HelperGeneric.format_chat_message_time): a person's text
+     * that stands where it came (DirectTextPlace) by the second it says, never more than 2 s before it came nor after
+     * it; any other row as before.
+     */
+    static long shownMs(final boolean ours, final com.zoffcc.applications.sorm.Message m)
+    {
+        if (!ours && DirectTextPlace.standsWhereItCame(m) && (m.sent_timestamp > 0L))
+        {
+            return DirectTextPlace.shownMs(m.sent_timestamp, m.rcvd_timestamp);
+        }
+        return shownMs(ours, m.sent_timestamp, m.rcvd_timestamp);
     }
 
     /**

@@ -37,6 +37,11 @@ public class DirectTextPlaceTest
     /** A whole second, and its start in ms. */
     private static final long S = 1_765_000_000L;
     private static final long MS = S * 1000L;
+    /** KHANDAQ (version 11): how long the link had stood in the tester's report. */
+    private static final long STOOD = 5L * 60_000L;
+    /** The tail of our own key, and of the person's (MessageReplyHelper.pubkeyTail). */
+    private static final String OUR_TAIL = "0A0B0C0D";
+    private static final String PERSON_TAIL = "DDDD0016";
 
     /** What this run of the app keeps of the texts that came (DirectTextPlace.INCOMING). */
     private DirectTextPlace incoming = new DirectTextPlace();
@@ -244,14 +249,24 @@ public class DirectTextPlaceTest
         final String helper = code("HelperGeneric.java");
         final String receive = body(helper, "static void receive_incoming_message(");
         final int said = receive.indexOf("m.sent_timestamp = message_timestamp * 1000;");
-        final int placed = receive.indexOf("DirectTextPlace.INCOMING.place(m, message_timestamp);");
+        // KHANDAQ (version 11): with how long the person's link had stood, and where the message it quotes stands.
+        final int link = receive.indexOf(
+                "final long link_ms = HelperFiletransfer.friend_online_for_ms(m.tox_friendpubkey);");
+        final int placed = receive.indexOf(
+                "DirectTextPlace.INCOMING.place(m, message_timestamp, link_ms, () -> HelperReply.quotedPlaceMs(m));");
         assertTrue(said >= 0);
-        assertTrue(placed > said);
+        assertTrue(link > said);
+        assertTrue(placed > link);
         assertTrue(placed > receive.indexOf("m.rcvd_timestamp = System.currentTimeMillis();"));
         assertTrue(placed < receive.indexOf("insert_into_message_db(m", said));
         final String place = code("DirectTextPlace.java");
         assertFalse(place.contains("orma"));
         assertFalse(place.contains("selectFrom"));
+        // The message a reply quotes is looked for only for a text that opens with a head, among the last rows of the
+        // chat alone.
+        final String quoted = body(code("HelperReply.java"), "static long quotedPlaceMs(");
+        assertTrue(quoted.contains("MessageReplyHelper.headTimeMs(m.text) <= 0L"));
+        assertTrue(quoted.contains(".orderByIdDesc().limit(QUOTED_PLACE_ROWS)"));
         // The log is read in the order of places, and a row given while it is read is kept at its place.
         final String messages = body(code("MessageListFragment.java"),
                                      "private List<com.zoffcc.applications.sorm.Message> get_messages()");
@@ -259,6 +274,111 @@ public class DirectTextPlaceTest
         final String after = body(code("MessagelistAdapter.java"),
                                   "private static boolean sent_after(final Message one, final Message other)");
         assertTrue(after.contains("DirectTextPlace.LOG_ORDER.compare(one, other) > 0"));
+    }
+
+    @Test
+    public void a_text_on_a_link_that_stood_stands_where_it_came_whatever_its_clock_says()
+    {
+        // KHANDAQ (version 11, a tester's report): the person's clock runs a minute behind ours, on a link that had
+        // stood for 5 min. Their reply came a minute after the second it says, past the window, and stood over the
+        // texts written before it, dated a minute back.
+        final Message first = ourText("Written before", MS - 50_000L);
+        final Message quoted = ourText("On top", MS - 3_000L);
+        final Message reply = onLink("Haha", S - 60L, MS + 400L, STOOD);
+
+        assertEquals(Arrays.asList(first, quoted, reply), log());
+        assertTrue(DirectTextPlace.standsWhereItCame(reply));
+        assertEquals("its row keeps its second", (S - 60L) * 1000L, reply.sent_timestamp);
+        assertEquals("dated 2 s before it came", MS + 400L - DirectTextPlace.LIVE_WINDOW_MS,
+                     MessageClock.shownMs(reply));
+    }
+
+    @Test
+    public void the_link_counts_once_it_has_stood_a_minute()
+    {
+        assertFalse("just short of a minute", DirectTextPlace.standsWhereItCame(
+                onLink("Short of a minute", S - 60L, MS, DirectTextPlace.LINK_STOOD_MS - 1L)));
+        assertTrue("a minute", DirectTextPlace.standsWhereItCame(
+                onLink("A minute", S - 61L, MS + 1L, DirectTextPlace.LINK_STOOD_MS)));
+        assertFalse("a link not known counts for nothing", DirectTextPlace.standsWhereItCame(
+                onLink("Not known", S - 62L, MS + 2L, -1L)));
+    }
+
+    @Test
+    public void a_text_that_waited_stands_at_its_second_in_the_first_minute_of_the_link()
+    {
+        // What waited on the person's device goes in the first moments of the link, and was written then.
+        final Message now = ourText("Now", MS);
+        final Message waited = onLink("Written an hour ago", S - 3600L, MS + 300L, 3_000L);
+
+        assertFalse(DirectTextPlace.standsWhereItCame(waited));
+        assertEquals(Arrays.asList(waited, now), log());
+        assertEquals("dated by its second", (S - 3600L) * 1000L, MessageClock.shownMs(waited));
+    }
+
+    @Test
+    public void a_reply_in_the_first_minute_of_the_link_never_stands_over_what_it_quotes()
+    {
+        // Version 11, rule 5: the link came up 10 s before, the person's clock runs a minute behind ours, and the reply
+        // quotes our text, which stands 30 s before it came.
+        final Message quoted = ourText("On top", MS - 30_000L);
+        final Message reply = onLink(reply(OUR_TAIL, MS - 30_000L, "On top", "Haha"), S - 60L, MS, 10_000L);
+
+        assertTrue(DirectTextPlace.standsWhereItCame(reply));
+        assertEquals(Arrays.asList(quoted, reply), log());
+        assertEquals("dated as a text that came live", MS - DirectTextPlace.LIVE_WINDOW_MS,
+                     MessageClock.shownMs(reply));
+    }
+
+    @Test
+    public void a_reply_to_a_message_before_its_second_stays_at_its_second()
+    {
+        final Message quoted = ourText("Long ago", MS - 7_200_000L);
+        final Message now = ourText("Now", MS - 1_000L);
+        final Message reply = onLink(reply(OUR_TAIL, MS - 7_200_000L, "Long ago", "Answer"), S - 3600L, MS, 10_000L);
+
+        assertFalse(DirectTextPlace.standsWhereItCame(reply));
+        assertEquals(Arrays.asList(quoted, reply, now), log());
+    }
+
+    @Test
+    public void the_place_of_a_quoted_message_is_read_off_the_rows_as_the_chat_finds_it()
+    {
+        final Message ours = ourText("On top", MS - 30_000L);
+        final Message live = onLink("Live words", S - 20L, MS - 20_000L + 300L, STOOD);
+        final List<Message> rows = new ArrayList<>(stored);
+
+        assertEquals("by the time of its head", MS - 30_000L, DirectTextPlace.quotedPlaceMs(
+                row(PERSON, reply(OUR_TAIL, MS - 30_000L, "On top", "One"), S, MS), rows, OUR_TAIL));
+        assertEquals("by its words, the head a minute away", MS - 30_000L, DirectTextPlace.quotedPlaceMs(
+                row(PERSON, reply(OUR_TAIL, MS - 90_000L, "On top", "Two"), S, MS), rows, OUR_TAIL));
+        assertEquals("a text of the person where it came", live.rcvd_timestamp, DirectTextPlace.quotedPlaceMs(
+                row(PERSON, reply(PERSON_TAIL, (S - 20L) * 1000L, "Live words", "Three"), S, MS), rows, OUR_TAIL));
+        assertEquals("no head", 0L, DirectTextPlace.quotedPlaceMs(row(PERSON, "Four", S, MS), rows, OUR_TAIL));
+        assertEquals("nothing here", 0L, DirectTextPlace.quotedPlaceMs(
+                row(PERSON, reply(OUR_TAIL, MS - 600_000L, "Not here", "Five"), S, MS), rows, OUR_TAIL));
+        assertEquals("no rows", 0L, DirectTextPlace.quotedPlaceMs(
+                row(PERSON, reply(OUR_TAIL, MS - 30_000L, "On top", "Six"), S, MS), new ArrayList<>(), OUR_TAIL));
+        assertEquals(MS - 30_000L, ours.sent_timestamp);
+    }
+
+    @Test
+    public void a_text_that_stands_where_it_came_is_dated_within_the_window_before_it_came()
+    {
+        // Version 11, 2.4, 2: by the second it says, never more than 2 s before it came, nor after it.
+        final Message inWindow = onLink("In its window", S, MS + 1_500L, STOOD);
+        // A part of its second that came past the window stands after it (2.4.3, 3), and is dated so too.
+        final Message part = store(row(PERSON, "And a part of it", S, MS + 5_000L), S);
+        final Message behind = onLink("A clock behind", S - 120L, MS + 2_500L, STOOD);
+        final Message ahead = onLink("A clock ahead", S + 120L, MS + 3_500L, STOOD);
+
+        assertEquals(MS, MessageClock.shownMs(inWindow));
+        assertTrue(DirectTextPlace.standsWhereItCame(part));
+        assertEquals(MS + 3_000L, MessageClock.shownMs(part));
+        assertEquals(MS + 500L, MessageClock.shownMs(behind));
+        assertEquals(MS + 3_500L, MessageClock.shownMs(ahead));
+        // A row a screen shows as ours, as in Saved Messages, by its own time as before.
+        assertEquals((S - 120L) * 1000L, MessageClock.shownMs(true, behind));
     }
 
     // ---- helpers ----
@@ -295,6 +415,31 @@ public class DirectTextPlaceTest
         m.id = stored.size() + 1;
         stored.add(m);
         return m;
+    }
+
+    /**
+     * A text of the person as receive_incoming_message stores it, on a link that had stood for linkMs (-1: not known),
+     * placed by what this run of the app keeps; the message it quotes is looked for among the rows stored before it.
+     */
+    private Message onLink(final String words, final long sentSec, final long arrivedMs, final long linkMs)
+    {
+        final Message m = row(PERSON, words, sentSec, arrivedMs);
+        final List<Message> before = new ArrayList<>(stored);
+        incoming.place(m, sentSec, linkMs, () -> DirectTextPlace.quotedPlaceMs(m, before, OUR_TAIL));
+        m.id = stored.size() + 1;
+        stored.add(m);
+        return m;
+    }
+
+    /** The words of a reply as a client writes them: the head that names the quoted message, then its own. */
+    private static String reply(final String tail, final long headMs, final String quoted, final String words)
+    {
+        final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
+        meta.senderPubkeyTail = tail;
+        meta.sortTimestampMs = headMs;
+        meta.senderName = "Self";
+        meta.previewText = quoted;
+        return MessageReplyHelper.encode(meta, words);
     }
 
     /** A file of the person as the file callback stores it, at the moment it came. */

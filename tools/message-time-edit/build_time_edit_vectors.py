@@ -24,6 +24,12 @@ with one hash, edited as any other text of ours that reached them (e11).
 Version 10 (task 50, MSG-44, docs/LONG-TEXTS.md 7.6): a text of a group that went as a whole of more than one part has
 no Edit; one that waits for its group changes in place as any other. "whole" cases, a list of their own, so that a
 client reads them once it has the rule; `parts` is how many parts its whole goes or went in.
+Version 11 (section 2.4.3, a tester's report on Android): a person's text that came while the link to its person had
+stood for 60 s, or that quotes a message standing after its second, came live as one in its window of 2 s does: it
+stands where it came and is dated by its second, never more than 2 s before it came; the head of a reply to a person's
+text carries the second the text says. "place" cases, a list of their own for the same reason, take what a client
+knows of such a text as it comes and say where it stands, the moment it is dated by and the time of the head; "shown"
+cases of a person's text are of texts that came late or within the window.
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -61,6 +67,11 @@ WRITTEN_HOLD_MS = 60 * 1000
 WRITTEN_HELD = 64
 WRITTEN_OLDEST_MS = 30 * 24 * HOUR_MS
 TAKES_FACTS = {"authorKey", "messageId", "arrivedMs", "sentMs", "fromKey", "anchorId", "writtenMs"}
+# Version 11: where a person's text stands (section 2.4.3).
+LIVE_WINDOW_MS = 2 * 1000
+LINK_STOOD_MS = 60 * 1000
+PLACE_FACTS = {"sentMs", "arrivedMs", "linkMs", "quotedMs"}
+STANDS = ("came", "second")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -293,6 +304,49 @@ def shown_cases():
                chat="group", ours=False, kind="file", sentMs=came - 2 * minute, arrivedMs=came)
 
 
+def place(facts):
+    """Version 11 (section 2.4.3): where a person's text stands in the log of a chat with them (`came`: where it came,
+    `second`: at the second it says), the moment it is dated by (section 2.4, 2) and the time the head of a reply to it
+    carries. It came live in its window of 2 s, on a link that had stood for 60 s, or quoting a message that stands
+    after its second; one that says no second stands where it came and is dated and named by when it came."""
+    sent, arrived, link, quoted = facts["sentMs"], facts["arrivedMs"], facts["linkMs"], facts["quotedMs"]
+    if sent is None:
+        return {"stands": "came", "shownMs": arrived, "headMs": arrived}
+    live = ((arrived - sent <= LIVE_WINDOW_MS) or (link is not None and link >= LINK_STOOD_MS)
+            or (quoted is not None and quoted > sent))
+    if live:
+        return {"stands": "came", "shownMs": min(arrived, max(sent, arrived - LIVE_WINDOW_MS)), "headMs": sent}
+    return {"stands": "second", "shownMs": min(sent, arrived), "headMs": sent}
+
+
+def place_cases():
+    """Version 11: a person's text as it comes; AT is the second it says, where it says one."""
+    def case(name, stands, shown_ms, head_ms, **facts):
+        return {"name": name, "facts": facts, "expect": {"stands": stands, "shownMs": shown_ms, "headMs": head_ms}}
+
+    minute, hour, stood = MINUTE_MS, HOUR_MS, 5 * MINUTE_MS
+    yield case("p1 a clock that is right, the link not known: in its window, where it came, dated by its second",
+               "came", AT, AT, sentMs=AT, arrivedMs=AT + 700, linkMs=None, quotedMs=None)
+    yield case("p2 the tester's report: a clock about a minute behind on a link that stood 5 min: where it came, "
+               "dated 2 s before it came", "came", AT + minute + 1400 - 2000, AT,
+               sentMs=AT, arrivedMs=AT + minute + 1400, linkMs=stood, quotedMs=None)
+    yield case("p3 a clock a minute ahead: where it came, dated when it came; the head says its second",
+               "came", AT + 500, AT + minute, sentMs=AT + minute, arrivedMs=AT + 500, linkMs=stood, quotedMs=None)
+    yield case("p4 a text that waited an hour, 3 s after the link came up: at its second, dated by it",
+               "second", AT, AT, sentMs=AT, arrivedMs=AT + hour + 300, linkMs=3000, quotedMs=None)
+    yield case("p5 a reply that waited from a clock a minute behind, to a message before its second: at its second, "
+               "dated by that clock", "second", AT, AT,
+               sentMs=AT, arrivedMs=AT + hour + minute, linkMs=2000, quotedMs=AT - 2 * minute)
+    yield case("p6 a reply 10 s after the link came up, from a clock a minute behind, to a message that stands 30 s "
+               "before it came: where it came", "came", AT + minute, AT,
+               sentMs=AT, arrivedMs=AT + minute + 2000, linkMs=10 * 1000, quotedMs=AT + 32 * 1000)
+    yield case("p7 the tail of a queue: a text that waited 10 min and went 75 s after the link came up: where it came, "
+               "dated 2 s before it came", "came", AT + 10 * minute - 2000, AT,
+               sentMs=AT, arrivedMs=AT + 10 * minute, linkMs=75 * 1000, quotedMs=None)
+    yield case("p8 a text of an older client without the trailer: where it came, dated and named by when it came",
+               "came", AT + 900, AT + 900, sentMs=None, arrivedMs=AT + 900, linkMs=stood, quotedMs=None)
+
+
 def written_packet(anchor_id, written_ms):
     """The packet 02 69 (section 2.5, 1): the header of a Khandaq NGC packet under version 2, the text's message id
     and 28 zero bytes, the time it was written in Unix milliseconds."""
@@ -473,7 +527,15 @@ def wrong_cases(cases):
             yield "%s: unknown facts" % case["name"]
         if takes(case["facts"]) != case["expect"]:
             yield "%s: the reference says %s" % (case["name"], takes(case["facts"]))
-    for kind in ("cycle", "clock", "edit", "forward", "whole", "shown"):
+    for case in cases["place"]:
+        facts = case["facts"]
+        if set(facts) != PLACE_FACTS or case["expect"]["stands"] not in STANDS:
+            yield "%s: unknown fact or place" % case["name"]
+        elif (facts["sentMs"] or 0) % 1000:
+            yield "%s: a trailer says a whole second" % case["name"]
+        if place(facts) != case["expect"]:
+            yield "%s: the reference says %s" % (case["name"], json.dumps(place(facts)))
+    for kind in ("cycle", "clock", "edit", "forward", "whole", "shown", "place"):
         names = [case["name"] for case in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -489,7 +551,7 @@ def main(argv):
         str(Path(__file__).with_name("time_edit_vectors.json"))]
     cases = {"cycle": list(cycle_cases()), "clock": list(clock_cases()), "edit": list(edit_cases()),
              "forward": list(forward_cases()), "whole": list(whole_cases()), "shown": list(shown_cases()),
-             "written": written_cases()}
+             "written": written_cases(), "place": list(place_cases())}
     wrong = list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
@@ -498,6 +560,7 @@ def main(argv):
                        "windowMs": WINDOW_MS,
                        "written": {"waitMs": WRITTEN_WAIT_MS, "holdMs": WRITTEN_HOLD_MS, "held": WRITTEN_HELD,
                                    "oldestMs": WRITTEN_OLDEST_MS, "length": WRITTEN_LENGTH},
+                       "place": {"windowMs": LIVE_WINDOW_MS, "linkMs": LINK_STOOD_MS},
                        "cases": cases}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:
@@ -513,9 +576,10 @@ def main(argv):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
     counts = (tuple(len(cases[k]) for k in ("cycle", "clock", "edit", "forward", "whole", "shown"))
-              + tuple(len(cases["written"][k]) for k in ("packet", "drops", "goes", "takes", "shown")))
+              + tuple(len(cases["written"][k]) for k in ("packet", "drops", "goes", "takes", "shown"))
+              + (len(cases["place"]),))
     print("%d cycle, %d clock, %d edit, %d forward, %d whole, %d shown cases; written: %d packet, %d drops, %d goes, "
-          "%d takes, %d shown" % counts)
+          "%d takes, %d shown; %d place" % counts)
     return 0
 
 

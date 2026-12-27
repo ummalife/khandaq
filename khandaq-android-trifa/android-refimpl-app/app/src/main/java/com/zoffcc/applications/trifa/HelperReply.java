@@ -40,9 +40,17 @@ final class HelperReply
      * The date a reply to the message names it by (ChatReplyPreviewController.startReplyToMessage). KHANDAQ (inbox #198,
      * docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment its bubble shows, when it was sent and never after it came; a text
      * of the person that came late carried when it came, and the device of its author found no message there.
+     * KHANDAQ (version 11): a text of the person by the second it says, its trailer's, which the device of its author
+     * keeps as its own time of it; by the moment it is dated by, a text from a clock behind or ahead of ours was found
+     * by its words alone. A delete here is kept by the same date (rememberDeletedReplyTarget).
      */
     static long replyDate(final Message m)
     {
+        if ((m.direction == 0) && (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
+            && (m.sent_timestamp > 0L))
+        {
+            return m.sent_timestamp;
+        }
         return MessageClock.shownMs(m);
     }
 
@@ -58,6 +66,36 @@ final class HelperReply
     {
         // KHANDAQ (inbox #198): the moment its bubble shows (docs/MESSAGE-TIME-AND-EDITS.md 2.4).
         return MessageClock.shownMs(m);
+    }
+
+    /** KHANDAQ (version 11): how many of the last rows of a chat quotedPlaceMs looks among. */
+    static final int QUOTED_PLACE_ROWS = 64;
+
+    /**
+     * KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3, 5): where the message that m, a text of a person as
+     * receive_incoming_message stores it, quotes stands in the log, among the last QUOTED_PLACE_ROWS rows of their chat
+     * (DirectTextPlace.quotedPlaceMs); 0 for none. DirectTextPlace asks it only of a text that would come late, and the
+     * rows are read only for one that opens with a head.
+     */
+    static long quotedPlaceMs(@Nullable final Message m)
+    {
+        if ((m == null) || (orma == null) || (m.tox_friendpubkey == null)
+            || (MessageReplyHelper.headTimeMs(m.text) <= 0L))
+        {
+            return 0L;
+        }
+        try
+        {
+            final List<Message> rows = orma.selectFromMessage().tox_friendpubkeyEq(m.tox_friendpubkey)
+                                           .orderByIdDesc().limit(QUOTED_PLACE_ROWS).toList();
+            return DirectTextPlace.quotedPlaceMs(m, rows,
+                                                 MessageReplyHelper.pubkeyTail(MessageReplyHelper.ownPublicKey()));
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "quotedPlaceMs:EE:" + e.getMessage());
+            return 0L;
+        }
     }
 
     /**
@@ -458,18 +496,25 @@ final class HelperReply
         final long to = dateMs + ReplyTargetTombstones.WINDOW_MS;
         try
         {
-            final List<long[]> near = new ArrayList<>();
+            final Map<Long, long[]> near = new LinkedHashMap<>();
             for (final Message row : orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).directionEq(0)
                                          .rcvd_timestampBetween(from, to).toList())
             {
-                near.add(new long[]{row.id, replyDate(row)});
+                near.put(row.id, new long[]{row.id, replyDate(row)});
+            }
+            // KHANDAQ (version 11): a text of the person is named by the second it says (replyDate), which may lie a
+            // minute or more from when it came.
+            for (final Message row : orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).directionEq(0)
+                                         .sent_timestampBetween(from, to).toList())
+            {
+                near.put(row.id, new long[]{row.id, replyDate(row)});
             }
             for (final Message row : orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).directionEq(1)
                                          .sent_timestampBetween(from, to).toList())
             {
-                near.add(new long[]{row.id, replyDate(row)});
+                near.put(row.id, new long[]{row.id, replyDate(row)});
             }
-            return near;
+            return new ArrayList<>(near.values());
         }
         catch (Exception e)
         {

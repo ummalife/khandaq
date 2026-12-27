@@ -132,7 +132,8 @@ final class EditHistoryBook
     /** The moment the bubble of a person's message dates it by (docs/MESSAGE-TIME-AND-EDITS.md section 2.4). */
     static long firstMs(final Message m)
     {
-        return MessageClock.shownMs(m.direction == 1, m.sent_timestamp, m.rcvd_timestamp);
+        // KHANDAQ (version 11): as the bubble, a person's text that stands where it came too (MessageClock.shownMs).
+        return MessageClock.shownMs(m);
     }
 
     /** The moment the bubble of a message of a group dates it by. */

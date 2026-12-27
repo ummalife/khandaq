@@ -891,7 +891,9 @@ its rule in `tokens.json`):
   end edge for ours, 4 apart, wrapping within the widest bubble. A chip is a pill (`round`, padding 4 and 8,
   caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`. On
   Android since the redesign v2 (the kit's `.km-heart`) a chip is padded 4 and 10 with the count at 600,
-  theirs in `bubble-other-meta`, ours on `selected` (the kit's tint) in `accent`.
+  theirs in `bubble-other-meta`, ours on `selected` (the kit's tint) in `accent`. A copy of the reaction a person
+  shows (its packet sent again, after a reconnect) is no new reaction (MSG-46): it moves no chip, also once ours
+  came after it, and it neither marks the chat nor notifies (docs/DESIGN-chatlist-badges.md 2.1).
 - **Reactions inside the bubble (the phones, redesign v2, C03).** On the phones (Android since 17.12.2026, iOS
   since 18.12.2026) the chips are no longer under the bubble but inside it, as the kit's `.km-heart` stands in
   `.km-msg` before `.km-clock`: they are one more piece of the meta, the first one. Everything below is what a

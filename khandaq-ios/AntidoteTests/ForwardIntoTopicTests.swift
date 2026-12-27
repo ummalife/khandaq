@@ -222,7 +222,7 @@ final class ForwardIntoTopicTests: ForumTopicTestCase {
     func testThePickersOfAForwardAndAShareAskAGroupWithTopicsForItsPlace() throws {
         let (bed, groups, objects) = try topicBed("pickers-ask")
         let hiking = try bed.otherChat()
-        let neighbour = try personChat(in: bed, name: "Neighbour", key: String(repeating: "C3", count: 32))
+        let (neighbour, _) = try personChat(in: bed, name: "Neighbour", key: String(repeating: "C3", count: 32))
         let manager = TopicManager(chats: OCTSubmanagerChatsMock(realm: bed.realm), groups: groups, objects: objects,
                                    user: OCTSubmanagerUserMock())
         kept.append(manager)
@@ -245,6 +245,176 @@ final class ForwardIntoTopicTests: ForumTopicTestCase {
             XCTAssertEqual([group, other, person].map { choice.tap($0) }, [.place, .marked, .marked], name)
             XCTAssertEqual(picker.places(of: group).map { $0.place }, [.general], name)
         }
+    }
+
+    // MARK: - Send into the place (12.2 rule 2, 12.4)
+
+    /// Send writes into the place chosen for each group: into a topic the comment, the text forwarded and the line of a
+    /// file each open with the block of the topic, and the file carries the topic in its id; into General, and into a
+    /// group without topics, none of it. Before, every group took it all in General.
+    func testSendWritesIntoThePlaceChosenForEachGroup() throws {
+        let (bed, groups, manager) = try sendBed("send-places")
+        let hiking = try bed.otherChat()
+        let (source, friend) = try personChat(in: bed, name: "Neighbour", key: String(repeating: "C3", count: 32))
+        let text = try note("Salam", in: source, from: friend, bed: bed)
+        let notes = try document("notes.pdf", in: source, from: friend, bed: bed)
+        let targets = Self.targets(of: manager)
+        let lessonsId: String = bed.chat.uniqueIdentifier
+        let hikingId: String = hiking.uniqueIdentifier
+        guard var lessons = targets[lessonsId]?.chat, let other = targets[hikingId]?.chat else {
+            return XCTFail("a group is not listed")
+        }
+        lessons.place = .topic(Bed.lessons)
+        lessons.placeTitle = "Lessons"
+
+        _ = MessageForwarder.send([.message(text), .message(notes)], to: [lessons, other], comment: "Look",
+                                  targets: targets, manager: manager, late: { _, _ in })
+        runMainLoop(seconds: 10) { groups.handed.count >= 8 }
+
+        let inTopic = groups.handed(in: lessonsId)
+        XCTAssertEqual(inTopic.map { $0.kind }, ["text", "text", "file", "text"])
+        XCTAssertEqual(Self.texts(of: inTopic).first, ForumTopicWriting.block(of: Bed.lessons) + "Look", "the comment")
+        XCTAssertEqual(Self.texts(of: inTopic).map { OCTForumTopicRules.readBlock($0).topic },
+                       [Bed.lessons, Bed.lessons, Bed.lessons], "the comment, the text or the line stands outside it")
+        XCTAssertTrue(Self.texts(of: inTopic).dropFirst().first?.hasSuffix("\nSalam") ?? false, "the text forwarded")
+        XCTAssertEqual(Self.files(of: inTopic).map { OCTForumTopicRules.fileTopic(ofId: $0, inGroup: true) },
+                       [Bed.lessons], "the file stands outside the topic")
+        let inOther = groups.handed(in: hikingId)
+        XCTAssertEqual(inOther.map { $0.kind }, ["text", "text", "file", "text"])
+        XCTAssertEqual(Self.texts(of: inOther).first, "Look")
+        XCTAssertEqual(Self.texts(of: inOther).map { OCTForumTopicRules.readBlock($0).topic }, [nil, nil, nil])
+        XCTAssertEqual(Self.files(of: inOther).map { OCTForumTopicRules.fileTopic(ofId: $0, inGroup: true) }, [nil])
+
+        groups.forget()
+        lessons.place = .general
+        lessons.placeTitle = Self.general
+        _ = MessageForwarder.send([.message(text), .message(notes)], to: [lessons], comment: "Look", targets: targets,
+                                  manager: manager, late: { _, _ in })
+        runMainLoop(seconds: 10) { groups.handed.count >= 4 }
+        let inGeneral = groups.handed(in: lessonsId)
+        XCTAssertEqual(Self.texts(of: inGeneral).first, "Look", "General")
+        XCTAssertEqual(Self.texts(of: inGeneral).map { OCTForumTopicRules.readBlock($0).topic }, [nil, nil, nil])
+        XCTAssertEqual(Self.files(of: inGeneral).map { OCTForumTopicRules.fileTopic(ofId: $0, inGroup: true) }, [nil])
+    }
+
+    /// A topic closed to us since it was chosen takes nothing: the toast names its group with "The topic is closed" and
+    /// stays until it is closed, and the other chats take their part. Chosen alone, nothing opens and no sound plays. A
+    /// moderator writes in it.
+    func testATopicClosedSinceItWasChosenTakesNothingAndTheToastSaysSo() throws {
+        let (bed, groups, manager) = try sendBed("send-closed")
+        let hiking = try bed.otherChat()
+        let (source, friend) = try personChat(in: bed, name: "Neighbour", key: String(repeating: "C3", count: 32))
+        let text = try note("Salam", in: source, from: friend, bed: bed)
+        let targets = Self.targets(of: manager)
+        let lessonsId: String = bed.chat.uniqueIdentifier
+        let hikingId: String = hiking.uniqueIdentifier
+        guard var lessons = targets[lessonsId]?.chat, let other = targets[hikingId]?.chat else {
+            return XCTFail("a group is not listed")
+        }
+        lessons.place = .topic(Bed.news)
+        lessons.placeTitle = "News"
+
+        let both = MessageForwarder.send([.message(text)], to: [lessons, other], comment: "", targets: targets,
+                                         manager: manager, late: { _, _ in })
+        XCTAssertEqual(groups.handed(in: lessonsId).count, 0, "a topic closed to us took a message")
+        XCTAssertEqual(groups.handed(in: hikingId).count, 1)
+        XCTAssertEqual(both.lines.map { $0.kind }, [.forwarded, .notSent])
+        XCTAssertEqual(both.lines.last?.title, "Lessons")
+        XCTAssertEqual(both.lines.last?.refusal, Self.closed)
+        XCTAssertTrue(both.held, "the toast that names a group went by itself")
+
+        groups.forget()
+        let alone = MessageForwarder.send([.message(text)], to: [lessons], comment: "", targets: targets,
+                                          manager: manager, late: { _, _ in })
+        XCTAssertNil(alone.open, "the group opened on a topic that took nothing")
+        XCTAssertFalse(alone.sound)
+        XCTAssertEqual(groups.handed.count, 0)
+
+        groups.selfRoles[bed.chat.groupNumber] = .moderator
+        let managed = MessageForwarder.send([.message(text)], to: [lessons], comment: "", targets: targets,
+                                            manager: manager, late: { _, _ in })
+        XCTAssertEqual(managed.open, lessonsId)
+        XCTAssertEqual(Self.texts(of: groups.handed(in: lessonsId)).map { OCTForumTopicRules.readBlock($0).topic },
+                       [Bed.news], "a moderator's text stands outside the topic")
+    }
+
+    /// The one chat chosen opens on its place, as a notification of a message there opens it: over the list of its
+    /// topics, or its feed alone with Show as messages on; a group without topics and a person as before.
+    func testTheOneChatChosenOpensOnItsPlaceOverTheListOrTheFeedAlone() throws {
+        let (bed, groups, _) = try topicBed("forward-opens")
+        let hiking = try bed.otherChat()
+        let defaults = PlaceKeyValues()
+        func opened(_ chat: OCTChat, _ place: ForumTopicPlace?) -> [ForumTopicPlace?] {
+            let reason = ForumTopicOpening.forwarded(chat, into: place, groups: groups, in: defaults)
+            return ForumTopicOpening.places(of: chat, for: reason, groups: groups, in: defaults)
+        }
+
+        XCTAssertEqual(opened(bed.chat, .topic(Bed.lessons)), [nil, .topic(Bed.lessons)], "a topic over the list")
+        XCTAssertEqual(opened(bed.chat, .general), [nil, .general], "General over the list")
+        XCTAssertEqual(opened(hiking, nil), [.group], "a group without topics")
+        ForumTopicScreens.setShowsAsMessages(true, chatId: bed.chat.uniqueIdentifier, in: defaults)
+        XCTAssertEqual(opened(bed.chat, .topic(Bed.lessons)), [.feed], "Show as messages: the feed alone")
+        XCTAssertEqual(opened(bed.chat, .general), [.feed], "Show as messages: the feed alone")
+
+        // The picker hands the place of the chat that opens to the session, which opens the group so.
+        let picker = try ForumTopicWiringTests.source("Antidote/ForwardPicker.swift")
+        for wired in ["let place = result.open.flatMap { id in chats.first { $0.id == id } }?.place",
+                      "told(result, opening: opened, at: place, in: host)",
+                      "running.activeSessionCoordinator?.showChatAfterForward(chat, at: place)"] {
+            XCTAssertTrue(picker.contains(wired), wired)
+        }
+        let session = try ForumTopicWiringTests.source("Antidote/ActiveSessionCoordinator.swift")
+        XCTAssertTrue(session.contains("    func showChatAfterForward(_ chat: OCTChat, "
+                                       + "at place: ForumTopicPlace? = nil) {\n"
+                                       + "        showChat(chat, for: ForumTopicOpening.forwarded(chat, into: place, "
+                                       + "groups: toxManager.groups))\n    }\n"), "the session opens the group so")
+    }
+
+    /// An album, a circle and a file forwarded keep no topic of the message they came from: their ids are made anew for
+    /// each chat (MediaAlbum.plan, VideoMessage.newTagHex, ForwardLine) with the flags of a forward and no topic, so
+    /// they stand in General there; into a topic each takes the topic chosen in its id, and keeps its tag
+    /// (ForumTopicWriting.fileId). Holds before its code: a forward made its ids anew before topics, and the composer
+    /// writes the topic into an id so.
+    func testAnAlbumACircleAndAFileForwardedTakeOnlyTheTopicChosen() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let forwardId = try XCTUnwrap(ForwardLine.newForwardId())
+        let circle = try XCTUnwrap(VideoMessage.newTagHex(durationMs: 3_000))
+        let file = try XCTUnwrap(ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.fileIndex))
+        let ids = plan.itemIds.map { ForwardLine.forwardedAlbum($0) }
+            + [ForwardLine.forwardedCircle(circle, forwardId: forwardId), file]
+
+        XCTAssertEqual(ids.map { OCTForumTopicRules.fileTopic(ofId: $0, inGroup: true) }, [nil, nil, nil, nil])
+        XCTAssertEqual(ids.map { ForumTopicWriting.fileId($0, in: nil) ?? "" }, ids, "General changed an id")
+        let inTopic = ids.map { ForumTopicWriting.fileId($0, in: Bed.lessons) ?? "" }
+        XCTAssertEqual(inTopic.map { OCTForumTopicRules.fileTopic(ofId: $0, inGroup: true) },
+                       [Bed.lessons, Bed.lessons, Bed.lessons, Bed.lessons])
+        XCTAssertEqual(inTopic.map { $0.prefix(6).uppercased() }, ids.map { $0.prefix(6).uppercased() },
+                       "an id lost its tag in the topic")
+    }
+
+    /// A text of a topic of one group forwarded into another group takes no block of its topic (the chat reads it as
+    /// MessageReplyHelper.parse does) and stands in General there, which gives that group no topics. Holds before its
+    /// code: a forward wrote no block before topics, and writes none into General.
+    func testATextForwardedFromATopicIntoAnotherGroupStandsInGeneral() throws {
+        let (bed, groups, manager) = try sendBed("from-a-topic")
+        let hiking = try bed.otherChat()
+        let source = try bed.store(try bed.text(Bed.memberB, Bed.t, Bed.topic(Bed.lessons, "Salam")))
+        XCTAssertEqual(source.forumTopic, Bed.lessons)
+        let targets = Self.targets(of: manager)
+        let hikingId: String = hiking.uniqueIdentifier
+        guard let other = targets[hikingId]?.chat else {
+            return XCTFail("the group is not listed")
+        }
+
+        _ = MessageForwarder.send([.message(source)], to: [other], comment: "", targets: targets, manager: manager,
+                                  late: { _, _ in })
+        let went = Self.texts(of: groups.handed(in: hikingId))
+        XCTAssertEqual(went.map { OCTForumTopicRules.readBlock($0).topic }, [nil],
+                       "the text took the block of its topic")
+        XCTAssertTrue(went.first?.hasSuffix("\nSalam") ?? false, went.first ?? "nothing went")
+        let row = try bed.store(try bed.text(Bed.memberA, Bed.t + 1_000, went.first ?? ""), in: hiking)
+        XCTAssertNil(row.forumTopic, "the text forwarded stands in a topic")
+        XCTAssertFalse(places.knowsTopics(ofChat: hikingId), "a text forwarded from a topic gave the group topics")
     }
 
     // MARK: - Helpers
@@ -294,15 +464,83 @@ final class ForwardIntoTopicTests: ForumTopicTestCase {
         groups.setForumTopicsHeld([Bed.lessons: lessons, Bed.news: news], in: chat)
     }
 
-    /// The chat of a contact `name` of the profile of `bed`.
-    private func personChat(in bed: ForumTopicBed, name: String, key: String) throws -> OCTChat {
+    /// A profile whose group has topics and holds Lessons, open, and News, closed, with a core that records what it is
+    /// handed and a manager over them.
+    private func sendBed(_ name: String) throws -> (ForumTopicBed, TopicSendGroups, TopicManager) {
+        let bed = try makeBed(name)
+        try bed.knowTopics()
+        let groups = TopicSendGroups()
+        groups.realm = bed.realm
+        let objects = OCTSubmanagerObjectsMock(realm: bed.realm)
+        let manager = TopicManager(chats: OCTSubmanagerChatsMock(realm: bed.realm), groups: groups, objects: objects,
+                                   user: OCTSubmanagerUserMock())
+        kept += [groups, objects, manager]
+        chatIds.append(bed.chat.uniqueIdentifier)
+        ForumTopicReadStore.save([:], forChat: bed.chat.uniqueIdentifier)
+        try hold(in: bed.chat, groups)
+        return (bed, groups, manager)
+    }
+
+    /// The chat of a contact `name` of the profile of `bed`, and the contact.
+    private func personChat(in bed: ForumTopicBed, name: String, key: String) throws -> (OCTChat, OCTFriend) {
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.name = name
         friend.nickname = ""
         friend.publicKey = key
         friend.capabilities2 = ""
         bed.realmManager.add(friend)
-        return bed.realmManager.getOrCreateChat(with: friend)
+        return (bed.realmManager.getOrCreateChat(with: friend), friend)
+    }
+
+    /// A text `words` of `friend` in `chat`, delivered.
+    private func note(_ words: String, in chat: OCTChat, from friend: OCTFriend,
+                      bed: ForumTopicBed) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = words
+        text.isDelivered = true
+        let message = try row(in: chat, from: friend)
+        message.messageText = text
+        bed.realmManager.add(message)
+        return message
+    }
+
+    /// A document `name` of 64 bytes of `friend` in `chat`, in the folder of the profile.
+    private func document(_ name: String, in chat: OCTChat, from friend: OCTFriend,
+                          bed: ForumTopicBed) throws -> OCTMessageAbstract {
+        let url = bed.directory.appendingPathComponent(name)
+        try Data(repeating: 0x5A, count: 64).write(to: url)
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.internalSetFilePath(url.path)
+        file.fileSize = 64
+        file.fileType = .ready
+        let message = try row(in: chat, from: friend)
+        message.messageFile = file
+        bed.realmManager.add(message)
+        return message
+    }
+
+    private func row(in chat: OCTChat, from friend: OCTFriend) throws -> OCTMessageAbstract {
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        return message
+    }
+
+    /// The chats a forward lists over `manager`, by their ids.
+    private static func targets(of manager: OCTManager) -> [String: MessageForwarder.Target] {
+        return Dictionary(MessageForwarder.targets(manager: manager).map { ($0.chat.id, $0) },
+                          uniquingKeysWith: { first, _ in first })
+    }
+
+    private static func texts(of handed: [TopicHanded]) -> [String] {
+        return handed.filter { $0.kind == "text" }.map { $0.value }
+    }
+
+    private static func files(of handed: [TopicHanded]) -> [String] {
+        return handed.filter { $0.kind == "file" }.map { $0.value }
     }
 
     /// Shows `controller` in a window of the app's scene, as the picker shows.
@@ -392,4 +630,84 @@ private final class TopicManager: NSObject, OCTManager {
 
     func setIdleIteration(allowed: Bool) {}
     func holdToxcorePace() {}
+}
+
+/// What the core of a group was handed: a text by its words, a file by its id, with the chat it went to.
+private struct TopicHanded {
+    let chat: String
+    let kind: String
+    let value: String
+}
+
+/// The core of the groups of the profile: what it is handed, in its order; a file's offer goes a moment after it was
+/// handed over, and the caption held for it goes then.
+private final class TopicSendGroups: OCTSubmanagerGroupsMock {
+    private(set) var handed: [TopicHanded] = []
+    private var held: [String: (chat: String, parts: [String])] = [:]
+    private var heldCount = 0
+
+    func handed(in chatId: String) -> [TopicHanded] {
+        return handed.filter { $0.chat == chatId }
+    }
+
+    func forget() {
+        handed = []
+    }
+
+    override func sendText(to chat: OCTChat, messages: [[String]], writtenMs: Int64,
+                           successBlock: (([OCTMessageAbstract]) -> Void)?, failureBlock: ((UInt, Error?) -> Void)?) {
+        for message in messages {
+            handed.append(TopicHanded(chat: chat.uniqueIdentifier, kind: "text", value: message.joined()))
+        }
+        successBlock?([])
+    }
+
+    override func sendMessage(to chat: OCTChat!, text: String!, type: OCTToxMessageType,
+                              successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        handed.append(TopicHanded(chat: chat.uniqueIdentifier, kind: "text", value: text ?? ""))
+    }
+
+    override func addHeldGroupCaption(withParts parts: [String]!, to chat: OCTChat!) -> [String]? {
+        heldCount += 1
+        let identifier = "held-\(heldCount)"
+        held[identifier] = (chat: chat.uniqueIdentifier, parts: parts ?? [])
+        return [identifier]
+    }
+
+    override func releaseHeldGroupMessages(withIdentifiers identifiers: [String]!, in chat: OCTChat!, wakeAway: Bool) {
+        for identifier in identifiers ?? [] {
+            guard let caption = held.removeValue(forKey: identifier) else {
+                continue
+            }
+            for part in caption.parts {
+                handed.append(TopicHanded(chat: caption.chat, kind: "text", value: part))
+            }
+        }
+    }
+
+    override func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?,
+                           msgIdHex: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?,
+                           successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        handed.append(TopicHanded(chat: chat.uniqueIdentifier, kind: "file", value: msgIdHex ?? ""))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            offeredBlock?(nil)
+        }
+    }
+}
+
+/// The keys of a profile in memory.
+private final class PlaceKeyValues: ProfileKeyValues {
+    private var values = [String: Any]()
+
+    func object(forKey defaultName: String) -> Any? {
+        return values[defaultName]
+    }
+
+    func set(_ value: Any?, forKey defaultName: String) {
+        values[defaultName] = value
+    }
+
+    func removeObject(forKey defaultName: String) {
+        values.removeValue(forKey: defaultName)
+    }
 }

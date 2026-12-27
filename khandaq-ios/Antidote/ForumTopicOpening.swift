@@ -34,6 +34,13 @@ enum ForumTopicOpening {
         return .message(ForumTopicScreens.placeOfMessage(message, in: chat, groups: groups))
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the reason the group of `chat` opens for after a
+    /// forward went into its place `place`.
+    static func forwarded(_ chat: OCTChat, into place: ForumTopicPlace?, groups: OCTSubmanagerGroups?,
+                          in defaults: ProfileKeyValues = SpaceDefaults.current) -> Reason {
+        return .shared
+    }
+
     /// The places of the screens the group of `chat` opens as for `reason`, the bottom one first; nil stands for the
     /// list of its topics.
     static func places(of chat: OCTChat, for reason: Reason, groups: OCTSubmanagerGroups?,

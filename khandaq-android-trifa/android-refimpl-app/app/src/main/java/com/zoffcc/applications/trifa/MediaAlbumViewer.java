@@ -525,6 +525,17 @@ final class MediaAlbumViewer
         }
     }
 
+    /** Words over the album's caption: none shown, as the viewer is now. */
+    static void showOverCaption(final Activity activity, final String words)
+    {
+    }
+
+    /** The text of the caption's plate: the caption alone, as the viewer is now. */
+    static String overCaption(final String words, @Nullable final CharSequence caption)
+    {
+        return (caption == null) ? null : caption.toString();
+    }
+
     /** The album's caption at the bottom, over the photo, on the plate of the media. */
     private static void showCaption(final Activity activity, final String caption)
     {

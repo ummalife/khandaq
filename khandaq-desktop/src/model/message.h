@@ -169,6 +169,11 @@ public:
     std::vector<Message> processOutgoingMessage(bool isAction, const QString& content, ExtensionSet extensions);
     Message processIncomingCoreMessage(bool isAction, const QString& message);
     Message processIncomingExtMessage(const QString& content);
+    /**
+     * KHANDAQ (27.12.2026): the clock the dates of the entries of this chat read (EntryStamps),
+     * for the tests; an empty one is the system's.
+     */
+    void setClock(std::function<qint64()> now);
 
     /**
      * @brief Enables mention detection in the processor

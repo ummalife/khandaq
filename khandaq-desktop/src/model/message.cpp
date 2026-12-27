@@ -243,3 +243,8 @@ Message MessageProcessor::processIncomingExtMessage(const QString& content)
 
     return message;
 }
+
+void MessageProcessor::setClock(std::function<qint64()> now)
+{
+    stamps.setClock(std::move(now));
+}

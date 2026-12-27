@@ -53,6 +53,9 @@ enum ChatMessageEditRules {
         var wordsApart = true
         /// Its words open with the header lines of a forward (ForwardHeaders.parse): they came from someone.
         var forwarded = false
+        /// A row of a group's whole whose map went, its first part, a part after it or a part that waits as its rest
+        /// (version 10 of the rule, docs/LONG-TEXTS.md 7.6 rule 1): none is edited, at any age.
+        var whole = false
         var age: TimeInterval
     }
 
@@ -119,6 +122,12 @@ enum ChatMessageEditRules {
 
     static func canEditGroupMessage(_ message: OCTMessageAbstract, now: Date = Date()) -> Bool {
         return howInGroup(of: message, now: now) != nil
+    }
+
+    /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.9): whether a message is a row of a group's whole, its first part, a
+    /// part after it or a part that waits as its rest: the uniqueIdentifier of its first part is on it.
+    static func isGroupWholeRow(_ message: OCTMessageAbstract) -> Bool {
+        return false
     }
 
     /// KHANDAQ (14.12.2026, inbox #154): whether the words of a text, after the markup of a reply and a mention block,

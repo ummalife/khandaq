@@ -490,9 +490,215 @@ final class GroupFileSendWaitsForMemberTests: XCTestCase {
     }
 }
 
+/**
+ KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the send of a file of ours in chunks keeps its place for a restart of
+ the app: its last chunk sent, once every 32 chunks, once that chunk went (keepOwnSendPlaceBlock), and never for a file
+ cancelled. A send of a file this run has not sent goes on after the place an earlier run kept (keptOwnSendPlaceBlock),
+ after its BEGIN, and a member asks for what it missed, as Android's place of a send since #2380; a member that asked
+ for chunks of it first changes nothing of that. A place that names no chunk of the file is not taken, and in a run
+ that sent the file its own place counts. It went from its first chunk after every restart. The transfer on the bed of
+ the sends that wait for a member (SendWaitBed), whose clock moves by its own sleeps; a new bed is a new run.
+ */
+final class GroupFileSendAfterRestartTests: XCTestCase {
+    /// Seventy chunks, the last of 100 bytes.
+    private static let size = 69 * GroupFileTransferBed.chunkPayload + 100
+    private static let msgIdHex = String(repeating: "7e", count: 32)
+    /// The codes of OCTNgcGroupFileTransferErrorDomain: cancelled, and no member to send to.
+    private static let cancelled = 4
+    private static let noMember = 5
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("send-restart-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        if let folder = folder {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        super.tearDown()
+    }
+
+    /// A file of 70 chunks keeps its place after its chunks 31 and 63, each once it went, under its id in lower case,
+    /// and asks once, with that id, for the place an earlier run kept.
+    func testAFileOfOursKeepsItsPlaceOnceEvery32ChunksOnceTheChunkWent() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces() else {
+            return
+        }
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex.uppercased())?.success, true)
+        XCTAssertEqual(bed.placesKept, [31, 63])
+        XCTAssertEqual(bed.sentAtPlaces, ["31", "63"], "a place was kept before its chunk went")
+        XCTAssertEqual(bed.placeIds, [Self.msgIdHex, Self.msgIdHex])
+        XCTAssertEqual(bed.placesAsked, [Self.msgIdHex])
+    }
+
+    /// Its app stopped after the place at chunk 31 and started again: its send goes on after that place, its BEGIN and
+    /// then its chunks 32 to 69, and keeps its next place at 63. It went from its first chunk.
+    func testAFileOfOursGoesOnAfterThePlaceAnEarlierRunKept() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces(kept: 31) else {
+            return
+        }
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+        XCTAssertEqual(bed.sent, ["begin"] + (32 ..< 70).map { "\($0)" })
+        XCTAssertEqual(bed.placesKept, [63])
+    }
+
+    /// The place an earlier run kept is its last chunk: its BEGIN alone goes again, and the file went.
+    func testAPlaceAtItsLastChunkSendsItsBeginAlone() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces(kept: 69) else {
+            return
+        }
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+        XCTAssertEqual(bed.sent, ["begin"])
+        XCTAssertEqual(bed.placesKept, [])
+    }
+
+    /// A place that names no chunk of the file, one past its last or far past it, or none, is not taken: the file goes
+    /// from its start.
+    func testAPlaceThatNamesNoChunkOfTheFileIsNotTaken() throws {
+        let path = try written("film.mp4")
+        for kept in [70, 1_000_000, -1] {
+            let bed = SendWaitBed()
+            guard bed.keepsPlaces(kept: kept) else {
+                return
+            }
+            XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+            XCTAssertEqual(bed.sent, ["begin"] + (0 ..< 70).map { "\($0)" }, "the place kept at \(kept) was taken")
+        }
+    }
+
+    /// In a run that sent the file its own place counts, not the one an earlier run kept: its members all leave once
+    /// its chunk 39 went, and sent again once one is there it goes on from its chunk 40, not after the place at 31.
+    func testInARunThatSentTheFileItsOwnPlaceCounts() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces(kept: 31) else {
+            return
+        }
+        bed.leave(afterChunk: 39)
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.code, Self.noMember)
+        XCTAssertEqual(bed.sent, ["begin"] + (32 ... 39).map { "\($0)" })
+
+        bed.members = true
+        bed.forgetSent()
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+        XCTAssertEqual(bed.sent, ["begin"] + (40 ..< 70).map { "\($0)" }, "the place of the earlier run counted")
+    }
+
+    /// Cancelled as its chunk 63 goes, the file keeps no place there: the place at 31 alone was kept, and it ends
+    /// cancelled.
+    func testAFileCancelledAsItsChunk63GoesKeepsNoPlaceThere() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces() else {
+            return
+        }
+        bed.cancel(whenChunkGoes: 63, msgIdHex: Self.msgIdHex)
+        let result = bed.send(path, msgIdHex: Self.msgIdHex)
+        XCTAssertEqual(result?.success, false)
+        XCTAssertEqual(result?.code, Self.cancelled)
+        XCTAssertEqual(bed.sent.last, "63")
+        XCTAssertEqual(bed.placesKept, [31], "a place was kept for a file cancelled")
+    }
+
+    /// A file of 31 chunks keeps no place, and one of 32 keeps its place at its last chunk.
+    func testAFileOfFewerThan32ChunksKeepsNoPlace() throws {
+        let short = try written("short.mp4", bytes: 30 * GroupFileTransferBed.chunkPayload + 100)
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces() else {
+            return
+        }
+        XCTAssertEqual(bed.send(short, msgIdHex: Self.msgIdHex)?.success, true)
+        XCTAssertEqual(bed.sent.count, 32, "\(bed.sent)")
+        XCTAssertEqual(bed.placesKept, [])
+
+        let longer = try written("longer.mp4", bytes: 31 * GroupFileTransferBed.chunkPayload + 100)
+        let next = SendWaitBed()
+        guard next.keepsPlaces() else {
+            return
+        }
+        XCTAssertEqual(next.send(longer, msgIdHex: String(repeating: "7f", count: 32))?.success, true)
+        XCTAssertEqual(next.placesKept, [31])
+    }
+
+    /// A member asked for a chunk of it after the start, before its send: the transfer kept the file again for the
+    /// requests of members, and the send still goes on after the place an earlier run kept. With a member's request
+    /// first it went from its first chunk.
+    func testAFileAMemberAskedForBeforeItsSendStillGoesOnAfterThePlace() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces(kept: 31) else {
+            return
+        }
+        bed.transfer.sentFileLookupBlock = { _, _, reply in reply(path) }
+        bed.transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 4,
+                                          peerPublicKeyHex: String(repeating: "D4", count: 32),
+                                          data: Self.request(msgIdHex: Self.msgIdHex, chunks: [5]))
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.sent == ["5"] }, "the member got \(bed.sent)")
+
+        bed.forgetSent()
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+        XCTAssertEqual(bed.sent, ["begin"] + (32 ..< 70).map { "\($0)" })
+    }
+
+    /// The place is kept under "kqngcresume_", then the group's id and the file's in lower case with "|" between them,
+    /// as Android keeps it in g_opts; there is none without either. A kept value is a chunk when it is digits alone.
+    func testThePlaceIsKeptUnderTheGroupAndTheFileAsAndroidKeepsIt() throws {
+        // A core without these would stop the app the tests run in: such a one fails here instead.
+        for name in ["ownSendPlaceKeyForGroupChatIdHex:msgIdHex:", "ownSendPlaceKeyPrefix", "ownSendPlaceChunkOfValue:"]
+            where class_getClassMethod(OCTNgcGroupFileTransfer.self, NSSelectorFromString(name)) == nil {
+            XCTFail("the transfer has no \(name)")
+            return
+        }
+        XCTAssertEqual(OCTNgcGroupFileTransfer.ownSendPlaceKeyPrefix(), "kqngcresume_")
+        XCTAssertEqual(OCTNgcGroupFileTransfer.ownSendPlaceKey(groupChatIdHex: "5E0A", msgIdHex: "7B1C"),
+                       "kqngcresume_5e0a|7b1c")
+        XCTAssertNil(OCTNgcGroupFileTransfer.ownSendPlaceKey(groupChatIdHex: "", msgIdHex: "7B1C"))
+        XCTAssertNil(OCTNgcGroupFileTransfer.ownSendPlaceKey(groupChatIdHex: "5E0A", msgIdHex: nil))
+        for (value, chunk) in [("31", 31), ("0", 0), ("5817", 5817), ("123456789", 123_456_789)] {
+            XCTAssertEqual(OCTNgcGroupFileTransfer.ownSendPlaceChunk(value: value), chunk, value)
+        }
+        for value in [nil, "", "-1", "+31", " 31", "31 ", "3 1", "31.0", "0x1f", "1234567890", "\u{0663}\u{0661}"] {
+            XCTAssertEqual(OCTNgcGroupFileTransfer.ownSendPlaceChunk(value: value), -1, value ?? "nil")
+        }
+    }
+
+    /// A file of `bytes` bytes, seventy chunks unless given, not all zero.
+    private func written(_ name: String, bytes: Int = GroupFileSendAfterRestartTests.size) throws -> String {
+        let path = folder.appendingPathComponent(name).path
+        try GroupFileTransferBed.content(count: bytes, multiplier: 37, offset: 5).write(to: URL(fileURLWithPath: path))
+        return path
+    }
+
+    /// A member's request, in v1, for the chunks `chunks` of the file `msgIdHex`.
+    private static func request(msgIdHex: String, chunks: [UInt32]) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x14])
+        var index = msgIdHex.startIndex
+        while index < msgIdHex.endIndex {
+            let next = msgIdHex.index(index, offsetBy: 2)
+            packet.append(UInt8(msgIdHex[index ..< next], radix: 16) ?? 0)
+            index = next
+        }
+        packet.append(contentsOf: GroupFileVectors.bigEndian(UInt32(chunks.count)))
+        for chunk in chunks {
+            packet.append(contentsOf: GroupFileVectors.bigEndian(chunk))
+        }
+        return packet
+    }
+}
+
 /// A transfer that sends files of ours to group 0 alone: what it sends the group, by kind ("begin", a chunk by its
 /// index, "single"); whether the group has a member to send to; and its clock, which moves by its sleeps alone. The
-/// members may leave once a chunk went, be back after some time away, and a cancel may come while they are away.
+/// members may leave once a chunk went, be back after some time away, and a cancel may come while they are away or as a
+/// chunk goes. KHANDAQ (MED-16): the places of its sends kept for a restart, and the place an earlier run kept.
 private final class SendWaitBed {
     private let lock = NSLock()
     private var inGroup = true
@@ -505,6 +711,11 @@ private final class SendWaitBed {
     private var cancelAfterMs: UInt64?
     private var cancelMsgIdHex = ""
     private var cancelAsked = false
+    private var cancelAtChunk: UInt32?
+    private var cancelAtChunkMsgIdHex = ""
+    private var keptPlace = -1
+    private var places: [(chunk: UInt, msgIdHex: String, lastSent: String)] = []
+    private var asked: [String] = []
     private(set) var transfer: OCTNgcGroupFileTransfer!
 
     init() {
@@ -547,10 +758,62 @@ private final class SendWaitBed {
         return locked { away }
     }
 
+    /// The places kept for a restart (keepOwnSendPlaceBlock), by their last chunk sent; what had gone last when each
+    /// was kept; and the ids each was kept for.
+    var placesKept: [UInt] {
+        return locked { places.map { $0.chunk } }
+    }
+
+    var sentAtPlaces: [String] {
+        return locked { places.map { $0.lastSent } }
+    }
+
+    var placeIds: [String] {
+        return locked { places.map { $0.msgIdHex } }
+    }
+
+    /// The ids the transfer asked a place an earlier run kept for (keptOwnSendPlaceBlock).
+    var placesAsked: [String] {
+        return locked { asked }
+    }
+
+    /// What went and the places kept are forgotten.
     func forgetSent() {
         locked {
             log = []
             nobodyLog = []
+            places = []
+            asked = []
+        }
+    }
+
+    /// The transfer keeps the places of its sends here, and an earlier run kept the chunk `kept` for each file (-1 for
+    /// none); false, the test failed, for a transfer that keeps no place.
+    @discardableResult
+    func keepsPlaces(kept: Int = -1) -> Bool {
+        // A core without these would stop the app the tests run in: such a one fails here instead.
+        for setter in ["setKeepOwnSendPlaceBlock:", "setKeptOwnSendPlaceBlock:"]
+            where !transfer.responds(to: NSSelectorFromString(setter)) {
+            XCTFail("the transfer has no \(setter)")
+            return false
+        }
+        locked {
+            keptPlace = kept
+        }
+        transfer.keepOwnSendPlaceBlock = { [weak self] _, msgIdHex, lastChunk in
+            self?.keep(lastChunk, msgIdHex: msgIdHex)
+        }
+        transfer.keptOwnSendPlaceBlock = { [weak self] _, msgIdHex in
+            return self?.place(asked: msgIdHex) ?? -1
+        }
+        return true
+    }
+
+    /// A cancel of `msgIdHex` as its chunk `index` goes, the next time it does.
+    func cancel(whenChunkGoes index: UInt32, msgIdHex: String) {
+        locked {
+            cancelAtChunk = index
+            cancelAtChunkMsgIdHex = msgIdHex
         }
     }
 
@@ -578,13 +841,13 @@ private final class SendWaitBed {
     }
 
     /// A packet the transfer sent the group, by its kind, and among what went to nobody while its group had nobody; the
-    /// members leave once the chunk named went (once).
+    /// members leave once the chunk named went (once), and a cancel named for a chunk comes as it goes (once).
     private func record(_ packet: Data) {
         guard packet.count >= 44 else {
             return
         }
         let bytes = [UInt8](packet)
-        locked {
+        let cancel: String? = locked {
             var kind: String?
             var index: UInt32?
             switch (bytes[6], bytes[7]) {
@@ -600,7 +863,7 @@ private final class SendWaitBed {
                     break
             }
             guard let what = kind else {
-                return
+                return nil
             }
             log.append(what)
             if !inGroup {
@@ -610,6 +873,29 @@ private final class SendWaitBed {
                 inGroup = false
                 leaveAfterChunk = nil
             }
+            guard let chunk = index, chunk == cancelAtChunk else {
+                return nil
+            }
+            cancelAtChunk = nil
+            return cancelAtChunkMsgIdHex
+        }
+        if let cancel = cancel {
+            transfer.cancelSend(forMsgIdHex: cancel)
+        }
+    }
+
+    /// A place the transfer kept, with what had gone last.
+    private func keep(_ lastChunk: UInt, msgIdHex: String) {
+        locked {
+            places.append((lastChunk, msgIdHex, log.last ?? ""))
+        }
+    }
+
+    /// The place an earlier run kept for `msgIdHex`.
+    private func place(asked msgIdHex: String) -> Int {
+        return locked {
+            asked.append(msgIdHex)
+            return keptPlace
         }
     }
 

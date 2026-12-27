@@ -1783,12 +1783,127 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
                        "the file sent again is not given")
     }
 
-    /// A file of ours of 100 kB, in the folder of the test.
-    private func ourFile(named name: String) throws -> String {
+    // MARK: - A file of ours under way when the app stops (MED-16, docs/LARGE-FILES.md section 5)
+
+    /// Forty chunks, the last of 100 bytes.
+    private static let fortyChunks = 39 * GroupFileTransferBed.chunkPayload + 100
+
+    /// The send of a file of ours keeps its place in the profile once every 32 chunks while it goes, under the group
+    /// and the file as Android keeps it, and the place goes once the file went whole. Its chunks wait after the 36th
+    /// until the test saw the place.
+    func testTheSendOfAFileOfOursKeepsItsPlaceInTheProfileUntilItWentWhole() throws {
+        let (_, tox) = try start()
+        let bed = try XCTUnwrap(self.bed)
+        let gate = DispatchSemaphore(value: 0)
+        defer {
+            gate.signal()
+        }
+        var taken = 0
+        tox.chunkTaken = {
+            taken += 1
+            if taken == 36 {
+                _ = gate.wait(timeout: .now() + 30)
+            }
+        }
+        try groupsAPI().sendFile(atPath: try ourFile(named: "lecture.pdf", bytes: Self.fortyChunks), to: bed.chat,
+                                 moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(fileRows().first, "the file has no entry")
+        let key = try ownSendPlaceKey(of: row)
+        try waitUntil("no place kept at chunk 31", timeout: 10) { bed.realmManager.ngcValue(forKey: key) == "31" }
+        gate.signal()
+        try waitUntil("the file did not go") { row.messageFile?.fileType == .ready }
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of a file that went whole stays")
+    }
+
+    /// A file of ours the person calls off leaves no place in the profile: the cancel takes it away, and a place the
+    /// transfer gives after the cancel finds the file called off and is not written.
+    func testAFileOfOursCalledOffLeavesNoPlaceInTheProfile() throws {
+        let (_, tox) = try start()
+        let bed = try XCTUnwrap(self.bed)
+        let gate = DispatchSemaphore(value: 0)
+        defer {
+            gate.signal()
+        }
+        var taken = 0
+        tox.chunkTaken = {
+            taken += 1
+            if taken == 36 {
+                _ = gate.wait(timeout: .now() + 30)
+            }
+        }
+        try groupsAPI().sendFile(atPath: try ourFile(named: "lecture.pdf", bytes: Self.fortyChunks), to: bed.chat,
+                                 moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(fileRows().first, "the file has no entry")
+        let key = try ownSendPlaceKey(of: row)
+        try waitUntil("no place kept at chunk 31", timeout: 10) { bed.realmManager.ngcValue(forKey: key) == "31" }
+        try groupsAPI().cancelGroupFileTransfer(forMessage: row)
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of a file called off stays")
+
+        typealias Keep = @convention(block) (UInt32, NSString, UInt) -> Void
+        let transfer = try XCTUnwrap(groups?.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        guard transfer.responds(to: NSSelectorFromString("keepOwnSendPlaceBlock")) else {
+            XCTFail("the transfer keeps no place of a send of ours")
+            return
+        }
+        let block: AnyObject = try XCTUnwrap(transfer.value(forKey: "keepOwnSendPlaceBlock"),
+                                             "no place kept") as AnyObject
+        let id = try XCTUnwrap(row.messageFile?.groupMsgIdHashHex)
+        unsafeBitCast(block, to: Keep.self)(UInt32(bed.chat.groupNumber), id.lowercased() as NSString, 63)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "a place given after the cancel was written")
+
+        gate.signal()
+        finishUploads()
+        XCTAssertEqual(row.messageFile?.fileType.rawValue, OCTMessageFileType.canceled.rawValue)
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key))
+    }
+
+    /// A file of ours the last run was sending, its place kept at chunk 31: the start of objcTox's files queues it for
+    /// its group with its progress, and the queue sends it on after that place, its BEGIN and then its chunks 32 to 39
+    /// alone; the place goes once it went whole. The start marked it sent, and nothing of it went again.
+    func testAFileOfOursUnderWayWhenTheAppStoppedGoesOnAfterTheStartFromItsPlace() throws {
+        let (_, tox) = try start()
+        let bed = try XCTUnwrap(self.bed)
+        let path = try ourFile(named: "lecture.pdf", bytes: Self.fortyChunks)
+        let id = String(repeating: "4C", count: 32)
+        let row = try XCTUnwrap(bed.realmManager.addGroupMessage(withFileName: "lecture.pdf",
+                                                                 fileSize: UInt64(Self.fortyChunks), filePath: path,
+                                                                 fileType: .loading, chat: bed.chat, peerId: 0,
+                                                                 fileUTI: nil, groupMsgIdHashHex: id,
+                                                                 groupTransferProgress: 0.85))
+        let key = try ownSendPlaceKey(of: row)
+        XCTAssertTrue(bed.realmManager.setNgcValue("31", forKey: key))
+
+        // The start: objcTox's files look at what the last run left.
+        let files = try GroupTestBed.appClass("OCTSubmanagerFilesImpl", as: NSObject.Type.self).init()
+        files.setValue(try XCTUnwrap(dataSource), forKey: "dataSource")
+        kept.append(files)
+        files.perform(NSSelectorFromString("configure"))
+        XCTAssertEqual(row.messageFile?.fileType.rawValue, OCTMessageFileType.loading.rawValue, "taken for sent")
+        XCTAssertTrue(row.groupPendingSend, "not queued for its group")
+        XCTAssertEqual(row.messageFile?.groupTransferProgress, 0.85)
+
+        XCTAssertTrue(try XCTUnwrap(groups).flushPendingGroupMessages(for: bed.chat))
+        try waitUntil("the file did not go whole") { row.messageFile?.fileType == .ready }
+        XCTAssertEqual(tox.wire.filter { $0 == "offer 1" }.count, 1, "\(tox.wire)")
+        XCTAssertEqual(tox.wire.filter { $0 == "chunk 1" }.count, 8, "it did not go on after its place")
+        XCTAssertFalse(row.groupPendingSend)
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of a file that went whole stays")
+    }
+
+    /// The key the place of the send of our file `row` is kept under, as Android keeps it.
+    private func ownSendPlaceKey(of row: OCTMessageAbstract) throws -> String {
+        let chatId = try XCTUnwrap(try XCTUnwrap(bed).chat.groupChatIdHex, "the group has no id")
+        let id = try XCTUnwrap(row.messageFile?.groupMsgIdHashHex, "the file has no id")
+        return "kqngcresume_" + chatId.lowercased() + "|" + id.lowercased()
+    }
+
+    /// A file of ours of 100 kB unless given, in the folder of the test.
+    private func ourFile(named name: String, bytes: Int = 100_000) throws -> String {
         let url = folder.appendingPathComponent(name)
         var generator = SystemRandomNumberGenerator()
-        let bytes = (0 ..< 100_000).map { _ in UInt8.random(in: 0 ... 255, using: &generator) }
-        try Data(bytes).write(to: url)
+        let content = (0 ..< bytes).map { _ in UInt8.random(in: 0 ... 255, using: &generator) }
+        try Data(content).write(to: url)
         return url.path
     }
 

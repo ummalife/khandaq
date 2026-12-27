@@ -76,6 +76,20 @@ struct PushPreview: Equatable {
         }
         return topicTitle ?? unnamed
     }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 63): what stands between the group and its place in the title of
+    /// the notification of a place: the sign between a topic and its author in the row of a group (ForumTopicScreens).
+    static let groupAndPlace = " \u{203A} "
+
+    /// KHANDAQ (GRP-16, rule 63): the title of the notification of a place, "Group › Place", each isolated
+    /// (docs/NAMES.md §6.2) so that neither turns the other around; the group alone with no place, as a group without
+    /// topics says it.
+    static func titled(_ group: String, place: String?) -> String {
+        guard let place = place, !place.isEmpty, !group.isEmpty else {
+            return group
+        }
+        return KhandaqNames.isolate(group) + groupAndPlace + KhandaqNames.isolate(place)
+    }
 }
 
 enum PushPreviewCrypto {

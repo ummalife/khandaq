@@ -29,6 +29,9 @@ private struct Constants {
 
 protocol NotificationCoordinatorDelegate: class {
     func notificationCoordinator(_ coordinator: NotificationCoordinator, showChat chat: OCTChat)
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 64): a tap on the band of a place of a group with topics opens
+    /// that place, General's for a nil `topic`, over the list of topics (ForumTopicNotify.opening).
+    func notificationCoordinator(_ coordinator: NotificationCoordinator, showPlaceOf chat: OCTChat, topic: String?)
     func notificationCoordinatorShowFriendRequest(_ coordinator: NotificationCoordinator, showRequest request: OCTFriendRequest)
     /// Requests, where the invitations to groups wait.
     func notificationCoordinatorShowGroupInvites(_ coordinator: NotificationCoordinator)
@@ -178,7 +181,8 @@ class NotificationCoordinator: NSObject {
     var groupWholeHolds: ((OCTMessageAbstract) -> Bool)?
     /// KHANDAQ (task 50): what the coordinator made of each notice of the wholes, for the tests (WholeNoticeHeard).
     var wholeNoticesHeard: ((WholeNoticeHeard) -> Void)?
-    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 to 65): the groups of the session.
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 to 65): the groups of the session, which tell whether a
+    /// group is one with topics here and hold the titles of its topics, for the place a message notifies in.
     weak var submanagerGroups: OCTSubmanagerGroups?
 
     fileprivate let theme: Theme
@@ -311,6 +315,13 @@ class NotificationCoordinator: NSObject {
         }
         
         LNNotificationCenter.default().clearPendingNotifications(forApplicationIdentifier: chat.uniqueIdentifier);
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 65): `place` of the group of `chat` comes on screen: General
+    /// or a topic takes away its own notifications, the feed those of every place of the group, the push extension's
+    /// too (ForumTopicNotify.placeOpened). A group without topics and a chat with a person take away none, as before.
+    func placeOpened(_ place: ForumTopicPlace, of chat: OCTChat) {
+        ForumTopicNotify.placeOpened(place, of: chat)
     }
 
     /**
@@ -719,15 +730,24 @@ extension NotificationCoordinator {
         return ringsInOpenChat(message)
     }
 
-    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 63): the place of its group a message notifies in.
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 63): the place of its group a message notifies in: a
+    /// topic's or General's in a group with topics here; .group in a group without topics and a chat with a person,
+    /// which notify as before.
     func notifiedPlace(of message: OCTMessageAbstract) -> ForumTopicPlace {
-        return .group
+        guard !message.isInvalidated,
+              let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat,
+              chat.isGroup else {
+            return .group
+        }
+        return ForumTopicNotify.place(of: message, hasTopics: ForumTopicScreens.hasTopics(chat, groups: submanagerGroups))
     }
 
-    /// KHANDAQ (GRP-16, rule 62): what a new message is to the chat sounds.
+    /// KHANDAQ (GRP-16, rule 62): what a new message is to the chat sounds: a text or a file a message; a line of the
+    /// group, and an event taken (rule 9), which the screens draw as a service line, a line that plays nothing in the
+    /// chat open on screen.
     static func soundEvent(of message: OCTMessageAbstract) -> ChatSoundEvent {
         let isMessage = message.messageText != nil || message.messageFile != nil
-        return isMessage && !message.groupSystemMessage ? .message : .systemLine
+        return isMessage && !message.groupSystemMessage && !ForumTopicScreens.isEventLine(message) ? .message : .systemLine
     }
 }
 
@@ -887,8 +907,7 @@ private extension NotificationCoordinator {
         facts.lastChatSoundAt = audioPlayer.lastChatSoundAt
         switch notification {
             case .newMessage(let message):
-                let isMessage = message.messageText != nil || message.messageFile != nil
-                facts.event = isMessage && !message.groupSystemMessage ? .message : .systemLine
+                facts.event = NotificationCoordinator.soundEvent(of: message)
                 facts.isOwn = message.isOutgoing()
                 facts.isBacklog = message.groupHistorySync || !arrivedJustNow(message)
                 facts.chatIsOpen = isOpenOnScreen(message.chatUniqueIdentifier)
@@ -1023,6 +1042,13 @@ private extension NotificationCoordinator {
         // KHANDAQ (GRP-09): a hidden member's message tells of nothing; KHANDAQ (GRP-08): Only when someone mentions you
         // holds back what does not mention us, which still counts on the group's row.
         if AirHiddenMembers.hides(message) || heldByMentionsOnly(message) {
+            return false
+        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 62): an event taken is a service line and notifies nothing;
+        // one not taken notifies as a text of the topic it names. The mark is read here, where none was looked at and an
+        // event taken notified as a text. It is there in time: objcTox takes the event as it stores the row, in the same
+        // call on the main thread, and hear reads the row on a turn of its own (main.async) after that call.
+        if ForumTopicScreens.isEventLine(message) {
             return false
         }
 
@@ -1296,16 +1322,20 @@ private extension NotificationCoordinator {
         let message = notice.message
         let language = AppLanguage.current
         let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
-        let action = NotificationAction.openChat(chatUniqueIdentifier: message.chatUniqueIdentifier)
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 61): in the place of the message it is on.
+        let place = notifiedPlace(of: message)
+        let action = ForumTopicNotify.action(chatId: message.chatUniqueIdentifier, place: place)
 
         let level = userDefaults.notificationLevel
         let shown = level.shown(chat?.isGroup == true ? .groupReaction : .reaction)
         var title: String
         var icon: UIImage?
         var tile: AirTileView.Style?
-        if chat?.isGroup == true {
+        if let group = chat, group.isGroup {
             let groupName = NotificationCoordinator.groupName(of: chat)
-            title = groupName
+            // KHANDAQ (GRP-16, rule 63): the group, then the place, in a group with topics here.
+            title = PushPreview.titled(groupName, place: ForumTopicScreens.title(of: place, in: group,
+                                                                                 groups: submanagerGroups))
             tile = KhandaqCommunity.isCommunity(chat)
                 ? .community
                 : .group(initials: AirInitials.from(groupName), tone: AirTone.index(for: message.chatUniqueIdentifier))
@@ -1414,6 +1444,9 @@ private extension NotificationCoordinator {
         let shown = userDefaults.notificationLevel.shown(event)
         let isGroupPrivate = isGroup && message.groupPrivateMessage
         let groupName = NotificationCoordinator.groupName(of: chat)
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 and 63): the place it notifies in; a private message to
+        // us notifies in General's, under its own title, which names who wrote it.
+        let place = notifiedPlace(of: message)
         // The band shows the tile the Air screen shows for this chat (E22).
         let groupTile: AirTileView.Style = KhandaqCommunity.isCommunity(chat)
             ? .community
@@ -1442,8 +1475,10 @@ private extension NotificationCoordinator {
             tile = groupTile
             icon = AirGroupPhoto.image(of: chat)
         }
-        else if isGroup {
-            title = groupName
+        else if let group = chat, isGroup {
+            // KHANDAQ (GRP-16, rule 63): the group, then the place, in a group with topics here.
+            title = PushPreview.titled(groupName, place: ForumTopicScreens.title(of: place, in: group,
+                                                                                 groups: submanagerGroups))
             tile = groupTile
             // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 36): the group's photo where the band names the group.
             icon = AirGroupPhoto.image(of: chat)
@@ -1464,7 +1499,7 @@ private extension NotificationCoordinator {
         }
 
         var body: String = ""
-        let action = NotificationAction.openChat(chatUniqueIdentifier: message.chatUniqueIdentifier)
+        let action = ForumTopicNotify.action(chatId: message.chatUniqueIdentifier, place: place)
         let peerPrefix: String = {
             // Private messages already name the sender in the title, so no in-body peer prefix.
             guard shown?.author == true, !isGroupPrivate, !groupPeerName.isEmpty else {
@@ -1520,12 +1555,19 @@ private extension NotificationCoordinator {
 
     func performAction(_ action: NotificationAction) {
         switch action {
-            case .openChat(let identifier), .openGroupPlace(let identifier, _):
+            case .openChat(let identifier):
                 guard let chat = submanagerObjects.object(withUniqueIdentifier: identifier, for: .chat) as? OCTChat else {
                     return
                 }
 
                 delegate?.notificationCoordinator(self, showChat: chat)
+                banNotificationsForChat(chat)
+            case .openGroupPlace(let identifier, let topic):
+                guard let chat = submanagerObjects.object(withUniqueIdentifier: identifier, for: .chat) as? OCTChat else {
+                    return
+                }
+
+                delegate?.notificationCoordinator(self, showPlaceOf: chat, topic: topic)
                 banNotificationsForChat(chat)
             case .openRequest(let identifier):
                 guard let request = submanagerObjects.object(withUniqueIdentifier: identifier, for: .friendRequest) as? OCTFriendRequest else {

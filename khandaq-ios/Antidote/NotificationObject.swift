@@ -22,6 +22,9 @@ extension NotificationAction {
         static let ArgumentKey = "ArgumentKey"
 
         static let OpenChatValue = "OpenChatValue"
+        static let OpenGroupPlaceValue = "OpenGroupPlaceValue"
+        /// The topic of a place; none for General.
+        static let TopicKey = "TopicKey"
         static let OpenRequestValue = "OpenRequestValue"
         static let OpenGroupInviteValue = "OpenGroupInviteValue"
         static let AnswerIncomingCallValue = "AnswerIncomingCallValue"
@@ -38,6 +41,13 @@ extension NotificationAction {
                     return nil
                 }
                 self = .openChat(chatUniqueIdentifier: argument)
+            case Constants.OpenGroupPlaceValue:
+                guard let argument = dictionary[Constants.ArgumentKey] else {
+                    return nil
+                }
+                // A topic id that is none stands for General, as a row of one does (ForumTopicScreens.topicOfRow).
+                let topic = dictionary[Constants.TopicKey].flatMap { OCTForumTopicRules.isTopicId($0) ? $0 : nil }
+                self = .openGroupPlace(chatUniqueIdentifier: argument, topic: topic)
             case Constants.OpenRequestValue:
                 guard let argument = dictionary[Constants.ArgumentKey] else {
                     return nil
@@ -74,11 +84,18 @@ extension NotificationAction {
 
     func archive() -> [String: String] {
         switch self {
-            case .openChat(let identifier), .openGroupPlace(let identifier, _):
+            case .openChat(let identifier):
                 return [
                     Constants.ValueKey: Constants.OpenChatValue,
                     Constants.ArgumentKey: identifier,
                 ]
+            case .openGroupPlace(let identifier, let topic):
+                var archived = [
+                    Constants.ValueKey: Constants.OpenGroupPlaceValue,
+                    Constants.ArgumentKey: identifier,
+                ]
+                archived[Constants.TopicKey] = topic
+                return archived
             case .openRequest(let identifier):
                 return [
                     Constants.ValueKey: Constants.OpenRequestValue,

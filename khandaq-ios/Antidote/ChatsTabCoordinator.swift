@@ -7,6 +7,8 @@ import UIKit
 protocol ChatsTabCoordinatorDelegate: class {
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, chatWillAppear chat: OCTChat)
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, chatWillDisapper chat: OCTChat)
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 65): a screen of a group comes on screen at `place`.
+    func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, placeWillAppear place: ForumTopicPlace, of chat: OCTChat)
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, callToChat chat: OCTChat, enableVideo: Bool)
     // The Air screen (phone): what used to be the other tabs.
     func chatsTabCoordinatorShowProfile(_ coordinator: ChatsTabCoordinator)
@@ -366,6 +368,7 @@ extension ChatsTabCoordinator: FriendCardControllerDelegate {
 extension ChatsTabCoordinator: ChatGroupControllerDelegate {
     func chatGroupControllerWillAppear(_ controller: ChatGroupController) {
         delegate?.chatsTabCoordinator(self, chatWillAppear: controller.chat)
+        delegate?.chatsTabCoordinator(self, placeWillAppear: controller.place, of: controller.chat)
     }
 
     func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {

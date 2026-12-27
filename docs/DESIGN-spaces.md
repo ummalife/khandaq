@@ -513,7 +513,8 @@ either (`SpokenOnce.quietUnderLock`), and the words of a line no screen reader r
 announcement does. A lock's own page (the PIN's refusal and its wait, the notes of the password's page) and the line of
 the call screen ("Connected", 9.4) speak with the lock up. A known edge: words told an instant before a lock, whose
 change goes out once its page has started, are lost, not said after it (`SpokenOnceLockTest`,
-`LockHoldsWordsSitesTest`). The next voice message still speaks by itself while a lock can be up: Android's next step.
+`LockHoldsWordsSitesTest`). The next voice or video message waits as well, and is said after the lock only while it
+still plays (27.12.2026).
 
 Its words, the same on every client (10.12.2026): the prompt "Enter your PIN", or "Enter your password" for a lock
 that takes one; "Forgot PIN?" or "Forgot password?"; the wait "Too many tries. Try again in %1."; from the seventh

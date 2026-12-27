@@ -244,7 +244,7 @@ shows with no lock up; an announcement or a snackbar only if its element is on t
 action only within its own time; the same words once, three at most. `LockHoldsWordsSitesTest` holds each call of this
 list, each line said once (`SpokenOnce`) and each snackbar made past `AirToast.show` to what it does under a lock: the
 answer to a touch, which no lock comes between; the lock's own words; the call screen, which comes over the lock; a gate
-of its own (`AirChatSpeech` asks the gate, `TheirVideosAskedFor` the focus of its window); or not yet, the next step:
+of its own (`AirChatSpeech` asks the gate, `TheirVideosAskedFor` the focus of its window); or `ToastGate.later`, for
 the next voice note (`PlayNextChain`). A line said once (`SpokenOnce`) has the gate in it (SEC-01, since 23.12.2026):
 under a lock it tells nothing, its own live region either, and its words wait as above, said once after the lock only
 if nothing was said, held or ended on the line since, it is on the screen and it shows what it showed; a line of a
@@ -311,7 +311,7 @@ on the other phone: on its list, a row of section 5 where an element says the wo
 | "Saved" of the profile | `ProfileContentFragment`, through `ToastGate.say` | `SpokenGate.say` (`ProfileMainController`) |
 | A message of theirs that comes into the conversation in front | `AirChatSpeech.tellNow` | `AirChatSpeech.tellNow` |
 | A video asked for, downloaded | `TheirVideosAskedFor.drawn` | `TheirVideosAskedFor.announce`, through `SpokenGate.later` |
-| The next voice or video message plays | `PlayNextChain.announce` | `PlayNextChain.announce`, through `SpokenGate.later` |
+| The next voice or video message plays | `PlayNextChain.announce`, through `ToastGate.later` | `PlayNextChain.announce`, through `SpokenGate.later` |
 | The words of a busy step's button | `AirStepKit.setBusy` | `SpokenGate.say` of `AirButton` |
 | The speed of a voice note at a tap on it | `VoicePlayerView.onClick`, `vVoicePlayerView.onClick` | no announcement: the button says its new speed again where VoiceOver's focus stands on it, by a layout change that names it (`ChatVoiceMessageView.showSpeed`); a focus elsewhere hears nothing |
 | The end of a wait of the PIN | `PinActivity.endWait` | `EnterPinController.say`: the words of the step again, after what VoiceOver says |

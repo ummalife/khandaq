@@ -321,7 +321,8 @@ final class ForumTopicListController: UIViewController {
     /// The newest message `place` of the group of `chat` shows: General's is the group's newest shown when it stands
     /// in General, else the newest of General's own rows; a topic's the newest of its rows, by the index of the topic.
     /// The rows of the members hidden here and those past their end are passed over, as the row of the group passes
-    /// them (ChatListContent.shownLastMessage).
+    /// them (ChatListContent.shownLastMessage), and so are the parts of a whole after its first: a whole stands at its
+    /// first part (docs/LONG-TEXTS.md 7.4, GroupWholeShown), in the place of that part's row.
     static func newest(of place: ForumTopicPlace, in chat: OCTChat, realm: RLMRealm) -> OCTMessageAbstract? {
         if place == .general, let last = ChatListContent.shownLastMessage(in: chat), !last.isInvalidated,
            ForumTopicScreens.topicOfRow(last) == nil {
@@ -336,7 +337,7 @@ final class ForumTopicListController: UIViewController {
         else {
             own = NSPredicate(format: "chatUniqueIdentifier == %@ AND forumTopic == nil", chat.uniqueIdentifier)
         }
-        let shown = AutoDeleteSweeper.shown(AirHiddenMembers.shown(own))
+        let shown = GroupWholeShown.shown(AutoDeleteSweeper.shown(AirHiddenMembers.shown(own)))
         return OCTMessageAbstract.objects(in: realm, with: shown)
             .sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
             .firstObject() as? OCTMessageAbstract

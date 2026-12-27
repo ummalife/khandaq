@@ -76,8 +76,9 @@ enum ChatListContent {
 
         if message.messageText != nil {
             // KHANDAQ (#109): show the clean visible body in the list preview, not the reply and mention
-            // wire markup ([KQ|...] ... [KQ/end]).
-            let body = MessageReplyHelper.plainBody(for: message) ?? message.messageText?.text ?? ""
+            // wire markup ([KQ|...] ... [KQ/end]). KHANDAQ (GRP-16 stage 3; task 50, docs/LONG-TEXTS.md 7.4): the
+            // first part of a whole by the words of the whole, as the conversation shows it.
+            let body = GroupWholeShown.plainBody(of: message) ?? message.messageText?.text ?? ""
             // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:...".
             // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left.
             return LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title
@@ -222,13 +223,17 @@ enum ChatListContent {
     /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the newest message the row of `chat` shows:
     /// its last one, unless that is of a member hidden here, then the newest of the others.
     static func shownLastMessage(in chat: OCTChat) -> OCTMessageAbstract? {
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): nor a message past its end, as after a delete.
-        guard let last = chat.lastMessage, (chat.isGroup && AirHiddenMembers.hides(last)) || AutoDeleteSweeper.isHidden(last),
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): nor a message past its end, as after a delete. KHANDAQ (GRP-16
+        // stage 3; task 50, docs/LONG-TEXTS.md 7.4): nor a part of a whole after its first: the whole stands at its
+        // first part, which shows its words, as in the conversation (GroupWholeShown).
+        guard let last = chat.lastMessage,
+              (chat.isGroup && AirHiddenMembers.hides(last)) || GroupWholeShown.isHidden(last)
+                  || AutoDeleteSweeper.isHidden(last),
               let realm = chat.realm else {
             return chat.lastMessage
         }
         let all = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
-        let shown = AutoDeleteSweeper.shown(chat.isGroup ? AirHiddenMembers.shown(all) : all)
+        let shown = GroupWholeShown.shown(AutoDeleteSweeper.shown(chat.isGroup ? AirHiddenMembers.shown(all) : all))
         return OCTMessageAbstract.objects(in: realm, with: shown)
             .sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
             .firstObject() as? OCTMessageAbstract

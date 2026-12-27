@@ -12,6 +12,7 @@ import XCTest
  the next shorter one; a first lock locks after 1 minute and a picked interval stays; the rows live in Privacy > Lock,
  which You > Password and PIN opens too, and My profile reads the lock for what Log out means; Lock by hand raises
  the lock only when there is one; during a call the app switcher sees the cover and the PIN waits for the call's end;
+ the cover of a call leaves the call's picture in picture, which the lock up keeps away (task 53, CALL-ON-TOP.md 8.1);
  a new recovery key whose write was refused is tried again by the PIN in force, and a new lock comes with its key in
  one write or not at all (11). The lock runs on a folder of its own with a profile in a Realm of its own, never the
  app's.
@@ -470,6 +471,124 @@ final class AirLockSettingsTests: XCTestCase {
         lock.preventFromLocking = false
         XCTAssertFalse(lock.window.isHidden, "the lock did not come after the call")
         XCTAssertFalse(lock.showsCallCover)
+    }
+
+    /// KHANDAQ (task 53, I1): the call screen of a video call that is on, with a made-up picture in picture in place of
+    /// the system's (as AirCallPictureLifeTests); the setting and the device are the test's, and the lock it reads is
+    /// the lock of the test (AirCallOnTop.lockedForTests nil).
+    @available(iOS 15.0, *)
+    private func videoCall() throws -> (CallActiveController, MadeUpPictureController) {
+        let suite = "AirLockSettingsTests.call"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        let savedMake = AirCallPicture.makeController
+        var made: [MadeUpPictureController] = []
+        AirCallOnTop.defaults = defaults
+        AirCallOnTop.systemCanForTests = true
+        AirCallOnTop.lockedForTests = nil
+        AirCallPicture.makeController = { _, _ in
+            let picture = MadeUpPictureController()
+            made.append(picture)
+            return picture
+        }
+        addTeardownBlock {
+            AirCallPicture.makeController = savedMake
+            AirCallOnTop.defaults = .standard
+            AirCallOnTop.systemCanForTests = nil
+            defaults.removePersistentDomain(forName: suite)
+        }
+        let controller = CallActiveController(theme: ThemeAppearance.resolvedTheme(), callerName: "Amina")
+        _ = controller.view
+        controller.state = .active(duration: 4)
+        controller.outgoingVideo = true
+        return (controller, try XCTUnwrap(made.last, "no picture in picture with the call screen"))
+    }
+
+    /// KHANDAQ (task 53, I1; CALL-ON-TOP.md 8.1; DESIGN-spaces.md 9.7): the cover of a call is not the lock up. As the
+    /// app leaves the screen during a video call, the call's picture in picture starts by itself under the cover, and
+    /// stays while the call's clock ticks (CallCoordinator.activeCallWasUpdated, once a second), the app comes back and
+    /// leaves again.
+    func testTheCoverOfACallKeepsThePictureInPicture() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        setPin("2468")
+        let lock = makeLock()
+        lock.preventFromLocking = true
+        let (controller, made) = try videoCall()
+        XCTAssertTrue(made.startsAutomatically)
+
+        // The app leaves the screen: the lock hears it first, then the call screen.
+        lock.appWillResignActiveNotification()
+        controller.updatePicture()
+        XCTAssertTrue(lock.showsCallCover)
+        XCTAssertFalse(AirCallOnTop.locked, "the cover of a call was read as the lock up")
+        XCTAssertTrue(made.startsAutomatically, "no picture in picture as the app left the screen during a call")
+
+        made.isActive = true
+        for second in 5...8 {
+            controller.state = .active(duration: TimeInterval(second))
+        }
+        XCTAssertEqual(made.stops, 0, "a second of the call took its picture in picture away")
+        XCTAssertTrue(made.startsAutomatically)
+
+        // Back in front the cover goes; away again it comes back, and the picture stays.
+        if UIApplication.shared.applicationState == .active {
+            lock.appDidBecomeActiveNotification()
+            XCTAssertTrue(lock.window.isHidden, "the cover stayed over the call")
+            controller.updatePicture()
+        }
+        lock.appWillResignActiveNotification()
+        controller.updatePicture()
+        controller.state = .active(duration: 9)
+        XCTAssertTrue(lock.showsCallCover)
+        XCTAssertTrue(made.startsAutomatically)
+        XCTAssertEqual(made.stops, 0, "the picture in picture went as the app left the screen again")
+    }
+
+    /// KHANDAQ (task 53, I1; CALL-ON-TOP.md 8.1): the lock up keeps the call's picture in picture away, as before. A
+    /// lock that came before the call stays up during it: the picture that shows goes, none starts by itself while the
+    /// call's clock ticks or the app leaves the screen; past the PIN it starts by itself again.
+    func testTheLockUpKeepsThePictureInPictureAway() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        setPin("2468")
+        let lock = makeLock()
+        let (controller, made) = try videoCall()
+        made.isActive = true
+        lock.lockNow()
+        lock.preventFromLocking = true
+        XCTAssertFalse(lock.window.isHidden, "Lock did not raise the lock")
+        XCTAssertFalse(lock.showsCallCover)
+        XCTAssertTrue(AirCallOnTop.locked, "the lock up was not read as up")
+        controller.state = .active(duration: 5)
+        XCTAssertEqual(made.stops, 1, "the picture in picture stayed over other apps with the lock up")
+        XCTAssertFalse(made.startsAutomatically, "the lock up: nothing of the chats over other apps")
+        lock.appWillResignActiveNotification()
+        controller.updatePicture()
+        XCTAssertFalse(made.startsAutomatically)
+
+        let pinPage = try XCTUnwrap(lock.window.rootViewController as? EnterPinController, "the lock asked for no PIN")
+        lock.enterPinController(pinPage, entered: "2468")
+        waitUntil("the PIN did not open the lock") { lock.window.isHidden }
+        PinAuthorizationCoordinator.work.sync {}
+        XCTAssertFalse(AirCallOnTop.locked)
+        controller.state = .active(duration: 6)
+        XCTAssertTrue(made.startsAutomatically, "past the PIN the picture in picture did not come back")
+    }
+
+    /// KHANDAQ (task 53, I1): a lock that left its session (a switch of spaces, a restart of the network) keeps nothing
+    /// away, whatever it was: its window went with it.
+    func testALockThatLeftKeepsNoPictureInPictureAway() {
+        AirCallOnTop.lockedForTests = nil
+        setPin("2468")
+        let lock = makeLock()
+        lock.lockNow()
+        XCTAssertTrue(AirCallOnTop.locked, "the lock up was not read as up")
+        lock.leave()
+        XCTAssertTrue(lock.window.isHidden)
+        XCTAssertFalse(AirCallOnTop.locked, "a lock that left was read as up")
     }
 
     // MARK: What stands behind the lock

@@ -62,9 +62,11 @@ extension AirCallOnTop {
     /// What the tests say of the lock, in place of the lock screen.
     static var lockedForTests: Bool?
 
-    /// The lock is up: its screen shows (during a call the lock waits for the call's end, DESIGN-spaces.md 13.1).
+    /// The lock is up: it asks for the PIN or reads biometrics (PinAuthorizationCoordinator.isLockUp; during a call the
+    /// lock waits for the call's end, DESIGN-spaces.md 13.1). The cover of a call is not the lock up (task 53, I1;
+    /// CALL-ON-TOP.md 8.1): the call stays in picture in picture under it.
     static var locked: Bool {
-        return lockedForTests ?? PinAuthorizationCoordinator.isLockScreenShown
+        return lockedForTests ?? PinAuthorizationCoordinator.isLockUp
     }
 
     /// What the tests say of the device, in place of the system (the simulator has no picture in picture).

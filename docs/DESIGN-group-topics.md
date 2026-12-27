@@ -468,6 +468,7 @@ A lossless group custom packet of version `0x02`, which every shipped client dro
 ### 12.8 Where a message stands
 
 33. A message of the group stands in a topic, in General or in none, by the first of these that applies:
+    - a line of this device (rule 69): General, whatever its words say;
     - a private message: none (§6: the private conversation, and General's feed);
     - a message of a member hidden here (docs/DESIGN-group-mentions-hidden.md) in a group with no topics here, no topic
       held (12.5) and no message here standing in one: General, whatever it carries (12.15, rule 42). An event of theirs
@@ -753,3 +754,11 @@ and the desktop.
     (docs/PUSH_PREVIEWS.md, group message wakes); a mention gets through when its message comes (rule 67). A process
     the push started, with no profile open, holds no topic and knows no group to have topics: there a topic is titled
     by `tt`, else Unnamed topic, and a preview without `tid` names its group alone.
+69. **The lines of this device** (a member joined, left or took another name, a member's new role, the group's photo
+    changed or removed, its member list hidden or shown, who can join it, our own auto-delete timer, our joining or
+    making the group, the hint of a network that keeps the group out) stand in General: they tell of the group, not
+    of a place of it, and no topic shows them. Nothing in their words places them, not even a name that reads as the
+    block of a topic. The feed shows each where it comes, in no run: no title stands over it, and the run around it
+    goes on (rule 45). As before topics, they are unread nowhere and notify nothing; General's row in the list may
+    show one as its newest message, as the group's row in the list of chats does. An event taken is no line of this
+    device: it stands in its topic (rule 49).

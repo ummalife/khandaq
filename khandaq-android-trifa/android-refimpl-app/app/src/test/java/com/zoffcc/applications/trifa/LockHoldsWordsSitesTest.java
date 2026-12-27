@@ -25,13 +25,13 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1, docs/SPOKEN.md section 6): what a screen of ours says by itself goes
  * through the lock's gate (ToastGate.say, ToastGate.later): the messages in transit gone, the mark of the first
- * message not read, "Saved" of the profile, a snackbar, the words under a row of a sheet and under the composer; the
- * in-app band and the chat's speech ask the same (ToastGate.holdsWords). Every announcement kept
- * (SpokenAnnounceTest.KEPT), every line said once (SpokenOnce) and every snackbar made past AirToast.show is on a list
- * with what it does under a lock: the answer to a touch, which no lock comes between; the lock's own words; the call
- * screen, which comes over the lock (9.4); a gate of its own; or not yet, the next step. Every other live region of the
- * app's own is kept quiet under a lock (SpokenOnce.quietUnderLock) or taken off, on a list with what it tells. A new
- * one fails here.
+ * message not read, "Saved" of the profile, a snackbar, the words under a row of a sheet and under the composer, the
+ * next voice or video message; the in-app band and the chat's speech ask the same (ToastGate.holdsWords). Every
+ * announcement kept (SpokenAnnounceTest.KEPT), every line said once (SpokenOnce) and every snackbar made past
+ * AirToast.show is on a list with what it does under a lock: the answer to a touch, which no lock comes between; the
+ * lock's own words; the call screen, which comes over the lock (9.4); a gate of its own; or the lock's gate, which
+ * says them once the lock goes while still to the point. Every other live region of the app's own is kept quiet
+ * under a lock (SpokenOnce.quietUnderLock) or taken off, on a list with what it tells. A new one fails here.
  */
 public class LockHoldsWordsSitesTest
 {
@@ -44,7 +44,8 @@ public class LockHoldsWordsSitesTest
     private static final String FOCUS = "a gate of its own: the focus of its window, which a page of a lock takes";
     private static final String LOCK = "the lock's own words, on its page";
     private static final String CALL = "the call screen, which comes over the lock (docs/DESIGN-spaces.md 9.4)";
-    private static final String NEXT = "not yet: it asks no lock, the next step (docs/DESIGN-spaces.md 7.1)";
+    private static final String LATER = "the lock's gate (ToastGate.later): its words wait for the lock to go, and are "
+                                        + "said then while still to the point";
     private static final String SPOKEN = "SpokenOnce's own gate: nothing of it is told while a lock holds words, and "
                                          + "its words come once the lock goes, if still to the point";
     private static final String OFF = "no live region where it shows: its screen takes it off, a line a screen reader "
@@ -76,8 +77,8 @@ public class LockHoldsWordsSitesTest
         UNDER_LOCK.put("TheirVideosAskedFor.drawn", FOCUS);
         UNDER_LOCK.put("PinActivity.endWait", LOCK);
         UNDER_LOCK.put("CallingActivity.show_call_ended", CALL);
-        // The next voice note as one ends.
-        UNDER_LOCK.put("PlayNextChain.announce", NEXT);
+        // The next voice note as one ends: said once the lock goes while it still plays, or a circle waits to.
+        UNDER_LOCK.put("PlayNextChain.announce", LATER);
     }
 
     /** The lines said once (SpokenOnce), by the file that makes them: how many, and what they do under a lock. */
@@ -151,6 +152,11 @@ public class LockHoldsWordsSitesTest
             {
                 assertTrue(kept.getKey(), kept.getKey().startsWith("ToastGate."));
             }
+            if (LATER.equals(kept.getValue()))
+            {
+                final String file = kept.getKey().substring(0, kept.getKey().indexOf('.')) + ".java";
+                assertTrue(kept.getKey(), code(file).contains("ToastGate.later("));
+            }
         }
         assertTrue(code("AirChatSpeech.java").contains("ToastGate.holdsWords(screen)"));
         assertTrue(code("TheirVideosAskedFor.java").contains("returnrow.hasWindowFocus()&&row.isShown()"));
@@ -178,6 +184,20 @@ public class LockHoldsWordsSitesTest
         assertTrue(composer.contains("if(app!=null&&ToastGate.holdsWords(app)){return;}finalCharSequencewords="
                                      + "returnWords;"));
         assertTrue(code("AirBand.java").contains("return(a==null)||ToastGate.holdsWords(a);"));
+        // KHANDAQ (SEC-01, as iOS SpokenGate.later): the next voice or video message, said once the lock goes only
+        // while its list is on the screen and it still plays, a circle or waits to (PlayNextChainTest).
+        final String next = code("PlayNextChain.java");
+        assertTrue(next.contains("ToastGate.later(source,text,ToastGate.Keep.untilUnlock(ToastGate.UNTIL_UNLOCK_MS,"
+                                 + "()->((list==null)||ToastGate.onScreen(list))&&plays.getAsBoolean()),()->{"
+                                 + "announcedForTests=text;if(list!=null){list.announceForAccessibility(text);}});"));
+        assertEquals("said through the gate alone", 1, count(next, "announceForAccessibility("));
+        assertTrue(next.contains("announce(list,context,R.string.air_play_next_voice,()->ChatVoicePlaybackManager"
+                                 + ".isActivePath(path)&&ChatVoicePlaybackManager.isPlaying());"));
+        assertTrue(next.contains("announce(list,context,R.string.air_play_next_circle,()->CirclePlayback.playsOrWaits("
+                                 + "group,id));"));
+        assertTrue(code("CirclePlayback.java").contains(
+                "staticbooleanplaysOrWaits(finalbooleangroup,finallongrowId){return((nextRow==rowId)&&(nextGroup=="
+                + "group))||(soundPlays()&&showsRow(playing,group,rowId));}"));
         for (final String asker : new String[]{"AirBand.java", "AirChatSpeech.java"})
         {
             assertFalse(asker + " asks less than the gate", code(asker).contains("AppLockHelper.isGateUp("));

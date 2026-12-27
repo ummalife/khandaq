@@ -1022,6 +1022,25 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                               in: rootViewController().view.window)
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): what a share to several chats did in each, in
+    /// the order they were marked; `send` hands it to the chat with the topic it goes into.
+    static func shareOutcomes(_ chats: [(ForwardTargets.Chat, OCTChat)], groups: OCTSubmanagerGroups,
+                              send: (OCTChat, String?) -> Void) -> [ForwardTargets.Outcome] {
+        var outcomes: [ForwardTargets.Outcome] = []
+        for (one, chat) in chats {
+            send(chat, nil)
+            outcomes.append(ForwardTargets.Outcome(id: one.id, title: one.title, went: true, refusal: ""))
+        }
+        return outcomes
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): what a share to a topic closed to us since it
+    /// was chosen leaves in the draft of its place `place` of the group of `chat`.
+    static func keepShare(_ payload: ShareInboxPayload, comment: String, asDraftOf place: ForumTopicPlace,
+                          in chat: OCTChat, objects: OCTSubmanagerObjects,
+                          defaults: ProfileKeyValues = SpaceDefaults.current) {
+    }
+
     /// KHANDAQ (QA 2026-11-13): on an iPhone the list's Cancel also answers a tap beside the list, and it
     /// used to drop the share from the inbox at once. On the owner's phone a link shared from Chrome
     /// reached nobody, and nothing said so. Dropping it now takes a second answer, in an alert that a
@@ -1598,13 +1617,29 @@ extension ActiveSessionCoordinator {
     }
 
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text shared to a group (sendSharePayload) is a text of ours with no
-    /// file, handed to the group whole (GroupWholeSend); a refusal says why.
-    static func sendSharedText(_ text: String, toGroup chat: OCTChat, groups: OCTSubmanagerGroups) {
+    /// file, handed to the group whole (GroupWholeSend); a refusal says why. KHANDAQ (GRP-16, docs/DESIGN-forward-
+    /// multi.md section 8): `topic`, that of the place chosen.
+    static func sendSharedText(_ text: String, toGroup chat: OCTChat, groups: OCTSubmanagerGroups,
+                               topic: String? = nil) {
         GroupWholeSend.send(text, to: chat, with: groups, refused: { _, error in
             DispatchQueue.main.async {
                 handleErrorWithType(.sendMessageToFriend, error: error as NSError?)
             }
         })
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the files of a share to a group, handed to the core as
+    /// its composer hands a file; `topic`, that of the place chosen.
+    static func sendGroupFiles(_ paths: [String], to chat: OCTChat, groups: OCTSubmanagerGroups, topic: String? = nil) {
+        for path in paths {
+            groups.sendFile(atPath: path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: nil,
+                            offeredBlock: nil, successBlock: { _ in
+            }, failureBlock: { error in
+                DispatchQueue.main.async {
+                    handleErrorWithType(.sendFileToFriend, error: error as NSError?)
+                }
+            })
+        }
     }
 }
 

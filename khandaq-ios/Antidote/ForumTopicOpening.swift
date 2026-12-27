@@ -46,6 +46,12 @@ enum ForumTopicOpening {
         return ForumTopicNotify.opening(of: chat, topic: place.topicId, groups: groups, in: defaults)
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the reason the group of `chat` opens for after a share
+    /// went into its place `place`.
+    static func shared(_ chat: OCTChat, into place: ForumTopicPlace?, groups: OCTSubmanagerGroups?) -> Reason {
+        return .shared
+    }
+
     /// The places of the screens the group of `chat` opens as for `reason`, the bottom one first; nil stands for the
     /// list of its topics.
     static func places(of chat: OCTChat, for reason: Reason, groups: OCTSubmanagerGroups?,

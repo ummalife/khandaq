@@ -417,6 +417,223 @@ final class ForwardIntoTopicTests: ForumTopicTestCase {
         XCTAssertFalse(places.knowsTopics(ofChat: hikingId), "a text forwarded from a topic gave the group topics")
     }
 
+    // MARK: - Share into the place (section 7)
+
+    /// A share writes into the place chosen: its text opens with the block of the topic, and each of its files carries
+    /// the topic in its id; into General, none of it. The one chat a share goes to takes the comment, the text and the
+    /// files into its place, and so do the files of the question of a long send and of Send as files, unless the topic
+    /// closed to us meanwhile. Before, all of it went into General.
+    func testAShareWritesItsTextAndFilesIntoThePlaceChosen() throws {
+        let (bed, groups, _) = try sendBed("share-writes")
+        let lessonsId: String = bed.chat.uniqueIdentifier
+        let notes = bed.directory.appendingPathComponent("notes.pdf")
+        try Data(repeating: 0x5A, count: 64).write(to: notes)
+
+        ActiveSessionCoordinator.sendSharedText("Salam", toGroup: bed.chat, groups: groups, topic: Bed.lessons)
+        ActiveSessionCoordinator.sendGroupFiles([notes.path], to: bed.chat, groups: groups, topic: Bed.lessons)
+        let inTopic = groups.handed(in: lessonsId)
+        XCTAssertEqual(inTopic.map { $0.kind }, ["text", "file"])
+        XCTAssertEqual(Self.texts(of: inTopic), [ForumTopicWriting.block(of: Bed.lessons) + "Salam"],
+                       "the text shared stands outside the topic")
+        XCTAssertEqual(Self.files(of: inTopic).map { OCTForumTopicRules.fileTopic(ofId: $0, inGroup: true) },
+                       [Bed.lessons], "the file shared stands outside the topic")
+
+        groups.forget()
+        ActiveSessionCoordinator.sendSharedText("Salam", toGroup: bed.chat, groups: groups, topic: nil)
+        ActiveSessionCoordinator.sendGroupFiles([notes.path], to: bed.chat, groups: groups, topic: nil)
+        XCTAssertEqual(Self.texts(of: groups.handed(in: lessonsId)), ["Salam"], "General")
+        XCTAssertEqual(Self.files(of: groups.handed(in: lessonsId)), [""], "a file into General took an id of ours")
+
+        // The share hands the topic of the place on to each of these, and what waits for the screen of the place by
+        // its key.
+        let session = try ForumTopicWiringTests.source("Antidote/ActiveSessionCoordinator.swift")
+        let payload = Self.body(of: "    func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat,",
+                                in: session)
+        XCTAssertNil(Self.firstMissing(of: [
+            "openedFile: String? = nil, topic: String? = nil) {",
+            "ActiveSessionCoordinator.sendSharedText(text, toGroup: chat, groups: toxManager.groups,", "topic: topic)",
+            "guard !self.closedSince(topic, in: chat) else {", "AirLongSend.release(paths)",
+            "ActiveSessionCoordinator.sendGroupFiles(paths, to: chat, groups: self.toxManager.groups, topic: topic)",
+            "offerSharedAsFiles(unprepared, to: chat, topic: topic)"], in: payload), "the share of a group")
+        let asFiles = Self.body(of: "    private func offerSharedAsFiles(", in: session)
+        XCTAssertNil(Self.firstMissing(of: [
+            "topic: String? = nil) {", "guard !self.closedSince(topic, in: chat) else {", "drop()",
+            "ActiveSessionCoordinator.sendGroupFiles(copies.map { $0.path }, to: chat,",
+            "groups: self.toxManager.groups, topic: topic)"], in: asFiles), "Send as files")
+        let one = Self.body(of: "    private func deliverShare(_ payload: ShareInboxPayload, to chat: OCTChat",
+                            in: session)
+        XCTAssertNil(Self.firstMissing(of: [
+            "let topic = place?.topicId", "let placeKey = { (chatId: String) in place?.chatKey(chatId) ?? chatId }",
+            "toChat: placeKey(chatId))", "sendSharePayload(payload, to: chat, topic: topic)",
+            "sendSharePayload(rest, to: chat, topic: topic)",
+            "SharedMediaHandoff.shared.hand(read.items, problem: read.refusal, toChat: placeKey(chatId))",
+            "self.sendSharePayload(unread, to: chat, topic: topic)"], in: one), "the one chat of a share")
+    }
+
+    /// What a share hands the screen of a group waits for the screen of the place it went into: photos and videos for
+    /// its send preview, the words of a file not read for the line under its field. The screen of a topic takes what
+    /// went into it; General's takes General's, as before, and leaves the topic's. Before, a topic took nothing.
+    func testWhatIsSharedIntoAPlaceWaitsForTheScreenOfThatPlace() throws {
+        let (bed, groups, objects) = try topicBed("share-screens")
+        let chatId: String = bed.chat.uniqueIdentifier
+        let topicKey = ForumTopicPlace.topic(Bed.lessons).chatKey(chatId)
+        let handoff = SharedMediaHandoff.shared
+        let underLock = handoff.underLock
+        handoff.underLock = { _ in false }
+        defer {
+            handoff.underLock = underLock
+            for key in [chatId, topicKey] {
+                _ = handoff.take(forChat: key)
+                _ = handoff.takeNotice(forChat: key)
+            }
+        }
+        let (topic, topicInput, topicHost) = try field(of: bed, at: .topic(Bed.lessons), groups: groups,
+                                                       objects: objects)
+        let (general, _, generalHost) = try field(of: bed, at: .general, groups: groups, objects: objects)
+        let words = String(localized: "air_file_prepare_failed")
+
+        handoff.handNotice(words, toChat: topicKey)
+        topic.presentHandedMedia()
+        XCTAssertEqual(topicInput.hintView?.notice, words, "the words of the share are not under the topic's field")
+
+        handoff.hand([.image(UIImage(), fileName: "a.jpg")], toChat: topicKey)
+        handoff.hand([.image(UIImage(), fileName: "b.jpg"), .image(UIImage(), fileName: "c.jpg")], toChat: chatId)
+        general.presentHandedMedia()
+        XCTAssertEqual((generalHost.presentedViewController as? MediaSendPreviewController)?.items.count, 2,
+                       "General took other than its own")
+        topic.presentHandedMedia()
+        XCTAssertEqual((topicHost.presentedViewController as? MediaSendPreviewController)?.items.count, 1,
+                       "the topic did not take what was shared into it")
+        XCTAssertNil(handoff.take(forChat: topicKey), "what was shared into the topic waits still")
+    }
+
+    /// The one chat a share went to opens on the place chosen for it, alone, Show as messages on or not, as a text
+    /// shared to a group with topics opens General (Android's ForumTopicScreens.sharedPlace); with no place chosen,
+    /// General; a group without topics as before. Before, it opened General whatever was chosen.
+    func testAShareIntoAPlaceOpensThatPlaceAloneAndGeneralWithoutOne() throws {
+        let (bed, groups, _) = try topicBed("share-opens")
+        let hiking = try bed.otherChat()
+        let defaults = PlaceKeyValues()
+        func opened(_ chat: OCTChat, _ place: ForumTopicPlace?) -> [ForumTopicPlace?] {
+            let reason = ForumTopicOpening.shared(chat, into: place, groups: groups)
+            return ForumTopicOpening.places(of: chat, for: reason, groups: groups, in: defaults)
+        }
+
+        XCTAssertEqual(opened(bed.chat, .topic(Bed.lessons)), [.topic(Bed.lessons)], "a topic alone")
+        XCTAssertEqual(opened(bed.chat, .general), [.general], "General")
+        XCTAssertEqual(opened(bed.chat, nil), [.general], "no place chosen")
+        XCTAssertEqual(opened(hiking, nil), [.group], "a group without topics")
+        ForumTopicScreens.setShowsAsMessages(true, chatId: bed.chat.uniqueIdentifier, in: defaults)
+        XCTAssertEqual(opened(bed.chat, .topic(Bed.lessons)), [.topic(Bed.lessons)], "Show as messages: the topic")
+        XCTAssertEqual(opened(bed.chat, nil), [.general], "Show as messages: General")
+
+        // The session opens the one chat of a share so, wherever it went.
+        let session = try ForumTopicWiringTests.source("Antidote/ActiveSessionCoordinator.swift")
+        let opens = "showChat(chat, for: ForumTopicOpening.shared(chat, into: place, groups: toxManager.groups))"
+        XCTAssertEqual(session.components(separatedBy: opens).count - 1, 3, "a share opens its chat otherwise")
+        XCTAssertFalse(session.contains("showChat(chat, for: .shared)"), "a share opens General whatever its place")
+    }
+
+    /// A topic closed to us since it was chosen takes nothing of a share to it alone: the comment and the text of the
+    /// share are kept as the draft of its place, each on a line of its own after the draft it had, so that none of them
+    /// is lost; its files go nowhere, and the place opens, its bar saying "The topic is closed" (rule 60). General's
+    /// draft stays as it was.
+    func testATopicClosedSinceItWasChosenKeepsTheTextOfAShareToItAsItsDraft() throws {
+        let (bed, groups, objects) = try topicBed("share-closed")
+        try hold(in: bed.chat, groups)
+        let defaults = PlaceKeyValues()
+        let news = ForumTopicPlace.topic(Bed.news)
+        let file = ShareInboxItem(type: .file, text: nil, fileName: "notes.pdf", relativePath: "notes.pdf")
+        func share(_ items: [ShareInboxItem]) -> ShareInboxPayload {
+            return ShareInboxPayload(version: 1, createdAt: 0, items: items)
+        }
+        func text(_ words: String) -> ShareInboxItem {
+            return ShareInboxItem(type: .text, text: words, fileName: nil, relativePath: nil)
+        }
+        XCTAssertTrue(ForumTopicScreens.closedToUs(Bed.news, in: bed.chat, groups: groups))
+
+        ActiveSessionCoordinator.keepShare(share([text(" Salam \n"), file]), comment: "Look", asDraftOf: news,
+                                           in: bed.chat, objects: objects, defaults: defaults)
+        XCTAssertEqual(ForumTopicScreens.draft(of: news, in: bed.chat, defaults: defaults), "Look\nSalam")
+        ActiveSessionCoordinator.keepShare(share([file]), comment: "", asDraftOf: news, in: bed.chat, objects: objects,
+                                           defaults: defaults)
+        XCTAssertEqual(ForumTopicScreens.draft(of: news, in: bed.chat, defaults: defaults), "Look\nSalam",
+                       "a share of a file alone changed the draft")
+        ActiveSessionCoordinator.keepShare(share([text("Again")]), comment: " ", asDraftOf: news, in: bed.chat,
+                                           objects: objects, defaults: defaults)
+        XCTAssertEqual(ForumTopicScreens.draft(of: news, in: bed.chat, defaults: defaults), "Look\nSalam\nAgain",
+                       "the draft lost what it had")
+        XCTAssertNil(ForumTopicScreens.draft(of: .general, in: bed.chat, defaults: defaults),
+                     "General's draft took the share")
+
+        // The one chat of a share asks before anything goes; a topic closed keeps the share and opens, nothing sent.
+        let session = try ForumTopicWiringTests.source("Antidote/ActiveSessionCoordinator.swift")
+        let chosen = Self.body(of: "    private func deliverShare(_ payload: ShareInboxPayload,\n", in: session)
+        XCTAssertNil(Self.firstMissing(of: [
+            "let (one, chat) = only", "let place = chat.isGroup ? one.place : nil",
+            "if let place = place, ForumTopicScreens.closedToUs(place.topicId, in: chat, groups: toxManager.groups) {",
+            "ActiveSessionCoordinator.keepShare(payload, comment: words, asDraftOf: place, in: chat,",
+            "finishShare(payload)",
+            "showChat(chat, for: ForumTopicOpening.shared(chat, into: place, groups: toxManager.groups))", "return",
+            "MessageForwarder.sendComment(words, to: chat, manager: toxManager, topic: place?.topicId)",
+            "deliverShare(payload, to: chat, at: place)"], in: chosen), "the one chat of a share")
+    }
+
+    /// A share to several chats writes into the place chosen for each, the comment first, a group without topics and a
+    /// person as before; a topic closed to us since it was chosen takes nothing, and the toast names its group with
+    /// "The topic is closed", as after a forward. A moderator writes in it.
+    func testAShareToSeveralChatsGoesIntoEachPlaceAndAClosedTopicTakesNothing() throws {
+        let (bed, groups, manager) = try sendBed("share-several")
+        let hiking = try bed.otherChat()
+        let (neighbour, _) = try personChat(in: bed, name: "Neighbour", key: String(repeating: "C3", count: 32))
+        let targets = Self.targets(of: manager)
+        let lessonsId: String = bed.chat.uniqueIdentifier
+        let hikingId: String = hiking.uniqueIdentifier
+        let neighbourId: String = neighbour.uniqueIdentifier
+        guard var lessons = targets[lessonsId]?.chat, let other = targets[hikingId]?.chat,
+              let person = targets[neighbourId]?.chat else {
+            return XCTFail("a chat is not listed")
+        }
+        lessons.place = .topic(Bed.lessons)
+        lessons.placeTitle = "Lessons"
+        var handed: [String] = []
+        let send = { (chat: OCTChat, topic: String?) in
+            handed.append((chat.uniqueIdentifier ?? "") + " " + (topic ?? "General"))
+        }
+
+        let went = ActiveSessionCoordinator.shareOutcomes([(lessons, bed.chat), (other, hiking), (person, neighbour)],
+                                                          groups: groups, send: send)
+        XCTAssertEqual(handed, [lessonsId + " " + Bed.lessons, hikingId + " General", neighbourId + " General"])
+        XCTAssertEqual(went.map { $0.went }, [true, true, true])
+
+        handed = []
+        lessons.place = .topic(Bed.news)
+        lessons.placeTitle = "News"
+        let closed = ActiveSessionCoordinator.shareOutcomes([(lessons, bed.chat), (other, hiking)], groups: groups,
+                                                            send: send)
+        XCTAssertEqual(handed, [hikingId + " General"], "a topic closed to us took the share")
+        XCTAssertEqual(closed,
+                       [ForwardTargets.Outcome(id: lessonsId, title: "Lessons", went: false, refusal: Self.closed),
+                        ForwardTargets.Outcome(id: hikingId, title: "Hiking", went: true, refusal: "")])
+        XCTAssertEqual(ForwardTargets.result(closed, deleted: 0).lines.map { $0.kind }, [.forwarded, .notSent])
+
+        handed = []
+        groups.selfRoles[bed.chat.groupNumber] = .moderator
+        _ = ActiveSessionCoordinator.shareOutcomes([(lessons, bed.chat)], groups: groups, send: send)
+        XCTAssertEqual(handed, [lessonsId + " " + Bed.news], "a moderator's share stands outside the topic")
+
+        // The share keeps the place of each chat as it was marked, and hands each its topic.
+        let session = try ForumTopicWiringTests.source("Antidote/ActiveSessionCoordinator.swift")
+        let chosen = Self.body(of: "    private func deliverShare(_ payload: ShareInboxPayload,\n", in: session)
+        XCTAssertNil(Self.firstMissing(of: [
+            "targets[one.id].flatMap { MessageForwarder.resolve($0, manager: toxManager) }.map { (one, $0) }",
+            "let outcomes = ActiveSessionCoordinator.shareOutcomes(chats, groups: toxManager.groups) { chat, topic in",
+            "MessageForwarder.sendComment(words, to: chat, manager: self.toxManager, topic: topic)",
+            "self.sendSharePayload(payload, to: chat, playsSound: false, topic: topic)", "finishShare(payload)",
+            "MessageForwarder.told(ForwardTargets.result(outcomes, deleted: 0, notRead: notRead), opening: nil,"],
+                                       in: chosen), "a share to several chats")
+    }
+
     // MARK: - Helpers
 
     private static func group(_ id: String, _ title: String, refusal: String = "",
@@ -541,6 +758,44 @@ final class ForwardIntoTopicTests: ForumTopicTestCase {
 
     private static func files(of handed: [TopicHanded]) -> [String] {
         return handed.filter { $0.kind == "file" }.map { $0.value }
+    }
+
+    /// The field of `place` of the group of `bed`, as its screen makes it, over a screen shown in a window; the test
+    /// keeps them.
+    private func field(of bed: ForumTopicBed, at place: ForumTopicPlace, groups: OCTSubmanagerGroupsMock,
+                       objects: OCTSubmanagerObjectsMock) throws
+        -> (ChatGroupInputViewManager, ChatInputView, UIViewController) {
+        let input = ChatInputView(theme: ThemeAppearance.resolvedTheme())
+        input.useAirStyle()
+        let presenter = UIViewController()
+        try host(presenter)
+        let manager = ChatGroupInputViewManager(inputView: input, chat: bed.chat, submanagerGroups: groups,
+                                                submanagerObjects: objects, presentingViewController: presenter,
+                                                place: place)
+        kept += [input, manager]
+        return (manager, input, presenter)
+    }
+
+    /// The text of the member of `source` whose first line begins with `signature`, to the line that closes it; ""
+    /// for none.
+    private static func body(of signature: String, in source: String) -> String {
+        guard let start = source.range(of: signature),
+              let end = source.range(of: "\n    }\n", range: start.upperBound ..< source.endIndex) else {
+            return ""
+        }
+        return String(source[start.upperBound ..< end.lowerBound])
+    }
+
+    /// The first of `parts` that does not stand in `text` after the one before it; nil when each does.
+    private static func firstMissing(of parts: [String], in text: String) -> String? {
+        var from = text.startIndex
+        for part in parts {
+            guard let found = text.range(of: part, range: from ..< text.endIndex) else {
+                return part
+            }
+            from = found.upperBound
+        }
+        return nil
     }
 
     /// Shows `controller` in a window of the app's scene, as the picker shows.

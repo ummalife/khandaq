@@ -830,8 +830,10 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         }
 
         // KHANDAQ (0.2.64): a push about a group (a reaction in it) opens the group, not the chat with the
-        // contact who sent the wake.
-        if let groupId = userInfo["khq_gid"] as? String, openGroupChatWithChatIdHex(groupId) {
+        // contact who sent the wake. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 64 and 68): at the place of
+        // its preview, a topic's by `khq_tid`, else General's.
+        if let groupId = userInfo["khq_gid"] as? String,
+           openGroupChatWithChatIdHex(groupId, topic: ForumTopicNotify.topic(ofPush: userInfo)) {
             return
         }
 
@@ -1793,9 +1795,11 @@ private extension ActiveSessionCoordinator {
         showChat(chat, for: ForumTopicNotify.opening(of: chat, topic: topic, groups: toxManager.groups))
     }
 
-    /// Opens the group with this chat id when this profile is in it; false otherwise.
+    /// Opens the group with this chat id when this profile is in it; false otherwise. KHANDAQ (GRP-16,
+    /// docs/DESIGN-group-topics.md rule 64): a group with topics at the place of the push, the topic `topic` or
+    /// General, over the list of its topics (ForumTopicNotify.opening); a group without topics as before.
     @discardableResult
-    func openGroupChatWithChatIdHex(_ chatIdHex: String) -> Bool {
+    func openGroupChatWithChatIdHex(_ chatIdHex: String, topic: String?) -> Bool {
         guard chatIdHex.count == 64 else {
             return false
         }
@@ -1803,7 +1807,8 @@ private extension ActiveSessionCoordinator {
         guard groups.count > 0 else {
             return false
         }
-        showChat(groups[0])
+        let chat = groups[0]
+        showChat(chat, for: ForumTopicNotify.opening(of: chat, topic: topic, groups: toxManager.groups))
         return true
     }
 

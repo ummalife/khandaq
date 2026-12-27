@@ -52,9 +52,10 @@ enum ForumTopicNotify {
         return .message(ForumTopicPlace.of(topic: topic.flatMap { OCTForumTopicRules.isTopicId($0) ? $0 : nil }))
     }
 
-    /// KHANDAQ (GRP-16, rule 68): its tests come first; a push names no topic yet.
+    /// KHANDAQ (GRP-16, rule 68): the topic of a push the extension posted, its `khq_tid`; nil for General's, and for
+    /// anything that is no topic id.
     static func topic(ofPush userInfo: [AnyHashable: Any]) -> String? {
-        return nil
+        return PushPreviewCrypto.forumTopicId(userInfo[PushPreviewPresenter.topicKey])
     }
 
     // MARK: - What opening a place takes away (rule 65)
@@ -82,7 +83,7 @@ enum ForumTopicNotify {
         guard let group = userInfo["khq_gid"] as? String, group.uppercased() == groupId else {
             return nil
         }
-        return ForumTopicPlace.of(topic: PushPreviewCrypto.forumTopicId(userInfo[PushPreviewPresenter.topicKey]))
+        return ForumTopicPlace.of(topic: ForumTopicNotify.topic(ofPush: userInfo))
     }
 
     /// The identifiers of the notifications of `delivered` that opening `place` of the group takes away (rule 65):

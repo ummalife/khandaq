@@ -412,6 +412,75 @@
     "bubble": 308,
     "caption": 288
    }
+  },
+  {
+   "name": "a screenshot of a laptop, 16:10: its box 187.5 high, a half up",
+   "kind": "photo",
+   "picture": [
+    2560,
+    1600
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     188
+    ],
+    "cut": [
+     0,
+     0,
+     2560,
+     1600
+    ],
+    "bubble": 308,
+    "caption": 288
+   }
+  },
+  {
+   "name": "a box 223.5 high, a half up from the picture's own width and height",
+   "kind": "photo",
+   "picture": [
+    1200,
+    894
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     224
+    ],
+    "cut": [
+     0,
+     0,
+     1200,
+     894
+    ],
+    "bubble": 308,
+    "caption": 288
+   }
+  },
+  {
+   "name": "a bubble that takes a box of 4:3 down to 118.5 high, a half up",
+   "kind": "photo",
+   "picture": [
+    4032,
+    3024
+   ],
+   "widest": 158,
+   "expect": {
+    "box": [
+     158,
+     119
+    ],
+    "cut": [
+     0,
+     0,
+     4032,
+     3024
+    ],
+    "bubble": 166,
+    "caption": 146
+   }
   }
  ]
 }

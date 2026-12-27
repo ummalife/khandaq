@@ -113,7 +113,7 @@ public class MediaBoxTest
     {
         final Context context = ApplicationProvider.getApplicationContext();
         final JsonArray cases = vectors().getAsJsonArray("cases");
-        assertTrue(cases.size() >= 17);
+        assertTrue(cases.size() >= 20);
         for (final JsonElement element : cases)
         {
             final JsonObject one = element.getAsJsonObject();

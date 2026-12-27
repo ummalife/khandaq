@@ -93,7 +93,7 @@ void TestAirMediaBox::everyCaseHasItsBoxItsCutAndItsCaption()
 {
     const QJsonObject v = vectors();
     const QJsonArray cases = v.value(QStringLiteral("cases")).toArray();
-    QVERIFY(cases.size() >= 17);
+    QVERIFY(cases.size() >= 20);
     // The fields the desktop does not draw yet (version 2, the insets of docs/MEDIA-BOX.md section 4): left out until
     // its stage of the redesign takes "desktop" out of "pending".
     QSet<QString> pending;

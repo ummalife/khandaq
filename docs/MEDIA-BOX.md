@@ -28,10 +28,13 @@ Its units are the client's: dp on Android, points on iOS, pixels at the scale of
    whose shape is not known yet takes the shape of its kind, 4:3 for a photo and 16:9 for a video (docs/LARGE-FILES.md
    section 11.1, vectors `fileKind`).
 2. The box is **300** wide and as high as that shape makes it, rounded half up: from 169 (16:9) to 400 (3:4). It is
-   never higher than **400**, which the shapes of rule 1 never reach.
+   never higher than **400**, which the shapes of rule 1 never reach. A half goes up from the picture's own width and
+   height, never from a shape rounded first: 2560 by 1600 stands 300 by 188 (187.5), and 1200 by 894 stands 300 by
+   224 (223.5).
 3. A picture smaller than the box takes the box all the same: the box is by the shape, never by the pixels.
 4. A bubble that may not be 300 wide and its two insets (section 4) takes the box down in proportion: as wide as the
-   bubble may be less its insets, as high as the shape makes that width, rounded half up.
+   bubble may be less its insets, as high as the shape makes that width, rounded half up from the box's own numbers:
+   a box of 300 by 225 where the bubble leaves 158 stands 158 by 119 (118.5).
 
 ## 3. The picture in it
 

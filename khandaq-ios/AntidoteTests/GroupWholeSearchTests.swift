@@ -50,7 +50,7 @@ final class GroupWholeSearchTests: XCTestCase {
 
     /// What the search of all chats finds for `query`: each row its id and its snippet, the newest first.
     private func foundInAllChats(_ query: String, in bed: GroupWholeBed) throws -> [String] {
-        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
         let messages = bed.realmManager.objects(with: messageClass,
                                                 predicate: GlobalChatSearch.messagesPredicate(query))
         return (GlobalChatSearch.messageRows(of: messages, query: query) ?? []).map { "\($0.messageId) \($0.snippet)" }

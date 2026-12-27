@@ -106,8 +106,6 @@ final class AirFileEntry
         void share(View anchor);
     }
 
-    private static final float PHOTO_ASPECT = 4f / 3f;
-    private static final float VIDEO_ASPECT = 16f / 9f;
     private static final int BAR_MAX = 1000;
     /** How far a pressed disc of a voice note goes from the accent towards on-accent. */
     private static final float VOICE_PRESSED_BLEND = 0.18f;
@@ -125,8 +123,8 @@ final class AirFileEntry
                                          R.id.ft_file_cancel, R.id.ft_file_retry};
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    /** The shape of a picture by its path, read once from its header: width over height as shown. */
-    private static final LruCache<String, Float> ASPECTS = new LruCache<>(256);
+    /** The shape of a picture by its path, read once from its header: its width and its height as shown. */
+    private static final LruCache<String, int[]> ASPECTS = new LruCache<>(256);
     private static final Set<String> READING = ConcurrentHashMap.newKeySet();
     private static final ExecutorService READER = Executors.newSingleThreadExecutor(work -> {
         final Thread thread = new Thread(work, "air-file-aspect");
@@ -1397,7 +1395,7 @@ final class AirFileEntry
             // Its shape is not known before its bytes, unless the tail of its BEGIN said it (section 11.3): the box of
             // its kind, never read from a part of the file.
             final BeginTail.Tail tail = toldTail(e);
-            size(v.frame, v.preview, (tail != null && tail.width > 0) ? (float) tail.width / tail.height
+            size(v.frame, v.preview, (tail != null && tail.width > 0) ? new int[]{tail.width, tail.height}
                                                                      : LargeFileRules.boxBeforeShape(e.before));
             if (tail != null && tail.durationMs > 0)
             {
@@ -2042,7 +2040,7 @@ final class AirFileEntry
         }
         final String key = e.path == null ? "" : e.path;
         preview.setTag(R.id.air_file_aspect_key, key);
-        final Float known = key.isEmpty() ? null : ASPECTS.get(key);
+        final int[] known = key.isEmpty() ? null : ASPECTS.get(key);
         if (known != null)
         {
             size(frame, preview, known);
@@ -2050,7 +2048,8 @@ final class AirFileEntry
         }
         // KHANDAQ (inbox #177, docs/MEDIA-BOX.md): a video takes its own shape too, read from its header; it stood at
         // 16:9 whatever its shape, an upright one cut to a strip of its middle.
-        final float kind = e.video ? VIDEO_ASPECT : PHOTO_ASPECT;
+        final int[] kind = LargeFileRules.boxBeforeShape(e.video ? LargeFileRules.TheirFileKind.VIDEO
+                                                                 : LargeFileRules.TheirFileKind.PHOTO);
         size(frame, preview, kind);
         if (key.isEmpty() || !READING.add(key))
         {
@@ -2059,19 +2058,19 @@ final class AirFileEntry
         final Context app = preview.getContext().getApplicationContext();
         final boolean video = e.video;
         READER.execute(() -> {
-            float read = 0f;
+            int[] read = null;
             try
             {
-                read = video ? readVideoAspect(app, key) : readAspect(app, key);
+                read = video ? VideoPreview.uprightSize(app, key) : uprightSize(app, key);
             }
             finally
             {
                 READING.remove(key);
             }
-            ASPECTS.put(key, read > 0f ? read : kind);
-            if (read > 0f)
+            ASPECTS.put(key, read != null ? read : kind);
+            if (read != null)
             {
-                final float found = read;
+                final int[] found = read;
                 MAIN.post(() -> {
                     if (key.equals(preview.getTag(R.id.air_file_aspect_key)) && visible(preview))
                     {
@@ -2123,14 +2122,15 @@ final class AirFileEntry
     }
 
     /**
-     * The box of a photo or a video (MediaBox, docs/MEDIA-BOX.md), for the frame to fit into its bubble
-     * (AirEntryMetaLayout), which takes it down in proportion where the bubble is narrower.
+     * The box of a photo or a video of that shape, its width and its height as it shows (MediaBox, docs/MEDIA-BOX.md),
+     * for the frame to fit into its bubble (AirEntryMetaLayout), which takes it down in proportion where the bubble is
+     * narrower.
      */
-    private static void size(@Nullable final AirEntryMetaLayout frame, final View preview, final float shape)
+    private static void size(@Nullable final AirEntryMetaLayout frame, final View preview, final int[] shape)
     {
         final View box = boxOf(preview);
         final float density = box.getContext().getResources().getDisplayMetrics().density;
-        final int[] dp = MediaBox.box(shape);
+        final int[] dp = MediaBox.box(shape[0], shape[1]);
         final int width = Math.max(1, Math.round(dp[0] * density));
         final int height = Math.max(1, Math.round(dp[1] * density));
         if (frame != null)
@@ -2149,20 +2149,6 @@ final class AirFileEntry
                 inner.setLayoutParams(params);
             }
         }
-    }
-
-    /** Width over height as the picture is shown, or 0 when the header cannot be read. */
-    private static float readAspect(final Context context, final String path)
-    {
-        final int[] size = uprightSize(context, path);
-        return (size == null) ? 0f : ((float) size[0]) / size[1];
-    }
-
-    /** Width over height as the video plays, upright, or 0 when its header cannot be read. */
-    private static float readVideoAspect(final Context context, final String path)
-    {
-        final int[] size = VideoPreview.uprightSize(context, path);
-        return (size == null) ? 0f : ((float) size[0]) / size[1];
     }
 
     /**

@@ -738,8 +738,11 @@ public class AirEntryMetaLayout extends LinearLayout
             return;
         }
         final int width = pictureWidth(limit);
+        // KHANDAQ (docs/MEDIA-BOX.md section 2, rule 4): a half up from the numbers themselves; by the ratio as a float
+        // the height missed the half of some (a box of 300 by 225 where 158 is left stood 118 high, not 119).
         final int height = pictureHeight <= 0 ? params.height
-                                              : Math.max(1, Math.round(pictureHeight * (width / (float) pictureWidth)));
+                                              : Math.max(1, MediaBox.halfUp((long) pictureHeight * width,
+                                                                            pictureWidth));
         if (params.width != width || params.height != height)
         {
             params.width = width;

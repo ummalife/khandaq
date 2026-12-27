@@ -34,6 +34,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
 import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -78,17 +79,17 @@ public class TheirFileBeforeBytesTest
             final JsonObject expect = one.getAsJsonObject("expect");
             final LargeFileRules.TheirFileKind kind = LargeFileRules.kindBeforeBytes(name);
             assertEquals(name, expect.get("kind").getAsString(), kind.name().toLowerCase(Locale.ROOT));
-            final float box = LargeFileRules.boxBeforeShape(kind);
+            final int[] box = LargeFileRules.boxBeforeShape(kind);
             if (expect.get("box").isJsonNull())
             {
-                assertEquals(name, 0f, box, 0f);
+                assertNull(name, box);
                 assertNull(name, AirFileEntry.beforeBytes(name));
             }
             else
             {
-                final float want = expect.getAsJsonArray("box").get(0).getAsFloat()
-                                   / expect.getAsJsonArray("box").get(1).getAsFloat();
-                assertEquals(name, want, box, 1e-6f);
+                final int[] want = {expect.getAsJsonArray("box").get(0).getAsInt(),
+                                    expect.getAsJsonArray("box").get(1).getAsInt()};
+                assertArrayEquals(name, want, box);
                 assertEquals(name, kind, AirFileEntry.beforeBytes(name));
             }
             checked++;

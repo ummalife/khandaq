@@ -592,10 +592,14 @@ final class LargeFileRules
         return VIDEO_NAMES.contains(ext) ? TheirFileKind.VIDEO : TheirFileKind.FILE;
     }
 
-    /** The width over the height of the box a photo or a video stands in before its shape is known; 0 for a file. */
-    static float boxBeforeShape(final TheirFileKind kind)
+    /**
+     * The shape of the box a photo or a video stands in before its shape is known, its width and its height: 4 by 3, 16
+     * by 9; null for a file.
+     */
+    @Nullable
+    static int[] boxBeforeShape(final TheirFileKind kind)
     {
-        return kind == TheirFileKind.PHOTO ? 4f / 3f : kind == TheirFileKind.VIDEO ? 16f / 9f : 0f;
+        return kind == TheirFileKind.PHOTO ? new int[]{4, 3} : kind == TheirFileKind.VIDEO ? new int[]{16, 9} : null;
     }
 
     /** Why a file of theirs stopped coming, by the first that holds (vectors: stoppedNote). */

@@ -5027,8 +5027,11 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
 }
 
 /// Inside a write transaction, while the messages are still there: each one's date in milliseconds, as a reply to
-/// it carries it (Int64(dateInterval * 1000), ChatReplyController.replyMeta), and its uniqueIdentifier, which a reply
-/// written here names it by (MessageReplyHelper.stableLocalId), go into its chat's row.
+/// it carries it (the moment it is shown, shownDateInterval: ChatReplyController.replyMeta, shownDate()), and its
+/// uniqueIdentifier, which a reply written here names it by (MessageReplyHelper.stableLocalId), go into its chat's row.
+/// KHANDAQ (27.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): one that came late (a member's text that waited,
+/// MSG-35; a member's file, GRP-24; a person's text, inbox #198) is shown by when it was sent; kept by when it came,
+/// hours from the head of a reply to it, a quote of it went on saying its words.
 - (void)recordDeletedReplyTargetsOfMessages:(id)messages
 {
     NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *byChat = [NSMutableDictionary new];
@@ -5036,7 +5039,7 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
         if (message.isInvalidated || message.chatUniqueIdentifier.length == 0 || message.uniqueIdentifier.length == 0) {
             continue;
         }
-        long long dateMs = (long long)(message.dateInterval * 1000);
+        long long dateMs = (long long)([message shownDateInterval] * 1000);
         if (dateMs <= 0) {
             continue;
         }

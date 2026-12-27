@@ -196,7 +196,8 @@ enum ReplyHeads {
         let name: String
         /// Whether the items of its album say that the album has a caption; nil for a picture of no album.
         let albumHasCaption: Bool?
-        /// Its time here, in ms.
+        /// Its time here, in ms: the moment it is shown (shownDate), by which a deletion of its caption is kept too
+        /// (ChatDeletedReplyTargets).
         let ms: Int64
     }
 
@@ -360,9 +361,11 @@ enum ReplyHeads {
     }
 
     /// KHANDAQ (B1): a photo or a video as a quote names it without a caption, in the words of this device; nil for
-    /// another file.
+    /// another file. KHANDAQ (27.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): dated by the moment it is shown,
+    /// as the mark of its caption deleted here is; a member's photo that came late stood hours from that mark, and a
+    /// quote of its caption saved empty kept the old words.
     private static func picture(of message: OCTMessageAbstract, file: OCTMessageFile, tag: MediaAlbum.Tag?) -> Picture? {
-        let ms = MessageReplyHelper.replyDateMs(message.dateInterval) ?? 0
+        let ms = MessageReplyHelper.replyDateMs(message.shownDate().timeIntervalSince1970) ?? 0
         if let tag = tag {
             return Picture(name: MediaAlbum.title(count: tag.count, videos: tag.videos), albumHasCaption: tag.hasCaption,
                            ms: ms)

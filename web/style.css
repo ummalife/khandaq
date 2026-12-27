@@ -565,6 +565,16 @@ pre code {
   display: block;
 }
 
+/* KHANDAQ (27.12.2026): on a page that loads site.js the theme button keeps its place from the first paint, not
+   seen (the script in the head marks the root with the class js before then), and site.js only shows it. Shown
+   only then, it moved the menu button 46 px on a phone and the links and tools 30 to 60 px on a computer when
+   site.js came after the first paint (scripts/check-site-cls.mjs, its late runs). A page without site.js never
+   shows it and keeps no place for it. */
+:root.js:has(script[src^="/assets/site.js"]) .head-mode[hidden] {
+  display: inline-grid !important;
+  visibility: hidden;
+}
+
 .head-menu {
   display: none;
   position: relative;
@@ -663,6 +673,12 @@ pre code {
 
   .head-menu {
     display: block;
+  }
+
+  /* KHANDAQ (27.12.2026): the tools stand at the end of the row, as on the phone of the design kit. On a wide
+     screen the margins of the links put them there; with the links hidden they stood after the mark. */
+  .head-tools {
+    margin-inline-start: auto;
   }
 }
 

@@ -527,6 +527,29 @@ final class AirQrCodesTests: XCTestCase {
         XCTAssertNil(cancelled, "the camera stays alive after Cancel closed it")
     }
 
+    /// KHANDAQ (CNT-13): New contact opened from the page of Contacts, on that tab's own stack, goes from that stack
+    /// once it is done (Done of "Request on its way", an offer from the line of a key that went), and the stack of
+    /// Chats keeps its screens: it took the top of Chats away, a conversation open there, and left New contact.
+    func testNewContactThatIsDoneGoesFromTheStackItStandsOn() throws {
+        let chatsRoot = UIViewController()
+        let conversation = UIViewController()
+        let chats = UINavigationController(rootViewController: chatsRoot)
+        chats.pushViewController(conversation, animated: false)
+        let contacts = UINavigationController(rootViewController: UIViewController())
+        let realmManager = try profile()
+        let manager = ContactsManager(realm: realmManager.realm)
+        let coordinator = FriendsTabCoordinator(theme: ThemeAppearance.resolvedTheme(), toxManager: manager,
+                                                navigationController: chats)
+        kept += [realmManager, manager, coordinator, chats, contacts]
+        coordinator.showAddFriend(prefilledAddress: nil, animated: false, on: contacts)
+        let form = try XCTUnwrap(contacts.topViewController as? AirNewContactController,
+                                 "New contact is not on the stack of Contacts")
+        coordinator.newContactDidFinish(form)
+        AirQrCodesTests.letGo { contacts.viewControllers.contains(form) ? form : nil }
+        XCTAssertFalse(contacts.viewControllers.contains(form), "New contact stays on the stack of Contacts")
+        XCTAssertEqual(chats.viewControllers, [chatsRoot, conversation], "the stack of Chats lost a screen")
+    }
+
     // MARK: - Screens
 
     private func show(_ controller: UIViewController) {

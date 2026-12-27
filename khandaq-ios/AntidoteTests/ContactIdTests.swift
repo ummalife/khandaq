@@ -38,6 +38,8 @@ final class ContactIdTests: XCTestCase {
     private let emreKey = String(repeating: "E1", count: 32)
     /// Your own key in the groups of the tests.
     private let ownGroupKey = String(repeating: "5E", count: 32)
+    /// The key of «Lantern», a member of the group «Reading room» who is not a contact (lanternWorld).
+    private let lanternKey = String(repeating: "E7", count: 32)
 
     /// Your own ID.
     private var ownAddress: String {
@@ -704,20 +706,67 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(ear.told, [], "a focus elsewhere moved")
     }
 
-    /// KHANDAQ (APP-13 i19): an offer that goes at once, its member online in the group, leaves the link where it is,
-    /// and VoiceOver's focus on it with it.
-    func testAnOfferThatGoesAtOnceLeavesTheLinkAndTheFocusOnIt() throws {
+    /// KHANDAQ (CNT-13, Android's AirNewContactActivity.followVerdict): an offer from the line of a key that goes at
+    /// once, its member online in the group, closes New contact with its toast, as Android's does: the toast stands on
+    /// the stack New contact goes from, not on the screen that goes, and nothing moves VoiceOver's focus there. It
+    /// takes the place of APP-13 i19's test of the link and the focus left on a New contact that stayed.
+    func testAnOfferFromTheLineOfAKeyThatGoesAtOnceClosesNewContactWithItsToast() throws {
         let ear = listenToNewContact()
-        let world = try newContactWorld()
-        world.groups.onlinePeers[world.chat.groupNumber] = [7]
-        let screen = newContact(world, key: bilalKey)
+        let world = try lanternWorld(online: true)
+        let screen = newContact(world, key: lanternKey, stacked: true)
+        let stack = try XCTUnwrap(screen.controller.navigationController)
         let link = try XCTUnwrap(screen.element("air.newContact.verdictLink"))
         ear.focused = link
         ear.clear()
         screen.tapLink()
-        XCTAssertFalse(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: bilalKey, in: world.chat))
-        XCTAssertNotNil(screen.link, "the link went")
-        XCTAssertEqual(ear.told, [], "the focus on the link moved")
+        XCTAssertFalse(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: lanternKey, in: world.chat))
+        XCTAssertEqual(screen.recorder.finished, 1, "New contact stayed after the offer went")
+        XCTAssertEqual(screen.toasts(on: stack.view),
+                       [String(localized: "air_group_contact_request_sent_format", NameDisplay.isolate("Lantern"))],
+                       "the toast of the offer is not on the stack New contact goes from")
+        XCTAssertEqual(ear.told, [], "VoiceOver's focus moved on the screen that goes")
+    }
+
+    /// KHANDAQ (CNT-13; design/DESIGN.md, Errors and questions on the phone: errors never come as toasts): an offer
+    /// from the line of a key that did not go says so on the line under Send, as Android's does: its words there and as
+    /// the hint of Send, said once after what VoiceOver says of the tap, and no toast. The line of the key keeps its
+    /// link to ask again, New contact stays, and the words go at the next change of the form, as Android's line is
+    /// drawn again.
+    func testAnOfferFromTheLineOfAKeyThatDidNotGoSaysItUnderSend() throws {
+        let ear = listenToNewContact()
+        let world = try lanternWorld(online: true, groups: RefusingGroups())
+        let screen = newContact(world, key: lanternKey)
+        let ask = String(localized: "air_cmd_member_note")
+        XCTAssertEqual(screen.link, ask)
+        ear.clear()
+        screen.tapLink()
+        let words = String(localized: "air_group_contact_failed")
+        XCTAssertEqual(screen.why, words, "the line under Send does not say that the offer did not go")
+        XCTAssertEqual(screen.sendHint, words, "the hint of Send is not the words under it")
+        XCTAssertEqual(ear.words, [words], "New contact did not say them once")
+        XCTAssertEqual(ear.queued, [true], "they were said over what VoiceOver says of the tap")
+        XCTAssertEqual(screen.toasts(on: screen.controller.view), [], "the error came as a toast")
+        XCTAssertEqual(screen.link, ask, "the link to ask again went")
+        XCTAssertEqual(screen.recorder.finished, 0, "New contact closed on an offer that did not go")
+        screen.type(message: "See you in the reading room")
+        XCTAssertNotEqual(screen.why, words, "the words stayed past the next change of the form")
+    }
+
+    /// KHANDAQ (CNT-13): the words of an offer to a member that did not go are Android's and the desktop's
+    /// (air_group_contact_failed): its English, Russian, Arabic and Chinese word for word, and a translation of their
+    /// own in every language the app offers.
+    func testTheWordsOfAnOfferThatDidNotGoAreAndroidsInEveryLanguage() throws {
+        let android = ["en": "The request did not leave. Try again.", "ru": "Запрос не ушёл. Попробуйте ещё раз.",
+                       "ar": "لم يُرسَل الطلب. حاول مرة أخرى.", "zh": "请求未能发出。请重试。"]
+        let missing = "\u{1}missing"
+        for language in AppLanguageList.offered {
+            let table = try XCTUnwrap(AppStrings.table(language), "the app holds no words of \(language)")
+            let words = table.localizedString(forKey: "air_group_contact_failed", value: missing, table: nil)
+            XCTAssertNotEqual(words, missing, "\(language) has no words for an offer that did not go")
+            if let same = android[language] {
+                XCTAssertEqual(words, same, "\(language): not Android's words")
+            }
+        }
     }
 
     // MARK: - An offer to a member who is not online in the group
@@ -1372,6 +1421,40 @@ final class ContactIdTests: XCTestCase {
         return NewContactWorld(objects: objects, groups: groups, friends: friends, chat: chat)
     }
 
+    /// New contact over the mocks of the UI tests and a profile of its own, for an offer from the line of a key
+    /// (CNT-13): «Lantern» is a member of the group «Reading room», online in it when `online`, and `groups` answers
+    /// the offer: the mock of the UI tests, which sends it to a member online and keeps it for one who is not, or one
+    /// that refuses it.
+    private func lanternWorld(online: Bool,
+                              groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock()) throws -> NewContactWorld {
+        let realmManager = try makeRealmManager("new-contact-offer")
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.uniqueIdentifier = "reading-room"
+        chat.isGroup = true
+        chat.groupNumber = 0
+        chat.groupName = "Reading room"
+        chat.groupChatIdHex = String(repeating: "cd", count: 32)
+        realmManager.add(chat)
+
+        let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.uniqueIdentifier = "reading-room:7"
+        peer.chatUniqueIdentifier = "reading-room"
+        peer.peerId = 7
+        peer.peerPublicKeyHex = lanternKey.lowercased()
+        peer.peerName = "Lantern"
+        realmManager.add(peer)
+
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        groups.realm = realmManager.realm
+        groups.selfPublicKey = ownGroupKey
+        if online {
+            groups.onlinePeers[chat.groupNumber] = [7]
+        }
+        let friends = OCTSubmanagerFriendsMock()
+        kept += [realmManager, objects, groups, friends]
+        return NewContactWorld(objects: objects, groups: groups, friends: friends, chat: chat)
+    }
+
     /// What New contact told a screen reader by itself, in order: each notification, and the words of each
     /// announcement with whether it was to be said after what VoiceOver is saying.
     private final class NewContactEar {
@@ -1453,9 +1536,10 @@ final class ContactIdTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
-    /// New contact opened with `key` in its field, on the screen.
+    /// New contact opened with `key` in its field, on the screen: on a stack of its own when `stacked`, as the tabs
+    /// push it.
     private func newContact(_ world: NewContactWorld, key: String,
-                            friends: OCTSubmanagerFriendsMock? = nil) -> NewContactScreen {
+                            friends: OCTSubmanagerFriendsMock? = nil, stacked: Bool = false) -> NewContactScreen {
         if let friends = friends {
             kept.append(friends)
         }
@@ -1467,7 +1551,7 @@ final class ContactIdTests: XCTestCase {
         let recorder = NewContactRecorder()
         controller.delegate = recorder
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = controller
+        window.rootViewController = stacked ? UINavigationController(rootViewController: controller) : controller
         window.isHidden = false
         controller.view.layoutIfNeeded()
         windows.append(window)
@@ -1569,6 +1653,38 @@ private struct NewContactScreen {
         (find("air.newContact.verdictLink") as? UIControl)?.sendActions(for: .touchUpInside)
     }
 
+    /// The line under Send, nil while it is hidden.
+    var why: String? {
+        guard let line = find("air.newContact.why") as? UILabel, !line.isHidden else {
+            return nil
+        }
+        return line.text
+    }
+
+    /// The hint VoiceOver gives with Send.
+    var sendHint: String? {
+        return find("air.newContact.send")?.accessibilityHint
+    }
+
+    /// The words of each toast that stands on `host` itself, not on a view inside it.
+    func toasts(on host: UIView) -> [String] {
+        return host.subviews.compactMap { $0 as? AirToast }.map { texts(in: $0).joined(separator: " ") }
+    }
+
+    /// Types `text` as the message, as the keyboard does: the field changes and says so.
+    func type(message text: String) {
+        guard let field = find("air.newContact.message") as? UITextView else {
+            return
+        }
+        field.text = text
+        field.delegate?.textViewDidChange?(field)
+    }
+
+    private func texts(in view: UIView) -> [String] {
+        let own = (view as? UILabel)?.text.map { [$0] } ?? []
+        return own + view.subviews.flatMap { texts(in: $0) }
+    }
+
     /// The view with `identifier` on the screen, or nil.
     func element(_ identifier: String) -> UIView? {
         return find(identifier)
@@ -1593,6 +1709,14 @@ private final class RefusingFriends: OCTSubmanagerFriendsMock {
     override func sendFriendRequest(toAddress address: String!, message: String!) throws {
         throw NSError(domain: "me.dvor.objcTox.OCTToxErrorDomain", code: OCTToxErrorFriendAdd.alreadySent.rawValue,
                       userInfo: nil)
+    }
+}
+
+/// The groups of the UI tests where no offer to a member goes, as when toxcore refuses its packet.
+private final class RefusingGroups: OCTSubmanagerGroupsMock {
+    override func sendContactOfferToMember(withPublicKeyHex memberPublicKeyHex: String,
+                                           in chat: OCTChat) -> OCTGroupContactOfferResult {
+        return .failed
     }
 }
 

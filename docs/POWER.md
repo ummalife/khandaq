@@ -1199,6 +1199,80 @@ return to the screen in every build (docs/NETWORK.md rules 67 and 69). At each r
 the loop of more than 30 s it runs a pass of the bootstrap at once while our node is online, and for 15 s its passes
 plan as offline, which may add relays; the windows above did not measure that.
 
+### Android: the native set of GRP-35 and the alive count against the set before (PWR-01, 28.12.2026)
+
+**Two windows on a second Mac.** The second pair that the section above waits for: the native set of #2413 (the set
+of #2372 with gc away texts and the alive count) against the set of #2315, in the app of master at #2424, which
+checks a return to the screen in every build: two debug builds that differ only in the four slices of
+libjni-c-toxcore.so (the other 2152 entries of the two packages are the same). The stand of the sections above, set
+up again from the same files on a second Mac, with another emulator of Android 13 for arm64 and another build of the
+emulator, so the pair is read within itself alone; the background and Doze, about 2.5 minutes each, one window in
+each order, read across the two as there. A first pair of windows of the same builds, on the Mac of the sections
+above, was not comparable by a rule for that Mac's own processes written before its second window, and nothing is
+read from it. The rule was written before the windows, with its forecast: at rest the set after runs no code more
+often than the set before but its clock and the count, so no UDP row over in both scenarios, the CPU of the process
+and its user part over in one scenario at most, B of the process within 3.5 s an hour, and LAT passing; the CPU of
+the process over in both with B of 2 s an hour or more in each would refute that reading of the code and call for a
+profile of the CPU of both builds. A forecast for the second Mac, written before its windows, had the user part, the
+UDP in and the UDP bytes out over in both scenarios and the CPU of the process over in neither.
+
+Both windows counted: neither was under load by the rule of section 2, the 8 runs were whole, the emulator's Wi-Fi
+stayed up without a cycle and without a change of its network, the emulator was awake through every run, and a
+process of the Mac's own that takes CPU at times took at most 0.3 s in each half minute of the 5 minutes before the
+first run of each window, and 0.06 and 0.52 s in all of its runs. In the second window the Mac's memory pressure
+stood at its warning level from the last minute of the first build's background run to the end, without a page
+swapped out. In each start of Tox the set after logged once that toxcore's clock counts the sleep, and the set before
+did not. The set before logged no pause of the loop of 1 s or more, the first of which would have turned its drop off
+with a line, and no process of either set logged a drop or a pause of more than 30 s, the pause that a return to the
+screen acts on. The phone's group had connected 57 s or more before the first run of each start, and no member left
+it.
+
+- The CPU of the process: B +1.2 and +0.9 s an hour in the background and in Doze (D -0.6 and +0.3), 5.4 and 3.6 % of
+  the mean: over in both, against both forecasts, with B below 2 s an hour in each. Its user part +2.2 and +1.5 (D
+  0.0 and -0.8), over in both, against the rule's forecast; the system part -0.9 and -0.7.
+- UDP packets into the phone, an hour, in the background and in Doze: B +896 and +135 (D -679 and -381); UDP
+  out +1880 and +1673 packets; bytes in +272 and -1 KB, out +781 and +704 KB: over in the background alone, as the
+  rule forecast, where the forecast for the second Mac had the UDP in and the bytes out over in both. By kind, the
+  announce requests into the phone (0x83) +597 and +39, and its onion answers out (0x8c) +1510 and +1483; the get
+  nodes, the ping requests and the onion sends (0x80) within 160 either way.
+- The second position again took about 47000 to 49000 UDP packets an hour more than the first with either set (P),
+  ten times the get nodes and about 5400 ping requests an hour where the first had none: the stand's save, as above.
+- LAT passed, first position against first and second against second: 6 texts and 2 calls to each build in each
+  window, nothing lost or delivered twice, the median receipt 52 to 58.5 ms, the longest at most 104 ms, no friend
+  seen offline, no packet that sets up a crypto connection, every call reached the app, the median delay of its
+  signal at most 14 ms, the onion sends within 1 %.
+- The verdict, by the rule written before the windows: the CPU of the process over in both scenarios, so a release of
+  Android with this set waits, and the cause is looked for in the code; B is below the 2 s an hour in each that would
+  call for a profile of the CPU.
+
+**The cause, looked for in the code** (28.12.2026). The two slices of the emulator's ABI were built by the same
+compiler. Besides 10 new functions (the clock, the drop of quiet links and the reader of the alive count with their
+wrappers, and three of gc away texts), 20 functions differ in size, and of 55 more, 50 differ only in constants (a
+friend connection grew from 1792 to 1800 bytes and a group chat from 16400 to 16408, the line numbers that log calls
+pass, addresses) and 5 write one branch another way. No function of the onion, the DHT, net_crypto, the network or
+TCP differs, and three of the messenger only in those sizes. At rest, without texts, the stand's group public, the
+set after runs more than the set before only this: in each pass, for each group, the check that a public group keeps
+nothing for members away, about 10 instructions; for each alive packet of a friend, one every 8 s on a link, an add
+of 3 instructions; for each ping of a group's peer, one every 12 s, one compare of gc join sync; and each read of the
+clock, as often as before, reads CLOCK_BOOTTIME where toxcore read CLOCK_MONOTONIC, which the vDSO of Linux 5.15, the
+kernel of the emulator's image, reads by the same path. No timer, thread, alarm or wake lock is new, and the pace of
+the loop at rest is the same, 200 ms. The loops of gc away texts run only in a private group and on its events, the
+drop only after a pause of the loop of 1 s or more, and no Java reads the alive count. Counted at a nanosecond an
+instruction, all of it comes to under 0.03 s an hour, under a thirtieth of B, even if the whole growth of the group's
+pass, 375 instructions, ran in every pass at toxcore's own pace of 50 ms (at ten nanoseconds an instruction, under
+0.3 s). So no code of the set accounts for the CPU over. The UDP the set after took and sent more, at about 0.06 ms a
+packet (an announce request, above), comes to 0.17 and 0.11 s an hour, and no code on its paths differs. Not read:
+the code after the first function that changed lies at other addresses (the code grew by 5088 bytes), and whether
+that moves a share of the CPU, through the caches, is not known.
+
+On the second Mac the process took about half the CPU it took on the first, so the two pairs are set side by side in
+% of the mean: the pair of the section above, with the set of #2372, which the set of #2413 holds whole, gave B 7.4
+and 4.9 % against the same set before; this pair, with more code, 5.4 and 3.6 %. So this over is within the spread of
+the stand between pairs: on 25.12.2026, on the first Mac, B of the CPU of the process for one change was -3.1
+and -1.2 s an hour in one pair and +6.6 and +3.9 in the next.
+
+A release of Android with the set of #2413 no longer waits for PWR-01.
+
 ### toxcore: a node's announces to its own DHT node (PWR-01, onion self, every client, 25.12.2026)
 
 **Why.** A response to an announce request lists the nodes closest to the key that its node knows, up to four, and the

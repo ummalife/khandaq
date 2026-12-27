@@ -251,6 +251,9 @@ final class LockForgotFlow: NSObject {
                                       preferredStyle: .alert)
         alert.addTextField {
             $0.placeholder = String(localized: "air_lock_recovery_field")
+            // KHANDAQ (accessibility A-56, 27.12.2026): named by the title of its step, as on Android, where the
+            // title labels the field; the placeholder stays its hint.
+            $0.accessibilityLabel = String(localized: "air_lock_use_recovery")
             $0.autocorrectionType = .no
             $0.autocapitalizationType = .allCharacters
             $0.spellCheckingType = .no
@@ -298,6 +301,9 @@ final class LockForgotFlow: NSObject {
                                       preferredStyle: .alert)
         alert.addTextField {
             $0.isSecureTextEntry = true
+            // KHANDAQ (accessibility A-56, I-27, 27.12.2026): named by the title of its step, as on Android; it had
+            // no name. No placeholder, as Android's field has no hint.
+            $0.accessibilityLabel = String(localized: "air_lock_use_password")
             $0.accessibilityIdentifier = "air.lock.password.field"
         }
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel))

@@ -6,8 +6,13 @@ import com.zoffcc.applications.sorm.GroupMessage;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 import androidx.annotation.Nullable;
 
@@ -27,7 +32,8 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  * <p>A file whose id is here gets no second row: a record that proves it names a row nobody's. A 01 03 after its record
  * fills the record's row, its bytes checked against the signed hash; a preview 02 62 of a new member's session gives it
  * its picture; the author's own BEGIN names it. Its bytes come as any file's of theirs: by themselves or on a tap, from
- * its author (docs/LARGE-FILES.md section 2).
+ * its author (docs/LARGE-FILES.md section 2); by themselves only while fewer than 4 rows of the history of its chat
+ * come, and on a tap alone in a new member's session (asks).
  */
 final class GroupFileRecordClient
 {
@@ -136,6 +142,22 @@ final class GroupFileRecordClient
 
         /** A member that holds the row's file came as a source of its bytes (HelperGroup.group_file_source_came). */
         void sourceCame(GroupMessage row);
+
+        /** The row of the group with the message's id, or null when it went. */
+        @Nullable
+        GroupMessage row(String groupId, String msgIdHash);
+
+        /** Whether the person tapped the row's file this run (HelperGroup.mark_ngc_manual_download_requested). */
+        boolean tapped(GroupMessage row);
+
+        /** Whether the row's file stopped here: declined, cancelled, or kept out by the group's moderation. */
+        boolean stopped(GroupMessage row);
+
+        /** Whether the row's file was given up after a minute with no chunk (NgcFileNackBudget). */
+        boolean givenUp(GroupMessage row);
+
+        /** The row waits for a tap from now on, after a restart too (HelperGroup.mark_ngc_waits_for_tap). */
+        void waitsForTap(GroupMessage row);
 
         /** A record that verifies came from a member, this old (NgcHistoryCatchUpClient.rowCame). */
         void proved(String groupId, String senderKey, long ageSeconds);
@@ -360,6 +382,37 @@ final class GroupFileRecordClient
             HelperGroup.group_file_source_came(row);
         }
 
+        @Nullable
+        @Override
+        public GroupMessage row(final String groupId, final String msgIdHash)
+        {
+            return HelperGroup.find_group_message_by_msg_id_hash(groupId, msgIdHash);
+        }
+
+        @Override
+        public boolean tapped(final GroupMessage row)
+        {
+            return HelperGroup.is_ngc_manual_download_requested(row.group_identifier, row.msg_id_hash);
+        }
+
+        @Override
+        public boolean stopped(final GroupMessage row)
+        {
+            return HelperGroup.is_ngc_incoming_stopped(row.group_identifier, row.msg_id_hash);
+        }
+
+        @Override
+        public boolean givenUp(final GroupMessage row)
+        {
+            return NgcGroupFileTransfer.hasGivenUpReceive(row.group_identifier, row.msg_id_hash);
+        }
+
+        @Override
+        public void waitsForTap(final GroupMessage row)
+        {
+            HelperGroup.mark_ngc_waits_for_tap(row.group_identifier, row.msg_id_hash);
+        }
+
         @Override
         public void proved(final String groupId, final String senderKey, final long ageSeconds)
         {
@@ -369,6 +422,15 @@ final class GroupFileRecordClient
 
     private static volatile Device device = APP;
 
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): how many rows of the history of a chat
+     * ask for their bytes by themselves at once, as on iOS (kOCTGroupFileRecordFetchesMost): a serve carries up to 64
+     * records.
+     */
+    static final int COMING_MOST = 4;
+    /** The rows of the history of each chat asked for this run, by themselves or on a tap: their ids, by group. */
+    private static final Map<String, Set<String>> coming = new HashMap<>();
+
     private GroupFileRecordClient()
     {
     }
@@ -377,6 +439,10 @@ final class GroupFileRecordClient
     static void useForTest(@Nullable final Device testDevice)
     {
         device = (testDevice == null) ? APP : testDevice;
+        synchronized (coming)
+        {
+            coming.clear();
+        }
     }
 
     /** The packet callback of a member's packets to us alone: a record of a file, in a serve of the history. */
@@ -527,11 +593,79 @@ final class GroupFileRecordClient
         }
         // A file of one packet comes whole in the 01 03 right after its record; a picture of a session may come as
         // a preview right after it, at the place its bytes would take.
-        if (!sessionRow && NgcGroupFileTransfer.shouldUseChunkedTransfer(r.size))
+        if (NgcGroupFileTransfer.shouldUseChunkedTransfer(r.size))
         {
-            d.fetch(m);
+            if (sessionRow)
+            {
+                // KHANDAQ (GRP-28, rule 5): a row of a new member's session waits for a tap, whatever comes after.
+                d.waitsForTap(m);
+            }
+            else
+            {
+                d.fetch(m);
+            }
         }
         return STORED;
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5, docs/LARGE-FILES.md section 2): whether
+     * {@code row} asks for its bytes now, for each path that asks (HelperGroup.retry_group_incoming_file_download and
+     * kickstart_incoming_chunked_file_transfer). A row of the history of a file in chunks asks by itself only while
+     * fewer than {@link #COMING_MOST} rows of the history of its chat come: those asked this run, by themselves or on a
+     * tap, whose bytes are not whole, that did not stop, were not given up and are still here. Past them it waits for
+     * a tap from now on. A tap is never refused, nor a row whose bytes come already; both count. Any other row asks.
+     */
+    static boolean asks(@Nullable final GroupMessage row)
+    {
+        if (row == null || row.direction != 0 || !row.was_synced || row.group_identifier == null
+            || row.msg_id_hash == null)
+        {
+            return true;
+        }
+        final Device d = device;
+        final boolean tapped = d.tapped(row);
+        if (!tapped && !NgcGroupFileTransfer.shouldUseChunkedTransfer(row.filesize))
+        {
+            return true;
+        }
+        final String groupId = row.group_identifier.toLowerCase(Locale.ROOT);
+        final String id = row.msg_id_hash.toLowerCase(Locale.ROOT);
+        final boolean asks;
+        synchronized (coming)
+        {
+            Set<String> ids = coming.get(groupId);
+            if (ids == null)
+            {
+                ids = new HashSet<>();
+                coming.put(groupId, ids);
+            }
+            asks = ids.contains(id) || tapped || d.receiving(row) || fewerComing(d, groupId, ids);
+            if (asks)
+            {
+                ids.add(id);
+            }
+        }
+        if (!asks)
+        {
+            d.waitsForTap(row);
+        }
+        return asks;
+    }
+
+    /** Whether fewer than COMING_MOST of {@code ids} still come: a row whole, stopped, given up or gone comes no more. */
+    private static boolean fewerComing(final Device d, final String groupId, final Set<String> ids)
+    {
+        final Iterator<String> it = ids.iterator();
+        while (it.hasNext())
+        {
+            final GroupMessage other = d.row(groupId, it.next());
+            if (other == null || d.bytesHere(other) || d.stopped(other) || d.givenUp(other))
+            {
+                it.remove();
+            }
+        }
+        return ids.size() < COMING_MOST;
     }
 
     /** Whether a record of the 130 minutes, or of a new member's session, is within its time (rule 5). */

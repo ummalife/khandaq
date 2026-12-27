@@ -35,6 +35,14 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * text that came late reads nothing on the thread that stores it. A part counts as after it while it comes no later
  * than {@link #PART_WINDOW_MS} after it; after a restart of the app between the parts, it stands at its second. Pure
  * Java.
+ *
+ * <p>KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3, a tester's report): a person's clock that runs behind
+ * ours made every live text of theirs late, so it stood over the texts written before it, dated back. A text that
+ * comes while the link to its person has stood for {@link #LINK_STOOD_MS} came live whatever second it says, and so
+ * does one that quotes a message standing after its second (rule 5); a text that stands where it came is dated by its
+ * second, never more than {@link #LIVE_WINDOW_MS} before it came ({@link #shownMs}). For a text that would come late
+ * and opens with a head, and for it alone, the caller reads where the quoted message stands (HelperReply.quotedPlaceMs,
+ * the last rows of the chat), outside the lock of this class.
  */
 final class DirectTextPlace
 {
@@ -57,6 +65,9 @@ final class DirectTextPlace
      */
     static final long LINK_STOOD_MS = 60_000L;
 
+    /** A text that quotes no message (place). */
+    static final LongSupplier QUOTES_NOTHING = () -> 0L;
+
     /** The texts of the people this phone talks to, as they come (HelperGeneric.receive_incoming_message). */
     static final DirectTextPlace INCOMING = new DirectTextPlace();
 
@@ -76,39 +87,110 @@ final class DirectTextPlace
         return arrivedMs - (sentSec * 1000L) <= LIVE_WINDOW_MS;
     }
 
+    /** As place(m, sentSec, linkMs, quotedPlaceMs) with the link not known and nothing quoted. */
+    void place(final Message m, final long sentSec)
+    {
+        place(m, sentSec, -1L, QUOTES_NOTHING);
+    }
+
     /**
      * m, a text of its person as receive_incoming_message stores it (rcvd_timestamp, the moment it came), that says it
      * was sent in the whole second sentSec, 0 for none: marked to stand where it came when it came live, or when it is
      * a part of a long text that came after a part of the same second that stands where it came. One that says no
-     * second is stored at the moment it came, where it stands already.
+     * second is stored at the moment it came, where it stands already. KHANDAQ (version 11): it came live in its
+     * window, on a link to its person that had stood for {@link #LINK_STOOD_MS} ({@code linkMs}, -1 when not known),
+     * or quoting a message that stands after its second ({@code quotedPlaceMs}: where that message stands in the log,
+     * 0 for none; asked only of a text that would come late otherwise, outside the lock, as it may read the log).
      */
-    synchronized void place(final Message m, final long sentSec)
+    void place(final Message m, final long sentSec, final long linkMs, final LongSupplier quotedPlaceMs)
     {
-        if (sentSec <= 0L)
+        if ((sentSec <= 0L) || placedLive(m, sentSec, linkMs))
         {
             return;
         }
-        final String key = (m.tox_friendpubkey == null) ? "" : m.tox_friendpubkey.toUpperCase(Locale.ROOT);
-        final long[] part = lastPart.get(key);
-        final boolean afterAPart = (part != null) && (part[0] == sentSec)
-                                   && (m.rcvd_timestamp - part[1] <= PART_WINDOW_MS);
-        if (cameLive(sentSec, m.rcvd_timestamp) || afterAPart)
+        if (quotedPlaceMs.getAsLong() > sentSec * 1000L)
         {
-            m.rcvd_timestamp_ms = m.rcvd_timestamp;
-            lastPart.put(key, new long[]{sentSec, m.rcvd_timestamp});
+            mark(m, sentSec);
         }
     }
 
-    /** As before: how long the link had stood and the message the text quotes count for nothing. */
-    void place(final Message m, final long sentSec, final long linkMs, final LongSupplier quotedPlaceMs)
+    /**
+     * KHANDAQ (version 11): whether a link to the person that had stood for linkMs (-1: not known) carries a text as it
+     * is written.
+     */
+    static boolean cameOnAStandingLink(final long linkMs)
     {
-        place(m, sentSec);
+        return linkMs >= LINK_STOOD_MS;
     }
 
-    /** As before: no quoted message is looked for. */
+    /**
+     * m marked to stand where it came when it came live in its window, on a link that had stood, or no later than
+     * PART_WINDOW_MS after a part of its person and second that stands where it came; whether it was.
+     */
+    private synchronized boolean placedLive(final Message m, final long sentSec, final long linkMs)
+    {
+        final long[] part = lastPart.get(personKey(m));
+        final boolean afterAPart = (part != null) && (part[0] == sentSec)
+                                   && (m.rcvd_timestamp - part[1] <= PART_WINDOW_MS);
+        if (cameLive(sentSec, m.rcvd_timestamp) || cameOnAStandingLink(linkMs) || afterAPart)
+        {
+            mark(m, sentSec);
+            return true;
+        }
+        return false;
+    }
+
+    /** m stands where it came, the last part of its person that does. */
+    private synchronized void mark(final Message m, final long sentSec)
+    {
+        m.rcvd_timestamp_ms = m.rcvd_timestamp;
+        lastPart.put(personKey(m), new long[]{sentSec, m.rcvd_timestamp});
+    }
+
+    private static String personKey(final Message m)
+    {
+        return (m.tox_friendpubkey == null) ? "" : m.tox_friendpubkey.toUpperCase(Locale.ROOT);
+    }
+
+    /**
+     * KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4, 2): the moment a person's text that stands where it came
+     * is dated by: the second it says ({@code sentMs}), never more than {@link #LIVE_WINDOW_MS} before it came
+     * ({@code arrivedMs}), nor after it (MessageClock.shownMs).
+     */
+    static long shownMs(final long sentMs, final long arrivedMs)
+    {
+        return Math.min(arrivedMs, Math.max(sentMs, arrivedMs - LIVE_WINDOW_MS));
+    }
+
+    /**
+     * KHANDAQ (version 11, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3, 5): where the message that m, a text of a person,
+     * quotes stands in the log ({@link #placeMs}), found among rows of the chat as the chat finds the message a quote
+     * names (ReplyTargetMatcher); 0 for a text that opens with no head, or a message not among them. ownTail: the tail
+     * of our own key, "" while it is not known.
+     */
     static long quotedPlaceMs(final Message m, final List<Message> rows, final String ownTail)
     {
-        return 0L;
+        if ((m == null) || (m.text == null) || (rows == null) || rows.isEmpty())
+        {
+            return 0L;
+        }
+        final MessageReplyHelper.ReplyMeta quote = MessageReplyHelper.parse(m.text).reply;
+        if (quote == null)
+        {
+            return 0L;
+        }
+        final List<Message> candidates = new ArrayList<>(rows.size());
+        final List<ReplyTargetMatcher.Row> named = new ArrayList<>(rows.size());
+        for (final Message row : rows)
+        {
+            if ((row != null) && (row != m) && ((m.id <= 0L) || (row.id != m.id)))
+            {
+                candidates.add(row);
+                named.add(ReplyTargetMatcher.directRow(row, ownTail, () -> null));
+            }
+        }
+        final int at = ReplyTargetMatcher.find(named, quote);
+        return (at < 0) ? 0L : placeMs(candidates.get(at));
     }
 
     /** Whether rows hold a person's text marked to stand where it came (place). */

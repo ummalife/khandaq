@@ -3273,8 +3273,9 @@ public class HelperGeneric
         }
 
         // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): a text of the person says when they sent it, as its
-        // trailer says, never after it came: it said when it came, and the list and iOS said another time.
-        return short_time_format(MessageClock.shownMs(outgoing, m.sent_timestamp, m.rcvd_timestamp));
+        // trailer says, never after it came: it said when it came, and the list and iOS said another time. KHANDAQ
+        // (version 11): one that stands where it came, never more than 2 s before it came (MessageClock.shownMs).
+        return short_time_format(MessageClock.shownMs(outgoing, m));
     }
 
     static String seconds_time_format_or_empty(long time_in_seconds)
@@ -4561,8 +4562,11 @@ public class HelperGeneric
 
             // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a text that came live stands where it came,
             // under the photo it is the caption of; its row still says its second. Nothing is read from the log for
-            // it (DirectTextPlace).
-            DirectTextPlace.INCOMING.place(m, message_timestamp);
+            // it (DirectTextPlace). KHANDAQ (version 11): one that came on a link to its person that had stood for a
+            // minute came live whatever its second, and so did one that quotes a message standing after its second:
+            // the last rows of the chat are read only for a text that would come late and opens with a head.
+            final long link_ms = HelperFiletransfer.friend_online_for_ms(m.tox_friendpubkey);
+            DirectTextPlace.INCOMING.place(m, message_timestamp, link_ms, () -> HelperReply.quotedPlaceMs(m));
 
             long db_result = -1;
 

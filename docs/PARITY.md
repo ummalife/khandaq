@@ -811,6 +811,13 @@ release. Nothing is listed as tested without a run.
   the run, the two of plain words red and the one with Details green. TalkBack was not heard: that its focus stays on
   the row while the line is in reach for the words is TalkBack's own rule (a text with no action of its own, in a row
   it stops on, is read with the row), not checked here.
+- APP-13 on Android, the lines that say words as they come into sight or change in it are held from before their
+  first change (28.12.2026, APP-13 a3a, SPOKEN.md section 4): the words under the field of the caption of the
+  preview, and the lines under and over Send of New contact. By their JVM tests only (LinesHeldBeforeWordsTest on
+  Robolectric with Android 11 to 14, the events read as a screen reader reads them, after the task: one change of
+  the line, its words, after a quiet moment, as the words come, come again or change on the line in sight; nothing
+  at a key while they stay). The two screens are not built on the JVM: their way to the lines is held by the reading
+  of their sources (MediaCaptionErrorTest, SpokenWiringTest). Not run on an emulator, and TalkBack was not heard.
 - APP-13 on iOS, the answers to a touch, a toast, what changed with no word, a message of theirs that comes into the
   conversation in front, Show the whole ID and Retry (24 and 25.12.2026, APP-13 i12, i7, i13, i14, i16 and i17,
   SPOKEN.md sections 4 to 6): by their unit tests on the simulator only (ContactIdTests, OwnNodesTests, ChatMuteTests,

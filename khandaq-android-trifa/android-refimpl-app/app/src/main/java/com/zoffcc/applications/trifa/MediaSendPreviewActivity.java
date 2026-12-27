@@ -505,19 +505,36 @@ public class MediaSendPreviewActivity extends KqActivity
             return;
         }
         final boolean allowed = captionAllowed();
+        showCaptionLimit(captionError, captionErrorSpoken, allowed);
+        sendButton.setEnabled(allowed);
+        sendButton.setAlpha(allowed ? 1f : 0.4f);
+    }
+
+    /**
+     * Accessibility A-13: the words under the field of the caption, {@code error}, as the caption fits an album
+     * ({@code allowed}) or not: said once as they come, by the line that shows them, not again at each key while they
+     * stay, and ended as they go. APP-13 a3a: the line is held from before it comes into sight (SpokenOnce.hold), as
+     * the plate of the counter is for a failed edit. Told, its coming goes out at once from the line when nothing was
+     * told for 100 ms, at a key typed or pasted, and a screen reader reads it a moment later from the line as it is
+     * then: a live region described as the words, which would be said twice.
+     */
+    static void showCaptionLimit(final TextView error, final SpokenOnce spoken, final boolean allowed)
+    {
         // Accessibility A-13: the words are said once as they come, not again at each key while they stay.
-        final boolean comes = !allowed && (captionError.getVisibility() != View.VISIBLE);
-        captionError.setVisibility(allowed ? View.GONE : View.VISIBLE);
+        final boolean comes = !allowed && (error.getVisibility() != View.VISIBLE);
         if (comes)
         {
-            captionErrorSpoken.say(captionError.getText());
+            spoken.hold();
+        }
+        error.setVisibility(allowed ? View.GONE : View.VISIBLE);
+        if (comes)
+        {
+            spoken.say(error.getText());
         }
         else if (allowed)
         {
-            captionErrorSpoken.end();
+            spoken.end();
         }
-        sendButton.setEnabled(allowed);
-        sendButton.setAlpha(allowed ? 1f : 0.4f);
     }
 
     /**

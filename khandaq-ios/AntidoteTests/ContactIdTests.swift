@@ -40,6 +40,8 @@ final class ContactIdTests: XCTestCase {
     private let ownGroupKey = String(repeating: "5E", count: 32)
     /// The key of «Lantern», a member of the group «Reading room» who is not a contact (lanternWorld).
     private let lanternKey = String(repeating: "E7", count: 32)
+    /// The key of «Harbor», a contact in lanternWorld when it is asked for one.
+    private let harborKey = String(repeating: "C7", count: 32)
 
     /// Your own ID.
     private var ownAddress: String {
@@ -468,6 +470,30 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(ear.words, [why])
         XCTAssertEqual(ear.queued, [true], "why was said over what VoiceOver was saying")
         XCTAssertNil(screen.element("air.newContact.sentTitle"), "a refused request went")
+    }
+
+    /// KHANDAQ (CNT-13, as Android's AirNewContactActivity.refreshVerdict): the line under Send says nothing for a key
+    /// of 64 characters, whose own line says what it is and what to do instead (DESIGN-contact-ids.md section 3), in
+    /// each of its four cases, and Send has no hint then; an ID short of its 76 characters keeps "Paste the whole ID
+    /// first".
+    func testTheLineUnderSendSaysNothingForAKeyOf64Characters() throws {
+        let world = try lanternWorld(online: false, contact: true)
+        let lines = [String(ownAddress.prefix(64)): String(localized: "air_nc_key_own"),
+                     harborKey: String(localized: "air_nc_key_contact_format", NameDisplay.isolate("Harbor")),
+                     lanternKey: String(localized: "air_cmd_member_format", NameDisplay.isolate("Lantern"),
+                                        NameDisplay.isolate("Reading room")),
+                     String(repeating: "F3", count: 32): String(localized: "air_nc_key_unknown")]
+        for (key, line) in lines {
+            let screen = newContact(world, key: key)
+            XCTAssertEqual(screen.verdict, line)
+            XCTAssertFalse(screen.canSend, "64 characters went as a request")
+            XCTAssertNil(screen.why, "a line under Send with \(line)")
+            XCTAssertNil(screen.sendHint, "a hint of Send with \(line)")
+        }
+        let short = newContact(world, key: String(vectorAddress.prefix(60)))
+        let whole = String(localized: "air_nc_why_whole")
+        XCTAssertEqual(short.why, whole, "an ID short of its 76 characters lost its line under Send")
+        XCTAssertEqual(short.sendHint, whole)
     }
 
     /// KHANDAQ (CNT-13, as Android's AirNewContactActivity.refreshVerdict: an error from the last attempt belongs to
@@ -1441,10 +1467,13 @@ final class ContactIdTests: XCTestCase {
     /// New contact over the mocks of the UI tests and a profile of its own, for an offer from the line of a key
     /// (CNT-13): «Lantern» is a member of the group «Reading room», online in it when `online`, and `groups` answers
     /// the offer: the mock of the UI tests, which sends it to a member online and keeps it for one who is not, or one
-    /// that refuses it.
-    private func lanternWorld(online: Bool,
+    /// that refuses it. «Harbor» is a contact when `contact`.
+    private func lanternWorld(online: Bool, contact: Bool = false,
                               groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock()) throws -> NewContactWorld {
         let realmManager = try makeRealmManager("new-contact-offer")
+        if contact {
+            try addContact(key: harborKey, friendNumber: 4, name: "Harbor", to: realmManager)
+        }
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
         chat.uniqueIdentifier = "reading-room"
         chat.isGroup = true

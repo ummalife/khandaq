@@ -1608,8 +1608,9 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   screen as My profile does; the sent state's bar has no such action.
   Scan QR on Android is the kit's scanQR (redesign v2): the bar with the way back (read as Close
   scanner) and "Scan QR", the camera in a square window of at most 320dp with rounded corners and the
-  kit's four focus corners in the fixed white over it, the hint under it. It still answers with the
-  first code it reads; the kit's card of the ID read and its Next are not taken, as the code goes
+  kit's four focus corners in the fixed white over it, the hint under it. It answers with every code
+  of the first picture it reads codes in, which New contact reads as docs/LINKS.md section 7 says
+  (parity CNT-03); the kit's card of the ID read and its Next are not taken, as the codes go
   straight back to New contact, where the verdict is.
 - **The ruler** under the field has the three parts of an ID, key 64, antispam 8 and check 4, in the
   proportions 64 : 16 : 12, each with its count; they stand left to right in every language, like the

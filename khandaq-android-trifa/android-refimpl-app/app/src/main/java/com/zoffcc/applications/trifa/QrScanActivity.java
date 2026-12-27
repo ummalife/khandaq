@@ -1,8 +1,8 @@
 /**
  * QR scanner for Add Friend — CameraX + ML Kit.
  * KHANDAQ (redesign v2, C08): the kit's scanQR: an Air screen with the bar (the way back, "Scan QR"), the camera in a
- * rounded square window with the focus corners over it, and the hint under it. It still answers with the first code
- * it reads, or with why it closed without one.
+ * rounded square window with the focus corners over it, and the hint under it. It answers with every code of the
+ * first picture it reads codes in (parity CNT-03), or with why it closed without one.
  */
 package com.zoffcc.applications.trifa;
 
@@ -26,12 +26,16 @@ import com.google.mlkit.vision.barcode.BarcodeScanning;
 import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.annotation.StringRes;
 import androidx.appcompat.widget.Toolbar;
@@ -47,7 +51,11 @@ import androidx.core.content.ContextCompat;
 public class QrScanActivity extends AirScreenActivity
 {
     private static final String TAG = "trifa.QrScanActivity";
-    public static final String EXTRA_RESULT = "qr_result";
+    /**
+     * KHANDAQ (parity CNT-03): the raw text of every code of the picture, in the order ML Kit gave them, which it does
+     * not define; QrCodes reads them as docs/LINKS.md section 7 says (codesOf).
+     */
+    public static final String EXTRA_RESULTS = "qr_results";
     /**
      * E21: why the scanner closed without a code, for the screen that opened it to say under its Scan
      * row (this screen is gone by then, so a toast here would float over the next one).
@@ -239,22 +247,25 @@ public class QrScanActivity extends AirScreenActivity
                     {
                         return;
                     }
-                    final String value = barcodes.get(0).getRawValue();
-                    if ((value == null) || value.isEmpty())
-                    {
-                        return;
-                    }
+                    final ArrayList<String> texts = QrImageDecoder.textsOf(barcodes);
                     scanned = true;
                     runOnUiThread(() ->
                     {
                         final Intent result = new Intent();
-                        result.putExtra(EXTRA_RESULT, value);
+                        result.putStringArrayListExtra(EXTRA_RESULTS, texts);
                         setResult(RESULT_OK, result);
                         finish();
                     });
                 })
                 .addOnFailureListener(e -> Log.w(TAG, "barcode scan failed", e))
                 .addOnCompleteListener(task -> imageProxy.close());
+    }
+
+    /** The codes a scan answered with (EXTRA_RESULTS); none when it gave no list. */
+    static List<String> codesOf(@Nullable final Intent data)
+    {
+        final ArrayList<String> texts = data == null ? null : data.getStringArrayListExtra(EXTRA_RESULTS);
+        return texts == null ? Collections.<String>emptyList() : texts;
     }
 
     private void showCameraError()

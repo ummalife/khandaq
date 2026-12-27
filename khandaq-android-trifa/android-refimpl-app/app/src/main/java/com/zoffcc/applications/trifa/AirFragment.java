@@ -858,10 +858,11 @@ public class AirFragment extends Fragment
     }
 
     /**
-     * KHANDAQ (redesign v2, C02, W1): what the scanner read from the glyph of the field. A link of ours, or a look's,
-     * opens what it tells of, as from Settings' scanner (LinkRouter); an ID or a group key goes on the line, as "Paste
-     * ID" puts it there; anything else opens the router's card that says it is not ours. Without the camera the line
-     * says why.
+     * KHANDAQ (redesign v2, C02, W1): what the scanner read from the glyph of the field, the codes of a picture read as
+     * docs/LINKS.md section 7 says (QrCodes, parity CNT-03). A link of ours, or a look's, opens what it tells of, as
+     * from Settings' scanner (LinkRouter), whose screen says why one does not open; a bare ID or key goes on the line,
+     * as "Paste ID" puts it there; anything else is said under the line, and an ID in other words is not taken out of
+     * them. Without the camera the line says why.
      */
     private void scanned(final ActivityResult result)
     {
@@ -872,15 +873,20 @@ public class AirFragment extends Fragment
         }
         if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null)
         {
-            final String text = result.getData().getStringExtra(QrScanActivity.EXTRA_RESULT);
-            final String line = AirNewContactModel.pastedCommand(text, ShareActivity::parseKhandaqGroupId);
-            if (line != null && !KhandaqLink.parseLink(text).ok)
+            final QrCodes.Outcome outcome = QrCodes.read(QrScanActivity.codesOf(result.getData()));
+            if (outcome.text != null)
             {
-                command.setText(line);
-                command.setSelection(command.length());
-                return;
+                LinkRouter.open(activity, outcome.text);
             }
-            LinkRouter.open(activity, text);
+            else if (outcome.value != null)
+            {
+                command.setText(outcome.value);
+                command.setSelection(command.length());
+            }
+            else
+            {
+                showCommandRefusal(R.string.link_error_not_khandaq);
+            }
             return;
         }
         final String error = result.getData() == null ? null

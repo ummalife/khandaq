@@ -334,7 +334,13 @@ that says something, which is a link (`find_link`), or a text of nothing but a w
 checksum holds, or of nothing but a 64-hex key; else why the first link of ours was refused; else that
 no code is Khandaq's, or that there is none. An ID inside other words, another site's address or a
 link that was refused is not taken out of it. A bare ID or key goes into the field of the open form,
-as if pasted, and is not routed.
+as if pasted, and is not routed. Android reads them so too (CNT-03, 27.12.2026): every code of a
+picture file, or of the first picture the camera reads codes in, in the order ML Kit gives them, which
+it does not define; a picture file of more than 40 million pixels is refused before it is decoded, and
+a longer side is brought down to 2560. A link goes where a pasted one goes: to the router from the
+command line and from Import appearance; into the field of New contact as a person's ID (a group's
+link holds none) and of Join a group as a group's key or a person's ID, which the field says is a
+person's.
 
 A camera gives pictures, and each is such a picture. The desktop's camera (Camera, first in the QR menu of New
 contact and of joining a group, before a picture file, the clipboard and the screen; parity CNT-03, wave 3) is the

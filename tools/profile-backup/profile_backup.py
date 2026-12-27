@@ -455,6 +455,10 @@ HIDDEN_MAX = 10_000
 REACTIONS_MAX = 64
 ACTORS_MAX = 1_000
 EMOJI_MAX = 32
+# The drafts of a group's topics (GRP-16, docs/PROFILE-BACKUP.md 4.7): at most as many as a group holds topics
+# (docs/DESIGN-group-topics.md 12.5, rule 19).
+TOPIC_DRAFTS_MAX = 100
+ZERO_TOPIC = "0" * 16
 
 
 # ---- auto-delete (docs/AUTO-DELETE.md section 8, rule 3) -------------------------------------------------------------
@@ -496,6 +500,23 @@ def _muted(value) -> bool:
     return value == -1 or _integer(value, 1, SAFE_INTEGER)
 
 
+def _topic_id(value) -> bool:
+    """A topic's id as a backup writes it: 16 hexadecimal digits in upper case, not all 0."""
+    return isinstance(value, str) and len(value) == 16 and set(value) <= HEX64 and value != ZERO_TOPIC
+
+
+def topic_drafts(value) -> bool:
+    """The "topicDrafts" of a group's chat line (GRP-16): 1 to TOPIC_DRAFTS_MAX topics, each by its id to the words left
+    in its field, without a reply (a text of 1 byte to DRAFT_MAX), and those words together at most DRAFT_MAX bytes.
+    Kept whole when it reads and left out whole when it does not, as a reader that does not know it leaves it: never a
+    refusal."""
+    if not isinstance(value, dict) or not 1 <= len(value) <= TOPIC_DRAFTS_MAX:
+        return False
+    if not all(_topic_id(topic) and _text(words, DRAFT_MAX) for topic, words in value.items()):
+        return False
+    return sum(len(words.encode("utf-8")) for words in value.values()) <= DRAFT_MAX
+
+
 def read_chat_header(line: bytes) -> dict:
     obj = parse_object(line, "chat header")
     chat = obj.get("chat")
@@ -535,6 +556,8 @@ def read_chat_header(line: bytes) -> dict:
         out["autoDelete"] = obj["autoDelete"]
     if chat == "group" and "autoDeleteOwn" in obj and auto_delete_period(obj["autoDeleteOwn"]):
         out["autoDeleteOwn"] = obj["autoDeleteOwn"]
+    if chat == "group" and topic_drafts(obj.get("topicDrafts")):
+        out["topicDrafts"] = obj["topicDrafts"]
     return out
 
 

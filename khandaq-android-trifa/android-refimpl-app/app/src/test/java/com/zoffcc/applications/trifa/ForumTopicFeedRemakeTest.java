@@ -174,7 +174,7 @@ public class ForumTopicFeedRemakeTest
         meta.forumTopic = topic;
         meta.senderPubkeyTail = "ABCDEF12";
         meta.sortTimestampMs = 1_731_370_000_000L;
-        meta.senderName = "Amina";
+        meta.senderName = "Ample";
         meta.previewText = "the time of the meeting";
         return meta;
     }

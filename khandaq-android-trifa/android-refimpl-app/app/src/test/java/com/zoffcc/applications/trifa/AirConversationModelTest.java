@@ -133,10 +133,10 @@ public class AirConversationModelTest
     @Test
     public void short_name_is_the_first_word()
     {
-        assertEquals("Amina", AirConversationModel.shortName("  Amina Safina "));
-        assertEquals("Amina", AirConversationModel.shortName("Amina"));
-        assertEquals("Yusuf", AirConversationModel.shortName(" Yusuf Ali"));
-        assertEquals("Omar", AirConversationModel.shortName("Omar\nIbn"));
+        assertEquals("Ample", AirConversationModel.shortName("  Ample Safina "));
+        assertEquals("Ample", AirConversationModel.shortName("Ample"));
+        assertEquals("Yucca", AirConversationModel.shortName(" Yucca Alp"));
+        assertEquals("Omen", AirConversationModel.shortName("Omen\nIbn"));
         assertEquals("", AirConversationModel.shortName("   "));
         assertEquals("", AirConversationModel.shortName(""));
         assertEquals("", AirConversationModel.shortName(null));

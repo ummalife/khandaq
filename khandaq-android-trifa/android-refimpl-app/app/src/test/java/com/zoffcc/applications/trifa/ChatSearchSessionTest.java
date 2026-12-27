@@ -82,7 +82,7 @@ public class ChatSearchSessionTest
         bar.root.setVisibility(View.GONE);
         // The oldest first, as a log holds them.
         log.addAll(Arrays.asList(new Note(1, "Salam, are you coming?"), new Note(2, "Sent you the route plan"),
-                                 new Note(3, "Bilal added the photo"), new Note(4, "Thanks, I will take a look"),
+                                 new Note(3, "Birch added the photo"), new Note(4, "Thanks, I will take a look"),
                                  new Note(5, "The end")));
         log.get(2).words = null;
         search = new ChatSearchSession<>(new ChatSearchSession.Host<Note>()
@@ -124,19 +124,19 @@ public class ChatSearchSessionTest
                 highlighted.add(query);
             }
 
-            /** Ours the even ids, Bilal's the odd ones. */
+            /** Ours the even ids, PersonC's the odd ones. */
             @Override
             public String authorOf(final Note n)
             {
-                return (n.id % 2 == 0) ? "" : "bilal";
+                return (n.id % 2 == 0) ? "" : "birch";
             }
 
             @Override
             public ChatSearchSession.Who whoOf(final Note n)
             {
                 whoAsked.add(authorOf(n));
-                return (n.id % 2 == 0) ? new ChatSearchSession.Who(true, "You", "Amina", 0, null)
-                                       : new ChatSearchSession.Who(false, "Bilal", "Bilal", 3, null);
+                return (n.id % 2 == 0) ? new ChatSearchSession.Who(true, "You", "Ample", 0, null)
+                                       : new ChatSearchSession.Who(false, "Birch", "Birch", 3, null);
             }
 
             @Override
@@ -207,8 +207,8 @@ public class ChatSearchSessionTest
         assertTrue(search.listShown());
         assertEquals(Collections.singletonList("[4, 2, 1] a 4"), listed);
         assertEquals("Show in chat", bar.list.getContentDescription().toString());
-        // Who wrote each, asked once a writer: ours (4, 2), then Bilal's (1).
-        assertEquals(Arrays.asList("", "bilal"), whoAsked);
+        // Who wrote each, asked once a writer: ours (4, 2), then PersonC's (1).
+        assertEquals(Arrays.asList("", "birch"), whoAsked);
         final ChatSearchSession.Hit newest = lastShown.get(0);
         assertEquals("Thanks, I will take a look", newest.words);
         assertTrue(newest.who.ours);
@@ -216,7 +216,7 @@ public class ChatSearchSessionTest
         assertEquals(4000L, newest.timeMs);
         final ChatSearchSession.Hit oldest = lastShown.get(2);
         assertFalse(oldest.who.ours);
-        assertEquals("Bilal", oldest.who.name);
+        assertEquals("Birch", oldest.who.name);
         assertEquals(3, oldest.who.tone);
         assertEquals(1000L, oldest.timeMs);
         // The button again: the log, where the steps stand.
@@ -310,7 +310,7 @@ public class ChatSearchSessionTest
         assertTrue(highlighted.isEmpty());
         assertEquals("", bar.counter.getText().toString());
         wait(1);
-        // "The end" (5) and "Sent you the route plan" (2): never "Bilal added the photo", a line of the service.
+        // "The end" (5) and "Sent you the route plan" (2): never "PersonC added the photo", a line of the service.
         assertEquals(Collections.singletonList(5L), brought);
         assertEquals(Collections.singletonList("the"), highlighted);
         assertEquals("1 of 2", bar.counter.getText().toString());

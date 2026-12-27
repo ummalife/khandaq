@@ -353,16 +353,16 @@ public class ForumTopicScreensTest
     public void the_row_of_a_group_says_the_topic_of_its_last_message_then_its_author()
     {
         ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", false));
-        assertEquals("Amina", ForumTopicScreens.previewAuthor(context, GROUP, row(null, "hi"), "Amina"));
-        assertEquals(NameRules.isolate("Lessons") + ForumTopicScreens.TOPIC_AND_AUTHOR + NameRules.isolate("Amina"),
-                     ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), "Amina"));
+        assertEquals("Ample", ForumTopicScreens.previewAuthor(context, GROUP, row(null, "hi"), "Ample"));
+        assertEquals(NameRules.isolate("Lessons") + ForumTopicScreens.TOPIC_AND_AUTHOR + NameRules.isolate("Ample"),
+                     ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), "Ample"));
         // No author shown (a line of this device): the topic alone.
         assertEquals(NameRules.isolate("Lessons"), ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"),
                                                                                   ""));
         // A topic not held: Unnamed topic.
         assertEquals(NameRules.isolate(context.getString(R.string.forum_topic_unnamed))
-                     + ForumTopicScreens.TOPIC_AND_AUTHOR + NameRules.isolate("Amina"),
-                     ForumTopicScreens.previewAuthor(context, GROUP, row(QUESTIONS, "hi"), "Amina"));
+                     + ForumTopicScreens.TOPIC_AND_AUTHOR + NameRules.isolate("Ample"),
+                     ForumTopicScreens.previewAuthor(context, GROUP, row(QUESTIONS, "hi"), "Ample"));
     }
 
     /**
@@ -374,7 +374,7 @@ public class ForumTopicScreensTest
     {
         ForumTopicBook.offer(GROUP, LESSONS, topic("", "Lessons", false));
         ForumTopicPlaces.everythingGone();
-        assertEquals("Amina", ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), "Amina"));
+        assertEquals("Ample", ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), "Ample"));
         assertEquals("", ForumTopicScreens.previewAuthor(context, GROUP, row(LESSONS, "hi"), ""));
     }
 

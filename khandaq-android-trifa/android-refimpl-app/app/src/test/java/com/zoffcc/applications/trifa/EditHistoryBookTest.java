@@ -40,8 +40,8 @@ import static org.junit.Assert.assertTrue;
 public class EditHistoryBookTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final String BILAL = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
-    private static final String AMINA = "C1C2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    private static final String PERSON_C = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    private static final String PERSON_A = "C1C2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
     private static final String GROUP = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
     private static final String MEMBER = "B1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
     private static final String OTHER_GROUP = "ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100";
@@ -114,7 +114,7 @@ public class EditHistoryBookTest
     @Test
     public void the_versions_read_back_newest_first_in_the_order_they_were_kept_the_original_marked()
     {
-        final long id = message(BILAL, "See you at six");
+        final long id = message(PERSON_C, "See you at six");
         EditHistoryBook.keep(EditHistoryBook.PERSON, id, "See you at five", T0, true, "See you at six");
         EditHistoryBook.keep(EditHistoryBook.PERSON, id, "See you at six", T0 + 60_000L, false, "See you at seven");
         // A clock behind: the order is that of the keeping, never of the moments.
@@ -189,7 +189,7 @@ public class EditHistoryBookTest
     @Test
     public void a_message_keeps_twenty_versions_at_most_the_original_and_the_newest_always()
     {
-        final long id = message(BILAL, "v30");
+        final long id = message(PERSON_C, "v30");
         EditHistoryBook.keep(EditHistoryBook.PERSON, id, "v0", T0, true, "v1");
         for (int i = 1; i < 30; i++)
         {
@@ -247,32 +247,32 @@ public class EditHistoryBookTest
     @Test
     public void each_shape_of_delete_the_app_runs_takes_the_versions_of_the_rows_it_deletes()
     {
-        final long bilalA = edited(EditHistoryBook.PERSON, message(BILAL, "a"));
-        final long bilalB = edited(EditHistoryBook.PERSON, message(BILAL, "b"));
-        final long amina = edited(EditHistoryBook.PERSON, message(AMINA, "c"));
+        final long personCA = edited(EditHistoryBook.PERSON, message(PERSON_C, "a"));
+        final long personCB = edited(EditHistoryBook.PERSON, message(PERSON_C, "b"));
+        final long personA = edited(EditHistoryBook.PERSON, message(PERSON_A, "c"));
         final long note = edited(EditHistoryBook.PERSON, message(FavoritesChatHelper.CHAT_ID, "d"));
         final long memberA = edited(EditHistoryBook.GROUP, groupMessage(GROUP, MEMBER, "e"));
         final long memberB = edited(EditHistoryBook.GROUP, groupMessage(GROUP, MEMBER, "f"));
         final long ours = edited(EditHistoryBook.GROUP, groupMessage(GROUP, "OWN", "g"));
         final long elsewhere = edited(EditHistoryBook.GROUP, groupMessage(OTHER_GROUP, MEMBER, "h"));
         // A row of a person and a row of a group under the same id: two messages.
-        assertEquals(bilalA, memberA);
+        assertEquals(personCA, memberA);
         assertEquals(16, count());
 
         // Delete for me, Delete for everyone and the end of the timer: the row by its id.
-        db.execSQL("DELETE FROM Message WHERE id = ?", new Object[]{bilalA});
-        assertEquals(0, versionsOf(EditHistoryBook.PERSON, bilalA));
+        db.execSQL("DELETE FROM Message WHERE id = ?", new Object[]{personCA});
+        assertEquals(0, versionsOf(EditHistoryBook.PERSON, personCA));
         assertEquals(2, versionsOf(EditHistoryBook.GROUP, memberA));
-        assertEquals(2, versionsOf(EditHistoryBook.PERSON, bilalB));
+        assertEquals(2, versionsOf(EditHistoryBook.PERSON, personCB));
         db.execSQL("DELETE FROM GroupMessage WHERE id = ?", new Object[]{memberA});
         assertEquals(0, versionsOf(EditHistoryBook.GROUP, memberA));
-        assertEquals(2, versionsOf(EditHistoryBook.PERSON, bilalB));
+        assertEquals(2, versionsOf(EditHistoryBook.PERSON, personCB));
         assertEquals(12, count());
 
         // Clear history, Delete chat, Delete contact and Block: the chat's rows.
-        db.execSQL("DELETE FROM Message WHERE tox_friendpubkey = ?", new Object[]{BILAL});
-        assertEquals(0, versionsOf(EditHistoryBook.PERSON, bilalB));
-        assertEquals(2, versionsOf(EditHistoryBook.PERSON, amina));
+        db.execSQL("DELETE FROM Message WHERE tox_friendpubkey = ?", new Object[]{PERSON_C});
+        assertEquals(0, versionsOf(EditHistoryBook.PERSON, personCB));
+        assertEquals(2, versionsOf(EditHistoryBook.PERSON, personA));
 
         // Remove system messages: one author's rows of the group (here a member's).
         db.execSQL("DELETE FROM GroupMessage WHERE group_identifier = ? AND tox_group_peer_pubkey = ?",
@@ -289,7 +289,7 @@ public class EditHistoryBookTest
 
         // A profile imported over this one: every row, which a table with a trigger deletes one by one.
         db.execSQL("DELETE FROM Message");
-        assertEquals(0, versionsOf(EditHistoryBook.PERSON, amina));
+        assertEquals(0, versionsOf(EditHistoryBook.PERSON, personA));
         assertEquals(0, versionsOf(EditHistoryBook.PERSON, note));
         db.execSQL("DELETE FROM GroupMessage");
         assertEquals(0, count());
@@ -303,8 +303,8 @@ public class EditHistoryBookTest
     @Test
     public void a_step_that_builds_the_table_again_loses_its_trigger_and_the_start_sets_it_and_sweeps()
     {
-        final long kept = edited(EditHistoryBook.PERSON, message(BILAL, "kept"));
-        final long gone = edited(EditHistoryBook.PERSON, message(BILAL, "gone"));
+        final long kept = edited(EditHistoryBook.PERSON, message(PERSON_C, "kept"));
+        final long gone = edited(EditHistoryBook.PERSON, message(PERSON_C, "gone"));
         final long group = edited(EditHistoryBook.GROUP, groupMessage(GROUP, MEMBER, "group"));
         final long orphan = 9999L;
         EditHistoryBook.keep(EditHistoryBook.GROUP, orphan, "of no row", T0, true, "x");

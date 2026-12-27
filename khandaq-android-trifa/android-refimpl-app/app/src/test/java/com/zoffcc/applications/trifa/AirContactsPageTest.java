@@ -60,16 +60,16 @@ public class AirContactsPageTest
     public void the_people_stand_by_name_without_groups_or_saved_messages()
     {
         final List<AirModel.Entry> entries = Arrays.asList(
-                person("C", "Omar", AirModel.Reach.away(600L)),
+                person("C", "Omen", AirModel.Reach.away(600L)),
                 entry(AirRepository.GROUP_PREFIX + "G", AirModel.EntryKind.GROUP, "Alpha group",
                       AirModel.Reach.group(2)),
                 entry(AirRepository.SAVED_ID, AirModel.EntryKind.SAVED, "Saved Messages", AirModel.Reach.LOCAL),
                 // A contact without a conversation, and one whose request waits for an answer: people too.
-                entry(AirRepository.FRIEND_PREFIX + "B", AirModel.EntryKind.CONTACT, "amina", AirModel.Reach.PENDING),
+                entry(AirRepository.FRIEND_PREFIX + "B", AirModel.EntryKind.CONTACT, "ample", AirModel.Reach.PENDING),
                 person("A", "Zayd", AirModel.Reach.DIRECT),
-                person("D", "Amina", AirModel.Reach.RELAY));
+                person("D", "Ample", AirModel.Reach.RELAY));
         final List<AirModel.Entry> people = AirContactsPage.people(entries, "", BY_NAME);
-        assertEquals(Arrays.asList("amina", "Amina", "Omar", "Zayd"), titles(people));
+        assertEquals(Arrays.asList("ample", "Ample", "Omen", "Zayd"), titles(people));
         // Two of one name keep one order between two snapshots: by key.
         assertEquals(AirRepository.FRIEND_PREFIX + "B", people.get(0).id);
         assertEquals(AirRepository.FRIEND_PREFIX + "D", people.get(1).id);
@@ -81,13 +81,13 @@ public class AirContactsPageTest
     public void the_search_reads_the_name_as_air_does() throws IOException
     {
         final List<AirModel.Entry> entries = Arrays.asList(
-                person("A", "Ibrahim Hasanov", AirModel.Reach.DIRECT),
+                person("A", "Iberian Hasanov", AirModel.Reach.DIRECT),
                 person("B", "Zoë", AirModel.Reach.away(60L)),
                 person("C", "Омар", AirModel.Reach.away(60L)),
                 entry(AirRepository.GROUP_PREFIX + "G", AirModel.EntryKind.GROUP, "Hasan's group",
                       AirModel.Reach.group(0)));
         // Case and marks aside, the words trimmed; a group is no person, whatever its name.
-        assertEquals(Collections.singletonList("Ibrahim Hasanov"),
+        assertEquals(Collections.singletonList("Iberian Hasanov"),
                      titles(AirContactsPage.people(entries, "  hasan ", BY_NAME)));
         assertEquals(Collections.singletonList("Zoë"), titles(AirContactsPage.people(entries, "ZOE", BY_NAME)));
         assertEquals(Collections.singletonList("Омар"), titles(AirContactsPage.people(entries, "ом", BY_NAME)));
@@ -115,10 +115,10 @@ public class AirContactsPageTest
         assertFalse(AirContactsPage.saysOnline(AirModel.Reach.away(5L)));
         assertFalse(AirContactsPage.saysOnline(AirModel.Reach.PENDING));
         assertFalse(AirContactsPage.saysOnline(AirModel.Reach.OWN_NODE));
-        assertEquals(NameRules.isolate("Amina") + ", online",
-                     AirContactsPage.spoken("Amina", "online", SpokenJoin.ENGLISH));
+        assertEquals(NameRules.isolate("Ample") + ", online",
+                     AirContactsPage.spoken("Ample", "online", SpokenJoin.ENGLISH));
         // While our own node is not online nothing of presence is known: the name alone.
-        assertEquals(NameRules.isolate("Amina"), AirContactsPage.spoken("Amina", "", SpokenJoin.ENGLISH));
+        assertEquals(NameRules.isolate("Ample"), AirContactsPage.spoken("Ample", "", SpokenJoin.ENGLISH));
     }
 
     @Test

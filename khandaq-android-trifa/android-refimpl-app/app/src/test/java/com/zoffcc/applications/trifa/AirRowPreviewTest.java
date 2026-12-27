@@ -209,7 +209,7 @@ public class AirRowPreviewTest
         final Entry photo = plain.withPreview("Zaid", PreviewMedia.PHOTO);
         assertNotEquals(plain, photo);
         assertNotEquals(photo, plain.withPreview("Zaid", PreviewMedia.NONE));
-        assertNotEquals(photo, plain.withPreview("Omar", PreviewMedia.PHOTO));
+        assertNotEquals(photo, plain.withPreview("Omen", PreviewMedia.PHOTO));
         assertEquals(photo, plain.withPreview("Zaid", PreviewMedia.PHOTO));
         assertEquals(photo.hashCode(), plain.withPreview("Zaid", PreviewMedia.PHOTO).hashCode());
         assertSame(photo, photo.withPreview("Zaid", PreviewMedia.PHOTO));

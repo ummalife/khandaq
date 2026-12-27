@@ -128,6 +128,6 @@ public class AirLargeEmojiTest
         final String bare = transcript.replaceAll("\\s+", "");
         assertTrue(bare.contains("returnparsed!=null&&parsed.reply==null&&isLargeEmoji(parsed.bodyText);"));
         // A forwarded one opens with its header line, which is no emoji.
-        assertFalse(AirLargeEmoji.is("\u21AA Amina\n" + SMILE));
+        assertFalse(AirLargeEmoji.is("\u21AA Ample\n" + SMILE));
     }
 }

@@ -124,7 +124,7 @@ public class AirModelTest
         }
 
         // A row keeps what it counts in transit, the mark of its last message and its place among the pinned.
-        final Entry row = entry("live", "Amina", EntryKind.DIRECT, Reach.DIRECT, 300, 2, true).withPin(1);
+        final Entry row = entry("live", "Ample", EntryKind.DIRECT, Reach.DIRECT, 300, 2, true).withPin(1);
         final Entry known = row.known(NetworkState.OFFLINE);
         assertEquals(Reach.OWN_NODE, known.reach);
         assertEquals(2, known.transitCount);
@@ -253,7 +253,7 @@ public class AirModelTest
     @Test
     public void invitations_stand_with_the_requests_and_count_with_them()
     {
-        final Request invite = Request.invite("invite-1", "cd34", " Book club ", "Amina", false, false, "", 3);
+        final Request invite = Request.invite("invite-1", "cd34", " Book club ", "Ample", false, false, "", 3);
         final List<Request> cards = Arrays.asList(request("older", 1), invite, request("newer", 2));
 
         final Snapshot snapshot = build(Collections.singletonList(saved()), cards, Filter.REQUESTS, "");
@@ -264,8 +264,8 @@ public class AirModelTest
         assertEquals("CD34", invite.publicKey);
         assertEquals("Book club", invite.groupName);
         // The inviter coming online is a change the card has to show.
-        assertNotEquals(invite, Request.invite("invite-1", "cd34", "Book club", "Amina", true, false, "", 3));
-        assertEquals(invite, Request.invite("invite-1", "CD34", "Book club", "Amina", false, false, "", 3));
+        assertNotEquals(invite, Request.invite("invite-1", "cd34", "Book club", "Ample", true, false, "", 3));
+        assertEquals(invite, Request.invite("invite-1", "CD34", "Book club", "Ample", false, false, "", 3));
         assertEquals(Request.Kind.CONTACT, request("r", 1).kind);
     }
 
@@ -926,7 +926,7 @@ public class AirModelTest
         final Entry tiled = plain.withDecor(book);
         assertEquals(book, tiled.decor);
         assertSame(tiled, tiled.withDecor(book));
-        for (final Entry copy : Arrays.asList(tiled.withPin(1), tiled.withPreview("Amina", AirModel.PreviewMedia.PHOTO),
+        for (final Entry copy : Arrays.asList(tiled.withPin(1), tiled.withPreview("Ample", AirModel.PreviewMedia.PHOTO),
                                               tiled.withBadges(new ChatBadges.Summary(1, 1, "\u2764\uFE0F", "m1", 1L,
                                                                                       0, "", 0L)),
                                               tiled.withMuted(true), tiled.withReach(Reach.DIRECT),

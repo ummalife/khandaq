@@ -159,7 +159,7 @@ public class AirOnlineFilterTest
             final List<MessageHit> hits = new ArrayList<>();
             for (int i = 0; i < c.get("messageHits").getAsInt(); i++)
             {
-                hits.add(new MessageHit("m" + i, "r0", "Bilal", "a zz word", ""));
+                hits.add(new MessageHit("m" + i, "r0", "Birch", "a zz word", ""));
             }
             final Snapshot snapshot = ListBuilder.build(entries, requests, hits, Filter.ONLINE,
                                                         searching ? QUERY : "", own);
@@ -173,12 +173,12 @@ public class AirOnlineFilterTest
     @Test
     public void a_person_coming_online_enters_with_the_lists_own_update()
     {
-        final Entry away = entry("a", EntryKind.DIRECT, "Aisha", Reach.away(60));
+        final Entry away = entry("a", EntryKind.DIRECT, "Aisle", Reach.away(60));
         final Snapshot before = ListBuilder.build(Collections.singletonList(away), Collections.<Request>emptyList(),
                                                   Collections.<MessageHit>emptyList(), Filter.ONLINE, "",
                                                   NetworkState.DIRECT);
         assertEquals(AirModel.EmptyState.NO_ONLINE, before.emptyState);
-        final Entry live = entry("a", EntryKind.DIRECT, "Aisha", Reach.RELAY);
+        final Entry live = entry("a", EntryKind.DIRECT, "Aisle", Reach.RELAY);
         final Snapshot after = ListBuilder.build(Collections.singletonList(live), Collections.<Request>emptyList(),
                                                  Collections.<MessageHit>emptyList(), Filter.ONLINE, "",
                                                  NetworkState.DIRECT);
@@ -266,7 +266,7 @@ public class AirOnlineFilterTest
     {
         final String kind = row.get("kind").getAsString();
         final boolean nameMatches = !row.has("nameMatches") || row.get("nameMatches").getAsBoolean();
-        final String title = searching && !nameMatches ? "Bilal" : "Azzam";
+        final String title = searching && !nameMatches ? "Birch" : "Azzam";
         if ("request".equals(kind))
         {
             requests.add(new Request(id, "", "", 1L));

@@ -22,7 +22,7 @@ import static org.junit.Assert.assertTrue;
 public class AirForwardTest
 {
     private static final String MARK = "\u21AA ";
-    private static final String AMINA = "Amina";
+    private static final String PERSON_A = "Ample";
     private static final String WORDS = "The lesson is at nine.";
 
     // ---- what the clients write ----
@@ -30,18 +30,18 @@ public class AirForwardTest
     @Test
     public void the_header_of_android_names_the_person()
     {
-        final AirForward forward = forward("Amina");
-        assertEquals(Collections.singletonList(AMINA), said(forward));
+        final AirForward forward = forward("Ample");
+        assertEquals(Collections.singletonList(PERSON_A), said(forward));
         assertEquals(WORDS, forward.words);
     }
 
     @Test
     public void the_header_of_android_names_the_member_and_the_group_each_isolated()
     {
-        final List<String> both = Collections.singletonList(AMINA + " | Study circle 2");
-        assertEquals(both, said(forward(isolated("Amina") + " \u00B7 " + isolated("Study circle 2"))));
+        final List<String> both = Collections.singletonList(PERSON_A + " | Study circle 2");
+        assertEquals(both, said(forward(isolated("Ample") + " \u00B7 " + isolated("Study circle 2"))));
         // As it was written before the names of a sentence were isolated.
-        assertEquals(both, said(forward("Amina \u00B7 Study circle 2")));
+        assertEquals(both, said(forward("Ample \u00B7 Study circle 2")));
     }
 
     @Test
@@ -53,8 +53,8 @@ public class AirForwardTest
                 "\u0623\u064F\u0639\u064A\u062F \u062A\u0648\u062C\u064A\u0647\u0647\u0627 \u0645\u0646 ",
                 "\u8F6C\u53D1\u81EA", "\u8F6C\u53D1\u81EA "})
         {
-            final AirForward forward = forward(from + "Amina");
-            assertEquals(from, Collections.singletonList(AMINA), said(forward));
+            final AirForward forward = forward(from + "Ample");
+            assertEquals(from, Collections.singletonList(PERSON_A), said(forward));
             assertEquals(from, WORDS, forward.words);
         }
     }
@@ -77,9 +77,9 @@ public class AirForwardTest
     @Test
     public void a_name_is_cleaned_as_any_name_from_somebody_else()
     {
-        assertEquals(Collections.singletonList(AMINA), said(forward("Am\u202Eina \u2713")));
+        assertEquals(Collections.singletonList(PERSON_A), said(forward("Am\u202Eple \u2713")));
         // A group keeps its own rules: one line, no controls.
-        assertEquals(Collections.singletonList(AMINA + " | Class 5"), said(forward("Amina \u00B7 Cl\u202Eass  5")));
+        assertEquals(Collections.singletonList(PERSON_A + " | Class 5"), said(forward("Ample \u00B7 Cl\u202Eass  5")));
         // Nothing of a person's name in it: it names nobody, as the other clients read it (tools/forwards).
         assertEquals(Collections.singletonList(""), said(forward("2026")));
         // Nobody, with the group: what a client writes for a member whose authorship nobody confirmed.
@@ -102,13 +102,13 @@ public class AirForwardTest
     @Test
     public void a_message_forwarded_again_has_a_line_for_each_time()
     {
-        final AirForward twice = AirForward.of(MARK + "Bilal\n" + MARK + "Amina\n" + WORDS);
+        final AirForward twice = AirForward.of(MARK + "Birch\n" + MARK + "Ample\n" + WORDS);
         assertNotNull(twice);
-        assertEquals(Arrays.asList("Bilal", AMINA), said(twice));
+        assertEquals(Arrays.asList("Birch", PERSON_A), said(twice));
         assertEquals(WORDS, twice.words);
         // Not without end: what follows the third stays words.
-        final String rest = MARK + "Amina\n" + WORDS;
-        final AirForward often = AirForward.of(MARK + "Bilal\n" + MARK + "Bilal\n" + MARK + "Bilal\n" + rest);
+        final String rest = MARK + "Ample\n" + WORDS;
+        final AirForward often = AirForward.of(MARK + "Birch\n" + MARK + "Birch\n" + MARK + "Birch\n" + rest);
         assertNotNull(often);
         assertEquals(AirForward.MAX_HEADERS, often.said.size());
         assertEquals(rest, often.words);
@@ -117,10 +117,10 @@ public class AirForwardTest
     @Test
     public void the_next_message_of_several_forwarded_at_once_stays_words()
     {
-        final String next = "Salam\n\n" + MARK + "Bilal\nSee you there";
-        final AirForward forward = AirForward.of(MARK + "Amina\n" + next);
+        final String next = "Salam\n\n" + MARK + "Birch\nSee you there";
+        final AirForward forward = AirForward.of(MARK + "Ample\n" + next);
         assertNotNull(forward);
-        assertEquals(Collections.singletonList(AMINA), said(forward));
+        assertEquals(Collections.singletonList(PERSON_A), said(forward));
         assertEquals(next, forward.words);
     }
 
@@ -128,21 +128,21 @@ public class AirForwardTest
     public void any_other_text_is_no_forwarded_one()
     {
         for (final String text : new String[]{
-                null, "", "salam", "\u21AA", MARK, MARK + "\n" + WORDS, "\u21AAAmina\n" + WORDS,
-                WORDS + "\n" + MARK + "Amina", "\n" + MARK + "Amina\n" + WORDS,
+                null, "", "salam", "\u21AA", MARK, MARK + "\n" + WORDS, "\u21AAAmple\n" + WORDS,
+                WORDS + "\n" + MARK + "Ample", "\n" + MARK + "Ample\n" + WORDS,
                 // A header with no words after it is what the person wrote.
-                MARK + "Amina", MARK + "Amina\n", MARK + "Amina\n \n",
+                MARK + "Ample", MARK + "Ample\n", MARK + "Ample\n \n",
                 // Words, not a name.
                 MARK + repeat("a", AirForward.HEADER_MAX_CHARS + 1) + "\n" + WORDS})
         {
             assertNull(text, AirForward.of(text));
             assertSame(text, text, AirForward.words(text));
         }
-        assertEquals(WORDS, AirForward.words(MARK + "Amina\n" + WORDS));
-        assertEquals(MARK + "Bilal", AirForward.words(MARK + "Amina\n" + MARK + "Bilal"));
+        assertEquals(WORDS, AirForward.words(MARK + "Ample\n" + WORDS));
+        assertEquals(MARK + "Birch", AirForward.words(MARK + "Ample\n" + MARK + "Birch"));
         // Spaces before the mark and a line end of another system change nothing.
-        assertEquals(WORDS, AirForward.words(" \t" + MARK + "Amina\r\n" + WORDS));
-        assertEquals(Collections.singletonList(AMINA), said(AirForward.of(MARK + "Amina\r\n" + WORDS)));
+        assertEquals(WORDS, AirForward.words(" \t" + MARK + "Ample\r\n" + WORDS));
+        assertEquals(Collections.singletonList(PERSON_A), said(AirForward.of(MARK + "Ample\r\n" + WORDS)));
     }
 
     // ---- where it is drawn ----

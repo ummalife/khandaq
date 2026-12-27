@@ -253,8 +253,8 @@ public class AirReactionFacesTest
     public void talkback_hears_the_emoji_and_who_gave_it()
     {
         // Each name isolated, as TalkBack hears an author (docs/NAMES.md 6.2).
-        assertEquals("\uD83D\uDC4D, " + AirTranscript.spokenName("You") + ", " + AirTranscript.spokenName("Omar"),
-                     AirReactionFaces.spoken("\uD83D\uDC4D", Arrays.asList("You", "Omar"), SpokenJoin.ENGLISH));
+        assertEquals("\uD83D\uDC4D, " + AirTranscript.spokenName("You") + ", " + AirTranscript.spokenName("Omen"),
+                     AirReactionFaces.spoken("\uD83D\uDC4D", Arrays.asList("You", "Omen"), SpokenJoin.ENGLISH));
         assertEquals("\uD83D\uDC4D",
                      AirReactionFaces.spoken("\uD83D\uDC4D", Collections.<String>emptyList(), SpokenJoin.ENGLISH));
     }

@@ -46,8 +46,8 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class AirForwardSendTest
 {
-    private static final String AMINA_KEY = "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4";
-    private static final String AMINA = AirRepository.FRIEND_PREFIX + AMINA_KEY;
+    private static final String PERSON_A_KEY = "A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4A1B2C3D4";
+    private static final String PERSON_A = AirRepository.FRIEND_PREFIX + PERSON_A_KEY;
     private static final String LESSONS = AirRepository.GROUP_PREFIX
                                           + "5717d1e05717d1e05717d1e05717d1e05717d1e05717d1e05717d1e05717d1e0";
     private static final String FAILED = "Failed";
@@ -87,7 +87,7 @@ public class AirForwardSendTest
 
         // Each chat once, in the order marked, the comment first, then each message as a message of its own.
         assertEquals(Arrays.asList(
-                AMINA + " [TEXT Look, TEXT for people, FILE [notes.pdf], ALBUM The trip [1.jpg, 2.mp4], TEXT pin]",
+                PERSON_A + " [TEXT Look, TEXT for people, FILE [notes.pdf], ALBUM The trip [1.jpg, 2.mp4], TEXT pin]",
                 LESSONS + " [TEXT Look, TEXT for people, FILE [notes.pdf], ALBUM The trip [1.jpg, 2.mp4], TEXT pin]",
                 AirRepository.SAVED_ID
                 + " [TEXT Look, TEXT kept here, FILE [notes.pdf], ALBUM The trip [1.jpg, 2.mp4], TEXT pin kept]"),
@@ -104,7 +104,7 @@ public class AirForwardSendTest
     public void a_chat_that_fails_is_named_and_the_others_get_theirs()
     {
         final Recorder sink = new Recorder();
-        sink.failing.add(AMINA);
+        sink.failing.add(PERSON_A);
         final List<AirForwardTargets.Outcome> outcomes = send(
                 Arrays.asList(person(), group(), saved()),
                 Collections.singletonList(AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, "k", "p")), "",
@@ -113,7 +113,7 @@ public class AirForwardSendTest
         final AirForwardTargets.Result result = AirForwardTargets.result(outcomes, 0);
         assertTrue(result.held);
         assertTrue(result.sound);
-        assertEquals("Forwarded to chats: 2\nNot sent to " + NameRules.isolate("Amina") + ": " + FAILED,
+        assertEquals("Forwarded to chats: 2\nNot sent to " + NameRules.isolate("Ample") + ": " + FAILED,
                      AirForwardPicker.toastText(context, result.lines));
 
         // A message deleted meanwhile is said after the rest; one chat that took it opens, with the words under it.
@@ -131,7 +131,7 @@ public class AirForwardSendTest
         send(Collections.singletonList(person()),
              Arrays.asList(AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, "one", "one"),
                            AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, "two", "two")), "", sink);
-        assertEquals(Collections.singletonList(AMINA + " [TEXT one, TEXT two]"), sink.calls);
+        assertEquals(Collections.singletonList(PERSON_A + " [TEXT one, TEXT two]"), sink.calls);
     }
 
     @Test
@@ -143,7 +143,7 @@ public class AirForwardSendTest
         final List<Boolean> videos = Arrays.asList(false, false, false);
         send(Arrays.asList(person(), group()),
              Collections.singletonList(AirForwardSend.Ready.album(files, names, videos, "Caption")), "", sink);
-        assertEquals(Arrays.asList(AMINA + " [ALBUM Caption [1.jpg, 2.jpg, 3.jpg]]",
+        assertEquals(Arrays.asList(PERSON_A + " [ALBUM Caption [1.jpg, 2.jpg, 3.jpg]]",
                                    LESSONS + " [ALBUM Caption [1.jpg, 2.jpg, 3.jpg]]"), sink.calls);
         // Each chat gets an album of its own: a new id, its items in their order, its caption.
         final MediaAlbum.Plan first = MediaAlbumSend.planForNames(names, videos, "Caption");
@@ -192,7 +192,7 @@ public class AirForwardSendTest
         chat.adapter = new MessagelistAdapter(context, new ArrayList<>(Arrays.asList(photo, caption, later)));
         MainActivity.message_list_fragment = chat;
         final String ourName = TRIFAGlobals.global_my_name;
-        TRIFAGlobals.global_my_name = "Yusuf";
+        TRIFAGlobals.global_my_name = "Yucca";
         try
         {
             for (final List<Long> chosen : Arrays.asList(Collections.singletonList(photo.id),
@@ -216,8 +216,8 @@ public class AirForwardSendTest
             // KHANDAQ (inbox #171, section 5.1): to people with its line, which names us and says its caption; into
             // Saved Messages, ours, with its caption alone, as before.
             final String handed = " [FILE " + winter + " [" + kept.getName() + "]";
-            final String line = " line \u21AA " + NameRules.isolate("Yusuf") + "|" + winter;
-            assertEquals(Arrays.asList(AMINA + handed + line + "]", LESSONS + handed + line + "]",
+            final String line = " line \u21AA " + NameRules.isolate("Yucca") + "|" + winter;
+            assertEquals(Arrays.asList(PERSON_A + handed + line + "]", LESSONS + handed + line + "]",
                                        AirRepository.SAVED_ID + handed + "]"), sink.calls);
 
             // The send path takes the caption of a picture, and of nothing else.
@@ -254,13 +254,13 @@ public class AirForwardSendTest
         final AirForwardSend.Piece photo = new AirForwardSend.Piece(
                 AirForwardSend.Piece.Kind.FILE, "The sea", Collections.singletonList(new File("sea.jpg")),
                 Collections.singletonList("sea.jpg"), Collections.singletonList(false));
-        photo.line = "\u21AA Forwarded from Amina\nThe sea";
+        photo.line = "\u21AA Forwarded from Ample\nThe sea";
         final String file = AirForwardSend.going(photo, true).plan.itemIds.get(0);
         assertEquals(photo.line, PushPreviewSender.lineOfForwardedFile(file, null));
         final PushPreviewPayload wake = PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, null, file, "Isa", 1L)
                                                           .forwardedWith(PushPreviewSender.lineOfForwardedFile(file,
                                                                                                                null));
-        assertEquals("Amina", wake.forwardName);
+        assertEquals("Ample", wake.forwardName);
         assertEquals("The sea", wake.forwardCaption);
 
         final AirForwardSend.Piece circle = new AirForwardSend.Piece(
@@ -274,7 +274,7 @@ public class AirForwardSendTest
         final AirForwardSend.Piece album = new AirForwardSend.Piece(
                 AirForwardSend.Piece.Kind.ALBUM, "Our trip", Arrays.asList(new File("1.jpg"), new File("2.mp4")),
                 Arrays.asList("1.jpg", "2.mp4"), Arrays.asList(false, true));
-        album.line = "\u21AA Forwarded from Amina\nOur trip";
+        album.line = "\u21AA Forwarded from Ample\nOur trip";
         final String first = AirForwardSend.going(album, true).plan.itemIds.get(0);
         final MediaAlbum.Tag tag = MediaAlbum.readTag(first, MediaAlbum.Where.FILE);
         assertEquals(album.line, PushPreviewSender.lineOfForwardedFile(first, tag));
@@ -283,7 +283,7 @@ public class AirForwardSendTest
                 .inAlbum(tag, MediaAlbumSend.captionOf(tag.albumId))
                 .forwardedWith(PushPreviewSender.lineOfForwardedFile(first, tag));
         assertEquals("Our trip", albumWake.albumCaption);
-        assertEquals("Amina", albumWake.forwardName);
+        assertEquals("Ample", albumWake.forwardName);
         assertNull(albumWake.forwardCaption);
 
         // A file of its own, an album of its own, a line's own tag: none.
@@ -292,7 +292,7 @@ public class AirForwardSendTest
                                                                 Arrays.asList(false, false), "Our trip");
         assertNull(PushPreviewSender.lineOfForwardedFile(own.itemIds.get(0),
                                                          MediaAlbum.readTag(own.itemIds.get(0), MediaAlbum.Where.FILE)));
-        photo.line = "\u21AA Forwarded from Amina\nThe sea";
+        photo.line = "\u21AA Forwarded from Ample\nThe sea";
         final AirForwardSend.Going again = AirForwardSend.going(photo, true);
         assertNull(PushPreviewSender.lineOfForwardedFile(again.plan.captionId, null));
     }
@@ -310,7 +310,7 @@ public class AirForwardSendTest
     @Test
     public void a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag()
     {
-        final String line = "\u21AA Forwarded from Amina\nThe sea";
+        final String line = "\u21AA Forwarded from Ample\nThe sea";
         final AirForwardSend.Piece photo = new AirForwardSend.Piece(
                 AirForwardSend.Piece.Kind.FILE, "The sea", Collections.singletonList(new File("sea.jpg")),
                 Collections.singletonList("sea.jpg"), Collections.singletonList(false));
@@ -339,7 +339,7 @@ public class AirForwardSendTest
                 AirForwardSend.Piece.Kind.FILE, "", Collections.singletonList(new File("circle_0a0b0c0d.mp4")),
                 Collections.singletonList("circle_0a0b0c0d.mp4"), Collections.singletonList(true));
         circle.circle = new VideoMessages.Tag(4_000, 480);
-        circle.line = "\u21AA Forwarded from Amina";
+        circle.line = "\u21AA Forwarded from Ample";
         final AirForwardSend.Going round = AirForwardSend.going(circle, true);
         final ForwardLine.Tag circleTag = ForwardLine.read(round.plan.itemIds.get(0));
         assertEquals("circle", circleTag.kind);
@@ -353,7 +353,7 @@ public class AirForwardSendTest
         final AirForwardSend.Piece album = new AirForwardSend.Piece(
                 AirForwardSend.Piece.Kind.ALBUM, "Our trip", files, Arrays.asList("1.jpg", "2.mp4"),
                 Arrays.asList(false, true));
-        album.line = "\u21AA Forwarded from Amina\nOur trip";
+        album.line = "\u21AA Forwarded from Ample\nOur trip";
         final AirForwardSend.Going many = AirForwardSend.going(album, true);
         assertEquals(album.line, many.text);
         assertTrue(many.plan.hasCaption);
@@ -513,12 +513,12 @@ public class AirForwardSendTest
     @Test
     public void in_a_group_what_follows_a_file_waits_for_its_line()
     {
-        final AirForwardSend.Piece sea = forwardedFile("sea.jpg", "\u21AA Forwarded from Amina\nThe sea");
+        final AirForwardSend.Piece sea = forwardedFile("sea.jpg", "\u21AA Forwarded from Ample\nThe sea");
         final AirForwardSend.Piece salam = new AirForwardSend.Piece(AirForwardSend.Piece.Kind.TEXT,
-                                                                    "\u21AA Forwarded from Amina\nSalam",
+                                                                    "\u21AA Forwarded from Ample\nSalam",
                                                                     Collections.emptyList(), Collections.emptyList(),
                                                                     Collections.emptyList());
-        final AirForwardSend.Piece hill = forwardedFile("hill.jpg", "\u21AA Forwarded from Yusuf");
+        final AirForwardSend.Piece hill = forwardedFile("hill.jpg", "\u21AA Forwarded from Yucca");
         final AirForwardSend.Piece notes = forwardedFile("notes.pdf", null);
         final FakeNgc ngc = new FakeNgc();
 
@@ -529,9 +529,9 @@ public class AirForwardSendTest
         assertEquals(1, ngc.waiting());
 
         ngc.offer();
-        assertEquals(Arrays.asList("file sea.jpg", "text \u21AA Forwarded from Amina|The sea",
-                                   "text \u21AA Forwarded from Amina|Salam",
-                                   "file hill.jpg", "text \u21AA Forwarded from Yusuf",
+        assertEquals(Arrays.asList("file sea.jpg", "text \u21AA Forwarded from Ample|The sea",
+                                   "text \u21AA Forwarded from Ample|Salam",
+                                   "file hill.jpg", "text \u21AA Forwarded from Yucca",
                                    "file notes.pdf"), ngc.wire);
     }
 
@@ -556,7 +556,7 @@ public class AirForwardSendTest
 
     private static AirForwardTargets.Chat person()
     {
-        return new AirForwardTargets.Chat(AMINA, AirForwardTargets.Kind.PERSON, "Amina", false, -1, 3L, "",
+        return new AirForwardTargets.Chat(PERSON_A, AirForwardTargets.Kind.PERSON, "Ample", false, -1, 3L, "",
                                           AirForwardTargets.Gone.NONE, null);
     }
 
@@ -575,7 +575,7 @@ public class AirForwardSendTest
     private static Message direct(final String words, final int type)
     {
         final Message message = new Message();
-        message.tox_friendpubkey = AMINA_KEY;
+        message.tox_friendpubkey = PERSON_A_KEY;
         message.direction = 0;
         message.TRIFA_MESSAGE_TYPE = type;
         message.text = words;

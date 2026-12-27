@@ -42,8 +42,8 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 34, qualifiers = "w360dp-h740dp-xhdpi")
 public class AirContactsRowMenuTest
 {
-    private static final String AMINA = "A1".repeat(32);
-    private static final String BILAL = "B2".repeat(32);
+    private static final String PERSON_A = "A1".repeat(32);
+    private static final String PERSON_C = "B2".repeat(32);
 
     private Context context;
 
@@ -56,11 +56,11 @@ public class AirContactsRowMenuTest
     @Test
     public void a_person_s_row_opens_their_menu_on_a_long_press_for_a_finger_and_for_talkback()
     {
-        final AirModel.Entry amina = entry(AMINA, "Amina", AirModel.EntryKind.DIRECT);
-        final AirModel.Entry bilal = entry(BILAL, "Bilal", AirModel.EntryKind.CONTACT);
+        final AirModel.Entry personA = entry(PERSON_A, "Ample", AirModel.EntryKind.DIRECT);
+        final AirModel.Entry personC = entry(PERSON_C, "Birch", AirModel.EntryKind.CONTACT);
         final AirContactsPage.People people = new AirContactsPage.People();
-        people.set(Arrays.asList(amina, bilal), Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap(),
-                   sources(AMINA, BILAL));
+        people.set(Arrays.asList(personA, personC), Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap(),
+                   sources(PERSON_A, PERSON_C));
         final View row = row();
         // The page's list, which holds the row.
         final FrameLayout list = new FrameLayout(context);
@@ -70,7 +70,7 @@ public class AirContactsRowMenuTest
         assertFalse("nobody's row yet", row.performLongClick());
 
         // TalkBack offers the long press as it does on a row of the chat list: on a row on the screen.
-        holder.bind(amina, Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap());
+        holder.bind(personA, Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap());
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
         screen.setContentView(list);
         assertTrue(offersLongClick(row));
@@ -79,13 +79,13 @@ public class AirContactsRowMenuTest
 
         assertTrue("a person with a conversation", row.performLongClick());
         settle();
-        holder.bind(bilal, Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap());
+        holder.bind(personC, Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap());
         assertTrue("a contact with no conversation yet", row.performLongClick());
         settle();
 
         // Removed since the row was drawn: no menu, the next drawing takes the row away.
-        people.set(Collections.singletonList(amina), Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap(),
-                   sources(AMINA));
+        people.set(Collections.singletonList(personA), Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap(),
+                   sources(PERSON_A));
         assertFalse(row.performLongClick());
     }
 

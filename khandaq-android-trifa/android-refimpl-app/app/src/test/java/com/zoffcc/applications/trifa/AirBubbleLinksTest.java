@@ -71,13 +71,13 @@ public class AirBubbleLinksTest
     public void a_link_is_underlined_in_its_colour_and_a_mention_is_ink_without_a_line()
     {
         final GroupMentionHelper.ParsedGroupText parsed = new GroupMentionHelper.ParsedGroupText();
-        parsed.bodyText = "@amina see https://khandaq.org and write to a@khandaq.org";
+        parsed.bodyText = "@ample see https://khandaq.org and write to a@khandaq.org";
         GroupMentionHelper.bindMessageText(words, parsed, null, null, (mode, matched) -> { });
 
         final TextPaint link = drawn("https://khandaq.org");
         assertTrue(link.isUnderlineText());
         assertEquals(LINK, link.getColor());
-        final TextPaint mention = drawn("@amina");
+        final TextPaint mention = drawn("@ample");
         assertFalse(mention.isUnderlineText());
         // The ink of its bubble, whatever the view had before.
         assertEquals(INK, mention.getColor());

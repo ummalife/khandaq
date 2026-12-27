@@ -138,8 +138,8 @@ public class AirSpokenReplyTest
 
         // As this device knows them, not by the name that came.
         final MessageReplyHelper.ReplyMeta known = reply("QA A", "hello");
-        known.shownName = "Amina";
-        assertEquals("In reply to \u2068Amina\u2069, hello", AirTranscript.spokenQuote(context(), known));
+        known.shownName = "Ample";
+        assertEquals("In reply to \u2068Ample\u2069, hello", AirTranscript.spokenQuote(context(), known));
     }
 
     @Test
@@ -210,18 +210,18 @@ public class AirSpokenReplyTest
     @Test
     public void aReplySaysWhatItAnswersBetweenItsTimeAndItsWords()
     {
-        final String quote = AirTranscript.spokenQuote(context(), reply("Yusuf", "Are we still on for tonight?"));
-        assertEquals("\u2068Amina\u2069, 9:41, In reply to \u2068Yusuf\u2069, Are we still on for tonight?, "
+        final String quote = AirTranscript.spokenQuote(context(), reply("Yucca", "Are we still on for tonight?"));
+        assertEquals("\u2068Ample\u2069, 9:41, In reply to \u2068Yucca\u2069, Are we still on for tonight?, "
                      + "See you at the gate",
-                     AirTranscript.spoken(context(), "Amina", "9:41", quote, "See you at the gate", false,
+                     AirTranscript.spoken(context(), "Ample", "9:41", quote, "See you at the gate", false,
                                           AirConversationModel.EntryStatus.NONE));
     }
 
     @Test
     public void anEntryWithoutAQuoteReadsAsBefore()
     {
-        assertEquals("\u2068Amina\u2069, 9:41, See you at the gate",
-                     AirTranscript.spoken(context(), "Amina", "9:41", "", "See you at the gate", false,
+        assertEquals("\u2068Ample\u2069, 9:41, See you at the gate",
+                     AirTranscript.spoken(context(), "Ample", "9:41", "", "See you at the gate", false,
                                           AirConversationModel.EntryStatus.NONE));
     }
 }

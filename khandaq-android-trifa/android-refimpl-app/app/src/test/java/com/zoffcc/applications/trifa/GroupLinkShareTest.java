@@ -225,7 +225,7 @@ public class GroupLinkShareTest
         assertTrue("its initials", differs(group, side / 2, side / 2, AirTileView.toneGround(context, tone)));
 
         // Ours: our initials on the accent.
-        final Bitmap own = LinkShare.tile(context, AirTileView.Kind.ME, "Aisha Rahman", 0, false, side);
+        final Bitmap own = LinkShare.tile(context, AirTileView.Kind.ME, "Aisle Rahman", 0, false, side);
         assertNear(BubbleTokens.color("kq_accent", false), own.getPixel(side / 2, 4));
         assertTrue("our initials", differs(own, side / 2, side / 2, BubbleTokens.color("kq_accent", false)));
 

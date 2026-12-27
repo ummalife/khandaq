@@ -53,7 +53,7 @@ public class GroupCaptionEditInPlaceTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String GROUP = "5e1f0c2a9b8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f";
     private static final String US = "0F2652A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F";
-    private static final String AMINA = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
+    private static final String PERSON_A = "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855";
     /** The header of a reply, kept by an edit and counted with its words. */
     private static final String HEADER = "[KQ|7|ABCDEF12|1731370000000|Family]\nHello\n[KQ/end]\n";
 
@@ -394,7 +394,7 @@ public class GroupCaptionEditInPlaceTest
     {
         final GroupMessage m = row(null, sentAt, "0A0B0C0F");
         m.direction = 0;
-        m.tox_group_peer_pubkey = AMINA;
+        m.tox_group_peer_pubkey = PERSON_A;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
         m.file_name = name;
         m.id = db.insertIntoGroupMessage(m);

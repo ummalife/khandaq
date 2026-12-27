@@ -50,8 +50,8 @@ public class BidiIsolationTest
         assertTrue(said, said.contains(FSI + "-30dB" + PDI));
         assertTrue(said, said.contains(FSI + "#A1B2C3" + PDI));
         // Already isolated, a name or a key mark keeps its isolates and gets no second pair.
-        assertArrayEquals(new Object[]{FSI + "Amina" + PDI, LRI + "#A1B2C3" + PDI},
-                          AirUi.isolatedArgs(true, FSI + "Amina" + PDI, LRI + "#A1B2C3" + PDI));
+        assertArrayEquals(new Object[]{FSI + "Ample" + PDI, LRI + "#A1B2C3" + PDI},
+                          AirUi.isolatedArgs(true, FSI + "Ample" + PDI, LRI + "#A1B2C3" + PDI));
         // Left to right, nothing changes.
         assertArrayEquals(new Object[]{"-30dB", "#A1B2C3", 5}, AirUi.isolatedArgs(false, "-30dB", "#A1B2C3", 5));
         assertEquals(FSI + "+4 %" + PDI, AirUi.isolatedValue(true, "+4 %"));

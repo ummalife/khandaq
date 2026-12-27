@@ -30,8 +30,8 @@ import static org.junit.Assert.assertEquals;
 public class AvatarTransferRowsTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final String AMINA = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
-    private static final String YUSUF = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2";
+    private static final String PERSON_A = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
+    private static final String PERSON_D = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2";
     private static final int OUT = TRIFAGlobals.TRIFA_FT_DIRECTION.TRIFA_FT_DIRECTION_OUTGOING.value;
     private static final int IN = TRIFAGlobals.TRIFA_FT_DIRECTION.TRIFA_FT_DIRECTION_INCOMING.value;
     private static final int AVATAR = ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_AVATAR.value;
@@ -55,13 +55,13 @@ public class AvatarTransferRowsTest
     @Test
     public void a_friend_gone_takes_the_rows_of_our_avatars_to_them_and_nothing_else()
     {
-        row(AMINA, OUT, AVATAR, 0, 1);
-        row(AMINA, OUT, AVATAR, 2, 0);
-        final long file = row(AMINA, OUT, DATA, 3, 4000);
-        final long theirs = row(AMINA, IN, AVATAR, 65536, 900);
-        final long other = row(YUSUF, OUT, AVATAR, 0, 0);
+        row(PERSON_A, OUT, AVATAR, 0, 1);
+        row(PERSON_A, OUT, AVATAR, 2, 0);
+        final long file = row(PERSON_A, OUT, DATA, 3, 4000);
+        final long theirs = row(PERSON_A, IN, AVATAR, 65536, 900);
+        final long other = row(PERSON_D, OUT, AVATAR, 0, 0);
 
-        HelperFiletransfer.forget_outgoing_avatar_transfers(AMINA);
+        HelperFiletransfer.forget_outgoing_avatar_transfers(PERSON_A);
 
         assertEquals(Arrays.asList(file, theirs, other), ids());
     }

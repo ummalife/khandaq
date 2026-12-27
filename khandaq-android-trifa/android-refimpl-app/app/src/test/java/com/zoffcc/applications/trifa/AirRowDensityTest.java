@@ -183,7 +183,7 @@ public class AirRowDensityTest
         lines.setOrientation(LinearLayout.VERTICAL);
         final int ten = context.getResources().getDimensionPixelSize(R.dimen.kq_space_10);
         lines.setPaddingRelative(0, ten, 0, ten);
-        lines.addView(line(context, KqTypeScale.ROW_LINES[0][0], KqTypeScale.ROW_LINES[0][1], "Aisha Rahman"));
+        lines.addView(line(context, KqTypeScale.ROW_LINES[0][0], KqTypeScale.ROW_LINES[0][1], "Aisle Rahman"));
         lines.addView(line(context, KqTypeScale.ROW_LINES[1][0], KqTypeScale.ROW_LINES[1][1],
                            "See you after the prayer, in sha Allah, at the usual place by the river"));
         final FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(

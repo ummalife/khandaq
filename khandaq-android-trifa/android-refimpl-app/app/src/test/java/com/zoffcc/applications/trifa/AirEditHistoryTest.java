@@ -75,7 +75,7 @@ import static org.robolectric.Shadows.shadowOf;
 public class AirEditHistoryTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final String BILAL = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    private static final String PERSON_C = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
     private static final long T0 = 1766300000000L;
     /** Always removed by the emoji rules (tools/emoji/emoji_vectors.json, offered). */
     private static final String BEER = "\uD83C\uDF7A";
@@ -173,14 +173,14 @@ public class AirEditHistoryTest
     @Test
     public void the_words_are_those_the_bubble_showed()
     {
-        final String reply = "[KQ|1|" + BILAL + "|1766300000|Bilal]At five?[KQ/end]\nAt six";
+        final String reply = "[KQ|1|" + PERSON_C + "|1766300000|Birch]At five?[KQ/end]\nAt six";
         assertEquals("At six", MessageReplyHelper.parse(reply).bodyText);
         assertEquals("At six", AirEditHistory.shownWords(EditHistoryBook.PERSON, reply));
         assertEquals("At six", AirEditHistory.shownWords(EditHistoryBook.GROUP, reply));
-        final String mention = GroupMentionHelper.MENTION_BLOCK_PREFIX + BILAL + ":Bilal"
-                               + GroupMentionHelper.MENTION_BLOCK_SUFFIX + "\n@Bilal at six";
-        assertEquals("@Bilal at six", AirEditHistory.shownWords(EditHistoryBook.GROUP, mention));
-        final String forwarded = "\u21AA Forwarded from Amina\nBring dates";
+        final String mention = GroupMentionHelper.MENTION_BLOCK_PREFIX + PERSON_C + ":Birch"
+                               + GroupMentionHelper.MENTION_BLOCK_SUFFIX + "\n@Birch at six";
+        assertEquals("@Birch at six", AirEditHistory.shownWords(EditHistoryBook.GROUP, mention));
+        final String forwarded = "\u21AA Forwarded from Ample\nBring dates";
         assertNotNull(AirForward.of(forwarded));
         assertEquals("Bring dates", AirEditHistory.shownWords(EditHistoryBook.PERSON, forwarded));
         assertEquals("Bring dates", AirEditHistory.shownWords(EditHistoryBook.GROUP, forwarded));
@@ -198,7 +198,7 @@ public class AirEditHistoryTest
     {
         final Message m = new Message();
         m.message_id = 7;
-        m.tox_friendpubkey = BILAL;
+        m.tox_friendpubkey = PERSON_C;
         m.direction = 0;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.text = text;
@@ -210,8 +210,8 @@ public class AirEditHistoryTest
     private GroupMessage groupMessage(final String text, final boolean edited)
     {
         final GroupMessage gm = GroupSystemLineTest.systemRow(text);
-        gm.tox_group_peer_pubkey = BILAL;
-        gm.tox_group_peername = "Bilal";
+        gm.tox_group_peer_pubkey = PERSON_C;
+        gm.tox_group_peername = "Birch";
         gm.edited = edited;
         gm.edited_timestamp = edited ? T0 / 1000L + 60L : 0L;
         return gm;

@@ -75,7 +75,7 @@ public class AirRowKitTest
         final int live = BubbleTokens.color("kq_live_dot", false);
         final int surface = BubbleTokens.color("kq_surface", false);
         final AirTileView tile = new AirTileView(context);
-        tile.bind(AirTileView.Kind.PERSON, "Aisha Rahman", 2);
+        tile.bind(AirTileView.Kind.PERSON, "Aisle Rahman", 2);
         // The test's resources give the tokens' numbers as they are (BubbleTokens.context): the row's tile of 48 with
         // its dot of 12 and the ring of 2 (kq_stroke_focus) inside the square, its centre 8 from the bottom and the end.
         final float dot = context.getResources().getDimension(R.dimen.kq_size_presence_dot);
@@ -207,7 +207,7 @@ public class AirRowKitTest
 
     private static Entry entry(final EntryKind kind, final Reach reach)
     {
-        return new Entry("f:A", kind, "Aisha", reach, "", PreviewStyle.MESSAGE, null, "", 0L, 0, 0, false, null,
+        return new Entry("f:A", kind, "Aisle", reach, "", PreviewStyle.MESSAGE, null, "", 0L, 0, 0, false, null,
                          AirModel.Tone.index("f:A"));
     }
 

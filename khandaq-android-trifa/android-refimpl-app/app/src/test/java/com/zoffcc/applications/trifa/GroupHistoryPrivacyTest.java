@@ -94,7 +94,7 @@ public class GroupHistoryPrivacyTest
         final byte[] chatId = filled(32, 0x4E);
         chatId[31] = (byte) n;
         Tox.reset(300L + n, chatId);
-        Tox.member(MEMBER, MEMBER_KEY, "Amina");
+        Tox.member(MEMBER, MEMBER_KEY, "Ample");
         Tox.member(RELAY, RELAY_KEY, "Relay");
         Tox.member(SERVER, SERVER_KEY, "Server");
 
@@ -235,7 +235,7 @@ public class GroupHistoryPrivacyTest
         final long ts = System.currentTimeMillis() / 1000L - 1800L;
         Tox.name = "";
         Tox.privacy = PUBLIC;
-        handOver(RELAY, MEMBER_KEY, 0x0F000001, ts, "Amina", "Before the state");
+        handOver(RELAY, MEMBER_KEY, 0x0F000001, ts, "Ample", "Before the state");
         assertTrue(rows(0x0F000001).isEmpty());
         assertFalse(NgcHistoryPrivacy.takesRecent(Tox.group, false));
         final byte[] msgId = bigEndian(0x0F000002);
@@ -244,7 +244,7 @@ public class GroupHistoryPrivacyTest
         signedCopy(RELAY, msgId, now() - 600L, "Signed before the state");
         assertNull("no verdict before the state", HelperGeneric.get_g_opts(verdict));
         Tox.name = "Family";
-        handOver(RELAY, MEMBER_KEY, 0x0F000003, ts, "Amina", "After the state");
+        handOver(RELAY, MEMBER_KEY, 0x0F000003, ts, "Ample", "After the state");
         assertEquals(1, rows(0x0F000003).size());
     }
 
@@ -281,13 +281,13 @@ public class GroupHistoryPrivacyTest
     {
         final long ts = System.currentTimeMillis() / 1000L - 1800L;
         Tox.privacy = PRIVATE;
-        handOver(RELAY, MEMBER_KEY, 0x0C000001, ts, "Amina", "Private words");
+        handOver(RELAY, MEMBER_KEY, 0x0C000001, ts, "Ample", "Private words");
         assertTrue(rows(0x0C000001).isEmpty());
         Tox.privacy = -1;
-        handOver(RELAY, MEMBER_KEY, 0x0C000002, ts, "Amina", "Unknown privacy");
+        handOver(RELAY, MEMBER_KEY, 0x0C000002, ts, "Ample", "Unknown privacy");
         assertTrue(rows(0x0C000002).isEmpty());
         Tox.privacy = PUBLIC;
-        handOver(RELAY, MEMBER_KEY, 0x0C000003, ts, "Amina", "Public words");
+        handOver(RELAY, MEMBER_KEY, 0x0C000003, ts, "Ample", "Public words");
         assertEquals(1, rows(0x0C000003).size());
     }
 
@@ -301,10 +301,10 @@ public class GroupHistoryPrivacyTest
         assertTrue(NewMemberHistoryClient.answerCame(group, SERVER_KEY, NewMemberHistory.answer(
                 41, NewMemberHistory.VERDICT_SERVING, now() - NewMemberHistory.WINDOW_SECONDS, 2, 100L), 1_200L));
         final long twoDaysAgo = now() - 2 * 86_400L;
-        handOver(SERVER, MEMBER_KEY, 0x0D000001, twoDaysAgo, "Amina", "From the session");
+        handOver(SERVER, MEMBER_KEY, 0x0D000001, twoDaysAgo, "Ample", "From the session");
         assertEquals(1, rows(0x0D000001).size());
         // Another member's row is no row of the session: dropped in the private group.
-        handOver(RELAY, MEMBER_KEY, 0x0D000002, now() - 600L, "Amina", "From a relay");
+        handOver(RELAY, MEMBER_KEY, 0x0D000002, now() - 600L, "Ample", "From a relay");
         assertTrue(rows(0x0D000002).isEmpty());
     }
 
@@ -402,7 +402,7 @@ public class GroupHistoryPrivacyTest
         final GroupMessage m = new GroupMessage();
         m.group_identifier = group;
         m.tox_group_peer_pubkey = MEMBER_KEY;
-        m.tox_group_peername = "Amina";
+        m.tox_group_peername = "Ample";
         m.direction = 0;
         m.private_message = 0;
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;

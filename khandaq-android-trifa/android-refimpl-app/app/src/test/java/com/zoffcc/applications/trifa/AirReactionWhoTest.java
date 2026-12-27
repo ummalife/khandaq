@@ -177,18 +177,18 @@ public class AirReactionWhoTest
         assertTrue(yours.isFocusable());
         assertEquals(48, yours.getMinimumHeight());
 
-        final AirReactionWho.Person omar = new AirReactionWho.Person(A, HEART);
+        final AirReactionWho.Person personB = new AirReactionWho.Person(A, HEART);
         final ViewGroup theirs = (ViewGroup) AirReactionWho.row(context,
-                                                                new AirReactionWho.Row(omar, "Omar", "Omar", null));
+                                                                new AirReactionWho.Row(personB, "Omen", "Omen", null));
         assertEquals(AirTileView.Kind.PERSON, ((AirTileView) theirs.getChildAt(0)).kind());
-        assertEquals(AirTranscript.spokenName("Omar") + ", " + HEART, theirs.getContentDescription().toString());
+        assertEquals(AirTranscript.spokenName("Omen") + ", " + HEART, theirs.getContentDescription().toString());
     }
 
     @Test
     public void a_row_says_when_under_the_name_quietly_and_talkback_hears_it_after_the_emoji()
     {
-        final AirReactionWho.Person omar = WhoReactedApi.person(A, HEART, 1_766_750_000L);
-        final ViewGroup row = (ViewGroup) AirReactionWho.row(context, WhoReactedApi.row(omar, "Omar", "Omar",
+        final AirReactionWho.Person personB = WhoReactedApi.person(A, HEART, 1_766_750_000L);
+        final ViewGroup row = (ViewGroup) AirReactionWho.row(context, WhoReactedApi.row(personB, "Omen", "Omen",
                                                                                          "today at 20:34"));
         final LinearLayout words = (LinearLayout) row.getChildAt(1);
         assertEquals(2, words.getChildCount());
@@ -197,7 +197,7 @@ public class AirReactionWhoTest
         assertEquals(1, when.getMaxLines());
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, when.getImportantForAccessibility());
         assertEquals(context.getColor(R.color.kq_ink_3), when.getCurrentTextColor());
-        assertEquals(AirTranscript.spokenName("Omar") + ", " + HEART + ", today at 20:34",
+        assertEquals(AirTranscript.spokenName("Omen") + ", " + HEART + ", today at 20:34",
                      row.getContentDescription().toString());
     }
 

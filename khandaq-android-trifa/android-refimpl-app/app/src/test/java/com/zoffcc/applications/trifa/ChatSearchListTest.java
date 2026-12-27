@@ -175,12 +175,12 @@ public class ChatSearchListTest
         final long time = march14of2025();
         final ChatSearchSession.Hit hit = new ChatSearchSession.Hit(
                 7L, "Sent you the route plan, the route is long",
-                new ChatSearchSession.Who(false, "Bilal", "Bilal", 3, null), time);
+                new ChatSearchSession.Who(false, "Birch", "Birch", 3, null), time);
         ChatSearchList.bind(row, hit, "route", false);
 
         final AirTileView tile = row.findViewById(R.id.air_message_tile);
         assertEquals(AirTileView.Kind.PERSON, tile.kind());
-        assertEquals("Bilal", ((TextView) row.findViewById(R.id.air_message_title)).getText().toString());
+        assertEquals("Birch", ((TextView) row.findViewById(R.id.air_message_title)).getText().toString());
         final TextView day = row.findViewById(R.id.air_message_time);
         final String expectedDay = ChatListUiHelper.format_chat_list_time(context, time);
         assertEquals(expectedDay, day.getText().toString());
@@ -197,7 +197,7 @@ public class ChatSearchListTest
         assertEquals(AirUi.color(context, R.color.kq_selected), marks[0].getBackgroundColor());
 
         assertFalse(row.isActivated());
-        assertEquals(AirTranscript.spokenName("Bilal") + ", Sent you the route plan, the route is long, " + expectedDay,
+        assertEquals(AirTranscript.spokenName("Birch") + ", Sent you the route plan, the route is long, " + expectedDay,
                      row.getContentDescription().toString());
     }
 
@@ -208,7 +208,7 @@ public class ChatSearchListTest
         final View row = row(context);
         final ChatSearchSession.Hit hit = new ChatSearchSession.Hit(
                 8L, "aaaa bbbb cccc dddd eeee ffff gggg hhhh target",
-                new ChatSearchSession.Who(true, "You", "Amina", 0, null), 0L);
+                new ChatSearchSession.Who(true, "You", "Ample", 0, null), 0L);
         ChatSearchList.bind(row, hit, "target", true);
 
         assertEquals(AirTileView.Kind.ME, ((AirTileView) row.findViewById(R.id.air_message_tile)).kind());

@@ -39,7 +39,7 @@ public class AirBubbleRunTest
 
     private static RunKey theirs(final long ms)
     {
-        return new RunKey("AMINA", ms, true);
+        return new RunKey("AMPLE", ms, true);
     }
 
     private static RunKey ours(final long ms)
@@ -128,7 +128,7 @@ public class AirBubbleRunTest
     {
         // Theirs, ours, theirs: three runs of one.
         corners(of(theirs(NOON), ours(NOON + MINUTE), theirs(NOON + 2 * MINUTE), true), ROUND, ROUND, TAIL, ROUND);
-        final RunKey other = new RunKey("BILAL", NOON + MINUTE, true);
+        final RunKey other = new RunKey("BIRCH", NOON + MINUTE, true);
         corners(of(theirs(NOON), other, theirs(NOON + 2 * MINUTE), false), ROUND, ROUND, ROUND, TAIL);
         assertEquals(APART, of(theirs(NOON), other, null, false).gapAbove);
     }
@@ -202,14 +202,14 @@ public class AirBubbleRunTest
     @Test
     public void a_private_message_an_unconfirmed_author_and_a_large_emoji_are_runs_of_one()
     {
-        final AirBubbleRun.Answer answer = of(theirs(NOON), alone("AMINA", NOON + MINUTE), theirs(NOON + 2 * MINUTE),
+        final AirBubbleRun.Answer answer = of(theirs(NOON), alone("AMPLE", NOON + MINUTE), theirs(NOON + 2 * MINUTE),
                                               false);
         corners(answer, ROUND, ROUND, ROUND, TAIL);
         assertEquals(APART, answer.gapAbove);
         // Nor does one after another join, and their neighbours close their own runs.
-        assertFalse(of(alone("AMINA", NOON), alone("AMINA", NOON + MINUTE), null, false).joinsAbove);
-        assertFalse(of(null, theirs(NOON), alone("AMINA", NOON + MINUTE), false).joinsBelow);
-        assertFalse(of(alone("AMINA", NOON), theirs(NOON + MINUTE), null, false).joinsAbove);
+        assertFalse(of(alone("AMPLE", NOON), alone("AMPLE", NOON + MINUTE), null, false).joinsAbove);
+        assertFalse(of(null, theirs(NOON), alone("AMPLE", NOON + MINUTE), false).joinsBelow);
+        assertFalse(of(alone("AMPLE", NOON), theirs(NOON + MINUTE), null, false).joinsAbove);
     }
 
     // ---- an entry that shows more than one message ----

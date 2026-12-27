@@ -68,7 +68,7 @@ public class ChatSearchWordsTest
         quoted.localMessageId = 903;
         quoted.senderPubkeyTail = "BBBB0002";
         quoted.sortTimestampMs = 1_795_870_000_000L;
-        quoted.senderName = "Bilal";
+        quoted.senderName = "Birch";
         quoted.previewText = "Bring the dates, please";
         final String wire = MessageReplyHelper.encode(quoted, "Yes, tea and the dates");
         assertEquals("Yes, tea and the dates", ChatSearchWords.of(direct(0, wire)));
@@ -87,7 +87,7 @@ public class ChatSearchWordsTest
         quoted.localMessageId = 903;
         quoted.senderPubkeyTail = "BBBB0002";
         quoted.sortTimestampMs = 1_795_870_000_000L;
-        quoted.senderName = "Bilal";
+        quoted.senderName = "Birch";
         quoted.previewText = "Bring the dates, please";
 
         final String reply = ChatSearchWords.of(direct(0, MessageReplyHelper.encode(quoted, "Yes, tea and the dates")));
@@ -104,17 +104,17 @@ public class ChatSearchWordsTest
         assertFound(0, "KQ", footerless);
         assertFound(0, "please", footerless);
 
-        final GroupMentionHelper.MentionEntry bilal = new GroupMentionHelper.MentionEntry();
-        bilal.pubkey = PEER;
-        bilal.handle = "bilal";
+        final GroupMentionHelper.MentionEntry personC = new GroupMentionHelper.MentionEntry();
+        personC.pubkey = PEER;
+        personC.handle = "birch";
         final String groupReply = ChatSearchWords.ofGroup(group(MessageReplyHelper.encode(
-                quoted, GroupMentionHelper.encodeMentionsBlock("@bilal yes, tea",
-                                                               Collections.singletonList(bilal)))));
-        assertEquals("@bilal yes, tea", groupReply);
+                quoted, GroupMentionHelper.encodeMentionsBlock("@birch yes, tea",
+                                                               Collections.singletonList(personC)))));
+        assertEquals("@birch yes, tea", groupReply);
         assertFound(0, "KQ", groupReply);
         assertFound(0, "please", groupReply);
         assertFound(0, PEER.substring(0, 8), groupReply);
-        assertFound(1, "bilal", groupReply);
+        assertFound(1, "birch", groupReply);
     }
 
     /** The places of {@code query} in {@code words}, as the steps and the list of a search find them. */
@@ -126,7 +126,7 @@ public class ChatSearchWordsTest
     @Test
     public void a_forward_without_its_line()
     {
-        final String forwarded = AirForward.write(AirForward.Where.PERSON, false, null, true, "Bilal", "the route plan",
+        final String forwarded = AirForward.write(AirForward.Where.PERSON, false, null, true, "Birch", "the route plan",
                                                   false, null, "Nobody");
         assertEquals("the route plan", ChatSearchWords.of(direct(1, forwarded)));
     }
@@ -185,19 +185,19 @@ public class ChatSearchWordsTest
     @Test
     public void a_groups_text_without_the_markup_of_its_mention_and_its_file_by_name()
     {
-        final GroupMentionHelper.MentionEntry bilal = new GroupMentionHelper.MentionEntry();
-        bilal.pubkey = PEER;
-        bilal.handle = "bilal";
-        final List<GroupMentionHelper.MentionEntry> mentions = Collections.singletonList(bilal);
-        final GroupMessage text = group(GroupMentionHelper.encodeMentionsBlock("@bilal the route plan", mentions));
-        assertEquals("@bilal the route plan", ChatSearchWords.ofGroup(text));
+        final GroupMentionHelper.MentionEntry personC = new GroupMentionHelper.MentionEntry();
+        personC.pubkey = PEER;
+        personC.handle = "birch";
+        final List<GroupMentionHelper.MentionEntry> mentions = Collections.singletonList(personC);
+        final GroupMessage text = group(GroupMentionHelper.encodeMentionsBlock("@birch the route plan", mentions));
+        assertEquals("@birch the route plan", ChatSearchWords.ofGroup(text));
 
         final GroupMessage file = group("the-route.pdf");
         file.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
         file.file_name = "the-route.pdf";
         assertEquals("the-route.pdf", ChatSearchWords.ofGroup(file));
 
-        final GroupMessage line = group("Bilal joined the group");
+        final GroupMessage line = group("Birch joined the group");
         line.tox_group_peer_pubkey = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
         assertNull("a line of the service", ChatSearchWords.ofGroup(line));
         assertNull(ChatSearchWords.ofGroup(null));

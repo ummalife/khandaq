@@ -134,16 +134,16 @@ public class ChatEditBlockReasonTest
     @Test
     public void a_group_text_keeps_its_reply_header_and_its_mention_block()
     {
-        final String header = "[KQ|5|ABCDEF12|1790954870517|Amina]\nquoted\n[KQ/end]\n";
-        final String mentions = "[KQ|m|ABCD1234:bilal][KQ/m]\n";
+        final String header = "[KQ|5|ABCDEF12|1790954870517|Ample]\nquoted\n[KQ/end]\n";
+        final String mentions = "[KQ|m|ABCD1234:birch][KQ/m]\n";
         final GroupMessage gm = ownGroup("1a2b3c4d", 60_000);
-        gm.text = header + mentions + "@bilal see you";
+        gm.text = header + mentions + "@birch see you";
         assertEquals(0, groupEditBlockReason(gm, NOW));
-        assertEquals("@bilal see you", HelperMessageEdit.groupEditBody(gm.text));
-        assertEquals(header + mentions + "@bilal at five", HelperMessageEdit.editedGroupText(gm, "@bilal at five"));
-        gm.text = mentions + "@bilal hi";
+        assertEquals("@birch see you", HelperMessageEdit.groupEditBody(gm.text));
+        assertEquals(header + mentions + "@birch at five", HelperMessageEdit.editedGroupText(gm, "@birch at five"));
+        gm.text = mentions + "@birch hi";
         assertEquals(0, groupEditBlockReason(gm, NOW));
-        assertEquals(mentions + "@bilal hello", HelperMessageEdit.editedGroupText(gm, "@bilal hello"));
+        assertEquals(mentions + "@birch hello", HelperMessageEdit.editedGroupText(gm, "@birch hello"));
     }
 
     @Test

@@ -39,7 +39,7 @@ public class AirBubbleQuoteTest
     private static MessageReplyHelper.ReplyMeta of(final boolean ours, final String key)
     {
         final MessageReplyHelper.ReplyMeta reply = new MessageReplyHelper.ReplyMeta();
-        reply.senderName = "Amina";
+        reply.senderName = "Ample";
         reply.authorIsSelf = ours;
         reply.authorKey = key;
         return reply;

@@ -29,15 +29,15 @@ import static org.junit.Assert.assertTrue;
 public class ChatMediaGalleryActivityTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final String AMINA = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
+    private static final String PERSON_A = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
 
     @Test
     public void show_in_chat_answers_what_the_conversation_takes()
     {
-        final Intent person = ChatMediaGalleryActivity.result(42L, AMINA, false);
-        assertEquals(42L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, person, AMINA, false));
+        final Intent person = ChatMediaGalleryActivity.result(42L, PERSON_A, false);
+        assertEquals(42L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, person, PERSON_A, false));
         // Only for its own chat and kind.
-        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, person, AMINA, true));
+        assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, person, PERSON_A, true));
         assertEquals(ChatGalleryReturn.NONE, ChatGalleryReturn.messageFor(Activity.RESULT_OK, person, "B2", false));
         final Intent group = ChatMediaGalleryActivity.result(7L, "abcdef", true);
         assertEquals(7L, ChatGalleryReturn.messageFor(Activity.RESULT_OK, group, "ABCDEF", true));

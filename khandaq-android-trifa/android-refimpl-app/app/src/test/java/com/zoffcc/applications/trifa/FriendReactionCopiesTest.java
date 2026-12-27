@@ -71,7 +71,7 @@ public class FriendReactionCopiesTest
 
         final FriendList friend = new FriendList();
         friend.tox_public_key_string = FRIEND_KEY;
-        friend.name = "Yusuf";
+        friend.name = "Yucca";
         db.insertIntoFriendList(friend);
     }
 

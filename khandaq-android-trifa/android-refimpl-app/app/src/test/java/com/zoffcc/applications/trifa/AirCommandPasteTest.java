@@ -107,7 +107,7 @@ public class AirCommandPasteTest
         assertNull(paste(null));
         assertNull(paste(""));
         assertNull(paste("   \n"));
-        assertNull(paste("Amina Safina"));
+        assertNull(paste("Ample Safina"));
         // Hex letters only: a name, not an ID.
         assertNull(paste("Abbe Cafe Bead"));
         assertNull(paste("https://khandaq.org"));

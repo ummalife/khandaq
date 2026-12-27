@@ -637,6 +637,10 @@ final class AirSheet
             return folded;
         }
 
+        void keepInSight(final View view)
+        {
+        }
+
         /** The column in the room the sheet gives it, in one of the three ways ({@link Frame}). */
         @Override
         protected void measureChildWithMargins(final View child, final int parentWidthMeasureSpec, final int widthUsed,

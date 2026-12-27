@@ -10,6 +10,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -344,6 +345,92 @@ public class AirSheetFrameTest
         assertTrue(whole(frame, last));
     }
 
+    // ---- a row kept whole in sight over the keyboard (AirSheet.keepInSight) ----
+
+    /** The room the sheet of Encrypted backup keeps upright with the keyboard up, from a small phone to a tall one. */
+    private static final int[] KEYBOARD_ROOMS = {360, 400, 440, 480, 520};
+
+    /**
+     * The owner (27.12.2026): in the sheet of Encrypted backup, with the keyboard up, Include files showed only its top
+     * edge. Over the keyboard it now shows whole with the field that has the focus, and again as the focus goes on to
+     * the repeated password; where the two cannot show together, the field comes first, at the top of the body.
+     */
+    @Test
+    public void include_files_shows_whole_over_the_keyboard_with_the_field_at_each_font()
+    {
+        for (final float font : new float[]{1f, 1.3f, 2f})
+        {
+            for (final int room : KEYBOARD_ROOMS)
+            {
+                final String where = "font " + font + " in " + UPRIGHT_WIDTH + "x" + room;
+                final BackupSheet sheet = new BackupSheet(context(font));
+                sheet.frame.keepInSight(sheet.files);
+                lay(sheet.frame, UPRIGHT_WIDTH, UPRIGHT_ROOM);
+                // The sheet opens with the keyboard on the password, and the keyboard takes the room under the sheet.
+                assertTrue(where, sheet.password.edit.requestFocus());
+                lay(sheet.frame, UPRIGHT_WIDTH, room);
+                assertFalse(where + ": two verbs do not fold the sheet", sheet.frame.folded());
+                inSightWithField(where + ", on the password", sheet, sheet.password);
+                assertTrue(where, sheet.repeat.edit.requestFocus());
+                inSightWithField(where + ", on the repeat", sheet, sheet.repeat);
+            }
+        }
+    }
+
+    /** Include files whole with the field; where the two cannot show together, the field whole at the body's top. */
+    private static void inSightWithField(final String where, final BackupSheet sheet, final Field field)
+    {
+        final AirSheet.Frame frame = sheet.frame;
+        assertTrue(where + ": the field", whole(frame, field));
+        final int span = top(frame, sheet.files) + sheet.files.getHeight() - top(frame, field);
+        if (span <= frame.body.getHeight())
+        {
+            assertTrue(where + ": Include files", whole(frame, sheet.files));
+        }
+        else
+        {
+            assertEquals(where + ": the field first", top(frame, frame.body), top(frame, field));
+        }
+    }
+
+    /**
+     * The scroll that keeps Include files in sight comes with the focus of a field only, and never goes up: without a
+     * field the body stays at its top as the room shrinks, and once a finger scrolled further, a smaller room takes
+     * nothing of it back. The scroll lands at once: an animated one, of the keyboard's resize or of this, would undo
+     * the other.
+     */
+    @Test
+    public void the_row_kept_in_sight_moves_nothing_without_a_field_and_never_scrolls_up()
+    {
+        final BackupSheet sheet = new BackupSheet(context(1f));
+        final AirSheet.Frame frame = sheet.frame;
+        frame.keepInSight(sheet.files);
+        assertFalse(frame.body.isSmoothScrollingEnabled());
+        lay(frame, UPRIGHT_WIDTH, UPRIGHT_ROOM);
+        lay(frame, UPRIGHT_WIDTH, 400);
+        assertEquals("no field, no scroll", 0, frame.body.getScrollY());
+        assertFalse("cut at the body's top", whole(frame, sheet.files));
+        // A tap on the repeated password, without a resize.
+        assertTrue(sheet.repeat.edit.requestFocus());
+        assertTrue(whole(frame, sheet.files));
+        assertTrue(whole(frame, sheet.repeat));
+        toEnd(frame.body);
+        final int scrolled = frame.body.getScrollY();
+        assertTrue("the field still whole at the end", whole(frame, sheet.repeat));
+        lay(frame, UPRIGHT_WIDTH, 380);
+        assertTrue("never up: " + frame.body.getScrollY() + " from " + scrolled, frame.body.getScrollY() >= scrolled);
+    }
+
+    /** Encrypted backup keeps Include files in sight, right as it adds it, and nothing else there. */
+    @Test
+    public void the_backup_sheet_keeps_include_files_in_sight()
+    {
+        final String helper = PowerWiringTest.code("trifa/PasswordBackupHelper.java");
+        final String sheet = PowerWiringTest.bare(PowerWiringTest.body(helper, "private static void showBackupSheet("));
+        assertTrue(sheet.contains("sheet.add(filesRow,R.dimen.kq_space_16);sheet.keepInSight(filesRow);"));
+        assertEquals(1, PowerWiringTest.count(sheet, "keepInSight("));
+    }
+
     // ---- the window and its parts ----
 
     /** The update window as AirUpdateWindow.show builds it, on a frame as AirSheet's. */
@@ -371,6 +458,72 @@ public class AirSheetFrameTest
                 button.setFocusable(true);
             }
         }
+    }
+
+    /**
+     * The sheet of Encrypted backup as PasswordBackupHelper.showBackupSheet builds it, on a frame as AirSheet's: the
+     * title and its warning, the password twice, the rule under them, Include files with its line, and the verb with
+     * Cancel.
+     */
+    private static final class BackupSheet
+    {
+        final AirSheet.Frame frame;
+        final Field password;
+        final Field repeat;
+        final TextView files;
+
+        BackupSheet(final Context context)
+        {
+            frame = frame(context);
+            add(frame.top, text(context, "Encrypted backup", "kq_text_heading"), 0);
+            add(frame.top, text(context, "This password protects the whole profile: messages, media and identity. If "
+                                         + "you lose it, the backup cannot be opened; there is no recovery.",
+                                "kq_text_body"), 8);
+            password = add(frame.top, new Field(context, "Backup password"), 16);
+            repeat = add(frame.top, new Field(context, "Repeat password"), 12);
+            add(frame.top, text(context, "At least 8 characters, with a letter and a digit.", "kq_text_caption"), 6);
+            files = add(frame.top, row(context, "Include files (0 B)"), 16);
+            add(frame.top, text(context, "Photos, videos, voice messages and files of every chat that are on this "
+                                         + "device.", "kq_text_caption"), 4);
+            add(frame.foot, button(context, "Choose where to save"), 24);
+            add(frame.foot, button(context, "Cancel"), 12);
+        }
+    }
+
+    /**
+     * A field as AirStepKit.LineField: its frame at least the touch target high, the text field centred in it. The
+     * frame is the field as the sheet holds it, and shows whole.
+     */
+    private static final class Field extends LinearLayout
+    {
+        final EditText edit;
+
+        Field(final Context context, final String hint)
+        {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setMinimumHeight(dp("kq_size_target_android"));
+            edit = new EditText(context);
+            edit.setTextSize(TypedValue.COMPLEX_UNIT_SP, BubbleTokens.dimension("kq_text_body"));
+            edit.setHint(hint);
+            edit.setBackground(null);
+            final int pad = dp("kq_space_12");
+            edit.setPaddingRelative(pad, pad, pad, pad);
+            edit.setSingleLine(true);
+            addView(edit, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+    }
+
+    /** A row as AirSettingRow: its words between the paddings of a row, at least a settings row high. */
+    private static TextView row(final Context context, final String words)
+    {
+        final TextView row = text(context, words, "kq_text_body");
+        row.setMinHeight(dp("kq_size_settings_row"));
+        row.setPaddingRelative(dp("kq_spacing_row_inline"), dp("kq_spacing_row_block"), dp("kq_spacing_row_inline"),
+                               dp("kq_spacing_row_block"));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        return row;
     }
 
     private static Context context(final float font)

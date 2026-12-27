@@ -76,6 +76,7 @@ private:
     void chooseFile();
     /** Bytes such as a picture file holds (Air::loadQrBytes). */
     void readBytes(const QByteArray& bytes);
+    /** A part of the screen, once the system lets the app record it (MediaAccess). */
     void grabScreen();
     void retranslate();
     /** Runs work off the main thread and tells what it gives, unless it is let go of first. */

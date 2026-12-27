@@ -1,15 +1,17 @@
 package com.zoffcc.applications.trifa;
 
 /**
- * KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): the check of a return of battery saving. Back after more than 30 s
- * with the screen on, toxcore's word that our node is online is as old as the sleep: our node reads connecting while
- * toxcore says it is online, until toxcore brings up the link of a friend, until the relays' check of the return is
- * over (BootstrapPlanner.RETURN_CHECK_MS, rule 67), or until toxcore says anything of our node again. What the first
- * tox_iterate of the return takes waited in the sockets through the sleep: of it, only toxcore saying our node is
- * offline counts. Our node off, connecting or on a restricted network reads as it is.
+ * KHANDAQ (Android NET-09, docs/NETWORK.md rule 69): the check of a return to the screen, from battery saving or from a
+ * pause of the loop (ScreenReturn). Back after more than 30 s with the screen on, toxcore's word that our node is
+ * online is as old as the pause: our node reads connecting while toxcore says it is online, until toxcore brings up the
+ * link of a friend, until the relays' check of the return is over (BootstrapPlanner.RETURN_CHECK_MS, rule 67), or until
+ * toxcore says anything of our node again. What the first tox_iterate of the return takes waited in the sockets
+ * through the pause: of it, only toxcore saying our node is offline counts. Our node off, connecting or on a restricted
+ * network reads as it is.
  * <p>
- * The service starts a check (TrifaToxService, the return of battery saving), toxcore's callbacks end it, every reader
- * of our node reads it (AirNetworkActivity.stateNow), and the tox loop takes its end once, to read our node again.
+ * The service starts a check (TrifaToxService: the return of battery saving with the screen on, and a return to the
+ * screen from a pause of the loop), toxcore's callbacks end it, every reader of our node reads it
+ * (AirNetworkActivity.stateNow), and the tox loop takes its end once, to read our node again.
  */
 final class ReturnCheck
 {
@@ -27,8 +29,8 @@ final class ReturnCheck
     private boolean endTaken = true;
 
     /**
-     * The return of battery saving, with toxcore's status of our node as it was read: online starts a check, offline
-     * checks nothing. A check that held our node and ends here is taken once too.
+     * A return to the screen, with toxcore's status of our node as it was read: online starts a check, offline checks
+     * nothing. A check that held our node and ends here is taken once too.
      */
     synchronized void returned(final boolean selfOnline, final long nowMs)
     {

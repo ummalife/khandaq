@@ -1193,6 +1193,11 @@ next: the spread of this stand's CPU between two pairs is of the size of this B.
 
 A release of Android with this set waits for a second pair of windows, by rules written before it.
 
+The pair before a release of Android measures the app that the release ships: since 27.12.2026 that app checks a
+return to the screen in every build (docs/NETWORK.md rules 67 and 69). At each return to the screen after a pause of
+the loop of more than 30 s it runs a pass of the bootstrap at once while our node is online, and for 15 s its passes
+plan as offline, which may add relays; the windows above did not measure that.
+
 ### toxcore: a node's announces to its own DHT node (PWR-01, onion self, every client, 25.12.2026)
 
 **Why.** A response to an announce request lists the nodes closest to the key that its node knows, up to four, and the

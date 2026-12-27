@@ -1819,6 +1819,27 @@ final class AirFileEntry
                           e.fileName, e.name);
     }
 
+    /**
+     * KHANDAQ (accessibility, 22.12.2026): the word of the mark {@code status} for a sentence that has just said
+     * {@code note}, or none when the note says that state already. One of ours not sent was said "Not sent, not sent"
+     * (window ns5): its note (sayFailed) and the word of its mark are the same words, and in Arabic, Pashto, Portuguese
+     * and Swahili the same in another form.
+     */
+    static String spokenState(final Context context, final AirConversationModel.EntryStatus status,
+                              @Nullable final CharSequence note)
+    {
+        final String word = AirTranscript.statusWord(context, status);
+        final String said = (note == null) ? "" : note.toString().trim();
+        if (word.isEmpty() || said.isEmpty())
+        {
+            return word;
+        }
+        final boolean noted = said.equalsIgnoreCase(word.trim())
+                              || (status == AirConversationModel.EntryStatus.FAILED
+                                  && said.equals(context.getString(R.string.air_file_failed_outgoing)));
+        return noted ? "" : word;
+    }
+
     /** One sentence for TalkBack: who, when, what it answers, what, how big, the state, and the mark of our own. */
     private static void describe(final Context context, final Views v, final Entry e)
     {
@@ -1840,7 +1861,7 @@ final class AirFileEntry
         append(sentence, spokenWhat(context, v, e), join);
         append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null, join);
         append(sentence, e.note, join);
-        append(sentence, AirTranscript.statusWord(context, e.status), join);
+        append(sentence, spokenState(context, e.status, e.note), join);
         final Object preview = v.root.getTag(R.id.air_file_spoken_preview);
         append(sentence, preview instanceof String ? (String) preview : null, join);
         if (visible(v.caption))

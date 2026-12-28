@@ -517,7 +517,7 @@ final class GroupFileHolderServe
      * first seen there before it and not banned. The send asks it before each of its packets: the time this device
      * first ran with that condition and the first sight of each member, which do not change, are read once in it; the
      * group's privacy, Visible and a ban at each packet. A member whose first sight cannot be read gets nothing, and
-     * it is read again. Asked by one thread, the send's.
+     * it is read again. Asked by one thread, the send's, or that of the wakes of the file (admits).
      */
     static final class OwnSend
     {
@@ -588,18 +588,7 @@ final class GroupFileHolderServe
                 c.own = true;
                 if (weighsMember(d, c, groupNumber, groupId))
                 {
-                    final String key = d.memberKey(groupNumber, peerId);
-                    if (ruleSince < 0L)
-                    {
-                        ruleSince = d.privateRuleSince();
-                    }
-                    Long seen = (key == null) ? Long.valueOf(0L) : firstSeenMs.get(key);
-                    if (seen == null)
-                    {
-                        seen = d.firstSeenMs(groupId, key);
-                        firstSeenMs.put(key, seen);
-                    }
-                    memberFacts(c, ts, ruleSince, seen, key != null && d.banned(groupId, key));
+                    weigh(d, c, d.memberKey(groupNumber, peerId));
                 }
                 return answer(c) == AUTHOR;
             }
@@ -608,6 +597,70 @@ final class GroupFileHolderServe
                 Log.i(TAG, "ownSend:EE:" + e.getMessage());
                 return false;
             }
+        }
+
+        /**
+         * KHANDAQ (GRP-28, section 12 rule 7): whether this send goes to the member of {@code memberKey}, online or
+         * not, weighed as {@link #of} weighs a member online: the wake of the file, and that of its caption, goes only
+         * to the contacts of such members (PushPreviewSender.wakeForGroupFile, OutgoingAttachmentQueue.captionWakes).
+         * Not for a null key, nor when what it weighs cannot be read.
+         */
+        boolean admits(final long groupNumber, @Nullable final String memberKey)
+        {
+            try
+            {
+                final Device d = device;
+                final Case c = new Case();
+                c.alone = true;
+                c.own = true;
+                if (weighsMember(d, c, groupNumber, groupId))
+                {
+                    weigh(d, c, memberKey);
+                }
+                return (memberKey != null) && (answer(c) == AUTHOR);
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "ownSend:admits:EE:" + e.getMessage());
+                return false;
+            }
+        }
+
+        /**
+         * What rule 7 weighs of the member of {@code key} for the file of this send: the time this device first ran
+         * with the rule and the member's first sight, read once in the send, and a ban of it.
+         */
+        private void weigh(final Device d, final Case c, @Nullable final String key)
+        {
+            if (ruleSince < 0L)
+            {
+                ruleSince = d.privateRuleSince();
+            }
+            Long seen = (key == null) ? Long.valueOf(0L) : firstSeenMs.get(key);
+            if (seen == null)
+            {
+                seen = d.firstSeenMs(groupId, key);
+                firstSeenMs.put(key, seen);
+            }
+            memberFacts(c, ts, ruleSince, seen, key != null && d.banned(groupId, key));
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): whether rule 7 weighs the members of the group at all, as
+     * {@link #weighsMember} reads it: its privacy reads as private, and this device does not hold its history for new
+     * members Visible. True when that cannot be read.
+     */
+    static boolean weighs(final long groupNumber, final String groupId)
+    {
+        try
+        {
+            return weighsMember(device, new Case(), groupNumber, groupId.toLowerCase(Locale.ROOT));
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "weighs:EE:" + e.getMessage());
+            return true;
         }
     }
 

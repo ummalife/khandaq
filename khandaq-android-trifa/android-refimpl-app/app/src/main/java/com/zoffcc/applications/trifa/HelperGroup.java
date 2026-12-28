@@ -12091,6 +12091,14 @@ public class HelperGroup
                 {
                     continue;
                 }
+                // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): so does the caption of a file
+                // of ours that the rule holds for, with no hold of this run too (after a restart of the app), and its
+                // wake goes only to the contacts of the members the file goes to.
+                final GroupMessage captioned = OutgoingAttachmentQueue.captionedFile(group_num, pending_msg);
+                if (OutgoingAttachmentQueue.captionWaitsFor(group_num, captioned))
+                {
+                    continue;
+                }
                 // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text toxcore refused waits on with its clock, and the
                 // pass goes past it to the texts after it.
                 if (GroupRefusedRows.refused(group_identifier, pending_msg))
@@ -12108,12 +12116,13 @@ public class HelperGroup
                 final java.util.List<String> parts = GroupWholeSend.partsOf(pending_msg.text);
                 final String block = ForumTopicRules.blockOf(pending_msg.text);
                 final byte[][] map = new byte[1][];
-                final GroupWholeSend.Stop stop = GroupWholeSend.send(
-                        group_identifier, group_num, parts,
-                        () -> GroupCaptionHold.takeWake(group_identifier, pending_msg.sent_timestamp), false,
-                        (index, message_id) -> pending_part_went(group_identifier, pending_msg, parts, block, index,
-                                                                 message_id, map[0]),
-                        packet -> map[0] = packet, block);
+                final GroupWholeSend.Stop stop = PushPreviewSender.wakingOnly(
+                        OutgoingAttachmentQueue.captionWakes(group_num, captioned), () -> GroupWholeSend.send(
+                                group_identifier, group_num, parts,
+                                () -> GroupCaptionHold.takeWake(group_identifier, pending_msg.sent_timestamp), false,
+                                (index, message_id) -> pending_part_went(group_identifier, pending_msg, parts, block,
+                                                                         index, message_id, map[0]),
+                                packet -> map[0] = packet, block));
                 if (stop.at >= parts.size())
                 {
                     continue;
@@ -13709,7 +13718,9 @@ public class HelperGroup
      * KHANDAQ (task 50, MSG-44): a group where we are an observer, connected, is no work (group_we_observe): its
      * passes try nothing, and a change of our role to one that writes runs them. The texts that wait are read in
      * rounds past the groups found (pending_group_rounds) up to the first group with work, so the texts of a group
-     * that is no work hide no other.
+     * that is no work hide no other. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): nor is a
+     * group whose texts of ours that wait all wait for their files' offers (group_waits_for_files): the offers send
+     * them.
      */
     static boolean outbox_group_work_pending()
     {
@@ -13729,6 +13740,7 @@ public class HelperGroup
             }
             return false;
         };
+        final java.util.Set<String> waiting_for_files = new java.util.HashSet<>();
         if (pending_group_rounds(past -> {
             final GroupMessage round = orma.selectFromGroupMessage().
                     directionWithIdEq(1).
@@ -13740,7 +13752,18 @@ public class HelperGroup
                 round.group_identifierNotEq(seen);
             }
             return round.toList();
-        }, work))
+        }, group_identifier -> {
+            if (!work.test(group_identifier))
+            {
+                return false;
+            }
+            if (group_waits_for_files(group_identifier))
+            {
+                waiting_for_files.add(group_identifier.toLowerCase(Locale.ENGLISH));
+                return false;
+            }
+            return true;
+        }))
         {
             return true;
         }
@@ -13753,6 +13776,12 @@ public class HelperGroup
                 limit(40).
                 toList())
         {
+            // Nor are the texts of such a group that wait: they did not go.
+            if ((gm.group_identifier != null) && PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox)
+                && waiting_for_files.contains(gm.group_identifier.toLowerCase(Locale.ENGLISH)))
+            {
+                continue;
+            }
             groups.add(gm.group_identifier);
         }
         for (final String group_identifier : groups)
@@ -13763,6 +13792,36 @@ public class HelperGroup
             }
         }
         return false;
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): whether each text of ours that waits in
+     * the group, read as its flush reads them, is the caption of a file of ours that waits for the file's offer
+     * (OutgoingAttachmentQueue.captionWaitsFor), which sends it. No read where rule 7 weighs nobody
+     * (GroupFileHolderServe.weighs).
+     */
+    private static boolean group_waits_for_files(@NonNull final String group_identifier)
+    {
+        final long group_num = tox_group_by_groupid__wrapper(group_identifier);
+        if (!GroupFileHolderServe.weighs(group_num, group_identifier))
+        {
+            return false;
+        }
+        final java.util.List<GroupMessage> pending = orma.selectFromGroupMessage().
+                group_identifierWithIdEq(group_identifier.toLowerCase(Locale.ENGLISH)).
+                directionWithIdEq(1).
+                message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
+                orderBySent_timestampAsc().
+                toList();
+        for (final GroupMessage row : pending)
+        {
+            if (!OutgoingAttachmentQueue.captionWaitsFor(group_num,
+                                                         OutgoingAttachmentQueue.captionedFile(group_num, row)))
+            {
+                return false;
+            }
+        }
+        return !pending.isEmpty();
     }
 
     static void maintain_all_groups()

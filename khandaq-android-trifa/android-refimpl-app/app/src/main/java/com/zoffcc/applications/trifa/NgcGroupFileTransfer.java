@@ -4822,6 +4822,15 @@ public final class NgcGroupFileTransfer
     }
 
     /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): whether this run has read the pending
+     * marks of the earlier runs (loadPendingSends): until then a file of an earlier run is not pending here yet.
+     */
+    static boolean pendingSendsRead()
+    {
+        return pendingSendsLoaded;
+    }
+
+    /**
      * KHANDAQ (0.2.56): our file is ours to send and nothing brings it: pending, and neither going, nor waiting for a
      * member (the service's tick brings those), nor failed, nor sent.
      */

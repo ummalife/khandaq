@@ -654,7 +654,9 @@ final class MediaAlbumUi
 
     /**
      * What the list of chats says of a chat whose newest row is an item of an album (5.5): its caption, else "Album: 5
-     * photos"; null for any other row. Between two people the caption may have come before the items.
+     * photos"; null for any other row. Between two people the caption may have come before the items. KHANDAQ (task 54,
+     * docs/CHATLIST-LINE.md rule 3): a caption with no words is none, and the album says what it holds whichever of its
+     * messages is the newest row, its caption too; a caption carries no mark of its album in a group.
      */
     static String listPreview(final Context context, final Object newest)
     {
@@ -680,12 +682,21 @@ final class MediaAlbumUi
                             .tox_friendpubkeyEq(m.tox_friendpubkey).directionEq(m.direction)
                             .msg_idv3_hashLike("4B514101" + tag.albumId + "FF%").limit(1).toList();
                     final String caption = captions.isEmpty() ? null : shownText(context, captions.get(0));
-                    if (caption != null)
+                    // KHANDAQ (task 54): the line said nothing for a caption with no words.
+                    if ((caption != null) && (ChatListUiHelper.line_words(context, caption) != null))
                     {
                         return caption;
                     }
                 }
                 return MediaAlbum.albumText(tag.count, tag.videos, words(context));
+            }
+            if (newest instanceof Message)
+            {
+                // KHANDAQ (task 54): the caption itself, when it has no words, as the chat's row reads a text.
+                final Message m = (Message) newest;
+                final MediaAlbum.Tag tag = MediaAlbum.readTag(m.msg_idv3_hash, MediaAlbum.Where.TEXT);
+                return ((tag == null) || (ChatListUiHelper.line_words(context, m.text) != null))
+                       ? null : MediaAlbum.albumText(tag.count, tag.videos, words(context));
             }
             if ((newest instanceof GroupMessage) && isFile(newest))
             {

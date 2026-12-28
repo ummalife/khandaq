@@ -445,6 +445,8 @@ class ChatInputView: UIView {
 
         NotificationCenter.default.addObserver(self, selector: #selector(applicationDidEnterBackground),
                                                name: .UIApplicationDidEnterBackground, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(callScreenWillShow),
+                                               name: CallScreen.willShow, object: nil)
     }
 
     required convenience init?(coder aDecoder: NSCoder) {
@@ -853,6 +855,13 @@ extension ChatInputView {
     @objc fileprivate func applicationDidEnterBackground() {
         guard isVoiceRecording, !recordingEndedByControl, recordingPauseButton.isHidden else { return }
         finishVoiceRecording(cancelled: true)
+    }
+
+    /// KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): as a call's screen comes over the app, a live recording, a
+    /// circle's or a voice note's, held or hands-free, is dropped with nothing said and nothing sent: the finger lifted
+    /// to answer finds no recording, and the call takes the microphone and the camera.
+    @objc fileprivate func callScreenWillShow() {
+        abortActiveRecordingIfNeeded()
     }
 
     /// KHANDAQ (#G7-lock, review): abort an in-progress recording when the chat is torn down. Slide-up

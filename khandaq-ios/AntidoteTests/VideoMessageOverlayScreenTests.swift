@@ -17,8 +17,12 @@ import XCTest
 /// back does, and the swipe back stays. All of it comes back as the overlay goes. As Android's overlay covers all of
 /// its content, the toolbar in it (CircleOverlay, APP-13 a7). KHANDAQ (APP-13 i24): a swipe back given up keeps the
 /// live circle and the preview, and one that goes through ends the live circle once the conversation is gone, as
-/// Android's circle lives till its Back is done. The pictures and the sound are those of SyntheticVideoMessageSource,
-/// never a device of this machine, and nothing asks for the camera or the microphone.
+/// Android's circle lives till its Back is done. KHANDAQ (APP-13 i25): a call's screen coming over the conversation
+/// drops a live circle or voice note, held or hands-free, with nothing sent, the finger lifted to answer sending
+/// nothing, and pauses the preview with no sound, leaving it with its Send and Delete; VoiceOver reads the call alone
+/// while its screen stands. The pictures and the sound are those of SyntheticVideoMessageSource, never a device of this
+/// machine, a voice note is told to a stand-in of the test (VoiceSteps), and nothing asks for the camera or the
+/// microphone.
 ///
 /// With TEST_RUNNER_OVERLAY_SHOTS set to a folder, pictures for the eyes are written there: each conversation with no
 /// circle, with its live circle locked and with its preview.
@@ -355,6 +359,163 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
         }
     }
 
+    // MARK: - A call's screen (APP-13 i25)
+
+    /// KHANDAQ (APP-13 i25): a call's screen coming over the conversation drops its live circle, held or locked, with
+    /// nothing said and nothing sent, its overlay, the header's dimming and the field's escape gone with it; the finger
+    /// lifted to answer then sends nothing. Each circle is longer than a second and held for 5 seconds by the field's
+    /// clock, so that a lift would send it and Stop would give its preview.
+    func testACallsScreenDropsALiveCircleHeldOrLockedAndTheFingerLiftedThenSendsNothing() throws {
+        for group in [false, true] {
+            for held in [true, false] {
+                let chat = try conversation(group: group)
+                let what = "\(chat.name), \(held ? "held" : "locked")"
+                chat.input.holdClock = { Date(timeIntervalSince1970: 0) }
+                if held {
+                    try play(chat.input, .began, x: 360, y: 20)
+                }
+                else {
+                    chat.input.beginLockedRecording(video: true)
+                }
+                let live = try XCTUnwrap(circleFirstView(VideoMessageRecordingView.self, in: chat.host), what)
+                try waitUntilGiven(chat)
+                chat.input.holdClock = { Date(timeIntervalSince1970: 5) }
+                let call = try showCall(over: chat, what)
+                XCTAssertFalse(chat.input.isRecording, "\(what): the circle goes on under the call's screen")
+                XCTAssertNil(live.superview, "\(what): the live circle stays under the call's screen")
+                if held {
+                    try play(chat.input, .ended, x: 360, y: 20)
+                }
+                XCTAssertNil(cameOf(chat, within: 4), "\(what): something came of the circle the call's screen dropped")
+                XCTAssertNil(chat.input.escapeOfTheOverlay, "\(what): the field's escape stays")
+                XCTAssertNil(dimming(of: chat), "\(what): the header stays dimmed")
+                try hideCall(call, what)
+            }
+        }
+    }
+
+    /// KHANDAQ (APP-13 i25): a call's screen coming over the conversation pauses the preview of its circle as a tap
+    /// pauses it, its sound off from then on, and leaves it standing; the call's screen gone, it stays paused, a tap
+    /// plays it on with no sound, and Send sends it (the chat) or Delete deletes it (the group).
+    func testACallsScreenPausesThePreviewWithNoSoundAndLeavesItWithItsSendAndDelete() throws {
+        for group in [false, true] {
+            let chat = try conversation(group: group)
+            chat.input.beginLockedRecording(video: true)
+            try waitUntilGiven(chat)
+            try button("air.chat.recording.send", of: chat).sendActions(for: .touchUpInside)
+            let preview = try waitForView(VideoMessagePreviewView.self, in: chat.host)
+            let player = try XCTUnwrap(preview.player, chat.name)
+            XCTAssertGreaterThan(player.rate, 0, "\(chat.name): the preview does not play")
+            XCTAssertFalse(player.isMuted, chat.name)
+            let call = try showCall(over: chat, chat.name)
+            guard preview.window != nil, preview.player === player else {
+                XCTFail("\(chat.name): the preview went with the call's screen")
+                try hideCall(call, chat.name)
+                continue
+            }
+            XCTAssertEqual(player.rate, 0, "\(chat.name): the preview plays on under the call's screen")
+            XCTAssertTrue(player.isMuted, "\(chat.name): the preview keeps its sound under the call's screen")
+            XCTAssertEqual(preview.circle.accessibilityLabel, String(localized: "air_media_play_video"), chat.name)
+            XCTAssertEqual(sent(by: chat), 0, "\(chat.name): the call's screen sent the preview")
+            try hideCall(call, chat.name)
+            XCTAssertEqual(player.rate, 0, "\(chat.name): the preview played on by itself as the call's screen went")
+            XCTAssertTrue(preview.circle.accessibilityActivate(), chat.name)
+            XCTAssertGreaterThan(player.rate, 0, "\(chat.name): a tap does not play the preview after the call")
+            XCTAssertTrue(player.isMuted, "\(chat.name): the preview's sound came back before it went")
+            if group {
+                preview.deleteButton.sendActions(for: .touchUpInside)
+                XCTAssertEqual(sent(by: chat), 0, "\(chat.name): Delete sent the preview")
+            }
+            else {
+                preview.sendButton.sendActions(for: .touchUpInside)
+                XCTAssertEqual(sent(by: chat), 1, "\(chat.name): Send did not send the preview")
+            }
+            XCTAssertNil(preview.superview, "\(chat.name): the preview stays")
+        }
+    }
+
+    /// KHANDAQ (APP-13 i25): while a call's screen stands VoiceOver reads the call alone, and the conversation again
+    /// once the screen goes, made small or at the call's end: the call's screen is modal for it, and the screens under
+    /// it are out of the reading, as VoiceOver leaves only the views beside a modal one and the call's screen stands in
+    /// a container of its own (reachedByVoiceOver: the model of it here). The screen it is shown over is out of the
+    /// reading by its own flag (accessibilityElementsHidden), read as it is, whatever the model makes of the views of
+    /// UIKit around the call in the test's window.
+    func testVoiceOverReadsTheCallAloneWhileItsScreenStandsAndTheConversationAgainOnceItGoes() throws {
+        for group in [false, true] {
+            let chat = try conversation(group: group)
+            let field = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: chat.input), chat.name)
+            let under: [UIView] = [field, chat.bar]
+            XCTAssertEqual(reachedByVoiceOver(under), [true, true], "\(chat.name): before the call")
+            let call = try showCall(over: chat, chat.name)
+            let shownOver = try XCTUnwrap(call.presentingViewController?.view, chat.name)
+            XCTAssertTrue(shownOver.accessibilityElementsHidden,
+                          "\(chat.name): the screen under the call's screen is in the reading")
+            let screen = try XCTUnwrap(call.topViewController, chat.name)
+            XCTAssertTrue(screen.view.accessibilityViewIsModal, "\(chat.name): the call's screen is not modal")
+            let answer = try XCTUnwrap(circleView(withIdentifier: "air.call.answer", in: screen.view), chat.name)
+            let decline = try XCTUnwrap(circleView(withIdentifier: "air.call.decline", in: screen.view), chat.name)
+            XCTAssertEqual(reachedByVoiceOver(under), [false, false],
+                           "\(chat.name): VoiceOver reads the conversation under the call's screen")
+            XCTAssertEqual(reachedByVoiceOver([answer, decline]), [true, true],
+                           "\(chat.name): VoiceOver does not read the call")
+            // Made small, as the call's picture in picture takes it away, and back.
+            try hideCall(call, chat.name)
+            XCTAssertFalse(shownOver.accessibilityElementsHidden,
+                           "\(chat.name): the call's screen made small, the screen under it is out of the reading")
+            XCTAssertEqual(reachedByVoiceOver(under), [true, true],
+                           "\(chat.name): the call's screen made small, the conversation is not read again")
+            try present(call, over: chat, chat.name)
+            XCTAssertTrue(shownOver.accessibilityElementsHidden,
+                          "\(chat.name): back from small, the screen under the call's screen is in the reading")
+            XCTAssertEqual(reachedByVoiceOver(under), [false, false],
+                           "\(chat.name): back from small, VoiceOver reads the conversation under the call's screen")
+            XCTAssertEqual(reachedByVoiceOver([answer, decline]), [true, true],
+                           "\(chat.name): back from small, VoiceOver does not read the call")
+            // The call's end.
+            try hideCall(call, chat.name)
+            XCTAssertFalse(shownOver.accessibilityElementsHidden,
+                           "\(chat.name): after the call, the screen under it is out of the reading")
+            XCTAssertEqual(reachedByVoiceOver(under), [true, true],
+                           "\(chat.name): after the call, the conversation is not read again")
+        }
+    }
+
+    /// KHANDAQ (APP-13 i25): a call's screen coming over the conversation drops its voice note too, held or hands-free,
+    /// with nothing sent, and the finger lifted to answer then sends nothing. The field tells its recording to a
+    /// stand-in of the test (VoiceSteps) in the place of its input manager, so that nothing records and nothing asks
+    /// for the microphone: from the call's screen to the field's drop the way is the circle's.
+    func testACallsScreenDropsAVoiceNoteHeldOrHandsFreeAndTheFingerLiftedThenSendsNothing() throws {
+        VideoMessageButtonChoice.recordsVideo = false
+        for group in [false, true] {
+            for held in [true, false] {
+                let chat = try conversation(group: group)
+                let what = "\(chat.name), \(held ? "held" : "hands-free")"
+                let told = VoiceSteps()
+                kept.append(told)
+                chat.input.delegate = told
+                chat.input.holdClock = { Date(timeIntervalSince1970: 0) }
+                if held {
+                    try play(chat.input, .began, x: 360, y: 20)
+                }
+                else {
+                    chat.input.beginLockedRecording(video: false)
+                }
+                XCTAssertEqual(told.steps, ["start"], what)
+                XCTAssertFalse(chat.input.recordingIsVideo, what)
+                chat.input.holdClock = { Date(timeIntervalSince1970: 5) }
+                let call = try showCall(over: chat, what)
+                XCTAssertFalse(chat.input.isRecording, "\(what): the voice note goes on under the call's screen")
+                if held {
+                    try play(chat.input, .ended, x: 360, y: 20)
+                }
+                XCTAssertEqual(told.steps, ["start", "drop"], "\(what): the call's screen did not drop the voice note")
+                XCTAssertNil(circleFirstView(AirToast.self, in: chat.host), "\(what): the drop said something")
+                try hideCall(call, what)
+                chat.input.abortActiveRecordingIfNeeded()
+            }
+        }
+    }
+
     // MARK: - Pictures for the eyes
 
     /// Each conversation with no circle, with its live circle locked and with its preview, a strip of the test's own
@@ -396,6 +557,8 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
         let given: Given
         /// The files a chat with a person sends through; nil for the group.
         let files: KeptFilesMock?
+        /// What the group sends through; nil for the chat.
+        let groups: OCTSubmanagerGroupsMock?
 
         var host: UIView {
             return screen.view
@@ -493,8 +656,10 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
         user.publicKey = String(repeating: "C0DE", count: 16)
         let screen: UIViewController
         var files: KeptFilesMock?
+        var groupFiles: OCTSubmanagerGroupsMock?
         if group {
             let groups = OCTSubmanagerGroupsMock()
+            groupFiles = groups
             groups.realm = realm
             groups.selfPublicKey = String(repeating: "C0DE", count: 16)
             groups.onlinePeers[world.chat.groupNumber] = [7]
@@ -536,7 +701,8 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
         settle(for: 0.6)
         let input = try XCTUnwrap(circleFirstView(ChatInputView.self, in: screen.view), "no field")
         return Conversation(name: group ? "the group" : "the chat", screen: screen, navigation: navigation,
-                            window: window, input: input, source: source, given: given, files: files)
+                            window: window, input: input, source: source, given: given, files: files,
+                            groups: groupFiles)
     }
 
     /// A strip the test draws after the field, over its place, as a conversation draws its strips, its tray and its
@@ -572,6 +738,52 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
             return ["no overlay"]
         }
         return views[(index + 1)...].filter { $0 !== chat.input && seen($0) }.map { name($0) }
+    }
+
+    /// Whether VoiceOver reaches each view, by what it is told: none of the views on the way from the window to it out
+    /// of the reading, hidden or clear, and none of them beside a modal view, whose siblings VoiceOver leaves.
+    private func reachedByVoiceOver(_ views: [UIView]) -> [Bool] {
+        return views.map { view in
+            guard view.window != nil else {
+                return false
+            }
+            var step: UIView? = view
+            while let current = step {
+                if !seen(current) || current.accessibilityElementsHidden {
+                    return false
+                }
+                let siblings = current.superview?.subviews ?? []
+                if siblings.contains(where: { $0 !== current && $0.accessibilityViewIsModal && seen($0) }) {
+                    return false
+                }
+                step = current.superview
+            }
+            return true
+        }
+    }
+
+    /// The files the conversation sent: through its files for a person, through the group's for the group.
+    private func sent(by chat: Conversation) -> Int {
+        return chat.files?.sentFileIds.count ?? chat.groups?.sentFilePaths.count ?? 0
+    }
+
+    /// What came of the conversation's circle within `seconds`: a file that went, its preview, or a word over the
+    /// field; nil for nothing.
+    private func cameOf(_ chat: Conversation, within seconds: TimeInterval) -> String? {
+        let until = Date(timeIntervalSinceNow: seconds)
+        repeat {
+            if sent(by: chat) > 0 {
+                return "a file went"
+            }
+            if circleFirstView(VideoMessagePreviewView.self, in: chat.host) != nil {
+                return "a preview"
+            }
+            if circleFirstView(AirToast.self, in: chat.host) != nil {
+                return "a word over the field"
+            }
+            settle(for: 0.05)
+        } while Date() < until
+        return nil
     }
 
     /// The views of the conversation's screen that are seen and that VoiceOver reads, the field and `overlay` aside.
@@ -736,6 +948,43 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
         return try XCTUnwrap(circleFirstView(type, in: root), "no \(type)")
     }
 
+    /// The screen of a call that comes in, over the conversation as CallCoordinator shows it: in the call's own
+    /// navigation (CallScreenNavigationController), presented over what the window shows, once it stands.
+    private func showCall(over chat: Conversation, _ what: String) throws -> CallScreenNavigationController {
+        let screen = CallIncomingController(theme: ThemeAppearance.resolvedTheme(), callerName: "Caller")
+        let call = CallScreenNavigationController(callScreen: screen)
+        try present(call, over: chat, what)
+        return call
+    }
+
+    /// The call's screen presented over the topmost screen of the conversation's window, as CallCoordinator shows it at
+    /// the call's start and from picture in picture, once it stands, 3 seconds at most.
+    private func present(_ call: CallScreenNavigationController, over chat: Conversation, _ what: String) throws {
+        var top: UIViewController = chat.navigation
+        while let shown = top.presentedViewController {
+            top = shown
+        }
+        top.present(call, animated: true)
+        let until = Date(timeIntervalSinceNow: 3)
+        while Date() < until, call.view.window == nil || call.isBeingPresented || call.transitionCoordinator != nil {
+            settle(for: 0.05)
+        }
+        settle(for: 0.1)
+        _ = try XCTUnwrap(call.view.window, "\(what): the call's screen did not come")
+    }
+
+    /// The call's screen gone as CallCoordinator takes it away, made small or at the call's end: its presenter
+    /// dismisses it; 3 seconds at most.
+    private func hideCall(_ call: CallScreenNavigationController, _ what: String) throws {
+        call.presentingViewController?.dismiss(animated: true)
+        let until = Date(timeIntervalSinceNow: 3)
+        while Date() < until, call.viewIfLoaded?.window != nil || call.presentingViewController != nil {
+            settle(for: 0.05)
+        }
+        settle(for: 0.1)
+        XCTAssertNil(call.viewIfLoaded?.window, "\(what): the call's screen stays")
+    }
+
     /// Until the conversation has left the window, its way back over, 2 seconds at most.
     private func waitUntilGone(_ chat: Conversation) {
         let until = Date(timeIntervalSinceNow: 2)
@@ -798,6 +1047,24 @@ private final class QuietOverlayConversation: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+/// What a conversation's field tells of its voice note, in the place of its input manager: nothing records and nothing
+/// asks for the microphone, as AirVoiceHoldTests hears its composer.
+private final class VoiceSteps: ChatInputViewDelegate {
+    var steps: [String] = []
+
+    func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {}
+    func chatInputViewSendButtonPressed(_ view: ChatInputView) {}
+    func chatInputViewTextDidChange(_ view: ChatInputView) {}
+
+    func chatInputViewVoiceRecordDidStart(_ view: ChatInputView) {
+        steps.append("start")
+    }
+
+    func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool) {
+        steps.append(cancelled ? "drop" : "send")
+    }
 }
 
 private final class QuietOverlayGroup: ChatGroupControllerDelegate {

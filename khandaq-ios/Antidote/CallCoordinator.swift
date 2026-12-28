@@ -22,6 +22,84 @@ private struct Constants {
     static let NoVideoFrameTicksToDetach = 2
 }
 
+/// KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): the call's screen coming over the app.
+enum CallScreen {
+    /// Told as the call's screen comes over the app, before it shows (CallScreenNavigationController): every live
+    /// recording of the field, a circle's or a voice note's, held or hands-free, is dropped with nothing said and
+    /// nothing sent, so that the finger lifted to answer sends nothing (ChatInputView); a circle's preview pauses with
+    /// no sound and stays (VideoMessageSession).
+    static let willShow = Notification.Name("KhandaqCallScreenWillShow")
+}
+
+/// KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): the navigation of the call's screen, over the app as CallCoordinator
+/// shows it, at the call's start and again from picture in picture. As it comes it tells the app (CallScreen.willShow).
+/// While it stands, VoiceOver reads the call alone: its screens are modal for it (CallBaseController), and the screens
+/// under it are out of the reading, each view's own value given back as the screen goes, at the call's end or made
+/// small, as VoiceOver leaves only the views beside a modal one and the call's screen stands in a container of its own.
+final class CallScreenNavigationController: KhandaqNavigationController {
+    /// The views of the screens under the call's screen, out of the reading while it stands, each with the value it
+    /// had.
+    private var hiddenUnder: [(view: UIView, wasHidden: Bool)] = []
+
+    convenience init(callScreen: CallBaseController) {
+        self.init(rootViewController: callScreen)
+        modalPresentationStyle = .overCurrentContext
+        isNavigationBarHidden = true
+        modalTransitionStyle = .crossDissolve
+        // KHANDAQ (redesign stage 3, E9): the call screens are dark in both themes, alerts over them too,
+        // and the status bar is light over them.
+        overrideUserInterfaceStyle = .dark
+        modalPresentationCapturesStatusBarAppearance = true
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        NotificationCenter.default.post(name: CallScreen.willShow, object: self)
+        hideUnder()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // A screen under it that holds the call's screen after all, as it stands now, is read again: the call stays
+        // read whatever container UIKit gave it.
+        for entry in hiddenUnder where view.isDescendant(of: entry.view) {
+            entry.view.accessibilityElementsHidden = entry.wasHidden
+        }
+        hiddenUnder = hiddenUnder.filter { !view.isDescendant(of: $0.view) }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        showUnder()
+    }
+
+    deinit {
+        showUnder()
+    }
+
+    /// Each screen under this one, the one it is shown over and those under that, out of the reading; a view that holds
+    /// the call's screen itself stays read.
+    private func hideUnder() {
+        guard hiddenUnder.isEmpty else {
+            return
+        }
+        var under = presentingViewController
+        while let screen = under {
+            if let view = screen.viewIfLoaded, viewIfLoaded?.isDescendant(of: view) != true {
+                hiddenUnder.append((view: view, wasHidden: view.accessibilityElementsHidden))
+                view.accessibilityElementsHidden = true
+            }
+            under = screen.presentingViewController
+        }
+    }
+
+    /// The screens under it read again, each view with the value it had.
+    private func showUnder() {
+        hiddenUnder.forEach { $0.view.accessibilityElementsHidden = $0.wasHidden }
+        hiddenUnder.removeAll()
+    }
+}
+
 private class ActiveCall {
     var callToken: RLMNotificationToken?
 
@@ -477,14 +555,9 @@ extension CallCoordinator {
         // CALL:
         print("cc:controler:startActiveCallWithCall:01")
 
-        let navigation = KhandaqNavigationController(rootViewController: controller)
-        navigation.modalPresentationStyle = .overCurrentContext
-        navigation.isNavigationBarHidden = true
-        navigation.modalTransitionStyle = .crossDissolve
-        // KHANDAQ (redesign stage 3, E9): the call screens are dark in both themes, alerts over them too,
-        // and the status bar is light over them.
-        navigation.overrideUserInterfaceStyle = .dark
-        navigation.modalPresentationCapturesStatusBarAppearance = true
+        // KHANDAQ (APP-13 i25): as it comes it drops a live recording and pauses a circle's preview, and VoiceOver
+        // reads the call alone while it stands (CallScreenNavigationController).
+        let navigation = CallScreenNavigationController(callScreen: controller)
 
         activeCall = ActiveCall(call: call, navigation: navigation)
         activeCall!.ourCallKit = ourCallKit

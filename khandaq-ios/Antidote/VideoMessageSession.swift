@@ -142,6 +142,8 @@ final class VideoMessageSession {
     /// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): the screen round the overlay as the overlay found it, given back
     /// as it goes (uncover); nil while none stands.
     private var covered: Covered?
+    /// KHANDAQ (APP-13 i25): what hears a call's screen coming (CallScreen.willShow).
+    private var callObserver: NSObjectProtocol?
     /// KHANDAQ (APP-10, 16.12.2026): the ring of the recording, once a frame of the screen, reading the time recorded
     /// once a frame, where each picture of the camera stepped it.
     private(set) lazy var recordingFrames = CircleFrames { [weak self] in
@@ -156,9 +158,18 @@ final class VideoMessageSession {
         self.presenter = presenter
         self.field = field
         self.send = send
+        // KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): a call's screen coming over the app pauses the preview, with
+        // no sound, and leaves it standing; the field drops a live circle itself (ChatInputView.callScreenWillShow).
+        callObserver = NotificationCenter.default.addObserver(forName: CallScreen.willShow, object: nil,
+                                                              queue: nil) { [weak self] _ in
+            self?.previewView?.holdForCall()
+        }
     }
 
     deinit {
+        if let observer = callObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         recorder?.cancel()
         pending?.discard()
         uncoverTheBar()
@@ -820,6 +831,8 @@ final class VideoMessagePreviewView: UIView, VideoMessageOverlayView {
     private let playerLayer = AVPlayerLayer()
     private(set) var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
+    /// KHANDAQ (APP-13 i25): the player's rate, which the circle's name follows (sayCircle).
+    private var rateObservation: NSKeyValueObservation?
     private let path: String
     /// Paused by a tap on the circle: back on the screen it stays paused until the next tap.
     private(set) var pausedByTap = false
@@ -884,11 +897,20 @@ final class VideoMessagePreviewView: UIView, VideoMessageOverlayView {
         playerLayer.player = player
         self.player = player
         pausedByTap = false
+        // KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): the circle's name says what the player does, whoever paused
+        // it: iOS pauses a video seen on the screen as the app goes to the background, where it said Pause still.
+        rateObservation = player.observe(\.rate) { [weak self] _, _ in
+            DispatchQueue.main.async {
+                self?.sayCircle()
+            }
+        }
         player.play()
         sayCircle()
     }
 
     func stop() {
+        rateObservation?.invalidate()
+        rateObservation = nil
         player?.pause()
         looper?.disableLooping()
         looper = nil
@@ -898,12 +920,13 @@ final class VideoMessagePreviewView: UIView, VideoMessageOverlayView {
         sayCircle()
     }
 
-    /// A tap on the circle: it pauses where it stands, or plays on from there.
+    /// A tap on the circle: it pauses where it stands, or plays on from there. KHANDAQ (APP-13 i25): by what the player
+    /// does, so that a player iOS paused plays at the first tap.
     func togglePause() {
         guard let player = player else {
             return
         }
-        pausedByTap.toggle()
+        pausedByTap = isPlaying
         if pausedByTap {
             player.pause()
         }
@@ -913,9 +936,25 @@ final class VideoMessagePreviewView: UIView, VideoMessageOverlayView {
         sayCircle()
     }
 
+    /// KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): a call's screen came over the app: the preview pauses as a tap
+    /// pauses it, its sound off from then on, and stays with its Send and Delete; the file keeps its sound.
+    func holdForCall() {
+        guard let player = player else {
+            return
+        }
+        pausedByTap = true
+        player.pause()
+        player.isMuted = true
+        sayCircle()
+    }
+
+    /// Whether the player plays, or waits to play on: its rate, which a pause sets to 0 at once, whoever paused it.
+    private var isPlaying: Bool {
+        return (player?.rate ?? 0) != 0
+    }
+
     private func sayCircle() {
-        circle.accessibilityLabel = String(localized: player == nil || pausedByTap ? "air_media_play_video"
-                                                                                   : "air_voice_pause")
+        circle.accessibilityLabel = String(localized: isPlaying ? "air_voice_pause" : "air_media_play_video")
     }
 
     /// The tap on the circle.

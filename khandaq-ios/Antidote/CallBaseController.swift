@@ -127,6 +127,10 @@ class CallBaseController: UIViewController {
 
     override func loadView() {
         view = AirCallBackdropView(ground: KQColor.callGround)
+        // KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): VoiceOver keeps to the call, as on the screen of a call that
+        // waits (AirCallWaitingController); what stands under it is out of the reading
+        // (CallScreenNavigationController).
+        view.accessibilityViewIsModal = true
 
         createTopViews()
         installConstraints()

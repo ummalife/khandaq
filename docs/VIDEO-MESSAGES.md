@@ -92,6 +92,12 @@ silent and back on it plays on, unless a tap paused it. To a screen reader the c
 does, Pause while it plays and Play while it is paused, in the words a circle in the log has for them, and its double
 tap is the tap.
 
+**A call's screen** coming over the app drops a live voice note or circle, held or locked, with nothing said and
+nothing sent, so that the finger lifted to answer sends nothing, as Android's going screen does; the preview of a
+circle pauses with no sound and stays with its Send and Delete, where Android deletes it with any screen that comes
+over the conversation (`CircleRecorder.leave` from `onPause`), a candidate for Android, which loses the recording so
+to a dialog or the recent apps as much as to a call (APP-13 i25, 26.12.2026; on iOS `CallScreen.willShow`).
+
 **Access.** The camera and the microphone are both needed. The first hold asks for what is missing (the camera first,
 then the microphone); the answer comes after the finger has left, so a recording starts only while its hold is on and
 the next hold records, as for the voice note (DESIGN.md "Files, voice and calls on the phone"). Denied, a hold says

@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>डिफ़ॉल्ट रिज़ॉल्यूशन</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>बंद</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>स्लाइडर से अपने इनपुट डिवाइस के चालू होने का वॉल्यूम सेट करें।</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>आपके कैमरे का रिज़ॉल्यूशन। यह जितना ज़्यादा होगा, आपके संपर्कों को तस्वीर उतनी साफ़ मिलेगी, और वीडियो कॉल के लिए उतना ही अच्छा कनेक्शन चाहिए होगा।</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>स्लाइडर से अपने इनपुट डिवाइस का गेन %1 से %2 के बीच सेट करें।</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>कॉल में वीडियो</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>कैमरा रिज़ॉल्यूशन</translation>
+        <source>Camera quality</source>
+        <translation>कैमरा क्वालिटी</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>कॉल के लिए और Khandaq में आपके रिकॉर्ड किए गए वीडियो के लिए। Full HD ज़्यादा साफ़ होता है और ज़्यादा डेटा लेता है; फिर भी कॉल उतना ही भेजती है जितना नेटवर्क ले जा सके। अगली कॉल से लागू होगा।</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>इस डिवाइस पर Full HD उपलब्ध नहीं है।</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>कम</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

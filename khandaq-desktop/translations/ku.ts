@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Rezolûsyona jixweber</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Girtî</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Ji bo danîna asta destpêkirinê ya amûra têketinê şemitokê bi kar bînin.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Rezolûsyona kameraya we. Çiqas bilindtir be, wêneyê ku têkiliyên we distînin ewqas zelaltir e, û banga vîdyoyî pêwendiyeke baştir dixwaze.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Ji bo danîna xurtkirina amûra têketinê, ji %1 heta %2, şemitokê bi kar bînin.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Vîdyoya bangê</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Rezolûsyona kamerayê</translation>
+        <source>Camera quality</source>
+        <translation>Qalîteya kamerayê</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Ji bo bangan û ji bo vîdyoyên ku hûn di Khandaq de tomar dikin. Full HD zelaltir e û bêtir dane bi kar tîne; dîsa jî bang tenê bi qasî ku tor dikare hilgire dişîne. Ji banga din ve derbasdar e.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD li ser vê amûrê tune.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Nizm</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

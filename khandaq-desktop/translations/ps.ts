@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>اصلي وضاحت</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>غیرفعال</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>د خپلې ننوتونکې وسیلې د فعالېدو د غږ کچې د ټاکلو لپاره سلایډر وکاروئ.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>ستاسو د کمرې وضاحت. هر څومره چې لوړ وي، ستاسو اړیکې روښانه انځور ترلاسه کوي، او ویډیويي زنګ ښه نښلون ته اړتیا لري.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>د خپلې ننوتونکې وسیلې د تقویې د ټاکلو لپاره سلایډر وکاروئ، له %1 څخه تر %2 پورې.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>په زنګونو کې ویډیو</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>د کمرې وضاحت</translation>
+        <source>Camera quality</source>
+        <translation>د کمرې کیفیت</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>د زنګونو او هغو ویډیوګانو لپاره چې تاسو یې په Khandaq کې ثبتوئ. Full HD روښانه دی او ډېر ډیټا مصرفوي؛ خو زنګ بیا هم یوازې هومره لېږي چې شبکه یې وړلای شي. له راتلونکي زنګ څخه پلي کېږي.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>په دې وسیله کې Full HD شتون نه لري.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>ټیټ</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

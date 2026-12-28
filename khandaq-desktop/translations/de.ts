@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Standardauflösung</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Deaktiviert</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Stellen Sie mit dem Schieberegler die Aktivierungslautstärke Ihres Eingabegeräts ein.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Die Auflösung Ihrer Kamera. Je höher sie ist, desto schärfer ist das Bild bei Ihren Kontakten und desto besser muss die Verbindung für einen Videoanruf sein.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Stellen Sie mit dem Schieberegler die Verstärkung Ihres Eingabegeräts von %1 bis %2 ein.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Video bei Anrufen</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Kameraauflösung</translation>
+        <source>Camera quality</source>
+        <translation>Kameraqualität</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Für Anrufe und für Videos, die Sie in Khandaq aufnehmen. Full HD ist schärfer und verbraucht mehr Daten; ein Anruf sendet trotzdem nur so viel, wie das Netz hergibt. Gilt ab dem nächsten Anruf.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD ist auf diesem Gerät nicht verfügbar.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Niedrig</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

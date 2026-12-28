@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Демейки чечилиш</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Өчүк</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Кирүүчү түзмөгүңүздүн иштей баштоо үнүн жөндөө үчүн сыдырманы колдонуңуз.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Камераңыздын чечилиши. Ал канчалык жогору болсо, контакттарыңыз ошончолук так сүрөт алышат жана видео чалуу үчүн ошончолук жакшы байланыш керек.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Кирүүчү түзмөгүңүздүн күчөтүүсүн %1 менен %2 аралыгында жөндөө үчүн сыдырманы колдонуңуз.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Чалуудагы видео</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Камеранын чечилиши</translation>
+        <source>Camera quality</source>
+        <translation>Камеранын сапаты</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Чалуулар жана Khandaq’та жазган видеолоруңуз үчүн. Full HD тунугураак, бирок трафикти көбүрөөк коротот; ошентсе да чалуу тармак көтөрө алганын гана жөнөтөт. Кийинки чалуудан баштап колдонулат.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Бул түзмөктө Full HD жеткиликсиз.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Төмөн</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

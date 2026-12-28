@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Ƙuduri na asali</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>A kashe</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Ku yi amfani da maɓallin zamewa don saita ƙarar da ke kunna naʼurar shigar sautinku.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Ƙudurin kyamararku. Idan ya fi girma, hoton da abokan hulɗarku ke samu ya fi kaifi, kuma kiran bidiyo yana buƙatar haɗi mafi kyau.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Ku yi amfani da maɓallin zamewa don saita ƙarfin naʼurar shigar sautinku daga %1 zuwa %2.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Bidiyo a kira</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Ƙudurin kyamara</translation>
+        <source>Camera quality</source>
+        <translation>Ingancin kyamara</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Don kira da kuma bidiyon da kuke naɗawa a Khandaq. Full HD ya fi kaifi kuma yana cin ƙarin data; duk da haka kira yana aika abin da hanyar sadarwa za ta iya ɗauka kawai. Yana fara aiki daga kira na gaba.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD ba ya samuwa a wannan naʼura.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Ƙarami</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

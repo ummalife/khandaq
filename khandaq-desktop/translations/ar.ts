@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>الأبعاد الطبيعية</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>مٌعطل</translation>
     </message>
@@ -96,10 +92,6 @@
         <translation>اختبار الميكروفون</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>دقة الكاميرا. كلما ارتفعت كانت الصورة التي تصل إلى جهات اتصالك أوضح، واحتاجت مكالمة الفيديو إلى اتصال أفضل.</translation>
-    </message>
-    <message>
         <source>Screen %1 (%2 fps)</source>
         <translation>الشاشة %1 (%2 إطار/ث)</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>الفيديو في المكالمات</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>دقة الكاميرا</translation>
+        <source>Camera quality</source>
+        <translation>جودة الكاميرا</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>للمكالمات ولمقاطع الفيديو التي تصوّرها في Khandaq. دقة Full HD أوضح وتستهلك بيانات أكثر؛ ومع ذلك ترسل المكالمة ما تتحمله الشبكة. تسري من المكالمة التالية.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>دقة Full HD غير متاحة على هذا الجهاز.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>منخفضة</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>دقة كاملة (Full HD)</translation>
     </message>
 </context>
 <context>

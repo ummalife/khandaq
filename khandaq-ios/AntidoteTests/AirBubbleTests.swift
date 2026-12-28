@@ -1426,7 +1426,7 @@ final class MediaBoxTests: XCTestCase {
     func testEveryCaseHasItsBoxAndItsCaption() throws {
         let v = try vectors()
         let cases = try XCTUnwrap(v["cases"] as? [[String: Any]])
-        XCTAssertGreaterThanOrEqual(cases.count, 17)
+        XCTAssertGreaterThanOrEqual(cases.count, 20)
         // The fields iOS would not draw yet: none since it draws version 2 (the insets of section 4).
         let pending = Set(((v["pending"] as? [String: Any])?["ios"] as? [String]) ?? [])
         XCTAssertEqual(pending, [], "iOS draws every field of the vectors")

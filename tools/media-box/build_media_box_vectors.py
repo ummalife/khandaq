@@ -48,7 +48,9 @@ PENDING = {"desktop": ["bubble", "caption"]}
 
 
 def round_half_up(value):
-    """A Fraction to the nearest whole number, a half up, as every client rounds it (Math.round, lround, qRound)."""
+    """A Fraction to the nearest whole number, a half up, as every client rounds it: from the exact numbers, the
+    picture's width and height or the box's, so that a box that lands on a half takes it up. A shape rounded first, as
+    a float, may miss the half: 1200 by 894 is 223.5 high in its box, which takes 224."""
     return int((value * 2 + 1) // 2)
 
 
@@ -127,6 +129,9 @@ def cases():
         case("a bubble exactly as wide as the box", 1920, 1080, 300),
         case("a picture of exactly 16:9 at the widest shape", 1600, 900, 320),
         case("a picture of exactly 3:4 at the narrowest shape", 900, 1200, 320),
+        case("a screenshot of a laptop, 16:10: its box 187.5 high, a half up", 2560, 1600, 320),
+        case("a box 223.5 high, a half up from the picture's own width and height", 1200, 894, 320),
+        case("a bubble that takes a box of 4:3 down to 118.5 high, a half up", 4032, 3024, 158),
     ]
 
 

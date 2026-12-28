@@ -72,11 +72,6 @@ public class MediaBoxTest
         return new int[]{two.get(0).getAsInt(), two.get(1).getAsInt()};
     }
 
-    private static float shapeOf(final int[] pair)
-    {
-        return ((float) pair[0]) / pair[1];
-    }
-
     @Test
     public void the_numbers_are_the_contracts() throws Exception
     {
@@ -84,14 +79,14 @@ public class MediaBoxTest
         final JsonObject v = vectors();
         assertEquals(v.get("widest").getAsInt(), MediaBox.WIDEST_DP);
         assertEquals(v.get("highest").getAsInt(), MediaBox.HIGHEST_DP);
-        assertEquals(shapeOf(pair(v.get("narrowestShape"))), MediaBox.NARROWEST_SHAPE, 0f);
-        assertEquals(shapeOf(pair(v.get("widestShape"))), MediaBox.WIDEST_SHAPE, 0f);
+        assertArrayEquals(pair(v.get("narrowestShape")), MediaBox.NARROWEST_SHAPE);
+        assertArrayEquals(pair(v.get("widestShape")), MediaBox.WIDEST_SHAPE);
         // A picture of no known shape yet takes the shape of its kind (docs/LARGE-FILES.md 11.1).
         final JsonObject unknown = v.getAsJsonObject("unknownShape");
-        assertEquals(shapeOf(pair(unknown.get("photo"))),
-                     LargeFileRules.boxBeforeShape(LargeFileRules.TheirFileKind.PHOTO), 0f);
-        assertEquals(shapeOf(pair(unknown.get("video"))),
-                     LargeFileRules.boxBeforeShape(LargeFileRules.TheirFileKind.VIDEO), 0f);
+        assertArrayEquals(pair(unknown.get("photo")),
+                          LargeFileRules.boxBeforeShape(LargeFileRules.TheirFileKind.PHOTO));
+        assertArrayEquals(pair(unknown.get("video")),
+                          LargeFileRules.boxBeforeShape(LargeFileRules.TheirFileKind.VIDEO));
         // The paddings at the sides of a caption under a picture (AirFileEntry.captionMargins), in dp; px at the density
         // of the tests.
         assertEquals(1f, context.getResources().getDisplayMetrics().density, 0f);
@@ -104,8 +99,8 @@ public class MediaBoxTest
         assertEquals(v.get("captionInset").getAsInt(), AirEntryMetaLayout.INSET_PICTURE_SIDE_DP);
         assertFalse("Android draws every field", v.getAsJsonObject("pending").has("android"));
         // Beyond the shapes, the box of the nearer one.
-        assertArrayEquals(new int[]{300, 400}, MediaBox.box(0.5f));
-        assertArrayEquals(new int[]{300, 169}, MediaBox.box(4f));
+        assertArrayEquals(new int[]{300, 400}, MediaBox.box(1, 2));
+        assertArrayEquals(new int[]{300, 169}, MediaBox.box(4, 1));
     }
 
     @Test
@@ -113,18 +108,18 @@ public class MediaBoxTest
     {
         final Context context = ApplicationProvider.getApplicationContext();
         final JsonArray cases = vectors().getAsJsonArray("cases");
-        assertTrue(cases.size() >= 17);
+        assertTrue(cases.size() >= 20);
         for (final JsonElement element : cases)
         {
             final JsonObject one = element.getAsJsonObject();
             final String name = one.get("name").getAsString();
             final int[] picture = pair(one.get("picture"));
             final boolean video = "video".equals(one.get("kind").getAsString());
-            final float shape = picture[0] > 0 ? shapeOf(picture) : LargeFileRules.boxBeforeShape(
+            final int[] shape = picture[0] > 0 ? picture : LargeFileRules.boxBeforeShape(
                     video ? LargeFileRules.TheirFileKind.VIDEO : LargeFileRules.TheirFileKind.PHOTO);
             final int widest = one.get("widest").getAsInt();
             final JsonObject expect = one.getAsJsonObject("expect");
-            final int[] box = MediaBox.box(shape);
+            final int[] box = MediaBox.box(shape[0], shape[1]);
 
             // The frame of the entry: the picture from edge to edge, a caption under it as AirFileEntry has it.
             final View pictureView = new View(context);
@@ -184,7 +179,7 @@ public class MediaBoxTest
                                                  MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION, "90");
         assertArrayEquals(new int[]{1080, 1920}, VideoPreview.uprightSize(context, upright));
         // Held upright, it takes the box of 3:4, its middle.
-        assertArrayEquals(new int[]{300, 400}, MediaBox.box(1080f / 1920f));
+        assertArrayEquals(new int[]{300, 400}, MediaBox.box(1080, 1920));
 
         final String wide = "/khandaq-test/wide.mp4";
         ShadowMediaMetadataRetriever.addMetadata(DataSource.toDataSource(wide),
@@ -202,13 +197,12 @@ public class MediaBoxTest
     {
         final String entry = new String(Files.readAllBytes(new File(JAVA + "AirFileEntry.java").toPath()),
                                         StandardCharsets.UTF_8).replaceAll("\\s+", "");
-        assertTrue(entry.contains("finalint[]dp=MediaBox.box(shape);"));
+        assertTrue(entry.contains("finalint[]dp=MediaBox.box(shape[0],shape[1]);"));
         // A caption under a picture stands 10 from the bubble's edge (INSET_PICTURE_SIDE_DP): since the redesign v2 the
         // frame of a picture stands kq_space_4 in from it (AirBubbleLayout).
         assertTrue(entry.contains("finalintside=pictured?res.getDimensionPixelSize(R.dimen.kq_space_10)"
                                   + "-res.getDimensionPixelSize(R.dimen.kq_space_4):0;"));
-        assertTrue(entry.contains("read=video?readVideoAspect(app,key):readAspect(app,key);"));
-        assertTrue(entry.contains("finalint[]size=VideoPreview.uprightSize(context,path);"));
+        assertTrue(entry.contains("read=video?VideoPreview.uprightSize(app,key):uprightSize(app,key);"));
         // A video no longer stays at the shape of its kind.
         assertFalse(entry.contains("if(e.video||key.isEmpty()||!READING.add(key))"));
     }

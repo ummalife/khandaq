@@ -265,6 +265,6 @@ public class BeginTailTest
                       bare("posterOf(e.fileId, tail.poster)"), bare("preview.setBackground(new BitmapDrawable("),
                       bare("poster != null ? R.color.kq_fixed_white : e.fill.meta"));
         assertTrue(bare(entry).contains(bare("e.fileId = m.msg_id_hash;")));
-        assertTrue(bare(entry).contains(bare("tail.width > 0) ? (float) tail.width / tail.height")));
+        assertTrue(bare(entry).contains(bare("tail.width > 0) ? new int[]{tail.width, tail.height}")));
     }
 }

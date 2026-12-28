@@ -8,6 +8,10 @@ colour follows, then the fitted colours move in lightness only until each contra
 themes (tokens.json "themes") run this at build time; a person's own colours run the same steps on the
 device and get warnings with a fix instead of a failed build.
 
+Task 56 (design/DESIGN.md "Colours of the whole app", tokens.json "app-colours") adds two seeds of a person's
+own beyond the conversation: bars, the ground of the main menu and the headers, and screens, the ground of the
+lists and the pages. Without them every palette is what it was.
+
     python3 -I tools/appearance/derive.py              prints every authored palette and its checks
     python3 -I tools/appearance/derive.py --json       the same palettes as JSON
 
@@ -15,6 +19,7 @@ Every client ports this file and checks itself against tools/appearance/theme_ve
 build_theme_vectors.py writes from it. Only the standard library is used.
 """
 
+import functools
 import json
 import re
 import math
@@ -29,6 +34,7 @@ VARIANTS = ("light", "dark", "black")
 # ---- colour math ----------------------------------------------------------------------------------
 
 
+@functools.lru_cache(maxsize=None)
 def parse(value):
     digits = value.lstrip("#")
     alpha = int(digits[6:8], 16) if len(digits) == 8 else 255
@@ -50,6 +56,7 @@ def _from_linear(c):
     return c * 255
 
 
+@functools.lru_cache(maxsize=None)
 def to_oklab(value):
     """Björn Ottosson's OKLab of an sRGB colour (D65); the alpha is ignored."""
     r, g, b, _ = parse(value)
@@ -82,6 +89,7 @@ def _in_gamut(rgb):
     return all(-1e-6 <= c <= 1 + 1e-6 for c in rgb)
 
 
+@functools.lru_cache(maxsize=1 << 18)
 def from_oklch(L, C, H):
     """OKLCH to #rrggbb. Out of the sRGB gamut the chroma halves its way in (24 steps): hue and
     lightness are kept, which is what a person chose."""
@@ -100,6 +108,7 @@ def from_oklch(L, C, H):
     return to_hex(*(_from_linear(max(0.0, min(1.0, c))) for c in rgb))
 
 
+@functools.lru_cache(maxsize=None)
 def luminance(value):
     """WCAG 2.x relative luminance, with the 0.03928 threshold build.py has always used."""
     r, g, b, _ = parse(value)
@@ -313,6 +322,8 @@ class Model:
         self.step = self.derive["step"]
         self.rules = tokens["contrast"] + self.derive["contrast"]
         self.separation = tokens["separation"]
+        # Task 56: the colours of the whole app; a tokens.json without them draws no seed of theirs.
+        self.app = tokens.get("app-colours")
         self.base = {}
         for scheme in SCHEMES:
             palette = {name: spec[scheme] for name, spec in tokens["color"].items()}
@@ -327,7 +338,8 @@ class Model:
 
     def derive_palette(self, seeds, variant):
         """The palette of one side: variant is light, dark or black; seeds as a theme side in tokens.json
-        (neutral, accent, bubble-own, bubble-other, ground). Returns (palette, notes)."""
+        (neutral, accent, bubble-own, bubble-other, ground), and a person's bars and screens (task 56).
+        Returns (palette, notes, failures)."""
         scheme = "light" if variant == "light" else "dark"
         black = variant == "black"
         d = self.derive
@@ -337,9 +349,16 @@ class Model:
         if tint:
             for name, weight in d["neutral-weight"].items():
                 p[name] = shift(self.base[scheme][name], c_scale=0.0, c_add=tint["chroma"] * weight, hue=tint["hue"])
+        unblack = dict(p)
         if black:
             for name, L in d["black-lightness"].items():
                 p[name] = with_lightness(p[name], L)
+        # Task 56: the grounds of the screens follow a person's seed, stronger than black; the ground of a
+        # conversation stays the theme's (or its own seed).
+        theme_bg = p["bg"]
+        screens = seeds.get("screens") if self.app else None
+        if screens:
+            self.lay_screens(p, unblack, screens)
         accent = seeds.get("accent")
         dark = scheme == "dark"
         if accent:
@@ -354,7 +373,7 @@ class Model:
         for side in ("own", "other"):
             if seeds.get(f"bubble-{side}"):
                 p[f"bubble-{side}"] = seeds[f"bubble-{side}"]
-        p["chat-ground"] = seeds.get("ground") or p["bg"]
+        p["chat-ground"] = seeds.get("ground") or theme_bg
 
         changed = bool(accent or tint or black)
         # Plates and selected fills are steps of their bubble: a plate towards the ground, selected away.
@@ -396,10 +415,54 @@ class Model:
 
         # Without an accent seed the accent is Air's own (a colour of tokens.json since the redesign v2, 16.12.2026),
         # fitted by its rules like any other; before, it was the ink.
-        self.apply_rules(p)
+        self.apply_rules(p, self.app["screens"]["fitted"] if screens else ())
         if accent:
             p["switch-on"] = self.switch_track(p, accent, notes)
+        # Task 56: the roles of the menu and the headers exist only on a person's bars, from the colours in force.
+        bars = seeds.get("bars") if self.app else None
+        if bars:
+            self.lay_bars(p, bars, dark)
         return p, notes, self.rule_failures(p, variant)
+
+    # -- the colours of the whole app (task 56) --
+
+    def lay_screens(self, p, unblack, seed):
+        """The grounds of the lists and the pages on a person's seed: surface is the seed; each ground of
+        app-colours.screens.steps stands from it by the lightness the theme has between that ground and surface on
+        this side before black (the seed is stronger than black), in the seed's hue and chroma; each of kept the
+        same way in its own hue and chroma. The fit of the colours drawn on them comes after (apply_rules)."""
+        spec = self.app["screens"]
+        surface_l = to_oklch(unblack["surface"])[0]
+        L, C, H = to_oklch(seed)
+        p["surface"] = seed.lower()
+        for name in spec["steps"]:
+            p[name] = from_oklch(clamp(L + to_oklch(unblack[name])[0] - surface_l, 0.0, 1.0), C, H)
+        for name in spec["kept"]:
+            kept_l, kept_c, kept_h = to_oklch(unblack[name])
+            p[name] = from_oklch(clamp(L + kept_l - surface_l, 0.0, 1.0), kept_c, kept_h)
+
+    def lay_bars(self, p, seed, dark):
+        """The roles of the main menu and the headers on a person's seed: bar is the seed; bar-selected, the plate of
+        the chosen tab, starts as a step of it (that of a light bar when its lightness is 0.5 or more) and moves on to
+        its rule from the bar, which any bar allows; bar-line is a step of it; bar-ink the theme's dark or light ink,
+        whichever stands further from bar; every role of app-colours.bars.from starts from the theme's colour of its
+        source. Each is fitted to its rules, in the order of from, so that a rule against another role finds it laid:
+        bar-on-selected, what stands on the plate, on the plate alone."""
+        spec = self.app["bars"]
+        light = to_oklch(seed)[0] >= 0.5
+        p["bar"] = seed.lower()
+        steps = {name: shift(p["bar"], dl=step["on-light"] if light else step["on-dark"], c_scale=step["chroma"])
+                 for name, step in (("bar-selected", spec["selected"]), ("bar-line", spec["line"]))}
+        p["bar-line"] = steps["bar-line"]
+
+        def demands(name):
+            return [(p[g], r["min"]) for r in spec["contrast"] if r["fg"] == name for g in r["on"]]
+
+        p["bar-selected"], _ = fit(steps["bar-selected"], demands("bar-selected"), self.step)
+        dark_ink, light_ink = (p["on-ink"], p["ink"]) if dark else (p["ink"], p["on-ink"])
+        p["bar-ink"], _ = fit(auto_ink(p["bar"], dark_ink, light_ink), demands("bar-ink"), self.step)
+        for name, source in spec["from"].items():
+            p[name], _ = fit(p[source], demands(name), self.step)
 
     @staticmethod
     def bubble_fills(p, side):
@@ -425,18 +488,19 @@ class Model:
             return p["switch-on"]
         return found
 
-    def apply_rules(self, p):
-        """Fits every colour of derive.fitted to all its rules at once, a few rounds, since one ground can be
-        another rule's ink."""
+    def apply_rules(self, p, more=()):
+        """Fits every colour of derive.fitted (and of more) to all its rules at once, a few rounds, since one
+        ground can be another rule's ink."""
         for _ in range(self.derive["rounds"]):
-            for name in self.derive["fitted"]:
+            for name in list(self.derive["fitted"]) + list(more):
                 demands = [(p[g], r["min"]) for r in self.rules if r["fg"] == name for g in r["on"]]
                 if demands:
                     p[name], _ = fit(p[name], demands, self.step)
 
     def rule_failures(self, p, variant):
         failures = []
-        for r in self.rules:
+        rules = self.rules + (self.app["bars"]["contrast"] if "bar" in p else [])
+        for r in rules:
             for g in r["on"]:
                 ratio = worst_contrast(p[r["fg"]], p[g])
                 if ratio < r["min"] - 1e-9:
@@ -472,19 +536,29 @@ class Model:
     # -- a person's own colours --
 
     CUSTOM = ("accent", "bubble-own", "bubble-other", "ground")
+    # Task 56: the seeds of the whole app, and every seed a person's colours may hold.
+    APP = ("bars", "screens")
+    SEEDS = CUSTOM + APP
 
     def custom_palette(self, base_theme, custom, variant):
         """A person's colours over an authored theme: the theme's seeds with theirs laid on top.
 
-        custom: {accent, bubble-own, bubble-other, ground}, each a #rrggbb or absent. Returns (palette,
-        warnings). A warning is {code, seed, token, against, value, min, fix}: seed is the person's colour
+        custom: {accent, bubble-own, bubble-other, ground, bars, screens}, each a #rrggbb or absent. Returns
+        (palette, warnings). A warning is {code, seed, token, against, value, min, fix}: seed is the person's colour
         that causes it, fix the nearest colour that clears every warning of that seed (in lightness for a
         fill, in hue for the accent), or None when there is none. One warning per seed and code, in the
-        order unreadable, hard-to-read, blends, sides, meaning, accent-meaning, marks.
+        order unreadable, hard-to-read, blends, sides, meaning, accent-meaning, marks; the warnings of bars and
+        screens (app_warnings) come last and say whether they hold Apply.
         """
         seeds = dict(self.tokens["themes"][base_theme]["light" if variant == "light" else "dark"])
         seeds.update({k: v for k, v in custom.items() if v})
         palette, _, failures = self.derive_palette(seeds, variant)
+        everything = failures
+        app = self.app is not None and any(seeds.get(seed) for seed in self.APP)
+        if app:
+            # What bars and screens break is theirs (app_found); the seeds of the conversation answer for the rest.
+            known = self.failure_pairs(seeds, variant)
+            failures = [f for f in failures if (f[0], f[1]) in known]
         found = []
         for role in ("bubble-own", "bubble-other"):
             if custom.get(role):
@@ -508,6 +582,8 @@ class Model:
                 fixes[seed] = self.fix(seeds, variant, seed)
             warnings.append({"code": code, "seed": seed, "token": token, "against": against,
                              "value": round(value, 3), "min": minimum, "fix": fixes[seed]})
+        if app:
+            warnings += self.app_warnings(seeds, variant, palette, everything)
         return palette, warnings
 
     def best_ink(self, palette, role):
@@ -533,6 +609,9 @@ class Model:
         trial = dict(seeds)
         trial[seed] = colour
         palette, _, failures = self.derive_palette(trial, variant)
+        if self.app is not None and any(trial.get(app_seed) for app_seed in self.APP):
+            known = self.failure_pairs(trial, variant)
+            failures = [f for f in failures if (f[0], f[1]) in known]
         mine = {seed: colour}
         if seed.startswith("bubble-") and self.best_ink(palette, seed) < self.derive["bubble-ink"]:
             return False
@@ -553,6 +632,100 @@ class Model:
         return nearest_lightness(colour, lambda c: self.clean(seeds, variant, seed, c), self.step,
                                  self.derive["fix"]["lightness-steps"])
 
+    # -- the warnings of bars and screens (task 56) --
+
+    def failure_pairs(self, seeds, variant):
+        """The (colour, ground) pairs that break their rule without a person's bars and screens: what the seeds of
+        the conversation and the theme break on their own. Kept per seeds and side, since a fix asks often."""
+        plain = {k: v for k, v in seeds.items() if k not in self.APP}
+        key = (json.dumps(plain, sort_keys=True), variant)
+        cache = self.__dict__.setdefault("_failure_pairs", {})
+        if key not in cache:
+            cache[key] = {(fg, g) for fg, g, _, _ in self.derive_palette(plain, variant)[2]}
+        return cache[key]
+
+    @staticmethod
+    def app_code(ratio, minimum):
+        """The warning of a rule broken by bars or screens: text under 4.5:1 cannot be read, text under its 7:1
+        is hard to read, a mark under its 3:1 is hard to see."""
+        if minimum >= 4.5:
+            return "unreadable" if ratio < 4.5 else "hard-to-read"
+        return "marks"
+
+    def app_found(self, seeds, variant, palette, failures):
+        """[(code, seed, token, against, value, min)] of what a person's bars and screens break: every rule that
+        holds without them and fails with them (a rule of a bar is the bars' own), and the separation of the screens
+        from the grounds of the meanings. In the order of APP, then unreadable, hard-to-read, meaning, marks."""
+        known = self.failure_pairs(seeds, variant)
+        found = []
+        for fg, ground, ratio, minimum in failures:
+            seed = "bars" if fg.startswith("bar-") else "screens"
+            if (fg, ground) not in known and seeds.get(seed):
+                found.append((self.app_code(ratio, minimum), seed, fg, ground, ratio, minimum))
+        if seeds.get("screens"):
+            for rule in self.app["screens"]["separation"]:
+                measure = MEASURES[rule.get("measure", "oklab")]
+                for other in rule["from"]:
+                    gap = measure(palette[rule["fill"]], palette[other])
+                    if gap < rule["min"] - 1e-9:
+                        found.append((rule["warning"], "screens", rule["fill"], other, gap, rule["min"]))
+        order = ("unreadable", "hard-to-read", "meaning", "marks")
+        return sorted(found, key=lambda f: (self.APP.index(f[1]), order.index(f[0])))
+
+    def app_warnings(self, seeds, variant, palette, failures):
+        """The warnings of bars and screens, one per seed and code, as custom_palette gives them, each with
+        "blocks": whether it holds Apply (app-colours.blocking: a text or a mark that cannot be seen)."""
+        warnings, seen, fixes = [], set(), {}
+        for code, seed, token, against, value, minimum in self.app_found(seeds, variant, palette, failures):
+            if (seed, code) in seen:
+                continue
+            seen.add((seed, code))
+            if seed not in fixes:
+                fixes[seed] = self.app_fix(seeds, variant, seed)
+            warnings.append({"code": code, "seed": seed, "token": token, "against": against,
+                             "value": round(value, 3), "min": minimum, "fix": fixes[seed],
+                             "blocks": code in self.app["blocking"]})
+        return warnings
+
+    def app_clean(self, seeds, variant, seed, colour):
+        """Whether bars or screens of this colour leave no warning of their own."""
+        trial = dict(seeds)
+        trial[seed] = colour
+        palette, _, failures = self.derive_palette(trial, variant)
+        return not any(f[1] == seed for f in self.app_found(trial, variant, palette, failures))
+
+    def app_fix(self, seeds, variant, seed):
+        """The nearest lightness of bars or screens that clears every warning of theirs, darker first; None when
+        there is none."""
+        return nearest_lightness(seeds[seed], lambda c: self.app_clean(seeds, variant, seed, c), self.step,
+                                 self.derive["fix"]["lightness-steps"])
+
+    def app_swatches(self):
+        """{seed: [{"hue", "light", "dark"}]}: the swatches of bars and screens (app-colours.swatches): first the
+        neutral pair (hue None, no chroma), then a pair at each hue, #rrggbb."""
+        out = {}
+        for seed in self.APP:
+            spec = self.app["swatches"][seed]
+            pairs = [{"hue": None, **{side: from_oklch(spec["neutral"][side], 0.0, 0.0) for side in SCHEMES}}]
+            pairs += [{"hue": hue, **{side: from_oklch(spec[side]["lightness"], spec[side]["chroma"], hue)
+                                      for side in SCHEMES}}
+                      for hue in spec["hues"]]
+            out[seed] = pairs
+        return out
+
+    def app_swatch_failures(self):
+        """[(seed, hue, theme, variant)] of every swatch of bars and screens that leaves a warning of its own over an
+        authored theme on its side. build.py fails on any."""
+        failures = []
+        for seed, swatches in self.app_swatches().items():
+            for swatch in swatches:
+                for theme_id in self.theme_ids():
+                    for variant in VARIANTS:
+                        side = "light" if variant == "light" else "dark"
+                        seeds = dict(self.tokens["themes"][theme_id][side])
+                        if not self.app_clean(seeds, variant, seed, swatch[side]):
+                            failures.append((seed, swatch["hue"], theme_id, variant))
+        return failures
 
     # -- the swatches of Your colours --
 
@@ -611,6 +784,22 @@ def resolve(model, document, system_dark):
     colours = {key: seeds[key].lower() for key in Model.CUSTOM
                if isinstance(seeds.get(key), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", seeds[key])}
     return {"theme": "custom", "base": base, "variant": variant, "custom": colours}
+
+
+def resolve_app(model, document, system_dark):
+    """What resolve gives, and "app": the person's bars and screens of the side in force (task 56), read from custom
+    as resolve reads the other seeds; None for an authored theme. A client draws every element as before where app
+    has no seed for it."""
+    drawn = resolve(model, document, system_dark)
+    if drawn["theme"] != "custom":
+        return {**drawn, "app": None}
+    doc = document if isinstance(document, dict) else {}
+    custom = doc.get("custom") if isinstance(doc.get("custom"), dict) else {}
+    side = custom.get("light" if drawn["variant"] == "light" else "dark")
+    seeds = side if isinstance(side, dict) else custom
+    app = {key: seeds[key].lower() for key in Model.APP
+           if isinstance(seeds.get(key), str) and re.fullmatch(r"#[0-9a-fA-F]{6}", seeds[key])}
+    return {**drawn, "app": app}
 
 
 # ---- chat wallpapers (task 16, stage 3) ---------------------------------------------------------------

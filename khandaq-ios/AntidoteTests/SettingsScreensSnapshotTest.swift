@@ -519,12 +519,14 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     }
 
     func testCalls() {
-        // The rows as a new profile has them (CALL-05): High, both switches on, Standard; not what the simulator keeps.
+        // The rows as a new profile has them (CALL-05): High, both switches on, HD; not what the simulator keeps. The
+        // camera gives Full HD, as the camera of a phone does (task 55); the simulator has none that does.
         let suiteName = "khandaq.tests.calls-snapshot"
         UserDefaults().removePersistentDomain(forName: suiteName)
         defer { UserDefaults().removePersistentDomain(forName: suiteName) }
         let controller = AirCallsController()
         controller.defaults = UserDefaults(suiteName: suiteName)!
+        controller.fullHdAvailable = { true }
         host(controller, size: CGSize(width: 390, height: 820), style: .light)
         FBSnapshotVerifyView(controller.view)
     }

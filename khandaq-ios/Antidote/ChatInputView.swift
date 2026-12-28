@@ -235,6 +235,18 @@ class ChatInputView: UIView {
         return recordingSendButton
     }
 
+    /// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): VoiceOver's escape while the overlay of a circle stands, on
+    /// Stop, Cancel or the time of the bar: the way back (VideoMessageSession.goBack), as TalkBack's Back leaves the
+    /// conversation on Android; nil while none stands.
+    var escapeOfTheOverlay: (() -> Bool)?
+
+    override func accessibilityPerformEscape() -> Bool {
+        if let escape = escapeOfTheOverlay, escape() {
+            return true
+        }
+        return super.accessibilityPerformEscape()
+    }
+
     /// KHANDAQ (task 26): the minute of a circle came: the recording ends as a lifted finger or Stop ends it.
     func endRecordingAtTheMinute() {
         finishVoiceRecording(cancelled: false)

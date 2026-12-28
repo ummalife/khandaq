@@ -858,8 +858,8 @@ final class VideoMessageRecordingTests: XCTestCase {
         }
     }
 
-    /// KHANDAQ (APP-13 i18): a focus elsewhere, out of the overlay and of the conversation under it (on the header,
-    /// say), stays where it is as the overlay goes, the live circle's at its end and the preview's at Delete.
+    /// KHANDAQ (APP-13 i18): a focus elsewhere, out of the conversation's screen (in a window over it, say), stays
+    /// where it is as the overlay goes, the live circle's at its end and the preview's at Delete.
     func testAFocusElsewhereStaysAsTheOverlayGoes() throws {
         let (session, _, _) = try circleOnTheField(seconds: 1.6)
         let reader = listen()
@@ -1038,7 +1038,7 @@ final class VideoMessageRecordingTests: XCTestCase {
         }
     }
 
-    /// KHANDAQ (APP-13 i21): a focus elsewhere, out of the conversation under the overlay (on the header, say), stays
+    /// KHANDAQ (APP-13 i21): a focus elsewhere, out of the conversation's screen (in a window over it, say), stays
     /// where it is as a circle begins locked, as its overlay comes, as Stop ends it and as its preview comes: nothing
     /// moves and nothing is posted.
     func testAFocusElsewhereStaysAsACircleComesAndGivesItsPreview() throws {
@@ -1061,8 +1061,9 @@ final class VideoMessageRecordingTests: XCTestCase {
     /// KHANDAQ (APP-13 i22): as a held circle locks, the conversation under its overlay, the views under it in the
     /// conversation's view, leaves what VoiceOver reads, as it leaves the eye under the dimming, as Android's does from
     /// the lock; held, it stays read, the finger on the camera button. Each view comes back with the value it had as
-    /// the live circle goes, at Stop or at Cancel, and the preview takes it out again until Send. What stands over the
-    /// overlay, the field and a strip drawn over the dimming, stays read, and a second lock changes nothing.
+    /// the live circle goes, at Stop or at Cancel, and the preview takes it out again until Send. The field stays read;
+    /// a strip drawn after it, over its place, goes under the overlay with the rest as the field rises over them
+    /// (APP-13 i23); a second lock changes nothing.
     func testAsACircleLocksTheConversationUnderItsOverlayLeavesWhatVoiceOverReadsTillTheOverlayGoes() throws {
         let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
         defer {
@@ -1073,7 +1074,7 @@ final class VideoMessageRecordingTests: XCTestCase {
             let (session, input, sent, source) = try circleWiredToTheField(seconds: 1.6)
             let under = try conversationUnder(input)
             let reader = listen()
-            // Read or not: the plate, the log, the field, the strip over the overlay.
+            // Read or not: the plate, the log, the field, the strip drawn after the field.
             let read: () -> [Bool] = {
                 return [under.plate, under.log, input, under.strip].map { !$0.accessibilityElementsHidden }
             }
@@ -1083,7 +1084,7 @@ final class VideoMessageRecordingTests: XCTestCase {
             XCTAssertEqual(read(), [false, true, true, true], "\(ends): held, the conversation stays read")
             try play(input, .changed, x: 350, y: -70)
             XCTAssertTrue(input.isRecordingLocked, ends)
-            XCTAssertEqual(read(), [false, false, true, true], "\(ends): locked, the conversation under it is out")
+            XCTAssertEqual(read(), [false, false, true, false], "\(ends): locked, the conversation under it is out")
             session.recordingLocked()
             try waitUntil(source)
             let id = (ends == "Stop") ? "air.chat.recording.send" : "air.chat.recording.cancel"
@@ -1092,7 +1093,7 @@ final class VideoMessageRecordingTests: XCTestCase {
             XCTAssertEqual(read(), [false, true, true, true], "\(ends): read again as the live circle went, as it was")
             if ends == "Stop" {
                 let preview = try waitForView(VideoMessagePreviewView.self, in: try XCTUnwrap(input.superview))
-                XCTAssertEqual(read(), [false, false, true, true], "the preview takes the conversation out again")
+                XCTAssertEqual(read(), [false, false, true, false], "the preview takes the conversation out again")
                 preview.sendButton.sendActions(for: .touchUpInside)
                 XCTAssertNil(preview.superview)
                 XCTAssertEqual(read(), [false, true, true, true], "read again as the preview went")
@@ -1157,17 +1158,19 @@ final class VideoMessageRecordingTests: XCTestCase {
 
     /// KHANDAQ (APP-13 i22): whatever takes the overlay away, the conversation under it comes back with the value each
     /// view had: Delete of the preview, the conversation left with the live circle (the field's end of its recording,
-    /// as a conversation calls it as it goes) and the session's own end with the preview. A focus over the overlay, on
-    /// a strip drawn over the dimming, stays where it is all along, and nothing is posted.
-    func testTheConversationComesBackAsTheOverlayGoesWhateverTakesItAwayAndAFocusOverTheOverlayStays() throws {
+    /// as a conversation calls it as it goes) and the session's own end with the preview. A focus out of the
+    /// conversation's screen (in a window over it, say) stays where it is all along, and nothing is posted; the strip
+    /// drawn after the field goes under the overlay with the rest (APP-13 i23) and comes back with it.
+    func testTheConversationComesBackAsTheOverlayGoesWhateverTakesItAwayAndAFocusOutOfTheScreenStays() throws {
         for ends in ["Delete", "leaving with the live circle", "the session's end"] {
             let (session, input, sent, source) = try circleWiredToTheField(seconds: 1.6)
             let under = try conversationUnder(input)
             let reader = listen()
-            reader.focused = under.strip
+            let elsewhere = UILabel()
+            reader.focused = elsewhere
             input.beginLockedRecording(video: true)
             XCTAssertTrue(under.log.accessibilityElementsHidden, "\(ends): the live circle takes the conversation out")
-            XCTAssertFalse(under.strip.accessibilityElementsHidden, ends)
+            XCTAssertTrue(under.strip.accessibilityElementsHidden, "\(ends): the strip goes under the overlay with it")
             try waitUntil(source)
             if ends == "leaving with the live circle" {
                 input.abortActiveRecordingIfNeeded()
@@ -1189,8 +1192,8 @@ final class VideoMessageRecordingTests: XCTestCase {
             XCTAssertFalse(under.log.accessibilityElementsHidden, "\(ends): the conversation is read again")
             XCTAssertTrue(under.plate.accessibilityElementsHidden, "\(ends): the plate as it was")
             XCTAssertFalse(under.strip.accessibilityElementsHidden, ends)
-            XCTAssertEqual(reader.moves.count, 0, "\(ends): a focus over the overlay moved")
-            XCTAssertTrue(reader.focused === under.strip, ends)
+            XCTAssertEqual(reader.moves.count, 0, "\(ends): a focus out of the screen moved")
+            XCTAssertTrue(reader.focused === elsewhere, ends)
             XCTAssertEqual(reader.others, [], ends)
             XCTAssertEqual(sent.count, 0, ends)
             session.tearDown()
@@ -1654,8 +1657,8 @@ final class VideoMessageRecordingTests: XCTestCase {
 
     /// Views of a conversation round the field of `input`'s screen: a plate VoiceOver never reads (as the wallpaper),
     /// then the log with a message and a row read as parts (an element of its own), both under the field and so under
-    /// the overlay that comes below it; and a strip drawn over the field and the overlay's dimming (as the tray and the
-    /// reply are), which stays read.
+    /// the overlay that comes below it; and a strip drawn after the field, over its place (as the tray and the reply
+    /// are), which goes under the overlay with the rest as the field rises over them (APP-13 i23).
     private func conversationUnder(_ input: ChatInputView) throws
         -> (plate: UIView, log: UIView, message: UILabel, part: UIAccessibilityElement, strip: UIView) {
         let host = try XCTUnwrap(input.superview)

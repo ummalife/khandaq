@@ -551,6 +551,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * KHANDAQ (inbox #106, task 14): Decline on a file of a member that waits for a tap, or Cancel on one that comes: what
  * came of it goes, nothing more of it is kept or asked for, after a restart too, until a fetch; nothing is sent to the
  * group. Its row is cancelled by the person (OCTMessageFilePausedByUserCancel).
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members that send it are told, each alone (STOP): its author,
+ * and the member its bytes come from when that is another.
  */
 - (BOOL)stopGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
 
@@ -780,6 +782,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * KHANDAQ (tester 21.11, 8256/8261): delete messages of the group on this device only, for good: a copy that comes
  * again (the members serve the last 130 minutes in the history sync at every join, a sender resends) is not stored
  * again. -deleteGroupMessageForBoth:inChat: and a retraction by the author keep it the same way.
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file that still comes stops coming here, and the members
+ * that send it are told (STOP), as Cancel does; a file of ours goes on.
  */
 - (void)removeGroupMessages:(NSArray<OCTMessageAbstract *> *)messages inChat:(OCTChat *)chat;
 

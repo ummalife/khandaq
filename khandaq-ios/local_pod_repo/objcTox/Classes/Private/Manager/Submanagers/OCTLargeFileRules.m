@@ -291,13 +291,29 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
 
 + (nullable NSData *)stopPacketWithVersion:(uint8_t)version msgId:(NSData *)msgId
 {
-    // KHANDAQ (MED-16): red before the change that follows.
-    return nil;
+    if ((version != kOCTLargeFileVersionV1 && version != kOCTLargeFileVersionV2) || msgId.length != 32) {
+        return nil;
+    }
+    NSMutableData *stop = [NSMutableData dataWithLength:kOCTLargeFileStopLength];
+    uint8_t *out = stop.mutableBytes;
+    memcpy(out, kOCTLargeFileMagic, sizeof(kOCTLargeFileMagic));
+    out[6] = version;
+    out[7] = kOCTLargeFileStopPacketId;
+    memcpy(out + 8, msgId.bytes, 32);
+    return [stop copy];
 }
 
 + (nullable NSData *)fileIdOfStopPacket:(NSData *)packet
 {
-    return nil;
+    if (packet.length != kOCTLargeFileStopLength) {
+        return nil;
+    }
+    const uint8_t *in = packet.bytes;
+    if (memcmp(in, kOCTLargeFileMagic, sizeof(kOCTLargeFileMagic)) != 0
+        || (in[6] != kOCTLargeFileVersionV1 && in[6] != kOCTLargeFileVersionV2) || in[7] != kOCTLargeFileStopPacketId) {
+        return nil;
+    }
+    return [packet subdataWithRange:NSMakeRange(8, 32)];
 }
 
 @end

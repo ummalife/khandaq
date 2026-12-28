@@ -593,6 +593,29 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     return paths;
 }
 
+- (NSDictionary<NSString *, NSString *> *)incomingFilesComingInGroupNumber:(uint32_t)groupNumber
+{
+    NSArray<OCTNgcIncomingAssembly *> *coming = nil;
+
+    // A copy, then each assembly under its own lock: never one lock inside the other.
+    @synchronized (self.assemblies) {
+        coming = self.assemblies.allValues;
+    }
+
+    NSMutableDictionary<NSString *, NSString *> *files = [NSMutableDictionary new];
+
+    for (OCTNgcIncomingAssembly *assembly in coming) {
+        @synchronized (assembly) {
+            if (assembly.groupNumber == groupNumber && assembly.msgId.length == 32) {
+                NSString *msgIdHex = [OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length];
+                files[msgIdHex] = assembly.rowPublicKeyHex ?: @"";
+            }
+        }
+    }
+
+    return [files copy];
+}
+
 + (NSString *)partialPathForGroupFilePath:(NSString *)filePath msgIdHex:(NSString *)msgIdHex
 {
     NSString *name = [NSString stringWithFormat:@".%@.part", msgIdHex.lowercaseString];

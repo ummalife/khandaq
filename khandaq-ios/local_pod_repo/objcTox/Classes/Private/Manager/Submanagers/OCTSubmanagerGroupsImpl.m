@@ -12495,6 +12495,22 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
         return;
     }
 
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor one whose bytes the group's moderation keeps out
+    // now: a ban came to hold after the member that sends it was asked of (incomingKeptOutBlock), while its assembly
+    // opened and before the main thread ran this. Its row stops as on Cancel; with none, the member that sends it is
+    // asked of again, as at its BEGIN, and no row is made.
+    const BOOL keptOut = existing ? [self moderationKeepsOutBytesOfGroupFileRow:existing inChat:chat]
+                                  : [self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber
+                                                                                  author:senderPublicKeyHex
+                                                                                msgIdHex:msgIdHex];
+    if (keptOut) {
+        OCTLogInfo(@"NGC group file %@ of group %u: BEGIN from peer %u of a file the moderation keeps out: stopped",
+                   [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString],
+                   groupNumber, peerId);
+        [self moderationStopGroupFileOfRow:existing msgIdHex:msgIdHex groupNumber:groupNumber];
+        return;
+    }
+
     if (existing) {
         NSString *fileUTI = [self fileUTIFromFileName:fileName];
 
@@ -12743,6 +12759,19 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
     }
 
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a file whose bytes the group's moderation keeps out
+    // is asked of nobody, and no packet goes: its row stops here at once, as on Cancel, and asks again once the entries
+    // no longer keep it out. Android asks, and stops the file at its first chunk. A row of the history that keeps its
+    // author's signature asks its sources, which the entries keep from asking anyone (below).
+    if (! [self isSourcedGroupFileRow:message] && [self moderationKeepsOutBytesOfGroupFileRow:message inChat:chat]) {
+        [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:file.groupMsgIdHashHex];
+        [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *f) {
+            f.fileType = OCTMessageFileTypeCanceled;
+            f.pausedBy = OCTMessageFilePausedByUserCancel;
+            f.groupTransferProgress = 0.0f;
+        }];
+        return YES;
+    }
     // Asked for again: nothing is said of it until it comes to nothing again.
     if (message.uniqueIdentifier) {
         [self.groupFilesNotSentAgain removeObject:message.uniqueIdentifier];
@@ -12880,13 +12909,26 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     // before the stop reached it: its last chunk was in, or its one packet, taken for the file a tap asked for while
     // the stop was on its way. The copy put together goes, as for a file deleted here, and the row stays as the stop
     // left it. It was made Ready below.
-    if (OCTGroupFileRowStoppedHere([realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
-                                                                      senderPubkey:senderPublicKeyHex
-                                                                              chat:chat])) {
+    OCTMessageAbstract *stored = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                    senderPubkey:senderPublicKeyHex
+                                                                            chat:chat];
+    if (OCTGroupFileRowStoppedHere(stored)) {
         OCTLogInfo(@"NGC group file %@ of group %u: completed copy of a file stopped here removed",
                    [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString],
                    groupNumber);
         [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
+        return;
+    }
+
+    // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor one whose row the group's moderation keeps out
+    // now, put together before the ban that came to hold reached it: the copy goes, and the row stops as on Cancel. A
+    // file with no row is asked of below, by the member that sends it.
+    if (stored && [self moderationKeepsOutBytesOfGroupFileRow:stored inChat:chat]) {
+        OCTLogInfo(@"NGC group file %@ of group %u: completed copy of a file the moderation keeps out removed",
+                   [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString],
+                   groupNumber);
+        [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
+        [self moderationStopGroupFileOfRow:stored msgIdHex:msgIdHex groupNumber:groupNumber];
         return;
     }
 
@@ -16555,6 +16597,78 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     return keptOut;
 }
 
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): whether the group's moderation keeps out now the bytes
+/// that come for `row`, the row of a member's file here (Android's GroupModeration.takesBytesNow, negated): those of
+/// any row by its author and its time as the chat shows it, as a member that holds the file would serve it (rule 36);
+/// and those of a row that came live by its author and its id as well, however long ago it began (rule 32). A row of
+/// the history written before a ban of its author still takes its bytes. A row of ours, or one private to a member, is
+/// never kept out here. Main thread.
+- (BOOL)moderationKeepsOutBytesOfGroupFileRow:(OCTMessageAbstract *)row inChat:(OCTChat *)chat
+{
+    OCTMessageFile *file = (! row || row.isInvalidated) ? nil : row.messageFile;
+
+    if (! file || file.groupMsgIdHashHex.length == 0 || ! chat || chat.isInvalidated || [row isOutgoing]
+        || row.groupPrivateMessage) {
+        return NO;
+    }
+    if ([self moderationKeepsOutHistoryInChat:chat
+                                       author:file.groupSenderPubkey
+                                       textId:0
+                                    fileIdHex:file.groupMsgIdHashHex
+                                 dateInterval:[row shownDateInterval]]) {
+        return YES;
+    }
+    return ! row.groupHistorySync
+           && ! [self.groupModerations admitsLiveOfChatId:chat.groupChatIdHex
+                                                  author:file.groupSenderPubkey
+                                                    what:kOCTGroupModerationWhatFile
+                                                  anchor:[OCTGroupModeration fileAnchorOfHex:file.groupMsgIdHashHex]];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): the file `msgIdHex` of a member, which the group's
+/// moderation keeps out, stops here: with a row that waits or comes, as on Cancel (stopGroupFileForMessage:error:), the
+/// members that send it told; else the transfer forgets it, telling nobody, and a row here whole or cancelled before
+/// stays as it is. Main thread.
+- (void)moderationStopGroupFileOfRow:(nullable OCTMessageAbstract *)row
+                            msgIdHex:(NSString *)msgIdHex
+                         groupNumber:(uint32_t)groupNumber
+{
+    if (row && [self stopGroupFileForMessage:row error:nil]) {
+        return;
+    }
+    [self.fileTransfer stopIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex];
+}
+
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): a ban came to hold in the group of `chat`. Each file of
+/// a member that comes into it now and whose bytes the entries keep out stops at once, and what came of it goes
+/// (Android's NgcGroupFileTransfer.stopKeptOut): one with a row by its row (moderationKeepsOutBytesOfGroupFileRow:
+/// inChat:), one whose BEGIN made no row yet by the member that sends it, as its BEGIN was asked of. Main thread.
+- (void)moderationStopGroupFilesKeptOutInChat:(OCTChat *)chat
+{
+    if (! self.fileTransfer || chat.groupNumber < 0) {
+        return;
+    }
+
+    const uint32_t groupNumber = (uint32_t)chat.groupNumber;
+    NSDictionary<NSString *, NSString *> *coming = [self.fileTransfer incomingFilesComingInGroupNumber:groupNumber];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    for (NSString *msgIdHex in coming) {
+        NSString *key = coming[msgIdHex];
+        OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex senderPubkey:key chat:chat];
+        const BOOL keptOut = row ? [self moderationKeepsOutBytesOfGroupFileRow:row inChat:chat]
+                                 : [self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber
+                                                                                 author:key
+                                                                               msgIdHex:msgIdHex];
+        if (! keptOut) {
+            continue;
+        }
+        OCTLogInfo(@"NGC group file %@ of group %u: under way as a ban came to hold, kept out: stopped",
+                   [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : msgIdHex) lowercaseString], groupNumber);
+        [self moderationStopGroupFileOfRow:row msgIdHex:msgIdHex groupNumber:groupNumber];
+    }
+}
+
 /// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): the entries held for the group now, for a walk of its rows on the
 /// queue of the realm, where the moderation may not be read (OCTGroupModerationServe); nil when nothing is held. Main
 /// thread, before the walk.
@@ -16612,6 +16726,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 }
 
 /// KHANDAQ (docs/NETWORK.md rule 74): the next sight of a member banned here is its first; an unban gives nothing back.
+/// KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): and the files that come into the group now and that the
+/// entries keep out stop (moderationStopGroupFilesKeptOutInChat:); an unban stops nothing.
 - (void)moderationBanHeldKey:(NSString *)key chatId:(NSString *)chatId
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -16620,6 +16736,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
     [realmManager forgetGroupMemberFirstSeenWithPublicKeyHex:key forChat:chat];
+    [self moderationStopGroupFilesKeptOutInChat:chat];
 }
 
 /// As Leave and keep the history (rule 41): left in toxcore, kept in the list, never joined again by itself, Khandaq

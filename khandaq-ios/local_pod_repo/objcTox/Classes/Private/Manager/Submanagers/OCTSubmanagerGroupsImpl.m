@@ -6036,8 +6036,12 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): a founder's word that waits for the founder is checked.
         [self.groupFounderWord peerCameGroupNumber:groupNumber];
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the rows of the history whose bytes
-        // may come from the member ask for them again.
-        [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];
+        // may come from the member ask for them again. KHANDAQ (task 48): in a pool of its own, as the lookups of task
+        // 48: what its reads leave goes as it ends, not with the pool of this event; else a busy hour of a profile
+        // keeps a version of the file across the texts that come after the joins (11 versions where 2 are kept).
+        @autoreleasepool {
+            [self groupFileSourceJoinedGroupNumber:groupNumber peerId:peerId];
+        }
     }
     // KHANDAQ (audit #2 finding 1): the arriving peer can verify nothing we wrote until it
     // has our signing key, and our own connect-time announcement went out before it existed.

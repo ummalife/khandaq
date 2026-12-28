@@ -848,7 +848,10 @@ This section takes the second way.
 
    Android (28.12.2026) sends its own file in such a group by that bullet too, at its first send, a send again and
    its resume: its BEGIN and what follows it, its `02 52` and its chunks among them, go only to a member for whom
-   that bullet holds, asked before each packet, and the send waits while none of them is online.
+   that bullet holds, asked before each packet, and the send waits while none of them is online. A file of one
+   packet (36,701 bytes at most) goes so too while the first sight decides for it, a file written after the time
+   this device first ran with that condition: as its BEGIN and its one chunk, in place of its `01 11` to the group;
+   elsewhere it goes as before.
 
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;

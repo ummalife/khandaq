@@ -70,6 +70,12 @@ public class GroupWholeServeTest
     private static final long DAY_MS = 24L * HOUR_MS;
     /** How long a packet that should not come is waited for: a packet of the history waits 50 to 100 ms. */
     private static final long QUIET_MS = 1_500L;
+    /**
+     * At most how long the packets that should come are waited for; the wait ends once they are all there. KHANDAQ
+     * (28.12.2026): Robolectric runs every SQLite call of the JVM on one thread under one lock, and on a busy machine
+     * one read of a serve of the history waited there more than 11 s, longer than its test waited.
+     */
+    private static final long WAIT_MS = 60_000L;
     private static final byte[] SIGNATURE = filled(64, 0x5A);
     private static final int SESSION = 41;
 
@@ -361,7 +367,7 @@ public class GroupWholeServeTest
         visible(false);
         u01();
         ask(NewMemberHistory.MOST_ROWS);
-        final long until = System.currentTimeMillis() + 5_000L;
+        final long until = System.currentTimeMillis() + WAIT_MS;
         while (Tox.packetsTo(ASKER).isEmpty() && System.currentTimeMillis() < until)
         {
             Thread.sleep(25L);
@@ -455,7 +461,7 @@ public class GroupWholeServeTest
      */
     private static List<String> served(final int expected) throws InterruptedException
     {
-        final long until = System.currentTimeMillis() + 10_000L;
+        final long until = System.currentTimeMillis() + WAIT_MS;
         while (labels(Tox.packetsTo(ASKER)).size() < expected && System.currentTimeMillis() < until)
         {
             Thread.sleep(25L);
@@ -467,7 +473,7 @@ public class GroupWholeServeTest
     /** What went to the member served, once its session ended (02 65), toxcore refusing ten times at most. */
     private static List<String> session() throws InterruptedException
     {
-        final long until = System.currentTimeMillis() + 20_000L;
+        final long until = System.currentTimeMillis() + WAIT_MS;
         while (!ended() && System.currentTimeMillis() < until)
         {
             Thread.sleep(25L);

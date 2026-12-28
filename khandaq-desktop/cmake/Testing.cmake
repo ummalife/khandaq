@@ -71,6 +71,8 @@ auto_test(core callvideosetup "" "")
 auto_test(core toxcallaudio "" "")
 # KHANDAQ (calls video, 30.11.2026): the size of the camera in a call.
 auto_test(video callvideomode "" "")
+# KHANDAQ (29.12.2026): the planes of a frame a call hands to toxav, with nothing between their rows.
+auto_test(video videoframe "" "")
 auto_test(core chatid "" "")
 auto_test(core toxid "" "")
 auto_test(core toxstring "" "")

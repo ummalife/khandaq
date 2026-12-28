@@ -675,6 +675,7 @@
 		KQGFSRCS0000000000000001 /* GroupFileSourcesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGFSRCS0000000000000002 /* GroupFileSourcesTests.swift */; };
 		KQGFSTOP0000000000000001 /* GroupFileStopToldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGFSTOP0000000000000002 /* GroupFileStopToldTests.swift */; };
 		KQGDSTOP0000000000000001 /* GroupDeleteStopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGDSTOP0000000000000002 /* GroupDeleteStopTests.swift */; };
+		KQGFCHID0000000000000001 /* GroupFileChatIdTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGFCHID0000000000000002 /* GroupFileChatIdTests.swift */; };
 		KQM16AWY0000000000000001 /* GroupFileSenderAwayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQM16AWY0000000000000002 /* GroupFileSenderAwayTests.swift */; };
 		KQGPHOTV0000000000000001 /* GroupPhotoVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPHOTV0000000000000002 /* GroupPhotoVectorTests.swift */; };
 		KQGPHOTQ0000000000000001 /* QaGroupPhotoHookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPHOTQ0000000000000002 /* QaGroupPhotoHookTests.swift */; };
@@ -1745,6 +1746,7 @@
 		KQGFSRCS0000000000000002 /* GroupFileSourcesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileSourcesTests.swift; sourceTree = "<group>"; };
 		KQGFSTOP0000000000000002 /* GroupFileStopToldTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileStopToldTests.swift; sourceTree = "<group>"; };
 		KQGDSTOP0000000000000002 /* GroupDeleteStopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupDeleteStopTests.swift; sourceTree = "<group>"; };
+		KQGFCHID0000000000000002 /* GroupFileChatIdTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileChatIdTests.swift; sourceTree = "<group>"; };
 		KQM16AWY0000000000000002 /* GroupFileSenderAwayTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileSenderAwayTests.swift; sourceTree = "<group>"; };
 		KQGPHOTV0000000000000002 /* GroupPhotoVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoVectorTests.swift; sourceTree = "<group>"; };
 		KQGPHOTQ0000000000000002 /* QaGroupPhotoHookTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = QaGroupPhotoHookTests.swift; sourceTree = "<group>"; };
@@ -2322,6 +2324,7 @@
 				KQGFSRCS0000000000000002 /* GroupFileSourcesTests.swift */,
 				KQGFSTOP0000000000000002 /* GroupFileStopToldTests.swift */,
 				KQGDSTOP0000000000000002 /* GroupDeleteStopTests.swift */,
+				KQGFCHID0000000000000002 /* GroupFileChatIdTests.swift */,
 				KQM16AWY0000000000000002 /* GroupFileSenderAwayTests.swift */,
 				KQGPHOTV0000000000000002 /* GroupPhotoVectorTests.swift */,
 				KQGPHOTR0000000000000002 /* GroupPhotoRuntimeTests.swift */,
@@ -4555,6 +4558,7 @@
 				KQGFSRCS0000000000000001 /* GroupFileSourcesTests.swift in Sources */,
 				KQGFSTOP0000000000000001 /* GroupFileStopToldTests.swift in Sources */,
 				KQGDSTOP0000000000000001 /* GroupDeleteStopTests.swift in Sources */,
+				KQGFCHID0000000000000001 /* GroupFileChatIdTests.swift in Sources */,
 				KQM16AWY0000000000000001 /* GroupFileSenderAwayTests.swift in Sources */,
 				KQGPHOTV0000000000000001 /* GroupPhotoVectorTests.swift in Sources */,
 				KQGPHOTR0000000000000001 /* GroupPhotoRuntimeTests.swift in Sources */,

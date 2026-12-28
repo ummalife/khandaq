@@ -453,6 +453,8 @@ final class GroupDeleteStopTests: XCTestCase {
         XCTAssertTrue(groups.isGroupLeft(for: bed.chat), "the group was not left")
         groups.leavePendingGroupsNow()
         XCTAssertTrue(Self.within(seconds: 3) { tox.said.contains("leave") }, "the leave did not go through")
+        // The group lets us in again under the same number.
+        tox.name(bed.group, chatId: try XCTUnwrap(bed.chat.groupChatIdHex))
 
         let transfer = try self.transfer()
         try askWhole(ofOurFile: 0xB7, path: path, on: transfer)
@@ -485,6 +487,7 @@ final class GroupDeleteStopTests: XCTestCase {
         groups.leavePendingGroupsNow()
         XCTAssertTrue(Self.within(seconds: 3) { tox.said.contains("leave") }, "the leave did not go through")
         let again = bed.group + 1
+        tox.name(again, chatId: try XCTUnwrap(bed.chat.groupChatIdHex))
         bed.realmManager.update(bed.chat, with: {
             ($0 as AnyObject).setValue(Int(again), forKey: "groupNumber")
         })
@@ -798,9 +801,10 @@ final class GroupDeleteStopTests: XCTestCase {
 /**
  Stands in for OCTTox in the groups submanager of a group with one member besides us, peer 1: toxcore lists the members
  MembersTox lists, finds the member by its key, and counts two confirmed peers, so that a leave waits for its notice
- (OCTGroupPendingLeaves). What reaches it is kept in order: a STOP to a member alone, the notice of a leave and a leave;
- the bytes of the STOPs; and the chunks to peer 1, each with the number of the group it went under. Everything else
- goes to MembersTox, and on to the bed's Tox. The tox queue calls it; the test reads it on the main thread.
+ (OCTGroupPendingLeaves); a number the test names gives the chat id it named (the group let us in again under it). What
+ reaches it is kept in order: a STOP to a member alone, the notice of a leave and a leave; the bytes of the STOPs; and
+ the chunks to peer 1, each with the number of the group it went under. Everything else goes to MembersTox, and on to
+ the bed's Tox. The tox queue calls it; the test reads it on the main thread.
  */
 private final class DeleteStopTox: NSObject {
     let members: MembersTox
@@ -812,11 +816,17 @@ private final class DeleteStopTox: NSObject {
     private var chunkIndexes: [String] = []
     private var chunkFiles: [UInt8] = []
     private var chunkGroups: [OCTToxGroupNumber] = []
+    private var chatIds: [OCTToxGroupNumber: String] = [:]
 
     init(members: MembersTox, real: OCTTox) {
         self.members = members
         self.real = real
         super.init()
+    }
+
+    /// From here on the number `group` names the group whose chat id is `chatId`, as once the group lets us in again.
+    func name(_ group: OCTToxGroupNumber, chatId: String) {
+        locked { chatIds[group] = chatId }
     }
 
     /// The STOPs, the notices of a leave and the leaves, in the order they reached toxcore: "1 stop", "notice",
@@ -856,6 +866,20 @@ private final class DeleteStopTox: NSObject {
     @objc(groupPeerIdForPublicKeyHex:groupNumber:error:)
     func groupPeerId(publicKeyHex: String, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
         return members.peers.first { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }?.peerId ?? UInt32.max
+    }
+
+    @objc(groupChatIdHexForGroupNumber:error:)
+    func groupChatIdHex(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> String? {
+        if let chatId = locked({ chatIds[groupNumber] }) {
+            return chatId
+        }
+        do {
+            return try real.groupChatIdHex(forGroupNumber: groupNumber)
+        }
+        catch let failure as NSError {
+            error?.pointee = failure
+            return nil
+        }
     }
 
     /// Us and the member, both confirmed.

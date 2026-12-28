@@ -110,6 +110,13 @@ static NSString *OCTNgcShortMsgId(NSString *msgIdHex)
     return [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString];
 }
 
+// KHANDAQ (MED-16): whether two ids in hex, a chat id or a key, are the same one, whatever case toxcore gave each in;
+// never for none.
+static BOOL OCTNgcSameHex(NSString *_Nullable one, NSString *_Nullable other)
+{
+    return one.length > 0 && other.length > 0 && [one caseInsensitiveCompare:other] == NSOrderedSame;
+}
+
 // KHANDAQ (MED-16): the free bytes of the volume the file at `path` is on, as the system counts them for what the
 // person asked for (the app's AirFileLimits.freeBytes); -1 when it does not say.
 static int64_t OCTNgcFreeBytesNearPath(NSString *path)
@@ -222,6 +229,10 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, assign) uint64_t fileSize;
 @property (nonatomic, assign) uint32_t groupNumber;
 @property (nonatomic, assign) uint32_t peerId;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the group its number named and the member its peer id named as it
+// started (groupChatIdHexBlock); nil without that block. Set before it goes.
+@property (nonatomic, copy, nullable) NSString *chatIdHex;
+@property (nonatomic, copy, nullable) NSString *peerKeyHex;
 // Sent first, for the whole file; nil for chunks.
 @property (nonatomic, copy, nullable) NSData *beginPacket;
 // The chunks still to go: those asked meanwhile join them. Guarded by theirServes.
@@ -238,6 +249,10 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, assign) uint64_t fileSize;
 @property (nonatomic, assign) int totalChunks;
 @property (nonatomic, assign) uint32_t groupNumber;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the group `groupNumber` named when the file was sent or found again
+// (groupChatIdHexBlock): a request is answered, and each packet of the file goes, only while the number still names
+// it. Nil without that block. Set before it is kept.
+@property (nonatomic, copy, nullable) NSString *chatIdHex;
 // KHANDAQ (0.2.57): the chunks members asked for again that have not gone again yet, and whether they are going
 // (resendQueue). A request that comes meanwhile adds to them, so a chunk asked for twice goes once more, not twice:
 // at the pace a resend takes seconds, and members ask again every few. Guarded by the object.
@@ -264,6 +279,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // to go to it: all of them at first, and those its requests for chunks add meanwhile. Guarded by the object.
 @property (nonatomic, assign) BOOL wholeFileUnderWay;
 @property (nonatomic, assign) uint32_t wholeFilePeerId;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the key wholeFilePeerId named when its request was taken: the whole
+// file goes only while that peer id still names that member. Guarded by the object.
+@property (nonatomic, copy, nullable) NSString *wholeFilePeerKeyHex;
 @property (nonatomic, strong) NSMutableIndexSet *wholeFilePending;
 // When (nowMsBlock) the request of a member for the whole file was last taken, by its peer id. Guarded by the object.
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *wholeFileTakenAtMs;
@@ -303,7 +321,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 @property (nonatomic, assign) uint64_t sinceMs;
 // The order in which the lookups were made: the lowest is the oldest.
 @property (nonatomic, assign) uint64_t order;
-// The requests that wait: each a peer id (NSNumber) and its packet (NSData).
+// The requests that wait: each a peer id (NSNumber), its packet (NSData) and the key of the member that asked, as its
+// peer id named it as the request came (NSString, empty for none).
 @property (nonatomic, strong) NSMutableArray<NSArray *> *requests;
 @end
 
@@ -920,11 +939,18 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and the place an earlier run kept for its send.
     NSInteger (^kept)(uint32_t, NSString *) = self.keptOwnSendPlaceBlock;
     const NSInteger keptChunk = kept ? kept(groupNumber, msgIdHex.lowercaseString) : -1;
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and the group its number names now (groupChatIdHexBlock): the
+    // file goes only while the number still names it.
+    NSString *(^chatIdAt)(uint32_t, uint32_t, NSString **) = self.groupChatIdHexBlock;
+    NSString *chatIdHex = chatIdAt ? chatIdAt(groupNumber, 0, NULL) : nil;
+    const BOOL groupKnown = ! chatIdAt || chatIdHex.length > 0;
 
     dispatch_async(self.uploadQueue, ^{
         NSError *error = nil;
         BOOL success = [self sendFileAtPathOnWorker:filePath
                                         groupNumber:groupNumber
+                                          chatIdHex:chatIdHex
+                                         groupKnown:groupKnown
                                            msgIdHex:msgIdHex
                                             created:[OCTLargeFileRules createdOfSentMs:(int64_t)(sentAt * 1000.0)]
                                          noticeWent:noticeWent
@@ -945,6 +971,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 - (BOOL)sendFileAtPathOnWorker:(NSString *)filePath
                    groupNumber:(uint32_t)groupNumber
+                     chatIdHex:(nullable NSString *)chatIdHex
+                    groupKnown:(BOOL)groupKnown
                       msgIdHex:(NSString *)msgIdHex
                        created:(uint32_t)created
                     noticeWent:(BOOL)noticeWent
@@ -978,9 +1006,19 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return NO;
     }
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its number named no group as it started: it ends as a send with
+    // no member, which waits for one and goes under the number its group has then.
+    if (! groupKnown) {
+        OCTLogInfo(@"NGC group file %@: group %u is not at its number: it waits", OCTNgcShortMsgId(msgIdHex),
+                   groupNumber);
+        [self fillError:error code:OCTNgcGroupFileTransferErrorNoMember reason:@"The group is not at its number"];
+        return NO;
+    }
+
     if ([self.class shouldUseChunkedTransferForFileSize:fileSize]) {
         return [self sendChunkedFileAtPath:filePath
                                groupNumber:groupNumber
+                                 chatIdHex:chatIdHex
                                      msgId:msgId
                                   fileSize:fileSize
                                   fileName:[filePath lastPathComponent]
@@ -1001,6 +1039,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     BOOL sent = [self sendSingleFileAtPath:filePath
                                groupNumber:groupNumber
+                                 chatIdHex:chatIdHex
                                      msgId:msgId
                                   msgIdHex:msgIdHex
                                   fileSize:fileSize
@@ -1020,6 +1059,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 - (BOOL)sendSingleFileAtPath:(NSString *)filePath
                  groupNumber:(uint32_t)groupNumber
+                   chatIdHex:(nullable NSString *)chatIdHex
                        msgId:(NSData *)msgId
                     msgIdHex:(NSString *)msgIdHex
                     fileSize:(uint64_t)fileSize
@@ -1054,12 +1094,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): to a group with a member only.
     if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:error] ||
-        ! [self sendPacedPacket:packet groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
+        ! [self sendPacedPacket:packet groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex error:error]) {
         return NO;
     }
 
     if (signature) {
-        [self sendPacedPacket:signature groupNumber:groupNumber msgIdHex:msgIdHex error:nil];
+        [self sendPacedPacket:signature groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex error:nil];
     }
 
     // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): kept for a member who asks for it (a tap in Khandaq Community, where
@@ -1068,6 +1108,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (filePath.length > 0) {
         OCTNgcSentChunkedFile *kept = [self sentContextOfFileAtPath:filePath
                                                         groupNumber:groupNumber
+                                                          chatIdHex:chatIdHex
                                                               msgId:msgId
                                                            fileSize:fileSize
                                                            fileName:fileName
@@ -1092,6 +1133,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 - (BOOL)sendChunkedFileAtPath:(NSString *)filePath
                   groupNumber:(uint32_t)groupNumber
+                    chatIdHex:(nullable NSString *)chatIdHex
                         msgId:(NSData *)msgId
                      fileSize:(uint64_t)fileSize
                      fileName:(NSString *)fileName
@@ -1145,6 +1187,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // KHANDAQ (#15): remember this send so we can re-serve chunks a receiver NACKs for.
     OCTNgcSentChunkedFile *sentContext = [self sentContextOfFileAtPath:filePath
                                                           groupNumber:groupNumber
+                                                            chatIdHex:chatIdHex
                                                                 msgId:msgId
                                                              fileSize:fileSize
                                                              fileName:fileName
@@ -1206,12 +1249,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                    OCTNgcShortMsgId(msgIdHex));
         return endUpload(YES);
     }
-    if (! [self sendPacedPacket:beginPacket groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
-        return endUpload(NO);
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its group no longer at its number, it ends as a send with no
+    // member, from where it stands (sendPacedPacket:groupNumber:chatIdHex:msgIdHex:error:).
+    NSError *sendError = nil;
+    if (! [self sendPacedPacket:beginPacket groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex
+                          error:&sendError]) {
+        return endWithoutMember(sendError);
     }
 
     if (signature) {
-        [self sendPacedPacket:signature groupNumber:groupNumber msgIdHex:msgIdHex error:nil];
+        [self sendPacedPacket:signature groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex error:nil];
     }
 
     // KHANDAQ (task 14, part 2): the notice for old members, as an ordinary text right after the first BEGIN of v2 that
@@ -1288,9 +1335,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             return endUpload(YES);
         }
         // KHANDAQ (0.2.57): at the pace, so a member's send array never fills.
-        if (! [self sendPacedPacket:chunkPacket groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
+        if (! [self sendPacedPacket:chunkPacket groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex
+                              error:&sendError]) {
             [handle closeFile];
-            return endUpload(NO);
+            return endWithoutMember(sendError);
         }
         @synchronized (sentContext) {
             sentContext.chunksHandedOver = (NSUInteger)chunkIndex + 1;
@@ -1478,9 +1526,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 /**
  * KHANDAQ (0.2.57): a packet of the group file `msgIdHex` to its group, once the pace lets it go (OCTNgcUploadPace),
  * and the pace of the relays too while a member of the group is over a relay (anyMemberRelayedBlock).
- * NO, with the error "cancelled", once that file is cancelled, while it waits too.
+ * NO, with the error "cancelled", once that file is cancelled, while it waits too. KHANDAQ (MED-16, docs/LARGE-FILES.md
+ * section 5): and only while its number still names `chatIdHex`, the group of the file, as the pace lets it go: NO
+ * otherwise, with OCTNgcGroupFileTransferErrorNoMember, or "cancelled" for a file cancelled meanwhile.
  */
-- (BOOL)sendPacedPacket:(NSData *)packet groupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex error:(NSError **)error
+- (BOOL)sendPacedPacket:(NSData *)packet
+            groupNumber:(uint32_t)groupNumber
+              chatIdHex:(nullable NSString *)chatIdHex
+               msgIdHex:(NSString *)msgIdHex
+                  error:(NSError **)error
 {
     BOOL (^anyMemberRelayedBlock)(uint32_t) = self.anyMemberRelayedBlock;
     const BOOL relayed = anyMemberRelayedBlock ? anyMemberRelayedBlock(groupNumber) : NO;
@@ -1488,6 +1542,18 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     if (! [self awaitPaceForMsgIdHex:msgIdHex relayed:relayed]) {
         [self fillError:error code:OCTNgcGroupFileTransferErrorCancelled reason:@"Transfer cancelled"];
+        return NO;
+    }
+
+    if (! [self groupNumber:groupNumber namesChatIdHex:chatIdHex peerId:0 peerKeyHex:nil alone:NO]) {
+        if ([self isSendCancelledForMsgIdHex:msgIdHex]) {
+            [self fillError:error code:OCTNgcGroupFileTransferErrorCancelled reason:@"Transfer cancelled"];
+        }
+        else {
+            [self fillError:error
+                       code:OCTNgcGroupFileTransferErrorNoMember
+                     reason:@"The group of the file is not at its number"];
+        }
         return NO;
     }
 
@@ -1503,11 +1569,18 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 }
 
 /**
- * KHANDAQ (0.2.57): as sendPacedPacket:groupNumber:msgIdHex:error:, to the member `peerId` alone (sendPrivatePacketBlock),
- * which the pace counts as one member. It waits for the pace of the relays only when that member is over a relay
- * (memberRelayedBlock), whatever the other members are. NO once the file is cancelled, or when the packet did not go.
+ * KHANDAQ (0.2.57): as sendPacedPacket:groupNumber:chatIdHex:msgIdHex:error:, to the member `peerId` alone
+ * (sendPrivatePacketBlock), which the pace counts as one member. It waits for the pace of the relays only when that
+ * member is over a relay (memberRelayedBlock), whatever the other members are. NO once the file is cancelled, or when
+ * the packet did not go. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): NO too unless, as the pace lets it go, the
+ * number still names `chatIdHex`, the group of the file, and `peerId` still the member of `peerKeyHex` it went to.
  */
-- (BOOL)sendPacedPacket:(NSData *)packet groupNumber:(uint32_t)groupNumber toPeerId:(uint32_t)peerId msgIdHex:(NSString *)msgIdHex
+- (BOOL)sendPacedPacket:(NSData *)packet
+            groupNumber:(uint32_t)groupNumber
+              chatIdHex:(nullable NSString *)chatIdHex
+               toPeerId:(uint32_t)peerId
+             peerKeyHex:(nullable NSString *)peerKeyHex
+               msgIdHex:(NSString *)msgIdHex
 {
     OCTNgcGroupFileTransferSendPrivatePacketBlock sendPrivatePacketBlock = self.sendPrivatePacketBlock;
 
@@ -1523,6 +1596,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return NO;
     }
 
+    if (! [self groupNumber:groupNumber namesChatIdHex:chatIdHex peerId:peerId peerKeyHex:peerKeyHex alone:YES]) {
+        OCTLogInfo(@"NGC group file %@: group %u or its peer %u is not the one it went to: it stops",
+                   OCTNgcShortMsgId(msgIdHex), groupNumber, peerId);
+        return NO;
+    }
+
     NSError *error = nil;
     if (! sendPrivatePacketBlock(groupNumber, peerId, packet, &error)) {
         OCTLogWarn(@"NGC group file: a packet of %@ did not go to peer %u: %@", OCTNgcShortMsgId(msgIdHex), peerId, error);
@@ -1532,6 +1611,31 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     [self spendPacedPacket:packet members:1 relayed:relayed];
 
     return YES;
+}
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether the number `groupNumber` still names the group `chatIdHex`,
+/// as toxcore has it now (groupChatIdHexBlock), and, for a packet to one member `alone`, whether its peer `peerId`
+/// still names the member of `peerKeyHex`: both read in one step. Never for a group or a member not known; always
+/// without the block.
+- (BOOL)groupNumber:(uint32_t)groupNumber
+     namesChatIdHex:(nullable NSString *)chatIdHex
+             peerId:(uint32_t)peerId
+         peerKeyHex:(nullable NSString *)peerKeyHex
+              alone:(BOOL)alone
+{
+    NSString *(^chatIdAt)(uint32_t, uint32_t, NSString **) = self.groupChatIdHexBlock;
+    if (! chatIdAt) {
+        return YES;
+    }
+
+    BOOL same = NO;
+    // Once for each packet: what the block hands back goes with it.
+    @autoreleasepool {
+        __autoreleasing NSString *keyNow = nil;
+        NSString *chatIdNow = chatIdAt(groupNumber, peerId, alone ? &keyNow : NULL);
+        same = OCTNgcSameHex(chatIdNow, chatIdHex) && (! alone || OCTNgcSameHex(keyNow, peerKeyHex));
+    }
+    return same;
 }
 
 /// KHANDAQ (0.2.57): the packet went to `members` members, over a relay to at least one of them when `relayed`.
@@ -3507,6 +3611,18 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                       peerId:(uint32_t)peerId
                                         data:(NSData *)data
 {
+    [self handleIncomingRequestWithGroupNumber:groupNumber peerId:peerId data:data keyOfRequest:nil];
+}
+
+/// A request of `peerId` for a file of ours. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): `keyOfRequest`, for a
+/// request that waited for its file to be found, the key of the member that asked as its peer id named it then (empty
+/// for none): the file goes to that member or nowhere, whoever the peer id names now. nil for a request as it comes,
+/// whose key is read now.
+- (void)handleIncomingRequestWithGroupNumber:(uint32_t)groupNumber
+                                      peerId:(uint32_t)peerId
+                                        data:(NSData *)data
+                                keyOfRequest:(nullable NSString *)keyOfRequest
+{
     if (data.length < 8 + 32 + 4) {
         return;
     }
@@ -3514,15 +3630,54 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSData *msgId = [data subdataWithRange:NSMakeRange(8, 32)];
     NSString *msgIdHex = [[OCTTox binToHexString:msgId.bytes length:msgId.length] lowercaseString];
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the group the number names now and the member that asks, read
+    // in one step: a file is answered only for the group it is kept for, and the whole of it goes to that member only
+    // while its peer id still names it. A request that waited for its file keeps the member that asked: the file goes
+    // to it or nowhere, whoever its peer id names now.
+    NSString *(^chatIdAt)(uint32_t, uint32_t, NSString **) = self.groupChatIdHexBlock;
+    NSString *chatIdHex = nil;
+    NSString *peerKeyHex = keyOfRequest;
+    if (chatIdAt) {
+        __autoreleasing NSString *keyNow = nil;
+        chatIdHex = chatIdAt(groupNumber, peerId, &keyNow);
+        if (! keyOfRequest) {
+            peerKeyHex = keyNow;
+        }
+    }
+
     OCTNgcSentChunkedFile *context = nil;
     @synchronized (self.sentChunkedFiles) {
         context = self.sentChunkedFiles[msgIdHex];
     }
 
+    // A request under a number that no longer names the group the file is kept for gets nothing. A file kept under a
+    // number its group no longer has is found again under the number the group has now; a send of it under the old
+    // number ends at its next packet.
+    if (context && chatIdAt && (context.groupNumber != groupNumber || ! OCTNgcSameHex(context.chatIdHex, chatIdHex))) {
+        if (! OCTNgcSameHex(context.chatIdHex, chatIdHex)) {
+            OCTLogInfo(@"NGC group file %@: peer %u asks for it under group %u, not the one it is kept for: dropped",
+                       OCTNgcShortMsgId(msgIdHex), peerId, groupNumber);
+            return;
+        }
+        @synchronized (self.sentChunkedFiles) {
+            if (self.sentChunkedFiles[msgIdHex] == context) {
+                [self.sentChunkedFiles removeObjectForKey:msgIdHex];
+            }
+        }
+        OCTLogInfo(@"NGC group file %@: its group is at number %u now, not %u: it is looked up there",
+                   OCTNgcShortMsgId(msgIdHex), groupNumber, context.groupNumber);
+        context = nil;
+    }
+
     if (! context) {
         // KHANDAQ (0.2.60): not a file of ours, whose sender answers, or one of ours this transfer no longer holds (a
-        // restart, or more than it keeps): the app says, and the request waits for it.
-        [self lookUpSentFileWithGroupNumber:groupNumber msgId:msgId msgIdHex:msgIdHex peerId:peerId data:data];
+        // restart, or more than it keeps): the app says, and the request waits for it, with the key of its member.
+        [self lookUpSentFileWithGroupNumber:groupNumber
+                                      msgId:msgId
+                                   msgIdHex:msgIdHex
+                                     peerId:peerId
+                                 peerKeyHex:peerKeyHex
+                                       data:data];
         return;
     }
 
@@ -3536,7 +3691,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // file's message and no assembly of it (no BEGIN came, or the assembly was dropped). It was read here as a request
     // for no chunk, so such a member never got the file from an iPhone.
     if (data.length == kOCTNgcFileRequestHeader && [self readU32BEFromData:data offset:40] == 0) {
-        [self takeWholeFileRequestOfContext:context msgIdHex:msgIdHex peerId:peerId];
+        [self takeWholeFileRequestOfContext:context msgIdHex:msgIdHex peerId:peerId peerKeyHex:peerKeyHex];
         return;
     }
 
@@ -3596,9 +3751,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 /// What this transfer keeps of a chunked file it sends: its BEGIN and what the requests of members need of it. KHANDAQ
 /// (GRP-24, docs/LARGE-FILES.md section 12): a BEGIN of v1 says `created`, the time of the file's row, so it is the same
-/// one whenever it is made; one of v2 says none.
+/// one whenever it is made; one of v2 says none. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): kept for `chatIdHex`,
+/// the group `groupNumber` named as it went or was found.
 - (OCTNgcSentChunkedFile *)sentContextOfFileAtPath:(NSString *)filePath
                                        groupNumber:(uint32_t)groupNumber
+                                         chatIdHex:(nullable NSString *)chatIdHex
                                              msgId:(NSData *)msgId
                                           fileSize:(uint64_t)fileSize
                                           fileName:(NSString *)fileName
@@ -3647,6 +3804,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     context.fileSize = fileSize;
     context.totalChunks = totalChunks;
     context.groupNumber = groupNumber;
+    context.chatIdHex = chatIdHex;
     context.beginPacket = beginPacket;
     context.version = version == kOCTLargeFileVersionV2 ? kOCTLargeFileVersionV2 : kOCTLargeFileVersionV1;
     return context;
@@ -3709,13 +3867,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 }
 
 /// A request of `peerId` for `msgIdHex`, a file this transfer does not hold: whether to ask the app (Ask), to wait for
-/// the answer it is asked for already (Wait: the request waits with it), or to drop it (a file not ours, lately).
+/// the answer it is asked for already (Wait: the request waits with it), or to drop it (a file not ours, lately). It
+/// waits with `peerKeyHex`, the key of the member that asked (MED-16).
 - (OCTNgcSentFileLookupStep)sentFileLookupStepForMsgIdHex:(NSString *)msgIdHex
                                                    peerId:(uint32_t)peerId
+                                               peerKeyHex:(nullable NSString *)peerKeyHex
                                                      data:(NSData *)data
                                                     nowMs:(uint64_t)nowMs
 {
-    NSArray *request = @[@(peerId), data];
+    NSArray *request = @[@(peerId), data, peerKeyHex ?: @""];
 
     @synchronized (self.sentFileLookups) {
         OCTNgcSentFileLookup *lookup = self.sentFileLookups[msgIdHex];
@@ -3762,7 +3922,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 }
 
-/// The app found `msgIdHex` ours: the requests that waited for it, each a peer id and its packet.
+/// The app found `msgIdHex` ours: the requests that waited for it, each a peer id, its packet and the key of its
+/// member.
 - (NSArray<NSArray *> *)takeSentFileLookupRequestsForMsgIdHex:(NSString *)msgIdHex
 {
     @synchronized (self.sentFileLookups) {
@@ -3789,6 +3950,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                 msgId:(NSData *)msgId
                              msgIdHex:(NSString *)msgIdHex
                                peerId:(uint32_t)peerId
+                           peerKeyHex:(nullable NSString *)peerKeyHex
                                  data:(NSData *)data
 {
     void (^lookupBlock)(uint32_t, NSString *, void (^)(NSString *)) = self.sentFileLookupBlock;
@@ -3798,13 +3960,28 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
-    if ([self sentFileLookupStepForMsgIdHex:msgIdHex peerId:peerId data:data nowMs:self.nowMsBlock()]
-        != OCTNgcSentFileLookupStepAsk) {
+    if ([self sentFileLookupStepForMsgIdHex:msgIdHex
+                                     peerId:peerId
+                                 peerKeyHex:peerKeyHex
+                                       data:data
+                                      nowMs:self.nowMsBlock()] != OCTNgcSentFileLookupStepAsk) {
         return;
     }
 
+    NSString *(^chatIdAt)(uint32_t, uint32_t, NSString **) = self.groupChatIdHexBlock;
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the group the number names as the file is found, which it is
+        // kept for; a number that names none now (a group this device leaves or deletes too) finds nothing, and its
+        // requests go.
+        NSString *chatIdHex = chatIdAt ? chatIdAt(groupNumber, 0, NULL) : nil;
+        if (chatIdAt && chatIdHex.length == 0) {
+            __strong typeof(weakSelf) self = weakSelf;
+            [self takeSentFileLookupRequestsForMsgIdHex:msgIdHex];
+            OCTLogInfo(@"NGC group file %@: group %u is not at its number: not looked up", OCTNgcShortMsgId(msgIdHex),
+                       groupNumber);
+            return;
+        }
         // KHANDAQ (GRP-24): asked here, on the main thread, where the Realm lives.
         const NSTimeInterval sentAt = timeBlock ? timeBlock(groupNumber, msgIdHex) : 0;
         lookupBlock(groupNumber, msgIdHex, ^(NSString *filePath) {
@@ -3817,6 +3994,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             dispatch_async(self.sendQueue, ^{
                 [self restoreSentFileAtPath:filePath
                                 groupNumber:groupNumber
+                                  chatIdHex:chatIdHex
                                       msgId:msgId
                                    msgIdHex:msgIdHex
                                     created:[OCTLargeFileRules createdOfSentMs:(int64_t)(sentAt * 1000.0)]];
@@ -3829,6 +4007,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 /// for it are answered. KHANDAQ (GRP-24): `created` is the time its row is dated by, which its BEGIN says again.
 - (void)restoreSentFileAtPath:(nullable NSString *)filePath
                   groupNumber:(uint32_t)groupNumber
+                    chatIdHex:(nullable NSString *)chatIdHex
                         msgId:(NSData *)msgId
                      msgIdHex:(NSString *)msgIdHex
                       created:(uint32_t)created
@@ -3854,8 +4033,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     if (held || version == kOCTLargeFileVersionV1) {
-        [self keepRestoredFileAtPath:filePath groupNumber:groupNumber msgId:msgId msgIdHex:msgIdHex fileSize:fileSize
-                             version:version created:created fileSha256:nil noticeHash:nil];
+        [self keepRestoredFileAtPath:filePath groupNumber:groupNumber chatIdHex:chatIdHex msgId:msgId
+                            msgIdHex:msgIdHex fileSize:fileSize version:version created:created fileSha256:nil
+                          noticeHash:nil];
         return;
     }
 
@@ -3879,7 +4059,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                 [self forgetSentFileLookupForMsgIdHex:msgIdHex nowMs:self.nowMsBlock()];
                 return;
             }
-            [self keepRestoredFileAtPath:filePath groupNumber:groupNumber msgId:msgId msgIdHex:msgIdHex fileSize:fileSize
+            [self keepRestoredFileAtPath:filePath
+                             groupNumber:groupNumber
+                               chatIdHex:chatIdHex
+                                   msgId:msgId
+                                msgIdHex:msgIdHex
+                                fileSize:fileSize
                                  version:version
                                  created:created
                               fileSha256:fileSha256
@@ -3908,6 +4093,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 /// On sendQueue: a file of ours from the app kept again, as when it went, and the requests that waited for it answered.
 - (void)keepRestoredFileAtPath:(NSString *)filePath
                    groupNumber:(uint32_t)groupNumber
+                     chatIdHex:(nullable NSString *)chatIdHex
                          msgId:(NSData *)msgId
                       msgIdHex:(NSString *)msgIdHex
                       fileSize:(uint64_t)fileSize
@@ -3926,6 +4112,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         // As this device named it when it went (sendFileAtPath: takes the name of the file it sends).
         OCTNgcSentChunkedFile *context = [self sentContextOfFileAtPath:filePath
                                                            groupNumber:groupNumber
+                                                             chatIdHex:chatIdHex
                                                                  msgId:msgId
                                                               fileSize:fileSize
                                                               fileName:[filePath lastPathComponent]
@@ -3939,7 +4126,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     for (NSArray *request in requests) {
-        [self handleIncomingRequestWithGroupNumber:groupNumber peerId:[request[0] unsignedIntValue] data:request[1]];
+        [self handleIncomingRequestWithGroupNumber:groupNumber
+                                            peerId:[request[0] unsignedIntValue]
+                                              data:request[1]
+                                      keyOfRequest:request[2]];
     }
 }
 
@@ -4057,7 +4247,24 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             continue;
         }
 
-        [self sendPacedPacket:chunkPacket groupNumber:context.groupNumber msgIdHex:msgIdHex error:nil];
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): once its number no longer names the group of the file,
+        // nothing of what was asked goes: a member that asks under the number the group has then finds it again.
+        NSError *sendError = nil;
+        if (! [self sendPacedPacket:chunkPacket
+                        groupNumber:context.groupNumber
+                          chatIdHex:context.chatIdHex
+                           msgIdHex:msgIdHex
+                              error:&sendError]
+            && [sendError.domain isEqualToString:kOCTNgcGroupFileTransferErrorDomain]
+            && sendError.code == OCTNgcGroupFileTransferErrorNoMember) {
+            @synchronized (context) {
+                [context.pendingResends removeAllIndexes];
+                context.resendUnderWay = NO;
+            }
+            OCTLogInfo(@"NGC group file %@: group %u is not at its number: what was asked of it again does not go",
+                       OCTNgcShortMsgId(msgIdHex), context.groupNumber);
+            break;
+        }
     }
 
     [handle closeFile];
@@ -4109,9 +4316,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
  * KHANDAQ (0.2.57): the request of the member `peerId` for the whole file of `context`. It is taken unless the whole
  * file goes to a member already (one such resend of a file at a time), or a request of this member for it was taken
  * less than kOCTNgcWholeFileRequestThrottleMs ago: Android serves this request so (RESEND_SERVICE_THROTTLE_MS), and
- * asks again every few seconds while it still lacks the file.
+ * asks again every few seconds while it still lacks the file. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the
+ * member is `peerKeyHex`, read with the group (groupChatIdHexBlock): the whole file goes only while its peer id still
+ * names that member.
  */
-- (void)takeWholeFileRequestOfContext:(OCTNgcSentChunkedFile *)context msgIdHex:(NSString *)msgIdHex peerId:(uint32_t)peerId
+- (void)takeWholeFileRequestOfContext:(OCTNgcSentChunkedFile *)context
+                             msgIdHex:(NSString *)msgIdHex
+                               peerId:(uint32_t)peerId
+                           peerKeyHex:(nullable NSString *)peerKeyHex
 {
     NSString *file = OCTNgcShortMsgId(msgIdHex);
     NSString *refusal = nil;
@@ -4123,7 +4335,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         refusal = @"its send was cancelled";
     }
     else {
-        refusal = [self startWholeFileOfContext:context forPeerId:peerId atMs:self.nowMsBlock()];
+        refusal = [self startWholeFileOfContext:context forPeerId:peerId peerKeyHex:peerKeyHex atMs:self.nowMsBlock()];
     }
 
     if (refusal) {
@@ -4138,9 +4350,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     });
 }
 
-/// KHANDAQ (0.2.57): marks the whole file of `context` as going to `peerId` and returns nil; or, when it may not go
-/// now, returns why.
-- (NSString *)startWholeFileOfContext:(OCTNgcSentChunkedFile *)context forPeerId:(uint32_t)peerId atMs:(uint64_t)nowMs
+/// KHANDAQ (0.2.57): marks the whole file of `context` as going to `peerId`, the member of `peerKeyHex`, and returns
+/// nil; or, when it may not go now, returns why.
+- (NSString *)startWholeFileOfContext:(OCTNgcSentChunkedFile *)context
+                            forPeerId:(uint32_t)peerId
+                           peerKeyHex:(nullable NSString *)peerKeyHex
+                                 atMs:(uint64_t)nowMs
 {
     @synchronized (context) {
         if (context.wholeFileUnderWay) {
@@ -4169,6 +4384,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         context.wholeFileTakenAtMs[@(peerId)] = @(nowMs);
         context.wholeFileUnderWay = YES;
         context.wholeFilePeerId = peerId;
+        context.wholeFilePeerKeyHex = peerKeyHex;
         context.wholeFilePending = [NSMutableIndexSet indexSetWithIndexesInRange:NSMakeRange(0, (NSUInteger)context.totalChunks)];
         return nil;
     }
@@ -4184,9 +4400,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 - (void)sendWholeFileOfContext:(OCTNgcSentChunkedFile *)context msgIdHex:(NSString *)msgIdHex
 {
     uint32_t peerId = 0;
+    NSString *peerKeyHex = nil;
     @synchronized (context) {
         peerId = context.wholeFilePeerId;
+        peerKeyHex = context.wholeFilePeerKeyHex;
     }
+    NSString *chatIdHex = context.chatIdHex;
 
     NSUInteger chunksSent = 0;
     NSFileHandle *handle = nil;
@@ -4194,10 +4413,20 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // after the BEGIN to that member alone too.
     NSData *signature = context.beginPacket.length > 0 ? [self signatureOfSentContext:context msgIdHex:msgIdHex] : nil;
     BOOL stopped = (context.beginPacket.length == 0) ||
-                   ! [self sendPacedPacket:context.beginPacket groupNumber:context.groupNumber toPeerId:peerId msgIdHex:msgIdHex];
+                   ! [self sendPacedPacket:context.beginPacket
+                               groupNumber:context.groupNumber
+                                 chatIdHex:chatIdHex
+                                  toPeerId:peerId
+                                peerKeyHex:peerKeyHex
+                                  msgIdHex:msgIdHex];
 
     if (! stopped && signature) {
-        [self sendPacedPacket:signature groupNumber:context.groupNumber toPeerId:peerId msgIdHex:msgIdHex];
+        [self sendPacedPacket:signature
+                  groupNumber:context.groupNumber
+                    chatIdHex:chatIdHex
+                     toPeerId:peerId
+                   peerKeyHex:peerKeyHex
+                     msgIdHex:msgIdHex];
     }
 
     void (^privateOfferSent)(uint32_t, uint32_t, NSString *) = self.privateOfferSentBlock;
@@ -4236,7 +4465,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             continue;
         }
 
-        if (! [self sendPacedPacket:chunkPacket groupNumber:context.groupNumber toPeerId:peerId msgIdHex:msgIdHex]) {
+        if (! [self sendPacedPacket:chunkPacket
+                        groupNumber:context.groupNumber
+                          chatIdHex:chatIdHex
+                           toPeerId:peerId
+                         peerKeyHex:peerKeyHex
+                           msgIdHex:msgIdHex]) {
             stopped = YES;
             break;
         }
@@ -4470,6 +4704,17 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the group the number names and the member the peer id names
+    // there, read in one step: each packet goes only while both still name them.
+    NSString *(^chatIdAt)(uint32_t, uint32_t, NSString **) = self.groupChatIdHexBlock;
+    NSString *chatIdHex = nil;
+    NSString *peerKeyHex = nil;
+    if (chatIdAt) {
+        __autoreleasing NSString *keyNow = nil;
+        chatIdHex = chatIdAt(groupNumber, peerId, &keyNow);
+        peerKeyHex = keyNow;
+    }
+
     const NSUInteger totalChunks = [[self class] chunksOfFileSize:fileSize];
     NSMutableIndexSet *wanted = [NSMutableIndexSet indexSet];
     if (chunks) {
@@ -4500,6 +4745,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         serve.fileSize = fileSize;
         serve.groupNumber = groupNumber;
         serve.peerId = peerId;
+        serve.chatIdHex = chatIdHex;
+        serve.peerKeyHex = peerKeyHex;
         serve.pending = wanted;
         serve.beginPacket = chunks ? nil : [self theirBeginOfMsgId:msgId
                                                         signedName:signedName
@@ -4665,7 +4912,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 {
     BOOL stopped = serve.beginPacket && ! [self sendPacedPacket:serve.beginPacket
                                                     groupNumber:serve.groupNumber
+                                                      chatIdHex:serve.chatIdHex
                                                        toPeerId:serve.peerId
+                                                     peerKeyHex:serve.peerKeyHex
                                                        msgIdHex:msgIdHex];
     NSUInteger chunksSent = 0;
     NSFileHandle *handle = nil;
@@ -4693,7 +4942,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                      : nil;
         if (! chunkPacket || ! [self sendPacedPacket:chunkPacket
                                          groupNumber:serve.groupNumber
+                                           chatIdHex:serve.chatIdHex
                                             toPeerId:serve.peerId
+                                          peerKeyHex:serve.peerKeyHex
                                             msgIdHex:msgIdHex]) {
             stopped = YES;
             break;

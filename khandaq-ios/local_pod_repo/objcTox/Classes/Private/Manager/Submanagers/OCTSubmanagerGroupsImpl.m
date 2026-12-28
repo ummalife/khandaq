@@ -332,11 +332,13 @@ NSString *const kOCTGroupForumTopicsChangedGroupIdKey = @"groupId";
 // the caption of several files, held for the offer of its file (-addHeldGroupCaptionWithParts:toChat:). In memory only.
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *heldGroupMessageIds;
 // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the unique identifiers of the chats of the groups whose
-// Delete stopped their files and waits for their STOPs to go before it leaves (-deleteGroupInChat:). Main queue.
-@property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupChatsBeingDeleted;
+// Delete stopped their files and waits for their STOPs to go before it leaves (-deleteGroupInChat:), each with the
+// number of its group then: no file of that number goes meanwhile (-groupNumberStopsFiles:). Written on the main
+// queue, read on the queues of the transfer too: under the lock of pendingGroupLeaves.
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *groupChatsBeingDeleted;
 // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): and of those whose Leave stopped their files and waits
-// for their STOPs so (-leaveGroupKeepingHistoryStoppingFilesInChat:error:). Main queue.
-@property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupChatsBeingLeft;
+// for their STOPs so (-leaveGroupKeepingHistoryStoppingFilesInChat:error:), as above.
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *groupChatsBeingLeft;
 // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the time in ms of the row of the file of ours handed over last in
 // each group, by the unique identifier of its chat: the caption held after it is dated after it. In memory only.
 @property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *ownGroupFileMs;
@@ -541,8 +543,8 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     _pendingGroupLeaveDrains = [NSCountedSet set];
     _groupFileSendsInFlight = [NSMutableSet set];
     _heldGroupMessageIds = [NSMutableSet set];
-    _groupChatsBeingDeleted = [NSMutableSet set];
-    _groupChatsBeingLeft = [NSMutableSet set];
+    _groupChatsBeingDeleted = [NSMutableDictionary dictionary];
+    _groupChatsBeingLeft = [NSMutableDictionary dictionary];
     _ownGroupFileMs = [NSMutableDictionary dictionary];
     _groupsAwaitingFirstSave = [NSMutableSet set];
     _groupFileWakesSent = [NSMutableSet set];
@@ -1311,8 +1313,10 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 
     NSString *chatId = chat.uniqueIdentifier;
     // A second Leave while the first waits for its STOPs, or one while Delete waits for its own, does nothing more.
-    if ([self.groupChatsBeingLeft containsObject:chatId] || [self.groupChatsBeingDeleted containsObject:chatId]) {
-        return YES;
+    @synchronized (self.pendingGroupLeaves) {
+        if (self.groupChatsBeingLeft[chatId] || self.groupChatsBeingDeleted[chatId]) {
+            return YES;
+        }
     }
 
     const int32_t groupNumber = chat.groupNumber;
@@ -1321,15 +1325,17 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     }
 
     // A leave that waits for its notice refuses every packet to a member alone: the group is left once the STOPs went
-    // to toxcore, or after kOCTGroupDeleteStopsWaitSec all the same, as Delete leaves it (-deleteGroupInChat:).
-    [self.groupChatsBeingLeft addObject:chatId];
+    // to toxcore, or after kOCTGroupDeleteStopsWaitSec all the same, as Delete leaves it (-deleteGroupInChat:). No file
+    // of the group goes meanwhile (-groupNumberStopsFiles:).
+    @synchronized (self.pendingGroupLeaves) {
+        self.groupChatsBeingLeft[chatId] = @(groupNumber);
+    }
     __weak typeof(self) weakSelf = self;
     [self.fileTransfer afterStopsGoWithin:kOCTGroupDeleteStopsWaitSec run:^(BOOL went) {
         __strong typeof(weakSelf) self = weakSelf;
         if (! self) {
             return;
         }
-        [self.groupChatsBeingLeft removeObject:chatId];
         if (! went) {
             OCTLogWarn(@"NGC leave group=%d: its STOPs did not go within %.0f s; it leaves all the same", groupNumber,
                        kOCTGroupDeleteStopsWaitSec);
@@ -1338,11 +1344,16 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
         OCTChat *left = [realmManager objectWithUniqueIdentifier:chatId class:[OCTChat class]];
         if (! left || left.isInvalidated || left.groupNumber != groupNumber) {
             OCTLogInfo(@"NGC leave group=%d: its chat went, or was left, meanwhile", groupNumber);
-            return;
         }
-        NSError *leaveError = nil;
-        if (! [self leaveGroupForgettingOwnFilesInChat:left error:&leaveError]) {
-            OCTLogWarn(@"NGC leave group=%d: toxcore did not leave it: %ld", groupNumber, (long)leaveError.code);
+        else {
+            NSError *leaveError = nil;
+            if (! [self leaveGroupForgettingOwnFilesInChat:left error:&leaveError]) {
+                OCTLogWarn(@"NGC leave group=%d: toxcore did not leave it: %ld", groupNumber, (long)leaveError.code);
+            }
+        }
+        // Its mark goes once the group is left, or not: a leave toxcore refused lets the files go again.
+        @synchronized (self.pendingGroupLeaves) {
+            [self.groupChatsBeingLeft removeObjectForKey:chatId];
         }
     }];
     return YES;
@@ -3092,7 +3103,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): Delete of a group we are a member of stops its files
     // and tells their senders before it leaves (-deleteGroupInChat:), and comes back here without leaveGroup for the
     // rest; a second Delete while the first waits does nothing more.
-    const BOOL filesStoppedBefore = [self.groupChatsBeingDeleted containsObject:chat.uniqueIdentifier];
+    BOOL filesStoppedBefore = NO;
+    @synchronized (self.pendingGroupLeaves) {
+        filesStoppedBefore = self.groupChatsBeingDeleted[chat.uniqueIdentifier] != nil;
+    }
     if (leaveGroup && removeChat && chat.groupNumber >= 0) {
         if (! filesStoppedBefore) {
             [self deleteGroupInChat:chat];
@@ -3191,7 +3205,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 {
     NSString *chatId = chat.uniqueIdentifier;
     const OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
-    [self.groupChatsBeingDeleted addObject:chatId];
+    @synchronized (self.pendingGroupLeaves) {
+        self.groupChatsBeingDeleted[chatId] = @(groupNumber);
+    }
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     NSPredicate *withFile = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile != nil",
@@ -3207,7 +3223,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): a Leave of it that waits for its STOPs is waited for
     // too: its STOPs go before the group is left.
-    const BOOL leaveWaits = [self.groupChatsBeingLeft containsObject:chatId];
+    BOOL leaveWaits = NO;
+    @synchronized (self.pendingGroupLeaves) {
+        leaveWaits = self.groupChatsBeingLeft[chatId] != nil;
+    }
     if ((stops == 0 && ! leaveWaits) || ! self.fileTransfer) {
         [self leaveAndRemoveGroupOfChatId:chatId groupNumber:groupNumber];
         return;
@@ -3242,7 +3261,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         OCTLogInfo(@"NGC delete group=%u: its chat went meanwhile", groupNumber);
     }
 
-    [self.groupChatsBeingDeleted removeObject:chatId];
+    @synchronized (self.pendingGroupLeaves) {
+        [self.groupChatsBeingDeleted removeObjectForKey:chatId];
+    }
 }
 
 /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of a history cleared or deleted here, by Android's rule
@@ -10751,6 +10772,29 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }];
         return confirmed;
     };
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the group a number names now, none while its files stop for a
+    // Leave or a Delete (-groupNumberStopsFiles:), and the member a peer id names there, as toxcore has them: a request
+    // for a file of ours and each packet of a file go only while they still name the group of the file and its member.
+    // Both in one step on the tox queue, for each packet.
+    self.fileTransfer.groupChatIdHexBlock = ^NSString *(uint32_t groupNumber, uint32_t peerId, NSString **peerKeyHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        __block NSString *chatIdHex = nil;
+        __block NSString *keyHex = nil;
+        const BOOL wantsKey = peerKeyHex != NULL;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            if ([self groupNumberStopsFiles:groupNumber]) {
+                return;
+            }
+            chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+            if (wantsKey && chatIdHex.length > 0) {
+                keyHex = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+            }
+        }];
+        if (peerKeyHex) {
+            *peerKeyHex = keyHex;
+        }
+        return chatIdHex;
+    };
     // KHANDAQ (GRP-28, rules 6 and 7): the row of the history the file of a BEGIN is, when it keeps its author's
     // signature, and whether the BEGIN says what that signature covers. On the main thread, where the Realm is.
     self.fileTransfer.sourcedFileBlock = ^OCTNgcSourcedFile *(uint32_t groupNumber, NSString *msgIdHex,
@@ -15521,6 +15565,19 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
     @synchronized(drains) {
         return [drains countForObject:@(groupNumber)] > 0;
+    }
+}
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): no file of the group of `groupNumber` goes: its leave waits for its
+/// notice, or its Leave or Delete stopped its files and waits for their STOPs. Any queue; it waits for nothing while
+/// it holds the lock.
+- (BOOL)groupNumberStopsFiles:(OCTToxGroupNumber)groupNumber
+{
+    NSNumber *number = @(groupNumber);
+    @synchronized (self.pendingGroupLeaves) {
+        return [self.pendingGroupLeaves containsGroupNumber:groupNumber]
+               || [self.groupChatsBeingLeft.allValues containsObject:number]
+               || [self.groupChatsBeingDeleted.allValues containsObject:number];
     }
 }
 

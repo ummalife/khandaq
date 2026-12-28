@@ -384,6 +384,10 @@ from zero while the part is there.
     it goes on from the chunk it reached in this run, after its BEGIN, and a member asks for what it missed. A member
     away for less than 5 s stops nothing. It went on to nobody, at the pace of one member, to its end, and was marked
     sent.
+  - On iOS a request for a file here is answered, and each packet of a send of it goes, only while the group's number
+    still names the group of the file, as on Android and the desktop; a packet to one member alone, only while its
+    peer id still names that member. A request that waits for its file to be found keeps the key of the member that
+    asked; the file goes to that member, or nowhere (28.12.2026).
   - It serves REQUESTs for 24 h, not 10 min, and serves each one by seeking to the offset. In a private group it
     serves them only as DESIGN-ngc-signed-history-sync.md section 12 rule 7 says for the author (28.12.2026, a
     contract both phones have; Android weighs it in `GroupFileHolderServe.authorServes`). A `02 14` of a file of v2
@@ -519,13 +523,12 @@ The transfer is offered again with its id.
     that came back (by the code);
   - Delete of a group on Android keeps in the profile the marks of its files stopped here, as it keeps those of a
     Cancel before it, and so does Leave and delete the history, with those of our files it said not sent too (by
-    the code); on both phones a request of a member that comes after its files stopped, before the group is left
-    and its rows go, may still be served (by the code);
+    the code); on Android a request of a member that comes after its files stopped, before the group is left and
+    its rows go, may still be served (by the code);
   - on iOS Delete, and Leave the group, leave the group once the STOPs of its files went to toxcore, 2 s at most:
-    held past that (a busy queue of the files), each leaves all the same, and those STOPs are then refused; a
-    request of a member that comes while Leave waits may still be served (by the code); at Delete, and at Clear
-    history, the group's files go once a serve here of one ended (3 s at most), not a send of ours called off, which
-    ends at its next packet (by the code);
+    held past that (a busy queue of the files), each leaves all the same, and those STOPs are then refused (by the
+    code); at Delete, and at Clear history, the group's files go once a serve here of one ended (3 s at most), not a
+    send of ours called off, which ends at its next packet (by the code);
   - on iOS Clear history keeps as deleted only the rows of the last 210 minutes: an older file that waits for a tap
     is not, and its sender's next BEGIN makes its row again with no STOP (by the code);
   - a STOP that toxcore does not send is not sent again before the sender's next BEGIN of the file;

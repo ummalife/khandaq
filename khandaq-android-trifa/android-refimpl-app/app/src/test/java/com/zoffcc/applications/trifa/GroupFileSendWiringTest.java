@@ -200,7 +200,8 @@ public class GroupFileSendWiringTest
 
     /**
      * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a waiting own send starts once a member
-     * online is one it goes to (GroupFileHolderServe.ownSend); until then the file waits on.
+     * online is one it goes to (GroupFileHolderServe.ownSend); until then the file waits on. So does a file of one
+     * packet while the rule holds for it (OwnSend.holds).
      */
     @Test
     public void a_waiting_file_goes_once_a_member_it_goes_to_is_online() throws Exception
@@ -209,9 +210,26 @@ public class GroupFileSendWiringTest
                       "if(m==null||m.direction!=1)",
                       "finallonggroupNum=tox_group_by_groupid__wrapper(f.groupId);",
                       "finallong[]online=HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);",
-                      "if(shouldUseChunkedTransfer(m.filesize)&&(GroupFileHolderServe.ownSend(m).of(groupNum,online)"
+                      "finalGroupFileHolderServe.OwnSendsend=GroupFileHolderServe.ownSend(m);",
+                      "if((shouldUseChunkedTransfer(m.filesize)||send.holds(groupNum))&&(send.of(groupNum,online)"
                       + ".length==0)){WAITS.add(f.groupId,f.msgIdHash);continue;}",
                       "HelperGroup.resume_group_file_send(m);");
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): while the rule holds for it
+     * (OwnSend.holds), a file of ours of one packet goes as a file in chunks does, its BEGIN and its one chunk to each
+     * member the rule admits, on the thread of the files of one packet, asked as it goes; else its one packet goes to
+     * the group, as before.
+     */
+    @Test
+    public void a_file_of_one_packet_goes_to_the_members_rule_7_admits_while_the_rule_holds_for_it() throws Exception
+    {
+        assertInOrder(bare(body(code("NgcGroupFileTransfer.java"), "static void sendGroupFileSmall(")),
+                      "SMALL_SEND_EXECUTOR.execute(()->{try{",
+                      "if(HelperGroup.is_ngc_send_cancelled(g.group_identifier,g.msg_id_hash)){return;}",
+                      "if(GroupFileHolderServe.ownSend(g).holds(tox_group_by_groupid__wrapper(g.group_identifier)))"
+                      + "{sendGroupFileChunkedOnWorker(g,-1L,null);}else{HelperGroup.send_group_image(g);}}finally{");
     }
 
     @Test

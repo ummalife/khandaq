@@ -61,6 +61,18 @@ typedef NS_ENUM(NSInteger, OCTGroupFileHolderServing) {
 @property (nonatomic, assign) OCTGroupFileHolderServing serving;
 /// The times this member sent this file whole to the member that asks in the last 24 hours.
 @property (nonatomic, assign) NSUInteger wholeSent;
+/// KHANDAQ (GRP-28, docs/NETWORK.md rule 74): the group's privacy reads as private.
+@property (nonatomic, assign) BOOL privateGroup;
+/// Its history for new members is held Visible here (docs/DESIGN-history-new-members.md rules 3, 4 and 14).
+@property (nonatomic, assign) BOOL visible;
+/// This member first saw the member that asks in the group, and by how many seconds before the file's signed time.
+@property (nonatomic, assign) BOOL seen;
+@property (nonatomic, assign) int64_t seenBeforeSeconds;
+/// This member holds the member that asks banned there.
+@property (nonatomic, assign) BOOL banned;
+/// By how many seconds the time this device first ran with the condition of a private group comes before the file's
+/// signed time.
+@property (nonatomic, assign) int64_t ruleBeforeSeconds;
 
 @end
 
@@ -81,7 +93,8 @@ typedef NS_ENUM(NSInteger, OCTGroupFileHolderServing) {
 @property (nonatomic, assign) BOOL signature;
 /// All its bytes are here, at `path`.
 @property (nonatomic, assign) BOOL whole;
-/// The time its author signed, in seconds.
+/// The time its author signed, in seconds. KHANDAQ (GRP-28, rule 7 in a private group): for a file of ours of v2, which
+/// no one signs, the time its row shows.
 @property (nonatomic, assign) int64_t sigTs;
 @property (nonatomic, assign) BOOL privateFile;
 @property (nonatomic, assign) BOOL deleted;
@@ -127,6 +140,25 @@ typedef NS_ENUM(NSInteger, OCTGroupFileHolderServing) {
 - (BOOL)holderServesFileIdHex:(NSString *)fileIdHex groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
     NS_SWIFT_NAME(holderServes(fileIdHex:groupNumber:peerId:));
 
+/// KHANDAQ (GRP-28, docs/NETWORK.md rule 74): whether the group's privacy reads as private.
+- (BOOL)holderPrivateGroupOfGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(holderPrivateGroup(groupNumber:));
+
+/// Whether this device holds the group's history for new members Visible.
+- (BOOL)holderVisibleOfGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(holderVisible(groupNumber:));
+
+/// When this device first saw the member of the key in the group, in Unix seconds; 0 for never, or forgotten at a
+/// removal or a ban.
+- (NSTimeInterval)holderFirstSightOfGroupNumber:(uint32_t)groupNumber memberKey:(NSString *)memberKey
+    NS_SWIFT_NAME(holderFirstSight(groupNumber:memberKey:));
+
+/// Whether this device holds the member of the key banned in the group.
+- (BOOL)holderBannedOfGroupNumber:(uint32_t)groupNumber memberKey:(NSString *)memberKey
+    NS_SWIFT_NAME(holderBanned(groupNumber:memberKey:));
+
+/// When this device first ran with the condition of rule 7 in a private group, in Unix seconds, kept once: written now
+/// when none is kept.
+- (int64_t)holderPrivateRuleSince NS_SWIFT_NAME(holderPrivateRuleSince());
+
 @end
 
 /**
@@ -143,6 +175,12 @@ typedef NS_ENUM(NSInteger, OCTGroupFileHolderServing) {
  * most twice a day, and chunks only to a member it sent the file whole that day, counted in memory by the member's key.
  * Its own file it answers as its 01 14, for a file of v1. A 02 54 that came to the whole group is dropped by its caller.
  *
+ * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): in a group whose privacy reads as private and whose history for new
+ * members this device does not hold Visible, it answers, its own file too, only a member it first saw there before the
+ * file's signed time and does not hold banned, for a file signed after the time this device first ran with that
+ * condition; an earlier file as before. The author asks the same of a 01 14 of its own file
+ * (answersOwnFile:groupNumber:memberKey:).
+ *
  * Android's GroupFileHolderServe, as an object of the submanager: its memories are in this run, by group number, at
  * most 1024 entries each, the least used going first.
  */
@@ -158,6 +196,16 @@ typedef NS_ENUM(NSInteger, OCTGroupFileHolderServing) {
 /// A 02 54 that came to us alone from the peer: answered as rule 7 says. Main thread.
 - (void)takeRequest:(NSData *)packet groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
     NS_SWIFT_NAME(takeRequest(_:groupNumber:peerId:));
+
+/**
+ * KHANDAQ (GRP-28, rule 7 in a private group): whether this device answers the member of `memberKey` for its own file
+ * `file`, whose `sigTs` is its signed time: NO only in a group whose privacy reads as private and whose history for new
+ * members it does not hold Visible, for a file signed after the time it first ran with that condition, to a member it
+ * did not first see there before that time or holds banned. Main thread.
+ */
+- (BOOL)answersOwnFile:(OCTGroupFileHolderFile *)file
+           groupNumber:(uint32_t)groupNumber
+             memberKey:(nullable NSString *)memberKey NS_SWIFT_NAME(answers(ownFile:groupNumber:memberKey:));
 
 /**
  * Whether this device holds the whole file of another member and serves it to a member that asks it alone: the bit 1 of

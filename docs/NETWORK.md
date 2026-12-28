@@ -744,11 +744,11 @@ DESIGN-history-new-members.md keeps the 130 minutes, and C6 with them, to public
 what was written before they came. What a member misses there comes only from toxcore, from its memory and within 15
 minutes (rule 73); after a longer absence, past the limits of rule 73, or from a sender that started again, it is lost.
 
-The files of a private group are a contract of 28.12.2026 (GRP-28) that no client has yet: the long catch-up below
-carries their signed records `02 53`, and their bytes come from the members that hold them and from their author,
-each sending them only to a member it saw there before the file (DESIGN-ngc-signed-history-sync.md section 12, rules
-4 to 7, which say where that holds). Until a client has it, its long catch-up sends no record and no bytes of a file
-there, it drops every `02 53` there, and it answers a `02 54` or a `01 14` there as before.
+The files of a private group are a contract of 28.12.2026 (GRP-28) that iOS has and Android not yet: the long
+catch-up below carries their signed records `02 53`, and their bytes come from the members that hold them and from
+their author, each sending them only to a member it saw there before the file (DESIGN-ngc-signed-history-sync.md
+section 12, rules 4 to 7, which say where that holds). A client without it sends no record and no bytes of a file in
+its long catch-up there, drops every `02 53` there, and answers a `02 54` or a `01 14` there as before.
 
 74. **A member back in a private group gets what it missed there, up to 24 hours back, from members that saw it in
     the group before each row was written.** It is the long catch-up of C6 (its rules 35, 36 and 38) in a private
@@ -783,7 +783,7 @@ there, it drops every `02 53` there, and it answers a `02 54` or a `01 14` there
         `kOCTNgcHistoryCatchUpLongPartRead`); one serve to a member in 30 minutes;
       - the map of a whole (`02 6E`) once, right before the newest of its parts that goes (LONG-TEXTS.md 7.5);
       - each file as its signed record `02 53` alone, never a `01 03` or other bytes of a file (28.12.2026, a
-        contract no client has yet): a file of v1 that DESIGN-ngc-signed-history-sync.md section 12 rule 4 gives a
+        contract iOS has): a file of v1 that DESIGN-ngc-signed-history-sync.md section 12 rule 4 gives a
         signed record, written after their first sight of the asker, and none that the second bullet above leaves
         out; in its place among the rows, newest first, right after the end of its row, and on after the texts stop;
         at most 64 records and 512 KiB of their tails, the cap of that rule, besides the 500 rows and 512 KiB of the
@@ -814,7 +814,7 @@ there, it drops every `02 53` there, and it answers a `02 54` or a `01 14` there
       device that did not see the removal then serves that member what was written after its first sight, the time
       it was out included. An entry of a removal in `02 6F` is a later question of moderation.
     - **Who takes, and what.** In a private group a client takes `02 02` and `01 02`, and (28.12.2026, a contract
-      no client has yet) records `02 53`, only from a member it asked with the long form, while that catch-up is open
+      iOS has) records `02 53`, only from a member it asked with the long form, while that catch-up is open
       there: from the request to that member until 60 s pass with no such row from it, each row taken keeping it open
       60 s more. It takes a `01 02` only when its `02 02` verified (DESIGN-ngc-signed-history-sync.md section 4.4),
       and a `02 53` only when it is signed and verifies with the author's key this device knows (section 12, rule 5
@@ -830,7 +830,9 @@ there, it drops every `02 53` there, and it answers a `02 54` or a `01 14` there
       the file, then from the author, then from another member whose record says so. A holder and the author send
       them there only to a member they saw there before the file, for a file written after they first ran with the
       condition of that rule 7 for a private group, and as in a public group where they hold the group's history for
-      new members Visible (DESIGN-history-new-members.md rules 3, 4 and 14).
+      new members Visible (DESIGN-history-new-members.md rules 3, 4 and 14). The author answers a `02 14` there, for
+      a file of v2, by the same condition, by the time its row shows in place of the signed `ts`, as no one signs a
+      file of v2.
     - **Old clients.** A client from before this rule answers nothing in a private group and takes nothing there
       (DESIGN-history-new-members.md rule 38): asked, it is a member that does not answer, and 60 s on the next pair
       is asked. A client that served its 130 minutes in a private group (Android before 11.12.2026) may send them to

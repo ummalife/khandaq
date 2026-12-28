@@ -634,10 +634,9 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
         return nil;
     }
 
-    // KHANDAQ (docs/NETWORK.md rule 74): up to now, and no file.
+    // KHANDAQ (docs/NETWORK.md rule 74): up to now. KHANDAQ (GRP-28): its files too, each as its signed record alone.
     _until = now;
     _readsRows = askerPubHex.length > 0 && firstSeen > 0 && _after < _until;
-    _holdsFiles = NO;
     return self;
 }
 

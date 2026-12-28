@@ -544,7 +544,8 @@ static uint64_t OCTNgcHistNow(void)
  * bytes exactly, gets anything here, never the 8 bytes, which wake a connection. Served to a member this device first
  * saw in the group and does not hold banned (servesPrivateCatchUpBlock), once in 30 minutes, the times of the long
  * parts of C6 rule 36 counting (lastLongPartTimes): the signed texts it missed, after since up to now and after that
- * first sight, newest first, each 02 02 right before its 01 02; no file (historyPrivatePartPacketsForGroupBlock).
+ * first sight, newest first, each 02 02 right before its 01 02, and (GRP-28) the signed record of each of its files
+ * alone, in its place (historyPrivatePartPacketsForGroupBlock).
  */
 - (void)handlePrivateHistoryRequestWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId data:(NSData *)data
 {
@@ -1740,17 +1741,25 @@ static BOOL OCTNgcHistRecordInWindow(uint64_t timestamp, uint64_t now)
                                                                      timestamp:record.timestamp];
     const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
     const uint64_t now = (uint64_t)MAX(0.0, [[NSDate date] timeIntervalSince1970]);
+    // KHANDAQ (GRP-28, docs/NETWORK.md rule 74): in a private group, a record of its long catch-up, from a member it
+    // asked while that is open, from its since on, as a 01 02 of it is.
+    const BOOL privateRow = ! sessionRow && window != OCTNewMemberHistoryAcceptDrop
+        && [self takesPrivateRowInGroupNumber:groupNumber peerId:peerId timestamp:record.timestamp];
     // KHANDAQ (docs/NETWORK.md C6 rule 38): a record of the long catch-up, older than 200 minutes, is taken back to 24
     // hours and 5 minutes when it is signed and its signature verifies with the key this device learned for its author.
-    const BOOL catchUpRow = ! sessionRow && [OCTNgcHistoryCatchUp ageOfRowAt:record.timestamp now:now]
-        == OCTNgcHistoryCatchUpAgeProved;
+    // KHANDAQ (GRP-28, rule 74): one of a private group only so, whatever its age.
+    const BOOL catchUpRow = privateRow
+        || (! sessionRow && [OCTNgcHistoryCatchUp ageOfRowAt:record.timestamp now:now]
+            == OCTNgcHistoryCatchUpAgeProved);
 
     if (window == OCTNewMemberHistoryAcceptDrop
         || (! sessionRow && ! catchUpRow && ! OCTNgcHistRecordInWindow(record.timestamp, now))) {
         return;
     }
 
-    if (! sessionRow && ! self.isPublicGroupBlock(groupNumber)) {
+    // KHANDAQ (rule 38): in a group that is not public only a record of the open session is taken, and (rule 74) one
+    // of the long catch-up of a private group.
+    if (! sessionRow && ! privateRow && ! self.isPublicGroupBlock(groupNumber)) {
         return;
     }
 
@@ -1768,7 +1777,12 @@ static BOOL OCTNgcHistRecordInWindow(uint64_t timestamp, uint64_t now)
         return;
     }
 
-    if (proved) {
+    if (proved && privateRow) {
+        // KHANDAQ (GRP-28, rule 74): taken, stored or already here, it keeps the member's catch-up open 60 s more, and
+        // the first ends the catch-up, as a 01 02 of it does.
+        [self.catchUp privateRowCameInGroupNumber:groupNumber from:self.peerPublicKeyBlock(groupNumber, peerId)];
+    }
+    else if (proved) {
         [self catchUpRowCameInGroupNumber:groupNumber peerId:peerId timestamp:record.timestamp];
     }
 

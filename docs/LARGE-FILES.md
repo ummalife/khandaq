@@ -382,7 +382,8 @@ from zero while the part is there.
     sent.
   - It serves REQUESTs for 24 h, not 10 min, and serves each one by seeking to the offset. In a private group it
     serves them only as DESIGN-ngc-signed-history-sync.md section 12 rule 7 says for the author (28.12.2026, a
-    contract no client has yet).
+    contract iOS has). A `02 14` of a file of v2 goes by that rule too, by the time its row shows in place of the
+    signed `ts`, as no one signs a file of v2.
   - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back. On iOS (MED-16,
     24.12.2026) a member's file whose sender is not in the group keeps its part and waits for them, its entry
     "Waiting for the connection" with its bar and Cancel: it sends no request and counts no silence meanwhile, and

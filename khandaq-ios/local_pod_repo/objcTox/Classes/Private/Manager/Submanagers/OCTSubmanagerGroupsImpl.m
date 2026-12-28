@@ -689,6 +689,9 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 
     [self setupFileTransferIfNeeded];
     [self setupHistSyncIfNeeded];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the time this device first ran with the
+    // condition of rule 7 in a private group, kept at the first start that has it.
+    [self privateGroupFileRuleSince];
     [self startGroupsMaintenanceTimer];
 }
 
@@ -9018,6 +9021,11 @@ static NSData *_Nullable OCTGroupWholeServedMapOfRow(OCTMessageAbstract *message
     }
 
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rule 7): a REQUEST of a file of ours in a private
+    // group is answered only as rule 7 says there.
+    if ([self keepsOwnGroupFileFromRequest:data groupNumber:groupNumber peerPublicKeyHex:peerPublicKeyHex]) {
+        return;
+    }
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rule 3): a BEGIN of v1 or a 01 11 of a member waits for
     // the 02 52 its author sends right after it.
     [self noteGroupFileOffer:data groupNumber:groupNumber fromKey:peerPublicKeyHex];
@@ -9177,6 +9185,10 @@ static NSData *_Nullable OCTGroupWholeServedMapOfRow(OCTMessageAbstract *message
         return;
     }
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-28, section 12, rule 7): as on the public path.
+    if ([self keepsOwnGroupFileFromRequest:data groupNumber:groupNumber peerPublicKeyHex:peerPublicKeyHex]) {
+        return;
+    }
     // KHANDAQ (GRP-28, section 12, rule 3): as on the public path.
     [self noteGroupFileOffer:data groupNumber:groupNumber fromKey:peerPublicKeyHex];
     [self.fileTransfer handleIncomingPacketWithGroupNumber:groupNumber
@@ -12323,18 +12335,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (docs/NETWORK.md rule 74): the long catch-up in a private group. Whether the group's privacy reads as
     // private, from a group whose shared state is here, as isPublicGroupBlock reads a public one.
     self.histSync.isPrivateGroupBlock = ^BOOL (uint32_t groupNumber) {
-        __strong typeof(weakSelf) self = weakSelf;
-
-        if (! self || [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber] == nil) {
-            return NO;
-        }
-
-        NSError *privacyError = nil;
-        OCTTox *tox = [self.dataSource managerGetTox];
-        const OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
-
-        return privacyError == nil && privacyState == OCTToxGroupPrivacyStatePrivate
-            && [OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:groupNumber];
+        return [weakSelf groupPrivacyReadsPrivateOfGroupNumber:groupNumber];
     };
     // Served there: a member this device first saw in the group and does not hold banned.
     self.histSync.servesPrivateCatchUpBlock = ^BOOL (uint32_t groupNumber, NSString *askerPubHex) {
@@ -12354,9 +12355,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         return [realmManager groupMemberFirstSeenDateIntervalForChat:chat publicKeyHex:askerPubHex] > 0
             && ! [self groupModerationBannedMemberWithPublicKey:askerPubHex inChat:chat];
     };
-    // What it is served: the long part of C6 rule 36 up to now, texts alone, each signed, as the long part above makes
-    // them (OCTNgcHistoryLongPart initPrivateWithAskerPubHex:since:now:firstSeen:). KHANDAQ (task 50, MSG-44,
-    // docs/LONG-TEXTS.md 7.5): with the map of a whole once, right before the newest of its parts that goes.
+    // What it is served: the long part of C6 rule 36 up to now, each text signed, as the long part above makes it
+    // (OCTNgcHistoryLongPart initPrivateWithAskerPubHex:since:now:firstSeen:). KHANDAQ (task 50, MSG-44,
+    // docs/LONG-TEXTS.md 7.5): with the map of a whole once, right before the newest of its parts that goes. KHANDAQ
+    // (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): its files go among its texts and on once its texts
+    // are full, each as its signed record alone, in its place after its end, under a cap of their own.
     self.histSync.historyPrivatePartPacketsForGroupBlock = ^NSArray<OCTNgcHistoryServePacket *> *(uint32_t groupNumber,
                                                                                                 NSString *askerPubHex,
                                                                                                 uint64_t since,
@@ -12392,7 +12395,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
         }];
         OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
-        NSMutableArray<OCTNgcHistoryServePacket *> *packets = [NSMutableArray new];
+        // Each row it holds, newest first: the packets of a text, or the file of a record (OCTGroupFileRecordFile).
+        NSMutableArray *rows = [NSMutableArray new];
+        NSMutableArray<OCTGroupFileRecordFile *> *files = [NSMutableArray new];
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the first parts of the wholes the walk took a text of,
         // whose map was tried; read on the queue of the realm.
         NSMutableSet<NSString *> *wholes = [NSMutableSet new];
@@ -12400,7 +12405,33 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [realmManager groupHistoryLongPartForGroupNumber:groupNumber
                                                     part:part
                                           rowFromMessage:^BOOL (OCTMessageAbstract *message) {
-            if (message.messageFile || ! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+            if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+                return YES;
+            }
+
+            // KHANDAQ (GRP-28): a file by the rules of the long part above, the asker's own and a private one left out.
+            if (message.messageFile) {
+                OCTGroupFileRecordFile *file = [self recordFileOfMessage:message
+                                                             groupNumber:groupNumber
+                                                                 selfKey:selfKey
+                                                                histSync:histSync
+                                                              autoDelete:autoDelete
+                                                              servedChat:servedChat];
+
+                if (file && [part takesFileAt:message.dateInterval
+                                 authorPubHex:[OCTNgcHskStore hexFromData:file.authorKey]
+                                       served:[notEnding evaluateWithObject:message]
+                                       edited:message.edited]) {
+                    file.longCatchUp = YES;
+                    [rows addObject:file];
+                    [files addObject:file];
+                }
+
+                return YES;
+            }
+
+            // The files go on once the texts are full.
+            if (part.full) {
                 return YES;
             }
 
@@ -12416,6 +12447,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                            edited:message.edited
                        signedCopy:signedTwin != nil
                             bytes:packet.length + signedTwin.length]) {
+                NSMutableArray<OCTNgcHistoryServePacket *> *textPackets = [NSMutableArray new];
                 NSData *end = [autoDelete groupEndPacketOfMessage:message inChat:servedChat];
                 // The map of a whole right before the newest of its parts that goes, the first of them the walk takes,
                 // and all that goes with that part after it; a packet of that row, which the moderation asks of again.
@@ -12426,21 +12458,46 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                     NSData *map = OCTGroupWholeServedMapOfRow(message, selfKey);
 
                     if (map) {
-                        [packets addObject:OCTNgcHistoryServePacketOfRow(map, message, selfKey)];
+                        [textPackets addObject:OCTNgcHistoryServePacketOfRow(map, message, selfKey)];
                     }
                 }
 
                 if (end) {
-                    [packets addObject:OCTNgcHistoryServePacketOfRow(end, message, selfKey)];
+                    [textPackets addObject:OCTNgcHistoryServePacketOfRow(end, message, selfKey)];
                 }
 
-                [packets addObject:OCTNgcHistoryServePacketOfRow(signedTwin, message, selfKey)];
-                [packets addObject:OCTNgcHistoryServePacketOfRow(packet, message, selfKey)];
+                [textPackets addObject:OCTNgcHistoryServePacketOfRow(signedTwin, message, selfKey)];
+                [textPackets addObject:OCTNgcHistoryServePacketOfRow(packet, message, selfKey)];
+                [rows addObject:textPackets];
             }
 
-            // The texts stop at the first that would pass the bounds.
-            return ! part.full;
+            return YES;
         }];
+
+        // KHANDAQ (GRP-28): the records of its files under a cap of their own, the plan made outside the queue of the
+        // realm, in the order their rows stand: the walk read them newest first. Only a signed record of each goes.
+        NSArray<OCTGroupFileRecordFile *> *oldestFirst = [[files reverseObjectEnumerator] allObjects];
+        OCTGroupFileRecordPlan *records = nil;
+
+        if (oldestFirst.count > 0) {
+            records = [[self recordPlanOfFiles:oldestFirst
+                                   groupNumber:groupNumber
+                                   askerKeyHex:askerPubHex
+                                       session:NO] takeLongCatchUp];
+        }
+
+        NSMutableArray<OCTNgcHistoryServePacket *> *packets = [NSMutableArray new];
+
+        for (id row in rows) {
+            if ([row isKindOfClass:[OCTGroupFileRecordFile class]]) {
+                OCTGroupFileRecordFile *recorded = [records takeFileOfRow:((OCTGroupFileRecordFile *)row).rowId];
+
+                [self appendRecordsOfFiles:recorded ? @[recorded] : @[] toPackets:packets];
+            }
+            else {
+                [packets addObjectsFromArray:row];
+            }
+        }
 
         return packets;
     };
@@ -18966,6 +19023,34 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
     }
 }
 
+/// KHANDAQ (GRP-28, rule 7 in a private group, docs/NETWORK.md rule 74): the row of the profile that keeps when this
+/// device first ran with that condition (privateGroupFileRuleSince).
+static NSString *const kOCTGroupFilePrivateRuleSinceKey = @"kqgroupfile_private_rule_since";
+
+/// KHANDAQ (GRP-28, rule 7 in a private group): the time of a file of ours that the first sight of a member is weighed
+/// against: the time its 02 52 signed, else the time its row shows (a file of v2, which no one signs).
+static int64_t OCTGroupFileOwnTime(OCTMessageAbstract *row)
+{
+    const int64_t signedAt = row.messageFile.fileSigTs;
+
+    return signedAt > 0 ? signedAt : (int64_t)floor(MAX(0.0, [row shownDateInterval]));
+}
+
+/// KHANDAQ (GRP-28, rule 7): the id of the file a REQUEST names (66 77 88 11 34 35, its version, 14, the id, a count),
+/// of v1 or of v2; nil for any other packet.
+static NSData *_Nullable OCTGroupFileRequestFileId(NSData *data)
+{
+    static const uint8_t magic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
+    const uint8_t *bytes = data.bytes;
+
+    if (data.length < sizeof(magic) + 2 + kOCTGroupFileSignatureHashLength + 4
+        || memcmp(bytes, magic, sizeof(magic)) != 0
+        || (bytes[6] != kOCTLargeFileVersionV1 && bytes[6] != kOCTLargeFileVersionV2) || bytes[7] != 0x14) {
+        return nil;
+    }
+    return [data subdataWithRange:NSMakeRange(8, kOCTGroupFileSignatureHashLength)];
+}
+
 /**
  * Rule 7: the file of `row` as a 02 54 reads it (OCTGroupFileHolderFile), ours or a member's, the row of the history of
  * one too; nil for a row of no file of v1 with its id. Whole: here, at the path its row names, out of the second space
@@ -18991,6 +19076,9 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
     holder.totalChunks = [OCTNgcGroupFileTransfer chunksOfFileSize:holder.size];
 
     if (holder.own) {
+        // KHANDAQ (GRP-28, rule 7 in a private group): the time the first sight of the member that asks is weighed
+        // against.
+        holder.sigTs = OCTGroupFileOwnTime(row);
         return holder;
     }
 
@@ -19144,6 +19232,132 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
 - (BOOL)holderServesFileIdHex:(NSString *)fileIdHex groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
 {
     return [self.fileTransfer servesTheirFileWithMsgIdHex:fileIdHex groupNumber:groupNumber toPeerId:peerId];
+}
+
+- (BOOL)holderPrivateGroupOfGroupNumber:(uint32_t)groupNumber
+{
+    return [self groupPrivacyReadsPrivateOfGroupNumber:groupNumber];
+}
+
+- (BOOL)holderVisibleOfGroupNumber:(uint32_t)groupNumber
+{
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
+
+    return chat && [self isNewMemberHistoryVisibleInChat:chat];
+}
+
+- (NSTimeInterval)holderFirstSightOfGroupNumber:(uint32_t)groupNumber memberKey:(NSString *)memberKey
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
+
+    if (! realmManager || ! chat || chat.isInvalidated) {
+        return 0;
+    }
+    return [realmManager groupMemberFirstSeenDateIntervalForChat:chat publicKeyHex:memberKey];
+}
+
+- (BOOL)holderBannedOfGroupNumber:(uint32_t)groupNumber memberKey:(NSString *)memberKey
+{
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
+
+    return chat && [self groupModerationBannedMemberWithPublicKey:memberKey inChat:chat];
+}
+
+- (int64_t)holderPrivateRuleSince
+{
+    return [self privateGroupFileRuleSince];
+}
+
+#pragma mark KHANDAQ (GRP-28) rule 7 in a private group (docs/NETWORK.md rule 74)
+
+/**
+ * When this device first ran with the condition of rule 7 in a group whose privacy reads as private, in Unix seconds,
+ * kept once in the profile: written now when none is kept, at a start of the app or at the first answer that weighs
+ * it. The first sight of a member decides only for a file signed after it; an earlier file is answered as before. 0
+ * without a profile.
+ */
+- (int64_t)privateGroupFileRuleSince
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    if (! realmManager) {
+        return 0;
+    }
+
+    const long long kept = [[realmManager ngcValueForKey:kOCTGroupFilePrivateRuleSinceKey] longLongValue];
+
+    if (kept > 0) {
+        return (int64_t)kept;
+    }
+
+    const int64_t now = (int64_t)floor(MAX(0.0, [[NSDate date] timeIntervalSince1970]));
+    [realmManager setNgcValue:[NSString stringWithFormat:@"%lld", (long long)now]
+                       forKey:kOCTGroupFilePrivateRuleSinceKey];
+    return now;
+}
+
+/// Whether the group's privacy reads as private, from a group whose shared state is here, as the history sync reads a
+/// public one (isPublicGroupBlock).
+- (BOOL)groupPrivacyReadsPrivateOfGroupNumber:(uint32_t)groupNumber
+{
+    if ([[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber] == nil) {
+        return NO;
+    }
+
+    NSError *privacyError = nil;
+    OCTTox *tox = [self.dataSource managerGetTox];
+    const OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
+
+    return privacyError == nil && privacyState == OCTToxGroupPrivacyStatePrivate
+        && [OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:groupNumber];
+}
+
+/**
+ * DESIGN-ngc-signed-history-sync.md section 12 rule 7 and docs/LARGE-FILES.md section 5: whether a REQUEST (01 14 or
+ * 02 14) of the member of `peerPublicKeyHex` for a file of ours goes unanswered. In a group whose privacy reads as
+ * private and whose history for new members this device does not hold Visible, a file of ours signed after the time
+ * this device first ran with that condition goes only to a member it first saw there before the file and does not hold
+ * banned, as a 02 54 of it does (OCTGroupFileHolderServe answersOwnFile:groupNumber:memberKey:); a file of v2, which no
+ * one signs, by the time its row shows. Any other packet goes on. Main thread.
+ */
+- (BOOL)keepsOwnGroupFileFromRequest:(NSData *)data
+                         groupNumber:(uint32_t)groupNumber
+                    peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+{
+    NSData *fileId = OCTGroupFileRequestFileId(data);
+
+    if (! fileId || ! [self groupPrivacyReadsPrivateOfGroupNumber:groupNumber]) {
+        return NO;
+    }
+
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
+
+    if (! chat || chat.isInvalidated) {
+        return NO;
+    }
+
+    NSString *fileIdHex = [OCTTox binToHexString:(uint8_t *)fileId.bytes length:(NSUInteger)fileId.length];
+
+    for (OCTMessageAbstract *row in [self groupFileRowsWithFileIdHex:fileIdHex inChat:chat]) {
+        if (! [row isOutgoing] || ! row.messageFile) {
+            continue;
+        }
+        OCTGroupFileHolderFile *own = [OCTGroupFileHolderFile new];
+        own.fileIdHex = [fileIdHex uppercaseString];
+        own.own = YES;
+        own.sigTs = OCTGroupFileOwnTime(row);
+        [self setupFileTransferIfNeeded];
+        const BOOL answers = [self.holderServe answersOwnFile:own
+                                                  groupNumber:groupNumber
+                                                    memberKey:[peerPublicKeyHex uppercaseString]];
+        if (! answers) {
+            OCTLogInfo(@"NGC group file %@: a request in a private group of a member not seen there before it, "
+                       @"not answered", [fileIdHex substringToIndex:8]);
+        }
+        return ! answers;
+    }
+    return NO;
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

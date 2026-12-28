@@ -3612,8 +3612,11 @@ public final class NgcGroupFileTransfer
             return;
         }
         // KHANDAQ (X-5, docs/LARGE-FILES.md section 2): a file of one packet is asked for once the person tapped it.
+        // KHANDAQ (GRP-28, docs/LARGE-FILES.md section 5): and once its BEGIN is here (an assembly receives it): it
+        // asks for its one chunk as a file of chunks asks for those it misses.
         if (!shouldUseChunkedTransfer(message.filesize)
-            && !HelperGroup.is_ngc_manual_download_requested(message.group_identifier, message.msg_id_hash))
+            && !HelperGroup.is_ngc_manual_download_requested(message.group_identifier, message.msg_id_hash)
+            && !hasIncomingAssembly(message.group_identifier, message.msg_id_hash))
         {
             return;
         }

@@ -311,6 +311,15 @@ final class ChatTransferProgressHelper
 
         if (!outgoing)
         {
+            // KHANDAQ (GRP-28, docs/LARGE-FILES.md section 5): a member's file of one packet that nothing brings in
+            // this run (HelperGroup.is_incoming_chunked_file_stalled: no BEGIN of it here, nothing asked for it)
+            // offers to download it again whatever its sender: it comes only on a tap, which asks its sender (X-5).
+            if (!NgcGroupFileTransfer.shouldUseChunkedTransfer(total)
+                    && HelperGroup.is_incoming_chunked_file_stalled(message))
+            {
+                return new Snapshot(Phase.FAILED, 0L, total, 0, 0f, false, media);
+            }
+
             if (!HelperGroup.is_group_message_sender_online(message))
             {
                 return new Snapshot(Phase.PENDING, 0L, total, 0, 0f, false, media);

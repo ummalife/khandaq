@@ -48,9 +48,14 @@ public class SpokenWiringTest
         assertTrue(bar.contains("why=AirScreenKit.note(this,\"\");whySpoken=newSpokenOnce(why);"));
         assertTrue(bar.contains("sendError.setVisibility(View.GONE);sendErrorSpoken=newSpokenOnce(sendError);"));
         assertTrue(body(contact, "privatevoidfollowVerdict()").contains(
-                "why.setVisibility(View.VISIBLE);whySpoken.say(why.getText());"));
+                "showAndSay(why,whySpoken,AirUi.localDigits(this,said[0].toString()));"));
         assertTrue(body(contact, "privatevoidsendRequest()").contains(
-                "sendError.setVisibility(View.VISIBLE);sendErrorSpoken.say(error);return;"));
+                "showAndSay(sendError,sendErrorSpoken,error);return;"));
+        // APP-13 a3a: each held from before its text changes (LinesHeldBeforeWordsTest).
+        assertInOrder(body(contact, "staticvoidshowAndSay(finalTextViewline,finalSpokenOncespoken,"
+                                    + "finalCharSequencewords)"),
+                      "spoken.hold();", "line.setText(words);", "line.setVisibility(View.VISIBLE);",
+                      "spoken.say(words);");
     }
 
     /**

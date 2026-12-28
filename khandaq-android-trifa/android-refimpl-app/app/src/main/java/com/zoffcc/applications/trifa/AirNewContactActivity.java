@@ -907,9 +907,7 @@ public final class AirNewContactActivity extends AirScreenActivity
             }
             else if (said[0] != null)
             {
-                why.setText(AirUi.localDigits(this, said[0].toString()));
-                why.setVisibility(View.VISIBLE);
-                whySpoken.say(why.getText());
+                showAndSay(why, whySpoken, AirUi.localDigits(this, said[0].toString()));
             }
         }
         else if (verdict.kind == AirNewContactModel.Verdict.Kind.THEY_ASKED)
@@ -939,12 +937,26 @@ public final class AirNewContactActivity extends AirScreenActivity
         if (error != null)
         {
             // Said where the action is, not in a dialog (E21).
-            sendError.setText(error);
-            sendError.setVisibility(View.VISIBLE);
-            sendErrorSpoken.say(error);
+            showAndSay(sendError, sendErrorSpoken, error);
             return;
         }
         showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), address, true);
+    }
+
+    /**
+     * {@code words} on {@code line}, the line under or over Send, said once by it as it shows them (docs/SPOKEN.md
+     * section 5). APP-13 a3a: the line is held from before its text changes (SpokenOnce.hold), as the plate of the
+     * counter of the preview is for a failed edit. A line in sight given other words, or before Android 13 the same
+     * words again, at a second failure, tells that change at once when nothing was told for 100 ms, and a screen reader
+     * reads it a moment later from the line as it is then: a live region described as the words, which would be said
+     * twice.
+     */
+    static void showAndSay(final TextView line, final SpokenOnce spoken, final CharSequence words)
+    {
+        spoken.hold();
+        line.setText(words);
+        line.setVisibility(View.VISIBLE);
+        spoken.say(words);
     }
 
     @SuppressWarnings("deprecation")

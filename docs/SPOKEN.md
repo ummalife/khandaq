@@ -87,6 +87,10 @@ may ignore its events. The app says a change in one of three ways, by what shows
    from before it comes into reach (`AirUi.comesInReach`): the change of its reach goes out at once from the line
    when nothing was told for 100 ms, and a screen reader reads it a moment later, from the line as it is then; with
    reduced motion that is a live region described as the words, which would be said twice.
+   The lines that say words as they come into sight or as they change in it are held so too, from before their first
+   change (APP-13 a3a): the words under the field of the caption of the preview, which a key typed or pasted brings,
+   and the lines under and over Send of New contact, which a second failure changes in sight, with other words or,
+   before Android 13, with the same words set again.
    A wait of the PIN takes the line's live region off before its words, so they are heard with reduced motion too.
    A line whose words run, as the clock of a wait of the PIN, which puts the time left on its line each second, is
    read once, with what it says then (`RunningLine`): while it runs, a change of it goes out as a change of no kind,

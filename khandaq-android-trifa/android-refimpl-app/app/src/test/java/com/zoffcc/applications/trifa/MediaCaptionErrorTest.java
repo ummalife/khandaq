@@ -56,13 +56,16 @@ public class MediaCaptionErrorTest
     @Test
     public void the_words_are_said_once_as_they_come_and_send_stays_off()
     {
-        final String limit = body(bare(read(PREVIEW)), "privatevoidrefreshCaptionLimit()");
-        // Whether they come is known before the line shows them: at a key while they stay, they do not come.
-        assertInOrder(limit, "finalbooleanallowed=captionAllowed();",
-                      "finalbooleancomes=!allowed&&(captionError.getVisibility()!=View.VISIBLE);",
-                      "captionError.setVisibility(allowed?View.GONE:View.VISIBLE);",
-                      "if(comes){captionErrorSpoken.say(captionError.getText());}",
-                      "elseif(allowed){captionErrorSpoken.end();}", "sendButton.setEnabled(allowed);",
+        final String code = bare(read(PREVIEW));
+        assertInOrder(body(code, "privatevoidrefreshCaptionLimit()"), "finalbooleanallowed=captionAllowed();",
+                      "showCaptionLimit(captionError,captionErrorSpoken,allowed);", "sendButton.setEnabled(allowed);",
                       "sendButton.setAlpha(allowed?1f:0.4f);");
+        // Whether they come is known before the line shows them: at a key while they stay, they do not come. The line
+        // is held from before it comes into sight (APP-13 a3a, LinesHeldBeforeWordsTest).
+        assertInOrder(body(code, "staticvoidshowCaptionLimit(finalTextViewerror,finalSpokenOncespoken,"
+                                 + "finalbooleanallowed)"),
+                      "finalbooleancomes=!allowed&&(error.getVisibility()!=View.VISIBLE);", "if(comes){spoken.hold();}",
+                      "error.setVisibility(allowed?View.GONE:View.VISIBLE);", "if(comes){spoken.say(error.getText());}",
+                      "elseif(allowed){spoken.end();}");
     }
 }

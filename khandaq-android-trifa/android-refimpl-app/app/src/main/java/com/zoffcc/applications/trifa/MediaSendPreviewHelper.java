@@ -1132,6 +1132,39 @@ public final class MediaSendPreviewHelper
         return false;
     }
 
+    /**
+     * KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): whether {@code uri} is an SVG, which goes as a file: by the type
+     * its provider gives it, or, when that is no type of a picture or a video, by its name (LargeFileRules.svgName and
+     * svgType), as {@link #isPreviewableMedia} reads a file.
+     */
+    static boolean isSvg(final Context context, final Uri uri)
+    {
+        if (context == null || uri == null)
+        {
+            return false;
+        }
+        try
+        {
+            final String mime = context.getContentResolver().getType(uri);
+            if (mime != null && (mime.startsWith("image/") || mime.startsWith("video/")))
+            {
+                return LargeFileRules.svgType(mime);
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        try
+        {
+            final DocumentFile doc = DocumentFile.fromSingleUri(context, uri);
+            return (doc != null) && (LargeFileRules.svgType(doc.getType()) || LargeFileRules.svgName(doc.getName()));
+        }
+        catch (Exception ignored)
+        {
+            return false;
+        }
+    }
+
     static boolean isVideoUri(final Context context, final Uri uri)
     {
         try

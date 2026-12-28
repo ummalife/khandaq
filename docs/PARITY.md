@@ -1850,6 +1850,14 @@ release. Nothing is listed as tested without a run.
   video (a .3gpp) a video in a notification too; a photo the phone does not draw keeps its name in the list
   (docs/LARGE-FILES.md 11.1). JVM unit tests (FileKindAsPushTest). By hand first: a .bmp, an .mkv and a .3gpp to a
   person and to a group, as the last message of the list and in a notification over Tox.
+- MED-03 on Android, an SVG pasted is asked about (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG pasted into the
+  field of a chat, from a clip that says it holds images or from one that does not (by its type or its name), is
+  asked about as a document picked with File (its name and size, Send and Cancel), one at a time, the next once the
+  question before it is closed, and goes byte for byte on Send; the photos and videos pasted with it go to the send
+  preview as before. It went at once as a file from a clip that says it holds images, and the field pasted it as
+  text from one that does not (by the code). JVM unit tests (ComposerMediaPasteTest). Not used by hand. By hand
+  first: an .svg copied in a file manager and pasted into a chat with a person and into a group, alone, with a
+  photo, and two at once.
 - MED-03 on Android, an SVG is a file (28.12.2026, docs/LARGE-FILES.md 11.1): the log, the gallery of the chat, a
   quote, Copy Photo and Save take an SVG (.svg, .svgz) for a file, and a tap opens it in another app; it took the type
   of a picture by its name (image/svg+xml), with no picture to show (by the code: Android and Glide decode none). A

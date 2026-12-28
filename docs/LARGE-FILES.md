@@ -159,6 +159,10 @@ names, order and place) belong to the settings work (task 19C); this is what eac
 - **A file of one packet** (up to 36,701 bytes, which a group pushes whole to every member, live or relayed from the
   history) follows the rule too: one it does not take keeps nothing, and its entry waits for the tap, which asks its
   sender as for a file of chunks (decision of 10.12.2026; under Never only a voice note of one packet comes).
+  On Android (28.12.2026) one that comes as a BEGIN and its one chunk (the answer to that tap, or a send of its
+  sender) asks for its chunk by itself once its BEGIN is here, as a file of chunks asks for those it misses
+  (section 5); a live one whose BEGIN is not here in this run, after a restart too, waits for the tap whatever
+  its sender.
 - **A voice note** (a name ending in `.file.m4a` by the one rule of design/DESIGN.md "Files, voice and calls on the
   phone", up to 4 MiB) comes by itself under every choice and on any network, in a person's chat and in a group. A
   larger one is a file like any other.
@@ -418,6 +422,14 @@ from zero while the part is there.
     given up as before: its part kept, and its sender's return still takes it up. A file with nothing here, and a row
     of the history that its sources bring, are given up as before. Android looks at no room while a file waits: its
     part was kept until Cancel before too.
+  - On Android (28.12.2026) a member's file of one packet whose BEGIN is here asks for its one chunk as a file of
+    chunks asks for what it misses: from the first round that finds nothing of it for 2 s while its sender is in
+    the group, and on an automatic retry, within the same window of requests. It is given up after a minute
+    without a packet of its sender while they are in the group, its sender told with a STOP; one whose sender is
+    not in the group is given up as a file of chunks with nothing here is. One whose BEGIN is not here in this
+    run, after a restart too, asks nothing by itself; unless it is a row of the history, its entry waits for a
+    tap whatever its sender (Download again, or Accept for one the rule does not take), and the tap asks its
+    sender (section 2).
 
 **The watchdog** of an incoming file runs off the main thread on every client.
 

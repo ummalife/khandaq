@@ -53,8 +53,9 @@
     <string name="air_pref_picture_format_summary">如果你的视频花屏或有条纹，请试试另一种格式。</string>
     <string name="air_pref_video_chip_title">使用手机视频芯片</string>
     <string name="air_pref_video_chip_summary">视频通话时由手机自带的视频芯片压缩画面，而不是由 Khandaq。这样更省电，但在部分手机上画面会碎裂。</string>
-    <string name="air_pref_resolution_title">摄像头分辨率</string>
-    <string name="air_pref_resolution_summary">视频通话中你的画面有多清晰。画面越清晰，需要的网速越快。</string>
+    <string name="air_pref_resolution_title">摄像头画质</string>
+    <string name="air_pref_resolution_summary">用于通话和你在 Khandaq 中录制的视频。全高清更清晰，也更耗流量；通话仍按网络能承载的发送。从下一次通话起生效。</string>
+    <string name="air_pref_resolution_full_hd_unavailable">此设备不支持全高清。</string>
     <string name="air_pref_gradual_refresh_title">逐步刷新画面</string>
     <string name="air_pref_gradual_refresh_summary">使用手机视频芯片时，画面逐块更新而不是整帧一次更新，网络较差时视频更稳定。</string>
     <string name="air_pref_fewer_frames_title">减少视频帧数</string>
@@ -134,8 +135,8 @@
         <item>备用</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>标清</item>
         <item>高清</item>
+        <item>全高清</item>
     </string-array>
     <!-- Testers' ideas (0.2.67): Settings > Privacy, what this phone tells others; the desktop's words for typing -->
     <string name="air_privacy_read_receipts">发送已读回执</string>

@@ -57,6 +57,8 @@ public class Callstate
     static long vstride = -1;
     static long audio_bitrate = GLOBAL_AUDIO_BITRATE;
     static long video_bitrate = GLOBAL_VIDEO_BITRATE;
+    // KHANDAQ (task 55): how many lines of the camera a call sends (CameraWrapper.send_frame).
+    static final CallVideoLadder video_ladder = new CallVideoLadder();
     static long video_in_bitrate = 0;
     static long video_out_codec = VIDEO_CODEC_VP8;
     static long video_in_codec = VIDEO_CODEC_VP8;
@@ -103,6 +105,7 @@ public class Callstate
         Callstate.my_video_enabled = 1;
         Callstate.audio_bitrate = GLOBAL_AUDIO_BITRATE;
         Callstate.video_bitrate = GLOBAL_VIDEO_BITRATE;
+        video_ladder.reset();
         Callstate.video_in_bitrate = 0;
         Callstate.video_out_codec = VIDEO_CODEC_VP8;
         Callstate.video_in_codec = VIDEO_CODEC_VP8;

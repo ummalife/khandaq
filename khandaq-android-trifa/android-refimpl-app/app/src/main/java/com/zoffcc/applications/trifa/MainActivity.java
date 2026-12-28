@@ -540,7 +540,8 @@ public class MainActivity extends KqActivity
     static int PREF__audio_group_play_volume_percent = 100;
     // KHANDAQ (Figma "Загрузка вложений"): global attachment auto-download policy. 0=Никогда, 1=Только Wi-Fi, 2=Всегда (default = current behavior)
     static int PREF__attachment_download_mode = 2;
-    static int PREF__video_cam_resolution = 0;
+    // KHANDAQ (task 55): Camera quality, HD (1) by default or Full HD (2); CameraQuality.
+    static int PREF__video_cam_resolution = 1;
     static final int PREF_GLOBAL_FONT_SIZE_DEFAULT = 2;
     static int PREF__global_font_size = PREF_GLOBAL_FONT_SIZE_DEFAULT;
     static boolean PREF__allow_open_encrypted_file_via_intent = false;
@@ -5086,6 +5087,10 @@ public class MainActivity extends KqActivity
             Callstate.ystride = ystride;
             Callstate.ustride = ustride;
             Callstate.vstride = vstride;
+            // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the frame that brings a new size is not
+            // drawn. Its buffer was made just now and holds nothing of it yet: drawn, it was one green picture at each
+            // step of the ladder of their call. The picture before it stays until the next frame.
+            return;
         }
         else
         {

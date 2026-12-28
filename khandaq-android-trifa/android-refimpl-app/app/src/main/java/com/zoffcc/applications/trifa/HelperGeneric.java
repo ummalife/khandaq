@@ -146,7 +146,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_VIDEO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_BITRATE_3G_CEILING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_BITRATE_CELLULAR_CEILING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_BITRATE_WIFI_CEILING;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_CALL_MAX_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_CALL_START_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRATE_HIGH;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MIN_BITRATE_LOW;
@@ -2506,20 +2505,22 @@ public class HelperGeneric
     {
         try
         {
+            // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): a network the phone does not name takes the
+            // ceilings of Wi-Fi, as on iOS and the desktop; it took the mobile one. A mobile link keeps its own.
             ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null)
             {
-                return Math.min(bitrate, VIDEO_BITRATE_CELLULAR_CEILING);
+                return Math.min(bitrate, VIDEO_BITRATE_WIFI_CEILING);
             }
             Network network = cm.getActiveNetwork();
             if (network == null)
             {
-                return Math.min(bitrate, VIDEO_BITRATE_CELLULAR_CEILING);
+                return Math.min(bitrate, VIDEO_BITRATE_WIFI_CEILING);
             }
             NetworkCapabilities nc = cm.getNetworkCapabilities(network);
             if (nc == null)
             {
-                return Math.min(bitrate, VIDEO_BITRATE_CELLULAR_CEILING);
+                return Math.min(bitrate, VIDEO_BITRATE_WIFI_CEILING);
             }
             if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                 nc.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
@@ -2540,7 +2541,7 @@ public class HelperGeneric
         {
             e.printStackTrace();
         }
-        return Math.min(bitrate, VIDEO_BITRATE_CELLULAR_CEILING);
+        return Math.min(bitrate, VIDEO_BITRATE_WIFI_CEILING);
     }
 
     /** KHANDAQ (calls, VI1): the rate a call's video starts at, 600 kbit/s, or the network's ceiling below it. */
@@ -2550,11 +2551,14 @@ public class HelperGeneric
                                     : VIDEO_CALL_START_BITRATE, GLOBAL_MIN_VIDEO_BITRATE);
     }
 
-    /** KHANDAQ (calls, F3): the most the encoder climbs to, 1200 kbit/s, or the network's ceiling below it. */
+    /**
+     * KHANDAQ (calls, F3; task 55): the most the encoder climbs to, the ceiling of Camera quality (2000 kbit/s for HD,
+     * 4000 for Full HD), or the network's ceiling below it.
+     */
     public static int videoMaxBitrate(Context ctx)
     {
-        return Math.max(ctx != null ? applyNetworkVideoBitrateCap(ctx, VIDEO_CALL_MAX_BITRATE)
-                                    : VIDEO_CALL_MAX_BITRATE, GLOBAL_MIN_VIDEO_BITRATE);
+        final int ceiling = CameraQuality.ceilingKbps(ctx);
+        return Math.max(ctx != null ? applyNetworkVideoBitrateCap(ctx, ceiling) : ceiling, GLOBAL_MIN_VIDEO_BITRATE);
     }
 
     public static void applyGlobalVideoBitrateFromPrefs(Context ctx)

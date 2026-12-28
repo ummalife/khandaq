@@ -279,18 +279,20 @@ final class AppSettings
 
         try
         {
-            PREF__video_cam_resolution = Integer.parseInt(settings.getString("video_cam_resolution", "" + 0));
-            if (PREF__video_cam_resolution > 1)
+            // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): Camera quality is HD, the default, or Full HD
+            // ("2", as before VI2). Standard ("0") went: a kept one, as any value that cannot be read, is HD, in the
+            // list of Settings too.
+            final String camera = settings.getString("video_cam_resolution", String.valueOf(CameraQuality.HD));
+            PREF__video_cam_resolution = CameraQuality.choice(camera);
+            if (!String.valueOf(PREF__video_cam_resolution).equals(camera))
             {
-                // KHANDAQ (calls, VI2): Full HD went; a saved one is HD, in the list of Settings too.
-                PREF__video_cam_resolution = 1;
-                settings.edit().putString("video_cam_resolution", "1").apply();
+                settings.edit().putString("video_cam_resolution", String.valueOf(PREF__video_cam_resolution)).apply();
             }
         }
         catch (Exception e)
         {
             e.printStackTrace();
-            PREF__video_cam_resolution = 0;
+            PREF__video_cam_resolution = CameraQuality.HD;
         }
 
         HelperGeneric.applyGlobalVideoBitrateFromPrefs(context);

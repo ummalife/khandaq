@@ -927,18 +927,31 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 return;
             }
             final int count = Math.min(entries.length, values.length);
+            // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): Full HD where the camera of calls cannot give
+            // it takes no tap and a line under the choice says so; a Full HD kept from before shows as HD, which is
+            // what a call and a video then send.
+            final int unavailable = "video_cam_resolution".equals(preference.getKey())
+                                    && !CameraQuality.fullHdAvailable(context)
+                                    ? preference.findIndexOfValue(String.valueOf(CameraQuality.FULL_HD)) : -1;
             final View choices;
+            View line = null;
             if (how == InPlace.SEGMENT)
             {
                 final LinearLayout segment = AirScreenKit.segment(
                         context, preference.getTitle(), Arrays.copyOf(entries, count),
-                        preference.findIndexOfValue(preference.getValue()),
+                        shownIndex(preference, unavailable),
                         index -> choose(preference, values[index].toString()));
+                AirScreenKit.segmentOptionOff(segment, unavailable);
                 airRows.add(() -> {
-                    AirScreenKit.showSegment(segment, preference.findIndexOfValue(preference.getValue()));
+                    AirScreenKit.showSegment(segment, shownIndex(preference, unavailable));
                     showEnabled(segment, preference.isEnabled());
+                    AirScreenKit.segmentOptionOff(segment, unavailable);
                 });
                 choices = segment;
+                if (unavailable >= 0)
+                {
+                    line = AirScreenKit.note(context, getString(R.string.air_pref_resolution_full_hd_unavailable));
+                }
             }
             else
             {
@@ -960,7 +973,15 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 });
                 choices = plate;
             }
-            AirScreenKit.addSection(column, preference.getTitle(), preference.getSummary(), choices);
+            AirScreenKit.addSection(column, preference.getTitle(), preference.getSummary(), choices, line);
+        }
+
+        /** The answer a list in place shows: HD for a Full HD this phone cannot give ({@code unavailable}). */
+        private static int shownIndex(final ListPreference preference, final int unavailable)
+        {
+            final int index = preference.findIndexOfValue(preference.getValue());
+            return (index >= 0 && index == unavailable) ? preference.findIndexOfValue(String.valueOf(CameraQuality.HD))
+                                                        : index;
         }
 
         /** An answer of a list drawn in place, as pick() takes one from its dialog. */

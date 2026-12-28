@@ -164,10 +164,10 @@ public class TRIFAGlobals
     final static int LOWER_GLOBAL_VIDEO_BITRATE = 800;
 
     // KHANDAQ (calls, VI1 and F3 of docs/DESIGN-call-quality.md): a call's video starts at 600 kbit/s and toxav
-    // climbs from there on a clean link, about 100 kbit/s a second, up to 1200, as on iOS and the desktop. It
-    // started at the quality's top, 3000 on Wi-Fi, before any report of loss, and could climb to 6000.
+    // climbs from there on a clean link, about 100 kbit/s a second, up to the ceiling of Camera quality (task 55,
+    // CameraQuality: 2000 for HD, 4000 for Full HD), as on iOS. It started at the quality's top, 3000 on Wi-Fi, before
+    // any report of loss, and could climb to 6000.
     final static int VIDEO_CALL_START_BITRATE = 600;
-    final static int VIDEO_CALL_MAX_BITRATE = 1200;
     final static int VIDEO_BITRATE_WIFI_CEILING = 5000;
     // KHANDAQ (calls, 27.11): a mobile link starts and tops out at 1000 kbit/s (it was 2500), a slow one at 400 (was
     // 800): the video of a call on a mobile network went in blocks at 2500, and the voice with it.

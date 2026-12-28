@@ -603,6 +603,19 @@ final class AirScreenKit
     }
 
     /**
+     * KHANDAQ (task 55): option {@code index} of a segment made by {@link #segment} takes no tap, in the well and as a
+     * radio row, its words in the quiet ink; -1 for none. Again after every showEnabled of the segment, which gives
+     * every option its taps back.
+     */
+    static void segmentOptionOff(final View segment, final int index)
+    {
+        if (segment instanceof SegmentChoice)
+        {
+            ((SegmentChoice) segment).off(index);
+        }
+    }
+
+    /**
      * One answer of a choice (kq-radio): a round mark, filled while chosen, then the title and, when given,
      * its consequence under it. sidePadding is the row's own inset at the start and the end. KHANDAQ (redesign v2):
      * the kit's .id-row as the settings row is, 48 high at least (settings-row), 10 above and below (row-block).
@@ -1059,7 +1072,7 @@ final class AirScreenKit
 
         private void pick(final int index, final SegmentListener listener)
         {
-            if (options[index].isSelected())
+            if (options[index].isSelected() || !options[index].isEnabled())
             {
                 return;
             }
@@ -1073,6 +1086,33 @@ final class AirScreenKit
             {
                 options[i].setSelected(i == index);
                 applyChoice(radios[i], i == index);
+            }
+        }
+
+        private void off(final int index)
+        {
+            if ((index < 0) || (index >= options.length))
+            {
+                return;
+            }
+            quiet(options[index]);
+            quiet(radios[index]);
+        }
+
+        private static void quiet(final View view)
+        {
+            view.setEnabled(false);
+            if (view instanceof TextView)
+            {
+                ((TextView) view).setTextColor(AirUi.color(view.getContext(), R.color.kq_ink_3));
+            }
+            if (view instanceof ViewGroup)
+            {
+                final ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++)
+                {
+                    quiet(group.getChildAt(i));
+                }
             }
         }
 

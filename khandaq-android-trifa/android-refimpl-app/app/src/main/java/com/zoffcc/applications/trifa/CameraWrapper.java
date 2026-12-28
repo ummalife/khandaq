@@ -24,6 +24,7 @@ import android.graphics.SurfaceTexture;
 import android.hardware.Camera;
 import android.media.Image;
 import android.os.AsyncTask;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -31,6 +32,7 @@ import android.view.SurfaceHolder;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ReadOnlyBufferException;
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.zoffcc.applications.trifa.CallingActivity.device_orientation;
@@ -43,6 +45,7 @@ import static com.zoffcc.applications.trifa.MainActivity.PREF__fps_half;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__set_fps;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_cam_resolution;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CAMPREVIEW_NUM_BUFFERS;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_CODEC_H264;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_FRAME_RATE_OUTGOING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.count_video_frame_sent;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.last_video_frame_sent;
@@ -59,6 +62,9 @@ public class CameraWrapper
     static int camera_video_rotate_angle = 0;
     private boolean mIsPreviewing = false;
     static byte[] data_new = null;
+    // KHANDAQ (task 55): a frame made smaller for the ladder of the call, and what makes it so (send_frame).
+    static byte[] data_small = null;
+    private static final YuvScale SCALE = new YuvScale();
     private CameraPreviewCallback mCameraPreviewCallback;
     // private byte[] mImageCallbackBuffer = new byte[(CameraWrapper.IMAGE_WIDTH * CameraWrapper.IMAGE_HEIGHT) + ((CameraWrapper.IMAGE_WIDTH / 2) * (CameraWrapper.IMAGE_HEIGHT / 2)) + ((CameraWrapper.IMAGE_WIDTH / 2) * (CameraWrapper.IMAGE_HEIGHT / 2))];
     static Camera.Size camera_preview_size2 = null;
@@ -495,20 +501,14 @@ public class CameraWrapper
                        mCameraParamters.getPreviewSize().height);
 
             // ---------- configure camera resolution for video calling ------------
-            // KHANDAQ (calls, VI2 and F4 of docs/DESIGN-call-quality.md): Standard is 640x480, the default, and HD
-            // 1280x720, as on iOS and the desktop. Standard was 1280x720 as well; Full HD went (a saved one is HD):
-            // under the cap of 1200 kbit/s it only cost the phone.
-            int IMAGE_WIDTH = 640;
-            int IMAGE_HEIGHT = 480;
-
-            if (PREF__video_cam_resolution >= 1)
-            {
-                IMAGE_WIDTH = 1280;
-                IMAGE_HEIGHT = 720;
-            }
+            // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): Camera quality is HD, 1280x720 and the
+            // default, or Full HD, 1920x1080; a camera that does not list the size chosen opens at the next size below
+            // it that it lists. How many of its lines a call sends is the ladder's (send_frame).
+            final int[] size = CameraQuality.previewSize(PREF__video_cam_resolution,
+                                                         sizesOf(CameraSurfacePreview.mSupportedPreviewSizes));
             // ---------- configure camera resolution for video calling ------------
 
-            mCameraParamters.setPreviewSize(IMAGE_WIDTH, IMAGE_HEIGHT);
+            mCameraParamters.setPreviewSize(size[0], size[1]);
             Log.i(TAG, "initCamera:preview size after 1=" + mCameraParamters.getPreviewSize().width + "," +
                        mCameraParamters.getPreviewSize().height);
             final int display_orientation = displayOrientationNow();
@@ -593,6 +593,20 @@ public class CameraWrapper
         }
     }
 
+    /** KHANDAQ (task 55): the preview sizes a camera lists, as width and height. */
+    static List<int[]> sizesOf(final List<Camera.Size> sizes)
+    {
+        final List<int[]> all = new ArrayList<>();
+        if (sizes != null)
+        {
+            for (final Camera.Size size : sizes)
+            {
+                all.add(new int[]{size.width, size.height});
+            }
+        }
+        return all;
+    }
+
     private class proccesImageOnBackground extends AsyncTask<Void, Void, Void>
     {
         private byte[] data;
@@ -611,6 +625,66 @@ public class CameraWrapper
             cb = _cb;
             // num = (int) ((Math.random() * 10000f));
             capture_ts = System.currentTimeMillis();
+        }
+
+        /**
+         * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): a frame of the camera, upright, {@code width} by
+         * {@code height}, out to the call at the size the ladder of the call gives (CallVideoLadder): made smaller
+         * here when it asks for fewer lines than the camera has, and the time of its encode told to the ladder. With
+         * the phone's H.264 chip the send hands the frame on and returns: its time says nothing of the encode.
+         */
+        private void send_frame(final byte[] frame, final int width, final int height)
+        {
+            final int side = Callstate.video_ladder.shortSide(Math.min(width, height), Callstate.video_bitrate,
+                                                              SystemClock.elapsedRealtime());
+            final int[] size = CallVideoLadder.size(width, height, side);
+            final byte[] out;
+            final int bytes;
+            if ((size[0] == width) && (size[1] == height))
+            {
+                out = frame;
+                bytes = frame.length;
+            }
+            else
+            {
+                // Exactly the size of the smaller frame: the H.264 chip takes the whole array.
+                bytes = size[0] * size[1] * 3 / 2;
+                if ((data_small == null) || (data_small.length != bytes))
+                {
+                    data_small = new byte[bytes];
+                }
+                data_small = SCALE.scale(frame, width, height, data_small, size[0], size[1],
+                                         !"YV12".equals(PREF__camera_get_preview_format));
+                out = data_small;
+            }
+            MainActivity.video_buffer_2.rewind();
+            MainActivity.video_buffer_2.put(out, 0, bytes);
+            final long friend = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
+            final boolean hardware = MainActivity.PREF__use_H264_hw_encoding
+                                     && (Callstate.video_out_codec == VIDEO_CODEC_H264);
+            final long start = System.nanoTime();
+            // -------------------------------------------------
+            // android has the order YVU (instead of YUV) !!
+            // so we need to call ..._uv_reversed here
+            // -------------------------------------------------
+            if (PREF__UV_reversed)
+            {
+                video_send_res = HelperGeneric.toxav_video_send_frame_uv_reversed_wrapper(out, friend, size[0],
+                                                                                          size[1], capture_ts);
+                if (video_send_res != 0)
+                {
+                    Log.i(TAG, "video:send:res=" + video_send_res + ":" +
+                               ToxVars.TOXAV_ERR_SEND_FRAME.value_str(video_send_res));
+                }
+            }
+            else
+            {
+                HelperGeneric.toxav_video_send_frame_wrapper(out, friend, size[0], size[1], capture_ts);
+            }
+            if (!hardware)
+            {
+                Callstate.video_ladder.encoded((System.nanoTime() - start) / 1_000_000L);
+            }
         }
 
         @Override
@@ -672,33 +746,7 @@ public class CameraWrapper
                                                             camera_preview_size2.height);
                                 }
 
-                                MainActivity.video_buffer_2.rewind();
-                                MainActivity.video_buffer_2.put(data_new);
-
-                                if (PREF__UV_reversed)
-                                {
-                                    video_send_res = HelperGeneric.toxav_video_send_frame_uv_reversed_wrapper(data_new,
-                                                                                                              tox_friend_by_public_key__wrapper(
-                                                                                                                      Callstate.friend_pubkey),
-                                                                                                              camera_preview_size2.height,
-                                                                                                              camera_preview_size2.width,
-                                                                                                              capture_ts);
-
-                                    if (video_send_res != 0)
-                                    {
-                                        Log.i(TAG, "video:004:res=" + video_send_res + ":" +
-                                                   ToxVars.TOXAV_ERR_SEND_FRAME.value_str(video_send_res));
-                                    }
-                                }
-                                else
-                                {
-                                    HelperGeneric.toxav_video_send_frame_wrapper(data_new,
-                                                                                 tox_friend_by_public_key__wrapper(
-                                                                                         Callstate.friend_pubkey),
-                                                                                 camera_preview_size2.height,
-                                                                                 camera_preview_size2.width,
-                                                                                 capture_ts);
-                                }
+                                send_frame(data_new, camera_preview_size2.height, camera_preview_size2.width);
 
                             }
                             else if (CameraWrapper.camera_video_rotate_angle == 270)
@@ -731,33 +779,7 @@ public class CameraWrapper
                                                              camera_preview_size2.height);
                                 }
 
-                                MainActivity.video_buffer_2.rewind();
-                                MainActivity.video_buffer_2.put(data_new);
-
-                                if (PREF__UV_reversed)
-                                {
-                                    video_send_res = HelperGeneric.toxav_video_send_frame_uv_reversed_wrapper(data_new,
-                                                                                                              tox_friend_by_public_key__wrapper(
-                                                                                                                      Callstate.friend_pubkey),
-                                                                                                              camera_preview_size2.height,
-                                                                                                              camera_preview_size2.width,
-                                                                                                              capture_ts);
-
-                                    if (video_send_res != 0)
-                                    {
-                                        Log.i(TAG, "video:006:res=" + video_send_res + ":" +
-                                                   ToxVars.TOXAV_ERR_SEND_FRAME.value_str(video_send_res));
-                                    }
-                                }
-                                else
-                                {
-                                    HelperGeneric.toxav_video_send_frame_wrapper(data_new,
-                                                                                 tox_friend_by_public_key__wrapper(
-                                                                                         Callstate.friend_pubkey),
-                                                                                 camera_preview_size2.height,
-                                                                                 camera_preview_size2.width,
-                                                                                 capture_ts);
-                                }
+                                send_frame(data_new, camera_preview_size2.height, camera_preview_size2.width);
                             }
                             else if (CameraWrapper.camera_video_rotate_angle == 180)
                             {
@@ -789,71 +811,11 @@ public class CameraWrapper
                                 }
 
 
-                                MainActivity.video_buffer_2.rewind();
-                                MainActivity.video_buffer_2.put(data_new);
-
-                                // -------------------------------------------------
-                                // android has the order YVU (instead of YUV) !!
-                                // so we need to call ..._uv_reversed here
-                                // -------------------------------------------------
-                                if (PREF__UV_reversed)
-                                {
-                                    video_send_res = HelperGeneric.toxav_video_send_frame_uv_reversed_wrapper(data_new,
-                                                                                                              tox_friend_by_public_key__wrapper(
-                                                                                                                      Callstate.friend_pubkey),
-                                                                                                              camera_preview_size2.width,
-                                                                                                              camera_preview_size2.height,
-                                                                                                              capture_ts);
-
-                                    if (video_send_res != 0)
-                                    {
-                                        Log.i(TAG, "video:007:res=" + video_send_res + ":" +
-                                                   ToxVars.TOXAV_ERR_SEND_FRAME.value_str(video_send_res));
-                                    }
-                                }
-                                else
-                                {
-                                    HelperGeneric.toxav_video_send_frame_wrapper(data_new,
-                                                                                 tox_friend_by_public_key__wrapper(
-                                                                                         Callstate.friend_pubkey),
-                                                                                 camera_preview_size2.width,
-                                                                                 camera_preview_size2.height,
-                                                                                 capture_ts);
-                                }
+                                send_frame(data_new, camera_preview_size2.width, camera_preview_size2.height);
                             }
                             else
                             {
-                                MainActivity.video_buffer_2.rewind();
-                                MainActivity.video_buffer_2.put(data);
-
-                                // -------------------------------------------------
-                                // android has the order YVU (instead of YUV) !!
-                                // so we need to call ..._uv_reversed here
-                                // -------------------------------------------------
-                                if (PREF__UV_reversed)
-                                {
-                                    video_send_res = HelperGeneric.toxav_video_send_frame_uv_reversed_wrapper(data,
-                                                                                                              tox_friend_by_public_key__wrapper(
-                                                                                                                      Callstate.friend_pubkey),
-                                                                                                              camera_preview_size2.width,
-                                                                                                              camera_preview_size2.height,
-                                                                                                              capture_ts);
-
-                                    if (video_send_res != 0)
-                                    {
-                                        Log.i(TAG, "video:008:res=" + video_send_res + ":" +
-                                                   ToxVars.TOXAV_ERR_SEND_FRAME.value_str(video_send_res));
-                                    }
-                                }
-                                else
-                                {
-                                    HelperGeneric.toxav_video_send_frame_wrapper(data,
-                                                                                 tox_friend_by_public_key__wrapper(
-                                                                                         Callstate.friend_pubkey),
-                                                                                 camera_preview_size2.width,
-                                                                                 camera_preview_size2.height,
-                                                                                 capture_ts);
-                                }
+                                send_frame(data, camera_preview_size2.width, camera_preview_size2.height);
                             }
 
                             if (last_video_frame_sent == -1)

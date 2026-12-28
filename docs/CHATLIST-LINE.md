@@ -1,17 +1,24 @@
-# The line under a chat's name (v1)
+# The line under a chat's name (v2)
 
 Task 54 (the owner, 28.12.2026): a row of the list of chats showed an empty line under the name, beside its time and
 an unread count of 1. The line under the name shows the last message, short and on one line, as each new message
 comes; a long text is cut to the width of the row, and the time and the count stay in view.
 
-**Status:** contract, version 1 (28.12.2026); its decisions approved by the coordinator the same day. iOS follows it
-first, then Android, then the desktop (section 5). **PARITY:** MSG-48, beside MSG-12 (drafts) and MSG-26 (a file in
+Inbox #256 (29.12.2026): a photo with its caption read in the list as the caption alone, as a text would, on every
+client. Since version 2 the line of a photo, a video, a voice message and an album opens with the glyph of its kind,
+and that of a picture with its caption says both (section 5).
+
+**Status:** contract, version 2 (29.12.2026): version 1 (28.12.2026) and section 5, the decisions of both approved by
+the coordinator. iOS follows each first, then Android, then the desktop (section 6). **PARITY:** MSG-48 (version 1)
+and MSG-49 (section 5), beside MSG-12 (drafts), MSG-20 (a photo and its caption as one message) and MSG-26 (a file in
 the list of chats). Nothing new travels: the line is read from what each client keeps.
 
 | File | What it is |
 |---|---|
 | `tools/chatlist-line/build_line_vectors.py` | the reference (Python, standard library, with the tables of `tools/names` and the blank of `tools/emoji`) and the cases |
 | `tools/chatlist-line/line_vectors.json` | the vectors the clients' tests read; `python3 -I tools/chatlist-line/build_line_vectors.py --check` checks them (run by `design/check.sh`) |
+| `tools/chatlist-line/build_caption_vectors.py` | the reference of section 5, on the logs and the caption rule of `tools/replies`, and its cases |
+| `tools/chatlist-line/caption_vectors.json` | its vectors, version 1 of their own; `python3 -I tools/chatlist-line/build_caption_vectors.py --check` checks them (run by `design/check.sh`) |
 
 Where this document and the vectors disagree, the vectors win and the document gets fixed.
 
@@ -29,10 +36,11 @@ showed nothing for a message it could not name, and for a chat whose messages ha
 2. **No words.** A code point is no word when it is White_Space or Default_Ignorable_Code_Point of Unicode 15.1, or
    U+2800. The vectors hold the set as ranges ("noWords"); the blank of the emoji rules
    ([DESIGN-emoji.md](DESIGN-emoji.md)) is part of it and stays as it is.
-3. **A text with no words** says "Message" (`chat_list_preview_empty`), unless it is the caption of an album: an album
-   whose caption has no words says what it holds, as an album without a caption does ("Album: 5 photos"), whichever of
-   its messages is the last. In a group the caption carries no mark of its album, so there it says "Message" when it
-   is the last.
+3. **A text with no words** says "Message" (`chat_list_preview_empty`), unless it is the caption of a picture or of an
+   album (rules 10 and 11): a picture or an album whose caption has no words says what it is, as one without a caption
+   does ("Photo", "Album: 5 photos"), whichever of their messages is the last. Version 1 said "Message" for the caption
+   of an album in a group, which carries no mark of its album; since version 2 the line knows it as the conversation
+   does (rule 11).
 4. **The ends.** What is no word before the first word and after the last one goes. The points of the set that join
    the point before them, as a grapheme cluster takes them, stay with the last word when they follow it ("joining":
    the combining grapheme joiner, the inherent vowels of Khmer, the free variation selectors of Mongolian, the zero
@@ -61,7 +69,47 @@ showed nothing for a message it could not name, and for a chat whose messages ha
    keeps its place in the list by when its chat last had something, as before. Every list of chats of a client says
    it so, the one beside a conversation on a wide screen too.
 
-## 5. Clients
+## 5. A picture and its caption
+
+Inbox #256 (29.12.2026, a report from an iOS phone): a photo sent to Saved Messages with a caption read in the list as
+the caption alone, as a text would, and so on every client: nothing said that a photo had come. The tester's example
+drew a small picture of the photo before the words; this version draws the glyph of its kind (the list reads no
+picture, section 7).
+
+9. **The glyph.** The line of a photo, a video, a voice message and an album opens with the kit's glyph of its kind
+   (`design/system/icons`): `image` for a photo, `video` for a video, `mic` for a voice message and `images` for an
+   album, whatever it holds. It is drawn at the kit's small icon size (`icon-small`), in `ink-2` whatever the colour of
+   the words, centred on their letters, a space after it; the row cuts the words at their end and never the glyph
+   (rule 5). In a group it stands after the member's name and the dot, before the words. Every other line has none: a
+   text, a place, a video message ("Video message, 0:12"), any other file, a draft, typing and the hints of rule 7.
+   Android's row drew the first three since the redesign v2 (MSG-26); iOS and the desktop draw them as it does, and
+   the three draw the fourth.
+10. **A picture with its caption.** When the message the line shows is a photo or a video with its caption, which the
+    conversation shows as one message (MSG-20, "shownBy" of `tools/replies`), the line is the glyph of the picture and
+    the words of the caption by rules 1 to 4, whichever of the two is the last. The caption is the text right after the
+    picture, of its author, 0 to 5 s after it, neither forwarded nor private nor a place; between two people also the
+    words of the person that came 0 to 5 s after their picture and that the phone stands before it
+    ([MESSAGE-TIME-AND-EDITS.md](MESSAGE-TIME-AND-EDITS.md) 2.4.4). Words of another author, words with another message
+    between them and the picture, and words after a voice message, a video message or any other file are no caption.
+    A picture whose caption has not come yet says what it is, "Photo" or "Video", and the line changes when it comes,
+    as with any new message: in a group the caption comes up to 5 s after the picture.
+11. **An album.** The line of an album is the glyph `images` and the words of its caption, else what the album holds:
+    "Album: 5 photos", "Album: 3 photos, 2 videos", "Album: 4 videos"
+    ([DESIGN-media-albums.md](../DESIGN-media-albums.md) 5.5), whichever of its messages is the last. Its caption is,
+    between two people, the text that names the album, whenever it came; in a group, the first text of the album's
+    author, neither private nor a place, 0 to 5 s after the row of its item count minus 1, when the album's items say
+    that it has a caption, whatever stands between them (2.3 there).
+12. **What is spoken.** The glyph says nothing to a screen reader. A picture or an album with its caption is heard as
+    its kind, then the words, as a label and what it labels ([SPOKEN.md](SPOKEN.md) section 1: the colon of
+    `air_spoken_label_format`, ": " in English): "Photo: The sea this morning", "Album: 5 photos: The sea this
+    morning". No string is new. A line without a caption is heard as it reads ("Photo", "Voice message", "Album: 5
+    photos"). In a group the member's name comes first, as before. The row's one sentence says it where it said the
+    words.
+13. **Old clients.** Nothing new travels, and no caption of a single picture is marked on the wire: the line knows a
+    caption by the rule of the conversation alone, so the photos and the words of a client from before albums, or of
+    an album sent with "Group" off, read as the last photo with its caption (DESIGN-media-albums.md 2.7).
+
+## 6. Clients
 
 - **iOS** (task 54, first): `ChatListContent.lineWords` (rules 1 to 4), the line of a text and of an album
   (`ChatListContent.line`, `MediaAlbumLog.listPreview`), the draft (`draftPreview`), the hint (`Preview.Kind.hint`, in
@@ -70,7 +118,20 @@ showed nothing for a message it could not name, and for a chat whose messages ha
 - **Android** (next): the same set and the same cases, read from the vectors by its tests.
 - **The desktop** (after Android): the same.
 
-## 6. Not in this version
+Version 2 (section 5) goes in the same order. **iOS** first, in each list that draws a chat's row: the list of chats
+of the phone and of the iPad, and the list of topics. **Android** next, by the same vectors; its row drew the glyph of
+a photo, a video and a voice message already. **The desktop** after the phones; its set of glyphs (`img/air`) gains
+`images`. Each reads `tools/chatlist-line/caption_vectors.json` in its tests, its logs built as its tests of
+`tools/replies` build them.
+
+## 7. Not in this version
 
 - An unread count kept for up to a minute after the message it counted went past its end (iOS `AirUnreadCounts`) is
   noted for later; it is not part of this version.
+- The count of unread messages: a photo or a video with its caption counts as two on every client, and an album with
+  its caption as one (DESIGN-media-albums.md 5.5). Version 2 does not change it.
+- A file forwarded with its line ([DESIGN-forward-multi.md](DESIGN-forward-multi.md) 5.1): the list shows the line of
+  the forward, as before.
+- A small picture of the photo before the words, as in the tester's example: the list reads no picture.
+- Notifications, the band and the push previews ([PUSH_PREVIEWS.md](PUSH_PREVIEWS.md)) keep their words, and a message
+  found by the command line its own, without a glyph.

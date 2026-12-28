@@ -1,0 +1,1665 @@
+{
+ "contract": "docs/CHATLIST-LINE.md",
+ "section": 5,
+ "version": 1,
+ "captionMs": 5000,
+ "glyphs": {
+  "photo": "image",
+  "video": "video",
+  "voice": "mic",
+  "album": "images"
+ },
+ "spokenFormat": "%1$s: %2$s",
+ "cases": [
+  {
+   "says": "A person's photo and its caption right after it: the glyph of a photo and the words of the caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "The sea this morning",
+    "spoken": "Photo: The sea this morning"
+   }
+  },
+  {
+   "says": "A person's video and its caption: the glyph of a video.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 2000,
+     "words": "Look"
+    }
+   ],
+   "line": {
+    "glyph": "video",
+    "author": null,
+    "caption": 2,
+    "words": "Look",
+    "spoken": "Video: Look"
+   }
+  },
+  {
+   "says": "Our photo and our caption, as we send them.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "The sea this morning",
+    "spoken": "Photo: The sea this morning"
+   }
+  },
+  {
+   "says": "Words 5 s after the photo are its caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 5000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "The sea this morning",
+    "spoken": "Photo: The sea this morning"
+   }
+  },
+  {
+   "says": "Words 5 s and 1 ms after the photo are a message of their own: no glyph.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 5001,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "Our words right after the person's photo are no caption of it.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "Our message between the photo and the person's words: those are no caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 500,
+     "words": "Nice"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "A text forwarded right after a photo is no caption: the line is the forward's own.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "\u21aa Forwarded from Z\nThe sea this morning",
+     "forwarded": true
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": null,
+    "spoken": null
+   }
+  },
+  {
+   "says": "A place sent right after a photo is no caption: the line is the place's own.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "place",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "khandaq-location:21.422487,39.826206"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": null,
+    "spoken": null
+   }
+  },
+  {
+   "says": "A photo whose caption has not come: the glyph and what it is.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": null,
+    "words": "Photo",
+    "spoken": "Photo"
+   }
+  },
+  {
+   "says": "A video without a caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "line": {
+    "glyph": "video",
+    "author": null,
+    "caption": null,
+    "words": "Video",
+    "spoken": "Video"
+   }
+  },
+  {
+   "says": "A caption with no words: the line of the photo without one (rule 3).",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "\u3164"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "Photo",
+    "spoken": "Photo"
+   }
+  },
+  {
+   "says": "Words the person wrote a moment after their photo, which the phone stands before it: its caption all the same.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "words": "The sea this morning",
+     "arrived": 5000
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 4900
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 1,
+    "words": "The sea this morning",
+    "spoken": "Photo: The sea this morning"
+   }
+  },
+  {
+   "says": "Words that came before the photo are not its caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": null,
+    "words": "Photo",
+    "spoken": "Photo"
+   }
+  },
+  {
+   "says": "Words that came right after the photo but waited 9 s after the second they say are not its caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "words": "The sea this morning",
+     "arrived": 9000
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 8000
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": null,
+    "words": "Photo",
+    "spoken": "Photo"
+   }
+  },
+  {
+   "says": "A caption with line breaks and fillers at its ends: its words on one line (rules 1 and 4).",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "\u3164See you\nat one\n"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "See you at one",
+    "spoken": "Photo: See you at one"
+   }
+  },
+  {
+   "says": "A caption from right to left keeps its mark of direction at its end.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "\u0645\u0631\u062d\u0628\u0627\u200f"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "\u0645\u0631\u062d\u0628\u0627\u200f",
+    "spoken": "Photo: \u0645\u0631\u062d\u0628\u0627\u200f"
+   }
+  },
+  {
+   "says": "A voice message: the microphone and what it is.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "line": {
+    "glyph": "mic",
+    "author": null,
+    "caption": null,
+    "words": "Voice message",
+    "spoken": "Voice message"
+   }
+  },
+  {
+   "says": "Words right after a voice message are no caption of it.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "A video message has no glyph: its line is its own, as before.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "circle",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": null,
+    "spoken": null
+   }
+  },
+  {
+   "says": "Words right after a video message are no caption of it.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "circle",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "Any other file has no glyph: its line is its own, as before.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "file",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "name": "notes.pdf"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": null,
+    "spoken": null
+   }
+  },
+  {
+   "says": "Words right after any other file are no caption of it.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "file",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "name": "notes.pdf"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "A photo with its caption, then a later message: the line is the later message.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 60000,
+     "words": "Nice"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": null,
+    "caption": null,
+    "words": "Nice",
+    "spoken": "Nice"
+   }
+  },
+  {
+   "says": "A photo after a photo with its caption: the line is the later photo, without the caption before it.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 2000
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": null,
+    "words": "Photo",
+    "spoken": "Photo"
+   }
+  },
+  {
+   "says": "Three photos and words right after the last, as a client from before albums sends them: a photo with its caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 4,
+    "words": "The sea this morning",
+    "spoken": "Photo: The sea this morning"
+   }
+  },
+  {
+   "says": "An album of two photos with its caption: the glyph of an album and the words of the caption.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 400,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": null,
+    "caption": 3,
+    "words": "The sea this morning",
+    "spoken": "Album: 2 photos: The sea this morning"
+   }
+  },
+  {
+   "says": "The caption of an album came before its items: the line takes it all the same.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "album": {
+      "index": 0,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 1,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 4,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "album": {
+      "index": 2,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": null,
+    "caption": 1,
+    "words": "The sea this morning",
+    "spoken": "Album: 3 photos: The sea this morning"
+   }
+  },
+  {
+   "says": "An album without a caption: the glyph of an album and what it holds.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": false,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": false,
+      "videos": 0
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": null,
+    "caption": null,
+    "words": "Album: 2 photos",
+    "spoken": "Album: 2 photos"
+   }
+  },
+  {
+   "says": "An album of photos and a video with its caption: the glyph of an album, whatever it holds.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 1
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "album": {
+      "index": 1,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 1
+     }
+    },
+    {
+     "row": 3,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 2,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 1
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 3,
+      "of": 1,
+      "caption": true,
+      "videos": 1
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": null,
+    "caption": 4,
+    "words": "The sea this morning",
+    "spoken": "Album: 2 photos, 1 video: The sea this morning"
+   }
+  },
+  {
+   "says": "An album of videos alone has the glyph of an album too.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": false,
+      "videos": 2
+     }
+    },
+    {
+     "row": 2,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": false,
+      "videos": 2
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": null,
+    "caption": null,
+    "words": "Album: 2 videos",
+    "spoken": "Album: 2 videos"
+   }
+  },
+  {
+   "says": "An album whose caption has no words says what it holds (rule 3).",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 400,
+     "words": "\u3164",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": null,
+    "caption": 3,
+    "words": "Album: 2 photos",
+    "spoken": "Album: 2 photos"
+   }
+  },
+  {
+   "says": "Our message between the items of an album changes nothing.",
+   "group": false,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 100,
+     "words": "Nice"
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "album": {
+      "index": -1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": null,
+    "caption": 4,
+    "words": "The sea this morning",
+    "spoken": "Album: 2 photos: The sea this morning"
+   }
+  },
+  {
+   "says": "Saved Messages: our photo with its caption (the report of inbox #256).",
+   "group": false,
+   "saved": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 800,
+     "words": "Text"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "Text",
+    "spoken": "Photo: Text"
+   }
+  },
+  {
+   "says": "Saved Messages: our photo alone.",
+   "group": false,
+   "saved": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": null,
+    "words": "Photo",
+    "spoken": "Photo"
+   }
+  },
+  {
+   "says": "In a group a member's photo and their caption right after it: the member, the glyph, the words.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": "A",
+    "caption": 2,
+    "words": "The sea this morning",
+    "spoken": "Photo: The sea this morning"
+   }
+  },
+  {
+   "says": "In a group a member's video and their caption.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "video",
+     "author": "B",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 2000,
+     "words": "Look"
+    }
+   ],
+   "line": {
+    "glyph": "video",
+    "author": "B",
+    "caption": 2,
+    "words": "Look",
+    "spoken": "Video: Look"
+   }
+  },
+  {
+   "says": "In a group a photo whose caption has not come yet: the photo's line until it comes.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": "A",
+    "caption": null,
+    "words": "Photo",
+    "spoken": "Photo"
+   }
+  },
+  {
+   "says": "In a group another member's message between the photo and the words: those are no caption.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 500,
+     "words": "Nice"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": "A",
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "In a group a private text right after a photo is no caption: the line is its own.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "The sea this morning",
+     "private": true
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": "A",
+    "caption": null,
+    "words": null,
+    "spoken": null
+   }
+  },
+  {
+   "says": "In a group our photo and our caption: no member before the glyph.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": "image",
+    "author": null,
+    "caption": 2,
+    "words": "The sea this morning",
+    "spoken": "Photo: The sea this morning"
+   }
+  },
+  {
+   "says": "In a group the caption of an album: the first words of its author 0 to 5 s after its last item, whatever stands between them.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": true,
+     "ms": 200,
+     "words": "Nice"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": "A",
+    "caption": 4,
+    "words": "The sea this morning",
+    "spoken": "Album: 2 photos: The sea this morning"
+   }
+  },
+  {
+   "says": "In a group an album whose items say it has no caption takes none: the words after it are a message.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": false,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": false,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": "A",
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "In a group words 5 s and 1 ms after the last item of an album are no caption of it.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 5101,
+     "words": "The sea this morning"
+    }
+   ],
+   "line": {
+    "glyph": null,
+    "author": "A",
+    "caption": null,
+    "words": "The sea this morning",
+    "spoken": "The sea this morning"
+   }
+  },
+  {
+   "says": "In a group the caption of an album with no words says what the album holds (rule 3).",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "\u3164"
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": "A",
+    "caption": 3,
+    "words": "Album: 2 photos",
+    "spoken": "Album: 2 photos"
+   }
+  },
+  {
+   "says": "In a group an album without a caption, its last item the last message.",
+   "group": true,
+   "saved": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 3,
+      "of": 1,
+      "caption": false,
+      "videos": 0
+     }
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 100,
+     "album": {
+      "index": 1,
+      "count": 3,
+      "of": 1,
+      "caption": false,
+      "videos": 0
+     }
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 200,
+     "album": {
+      "index": 2,
+      "count": 3,
+      "of": 1,
+      "caption": false,
+      "videos": 0
+     }
+    }
+   ],
+   "line": {
+    "glyph": "images",
+    "author": "A",
+    "caption": null,
+    "words": "Album: 3 photos",
+    "spoken": "Album: 3 photos"
+   }
+  }
+ ]
+}

@@ -619,7 +619,10 @@ photos, and those show on the album.
   chat's own notification, `HelperMsgNotification.java:96-121`; iOS: the same request identifier;
   the desktop: no new alert), or nothing when it is gone.
 - The tray, the band and the chat list say the same: the caption, else "Album: 5 photos"; in a group
-  after "Name: ". Today iOS lists a photo as "Incoming file: name" (`ChatListContent.swift:51-54`).
+  after "Name: ". The chat list draws the kit's glyph of an album (`images`) before them, whatever it
+  holds, and a screen reader hears what the album holds before its caption, "Album: 5 photos: The sea
+  this morning" (docs/CHATLIST-LINE.md rules 9 to 12, inbox #256, 29.12.2026). The tray and the band
+  keep the emoji of the body above.
 
 ### 5.6 Push previews (`docs/PUSH_PREVIEWS.md`)
 

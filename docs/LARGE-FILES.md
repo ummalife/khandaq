@@ -387,6 +387,9 @@ from zero while the part is there.
     On Android (28.12.2026) its own send there goes by that rule too, at its first send, a send again and its
     resume: its BEGIN and what follows it go only to a member the author would answer there, asked before each
     packet (`GroupFileHolderServe.ownSend`), and the send waits while none of them is online.
+    A send to one member, the whole file again or the chunks it asked for, goes to that member only while its peer
+    id names the key it named as the member asked: Android (28.12.2026) reads that key as the request comes and
+    asks before each packet; the desktop finds the member by that key before each packet.
   - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back. On iOS (MED-16,
     24.12.2026) a member's file whose sender is not in the group keeps its part and waits for them, its entry
     "Waiting for the connection" with its bar and Cancel: it sends no request and counts no silence meanwhile, and

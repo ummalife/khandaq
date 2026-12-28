@@ -209,15 +209,25 @@ public final class NgcGroupFileTransfer
          * goes to (GroupFileHolderServe.ownSend); null for a resend.
          */
         private final GroupFileHolderServe.OwnSend ownSend;
+        /**
+         * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): of a send to one member, the key its peer id named as the
+         * member asked; null for the own send.
+         */
+        private final String memberKey;
         long[] peerIds;
         /** KHANDAQ (MED-16): dropStopped left none of the targets: every one of them stopped the file. */
         boolean allStopped;
 
-        PeerSendTargets(final long[] peerIds, final boolean fanOutAllOnline)
+        /**
+         * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send to the one member of {@code peerId} that asked, by
+         * the key {@code memberKey} that peer id named then.
+         */
+        PeerSendTargets(final long peerId, final String memberKey)
         {
-            this.peerIds = peerIds != null ? peerIds : new long[0];
-            this.fanOutAllOnline = fanOutAllOnline;
+            this.peerIds = new long[]{peerId};
+            this.fanOutAllOnline = false;
             this.ownSend = null;
+            this.memberKey = memberKey;
         }
 
         /** KHANDAQ (GRP-28, section 12 rule 7): the own send of a file, to the members online it goes to. */
@@ -225,6 +235,7 @@ public final class NgcGroupFileTransfer
         {
             this.fanOutAllOnline = true;
             this.ownSend = ownSend;
+            this.memberKey = null;
             this.peerIds = ownSend.of(groupNum, HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));
         }
 
@@ -238,9 +249,11 @@ public final class NgcGroupFileTransfer
             {
                 peerIds = ownSend.of(groupNum, HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));
             }
-            else if (peerIds.length > 0 && !isGroupPeer(groupNum, peerIds[0]))
+            else if (peerIds.length > 0 && !(isGroupPeer(groupNum, peerIds[0])
+                                             && sameMember(memberKey, peerPubkeyOf(groupNum, peerIds[0]))))
             {
-                // KHANDAQ (0.2.56): the member who asked has left: nobody to serve.
+                // KHANDAQ (0.2.56): the member who asked has left: nobody to serve. KHANDAQ (MED-16): nor once its
+                // peer id names another key.
                 peerIds = new long[0];
             }
         }
@@ -926,6 +939,16 @@ public final class NgcGroupFileTransfer
         }
         final String key = beginResendKey(g.group_identifier, g.msg_id_hash);
         final boolean isUserSend = targetPeerId < 0L;
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send to one member goes to the member that asked, by the
+        // key its peer id named as it asked (sameMember, before each packet); without one, nothing goes.
+        final String memberKey = isUserSend ? null
+                : peerPubkeyOf(tox_group_by_groupid__wrapper(g.group_identifier), targetPeerId);
+        if (!isUserSend && (memberKey == null))
+        {
+            HelperGeneric.logI(TAG, "send:skip no key of the member peer=" + targetPeerId + " msg="
+                    + g.msg_id_hash.substring(0, 8));
+            return;
+        }
         final String serveKey = (!isUserSend && (wanted != null)) ? (key + ":" + targetPeerId) : null;
         final boolean queued;
         if (isUserSend)
@@ -995,11 +1018,11 @@ public final class NgcGroupFileTransfer
                 {
                     if (serveKey != null)
                     {
-                        sendGroupFileSelectiveOnWorker(g, targetPeerId, serveKey);
+                        sendGroupFileSelectiveOnWorker(g, targetPeerId, memberKey, serveKey);
                     }
                     else
                     {
-                        sendGroupFileChunkedOnWorker(g, targetPeerId);
+                        sendGroupFileChunkedOnWorker(g, targetPeerId, memberKey);
                     }
                 }
                 finally
@@ -1101,9 +1124,10 @@ public final class NgcGroupFileTransfer
      *
      * <p>A resend for one member's request ({@code targetPeerId >= 0}) serves that member and leaves the file's state
      * alone: it reported progress and "failed" for a file that had gone, and its chunks moved the resume point of the
-     * file's own send.
+     * file's own send. KHANDAQ (MED-16): it goes by {@code memberKey}, the key that peer id named as the member asked.
      */
-    private static void sendGroupFileChunkedOnWorker(final GroupMessage g, final long targetPeerId)
+    private static void sendGroupFileChunkedOnWorker(final GroupMessage g, final long targetPeerId,
+                                                     final String memberKey)
     {
         final boolean ownSend = targetPeerId < 0L;
         try
@@ -1119,7 +1143,7 @@ public final class NgcGroupFileTransfer
             }
             try (InputStream in = src.stream)
             {
-                sendChunkedFrom(g, targetPeerId, ownSend, in, src.size);
+                sendChunkedFrom(g, targetPeerId, memberKey, ownSend, in, src.size);
             }
         }
         catch (Exception e)
@@ -1132,8 +1156,9 @@ public final class NgcGroupFileTransfer
         }
     }
 
-    private static void sendChunkedFrom(final GroupMessage g, final long targetPeerId, final boolean ownSend,
-                                        final InputStream in, final long fileSize) throws IOException
+    private static void sendChunkedFrom(final GroupMessage g, final long targetPeerId, final String memberKey,
+                                        final boolean ownSend, final InputStream in, final long fileSize)
+            throws IOException
     {
         final byte version = sendVersionOf(fileSize, LargeFileRules.GROUP_V2_SEND);
         if (version == 0)
@@ -1156,7 +1181,7 @@ public final class NgcGroupFileTransfer
         // online rule 7 lets the file go to, at its start and before each packet; a resend to the member that asked.
         final PeerSendTargets sendTargets = ownSend
                 ? new PeerSendTargets(groupNum, GroupFileHolderServe.ownSend(g))
-                : new PeerSendTargets(new long[]{targetPeerId}, false);
+                : new PeerSendTargets(targetPeerId, memberKey);
         if (!sendTargets.hasPrivatePeer())
         {
             // KHANDAQ (0.2.56): nobody else in the group, or nobody online: the file waits for a member.
@@ -1789,6 +1814,15 @@ public final class NgcGroupFileTransfer
         {
             return null;
         }
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether a peer id that named the key {@code keyAsked} as its
+     * member asked names that member still, by the key it names now, {@code keyNow}; null, of either, is no member.
+     */
+    static boolean sameMember(final String keyAsked, final String keyNow)
+    {
+        return (keyAsked != null) && (keyNow != null) && keyAsked.equalsIgnoreCase(keyNow);
     }
 
     /** Chunks are still landing for this assembly — same "healthy transfer" window the NACK timer uses. */
@@ -4015,10 +4049,11 @@ public final class NgcGroupFileTransfer
      * Resend only the chunks the receiver marked missing — avoids re-streaming the whole file each retry. KHANDAQ
      * (0.2.56): at the pace, like every other packet of a group file; it pushed them back to back and gave up at the
      * first refusal (-99) of toxcore's full send array. KHANDAQ (0.2.57): the chunks are those of the member's resend
-     * of the file ({@code serveKey}, NgcFileServes), which the member's requests add to while it runs.
+     * of the file ({@code serveKey}, NgcFileServes), which the member's requests add to while it runs. KHANDAQ
+     * (MED-16): they go by {@code memberKey}, the key that peer id named as the member asked.
      */
     private static void sendGroupFileSelectiveOnWorker(final GroupMessage g, final long targetPeerId,
-                                                       final String serveKey)
+                                                       final String memberKey, final String serveKey)
     {
         try
         {
@@ -4037,7 +4072,7 @@ public final class NgcGroupFileTransfer
                 {
                     return;
                 }
-                final PeerSendTargets targets = new PeerSendTargets(new long[]{targetPeerId}, false);
+                final PeerSendTargets targets = new PeerSendTargets(targetPeerId, memberKey);
 
                 byte[] msgId;
                 try

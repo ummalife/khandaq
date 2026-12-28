@@ -126,6 +126,12 @@ public class GroupRelayedHistoryTest
     private static final String LEGACY_WORDS = "Five, in sha Allah";
 
     private static final long HOUR_MS = 3_600_000L;
+    /**
+     * At most how long the receipts that should come are waited for; the wait ends once they are all there. KHANDAQ
+     * (28.12.2026): Robolectric runs every SQLite call of the JVM on one thread under one lock, and on a busy machine
+     * one read of a serve of the history waited there more than 11 s, longer than its test waited.
+     */
+    private static final long WAIT_MS = 60_000L;
 
     /** The size of a file whose bytes came whole: not the one its row was stored with (see {@link #file}). */
     private static final long WHOLE_FILE_BYTES = 245_760L;
@@ -1596,7 +1602,7 @@ public class GroupRelayedHistoryTest
          */
         static List<Sent> receipts(final int expected) throws InterruptedException
         {
-            final long until = System.currentTimeMillis() + 5_000L;
+            final long until = System.currentTimeMillis() + WAIT_MS;
             while (count() < expected && System.currentTimeMillis() < until)
             {
                 Thread.sleep(25L);

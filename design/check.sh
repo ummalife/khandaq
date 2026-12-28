@@ -54,6 +54,9 @@ python3 -I -W error "$ROOT/tools/chatlist-filter/build_filter_vectors.py" --chec
 # The line under a chat's name (task 54, MSG-48): the line breaks, what is no words, its ends, and a text with none
 # (docs/CHATLIST-LINE.md).
 python3 -I -W error "$ROOT/tools/chatlist-line/build_line_vectors.py" --check
+# The line of a picture, a voice message and an album (inbox #256, MSG-49): the glyph of its kind, the caption the
+# conversation shows with it, its words and what a screen reader hears (docs/CHATLIST-LINE.md section 5).
+python3 -I -W error "$ROOT/tools/chatlist-line/build_caption_vectors.py" --check
 # Who sees that I'm online (PRS-02): the packets, whose presence is approximate and the words for it
 # (docs/DESIGN-online-badge.md).
 python3 -I -W error "$ROOT/tools/presence/build_presence_vectors.py" --check

@@ -175,6 +175,14 @@ public:
      * QR code goes there, and a toast says so, or a notice that it could not.
      */
     void applySaveQr(const QString& path);
+    /**
+     * Where Save QR code of Share link puts the picture: the system's save dialog (QFileDialog),
+     * which gives a name typed without .png the suffix; the tests stand in. An empty path is no
+     * choice.
+     */
+    std::function<QString(QWidget* parent, const QString& title, const QString& path,
+                          const QString& filter)>
+        askPath;
     const AirGroupInfo& groupInfo() const;
     /**
      * KHANDAQ (parity MSG-14, 02.12.2026): the panel "Files" of the history section opens over the

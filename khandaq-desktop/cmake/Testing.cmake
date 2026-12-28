@@ -25,8 +25,11 @@ enable_testing()
 function(auto_test subsystem module extra_res extra_libs)
   # KHANDAQ (27.12.2026): every test is built with the guard that keeps it from the password store of
   # the computer it runs on (CredentialStoreGuard).
+  # KHANDAQ (28.12.2026): and with the one that stops it at a file or colour dialog of the system, which
+  # writes into the settings of the computer when it closes (test/common/systemdialogguard.cpp).
   add_executable(test_${module}
-    test/${subsystem}/${module}_test.cpp test/common/systemstoreguard.cpp ${extra_res})
+    test/${subsystem}/${module}_test.cpp test/common/systemstoreguard.cpp
+    test/common/systemdialogguard.cpp ${extra_res})
   target_link_libraries(test_${module}
     ${PROJECT_NAME}_static
     ${CHECK_LIBRARIES}

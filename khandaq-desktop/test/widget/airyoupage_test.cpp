@@ -46,7 +46,6 @@
 #include <QClipboard>
 #include <QDir>
 #include <QFile>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QLabel>
 #include <QMenu>
@@ -300,23 +299,20 @@ bool share(QWidget* page, const char* item)
 }
 
 /**
- * The name of the file the save dialog that item of Share profile opens suggests; the dialog is closed unanswered.
+ * The name of the file the save dialog of that item of Share profile suggests: its stand-in keeps
+ * the path it is given and chooses nothing, as Cancel. A real dialog writes into the settings of
+ * the computer when it closes (test/common/systemdialogguard.cpp).
  */
-QString suggestedFileName(QWidget* page, const char* item)
+QString suggestedFileName(AirYouPage* page, const char* item)
 {
     QString name;
-    QTimer poll;
-    poll.setInterval(10);
-    QObject::connect(&poll, &QTimer::timeout, [&name, &poll]() {
-        auto* const dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
-        if (dialog) {
-            name = QFileInfo(dialog->selectedFiles().value(0)).fileName();
-            poll.stop();
-            dialog->reject();
-        }
-    });
-    poll.start();
+    const auto systemDialog = page->askPath;
+    page->askPath = [&name](QWidget*, const QString&, const QString& path, const QString&) {
+        name = QFileInfo(path).fileName();
+        return QString();
+    };
     share(page, item);
+    page->askPath = systemDialog;
     return name;
 }
 

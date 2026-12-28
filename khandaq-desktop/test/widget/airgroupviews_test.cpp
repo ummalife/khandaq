@@ -45,7 +45,6 @@
 #include <QDialog>
 #include <QDir>
 #include <QFile>
-#include <QFileDialog>
 #include <QFileInfo>
 #include <QImage>
 #include <QInputMethodEvent>
@@ -374,24 +373,20 @@ bool shareLink(QWidget* dossier, const char* item)
 }
 
 /**
- * KHANDAQ (GRP-30): the name of the file Save QR code of Share link suggests; the dialog is closed
- * unanswered, so nothing is saved.
+ * KHANDAQ (GRP-30): the name of the file Save QR code of Share link suggests; the dialog's stand-in
+ * keeps the path it is given and chooses nothing, as Cancel, so nothing is saved. A real dialog
+ * writes into the settings of the computer when it closes (test/common/systemdialogguard.cpp).
  */
-QString suggestedQrFileName(QWidget* dossier)
+QString suggestedQrFileName(AirGroupDossier* dossier)
 {
     QString name;
-    QTimer poll;
-    poll.setInterval(10);
-    QObject::connect(&poll, &QTimer::timeout, [&name, &poll] {
-        auto* const dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget());
-        if (dialog) {
-            name = QFileInfo(dialog->selectedFiles().value(0)).fileName();
-            poll.stop();
-            dialog->reject();
-        }
-    });
-    poll.start();
+    const auto systemDialog = dossier->askPath;
+    dossier->askPath = [&name](QWidget*, const QString&, const QString& path, const QString&) {
+        name = QFileInfo(path).fileName();
+        return QString();
+    };
     shareLink(dossier, "groupSaveQr");
+    dossier->askPath = systemDialog;
     return name;
 }
 

@@ -51,8 +51,15 @@ public class SoundWiringTest
                                                  "OutgoingMedia.java", "ShareActivity.java")), found);
         assertEquals(2, count(code("OutgoingMedia.java"), SENT));
         // KHANDAQ (task 26): and a circle that goes, in each chat (circle_host), as a voice note.
-        assertEquals(5, count(code("MessageListActivity.java"), SENT));
-        assertEquals(6, count(code("GroupMessageListActivity.java"), SENT));
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): and, in each chat, the Send of an SVG pasted into the field,
+        // asked about as a document picked with File is; on Send only, not when its question is closed.
+        assertEquals(6, count(code("MessageListActivity.java"), SENT));
+        assertEquals(7, count(code("GroupMessageListActivity.java"), SENT));
+        for (final String chat : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
+        {
+            assertTrue(chat, flat(body(code(chat), "private void askPastedFile(final Uri file, final Runnable next)"))
+                    .contains(SENT + " }, next);"));
+        }
         assertEquals(2, count(code("MediaSendPreviewHelper.java"), SENT));
         assertEquals(1, count(code("ConferenceMessageListActivity.java"), SENT));
         assertEquals(3, count(code("ShareActivity.java"), SENT));

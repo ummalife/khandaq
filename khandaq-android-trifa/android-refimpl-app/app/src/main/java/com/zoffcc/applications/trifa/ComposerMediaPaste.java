@@ -10,6 +10,7 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -21,7 +22,8 @@ import androidx.core.view.ViewCompat;
  * KHANDAQ (0.2.60): a photo or a video pasted into the field of a chat goes out as one picked from the gallery,
  * through the send preview: pasted from the field's menu (Paste), given by a keyboard (an image or a GIF it offers),
  * or dropped on it. Text, and anything that is not a photo or a video, is pasted by the field as before, as plain
- * text (inbox #31, {@link #asPlainText}).
+ * text (inbox #31, {@link #asPlainText}). KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG, which goes as a
+ * file, is asked about as a document picked with File, one at a time ({@link Sink#ask}).
  * <p>
  * The field tells keyboards it takes images and videos ({@link #MIME_TYPES}); AppCompatEditText, and the platform
  * from Android 12, bring a paste, a keyboard's content and a drop here (ViewCompat.performReceiveContent).
@@ -35,6 +37,17 @@ final class ComposerMediaPaste
     interface Sink
     {
         void send(@NonNull List<Uri> uris);
+
+        /**
+         * An SVG of the paste, which goes as a file: the chat asks about it as about a document picked with File, and
+         * runs {@code next} once that question is closed, whatever the answer, for the next one. A sink that asks
+         * nothing sends it as the photos.
+         */
+        default void ask(@NonNull final Uri file, @NonNull final Runnable next)
+        {
+            send(Collections.singletonList(file));
+            next.run();
+        }
     }
 
     private ComposerMediaPaste()
@@ -66,14 +79,41 @@ final class ComposerMediaPaste
         @Override
         public ContentInfoCompat onReceiveContent(@NonNull final View view, @NonNull final ContentInfoCompat payload)
         {
-            final Pair<ContentInfoCompat, ContentInfoCompat> split = split(view.getContext(), payload);
+            final Context context = view.getContext();
+            final Pair<ContentInfoCompat, ContentInfoCompat> split = split(context, payload);
             final List<Uri> uris = uris(split.first);
             if (!uris.isEmpty())
             {
                 held = payload;
-                sink.send(uris);
+                final List<Uri> media = new ArrayList<>(uris.size());
+                final List<Uri> files = new ArrayList<>();
+                for (final Uri uri : uris)
+                {
+                    (MediaSendPreviewHelper.isSvg(context, uri) ? files : media).add(uri);
+                }
+                if (!media.isEmpty())
+                {
+                    sink.send(media);
+                }
+                askFrom(files, 0);
             }
             return asPlainText(split.second);
+        }
+
+        /** Asks about {@code files} from {@code index} on, each once the question before it is closed. */
+        private void askFrom(@NonNull final List<Uri> files, final int index)
+        {
+            if (index >= files.size())
+            {
+                return;
+            }
+            final AtomicBoolean closed = new AtomicBoolean();
+            sink.ask(files.get(index), () -> {
+                if (closed.compareAndSet(false, true))
+                {
+                    askFrom(files, index + 1);
+                }
+            });
         }
     }
 
@@ -98,7 +138,8 @@ final class ComposerMediaPaste
     /**
      * The photos and videos of a payload (first) and the rest, which the field pastes itself (second); either is
      * null when there is none. An item is a photo or a video when it is a file (a uri) and the clip says it holds
-     * images or videos, or, for a clip that does not say (a file manager's), when the file is one.
+     * images or videos, or, for a clip that does not say (a file manager's), when the file is one. An SVG is taken
+     * from either clip, to be asked about as a file.
      */
     @NonNull
     static Pair<ContentInfoCompat, ContentInfoCompat> split(@NonNull final Context context,
@@ -109,7 +150,8 @@ final class ComposerMediaPaste
                                                           || description.hasMimeType(MIME_TYPES[1]));
         return payload.partition(item -> item.getUri() != null
                                          && (declared || MediaSendPreviewHelper.isPreviewableMedia(context,
-                                                                                                   item.getUri())));
+                                                                                                   item.getUri())
+                                             || MediaSendPreviewHelper.isSvg(context, item.getUri())));
     }
 
     /** The files of a payload, in order. */

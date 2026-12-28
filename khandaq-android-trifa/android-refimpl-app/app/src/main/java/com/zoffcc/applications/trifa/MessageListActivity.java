@@ -332,7 +332,21 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         HelperGeneric.apply_chat_input_field_style(ml_new_message);
         ChatReplyPreviewController.bind(this, ml_new_message);
         // KHANDAQ (0.2.60): a photo or a video pasted into the field goes out through the send preview.
-        ComposerMediaPaste.attach(ml_new_message, this::sendPickedMediaToPreview);
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG pasted is asked about, as a document picked with File.
+        ComposerMediaPaste.attach(ml_new_message, new ComposerMediaPaste.Sink()
+        {
+            @Override
+            public void send(final List<Uri> uris)
+            {
+                sendPickedMediaToPreview(uris);
+            }
+
+            @Override
+            public void ask(final Uri file, final Runnable next)
+            {
+                askPastedFile(file, next);
+            }
+        });
 
         messageSearchView = ChatSearchField.bind(findViewById(R.id.search_view_messages));
         messageSearchView.setQueryHint(getString(R.string.messages_search_default_text));
@@ -2136,6 +2150,27 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         sheet.setContentView(content);
         // KHANDAQ (tester 23.11): whole, not at the peek height, so nothing of it waits below the screen.
         AttachSheet.showWhole(sheet);
+    }
+
+    /**
+     * KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG pasted into the field, which goes as a file, is asked
+     * about as a document picked with File is, and goes byte for byte on Send; {@code next} asks about the next one
+     * once this question is closed (ComposerMediaPaste.Sink#ask).
+     */
+    private void askPastedFile(final Uri file, final Runnable next)
+    {
+        MediaSendPreviewHelper.persistUriPermissions(this, java.util.Collections.singletonList(file));
+        final Intent data = new Intent();
+        data.setData(file);
+        data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        AirFileSendQuestion.askThen(this, file, null, () -> {
+            prepareFriendMediaSendContext();
+            // KHANDAQ (MED-25): a file goes byte for byte, whatever it holds.
+            OutgoingMedia.sendingAsFiles(java.util.Collections.singleton(file), () -> {
+                add_attachment(this, data, data, -1, true);
+            });
+            KhandaqSounds.messageSent();
+        }, next);
     }
 
     /** KHANDAQ (Figma attach grid): route 1..N picked media Uris into the existing send preview / send flow. */

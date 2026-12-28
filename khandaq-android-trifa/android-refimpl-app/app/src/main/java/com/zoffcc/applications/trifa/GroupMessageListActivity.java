@@ -557,7 +557,21 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         HelperGeneric.apply_chat_input_field_style(ml_new_group_message);
         ChatReplyPreviewController.bind(this, ml_new_group_message);
         // KHANDAQ (0.2.60): a photo or a video pasted into the field goes out through the send preview.
-        ComposerMediaPaste.attach(ml_new_group_message, this::sendPickedMediaToGroup);
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG pasted is asked about, as a document picked with File.
+        ComposerMediaPaste.attach(ml_new_group_message, new ComposerMediaPaste.Sink()
+        {
+            @Override
+            public void send(final List<Uri> uris)
+            {
+                sendPickedMediaToGroup(uris);
+            }
+
+            @Override
+            public void ask(final Uri file, final Runnable next)
+            {
+                askPastedFile(file, next);
+            }
+        });
         groupMentionInputController = new GroupMentionInputController();
         groupMentionInputController.bind(this, ml_new_group_message, findViewById(R.id.emoji_bar),
                 () -> group_id);
@@ -2580,6 +2594,26 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         {
             HelperGeneric.logI(TAG, "open_group_camera_capture:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): as in a conversation (MessageListActivity.askPastedFile), in this
+     * group, where a send that takes long asks with its time (GroupLongSend).
+     */
+    private void askPastedFile(final Uri file, final Runnable next)
+    {
+        MediaSendPreviewHelper.persistUriPermissions(this, java.util.Collections.singletonList(file));
+        final Intent data = new Intent();
+        data.setData(file);
+        data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        AirFileSendQuestion.askThen(this, file, group_id, () -> {
+            prepareGroupMediaSendContext();
+            // KHANDAQ (MED-25): a file goes byte for byte, whatever it holds.
+            OutgoingMedia.sendingAsFiles(java.util.Collections.singleton(file), () -> {
+                add_attachment_ngc(this, data, data, group_id, true);
+            });
+            KhandaqSounds.messageSent();
+        }, next);
     }
 
     /** Route 1..N picked media Uris into the existing GROUP send preview / send flow. */

@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.net.Uri;
 
 import androidx.annotation.Nullable;
@@ -9,6 +10,7 @@ import org.khandaq.messenger.R;
 
 import java.util.Collections;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * KHANDAQ (testers' ideas, 0.2.67): a document picked with File no longer goes the moment the picker
@@ -39,9 +41,43 @@ final class AirFileSendQuestion
      */
     static void ask(final Activity activity, final Uri uri, @Nullable final String groupId, final Runnable send)
     {
+        asked(activity, uri, groupId, send, null);
+    }
+
+    /**
+     * KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): as above, then {@code after} once the question is closed,
+     * whatever the answer (on Send after the send), or at once when nothing was asked: of the files pasted together
+     * the next is asked about only then (ComposerMediaPaste.Sink#ask).
+     */
+    static void askThen(final Activity activity, final Uri uri, @Nullable final String groupId, final Runnable send,
+                        final Runnable after)
+    {
+        final AtomicBoolean ran = new AtomicBoolean();
+        final Runnable then = () -> {
+            if (ran.compareAndSet(false, true))
+            {
+                after.run();
+            }
+        };
+        if (!asked(activity, uri, groupId, () -> {
+            send.run();
+            then.run();
+        }, then))
+        {
+            then.run();
+        }
+    }
+
+    /**
+     * The question of {@link #ask}: whether one was shown, the sheet or in a group the question of a long send, which
+     * runs {@code closed} once it is closed without a send (its Send runs {@code send} instead).
+     */
+    private static boolean asked(final Activity activity, final Uri uri, @Nullable final String groupId,
+                                 final Runnable send, @Nullable final Runnable closed)
+    {
         if (activity == null || uri == null || send == null)
         {
-            return;
+            return false;
         }
         final String name = HelperFiletransfer.resolve_attachment_display_name(activity, uri, null);
         final long size = HelperFiletransfer.resolve_uri_file_size(activity, uri);
@@ -49,17 +85,26 @@ final class AirFileSendQuestion
         if (OutgoingFileLimit.tooLarge(size, group))
         {
             OutgoingFileLimit.tellOne(activity, name, size, group);
-            return;
+            return false;
         }
         if (group && GroupLongSend.asked(activity, groupId, Collections.singletonList(uri),
-                                         GroupLongSend.files(activity, Collections.singletonList(uri), send, null)))
+                                         GroupLongSend.files(activity, Collections.singletonList(uri), send, closed)))
         {
-            return;
+            return true;
         }
-        AirQuestion.ask(activity, activity.getString(R.string.air_file_send_title),
-                        what(activity.getString(R.string.air_file_send_what_format), name,
-                             size > 0 ? AirByteSize.text(activity, size) : null),
-                        activity.getString(R.string.air_compose_send), false, send);
+        final Dialog sheet = AirQuestion.ask(activity, activity.getString(R.string.air_file_send_title),
+                                             what(activity.getString(R.string.air_file_send_what_format), name,
+                                                  size > 0 ? AirByteSize.text(activity, size) : null),
+                                             activity.getString(R.string.air_compose_send), false, send);
+        if (sheet == null)
+        {
+            return false;
+        }
+        if (closed != null)
+        {
+            sheet.setOnDismissListener(d -> closed.run());
+        }
+        return true;
     }
 
     /** "report.pdf, 2.4 MB" in the language's own comma; the name alone when the size is not known. */

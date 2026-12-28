@@ -681,7 +681,9 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
   Android). No client draws a picture from one: iOS draws none from a file (UIImage), Android and Glide have no decoder
   of it, and the desktop draws only the formats above (`jpg`, `jpeg`, `png`, `gif`, and `webp`, `heic`, `heif`, `avif`
   where its Qt reads them), its preview of a picture `png`, `jpeg` and `gif` alone. A tap opens it as a file: QuickLook
-  on iOS, another app on Android. It goes as a file too, byte for byte, never through the preview of photos.
+  on iOS, another app on Android. It goes as a file too, byte for byte, never through the preview of photos; pasted
+  into the field of a chat on Android it is asked about as a document picked with File is, one at a time, and the
+  photos and videos pasted with it go to the preview.
 - **The tile.** Such a file is drawn as media from its offer on, never as a file row: a box as wide as a picture of
   the chat (docs/MEDIA-BOX.md), 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`,
   `box`), on the plate of a picture, with one mark in its middle: a play mark for a video and a picture mark for a

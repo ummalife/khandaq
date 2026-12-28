@@ -124,8 +124,17 @@ public class GroupLongSendTest
         final String group = flat(code("GroupMessageListActivity.java"));
         assertEquals(2, count(group, "GroupLongSend.sendOrAsk(this, group_id, "));
         assertTrue(group.contains("AirFileSendQuestion.ask(this, data.getData(), group_id, () -> {"));
-        assertTrue(flat(body(code("AirFileSendQuestion.java"), "static void ask(final Activity activity, final Uri uri,"
-                                                                + " @Nullable final String groupId,"))
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): the question of a file asks in one place, for a document
+        // picked with File (ask) and for an SVG pasted into the field (askThen).
+        final String question = code("AirFileSendQuestion.java");
+        assertTrue(flat(body(question, "static void ask(final Activity activity, final Uri uri,"
+                                       + " @Nullable final String groupId,"))
+                           .contains("asked(activity, uri, groupId, send, null);"));
+        assertTrue(flat(body(question, "static void askThen(final Activity activity, final Uri uri,"
+                                       + " @Nullable final String groupId,"))
+                           .contains("if (!asked(activity, uri, groupId, () -> {"));
+        assertTrue(flat(body(question, "private static boolean asked(final Activity activity, final Uri uri,"
+                                       + " @Nullable final String groupId,"))
                            .contains("if (group && GroupLongSend.asked(activity, groupId,"));
         final String preview = flat(body(code("MediaSendPreviewHelper.java"),
                                          "static void handlePreviewResult(final Activity activity, final Intent data,"
@@ -138,7 +147,11 @@ public class GroupLongSendTest
         assertEquals(2, count(share, "GroupLongSend.sendOrAsk(this, id, "));
         assertTrue(share.contains("this::finishUnlessNewerShare);"));
         // The group sends that do not come from a person's choice in a chat or a share stay as they were.
-        assertEquals(2, count(group, "add_attachment_ngc(this, data, data, group_id, true);"));
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): the third is the Send of an SVG pasted into the field,
+        // asked about as a document picked with File is (askThen, as above).
+        assertEquals(3, count(group, "add_attachment_ngc(this, data, data, group_id, true);"));
+        assertTrue(flat(body(code("GroupMessageListActivity.java"), "private void askPastedFile(final Uri file,"))
+                           .contains("AirFileSendQuestion.askThen(this, file, group_id, () -> {"));
     }
 
     @Test

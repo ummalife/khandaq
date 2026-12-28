@@ -1105,6 +1105,7 @@ final class AirRepository
         String preview = "";
         AirModel.PreviewStyle style = AirModel.PreviewStyle.MESSAGE;
         AirModel.PreviewMedia media = AirModel.PreviewMedia.NONE;
+        String spokenKind = "";
         if (isTyping(publicKey))
         {
             preview = context.getString(R.string.chat_presence_typing);
@@ -1118,13 +1119,14 @@ final class AirRepository
         else if (last != null)
         {
             // KHANDAQ (owner task 4): an album says its caption, or "Album: 5 photos".
-            final String album = MediaAlbumUi.listPreview(context, last);
+            // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): a photo, a video or an album says the words
+            // of its caption after the glyph of its kind, else what it is; any other message its own line
+            // (ChatListMediaLine).
             final ChatListUiHelper.Preview shown =
-                    (album != null) ? ChatListUiHelper.air_message_preview(context, album, null)
-                                    : ChatListUiHelper.air_message_preview(context, HelperCall.shownText(context, last),
-                                                                           last.filename_fullpath);
+                    ChatListMediaLine.direct(context, lineLog(publicKey, last), last).preview;
             preview = shown.text;
             media = shown.media;
+            spokenKind = shown.kind;
         }
         else
         {
@@ -1151,7 +1153,7 @@ final class AirRepository
                                   activity, reach.messagesInTransit(transitCount),
                                   ChatListUiHelper.cached_friend_unread_count(publicKey),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.friendKey(publicKey)),
-                                  photoKey, AirModel.Tone.index(publicKey)).withPreview("", media);
+                                  photoKey, AirModel.Tone.index(publicKey)).withPreview("", media, spokenKind);
     }
 
     private static AirModel.Reach friendReach(final FriendList friend, final String publicKey, final long nowSeconds,
@@ -1249,6 +1251,38 @@ final class AirRepository
 
     /** How far a preview looks past messages that ended and wait for the sweep (task 31). */
     static final int HIDDEN_LOOKAHEAD = 64;
+
+    /**
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the newest messages of the chat with {@code publicKey}
+     * among which the line of its last, {@code last}, finds the album or the caption of a picture
+     * (ChatListMediaLine): the newest ChatListMediaLine.LOOK when it may be one; else, for a text of no album, the
+     * newest two tell whether a file stands beside it, and none past them is read (task 48, PWR-03).
+     */
+    private static List<Message> lineLog(final String publicKey, final Message last)
+    {
+        try
+        {
+            if (ChatListMediaLine.mayShowAPicture(last, null))
+            {
+                return newestBySent(publicKey, ChatListMediaLine.LOOK);
+            }
+            final List<Message> near = newestBySent(publicKey, ChatListMediaLine.NEAR);
+            return ChatListMediaLine.mayShowAPicture(last, near) ? newestBySent(publicKey, ChatListMediaLine.LOOK)
+                                                                 : near;
+        }
+        catch (Exception e)
+        {
+            return Collections.singletonList(last);
+        }
+    }
+
+    /** The newest {@code count} messages of the chat with {@code publicKey} by the time they were sent. */
+    private static List<Message> newestBySent(final String publicKey, final int count)
+    {
+        // KHANDAQ (task 48, PWR-03): by index_newest_sent_on_Message, as lastDirectMessage reads its last.
+        return TrifaToxService.orma.selectFromMessage().tox_friendpubkeyNewestEq(publicKey)
+                .orderBySent_timestampDesc().limit(count).toList();
+    }
 
     private static List<Message> firstShown(final List<Message> newestFirst)
     {
@@ -1777,7 +1811,10 @@ final class AirRepository
         else if (last != null)
         {
             // KHANDAQ (redesign v2, C02): the sender apart from the words, drawn strong before them.
-            parts = ChatListUiHelper.air_group_preview_parts(context, last);
+            // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): a photo, a video or an album with the words
+            // of its caption, found among the newest messages the group shows, read with its last
+            // (ChatListMediaLine).
+            parts = ChatListMediaLine.group(context, ChatListUiHelper.group_last_log(groupId), last).preview;
             preview = parts.text;
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): "Topic › Author" of a message of a topic; General's
             // without a word more (decision 4). A draft shows alone (decision 5).
@@ -1799,7 +1836,7 @@ final class AirRepository
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.groupKey(groupId)),
                                   groupPhotoKey(groupId, photos), AirModel.Tone.index(groupId),
                                   KhandaqCommunity.pinned(groupId, group.group_we_left))
-                .withPreview(parts.author, parts.media);
+                .withPreview(parts.author, parts.media, parts.kind);
     }
 
     /** The key of the group's photo, the photo put into {@code photos}; null without a photo or without the map. */
@@ -1895,14 +1932,16 @@ final class AirRepository
         final String preview;
         final AirModel.PreviewStyle style;
         AirModel.PreviewMedia media = AirModel.PreviewMedia.NONE;
+        String spokenKind = "";
         if (last != null)
         {
-            final String album = MediaAlbumUi.listPreview(context, last);
+            // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): our photo with its caption says its words after
+            // the glyph, as a person's does (ChatListMediaLine).
             final ChatListUiHelper.Preview shown =
-                    (album != null) ? ChatListUiHelper.air_message_preview(context, album, null)
-                                    : ChatListUiHelper.air_message_preview(context, last.text, last.filename_fullpath);
+                    ChatListMediaLine.direct(context, lineLog(FavoritesChatHelper.CHAT_ID, last), last).preview;
             preview = shown.text;
             media = shown.media;
+            spokenKind = shown.kind;
             style = AirModel.PreviewStyle.MESSAGE;
         }
         else
@@ -1916,7 +1955,7 @@ final class AirRepository
                                   AirModel.Reach.LOCAL, preview, style, null,
                                   activity > 0L ? ChatListUiHelper.format_chat_list_time(context, shownMs(last)) : "",
                                   activity, 0, FavoritesChatHelper.unreadCount(), false, null, 0)
-                .withPreview("", media);
+                .withPreview("", media, spokenKind);
     }
 
     // ---- message search (worker thread) ----

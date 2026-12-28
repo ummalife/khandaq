@@ -193,7 +193,8 @@ public class MediaAlbumWiringTest
         assertTrue(list.contains("MediaAlbumUi.listPreview("));
         assertTrue(list.contains("MediaAlbumUi.countedFriendUnread("));
         assertTrue(list.contains("MediaAlbumUi.countedGroupUnread("));
-        assertTrue(java("AirRepository.java").contains("MediaAlbumUi.listPreview("));
+        // KHANDAQ (inbox #256): a person's row and Saved Messages through the line of a picture (ChatListMediaLine).
+        assertTrue(java("ChatListMediaLine.java").contains("MediaAlbumUi.listPreview("));
         final String quote = java("ChatReplyPreviewController.java");
         assertTrue(quote.contains("MediaAlbumUi.quoteOf(context,false,message.id);"));
         assertTrue(quote.contains("MediaAlbumUi.quoteOf(context,true,message.id);"));

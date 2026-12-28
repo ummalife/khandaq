@@ -269,11 +269,23 @@ final class ChatListUiHelper
     {
         final GroupMessage latest;
         final long timestampMs;
+        /**
+         * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the newest messages the log shows, read with
+         * {@link #latest}, newest first: the line of a picture or of an album finds its caption among them
+         * (ChatListMediaLine). Empty for none.
+         */
+        final List<GroupMessage> shown;
 
         GroupLastMsg(final GroupMessage l, final long ts)
         {
+            this(l, ts, java.util.Collections.<GroupMessage>emptyList());
+        }
+
+        GroupLastMsg(final GroupMessage l, final long ts, final List<GroupMessage> s)
+        {
             latest = l;
             timestampMs = ts;
+            shown = s;
         }
     }
 
@@ -348,7 +360,10 @@ final class ChatListUiHelper
                         latestTs = candidateTs;
                     }
                 }
-                v = new GroupLastMsg(latest, normalize_message_timestamp_ms(latestTs));
+                final int kept = Math.min(messages.size(), ChatListMediaLine.LOOK);
+                v = new GroupLastMsg(latest, normalize_message_timestamp_ms(latestTs),
+                                     java.util.Collections.unmodifiableList(
+                                             new java.util.ArrayList<>(messages.subList(0, kept))));
             }
         }
         catch (Exception ignored)
@@ -576,6 +591,15 @@ final class ChatListUiHelper
     static GroupMessage group_last_message(final String group_identifier)
     {
         return cached_group_last_msg(group_identifier).latest;
+    }
+
+    /**
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the newest messages of a group the log shows, read with
+     * its newest (group_last_message), newest first; empty for none.
+     */
+    static List<GroupMessage> group_last_log(final String group_identifier)
+    {
+        return cached_group_last_msg(group_identifier).shown;
     }
 
     /**

@@ -798,7 +798,9 @@ final class ForumTopicScreens
             }
             else if (last != null)
             {
-                parts = ChatListUiHelper.air_group_preview_parts(context, last);
+                // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): a photo, a video or an album with the
+                // words of its caption, among the messages the place shows around its last (ChatListMediaLine).
+                parts = ChatListMediaLine.group(context, placeLog(g, general ? null : id, hidden), last).preview;
                 preview = parts.text;
             }
             else
@@ -823,7 +825,7 @@ final class ForumTopicScreens
                                            activity > 0L ? ChatListUiHelper.format_chat_list_time(
                                                    context, AirRepository.shownMs(last)) : "",
                                            activity, 0, (count == null) ? 0 : count, false, null, tone)
-                                .withPreview(parts.author, parts.media)
+                                .withPreview(parts.author, parts.media, parts.kind)
                                 .withBadges((book == null) ? ChatBadges.Summary.NONE
                                                            : book.summary(ChatBadgeBook.groupChat(place.viewId(g))))
                                 .withMuted(muted).withDecor(tile.key()));
@@ -927,6 +929,32 @@ final class ForumTopicScreens
         {
             Log.i(TAG, "newestOfGeneral:EE:" + e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the newest messages a place shows, General's
+     * ({@code topic} null) or a topic's, as newestOfGeneral and newestOfTopic read them, without those of members
+     * hidden here, past their end, or other parts of a whole: the line of its last finds the album or the caption of
+     * a picture among them (ChatListMediaLine). Empty when they cannot be read.
+     */
+    static List<GroupMessage> placeLog(final String groupId, @Nullable final String topic, final Set<String> hidden)
+    {
+        try
+        {
+            final List<GroupMessage> read = (topic == null)
+                    ? TrifaToxService.orma.selectFromGroupMessage().group_identifierNewestEq(groupId)
+                            .forum_topicIsNull().orderByRcvd_timestampDesc().limit(NEWEST_READ).toList()
+                    : TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(groupId)
+                            .forum_topicEq(topic).orderBySent_timestampDesc().limit(NEWEST_READ).toList();
+            final List<GroupMessage> shown = GroupWholeShown.shown(
+                    AutoDeleteGroup.shown(GroupHiddenMembers.shown(read, hidden)));
+            return (shown == null) ? Collections.emptyList() : shown;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "placeLog:EE:" + e.getMessage());
+            return Collections.emptyList();
         }
     }
 

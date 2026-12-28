@@ -344,9 +344,10 @@ public class ForumTopicScreenWiringTest
                                                      "static AirModel.Entry groupEntry(final Context context, final "
                                                      + "GroupDB group, final int transitCount,"),
                                    "if (!TextUtils.isEmpty(draft))", "else if (last != null)",
-                                   "parts = ChatListUiHelper.air_group_preview_parts(context, last);",
+                                   "parts = ChatListMediaLine.group(context, ChatListUiHelper.group_last_log("
+                                   + "groupId), last).preview;",
                                    "parts = parts.by(ForumTopicScreens.previewAuthor(context, groupId, last, "
-                                   + "parts.author));", ".withPreview(parts.author, parts.media);");
+                                   + "parts.author));", ".withPreview(parts.author, parts.media, parts.kind);");
     }
 
     @Test

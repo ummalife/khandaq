@@ -528,6 +528,9 @@ public class NewestIndexTest
             // The two reads of a group's row and the person's row of ChatListUiHelper, the four of lastDirectMessage;
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the two of the newest of General's own rows, one
             // statement (ForumTopicScreens.newestOfGeneral).
+            // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): and, by the same statements, the newest of a
+            // person around their last (AirRepository.newestBySent) and General's own around its last
+            // (ForumTopicScreens.placeLog), among which the line of a picture finds its caption.
             final TreeSet<String> files = new TreeSet<>();
             for (final String at : newest)
             {
@@ -535,7 +538,7 @@ public class NewestIndexTest
             }
             assertEquals(newest.toString(), new TreeSet<>(List.of("AirRepository.java", "ChatListUiHelper.java",
                                                                   "ForumTopicScreens.java")), files);
-            assertEquals(newest.toString(), 9, newest.size());
+            assertEquals(newest.toString(), 11, newest.size());
             assertEquals(groupQueries.size() + personQueries.size() - 4, unchanged);
         }
     }

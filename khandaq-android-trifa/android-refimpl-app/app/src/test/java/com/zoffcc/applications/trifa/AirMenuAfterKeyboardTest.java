@@ -33,10 +33,13 @@ import static org.junit.Assert.assertTrue;
  * the message. On Android 16 the menu was placed at the first layout without the keyboard: the message was still drawn
  * where the keyboard had left it, and the menu covered it once it had moved.
  * <p>
- * A log on a window, laid out from its end with the item animator of a chat (MessageListFragment). The keyboard is the
- * bottom padding of the screen, as ViewUtil.applyImeBottomInsets gives it; its insets are {@link #keyboardUp}. The
- * message held down is the last one, and it is lit as its menu opens: a change of its row, as AirMenuHighlightUi.Rows
- * tells it. Frames of 16 ms on the clock.
+ * A log on a window, laid out from its end with the list's own item animator, its change animations off, as the
+ * chats had it until inbox #254: in a layout at another height with a row changed, it moves the rows from where
+ * they stood. Since then the logs of the chats stand in their new room at once (AirArrival.LogAnimator), so there
+ * the wait ends at the first layout without the keyboard; the order tested here is the one it waits for. The
+ * keyboard is the bottom padding of the screen, as ViewUtil.applyImeBottomInsets gives it; its insets are
+ * {@link #keyboardUp}. The message held down is the last one, and it is lit as its menu opens: a change of its
+ * row, as AirMenuHighlightUi.Rows tells it. Frames of 16 ms on the clock.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)

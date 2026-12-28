@@ -565,6 +565,17 @@ class ChatGroupController: PortraitChatController {
         inputViewManager?.placeTopic = { [weak self] in
             return self?.place.topicId
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 57 and 58): the feed keeps the reply over its field with
+        // its text, in the draft of one place, and a text of it that did not go comes back with its reply.
+        inputViewManager?.pendingReply = { [weak self] in
+            return self?.replyController.pendingMeta
+        }
+        inputViewManager?.replyBack = { [weak self] reply in
+            guard let self = self else {
+                return
+            }
+            self.replyController.resumeReply(reply, theme: self.theme)
+        }
         inputViewManager?.outgoingTextComposer = { [weak self] text in
             guard let self = self else {
                 return text
@@ -1628,8 +1639,11 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.setStarted(nil)
         // KHANDAQ (task 48): the draft typed since the field last rested is written as the group leaves the screen.
         inputViewManager?.saveEnteredText()
-        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): by the key of the place.
-        replyController.savePending(forChatId: replyKey)
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 47): by the key of the place; the feed's went with its
+        // text, into the draft of one place (rule 57, ForumTopicFeedDraft).
+        if place != .feed {
+            replyController.savePending(forChatId: replyKey)
+        }
         // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.
         if isMovingFromParentViewController || isBeingDismissed || navigationController?.isBeingDismissed == true {
             replyReturns.clear()

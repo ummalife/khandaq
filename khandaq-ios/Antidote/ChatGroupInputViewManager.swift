@@ -74,6 +74,15 @@ class ChatGroupInputViewManager: NSObject {
     /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): the topic of the place on screen, which the location
     /// pin goes into, as it takes no reply; nil, or none set, for General.
     var placeTopic: (() -> String?)?
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 57 and 58): on the feed, the draft of the place that keeps
+    /// the field's text and the reply over it, for this opening (ForumTopicFeedDraft); nil on any other place.
+    private(set) var feedDraft: ForumTopicFeedDraft?
+    /// KHANDAQ (GRP-16, rules 57 and 58): the reply over the field now, which the feed keeps with its text, and a text
+    /// of the feed that did not go comes back with; nil, or none set, for none.
+    var pendingReply: (() -> MessageReplyHelper.ReplyMeta?)?
+    /// KHANDAQ (GRP-16, rule 58): puts the reply of a text of the feed that did not go back over the field, which holds
+    /// that text again.
+    var replyBack: ((MessageReplyHelper.ReplyMeta) -> Void)?
 
     init(inputView: ChatInputView,
          chat: OCTChat,
@@ -92,7 +101,13 @@ class ChatGroupInputViewManager: NSObject {
         super.init()
 
         inputView.delegate = self
-        inputView.text = ForumTopicScreens.draft(of: place, in: chat) ?? ""
+        let opened = ForumTopicScreens.draft(of: place, in: chat)
+        inputView.text = opened ?? ""
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 58): an opening of the feed starts from the draft of
+        // General, the text the field holds now.
+        if place == .feed {
+            feedDraft = ForumTopicFeedDraft(chat: chat, opened: opened, objects: submanagerObjects)
+        }
         // KHANDAQ (redesign v2, C04): the live wave of a voice recording reads the recorder's own level on the timer's
         // tick (GroupVoiceMessageRecorder.currentLevel): nil while paused or with nothing recording.
         inputView.recordingLevel = { [weak self] in
@@ -128,6 +143,13 @@ class ChatGroupInputViewManager: NSObject {
         // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
         guard let submanagerObjects = submanagerObjects, !chat.isInvalidated,
               let text = messageEditor?.draftWhileEditing ?? inputView?.text else {
+            return
+        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 57): the feed's with the reply over it, into the draft of
+        // one place (ForumTopicFeedDraft); after a send, the field empty and the reply taken, the draft that held the
+        // text loses it.
+        if let feed = feedDraft {
+            feed.save(text, reply: pendingReply?() ?? nil)
             return
         }
         ForumTopicScreens.keepDraft(text, of: place, in: chat, objects: submanagerObjects)
@@ -310,6 +332,8 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
         guard !refusedAsClosed(topic) else {
             return
         }
+        // KHANDAQ (GRP-16, rule 58): the reply of the text, with which one of the feed that did not go comes back.
+        let reply: MessageReplyHelper.ReplyMeta? = pendingReply?() ?? nil
         let outgoing = outgoingTextComposer?(text) ?? text
 
         // KHANDAQ (long texts): toxcore refuses a group message longer than 1372 bytes, so a longer text
@@ -323,14 +347,17 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
                   as: AirTextLimit.groupMessages(ofComposed: outgoing, body: text,
                                                  room: AirGroupComposeLimit.room(inTopic: topic)),
                   topic: topic,
+                  reply: reply,
                   clearing: view)
     }
 
     /// Hands `outgoing` to the group whole as `messages` (GroupWholeSend), into `topic` (nil: General). With `view`,
     /// the field it was typed in: the field is cleared once the text was taken, and a part refused after the first puts
-    /// the words from that part on back into it (docs/LONG-TEXTS.md 7.1).
+    /// the words from that part on back into it (docs/LONG-TEXTS.md 7.1). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md
+    /// rules 57 and 58): on the feed what did not go, from the first part on too, goes back with `reply`, the reply of
+    /// the text, to the draft rule 58 gives it (feedTextBack).
     private func sendWhole(_ outgoing: String, as messages: [AirTextLimit.GroupCut], topic: String? = nil,
-                           clearing view: ChatInputView? = nil) {
+                           reply: MessageReplyHelper.ReplyMeta? = nil, clearing view: ChatInputView? = nil) {
         guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated else {
             return
         }
@@ -348,7 +375,17 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
             }
         }, refused: { part, error in
             DispatchQueue.main.async {
-                if let view = view, part > 0, rows.indices.contains(part) {
+                if let view = view, let feed = self.feedDraft {
+                    // The first part refused: the field still holds the whole text, as it was typed.
+                    if part == 0 {
+                        self.feedTextBack(view.text, reply: reply, feed: feed, field: view)
+                    }
+                    else if rows.indices.contains(part) {
+                        self.feedTextBack(whole.substring(from: rows[part].lowerBound), reply: reply, feed: feed,
+                                          field: view)
+                    }
+                }
+                else if let view = view, part > 0, rows.indices.contains(part) {
                     view.text = whole.substring(from: rows[part].lowerBound)
                     self.saveEnteredText()
                 }
@@ -356,6 +393,24 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
                 handleErrorWithType(.sendMessageToFriend, error: error as NSError?)
             }
         })
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 47, 57 and 58): `text` of the feed that did not go, and
+    /// `reply`, the reply it answered: the drafts that held the field's text lose it, as after a send, and it goes to
+    /// the draft rule 58 gives it (ForumTopicFeedDraft.refused). The field holds it again only when that is General's,
+    /// the feed's own, the reply of a topic back over it; else the field is empty, and the topic's screen shows it.
+    private func feedTextBack(_ text: String, reply: MessageReplyHelper.ReplyMeta?, feed: ForumTopicFeedDraft,
+                              field view: ChatInputView) {
+        feed.sent()
+        guard feed.refused(text, reply: reply) == .general else {
+            view.text = ""
+            return
+        }
+        if let reply = reply, ForumTopicFeedDraft.answersTopic(reply) {
+            replyBack?(reply)
+        }
+        view.text = text
+        feed.took()
     }
 
     func chatInputViewTextDidChange(_ view: ChatInputView) {

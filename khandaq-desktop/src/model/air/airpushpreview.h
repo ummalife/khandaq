@@ -167,8 +167,8 @@ struct Payload
     QByteArray serialize() const;
     /**
      * The JSON at most 900 bytes: tt goes whole first (KHANDAQ GRP-16, rule 39), then the body is
-     * shortened, then the group's name, then the sender's, a whole character at a time, and a field
-     * with nothing left goes. Empty when it still does not fit.
+     * shortened, then the group's name, a whole character at a time, and a field with nothing left
+     * goes; the sender's name is never cut (KHANDAQ NOT-03). Empty when it still does not fit.
      */
     QByteArray toJson();
 };

@@ -443,7 +443,9 @@ QByteArray Payload::toJson()
     topicTitle = QString();
     // The longest whole-character prefix of each field in turn with which the JSON fits, searched by halves: the JSON
     // grows with the prefix. A field with nothing left goes.
-    for (QString* field : {&body, &groupName, &senderName}) {
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md "Over 900 bytes"): the sender's name is never cut, as
+    // on the phones; a preview that still does not fit is not made.
+    for (QString* field : {&body, &groupName}) {
         if (field->isNull() || serialize().size() <= maxPlaintextBytes) {
             continue;
         }

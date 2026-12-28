@@ -920,6 +920,9 @@ AirYouPage::AirYouPage(IProfileInfo& profileInfo_, QWidget* parent)
     , profileInfo{profileInfo_}
 {
     setObjectName(QStringLiteral("youPage"));
+    askPath = [](QWidget* over, const QString& title, const QString& path, const QString& filter) {
+        return askSavePath(over, title, path, filter, QStringLiteral("png"));
+    };
     auto* const outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
@@ -1668,9 +1671,9 @@ void AirYouPage::saveQr()
 {
     const QPointer<AirYouPage> self(this);
     const QString path =
-        askSavePath(window(), AirStrings::text(Text::YouSaveQr),
-                    QDir::home().filePath(fileBaseOf(profileInfo) + QStringLiteral(".png")),
-                    AirStrings::text(Text::YouQrFilter), QStringLiteral("png"));
+        askPath(window(), AirStrings::text(Text::YouSaveQr),
+                QDir::home().filePath(fileBaseOf(profileInfo) + QStringLiteral(".png")),
+                AirStrings::text(Text::YouQrFilter));
     if (self && !path.isEmpty()) {
         applySaveQr(path);
     }

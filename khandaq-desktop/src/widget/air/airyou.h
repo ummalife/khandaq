@@ -27,6 +27,8 @@
 #include <QPixmap>
 #include <QWidget>
 
+#include <functional>
+
 class AirButton;
 class AirIconButton;
 class AirNameCheck;
@@ -283,6 +285,14 @@ public:
      */
     static constexpr int besideRoom = AirTokens::Size::listColumn + AirTokens::Space::s32
                                       + AirTokens::Size::qrCompact + 2 * AirTokens::Space::s16;
+
+    /**
+     * Where Save QR code puts the picture: the system's save dialog (QFileDialog), which gives a
+     * name typed without .png the suffix; the tests stand in. An empty path is no choice.
+     */
+    std::function<QString(QWidget* parent, const QString& title, const QString& path,
+                          const QString& filter)>
+        askPath;
 
     // What the file and password dialogs give back.
     void applyPhoto(const QString& path);

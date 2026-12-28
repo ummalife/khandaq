@@ -142,6 +142,14 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     : AirFoldPanel(parent)
 {
     setObjectName(QStringLiteral("groupDossier"));
+    askPath = [](QWidget* over, const QString& title, const QString& path, const QString& filter) {
+        // The dialog of the system, over the window, as Share profile's: a name typed without .png
+        // gets it, so the file opens with what made it.
+        QFileDialog dialog(over, title, path, filter);
+        dialog.setAcceptMode(QFileDialog::AcceptSave);
+        dialog.setDefaultSuffix(QStringLiteral("png"));
+        return dialog.exec() == QDialog::Accepted ? dialog.selectedFiles().value(0) : QString();
+    };
     QWidget* const pageWidget = page();
     QVBoxLayout* const sections = pageLayout();
 
@@ -1070,18 +1078,13 @@ void AirGroupDossier::showShareMenu()
 
 void AirGroupDossier::saveQr()
 {
-    // The dialog of the system, over the window, as Share profile's: a name typed without .png
-    // gets it, so the file opens with what made it.
     const QPointer<AirGroupDossier> self(this);
-    QFileDialog dialog(window(), AirStrings::text(Text::YouSaveQr),
-                       QDir::home().filePath(qrFileName(info.linkName)),
-                       AirStrings::text(Text::YouQrFilter));
-    dialog.setAcceptMode(QFileDialog::AcceptSave);
-    dialog.setDefaultSuffix(QStringLiteral("png"));
-    if (dialog.exec() != QDialog::Accepted || !self) {
-        return;
+    const QString path = askPath(window(), AirStrings::text(Text::YouSaveQr),
+                                 QDir::home().filePath(qrFileName(info.linkName)),
+                                 AirStrings::text(Text::YouQrFilter));
+    if (self && !path.isEmpty()) {
+        applySaveQr(path);
     }
-    applySaveQr(dialog.selectedFiles().value(0));
 }
 
 void AirGroupDossier::applySaveQr(const QString& path)

@@ -680,8 +680,24 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): Leave and keep the history: the group is left as
  * -leaveGroupWithNumber: leaves it (the leave notice, then toxcore's leave) and its chat stays, without a group number,
  * marked as left. NO, with `error`, when toxcore did not leave it; the chat is left as it was then.
+ * KHANDAQ (MED-16): its files are left as they are, for a leave the app makes by itself (we were removed or banned,
+ * docs/GROUP-MODERATION.md rules 39 and 40); the person's Leave is -leaveGroupKeepingHistoryStoppingFilesInChat:error:.
  */
 - (BOOL)leaveGroupKeepingHistoryInChat:(OCTChat *)chat error:(NSError **)error;
+
+/**
+ * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2, docs/LARGE-FILES.md section 5): Leave and keep the history,
+ * as the person chooses it. The files of the group stop first, while a member alone can still be told, their rows
+ * staying: a member's file that still comes, and one that waits for a tap sent within 210 minutes, stops as its Cancel
+ * stops it, its senders told (STOP); a send of ours that has not gone whole is called off as its Cancel calls it off,
+ * said not sent, with Send again; a file of ours that went whole stays sent; the serves here to members end. Then the
+ * group is left as -leaveGroupKeepingHistoryInChat:error: leaves it: at once when no STOP is to go, else once the STOPs
+ * went to toxcore, 2 s at most. As it is left, what the transfer kept of our files of the group is forgotten, as at a
+ * restart of the app: a member that asks for one once the group lets us in again is answered under the number the
+ * group has then (rule 4). A second Leave while one waits does nothing more. NO, with `error`, when toxcore did not
+ * leave it at once; a leave after the STOPs says so in the log. Main queue.
+ */
+- (BOOL)leaveGroupKeepingHistoryStoppingFilesInChat:(OCTChat *)chat error:(NSError **)error;
 
 
 - (BOOL)setGroupPrivacyState:(OCTToxGroupPrivacyState)privacyState forChat:(OCTChat *)chat error:(NSError **)error;

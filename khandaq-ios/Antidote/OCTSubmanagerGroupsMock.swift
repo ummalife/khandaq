@@ -795,6 +795,11 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         }
     }
 
+    /// The demo sends and gets no file: it leaves as above.
+    func leaveGroupKeepingHistoryStoppingFiles(in chat: OCTChat!) throws {
+        try leaveGroupKeepingHistory(in: chat)
+    }
+
     func groupMembersHiddenChanged() {
         // nop
     }

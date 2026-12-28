@@ -255,6 +255,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // requests of members (keepRestoredFileAtPath:...): a place an earlier run kept counts only for a file this run has not
 // sent. Guarded by the object.
 @property (nonatomic, assign) BOOL ownSend;
+// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): a send of the file in this run handed its last packet to
+// toxcore: it went whole, its send ending or ended (ownSendWentWholeForMsgIdHex:). Guarded by the object.
+@property (nonatomic, assign) BOOL wentWhole;
 // KHANDAQ (0.2.57): the BEGIN the file went with: it goes first to a member that asks for the whole file.
 @property (nonatomic, copy) NSData *beginPacket;
 // KHANDAQ (0.2.57): the member the whole file goes to now, alone, for its request (wholeFileQueue), and the chunks still
@@ -1063,16 +1066,18 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // nothing comes by itself), a file of one packet too, as on Android and the desktop: by its path, never its bytes;
     // it goes again as a BEGIN and its one chunk, read again from the file. One without a path is not kept.
     if (filePath.length > 0) {
-        [self keepSentContext:[self sentContextOfFileAtPath:filePath
-                                                groupNumber:groupNumber
-                                                      msgId:msgId
-                                                   fileSize:fileSize
-                                                   fileName:fileName
-                                                    version:kOCTLargeFileVersionV1
-                                                    created:created
-                                                 fileSha256:nil
-                                                 noticeHash:nil]
-                     msgIdHex:msgIdHex];
+        OCTNgcSentChunkedFile *kept = [self sentContextOfFileAtPath:filePath
+                                                        groupNumber:groupNumber
+                                                              msgId:msgId
+                                                           fileSize:fileSize
+                                                           fileName:fileName
+                                                            version:kOCTLargeFileVersionV1
+                                                            created:created
+                                                         fileSha256:nil
+                                                         noticeHash:nil];
+        // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): its one packet went to toxcore in this run.
+        kept.wentWhole = YES;
+        [self keepSentContext:kept msgIdHex:msgIdHex];
     }
 
     void (^offerSent)(uint32_t, NSString *, NSString *) = self.offerSentBlock;
@@ -1289,6 +1294,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
         @synchronized (sentContext) {
             sentContext.chunksHandedOver = (NSUInteger)chunkIndex + 1;
+            // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): its last chunk went: it went whole.
+            sentContext.wentWhole = chunkIndex + 1 == totalChunks;
         }
         // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and once every 32 chunks the app keeps where it stands.
         [self keepOwnSendPlaceOfMsgIdHex:msgIdHex groupNumber:groupNumber lastChunk:(NSUInteger)chunkIndex];
@@ -4533,6 +4540,64 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     return ended;
+}
+
+- (NSUInteger)endOwnServesInGroupNumber:(uint32_t)groupNumber
+{
+    NSArray<OCTNgcSentChunkedFile *> *contexts = nil;
+    @synchronized (self.sentChunkedFiles) {
+        contexts = self.sentChunkedFiles.allValues;
+    }
+
+    NSUInteger ended = 0;
+    for (OCTNgcSentChunkedFile *context in contexts) {
+        @synchronized (context) {
+            if (context.groupNumber != groupNumber || (! context.resendUnderWay && ! context.wholeFileUnderWay)) {
+                continue;
+            }
+            // As their serves end (endTheirServesInGroupNumber:): no chunk more is taken, and nothing is marked, so a
+            // member that asks for the file later is served as before.
+            [context.pendingResends removeAllIndexes];
+            [context.wholeFilePending removeAllIndexes];
+            ended++;
+        }
+    }
+
+    return ended;
+}
+
+- (BOOL)ownSendWentWholeForMsgIdHex:(NSString *)msgIdHex
+{
+    OCTNgcSentChunkedFile *context = nil;
+    @synchronized (self.sentChunkedFiles) {
+        context = self.sentChunkedFiles[msgIdHex.lowercaseString];
+    }
+
+    if (! context) {
+        return NO;
+    }
+    @synchronized (context) {
+        return context.wentWhole;
+    }
+}
+
+- (void)forgetOwnFilesOfGroupNumber:(uint32_t)groupNumber
+{
+    // On sendQueue, where the requests are served and a file the app finds again is kept (keepRestoredFileAtPath:...).
+    dispatch_async(self.sendQueue, ^{
+        NSUInteger forgotten = 0;
+        @synchronized (self.sentChunkedFiles) {
+            for (NSString *msgIdHex in self.sentChunkedFiles.allKeys) {
+                if (self.sentChunkedFiles[msgIdHex].groupNumber == groupNumber) {
+                    [self.sentChunkedFiles removeObjectForKey:msgIdHex];
+                    forgotten++;
+                }
+            }
+        }
+        if (forgotten > 0) {
+            OCTLogInfo(@"NGC group %u: %lu files of ours it kept are forgotten", groupNumber, (unsigned long)forgotten);
+        }
+    });
 }
 
 - (void)afterTheirServesEndWithin:(NSTimeInterval)seconds run:(void (^)(BOOL ended))block

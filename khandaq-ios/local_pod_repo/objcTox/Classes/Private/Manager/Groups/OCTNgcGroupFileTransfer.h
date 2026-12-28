@@ -403,6 +403,22 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// ends at the packet it holds. Their number, those queued among them. Any thread.
 - (NSUInteger)endTheirServesInGroupNumber:(uint32_t)groupNumber;
 
+/// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rules 2 and 4): the sends of files of ours to members of the group
+/// `groupNumber` again, of the chunks they asked for or of the whole file to one of them, end: none takes a chunk more,
+/// and each ends at the packet it holds. Nothing of a file is marked: a member that asks for it later is served as
+/// before. Their number. Any thread.
+- (NSUInteger)endOwnServesInGroupNumber:(uint32_t)groupNumber;
+
+/// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): whether a send of our file `msgIdHex` in this run handed
+/// its last packet to toxcore: the file went whole, its send ending or ended. Any thread.
+- (BOOL)ownSendWentWholeForMsgIdHex:(NSString *)msgIdHex;
+
+/// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 4): forgets what this transfer kept of the files of ours sent
+/// to the group `groupNumber`, as a restart of the app does: a member that asks for one later is answered once the app
+/// finds it again (sentFileLookupBlock), under the number of the request. On sendQueue, after what went there before
+/// and before a request that comes later. Any thread.
+- (void)forgetOwnFilesOfGroupNumber:(uint32_t)groupNumber;
+
 /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): `block` runs once on the main thread: with YES once the sends of
 /// other members' files queued or running now have ended, or with NO after `seconds`, whichever comes first. Any
 /// thread.

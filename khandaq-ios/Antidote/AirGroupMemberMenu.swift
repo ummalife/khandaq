@@ -444,9 +444,11 @@ enum AirGroupLeave {
     }
 
     /// Rules 2, 3, 5 and 7: the group is left while we are a member (the leave notice, then toxcore's leave); kept, its
-    /// chat stays as one we left; deleted, its chat, its history and its files go from this device. What the group
-    /// takes with it (its mute, its wallpaper, our invitations to it, the members each contact said they are, the place
-    /// it was read at) goes either way. False, with the error told, when toxcore did not leave it.
+    /// chat stays as one we left; deleted, its chat, its history and its files go from this device. Its files stop
+    /// first, while a member alone can still be told (MED-16): kept, by the submanager's Leave; deleted, by its Delete,
+    /// which leaves the group and then takes its chat. What the group takes with it (its mute, its wallpaper, our
+    /// invitations to it, the members each contact said they are, the place it was read at) goes either way. False,
+    /// with the error told, when toxcore did not leave a group kept.
     @discardableResult
     static func perform(_ choice: Choice, chat: OCTChat, groups: OCTSubmanagerGroups) -> Bool {
         let member = chat.groupNumber >= 0 && !groups.isGroupLeft(for: chat)
@@ -454,25 +456,14 @@ enum AirGroupLeave {
             KhandaqCommunity.willLeave(chat)
         }
         let groupKey = chat.groupChatIdHex ?? ""
-        switch choice {
-            case .keep:
-                do {
-                    try groups.leaveGroupKeepingHistory(in: chat)
-                }
-                catch let error as NSError {
-                    handleErrorWithType(.leaveGroup, error: error)
-                    return false
-                }
-            case .delete:
-                if member {
-                    do {
-                        try groups.leaveGroup(withNumber: OCTToxGroupNumber(chat.groupNumber), partMessage: nil)
-                    }
-                    catch let error as NSError {
-                        handleErrorWithType(.leaveGroup, error: error)
-                        return false
-                    }
-                }
+        if choice == .keep {
+            do {
+                try groups.leaveGroupKeepingHistoryStoppingFiles(in: chat)
+            }
+            catch let error as NSError {
+                handleErrorWithType(.leaveGroup, error: error)
+                return false
+            }
         }
         // KHANDAQ (mute for a time, 30.11.2026): its muted_until and sound on this device.
         ChatNotifications.forget(chat)
@@ -486,7 +477,8 @@ enum AirGroupLeave {
             // KHANDAQ (inbox #123): the place it was read at. KHANDAQ (GRP-16 stage 3): and what its places kept.
             ResumePlaceStore.chatGone(chat.uniqueIdentifier)
             ForumTopicScreens.groupGone(chat.uniqueIdentifier)
-            groups.removeAllMessages(in: chat, removeChat: true, leaveGroup: false)
+            // KHANDAQ (MED-16, rule 3): a group we are a member of is left by Delete, once its files stopped.
+            groups.removeAllMessages(in: chat, removeChat: true, leaveGroup: member)
         }
         return true
     }

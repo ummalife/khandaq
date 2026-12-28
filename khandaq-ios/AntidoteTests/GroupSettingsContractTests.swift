@@ -749,6 +749,7 @@ private final class LeavingGroups: OCTSubmanagerGroupsMock {
     }
 
     override func removeAllMessages(in chat: OCTChat!, removeChat: Bool, leaveGroup: Bool) {
+        leaves += leaveGroup ? 1 : 0
         histories[chat.uniqueIdentifier] = 0
         if removeChat {
             removed.insert(chat.uniqueIdentifier)

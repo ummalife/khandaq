@@ -77,13 +77,20 @@ public class GroupWholeServeWiringTest
     public void thePrivateCatchUpTriesTheMapRightBeforeTheEndAndTheSignedCopyOfARow()
     {
         final String serve = bare(body(read(JAVA + "HelperGroup.java"), SERVE_PRIVATE));
-        // Behind the privacy of the group and the long form alone, as its rows (GroupPrivateCatchUpTest).
+        // Behind the privacy of the group and the long form alone, as its rows (GroupPrivateCatchUpTest). KHANDAQ
+        // (GRP-28): a file goes as its record alone, after its end; the map of a whole is a text's.
         assertInOrder(serve, "if(since<0L||!NgcHistoryPrivacy.isPrivate(group_number)){return;}",
+                      "finalGroupFileRecordServer.Planfile_records=GroupFileRecordServer.ofServe(group_identifier,"
+                      + "peer_pubkey,Collections.emptyList(),part.files,packet->GroupFileRecordServer.toMember("
+                      + "group_identifier,peer_pubkey,packet));",
                       "finalGroupWholeRelayed.Servewholes=newGroupWholeRelayed.Serve(group_identifier,packet->"
                       + "GroupFileRecordServer.toMember(group_identifier,peer_pubkey,packet));",
                       "for(finalGroupMessagegm:part.rows){",
-                      "if(!GroupModeration.serves(gm)){continue;}wholes.before(gm);AutoDeleteGroup.beforeServe("
-                      + "group_identifier,peer_pubkey,gm);if(NgcSignedHistory.sendSignedTextTo(");
+                      "if(!GroupModeration.serves(gm)){file_records.drop(gm);continue;}"
+                      + "if(gm.TRIFA_MESSAGE_TYPE==TRIFA_MSG_FILE.value){if(file_records.has(gm)){"
+                      + "AutoDeleteGroup.beforeServe(group_identifier,peer_pubkey,gm);file_records.send(gm);}continue;}"
+                      + "wholes.before(gm);AutoDeleteGroup.beforeServe(group_identifier,peer_pubkey,gm);"
+                      + "if(NgcSignedHistory.sendSignedTextTo(");
         assertEquals(1, count(serve, "newGroupWholeRelayed.Serve("));
         assertEquals("before a text of the private catch-up", 1, count(serve, "wholes.before("));
     }

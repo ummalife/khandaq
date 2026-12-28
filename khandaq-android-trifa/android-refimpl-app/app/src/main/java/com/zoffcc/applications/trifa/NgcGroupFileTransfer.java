@@ -3487,6 +3487,14 @@ public final class NgcGroupFileTransfer
                 HelperGeneric.logI(TAG, "handleFileRequest:version " + data[6] + " msg=" + msgIdHex.substring(0, 8));
                 return;
             }
+            // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/NETWORK.md rule 74): in a
+            // private group, a file newer than the rule goes only to a member first seen there before it and not
+            // banned, as a 02 54 of it does; a file of v2 by the time its row was sent.
+            if (!GroupFileHolderServe.authorServes(groupNumber, peerId, groupId, outgoing))
+            {
+                HelperGeneric.logI(TAG, "handleFileRequest:private group, not served msg=" + msgIdHex.substring(0, 8));
+                return;
+            }
             // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member that stopped the file asks for it again: our
             // sends of it go to that member again, the own send from its next packet with its BEGIN, whatever becomes
             // of this request below (deferred while the own send goes, or throttled).

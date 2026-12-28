@@ -1,8 +1,10 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.util.Log;
 
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.GroupPeerDB;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
@@ -31,11 +33,19 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * member it sends this file to join that send); the whole file to one member at most twice a day, and chunks only to a
  * member it sent the file whole that day, counted in memory by the member's key. The author answers a 02 54 as its
  * 01 14, for a file of v1. A 02 54 that came to the whole group is dropped (MainActivity).
+ *
+ * <p>KHANDAQ (GRP-28, docs/NETWORK.md rule 74): in a group whose privacy reads as private and whose history for new
+ * members this device does not hold Visible, a holder and the author answer, a 02 54 and the author's REQUEST too
+ * (01 14 or 02 14, {@link #authorServes}), only a member this device first saw there before the file and does not hold
+ * banned, for a file newer than the time it first ran with this rule ({@link #privateRuleSince}). Bit 1 of its records
+ * says whether it holds the file, whoever asks.
  */
 final class GroupFileHolderServe
 {
     private static final String TAG = "trifa.GroupFileHolder";
     static final long DAY_SECONDS = 24L * 3600L;
+    /** KHANDAQ (GRP-28, rule 7): the key of the time of {@link #privateRuleSince} in the profile's rows, as on iOS. */
+    static final String RULE_SINCE_KEY = "kqgroupfile_private_rule_since";
     static final int WHOLE_SERVES_A_DAY = 2;
     /** The most entries each memory below keeps, the least used going first. */
     private static final int KEPT_MOST = 1024;
@@ -69,6 +79,18 @@ final class GroupFileHolderServe
         boolean takes;
         int serving = SERVING_NONE;
         int wholeSent;
+        /**
+         * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): the group's privacy reads as private; this device holds its
+         * history for new members Visible; the seconds from the time it first ran with this rule to the file's time;
+         * whether it ever saw the member there, and the seconds from that first sight to the file's time; whether it
+         * holds the member banned (ngc_histsync_vectors.holder_answer).
+         */
+        boolean privateGroup;
+        boolean visible;
+        long ruleBefore;
+        boolean seen;
+        long seenBefore;
+        boolean banned;
     }
 
     /** Whether the bytes of a file have the hash asked about. */
@@ -133,6 +155,21 @@ final class GroupFileHolderServe
 
         /** Whether a send of the row's file to the member is queued or runs (NgcGroupFileTransfer.servesTo). */
         boolean serving(GroupMessage row, long peerId);
+
+        /** KHANDAQ (GRP-28, rule 74): whether the group's privacy reads as private (NgcHistoryPrivacy.isPrivate). */
+        boolean privateGroup(long groupNumber);
+
+        /** Whether this device holds the group's history for new members Visible: Khandaq Community always. */
+        boolean visible(String groupId);
+
+        /** When this device first saw the member online in the group, in ms; 0 or less for never, or forgotten. */
+        long firstSeenMs(String groupId, String memberKey);
+
+        /** Whether this device holds the member banned in the group (GroupModeration). */
+        boolean banned(String groupId, String memberKey);
+
+        /** {@link #keepPrivateRuleSince}: in Unix seconds, 0 without a profile. */
+        long privateRuleSince();
     }
 
     static final Device APP = new Device()
@@ -248,6 +285,44 @@ final class GroupFileHolderServe
         {
             return NgcGroupFileTransfer.servesTo(row, peerId);
         }
+
+        @Override
+        public boolean privateGroup(final long groupNumber)
+        {
+            return NgcHistoryPrivacy.isPrivate(groupNumber);
+        }
+
+        @Override
+        public boolean visible(final String groupId)
+        {
+            // As the history for new members is served (NewMemberHistoryStore.held).
+            final Context context = MainActivity.context_s;
+            if (context == null)
+            {
+                return NewMemberHistory.isCommunity(groupId);
+            }
+            return NewMemberHistorySetting.isVisible(context, groupId);
+        }
+
+        @Override
+        public long firstSeenMs(final String groupId, final String memberKey)
+        {
+            // As the long catch-up reads it (HelperGroup.serve_private_catch_up).
+            final GroupPeerDB row = HelperGroup.lookup_group_peer_by_pubkey(groupId, memberKey);
+            return (row == null) ? 0L : row.first_join_timestamp;
+        }
+
+        @Override
+        public boolean banned(final String groupId, final String memberKey)
+        {
+            return GroupModeration.banned(groupId, memberKey);
+        }
+
+        @Override
+        public long privateRuleSince()
+        {
+            return keepPrivateRuleSince();
+        }
     };
 
     private static volatile Device device = APP;
@@ -286,6 +361,13 @@ final class GroupFileHolderServe
     static int answer(final Case c)
     {
         if (!c.alone)
+        {
+            return NONE;
+        }
+        // KHANDAQ (GRP-28, docs/NETWORK.md rule 74): in a group whose privacy reads as private and whose history for
+        // new members it does not hold Visible, a file newer than the time this device first ran with that condition
+        // goes, its own too, only to a member it first saw there before the file and does not hold banned.
+        if (c.privateGroup && !c.visible && c.ruleBefore > 0L && (!c.seen || c.seenBefore <= 0L || c.banned))
         {
             return NONE;
         }
@@ -379,6 +461,36 @@ final class GroupFileHolderServe
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): whether the author answers a REQUEST, 01 14
+     * or 02 14, of the member of {@code peerId} for its own file {@code row} (NgcGroupFileTransfer
+     * .handleIncomingFileRequest), weighed as a 02 54 of it is: in a group whose privacy reads as private and whose
+     * history for new members this device does not hold Visible, a file newer than {@link #keepPrivateRuleSince} goes
+     * only to a member first seen there before it and not banned; a file of v2, which no one signs, by the time its row
+     * was sent. Not when what it weighs cannot be read.
+     */
+    static boolean authorServes(final long groupNumber, final long peerId, final String groupId,
+                                final GroupMessage row)
+    {
+        try
+        {
+            final Device d = device;
+            final Case c = new Case();
+            c.alone = true;
+            c.own = true;
+            if (weighsMember(d, c, groupNumber, groupId))
+            {
+                memberFacts(d, c, groupId, d.memberKey(groupNumber, peerId), ownTs(row));
+            }
+            return answer(c) == AUTHOR;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "authorServes:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * KHANDAQ (GRP-28, rule 4): whether all the bytes of the row's file are here, at the path its serve reads them from
      * (Device.whole); for a file of ours, the path its 01 14 sends them from.
      */
@@ -448,6 +560,10 @@ final class GroupFileHolderServe
         final boolean whole = asked == GroupFileHolderRequest.WHOLE;
         final String key = serveKey(groupId, row.msg_id_hash, memberKey);
         final Case c = fileCase(d, groupId, row, nowMs);
+        if (weighsMember(d, c, groupNumber, groupId))
+        {
+            memberFacts(d, c, groupId, memberKey, c.own ? ownTs(row) : row.file_sig_ts);
+        }
         c.asksWhole = whole;
         final boolean here = c.signature && d.whole(row);
         final Boolean checked;
@@ -573,6 +689,86 @@ final class GroupFileHolderServe
         c.ends = d.ends(row);
         c.takes = d.takes(row);
         return c;
+    }
+
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): whether rule 7 weighs the member that asks: in a group whose privacy
+     * reads as private and whose history for new members this device does not hold Visible.
+     */
+    private static boolean weighsMember(final Device d, final Case c, final long groupNumber, final String groupId)
+    {
+        c.privateGroup = d.privateGroup(groupNumber);
+        c.visible = c.privateGroup && d.visible(groupId);
+        return c.privateGroup && !c.visible;
+    }
+
+    /**
+     * What rule 7 weighs there of the member of {@code memberKey} and a file of time {@code tsSeconds}: the time this
+     * device first ran with that condition, the first sight of that member there and a ban of it.
+     */
+    private static void memberFacts(final Device d, final Case c, final String groupId,
+                                    @Nullable final String memberKey, final long tsSeconds)
+    {
+        c.ruleBefore = tsSeconds - d.privateRuleSince();
+        final long firstSeenMs = (memberKey == null) ? 0L : d.firstSeenMs(groupId, memberKey);
+        c.seen = firstSeenMs > 0L;
+        c.seenBefore = c.seen ? tsSeconds - firstSeenMs / 1000L : 0L;
+        c.banned = memberKey != null && d.banned(groupId, memberKey);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rule 7): the time of a file of ours that the first sight of a member is weighed against: the
+     * time its 02 52 signed, else the time its row was sent (a file of v2, which no one signs), as on iOS.
+     */
+    static long ownTs(final GroupMessage row)
+    {
+        return (row.file_sig_ts > 0L) ? row.file_sig_ts : LargeFileRules.createdOf(row.sent_timestamp);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, rule 7): when this device first ran with the condition of rule 7 in a private group, in Unix
+     * seconds, kept once in the profile's {@code rows} under {@link #RULE_SINCE_KEY}: {@code nowSeconds}, written,
+     * when none is kept. A file of an earlier time is answered as before. 0 without a profile.
+     */
+    static synchronized long privateRuleSince(final GroupMessageTombstones.Rows rows, final long nowSeconds)
+    {
+        if (!rows.ready())
+        {
+            return 0L;
+        }
+        final long kept = secondsOf(rows.get(RULE_SINCE_KEY));
+        if (kept > 0L)
+        {
+            return kept;
+        }
+        rows.put(RULE_SINCE_KEY, Long.toString(nowSeconds));
+        return nowSeconds;
+    }
+
+    /**
+     * {@link #privateRuleSince} of the open profile, now: as its Tox starts (TrifaToxService) and at the first answer
+     * that weighs it.
+     */
+    static long keepPrivateRuleSince()
+    {
+        return privateRuleSince(HelperMessageDelete.G_OPTS_ROWS, System.currentTimeMillis() / 1000L);
+    }
+
+    /** A kept time in seconds, 0 for none. */
+    private static long secondsOf(@Nullable final String kept)
+    {
+        if (kept == null)
+        {
+            return 0L;
+        }
+        try
+        {
+            return Long.parseLong(kept.trim());
+        }
+        catch (NumberFormatException e)
+        {
+            return 0L;
+        }
     }
 
     /**

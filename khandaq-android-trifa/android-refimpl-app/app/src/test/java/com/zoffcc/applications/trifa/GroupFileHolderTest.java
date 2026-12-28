@@ -11,6 +11,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -265,6 +267,208 @@ public class GroupFileHolderTest
         c.serving = SERVING_THIS;
         c.wholeSent = 1;
         assertAnswer("holder-serve-chunks-join", c, JOINS);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74, section 12 rule 7): in a group whose privacy reads as private and whose
+     * history for new members it does not hold Visible, a holder and the author answer a 02 54 only from a member they
+     * first saw there before the file's signed ts and do not hold banned, for a file signed after the time this device
+     * first ran with that condition, as the holder-serve cases of a private group say, through the paths of a 02 54.
+     */
+    @Test
+    public void a_holder_and_the_author_answer_in_a_private_group_as_the_holder_serve_cases_say()
+    {
+        assertEquals("holder-serve-private-group", "whole", new Weighed().answer());
+        assertEquals("holder-serve-private-group-seen-at", "none", new Weighed().seenBefore(0L).answer());
+        assertEquals("holder-serve-private-group-late", "none", new Weighed().seenBefore(-1L).answer());
+        assertEquals("holder-serve-private-group-unseen", "none", new Weighed().seenBefore(null).answer());
+        assertEquals("holder-serve-private-group-banned", "none", new Weighed().banned().answer());
+        assertEquals("holder-serve-private-group-pre-rule", "whole",
+                     new Weighed().seenBefore(null).ruleBefore(-60L).answer());
+        assertEquals("holder-serve-private-group-rule-at", "whole",
+                     new Weighed().seenBefore(null).ruleBefore(0L).answer());
+        assertEquals("holder-serve-private-group-visible", "whole", new Weighed().visible().seenBefore(null).answer());
+        assertEquals("holder-serve-public-group-unseen", "whole", new Weighed().inPublic().seenBefore(null).answer());
+        assertEquals("holder-serve-own-private-seen", "author", new Weighed().own().answer());
+        assertEquals("holder-serve-own-private-unseen", "none", new Weighed().own().seenBefore(null).answer());
+        assertEquals("holder-serve-own-private-seen-at", "none", new Weighed().own().seenBefore(0L).answer());
+        assertEquals("holder-serve-own-private-banned", "none", new Weighed().own().banned().answer());
+        assertEquals("holder-serve-own-private-pre-rule", "author",
+                     new Weighed().own().seenBefore(null).ruleBefore(-60L).answer());
+        assertEquals("holder-serve-own-private-visible", "author",
+                     new Weighed().own().visible().seenBefore(null).answer());
+        // A ban counts in a private group alone, as the first sight does.
+        assertEquals("whole", new Weighed().inPublic().banned().answer());
+    }
+
+    /** KHANDAQ (GRP-28, rule 7): the first sight comes before the file's signed second, to the millisecond. */
+    @Test
+    public void in_a_private_group_a_member_first_seen_in_the_second_of_the_file_is_not_seen_before_it()
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long ruleSince = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        assertEquals("none", askedIn(theirs(ts), true, false, ts * 1000L, false, ruleSince));
+        assertEquals("none", askedIn(theirs(ts), true, false, ts * 1000L + 999L, false, ruleSince));
+        assertEquals("whole", askedIn(theirs(ts), true, false, ts * 1000L - 1L, false, ruleSince));
+        assertEquals("none", askedIn(ours(ts), true, false, ts * 1000L + 999L, false, ruleSince));
+        assertEquals("author", askedIn(ours(ts), true, false, ts * 1000L - 1L, false, ruleSince));
+        // Its bit 1 in a record says whether it holds the file, whoever asks (GroupFileRecordServer).
+        stub.reset();
+        stub.privateGroup = true;
+        final GroupMessage row = theirs(ts);
+        GroupFileHolderServe.checked(row);
+        assertTrue(GroupFileHolderServe.holds(row, System.currentTimeMillis()));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): the author weighs a REQUEST of its own file,
+     * 01 14 or 02 14, as it weighs a 02 54 of it in a private group: a file of v1 by its signed ts, else by the time
+     * its row was sent, as its record says; a file of v2, which no one signs, by the time its row was sent.
+     */
+    @Test
+    public void the_author_answers_a_request_in_a_private_group_only_as_rule_7_says() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long rule = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        final long seen = (ts - 3_600L) * 1000L;
+        final GroupMessage v1 = ours(ts);
+        assertTrue("seen before it", authorServes(v1, true, false, seen, false, rule));
+        assertFalse("never seen", authorServes(v1, true, false, 0L, false, rule));
+        assertFalse("seen in its second", authorServes(v1, true, false, ts * 1000L, false, rule));
+        assertFalse("banned", authorServes(v1, true, false, seen, true, rule));
+        assertTrue("before the rule", authorServes(v1, true, false, 0L, false, ts + 60L));
+        assertTrue("held Visible", authorServes(v1, true, true, 0L, false, rule));
+        assertTrue("a public group", authorServes(v1, false, false, 0L, false, rule));
+        // One that kept no signature: the time its row was sent.
+        final GroupMessage unsigned = ours(0L);
+        unsigned.file_sig = null;
+        unsigned.sent_timestamp = ts * 1000L + 500L;
+        assertTrue(authorServes(unsigned, true, false, ts * 1000L - 1L, false, rule));
+        assertFalse(authorServes(unsigned, true, false, ts * 1000L, false, rule));
+        // A file of v2.
+        final GroupMessage v2 = ours(0L);
+        v2.filesize = 300L * 1024L * 1024L;
+        v2.file_sig = null;
+        v2.file_sha256 = null;
+        v2.file_tail_sha256 = null;
+        v2.sent_timestamp = ts * 1000L + 500L;
+        assertFalse("v2 to a member first seen after it",
+                    authorServes(v2, true, false, (ts + 1L) * 1000L, false, rule));
+        assertFalse("v2 to a member never seen", authorServes(v2, true, false, 0L, false, rule));
+        assertFalse("v2 to a member banned", authorServes(v2, true, false, ts * 1000L - 1L, true, rule));
+        assertTrue("v2 to a member first seen before it", authorServes(v2, true, false, ts * 1000L - 1L, false, rule));
+        assertTrue("v2 in a group held Visible", authorServes(v2, true, true, 0L, false, rule));
+        assertTrue("v2 in a public group", authorServes(v2, false, false, 0L, false, rule));
+        assertTrue("v2 before the rule", authorServes(v2, true, false, 0L, false, ts + 1L));
+        assertTrue("v2 in the second of the rule", authorServes(v2, true, false, 0L, false, ts));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): a group this device holds Visible and a public one are served as before, so
+     * there it reads nothing rule 7 weighs, neither the first sight of the member that asks, nor a ban, nor the time it
+     * first ran with the rule, for a 02 54 or a REQUEST alike; a private group it does not hold Visible reads them.
+     */
+    @Test
+    public void a_group_held_visible_and_a_public_one_read_nothing_rule_7_weighs() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long rule = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        assertEquals("whole", new Weighed().visible().seenBefore(null).answer());
+        assertEquals("a 02 54 in a group held Visible", 0, stub.weighed);
+        assertEquals("whole", new Weighed().inPublic().seenBefore(null).answer());
+        assertEquals("a 02 54 in a public group", 0, stub.weighed);
+        assertEquals("author", new Weighed().own().visible().seenBefore(null).answer());
+        assertEquals("a 02 54 of ours in a group held Visible", 0, stub.weighed);
+        assertTrue(authorServes(ours(ts), true, true, 0L, false, rule));
+        assertEquals("a REQUEST in a group held Visible", 0, stub.weighed);
+        assertTrue(authorServes(ours(ts), false, false, 0L, false, rule));
+        assertEquals("a REQUEST in a public group", 0, stub.weighed);
+        assertEquals("whole", new Weighed().answer());
+        assertTrue("a 02 54 in a private group", stub.weighed > 0);
+        assertTrue(authorServes(ours(ts), true, false, (ts - 3_600L) * 1000L, false, rule));
+        assertTrue("a REQUEST in a private group", stub.weighed > 0);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): the time this device first ran with the condition of rule 7 in a private
+     * group is kept once in the profile's rows, in Unix seconds, under the key iOS keeps it under: written when none is
+     * kept; 0 without a profile.
+     */
+    @Test
+    public void the_time_it_first_ran_with_the_rule_of_a_private_group_is_kept_once_in_the_profile() throws Exception
+    {
+        final String key = "kqgroupfile_private_rule_since";
+        final Map<String, String> kept = new HashMap<>();
+        final boolean[] open = {true};
+        final GroupMessageTombstones.Rows rows = new GroupMessageTombstones.Rows()
+        {
+            @Override
+            public boolean ready()
+            {
+                return open[0];
+            }
+
+            @Override
+            public String get(final String k)
+            {
+                return kept.get(k);
+            }
+
+            @Override
+            public void put(final String k, final String value)
+            {
+                kept.put(k, value);
+            }
+
+            @Override
+            public void remove(final String k)
+            {
+                kept.remove(k);
+            }
+        };
+        assertEquals(1_766_000_000L, ruleSince(rows, 1_766_000_000L));
+        assertEquals(Collections.singletonMap(key, "1766000000"), kept);
+        assertEquals(1_766_000_000L, ruleSince(rows, 1_766_000_500L));
+        assertEquals("1766000000", kept.get(key));
+        // Nothing kept reads as a time: written again.
+        kept.put(key, "0");
+        assertEquals(1_766_001_000L, ruleSince(rows, 1_766_001_000L));
+        kept.put(key, "soon");
+        assertEquals(1_766_002_000L, ruleSince(rows, 1_766_002_000L));
+        assertEquals("1766002000", kept.get(key));
+        // Without a profile: 0, and nothing written.
+        open[0] = false;
+        kept.clear();
+        assertEquals(0L, ruleSince(rows, 1_766_003_000L));
+        assertTrue(kept.isEmpty());
+    }
+
+    @Test
+    public void the_rule_of_a_private_group_is_wired_where_requests_come_and_where_tox_starts()
+    {
+        // A REQUEST of a file of ours, 01 14 or 02 14: weighed after its version, before a member that stopped the file
+        // takes it up again.
+        assertInOrder(bare(body(read(JAVA + "NgcGroupFileTransfer.java"), "static void handleIncomingFileRequest(")),
+                      "if(data[6]!=versionOf(outgoing.filesize)){",
+                      "if(!GroupFileHolderServe.authorServes(groupNumber,peerId,groupId,outgoing)){",
+                      "askedAgain(groupNumber,groupId,msgIdHex,peerId);");
+        // The time it first ran with the rule: kept as a profile's Tox starts.
+        assertTrue(bare(body(read(JAVA + "TrifaToxService.java"), "void tox_thread_start_fg()")).contains(
+                "GroupFileHolderServe.keepPrivateRuleSince();"));
+        // What the app reads to weigh it.
+        final String holder = bare(read(JAVA + "GroupFileHolderServe.java"));
+        for (final String part : new String[]{
+                "publicbooleanprivateGroup(finallonggroupNumber){returnNgcHistoryPrivacy.isPrivate(groupNumber);}",
+                "returnNewMemberHistorySetting.isVisible(context,groupId);",
+                "finalGroupPeerDBrow=HelperGroup.lookup_group_peer_by_pubkey(groupId,memberKey);"
+                + "return(row==null)?0L:row.first_join_timestamp;",
+                "publicbooleanbanned(finalStringgroupId,finalStringmemberKey){"
+                + "returnGroupModeration.banned(groupId,memberKey);}",
+                "publiclongprivateRuleSince(){returnkeepPrivateRuleSince();}",
+                "returnprivateRuleSince(HelperMessageDelete.G_OPTS_ROWS,System.currentTimeMillis()/1000L);"})
+        {
+            assertTrue(part, holder.contains(part));
+        }
     }
 
     @Test
@@ -657,6 +861,162 @@ public class GroupFileHolderTest
         GroupFileHolderServe.onPacket(GROUP_NUMBER, peerId, packet, packet.length);
     }
 
+    /**
+     * KHANDAQ (GRP-28, rule 7): what this device weighs in a group of that privacy, of the member of ASKER_PEER: first
+     * seen there at {@code firstSeenMs} (0: never), banned or not; and when it first ran with the condition of a
+     * private group, {@code ruleSince}.
+     */
+    private void weighs(final boolean privateGroup, final boolean visible, final long firstSeenMs,
+                        final boolean banned, final long ruleSince)
+    {
+        stub.privateGroup = privateGroup;
+        stub.visible = visible;
+        if (firstSeenMs > 0L)
+        {
+            stub.firstSeen.put(ASKER, firstSeenMs);
+        }
+        if (banned)
+        {
+            stub.banned.add(ASKER);
+        }
+        stub.ruleSince = ruleSince;
+    }
+
+    /**
+     * The member of ASKER_PEER asks the holder of {@code row}, or its author, for the whole file, rule 7 weighing as
+     * {@link #weighs} says: "whole", "author" or "none". Bytes of a member's file had the signed hash in this run.
+     */
+    private String askedIn(final GroupMessage row, final boolean privateGroup, final boolean visible,
+                           final long firstSeenMs, final boolean banned, final long ruleSince)
+    {
+        GroupFileHolderServe.useForTest(stub);
+        stub.reset();
+        stub.row = row;
+        weighs(privateGroup, visible, firstSeenMs, banned, ruleSince);
+        if (row.direction != 1)
+        {
+            GroupFileHolderServe.checked(row);
+        }
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        return !stub.asAuthor.isEmpty() ? "author" : (!stub.served.isEmpty() ? "whole" : "none");
+    }
+
+    /**
+     * A 02 54 for the whole file as a holder-serve case of rule 7 writes it (ngc_histsync_vectors.serve_case): of
+     * another member's file an hour old by its signed ts, signed, with the signed hash, that nothing keeps from going,
+     * unless it is ours; in a private group whose history for new members this device does not hold Visible, of a
+     * member first seen there an hour before the file and not banned, a file signed a week after this device first ran
+     * with that condition, unless it says.
+     */
+    private final class Weighed
+    {
+        private boolean own;
+        private boolean privateGroup = true;
+        private boolean visible;
+        private Long seenBefore = 3_600L;
+        private boolean banned;
+        private long ruleBefore = 7L * GroupFileHolderServe.DAY_SECONDS;
+
+        Weighed own()
+        {
+            own = true;
+            return this;
+        }
+
+        Weighed inPublic()
+        {
+            privateGroup = false;
+            return this;
+        }
+
+        Weighed visible()
+        {
+            visible = true;
+            return this;
+        }
+
+        /** null: never seen, or forgotten at a removal or a ban. */
+        Weighed seenBefore(final Long seconds)
+        {
+            seenBefore = seconds;
+            return this;
+        }
+
+        Weighed banned()
+        {
+            banned = true;
+            return this;
+        }
+
+        Weighed ruleBefore(final long seconds)
+        {
+            ruleBefore = seconds;
+            return this;
+        }
+
+        String answer()
+        {
+            final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+            return askedIn(own ? ours(ts) : theirs(ts), privateGroup, visible,
+                           (seenBefore == null) ? 0L : (ts - seenBefore) * 1000L, banned, ts - ruleBefore);
+        }
+    }
+
+    /** GroupFileHolderServe.authorServes of a REQUEST of the member of ASKER_PEER, rule 7 weighing as said. */
+    private boolean authorServes(final GroupMessage row, final boolean privateGroup, final boolean visible,
+                                 final long firstSeenMs, final boolean banned, final long ruleSince) throws Exception
+    {
+        stub.reset();
+        weighs(privateGroup, visible, firstSeenMs, banned, ruleSince);
+        final Method authorServes;
+        try
+        {
+            authorServes = GroupFileHolderServe.class.getDeclaredMethod("authorServes", long.class, long.class,
+                                                                        String.class, GroupMessage.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no GroupFileHolderServe.authorServes", e);
+        }
+        authorServes.setAccessible(true);
+        return (Boolean) invoke(authorServes, GROUP_NUMBER, ASKER_PEER, GROUP, row);
+    }
+
+    /** GroupFileHolderServe.privateRuleSince of those rows, now. */
+    private static long ruleSince(final GroupMessageTombstones.Rows rows, final long nowSeconds) throws Exception
+    {
+        final Method privateRuleSince;
+        try
+        {
+            privateRuleSince = GroupFileHolderServe.class.getDeclaredMethod("privateRuleSince",
+                                                                            GroupMessageTombstones.Rows.class,
+                                                                            long.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no GroupFileHolderServe.privateRuleSince", e);
+        }
+        privateRuleSince.setAccessible(true);
+        return (Long) invoke(privateRuleSince, rows, nowSeconds);
+    }
+
+    private static Object invoke(final Method method, final Object... args) throws Exception
+    {
+        try
+        {
+            return method.invoke(null, args);
+        }
+        catch (InvocationTargetException e)
+        {
+            final Throwable cause = e.getCause();
+            if (cause instanceof Error)
+            {
+                throw (Error) cause;
+            }
+            throw (Exception) cause;
+        }
+    }
+
     private void assertKept(final String what, final Runnable change)
     {
         GroupFileHolderServe.useForTest(stub);
@@ -764,7 +1124,13 @@ public class GroupFileHolderTest
 
     private static GroupMessage ours()
     {
-        final GroupMessage m = theirs(FILE_TS);
+        return ours(FILE_TS);
+    }
+
+    /** A file of ours, signed at {@code signedTs}. */
+    private static GroupMessage ours(final long signedTs)
+    {
+        final GroupMessage m = theirs(signedTs);
         m.direction = 1;
         m.tox_group_peer_pubkey = SELF;
         return m;
@@ -788,6 +1154,16 @@ public class GroupFileHolderTest
         final List<String> served = new ArrayList<>();
         final List<byte[]> asAuthor = new ArrayList<>();
         final List<GroupFileHolderServe.Hashed> hashing = new ArrayList<>();
+        /** KHANDAQ (GRP-28, docs/NETWORK.md rule 74): what rule 7 weighs in a private group. */
+        boolean privateGroup;
+        boolean visible;
+        /** When this device first saw each member there, in ms, by key; none for never. */
+        final Map<String, Long> firstSeen = new HashMap<>();
+        final Set<String> banned = new HashSet<>();
+        /** When this device first ran with the condition of rule 7 in a private group, in Unix seconds. */
+        long ruleSince;
+        /** How many times rule 7 read a member's first sight or ban, or the time of the rule, since a reset. */
+        int weighed;
 
         Stub()
         {
@@ -808,6 +1184,12 @@ public class GroupFileHolderTest
             served.clear();
             asAuthor.clear();
             hashing.clear();
+            privateGroup = false;
+            visible = false;
+            firstSeen.clear();
+            banned.clear();
+            ruleSince = 0L;
+            weighed = 0;
         }
 
         @Override
@@ -925,6 +1307,44 @@ public class GroupFileHolderTest
         public boolean serving(final GroupMessage r, final long peerId)
         {
             return running.contains(peerId);
+        }
+
+        @Override
+        public boolean privateGroup(final long groupNumber)
+        {
+            assertEquals(GROUP_NUMBER, groupNumber);
+            return privateGroup;
+        }
+
+        @Override
+        public boolean visible(final String groupId)
+        {
+            assertEquals(GROUP, groupId);
+            return visible;
+        }
+
+        @Override
+        public long firstSeenMs(final String groupId, final String memberKey)
+        {
+            weighed++;
+            assertEquals(GROUP, groupId);
+            final Long ms = firstSeen.get(memberKey.toUpperCase(Locale.ROOT));
+            return (ms == null) ? 0L : ms;
+        }
+
+        @Override
+        public boolean banned(final String groupId, final String memberKey)
+        {
+            weighed++;
+            assertEquals(GROUP, groupId);
+            return banned.contains(memberKey.toUpperCase(Locale.ROOT));
+        }
+
+        @Override
+        public long privateRuleSince()
+        {
+            weighed++;
+            return ruleSince;
         }
     }
 }

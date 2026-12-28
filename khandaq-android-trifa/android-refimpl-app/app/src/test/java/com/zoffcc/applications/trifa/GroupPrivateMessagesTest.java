@@ -64,7 +64,8 @@ public class GroupPrivateMessagesTest
         final int privateLoop = helper.indexOf("for (final GroupMessage gm : part.rows)", privateRows);
         final int appRows = helper.indexOf("NgcHistoryCatchUp.APP);", privateRows);
         assertTrue(appRows > privateRows && privateLoop > appRows);
-        assertTrue(catchUp.indexOf("return part(stored, sinceSeconds, nowMs, firstSeenMs, asker, device, false);")
+        // KHANDAQ (GRP-28): its files with it, each to go as its signed record alone.
+        assertTrue(catchUp.indexOf("return part(stored, sinceSeconds, nowMs, firstSeenMs, asker, device, true);")
                    > catchUp.indexOf("static LongPart privatePart("));
         assertTrue(catchUp.indexOf("|| !device.serves(gm))") > catchUp.indexOf("private static LongPart part("));
         final int signedCopy = helper.indexOf("NgcSignedHistory.sendSignedTextTo(group_identifier, peer_pubkey, gm)",

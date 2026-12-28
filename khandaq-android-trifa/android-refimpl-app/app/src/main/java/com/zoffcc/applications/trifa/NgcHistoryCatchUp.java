@@ -43,9 +43,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  *
  * <p>In a private group (docs/NETWORK.md rule 74): a client asks when its newest row was more than 60 s old as it read
  * it ({@link #privateSince}), once in 30 minutes whatever its since ({@link #mayStartPrivate}); a member it saw there
- * serves the long form alone, its texts up to now and no file ({@link #privatePart}); the client takes them only from a
- * member it asked, within 60 s of the request or of the last row taken from it ({@link #privateTakes}), and the first
- * row taken ends the catch-up.
+ * serves the long form alone, its texts up to now and (GRP-28) the signed records of its files ({@link #privatePart});
+ * the client takes them only from a member it asked, within 60 s of the request or of the last row taken from it
+ * ({@link #privateTakes}), and the first row taken ends the catch-up.
  */
 final class NgcHistoryCatchUp
 {
@@ -384,7 +384,7 @@ final class NgcHistoryCatchUp
      * catch-up there asked from {@code sinceSeconds}: {@code waitedMs} after the request to that member or the last row
      * taken from it, at most 60 s, below 0 when the clock was set back since (not taken); its time {@code tsSeconds}
      * from since on and at most 5 minutes ahead of {@code nowSeconds}. A 01 02 is taken only with its 02 02 verified,
-     * and no file is taken there (01 03, 02 53), as before.
+     * and (GRP-28) a record of a file, 02 53, only signed and verifying (GroupFileRecordClient.take); no 01 03 there.
      */
     static boolean privateTakes(final long sinceSeconds, final long waitedMs, final long tsSeconds,
                                 final long nowSeconds)
@@ -418,12 +418,14 @@ final class NgcHistoryCatchUp
     /**
      * What a member serves to the long request in a private group (rule 74), of the group's rows {@code stored}: the
      * texts a long part ({@link #longPart}) would hold, up to {@code nowMs} with no bound of 130 minutes, as no serve
-     * of them comes before it; and no file, neither its 01 03 nor its record (GRP-28).
+     * of them comes before it; and (GRP-28) its files, as those of a long part: each to go as its signed record alone,
+     * in its place and on after the texts stop, under the cap of a serve's records (GroupFileRecordServer.ofServe),
+     * never as its 01 03.
      */
     static LongPart privatePart(final List<GroupMessage> stored, final long sinceSeconds, final long nowMs,
                                 final long firstSeenMs, final String asker, final Rows device)
     {
-        return part(stored, sinceSeconds, nowMs, firstSeenMs, asker, device, false);
+        return part(stored, sinceSeconds, nowMs, firstSeenMs, asker, device, true);
     }
 
     /** The rows of a long part up to {@code untilMs}, its files with them or none. */

@@ -744,7 +744,7 @@ DESIGN-history-new-members.md keeps the 130 minutes, and C6 with them, to public
 what was written before they came. What a member misses there comes only from toxcore, from its memory and within 15
 minutes (rule 73); after a longer absence, past the limits of rule 73, or from a sender that started again, it is lost.
 
-The files of a private group are a contract of 28.12.2026 (GRP-28) that iOS has and Android not yet: the long
+The files of a private group are a contract of 28.12.2026 (GRP-28) that both phones have: the long
 catch-up below carries their signed records `02 53`, and their bytes come from the members that hold them and from
 their author, each sending them only to a member it saw there before the file (DESIGN-ngc-signed-history-sync.md
 section 12, rules 4 to 7, which say where that holds). A client without it sends no record and no bytes of a file in
@@ -783,7 +783,7 @@ its long catch-up there, drops every `02 53` there, and answers a `02 54` or a `
         `kOCTNgcHistoryCatchUpLongPartRead`); one serve to a member in 30 minutes;
       - the map of a whole (`02 6E`) once, right before the newest of its parts that goes (LONG-TEXTS.md 7.5);
       - each file as its signed record `02 53` alone, never a `01 03` or other bytes of a file (28.12.2026, a
-        contract iOS has): a file of v1 that DESIGN-ngc-signed-history-sync.md section 12 rule 4 gives a
+        contract both phones have): a file of v1 that DESIGN-ngc-signed-history-sync.md section 12 rule 4 gives a
         signed record, written after their first sight of the asker, and none that the second bullet above leaves
         out; in its place among the rows, newest first, right after the end of its row, and on after the texts stop;
         at most 64 records and 512 KiB of their tails, the cap of that rule, besides the 500 rows and 512 KiB of the
@@ -814,7 +814,7 @@ its long catch-up there, drops every `02 53` there, and answers a `02 54` or a `
       device that did not see the removal then serves that member what was written after its first sight, the time
       it was out included. An entry of a removal in `02 6F` is a later question of moderation.
     - **Who takes, and what.** In a private group a client takes `02 02` and `01 02`, and (28.12.2026, a contract
-      iOS has) records `02 53`, only from a member it asked with the long form, while that catch-up is open
+      both phones have) records `02 53`, only from a member it asked with the long form, while that catch-up is open
       there: from the request to that member until 60 s pass with no such row from it, each row taken keeping it open
       60 s more. It takes a `01 02` only when its `02 02` verified (DESIGN-ngc-signed-history-sync.md section 4.4),
       and a `02 53` only when it is signed and verifies with the author's key this device knows (section 12, rule 5
@@ -853,13 +853,15 @@ its long catch-up there, drops every `02 53` there, and answers a `02 54` or a `
       C6: who asks, and its `since`; a serve in a private group (the first sight, forgotten at a removal and at a ban;
       a key banned here; a member never seen); what a member takes (from a member asked, within the 60 s, from `since`
       on, a `01 02` with its `02 02` only) and what it drops. The cases of the files (28.12.2026) came before any
-      client's code: the records of a serve there (`private-serve-files`, `private-record-serve-*`), the records a
-      member takes there (`private-take-record`, `private-record-take-*`) and the answer of a holder and of the
-      author there (`holder-serve-private-group*`, `holder-serve-own-private-*`).
+      client's code, and both phones run them from 28.12.2026 (Android `NgcHistoryCatchUpTest`,
+      `GroupFileRecordClientTest` and `GroupFileHolderTest`; iOS `GroupLongCatchUpTests` and `GroupFileHolderTests`):
+      the records of a serve there (`private-serve-files`, `private-record-serve-*`), the records a member takes
+      there (`private-take-record`, `private-record-take-*`) and the answer of a holder and of the author there
+      (`holder-serve-private-group*`, `holder-serve-own-private-*`).
 
     | Where | Files |
     |-------|-------|
-    | Android | `NgcHistoryCatchUp.java` and `NgcHistoryCatchUpClient.java` (the catch-up of a private group), `NgcHistoryPrivacy.java` (`isPrivate`), `HelperGroup.java` (`serve_private_catch_up`, `handle_incoming_sync_group_message`; the first sight forgotten, `forget_group_peer_first_sight`, and gone with its row where it removes a member itself, `forget_group_member_we_removed`), `NgcSignedHistory.java` (the `02 02` of a member asked), `MainActivity.java` (the long form in the private packet callback; a member who joins; the kick, `android_tox_callback_group_moderation_cb_method`), `GroupModeration.java` (at a ban); tests `NgcHistoryCatchUpTest`, `GroupPrivateCatchUpTest`, `GroupModerationTest` |
+    | Android | `NgcHistoryCatchUp.java` and `NgcHistoryCatchUpClient.java` (the catch-up of a private group), `NgcHistoryPrivacy.java` (`isPrivate`), `HelperGroup.java` (`serve_private_catch_up`, `handle_incoming_sync_group_message`; the first sight forgotten, `forget_group_peer_first_sight`, and gone with its row where it removes a member itself, `forget_group_member_we_removed`), `NgcSignedHistory.java` (the `02 02` of a member asked), `MainActivity.java` (the long form in the private packet callback; a member who joins; the kick, `android_tox_callback_group_moderation_cb_method`), `GroupModeration.java` (at a ban); the files (28.12.2026): `HelperGroup.java` (`serve_private_catch_up`, their records through `GroupFileRecordServer.ofServe`), `GroupFileRecordClient.java` (`take`, a record of a member asked), `GroupFileHolderServe.java` (rule 7 there: a `02 54`, `authorServes` for a `01 14` or a `02 14`, and the time it first ran with it, `privateRuleSince`, kept in the profile under `kqgroupfile_private_rule_since`), `NgcGroupFileTransfer.java` (`handleIncomingFileRequest`), `TrifaToxService.java` (that time, as a profile's Tox starts); tests `NgcHistoryCatchUpTest`, `GroupPrivateCatchUpTest`, `GroupModerationTest`, `GroupFileRecordClientTest`, `GroupFileHolderTest` |
     | iOS | `OCTNgcHistoryCatchUp.{h,m}` (with `OCTNgcHistoryCatchUpClient`), `OCTNgcGroupHistSync.m` (the long form in a private group, `handlePrivateHistoryRequestWithGroupNumber:`; a member who joins; the rows of a member asked), `OCTRealmManager.m` (the rows, texts alone; the first sight forgotten, `forgetGroupMemberFirstSeenWithPublicKeyHex:forChat:`, and gone with its row where it removes a member itself), `OCTSubmanagerGroupsImpl.m` (the serve, `historyPrivatePartPacketsForGroupBlock`; the kick, `tox:groupModerationWithGroupNumber:`), `OCTGroupModerations.m` (at a ban, `moderationBanHeldKey:chatId:`); tests `GroupLongCatchUpTests`, `GroupLiveSignatureTests`, `GroupModerationStoreTests`, `GroupModerationRuntimeTests` |
     | Desktop | once GRP-32 has it: `src/model/air/airhistorysync.{h,cpp}`, `src/core/core.cpp` |
     | Vectors | `ngc_histsync_vectors.py`: the cases of this rule |

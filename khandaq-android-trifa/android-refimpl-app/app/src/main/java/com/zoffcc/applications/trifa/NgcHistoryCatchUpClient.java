@@ -288,9 +288,10 @@ final class NgcHistoryCatchUpClient
 
     /**
      * KHANDAQ (docs/NETWORK.md rule 74): whether a row of the history in a private group, of time {@code tsSeconds},
-     * is taken from {@code member}, a 01 02 or its 02 02: only from a member a catch-up there asked, while 60 s did not
-     * pass since the request to it or the last row taken from it, from that catch-up's since to 5 minutes ahead. A
-     * 01 02 is taken only with its 02 02 verified (HelperGroup.handle_incoming_sync_group_message).
+     * is taken from {@code member}, a 01 02 or its 02 02, or (GRP-28) a 02 53: only from a member a catch-up there
+     * asked, while 60 s did not pass since the request to it or the last row taken from it, from that catch-up's since
+     * to 5 minutes ahead. A 01 02 is taken only with its 02 02 verified
+     * (HelperGroup.handle_incoming_sync_group_message), a 02 53 only signed and verifying (GroupFileRecordClient.take).
      */
     static boolean takesPrivate(final String groupId, final String member, final long tsSeconds)
     {
@@ -309,8 +310,8 @@ final class NgcHistoryCatchUpClient
 
     /**
      * KHANDAQ (docs/NETWORK.md rule 74): a row {@link #takesPrivate} let in came from {@code member}, its 02 02
-     * verified, stored or already here: the member may serve 60 s more, and the catch-up that asked it ends as it
-     * comes, as by an answer of C6 rule 35; the members asked go on.
+     * verified or (GRP-28) a 02 53 that verifies, stored or already here: the member may serve 60 s more, and the
+     * catch-up that asked it ends as it comes, as by an answer of C6 rule 35; the members asked go on.
      */
     static void privateRowCame(final String groupId, final String member)
     {

@@ -60,6 +60,21 @@ static BOOL sOCTForumTopicRecordsWalkedRows;
 static NSMutableArray<NSString *> *sOCTForumTopicWalkedRowIds;
 /// The pass the next write of a walk goes on with, nil when none: read again when it does not go on from its record.
 static OCTForumTopicWalkPass *sOCTForumTopicWalkPass;
+#if DEBUG
+/// The reads of the rows of a group through the index of its chat the places made, as the tests count them.
+static NSUInteger sOCTForumTopicChatReads;
+#endif
+
+/// One read of the rows of a group through the index of its chat, every row of the group read for it: counted for the
+/// tests in a Debug build, and in a Release build neither counted nor paid for.
+static inline void OCTFTCountChatRead(void)
+{
+#if DEBUG
+    @synchronized([OCTForumTopicPlaces class]) {
+        sOCTForumTopicChatReads++;
+    }
+#endif
+}
 
 /// A time of a row in ms as a reply carries it (MessageReplyHelper.replyDateMs): 0 for none.
 static int64_t OCTFTMs(NSTimeInterval interval)
@@ -218,8 +233,20 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
         sOCTForumTopicTimesWritten = 0;
         sOCTForumTopicWalkPasses = 0;
         [sOCTForumTopicWalkedRowIds removeAllObjects];
+#if DEBUG
+        sOCTForumTopicChatReads = 0;
+#endif
     }
 }
+
+#if DEBUG
++ (NSUInteger)chatReads
+{
+    @synchronized(self) {
+        return sOCTForumTopicChatReads;
+    }
+}
+#endif
 
 /// One query of the profile made to place a row or to keep its times, as the tests count them.
 + (void)countQuery
@@ -735,6 +762,7 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
     const NSTimeInterval at = OCTFTOrderTime(row);
     const NSTimeInterval within = (NSTimeInterval)kOCTForumTopicLatestWithinMs / 1000.0;
     [self countQuery];
+    OCTFTCountChatRead();
     // The bounds go as numbers of their own: a %f of NSPredicate is a float, whose steps are 128 s at today's times.
     RLMResults *near = [OCTMessageAbstract objectsInRealm:realm
                                                     where:@"chatUniqueIdentifier == %@ AND groupSystemMessage == NO "
@@ -859,6 +887,7 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
         // the rows are of the same snapshot.
         NSNumber *from = @((double)first);
         NSNumber *to = @((double)(last + 1));
+        OCTFTCountChatRead();
         RLMResults *near = [OCTMessageAbstract objectsInRealm:realm
                                                         where:@"chatUniqueIdentifier == %@ AND groupSystemMessage == NO "
                                                               @"AND ((dateInterval >= %@ AND dateInterval < %@) "

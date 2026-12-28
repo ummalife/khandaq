@@ -75,6 +75,87 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
                                                payload: "ad|86400", in: chat).forumTopic, "a line of a timer")
     }
 
+    /// GRP-16 on iOS: the latest rows before a text are read by the seconds of the times kept, so every row the realm
+    /// manager adds to a group with topics stands in the order of the chat within the second of a time of it kept: a
+    /// member's text and file, ours as toxcore takes it, waiting and in its parts, a text of ours and a caption in
+    /// their messages, rows of the history a millisecond apart in one second and one that would go past its last
+    /// millisecond, a row of the history made ours in another second and in its own, ours that the history brought
+    /// back, and a private message.
+    func testEveryRowOfAGroupStandsWithinTheSecondOfATimeOfItKept() throws {
+        let bed = try makeBed("seconds")
+        let manager = bed.realmManager
+        let chat = bed.chat
+        let member = String(repeating: "55", count: 32)
+        _ = manager.addGroupMessage(withText: Bed.topic(Bed.lessons, "Hello"), type: .normal, chat: chat, peerId: 7,
+                                    peerName: "Member", messageId: 11, authorKeyHex: member.lowercased())
+        XCTAssertTrue(try bed.waitForTheWalk(), "the walk ends")
+        let then = Double(Bed.t) / 1000 + 0.75
+        _ = manager.addGroupMessage(withText: "Hi", type: .normal, chat: chat, peerId: 0, peerName: "", messageId: 12)
+        let waiting = try XCTUnwrap(manager.addGroupPendingMessage(withText: "Who comes tomorrow?", type: .normal,
+                                                                   chat: chat))
+        _ = manager.splitGroupPendingMessage(waiting, intoParts: ["Who comes", "tomorrow?"], messageIds: [], chat: chat)
+        _ = manager.addOwnGroupTexts(["Who comes", "tomorrow?"], type: .normal, chat: chat, messageIds: [21],
+                                     firstMs: Bed.t + 999)
+        let photo = try XCTUnwrap(manager.addGroupMessage(withFileName: "sea.jpg", fileSize: 120_000, filePath: "",
+                                                          fileType: .loading, chat: chat, peerId: 0, fileUTI: nil,
+                                                          groupMsgIdHashHex: Bed.photoOfQA, groupTransferProgress: 0))
+        _ = manager.addOwnGroupCaptionTexts(["The sea this morning", "and the boats"], chat: chat,
+                                            firstMs: Int64(photo.dateInterval * 1000) + 1)
+        // In the second whose last millisecond the first message of that text of ours stands at: it goes no further.
+        _ = manager.addGroupSyncedMessage(withText: "Before", type: .normal, chat: chat, peerId: 9, peerName: "Member",
+                                          senderPubkeyHex: member, messageId: 13, dateInterval: floor(then))
+        // Three in a second of their own, a millisecond apart.
+        _ = manager.addGroupSyncedMessage(withText: "One", type: .normal, chat: chat, peerId: 9, peerName: "Member",
+                                          senderPubkeyHex: member, messageId: 14, dateInterval: floor(then) + 100)
+        _ = manager.addGroupSyncedMessage(withText: "Two", type: .normal, chat: chat, peerId: 9, peerName: "Member",
+                                          senderPubkeyHex: member, messageId: 15, dateInterval: floor(then) + 100)
+        _ = manager.addGroupSyncedMessage(withText: "Three", type: .normal, chat: chat, peerId: 9, peerName: "Member",
+                                          senderPubkeyHex: member, messageId: 16, dateInterval: floor(then) + 100)
+        let ours = String(repeating: "44", count: 32)
+        let elsewhere = manager.addGroupSyncedMessage(withText: "Mine, elsewhere", type: .normal, chat: chat, peerId: 9,
+                                                      peerName: "Member", senderPubkeyHex: member, messageId: 17,
+                                                      dateInterval: then + 200)
+        manager.makeGroupSyncedMessageOwn(elsewhere, authorPubkeyHex: ours, dateInterval: then + 205)
+        let here = manager.addGroupSyncedMessage(withText: "Mine, here", type: .normal, chat: chat, peerId: 9,
+                                                 peerName: "Member", senderPubkeyHex: member, messageId: 18,
+                                                 dateInterval: then + 300)
+        manager.makeGroupSyncedMessageOwn(here, authorPubkeyHex: ours, dateInterval: then + 300.1)
+        _ = manager.addGroupOwnRelayedMessage(withText: "Mine", type: .normal, chat: chat, authorPubkeyHex: ours,
+                                              messageId: 19, dateInterval: then + 400)
+        _ = try XCTUnwrap(manager.addGroupMessage(withFileName: "sea.jpg", fileSize: 120_000, filePath: "",
+                                                  fileType: .loading, chat: chat, peerId: 7, fileUTI: nil,
+                                                  groupMsgIdHashHex: Bed.photoOfGeneral, groupTransferProgress: 0,
+                                                  dateInterval: then + 500, senderPubkeyHex: member))
+        for index in 0..<2 {
+            _ = manager.addGroupSyncedMessage(withFileName: "\(index).jpg", fileSize: 120_000, filePath: "",
+                                              fileType: .ready, chat: chat, peerId: 9, peerName: "Member",
+                                              senderPubkeyHex: member, fileUTI: nil,
+                                              groupMsgIdHashHex: Bed.albumItem(index), dateInterval: floor(then) + 600)
+        }
+        _ = manager.addGroupPrivateMessage(withText: "Psst", type: .normal, chat: chat, peerId: 7, peerName: "Member",
+                                           counterpartyId: 7, counterpartyPubkey: member, messageId: 20,
+                                           isOutgoing: false)
+
+        let datedClass: AnyClass = try GroupTestBed.appClass("OCTForumTopicDated", as: AnyClass.self)
+        let dated = try XCTUnwrap(manager.objects(with: datedClass, predicate: NSPredicate(value: true)))
+        var kept: [String: Set<Int64>] = [:]
+        let datedIds = (dated.value(forKey: "messageUniqueIdentifier") as? [String]) ?? []
+        let seconds = (dated.value(forKey: "second") as? [Int64]) ?? []
+        for (id, second) in zip(datedIds, seconds) {
+            kept[id, default: []].insert(second)
+        }
+        let rows = try bed.rowsOfTheGroup()
+        let ids = (rows.value(forKey: "uniqueIdentifier") as? [String]) ?? []
+        let orders = (rows.value(forKey: "sortTimestamp") as? [Double]) ?? []
+        XCTAssertEqual(ids.count, 20, "the rows added")
+        XCTAssertEqual(orders.count, ids.count)
+        for (id, order) in zip(ids, orders) {
+            // The second of a time as a time is kept: its ms, rounded down.
+            let second = Int64(order * 1000) / 1000
+            XCTAssertTrue(kept[id, default: []].contains(second), "\(id) stands at \(order), kept \(kept[id] ?? [])")
+        }
+    }
+
     /// Task 50: a text of ours goes to the group as its messages, a row each, added in a write of their own
     /// (OCTRealmManager addOwnGroupTexts:...). Each stands where its block puts it and keeps its time in that write;
     /// the first labels its group there, and the walk the label asks for is taken once the write is in.

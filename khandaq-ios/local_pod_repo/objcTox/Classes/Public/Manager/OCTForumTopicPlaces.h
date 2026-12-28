@@ -116,6 +116,12 @@ FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
 /// `resetQueries` (walkedRowIds).
 @property (class, nonatomic) BOOL recordsWalkedRows;
 @property (class, nonatomic, readonly) NSArray<NSString *> *walkedRowIds;
+#if DEBUG
+/// For tests, since `resetQueries`: the reads the places made of the rows of a group through the index of its chat,
+/// every row of the group read for each (the latest rows before a text, the rows near the time a reply names). Counted
+/// in Debug builds alone.
+@property (class, nonatomic, readonly) NSUInteger chatReads;
+#endif
 
 /// The label of the group of `chat`; nil for a chat that is no group or whose chat id is not known yet.
 + (nullable NSString *)labelKeyOfChat:(OCTChat *)chat NS_SWIFT_NAME(labelKey(of:));
@@ -176,6 +182,13 @@ FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
                                   datedNearMs:(int64_t)timeMs
                                      withinMs:(int64_t)withinMs
                                         realm:(RLMRealm *)realm NS_SWIFT_NAME(rows(ofChat:datedNearMs:withinMs:realm:));
+
+/// The rows of the chat `chatId` the chat shows before `row` within kOCTForumTopicLatestWithinMs and in the second
+/// after it, the lines of this device aside, the latest first, at most kOCTForumTopicLatestRows: those whose caption or
+/// line `row` may be, as the place of a text reads them, in the write that stores it.
++ (NSArray<OCTMessageAbstract *> *)latestRowsBeforeRow:(OCTMessageAbstract *)row
+                                                inChat:(NSString *)chatId
+                                                 realm:(RLMRealm *)realm NS_SWIFT_NAME(latestRows(before:inChat:realm:));
 
 @end
 

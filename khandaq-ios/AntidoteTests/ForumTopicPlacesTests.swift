@@ -199,6 +199,47 @@ final class ForumTopicBed {
         XCTAssertTrue(places.knowsTopics(ofChat: chat.uniqueIdentifier))
     }
 
+    /// The group known to have topics as a row of a topic labels it (OCTForumTopicPlaces label): the walk of the rows
+    /// stored before the label is asked for, and waits until `walk()`.
+    func labelTopics() throws {
+        let realm = self.realm
+        realm.beginWriteTransaction()
+        places.label(chat, realm: realm)
+        try realm.commitWriteTransaction()
+        XCTAssertTrue(places.knowsTopics(ofChat: chat.uniqueIdentifier))
+        XCTAssertNotNil(walkValue, "the walk of the rows stored before the label")
+    }
+
+    /// The ids of the rows of the group from 6 s before `ms` to the second after it, its lines aside, in the order of
+    /// the chat, the latest first, and rows of the same two times by their ids, 32 at most: read through the rows of
+    /// the group and ordered here.
+    func latestOfTheGroup(beforeMs ms: Int64) throws -> [String] {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let at = Double(ms) / 1000
+        let from = NSNumber(value: at - Double(kOCTForumTopicLatestWithinMs) / 1000)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO "
+                                        + "AND sortTimestamp >= %@ AND sortTimestamp <= %@",
+                                    chat.uniqueIdentifier, from, NSNumber(value: at + 1))
+        let rows = try XCTUnwrap(realmManager.objects(with: messageClass, predicate: predicate))
+        let orders = (rows.value(forKey: "sortTimestamp") as? [Double]) ?? []
+        let dates = (rows.value(forKey: "dateInterval") as? [Double]) ?? []
+        let ids = (rows.value(forKey: "uniqueIdentifier") as? [String]) ?? []
+        guard orders.count == ids.count, dates.count == ids.count else {
+            XCTFail("the times of the rows: \(orders.count) and \(dates.count) for \(ids.count)")
+            return []
+        }
+        let latest = ids.indices.sorted { one, other in
+            if orders[one] != orders[other] {
+                return orders[one] > orders[other]
+            }
+            if dates[one] != dates[other] {
+                return dates[one] > dates[other]
+            }
+            return ids[one] < ids[other]
+        }
+        return latest.prefix(Int(kOCTForumTopicLatestRows)).map { ids[$0] }
+    }
+
     /// The times kept of the rows of the profile, of `message` alone when given.
     func dated(of message: OCTMessageAbstract? = nil) throws -> UInt {
         let datedClass = try GroupTestBed.appClass("OCTForumTopicDated", as: AnyClass.self)
@@ -450,25 +491,28 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
 
     /// Rule 33, "where their file stands": a file of a topic stored before this version stands in General, whatever its
     /// id names (rule 34), and so do its caption and its line that come after the change: with their file, as the chat
-    /// draws them, never in the topic of its id away from it. In a group with topics, so the latest rows are read.
+    /// draws them, never in the topic of its id away from it. In a group with topics, so the latest rows are read: the
+    /// group labelled as a row of a topic labels it, the walk of the rows stored before the label waiting, as the app
+    /// knows no group to have topics whose rows keep no time with no walk waiting. Once the walk ended:
+    /// testOnceTheWalkOfItsGroupEndedThePlaceOfATextReadsNoRowOfItThroughItsChat.
     func testTheCaptionAndTheLineOfAFileStoredBeforeTheTopicsStandWithItInGeneral() throws {
         let photo = try makeBed("photo")
         try photo.storedBefore(photo.file(amina, t, Bed.photoOfQA, "sea.jpg"))
-        try photo.knowTopics()
+        try photo.labelTopics()
         places.resetQueries()
         XCTAssertNil(try photo.store(photo.text(amina, t + 2_000, "The sea at dawn")).forumTopic)
         XCTAssertEqual(places.queries, 1, "its latest rows, once")
 
         let forwarded = try makeBed("forwarded")
         try forwarded.storedBefore(forwarded.file(amina, t, Bed.forwarded, "sea.jpg"))
-        try forwarded.knowTopics()
+        try forwarded.labelTopics()
         XCTAssertNil(try forwarded.store(forwarded.text(amina, t + 300, "\u{21AA} Omar")).forumTopic)
 
         let album = try makeBed("album")
         for index in 0..<3 {
             try album.storedBefore(album.file(amina, t + Int64(index) * 100, Bed.albumItem(index), "\(index).jpg"))
         }
-        try album.knowTopics()
+        try album.labelTopics()
         XCTAssertNil(try album.store(album.text(amina, t + 1_500, Bed.topic(Bed.lessons, "The sea at dawn"))).forumTopic)
         // A text after the caption is a text.
         XCTAssertEqual(try album.store(album.text(amina, t + 1_600, Bed.topic(Bed.lessons, "And at noon"))).forumTopic,
@@ -546,6 +590,132 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
         XCTAssertEqual(bed.near(t), [rows[4], rows[0], rows[1], rows[2]].map { $0.uniqueIdentifier })
         XCTAssertEqual(bed.near(t + 90_000, withinMs: 0), [rows[2].uniqueIdentifier])
         XCTAssertEqual(bed.near(t + 30_000), [])
+    }
+
+    /// GRP-16 on iOS (task 48): once the walk of its group ended, the place of a text reads no row of the group through
+    /// its chat. Its latest rows are read by the seconds of their times kept, as the rows near the time a reply names
+    /// are: the caption of a photo stands with it, of one stored before the topics too, whose times the walk kept, and
+    /// a reply with the message it quotes. While the walk waits, a row stored before the label may keep no time yet:
+    /// both reads go through the rows of the group, where the caption of such a photo finds it.
+    func testOnceTheWalkOfItsGroupEndedThePlaceOfATextReadsNoRowOfItThroughItsChat() throws {
+        let bed = try makeBed()
+        // A member who sends photos with their captions, and one who asks.
+        let sender = String(repeating: "55", count: 32)
+        let asker = String(repeating: "66", count: 32)
+        let reply = Bed.topic(Bed.qa, Bed.reply(asker, t - 60_000, "Where do we meet?", "Here"))
+        try bed.storedBefore(bed.text(asker, t - 60_000, "Where do we meet?"))
+        try bed.storedBefore(bed.file(sender, t, Bed.photoOfQA, "sea.jpg"))
+        try bed.storedBefore(bed.file(sender, t + 20_000, Bed.photoOfQA, "boat.jpg"))
+        // A row of a topic labels the group; the walk of the rows stored before it waits.
+        XCTAssertEqual(try bed.store(bed.text(asker, t + 600_000, Bed.topic(Bed.news, "Hello"))).forumTopic, Bed.news)
+        XCTAssertNotNil(bed.walkValue, "the walk waits")
+        places.resetQueries()
+        XCTAssertNil(try bed.store(bed.text(sender, t + 2_000, Bed.topic(Bed.lessons, "The sea at dawn"))).forumTopic,
+                     "with its photo, stored before the topics")
+        XCTAssertNil(try bed.store(bed.text(sender, t + 3_000, reply)).forumTopic, "with the message it quotes")
+        XCTAssertEqual(places.chatReads, 3, "the latest rows of each and the rows near the time the reply names")
+
+        bed.walk()
+        XCTAssertNil(bed.walkValue, "the walk ended")
+        XCTAssertEqual(try bed.store(bed.file(sender, t + 10_000, Bed.photoOfQA, "sky.jpg")).forumTopic, Bed.qa)
+        places.resetQueries()
+        XCTAssertEqual(try bed.store(bed.text(sender, t + 12_000, Bed.topic(Bed.lessons, "The sky"))).forumTopic,
+                       Bed.qa, "with its photo")
+        XCTAssertNil(try bed.store(bed.text(sender, t + 21_000, Bed.topic(Bed.lessons, "The boat"))).forumTopic,
+                     "with its photo, stored before the topics")
+        XCTAssertNil(try bed.store(bed.text(sender, t + 22_000, reply)).forumTopic, "with the message it quotes")
+        XCTAssertEqual(places.queries, 4, "the latest rows of each and the rows near the time the reply names")
+        XCTAssertEqual(places.chatReads, 0, "no row of the group read through its chat")
+    }
+
+    /// GRP-16 on iOS: the latest rows before a text are the rows of its group from 6 s before it to the second after
+    /// it, the lines of this device aside, in the order of the chat, the latest first, rows of the same two times by
+    /// their ids, 32 at most: to the ms at both ends, in the second after the one of the text, a private message, a row
+    /// of the history a ms into its second, a row ordered by when it was sent (one from before the order time), and of
+    /// this group alone. The same rows in the same order while the walk of the group waits, read through its chat, and
+    /// once it ended, read by the times kept: rows of the same two times among them and where the 32 end too.
+    func testTheLatestRowsBeforeATextAreTheSameWhileTheWalkWaitsAndOnceItEnded() throws {
+        let bed = try makeBed()
+        let other = try bed.otherChat()
+        let member = String(repeating: "55", count: 32)
+        // Rows of a topic label both groups; the walks of the rows stored before them wait.
+        try bed.store(bed.text(member, t - 600_000, Bed.topic(Bed.news, "Hello")))
+        try bed.store(bed.text(member, t - 600_000, Bed.topic(Bed.news, "Hello")), in: other)
+        XCTAssertNotNil(bed.walkValue, "the walk waits")
+        func stored(_ ms: Int64, _ words: String, id: String? = nil) throws -> String {
+            let row = try bed.text(member, ms, words)
+            if let id = id {
+                row.uniqueIdentifier = id
+            }
+            return try bed.store(row).uniqueIdentifier
+        }
+        // Rows of the same two times at `ms`, stored in the order `order` gives their ids: the ids, the least first.
+        func tied(_ ms: Int64, _ order: [Int], _ tag: String) throws -> [String] {
+            let ids = try order.map { index in
+                try stored(ms, "Tied \(index)", id: tag + "-0000-4000-8000-" + String(format: "%012ld", index))
+            }
+            return ids.sorted()
+        }
+        // The text stands at t + 30.5 s: its latest rows are those from t + 24.5 s to t + 31.5 s.
+        let at = t + 30_500
+        _ = try stored(at - 6_001, "Too early")
+        let first = try stored(at - 6_000, "The first")
+        let photo: String = try bed.store(bed.file(member, at - 3_000, Bed.photoOfQA, "sea.jpg")).uniqueIdentifier
+        let secret = try bed.text(member, at - 2_500, "Psst")
+        secret.groupPrivateMessage = true
+        let privately: String = try bed.store(secret).uniqueIdentifier
+        try bed.store(bed.line(at - 2_000, "A member joined"))
+        // Eight rows of the same two times, stored neither in the order of their ids nor the other way round.
+        let tiedAmong = try tied(at - 1_800, [4, 1, 7, 3, 8, 5, 2, 6], "A1A1A1A1")
+        let synced = try bed.text(member, t + 27_000, "From the history")
+        synced.sortTimestamp += 0.001
+        let history: String = try bed.store(synced).uniqueIdentifier
+        let early = try bed.text(member, at + 60_000, "Sent before it came")
+        early.tssent = Double(at - 1_500) / 1000
+        early.sortTimestamp = early.tssent
+        let sent: String = try bed.store(early).uniqueIdentifier
+        // Of the same order time, stored before it came: after it in the chat.
+        let sameOrder = try stored(at - 1_500, "Stored then")
+        let shownAfter = try bed.text(member, at + 60_000, "Sent within, shown after")
+        shownAfter.tssent = Double(at - 1_200) / 1000
+        try bed.store(shownAfter)
+        try bed.store(bed.text(member, at - 1_000, "Elsewhere"), in: other)
+        let nextSecond = try stored(at + 700, "In the second after")
+        let last = try stored(at + 1_000, "The last")
+        _ = try stored(at + 1_001, "Too late")
+        // Where the 32 end: a text at t + 150.5 s, 26 rows before it, twelve of the same two times, then five more.
+        let atTheEnd = t + 150_500
+        var newer: [String] = []
+        for index in 0..<26 {
+            newer.append(try stored(atTheEnd - Int64(index) * 100, "Newer \(index)"))
+        }
+        let tiedAtTheEnd = try tied(atTheEnd - 3_000, [7, 2, 11, 4, 9, 1, 12, 5, 10, 3, 8, 6], "B2B2B2B2")
+        for index in 0..<5 {
+            _ = try stored(atTheEnd - 3_500 - Int64(index) * 100, "Older \(index)")
+        }
+
+        let expected = [last, nextSecond, sent, sameOrder] + tiedAmong + [privately, photo, history, first]
+        let expectedAtTheEnd = newer + tiedAtTheEnd.prefix(6)
+        let chatId: String = bed.chat.uniqueIdentifier
+        let text = try bed.text(member, at, "The sea at dawn")
+        let textAtTheEnd = try bed.text(member, atTheEnd, "The boat at noon")
+        func latest(_ row: OCTMessageAbstract) -> [String] {
+            return ForumTopicBed.ids(places.latestRows(before: row, inChat: chatId, realm: bed.realm))
+        }
+        func check(_ when: String) throws {
+            XCTAssertEqual(latest(text), expected, when)
+            XCTAssertEqual(latest(textAtTheEnd), expectedAtTheEnd, when)
+            XCTAssertEqual(latest(text), try bed.latestOfTheGroup(beforeMs: at), when)
+            XCTAssertEqual(latest(textAtTheEnd), try bed.latestOfTheGroup(beforeMs: atTheEnd), when)
+        }
+        places.resetQueries()
+        try check("while the walk waits")
+        XCTAssertEqual(places.chatReads, 4, "each read through the chat while the walk waits")
+        bed.walk()
+        XCTAssertNil(bed.walkValue, "the walk ended")
+        places.resetQueries()
+        try check("once the walk ended")
+        XCTAssertEqual(places.chatReads, 0, "none read through the chat once the walk ended")
     }
 
     /// Task 48: a group this device knows no topics of pays nothing for them as its rows are stored. Its texts, its

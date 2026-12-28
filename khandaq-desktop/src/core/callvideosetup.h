@@ -32,6 +32,7 @@
 
 #include <tox/toxav.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -67,7 +68,7 @@ enum class Taken
 {
     /** The video it had stopped goes again: ToxCall::setNullVideoBitrate(false). */
     Restart,
-    /** It holds the video to CoreAV::VIDEO_MAX_BITRATE: ToxCall::setVideoBitrateCapped(true). */
+    /** It holds the video to the ceiling of the call: ToxCall::setVideoBitrateCapped(true). */
     Cap,
     /** It stopped the video: ToxCall::setNullVideoBitrate(true) and ToxCall::countVideoStop(). */
     Stop,
@@ -318,22 +319,47 @@ public:
      * of the ladder within the lines of the quality, with even sides (as toxav's H.264 needs).
      * Without a call, at the lines of HD at most.
      */
-    QSize next(uint32_t, const QSize& size, qint64)
+    QSize next(uint32_t friendNum, const QSize& size, qint64 nowMs)
     {
-        // Declared with the behaviour the app had: no ladder.
-        return QSize(size.width() & ~1, size.height() & ~1);
+        using Air::CameraQuality::callLines;
+        const int side = std::min(size.width(), size.height());
+        QSize sent;
+        {
+            QMutexLocker locker{&lock};
+            const auto it = calls.find(friendNum);
+            if (it == calls.end()) {
+                sent = CallVideoLadder::size(
+                    size, std::min(side, callLines(Air::CameraQuality::Choice::Hd)));
+            } else {
+                Call& call = it->second;
+                const int lines = std::min(side, callLines(call.chosen));
+                sent = CallVideoLadder::size(size, call.ladder.shortSide(lines, call.kbps, nowMs));
+            }
+        }
+        return QSize(sent.width() & ~1, sent.height() & ~1);
     }
 
     /** How long the encode of the frame just sent to friendNum took, in ms. */
-    void encoded(uint32_t, qint64) {}
+    void encoded(uint32_t friendNum, qint64 ms)
+    {
+        QMutexLocker locker{&lock};
+        const auto it = calls.find(friendNum);
+        if (it != calls.end()) {
+            it->second.ladder.encoded(ms);
+        }
+    }
 
     /**
      * The most the video of friendNum climbs to, in kbit/s, from a camera of lines on its short
      * side: that of the quality in force (Air::CameraQuality::acting); without a call, of HD.
      */
-    int ceilingKbps(uint32_t, int) const
+    int ceilingKbps(uint32_t friendNum, int lines) const
     {
-        return 1200;
+        using Air::CameraQuality::Choice;
+        QMutexLocker locker{&lock};
+        const auto it = calls.find(friendNum);
+        const Choice chosen = it == calls.end() ? Choice::Hd : it->second.chosen;
+        return Air::CameraQuality::callCeilingKbps(Air::CameraQuality::acting(chosen, lines));
     }
 
 private:
@@ -353,10 +379,13 @@ private:
  * (EncoderSwitches::inUse) and the rate of its video, but for the 180 kbit/s of a switch to H.264
  * not taken yet (EncoderSwitches::pending).
  */
-inline void told(EncoderSwitches& switches, CallVideoQuality&, uint32_t friendNum,
-                 TOXAV_CALL_COMM_INFO info, int64_t)
+inline void told(EncoderSwitches& switches, CallVideoQuality& quality, uint32_t friendNum,
+                 TOXAV_CALL_COMM_INFO info, int64_t number)
 {
     switches.inUse(friendNum, info);
+    if (info == TOXAV_CALL_COMM_ENCODER_CURRENT_BITRATE && !switches.pending(friendNum)) {
+        quality.rate(friendNum, number);
+    }
 }
 
 } // namespace CallVideoSetup

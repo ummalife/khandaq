@@ -22,15 +22,14 @@
 namespace Air {
 namespace CameraQuality {
 
-QString key(Choice)
+QString key(Choice choice)
 {
-    // Declared with the behaviour the app had: no Camera quality to keep.
-    return QString();
+    return choice == Choice::FullHd ? QStringLiteral("fullhd") : QStringLiteral("hd");
 }
 
-Choice fromKey(const QString&)
+Choice fromKey(const QString& value)
 {
-    return Choice::Hd;
+    return value == QLatin1String("fullhd") ? Choice::FullHd : Choice::Hd;
 }
 
 } // namespace CameraQuality

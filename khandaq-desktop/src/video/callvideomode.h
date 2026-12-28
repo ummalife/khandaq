@@ -31,27 +31,10 @@
  * more at 5 fps or at its own rate, and toxav took every pixel of it to its 600 kbit/s: a picture
  * of blocks, and the processor of both sides busy with it.
  * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the camera opens at the size of Camera
- * quality, as on the phones; what a call sends of it is the ladder's (CallVideoLadder).
+ * quality, as on the phones; what a call sends of it is the ladder's (CallVideoLadder), which
+ * keeps the whole picture: no frame is fitted into 1280x720 any more.
  */
 namespace CallVideoMode {
-constexpr int maxWidth = 1280;
-constexpr int maxHeight = 720;
-
-/**
- * The mode a call opens a camera at when the user chose none: 640x480 at 30 fps, else 1280x720 at
- * 30 fps, else the largest within 1280x720 at 24 fps or more (the nearest 30), else the smallest
- * there is. None of more than 60 fps. A mode of 0x0 when none is left (no modes listed).
- */
-VideoMode preferred(const QVector<VideoMode>& modes);
-/** The index of preferred(modes) in modes, -1 when there is none. */
-int preferredIndex(const QVector<VideoMode>& modes);
-
-/**
- * The size a frame of a camera of size goes at: as it is within 1280x720, else the largest of its
- * shape within it, with even sides (as toxav's H.264 needs).
- */
-QSize capped(const QSize& size);
-
 /**
  * The mode a camera opens at in quality: in Full HD 1920x1080, else 1280x720, else 640x480; in HD
  * 1280x720, else 640x480; each at 24 to 60 fps, the rate nearest 30. Else the largest within the

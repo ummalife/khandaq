@@ -46,7 +46,7 @@ class VideoSource;
  * startVideo() records from then on, as a circle is recorded (AirCircleRecorder): the microphone of
  * calls is the clock, and for each 30th of a second of its sound the latest picture, fitted into
  * the size of Air::CameraShot::videoSize, goes to x264 on a thread of its own, for at most
- * maxVideoMs. The microphone is open only while a video records; the camera while open.
+ * videoLimitMs(). The microphone is open only while a video records; the camera while open.
  */
 class AirCameraCapture : public QObject
 {
@@ -87,7 +87,11 @@ public:
     /** The longest side of the picture the view shows. */
     static constexpr int previewLongest = 640;
 
-    explicit AirCameraCapture(qint64 maxVideoMs = Air::CameraShot::maxVideoMs, QObject* parent = nullptr);
+    /**
+     * maxVideoMs: the most a video may last; KHANDAQ (task 55): 0 for that of its quality
+     * (Air::CameraShot::videoLimitMs).
+     */
+    explicit AirCameraCapture(qint64 maxVideoMs = 0, QObject* parent = nullptr);
     ~AirCameraCapture() override;
 
     /** Subscribes to the camera's pictures; false with no source or when open already. */
@@ -137,7 +141,7 @@ signals:
     void failed();
     /** Every tenth of a second while a video records. */
     void elapsedChanged(qint64 ms);
-    /** The video reached maxVideoMs: the microphone is closed, stopVideo() hands it over. */
+    /** The video reached videoLimitMs(): the microphone is closed, stopVideo() hands it over. */
     void limitReached();
     /** The microphone went away: the video ends as with Stop. */
     void lost();
@@ -162,8 +166,9 @@ private:
     QImage shown;
     bool pictureQueued = false;
     bool acceptPictures = false;
-    /** The video being recorded: its size, coder and sound, under lock. */
+    /** The video being recorded: its size, its limit, coder and sound, under lock. */
     QSize videoSize;
+    qint64 limitMs;
     std::shared_ptr<const Planes> latestPlanes;
     QThread* coderThread = nullptr;
     Coder* coder = nullptr;
@@ -199,9 +204,10 @@ private:
  * Camera of the attach menu on a computer: with no camera, a notice that says so; with the camera
  * refused by the system, its words and Open Settings; asked first where the system has not asked
  * yet. Else the camera's picture in a dialog, with Photo and Video to choose between, the shutter,
- * Switch camera when there is another, and Cancel. A photo, or a video once stopped (or at ten
- * minutes), is written as media of the app and handed to done with a picture of it; the dialog
- * closes. The microphone is asked for as a video starts. Cancel gives done nothing.
+ * Switch camera when there is another, and Cancel. A photo, or a video once stopped (or at its
+ * limit, Air::CameraShot::videoLimitMs), is written as media of the app and handed to done with a
+ * picture of it; the dialog closes. The microphone is asked for as a video starts. Cancel gives
+ * done nothing.
  */
 namespace AirCameraShot {
 /** What Camera hands over: the file written, whether it is a video, and a picture of it. */

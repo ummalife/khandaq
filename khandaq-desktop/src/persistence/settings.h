@@ -1126,6 +1126,8 @@ private:
     QRect screenRegion;
     bool screenGrabbed;
     float camVideoFPS;
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): Settings > Calls > Camera quality.
+    Air::CameraQuality::Choice cameraQuality = Air::CameraQuality::Choice::Hd;
     // KHANDAQ (CALL-04, 13.12.2026)
     bool callOnTop = true;
     QHash<QString, QPoint> callWindowPlaces;

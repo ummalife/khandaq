@@ -257,15 +257,8 @@
               </property>
              </widget>
             </item>
-            <item row="1" column="0">
-             <widget class="QLabel" name="resolutionLabel">
-              <property name="toolTip">
-               <string>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</string>
-              </property>
-              <property name="text">
-               <string>Camera resolution</string>
-              </property>
-             </widget>
+            <item row="0" column="1">
+             <widget class="QComboBox" name="videoDevCombobox"/>
             </item>
             <item row="1" column="1">
              <widget class="QComboBox" name="videoModescomboBox">
@@ -275,13 +268,40 @@
                 <verstretch>0</verstretch>
                </sizepolicy>
               </property>
-              <property name="toolTip">
-               <string>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</string>
+             </widget>
+            </item>
+            <item row="2" column="0">
+             <widget class="QLabel" name="cameraQualityLabel">
+              <property name="text">
+               <string>Camera quality</string>
               </property>
              </widget>
             </item>
-            <item row="0" column="1">
-             <widget class="QComboBox" name="videoDevCombobox"/>
+            <item row="3" column="1">
+             <widget class="QLabel" name="cameraQualityNote">
+              <property name="text">
+               <string>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</string>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+              <property name="airNote" stdset="0">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item row="4" column="1">
+             <widget class="QLabel" name="cameraQualityOffNote">
+              <property name="text">
+               <string>Full HD is not available on this device.</string>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+              <property name="airNote" stdset="0">
+               <bool>true</bool>
+              </property>
+             </widget>
             </item>
            </layout>
           </item>

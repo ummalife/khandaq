@@ -313,7 +313,7 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
         return false;
     }
 
-    coreAv = CoreAV::makeCoreAV(core->getTox(), core->getCoreLoopLock(), s, s, cameraSource);
+    coreAv = CoreAV::makeCoreAV(core->getTox(), core->getCoreLoopLock(), s, s, s, cameraSource);
     if (!coreAv) {
         qDebug() << "Failed to start ToxAV";
         core.reset();

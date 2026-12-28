@@ -138,21 +138,36 @@ void CameraSource::setupDefault()
     if (isScreen) {
         mode_.FPS = 24.0f;
     } else {
-        mode_ = VideoMode(settings.getCamVideoRes());
-        mode_.FPS = settings.getCamVideoFPS();
-        // KHANDAQ (calls video, 30.11.2026): the user chose no mode (Settings > Video): not what
-        // the device gives, often 1080p, but 640x480 or 720p at 30 fps (CallVideoMode).
-        // A camera that lists no modes opens as before.
-        if (mode_.width <= 0 || mode_.height <= 0) {
-            const VideoMode preferred =
-                CallVideoMode::preferred(CameraDevice::getVideoModes(deviceName_));
-            if (preferred.width > 0 && preferred.height > 0) {
-                mode_ = preferred;
-            }
-        }
+        // KHANDAQ (calls video, 30.11.2026): not what the device gives, often 1080p at 5 fps.
+        // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the size of Camera quality of
+        // Settings > Calls (CallVideoMode), which took the place of Camera resolution. A camera
+        // that lists no modes opens at what the device gives, as before.
+        mode_ = CallVideoMode::preferred(CameraDevice::getVideoModes(deviceName_),
+                                         settings.getCameraQuality());
     }
 
     setupDevice(deviceName_, mode_);
+}
+
+/**
+ * @brief KHANDAQ (task 55): sets the camera up again at the size of Camera quality as it is now.
+ * A screen and no device stay as they are; a device already open opens again at that size.
+ */
+void CameraSource::setupQuality()
+{
+    if (standIn.load()) {
+        return;
+    }
+    QString device;
+    {
+        QReadLocker locker{&deviceMutex};
+        device = deviceName;
+    }
+    if (device.isEmpty() || device == QLatin1String("none") || CameraDevice::isScreen(device)) {
+        return;
+    }
+    setupDevice(device, CallVideoMode::preferred(CameraDevice::getVideoModes(device),
+                                                 settings.getCameraQuality()));
 }
 
 /**

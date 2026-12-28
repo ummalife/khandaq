@@ -72,9 +72,12 @@ bool trackParams(const Format& format, x264_param_t* param)
     param->i_timebase_num = 1;
     param->i_timebase_den = static_cast<uint32_t>(fps);
     param->b_vfr_input = 0;
-    // One thread: the recording goes on beside it, and every build codes the same bytes.
-    param->i_threads = 1;
+    // One thread for up to 720 lines: the recording goes on beside it; KHANDAQ (task 55): four for
+    // a video of Full HD (Format::threads). A count fixed in advance, and x264 deterministic, so
+    // that every build codes the same bytes.
+    param->i_threads = format.threads;
     param->b_sliced_threads = 0;
+    param->b_deterministic = 1;
     param->i_keyint_max = fps * keyintSeconds;
     // No B pictures: the order of decoding is the order of showing, and the file needs no ctts.
     param->i_bframe = 0;

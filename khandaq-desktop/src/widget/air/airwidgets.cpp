@@ -1300,12 +1300,15 @@ protected:
         painter.setRenderHint(QPainter::Antialiasing);
         const qreal radius = Radius::field - Space::s2;
         const QRectF box = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-        if (isChecked()) {
+        // KHANDAQ (task 55): a choice that is off is never raised, and its words are faint.
+        if (isChecked() && isEnabled()) {
             AirPaint::box(painter, box, radius, air().color(Color::Raised),
                           air().color(Color::LineStrong));
         }
         painter.setFont(air().font(TextRole::Label));
-        painter.setPen(air().color(isChecked() || underMouse() ? Color::Ink : Color::Ink2));
+        painter.setPen(air().color(!isEnabled()                  ? Color::Ink3
+                                   : isChecked() || underMouse() ? Color::Ink
+                                                                 : Color::Ink2));
         painter.drawText(rect(), Qt::AlignCenter, text());
         if (AirPaint::keyboardFocus(this)) {
             AirPaint::focusRing(painter, box, radius);
@@ -1415,8 +1418,12 @@ bool AirSegment::eventFilter(QObject* watched, QEvent* event)
         } else if (stacked && (key->key() == Qt::Key_Down || key->key() == Qt::Key_Up)) {
             step = key->key() == Qt::Key_Down ? 1 : -1;
         }
-        const int next = at + step;
         if (at >= 0 && step != 0 && key->modifiers() == Qt::NoModifier) {
+            // KHANDAQ (task 55): past a choice that is off, to the next one there is.
+            int next = at + step;
+            while (next >= 0 && next < choices.size() && !choices[next]->isEnabled()) {
+                next += step;
+            }
             if (next >= 0 && next < choices.size()) {
                 choices[next]->setFocus(Qt::TabFocusReason);
                 take(next);

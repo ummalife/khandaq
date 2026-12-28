@@ -549,8 +549,10 @@ void Widget::init()
             }
             const QString next = names.at((names.indexOf(*current) + 1) % names.size());
             *current = next;
-            cameraSource.setupDevice(next,
-                                     CallVideoMode::preferred(CameraDevice::getVideoModes(next)));
+            // KHANDAQ (task 55): at the size of Camera quality, as a call opens it.
+            const VideoMode mode = CallVideoMode::preferred(CameraDevice::getVideoModes(next),
+                                                            settings.getCameraQuality());
+            cameraSource.setupDevice(next, mode);
         };
         camera.restore = [this, current] {
             if (*current != CameraDevice::getDefaultDeviceName(settings)) {
@@ -584,6 +586,8 @@ void Widget::init()
         shooter.canSwitch = camera.canSwitch;
         shooter.switchCamera = camera.switchCamera;
         shooter.restore = camera.restore;
+        // KHANDAQ (task 55): a video in Camera quality of Settings > Calls.
+        shooter.quality = [this] { return settings.getCameraQuality(); };
         AirCameraShot::setCamera(shooter);
         AirCameraShot::setAudio(&audio);
         connect(&cameraSource, &CameraSource::openFailed, this, [] { AirCameraShot::cameraFailed(); },

@@ -43,24 +43,24 @@ QString key(Choice choice);
 Choice fromKey(const QString& value);
 
 /** The lines a call's picture climbs to: 720 in HD, 1080 in Full HD. */
-constexpr int callLines(Choice)
+constexpr int callLines(Choice choice)
 {
-    return 720;
+    return choice == Choice::FullHd ? 1080 : 720;
 }
 
 /** The most a call's video climbs to, in kbit/s: 2000 in HD, 4000 in Full HD. */
-constexpr int callCeilingKbps(Choice)
+constexpr int callCeilingKbps(Choice choice)
 {
-    return 1200;
+    return choice == Choice::FullHd ? 4000 : 2000;
 }
 
 /**
  * The quality in force: Full HD only when it is chosen and the camera's pictures have 1080 lines
  * or more on their short side; HD otherwise, as where the device cannot give Full HD.
  */
-constexpr Choice acting(Choice, int)
+constexpr Choice acting(Choice chosen, int lines)
 {
-    return Choice::Hd;
+    return chosen == Choice::FullHd && lines >= 1080 ? Choice::FullHd : Choice::Hd;
 }
 
 } // namespace CameraQuality

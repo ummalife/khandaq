@@ -21,6 +21,7 @@
 
 #include "audio/iaudiocontrol.h"
 #include "audio/iaudiosource.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmediaclean.h"
 #include "src/model/air/airvoicedecoder.h"
 #include "src/platform/mediaaccess.h"
@@ -109,6 +110,9 @@ AirCameraCapture::Coder::~Coder() = default;
 AirCameraCapture::AirCameraCapture(qint64 maxVideoMs_, QObject* parent)
     : QObject(parent)
     , maxVideoMs(maxVideoMs_)
+    , limitMs(maxVideoMs_ > 0 ? maxVideoMs_
+                              : Air::CameraShot::videoLimitMs(Air::CameraQuality::Choice::Hd,
+                                                              Air::LargeFiles::groupV2Send))
 {
     ticker.setInterval(tickMs);
     connect(&ticker, &QTimer::timeout, this, &AirCameraCapture::tick);
@@ -248,7 +252,16 @@ bool AirCameraCapture::startVideo(std::unique_ptr<IAudioSource> given)
     if (!frame) {
         return false;
     }
-    const AirCircleEncoder::Format format = Air::CameraShot::videoFormat(frame->getSourceDimensions().size());
+    // KHANDAQ (task 55): in Camera quality of Settings > Calls, and for as long as it allows.
+    const QSize size = frame->getSourceDimensions().size();
+    const Air::CameraQuality::Choice quality =
+        camera.quality ? camera.quality() : Air::CameraQuality::Choice::Hd;
+    const AirCircleEncoder::Format format = Air::CameraShot::videoFormat(size, quality);
+    const Air::CameraQuality::Choice inForce =
+        Air::CameraQuality::acting(quality, std::min(size.width(), size.height()));
+    const qint64 limit =
+        maxVideoMs > 0 ? maxVideoMs
+                       : Air::CameraShot::videoLimitMs(inForce, Air::LargeFiles::groupV2Send);
     std::unique_ptr<Coder> made(new Coder(format));
     if (!made->track.isOpen()) {
         return false;
@@ -260,6 +273,7 @@ bool AirCameraCapture::startVideo(std::unique_ptr<IAudioSource> given)
     {
         QMutexLocker locker(&lock);
         videoSize = QSize(format.width, format.height);
+        limitMs = limit;
         latestPlanes.reset();
         samples.clear();
         sampleRate = 0;
@@ -299,8 +313,8 @@ bool AirCameraCapture::isRecording() const
 
 qint64 AirCameraCapture::videoLimitMs() const
 {
-    // Declared with the behaviour the app had: one length for every video.
-    return maxVideoMs;
+    QMutexLocker locker(&lock);
+    return limitMs;
 }
 
 qint64 AirCameraCapture::elapsedMs() const
@@ -414,7 +428,7 @@ void AirCameraCapture::takeSound(const int16_t* pcm, size_t frames, uint8_t chan
     const auto* const plane = reinterpret_cast<const uint8_t*>(pcm);
     AirVoiceDecoder::appendMono(&plane, AirVoiceDecoder::SampleKind::S16, false, channels,
                                 static_cast<int>(frames), &samples);
-    const auto most = static_cast<size_t>(maxVideoMs * sampleRate / 1000);
+    const auto most = static_cast<size_t>(limitMs * sampleRate / 1000);
     if (samples.size() >= most) {
         samples.resize(most);
         full = true;
@@ -669,7 +683,7 @@ QWidget* showCamera(QWidget* anchor, const std::function<void(const AirCameraSho
     dialog->addFocusable(controls->switchCamera);
     dialog->addFocusable(controls->shutter);
 
-    auto* const capture = new AirCameraCapture(Air::CameraShot::maxVideoMs, dialog);
+    auto* const capture = new AirCameraCapture(0, dialog);
     currentCapture() = capture;
     const QPointer<AirDialog> shown(dialog);
     const auto shutterText = [controls, capture] {
@@ -703,10 +717,13 @@ QWidget* showCamera(QWidget* anchor, const std::function<void(const AirCameraSho
         controls->switchCamera->hide();
     });
     QObject::connect(capture, &AirCameraCapture::elapsedChanged, controls->time,
-                     [controls](qint64 ms) { controls->time->setText(Air::CameraShot::timeText(ms)); });
+                     [controls, capture](qint64 ms) {
+                         controls->time->setText(
+                             Air::CameraShot::timeText(ms, capture->videoLimitMs()));
+                     });
     QObject::connect(controls->switchCamera, &QAbstractButton::clicked, capture, &AirCameraCapture::switchCamera);
 
-    // A video that stops, by Stop, at ten minutes or as its microphone goes, is written and goes.
+    // A video that stops, by Stop, at its limit or as its microphone goes, is written and goes.
     const auto stop = [shown, controls, capture, done, shutterText] {
         controls->shutter->setEnabled(false);
         const QString root = devices().mediaRoot;

@@ -19,6 +19,11 @@
 
 #include "src/video/callvideoladder.h"
 
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <iterator>
+
 constexpr int CallVideoLadder::kbpsFor1080;
 constexpr int CallVideoLadder::kbpsFor720;
 constexpr int CallVideoLadder::upMarginPercent;
@@ -26,29 +31,128 @@ constexpr qint64 CallVideoLadder::upHoldMs;
 constexpr int CallVideoLadder::slowEncodeMs;
 constexpr int CallVideoLadder::encodesMeasured;
 
-// Declared with the behaviour the app had: no ladder, the frames of the camera go as they are.
+namespace {
+/** The rungs, from the top. */
+constexpr int rungs[] = {1080, 720, 480};
+constexpr int rungCount = static_cast<int>(sizeof(rungs) / sizeof(rungs[0]));
 
-int CallVideoLadder::rungFor(qint64)
+bool isRung(int side)
 {
+    return std::find(std::begin(rungs), std::end(rungs), side) != std::end(rungs);
+}
+
+/**
+ * The top rung of a camera whose frames have side lines: the highest rung not above it; a camera
+ * of fewer lines than the lowest rung is its own top.
+ */
+int topOf(int side)
+{
+    for (const int rung : rungs) {
+        if (side >= rung) {
+            return rung;
+        }
+    }
+    return side;
+}
+
+/** The rung above rung, 0 for none. */
+int above(int rung)
+{
+    for (int i = rungCount - 1; i > 0; --i) {
+        if (rungs[i] == rung) {
+            return rungs[i - 1];
+        }
+    }
     return 0;
 }
 
-qint64 CallVideoLadder::upKbps(int)
+/** The rung below rung, 0 for none. */
+int below(int rung)
 {
+    for (int i = 0; i < rungCount - 1; ++i) {
+        if (rungs[i] == rung) {
+            return rungs[i + 1];
+        }
+    }
     return 0;
 }
+} // namespace
 
-QSize CallVideoLadder::size(const QSize& frame, int)
+int CallVideoLadder::rungFor(qint64 kbps)
 {
-    return frame;
+    if (kbps < kbpsFor720) {
+        return 480;
+    }
+    return kbps < kbpsFor1080 ? 720 : 1080;
 }
 
-int CallVideoLadder::shortSide(int frameShortSide, qint64, qint64)
+qint64 CallVideoLadder::upKbps(int rung)
 {
-    return frameShortSide;
+    const qint64 threshold = rung >= 1080 ? kbpsFor1080 : kbpsFor720;
+    return threshold * (100 + upMarginPercent) / 100;
 }
 
-void CallVideoLadder::encoded(qint64) {}
+QSize CallVideoLadder::size(const QSize& frame, int shortSide)
+{
+    const int side = std::min(frame.width(), frame.height());
+    if (shortSide <= 0 || shortSide >= side) {
+        return frame;
+    }
+    const int longSide = std::max(frame.width(), frame.height());
+    // In floats and rounded half up as Math.round of Android does, to give the sizes it gives.
+    const float sixteenths = static_cast<float>(longSide) * static_cast<float>(shortSide)
+                             / static_cast<float>(side) / 16.0f;
+    const int rounded = static_cast<int>(std::floor(static_cast<double>(sixteenths) + 0.5));
+    const int scaled = std::max(16, rounded * 16);
+    return frame.width() >= frame.height() ? QSize(scaled, shortSide) : QSize(shortSide, scaled);
+}
+
+int CallVideoLadder::shortSide(int frameShortSide, qint64 kbps, qint64 nowMs)
+{
+    const int top = std::min(topOf(frameShortSide), encodeCap);
+    const int wanted = std::min(top, rungFor(kbps));
+    if (current == 0 || wanted < current || (!isRung(current) && current < top)) {
+        // The first frame of a call, down, or a camera of fewer lines than the ladder giving way
+        // to a larger one: at once.
+        step(wanted);
+        return current;
+    }
+    const int next = above(current);
+    if (next == 0 || next > top || kbps < upKbps(next)) {
+        aboveSince = -1;
+        return current;
+    }
+    if (aboveSince < 0) {
+        aboveSince = nowMs;
+    } else if (nowMs - aboveSince >= upHoldMs) {
+        step(next);
+    }
+    return current;
+}
+
+void CallVideoLadder::encoded(qint64 ms)
+{
+    if (current == 0) {
+        return;
+    }
+    const size_t at = static_cast<size_t>(encodeNext);
+    encodeSum += ms - encodes[at];
+    encodes[at] = ms;
+    encodeNext = (encodeNext + 1) % encodesMeasured;
+    if (encodeCount < encodesMeasured) {
+        ++encodeCount;
+    }
+    if (encodeCount == encodesMeasured
+        && encodeSum > static_cast<qint64>(slowEncodeMs) * encodesMeasured) {
+        const int lower = below(current);
+        if (lower != 0) {
+            encodeCap = lower;
+            step(lower);
+        } else {
+            forgetEncodes();
+        }
+    }
+}
 
 void CallVideoLadder::reset()
 {

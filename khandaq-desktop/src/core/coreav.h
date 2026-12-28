@@ -36,6 +36,7 @@ class Group;
 class IAudioControl;
 class IAudioSettings;
 class IGroupSettings;
+class IVideoSettings;
 class QThread;
 class AvLoop;
 class CoreVideoSource;
@@ -53,7 +54,7 @@ public:
     using CoreAVPtr = std::unique_ptr<CoreAV>;
     static CoreAVPtr makeCoreAV(Tox* core, CompatibleRecursiveMutex& toxCoreLock,
                                 IAudioSettings& audioSettings, IGroupSettings& groupSettings,
-                                CameraSource& cameraSource);
+                                IVideoSettings& videoSettings, CameraSource& cameraSource);
 
     void setAudio(IAudioControl& newAudio);
     IAudioControl* getAudio();
@@ -90,6 +91,11 @@ public:
     /** KHANDAQ (task 15): a call with a friend or a group call is started or under way; an update
      * waits for it to end. */
     bool anyCall() const;
+    /**
+     * KHANDAQ (task 55): a call with a friend is started or under way, the only calls the camera
+     * goes to; Camera quality changed in one applies once none is left (avEnd).
+     */
+    bool anyFriendCall() const;
     bool isCallVideoEnabled(const Friend* f) const;
     bool sendCallAudio(uint32_t callId, const int16_t* pcm, size_t samples, uint8_t chans,
                        uint32_t rate) const;
@@ -156,7 +162,8 @@ private:
     };
 
     CoreAV(std::unique_ptr<ToxAV, ToxAVDeleter> toxav_, CompatibleRecursiveMutex &toxCoreLock,
-           IAudioSettings& audioSettings_, IGroupSettings& groupSettings_, CameraSource& cameraSource);
+           IAudioSettings& audioSettings_, IGroupSettings& groupSettings_,
+           IVideoSettings& videoSettings_, CameraSource& cameraSource);
     void connectCallbacks();
 
     unsigned process();
@@ -172,7 +179,6 @@ private:
 
 private:
     static constexpr uint32_t VIDEO_DEFAULT_BITRATE = 600;
-    static constexpr int32_t VIDEO_MAX_BITRATE = 1200;
 
 private:
     // atomic because potentially accessed by different threads
@@ -190,6 +196,8 @@ private:
     std::map<uint32_t, ToxFriendCallPtr> calls;
     // KHANDAQ (calls video, 30.11.2026): the calls whose video toxav switched to H.264.
     CallVideoSetup::EncoderSwitches encoderSwitches;
+    // KHANDAQ (task 55): Camera quality of each call, its rate and the ladder of its picture.
+    CallVideoSetup::CallVideoQuality callQuality;
 
 
     using ToxGroupCallPtr = std::unique_ptr<ToxGroupCall, ToxCallDeleter>;
@@ -211,5 +219,6 @@ private:
 
     IAudioSettings& audioSettings;
     IGroupSettings& groupSettings;
+    IVideoSettings& videoSettings;
     CameraSource& cameraSource;
 };

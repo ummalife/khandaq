@@ -18,6 +18,7 @@
 */
 
 #include "netcamview.h"
+#include "callvideomode.h"
 #include "camerasource.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
@@ -60,8 +61,10 @@ Qt::Corner mirroredCorner(Qt::Corner corner)
 
 NetCamView::NetCamView(ToxPk friendPk_, CameraSource& cameraSource_,
     Settings& settings, Style& style, Profile& profile, QWidget* parent)
-    : NetCamView(friendPk_, cameraSource_, settings.getCamVideoRes().size(), profile.loadAvatar(),
-                 profile.loadAvatar(friendPk_), parent)
+    // KHANDAQ (task 55): until its first picture, our camera has the shape of the box of Camera
+    // quality, which it opens in (CallVideoMode); Camera resolution no longer sets it.
+    : NetCamView(friendPk_, cameraSource_, CallVideoMode::box(settings.getCameraQuality()),
+                 profile.loadAvatar(), profile.loadAvatar(friendPk_), parent)
 {
     // KHANDAQ (calls stage, 26.11): the stage paints with the tokens, dark in both themes, so the
     // style sheets of the theme are no longer read here.

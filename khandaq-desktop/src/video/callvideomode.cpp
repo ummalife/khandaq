@@ -19,128 +19,114 @@
 
 #include "src/video/callvideomode.h"
 
+#include <algorithm>
 #include <cmath>
-#include <cstdint>
-#include <functional>
 
 namespace {
+using Air::CameraQuality::Choice;
+
 constexpr float wantedFps = 30.0f;
 constexpr float leastFps = 24.0f;
 constexpr float mostFps = 60.0f;
 
-bool about30(const VideoMode& mode)
+bool inRate(const VideoMode& mode)
 {
-    return std::fabs(mode.FPS - wantedFps) < 1.0f;
+    return mode.FPS >= leastFps && mode.FPS <= mostFps;
 }
 
-bool fits(const VideoMode& mode)
+int area(const VideoMode& mode)
 {
-    return mode.width > 0 && mode.height > 0 && mode.width <= CallVideoMode::maxWidth
-           && mode.height <= CallVideoMode::maxHeight;
+    return mode.width * mode.height;
 }
 
-/** The first mode that passes, or -1. */
-int find(const QVector<VideoMode>& modes, const std::function<bool(const VideoMode&)>& passes)
+/** Of two modes of one size, whether mode is nearer 30 fps than best. */
+bool nearer30(const VideoMode& mode, const VideoMode& best)
 {
+    return std::fabs(mode.FPS - wantedFps) < std::fabs(best.FPS - wantedFps);
+}
+
+/** The mode of width x height at 24 to 60 fps nearest 30, or -1. */
+int exactly(const QVector<VideoMode>& modes, int width, int height)
+{
+    int chosen = -1;
     for (int i = 0; i < modes.size(); ++i) {
-        if (passes(modes[i])) {
-            return i;
+        const VideoMode& mode = modes[i];
+        if (mode.width != width || mode.height != height || !inRate(mode)) {
+            continue;
         }
-    }
-    return -1;
-}
-} // namespace
-
-VideoMode CallVideoMode::preferred(const QVector<VideoMode>& modes)
-{
-    const int chosen = preferredIndex(modes);
-    return chosen < 0 ? VideoMode() : modes[chosen];
-}
-
-int CallVideoMode::preferredIndex(const QVector<VideoMode>& modes)
-{
-    int chosen = find(modes, [](const VideoMode& mode) {
-        return mode.width == 640 && mode.height == 480 && about30(mode);
-    });
-    if (chosen < 0) {
-        chosen = find(modes, [](const VideoMode& mode) {
-            return mode.width == 1280 && mode.height == 720 && about30(mode);
-        });
-    }
-    if (chosen < 0) {
-        // The largest that fits at 24 fps or more; of the same size, the rate nearest 30.
-        for (int i = 0; i < modes.size(); ++i) {
-            const VideoMode& mode = modes[i];
-            if (!fits(mode) || mode.FPS < leastFps || mode.FPS > mostFps) {
-                continue;
-            }
-            if (chosen < 0) {
-                chosen = i;
-                continue;
-            }
-            const VideoMode& best = modes[chosen];
-            const int area = mode.width * mode.height;
-            const int bestArea = best.width * best.height;
-            if (area > bestArea
-                || (area == bestArea
-                    && std::fabs(mode.FPS - wantedFps) < std::fabs(best.FPS - wantedFps))) {
-                chosen = i;
-            }
-        }
-    }
-    if (chosen < 0) {
-        // Nothing fits: the smallest, which the frames are scaled down from (capped).
-        for (int i = 0; i < modes.size(); ++i) {
-            const VideoMode& mode = modes[i];
-            if (mode.width <= 0 || mode.height <= 0 || mode.FPS > mostFps) {
-                continue;
-            }
-            const VideoMode& least = chosen < 0 ? mode : modes[chosen];
-            if (chosen < 0 || mode.width * mode.height < least.width * least.height) {
-                chosen = i;
-            }
+        if (chosen < 0 || nearer30(mode, modes[chosen])) {
+            chosen = i;
         }
     }
     return chosen;
 }
 
-QSize CallVideoMode::capped(const QSize& size)
+/** The largest mode within box at 24 to 60 fps; of the same size, the rate nearest 30; or -1. */
+int largestWithin(const QVector<VideoMode>& modes, const QSize& box)
 {
-    if (size.width() <= maxWidth && size.height() <= maxHeight) {
-        return size;
+    int chosen = -1;
+    for (int i = 0; i < modes.size(); ++i) {
+        const VideoMode& mode = modes[i];
+        if (mode.width <= 0 || mode.height <= 0 || mode.width > box.width()
+            || mode.height > box.height() || !inRate(mode)) {
+            continue;
+        }
+        if (chosen < 0 || area(mode) > area(modes[chosen])
+            || (area(mode) == area(modes[chosen]) && nearer30(mode, modes[chosen]))) {
+            chosen = i;
+        }
     }
-    // The side over its bound the most sets the scale and goes at its bound; the other follows,
-    // rounded down, in integers, which keep the first exactly at its bound.
-    const int64_t width = size.width();
-    const int64_t height = size.height();
-    int64_t sentWidth = maxWidth;
-    int64_t sentHeight = maxHeight;
-    if (width * maxHeight >= height * maxWidth) {
-        sentHeight = height * maxWidth / width;
-    } else {
-        sentWidth = width * maxHeight / height;
+    return chosen;
+}
+
+/** The smallest mode of 60 fps or less, or -1. */
+int smallest(const QVector<VideoMode>& modes)
+{
+    int chosen = -1;
+    for (int i = 0; i < modes.size(); ++i) {
+        const VideoMode& mode = modes[i];
+        if (mode.width <= 0 || mode.height <= 0 || mode.FPS > mostFps) {
+            continue;
+        }
+        if (chosen < 0 || area(mode) < area(modes[chosen])) {
+            chosen = i;
+        }
     }
-    return QSize(static_cast<int>(sentWidth) & ~1, static_cast<int>(sentHeight) & ~1);
+    return chosen;
+}
+} // namespace
+
+VideoMode CallVideoMode::preferred(const QVector<VideoMode>& modes, Choice quality)
+{
+    const int chosen = preferredIndex(modes, quality);
+    return chosen < 0 ? VideoMode() : modes[chosen];
 }
 
-// KHANDAQ (task 55): declared with the behaviour the app had: the camera opens as before, never in
-// Full HD.
-VideoMode CallVideoMode::preferred(const QVector<VideoMode>& modes, Air::CameraQuality::Choice)
+int CallVideoMode::preferredIndex(const QVector<VideoMode>& modes, Choice quality)
 {
-    return preferred(modes);
+    const QSize sizes[] = {QSize(1920, 1080), QSize(1280, 720), QSize(640, 480)};
+    const QSize top = box(quality);
+    for (const QSize& size : sizes) {
+        if (size.width() > top.width() || size.height() > top.height()) {
+            continue;
+        }
+        const int chosen = exactly(modes, size.width(), size.height());
+        if (chosen >= 0) {
+            return chosen;
+        }
+    }
+    const int within = largestWithin(modes, top);
+    // Nothing fits: the smallest, which the ladder of a call takes down to the lines it sends.
+    return within >= 0 ? within : smallest(modes);
 }
 
-int CallVideoMode::preferredIndex(const QVector<VideoMode>& modes, Air::CameraQuality::Choice)
+bool CallVideoMode::givesFullHd(const QVector<VideoMode>& modes)
 {
-    return preferredIndex(modes);
+    const VideoMode mode = preferred(modes, Choice::FullHd);
+    return std::min(mode.width, mode.height) >= 1080;
 }
 
-bool CallVideoMode::givesFullHd(const QVector<VideoMode>&)
+QSize CallVideoMode::box(Choice quality)
 {
-    return false;
-}
-
-QSize CallVideoMode::box(Air::CameraQuality::Choice)
-{
-    return QSize(maxWidth, maxHeight);
+    return quality == Choice::FullHd ? QSize(1920, 1080) : QSize(1280, 720);
 }

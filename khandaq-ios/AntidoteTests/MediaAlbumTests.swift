@@ -6,6 +6,7 @@ import AVFoundation
 import ImageIO
 import MobileCoreServices
 import PhotosUI
+import QuickLook
 import UserNotifications
 import XCTest
 @testable import Antidote
@@ -2237,6 +2238,24 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertEqual(try messages.map { try gridKind(of: $0) == .photo }, expected, "the log and the gallery")
         let list = chat.viewerList()
         XCTAssertEqual(messages.map { viewerTakes($0, in: list) == false }, expected, "the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026, MED-03): an SVG is a picture in the log by its type, but the system draws none from a
+    /// file, while QuickLook shows it: a tap in the log opens it in QuickLook, as it did, not in the viewer as a page
+    /// with no picture.
+    func testATapInTheLogOpensAnSVGInQuickLook() throws {
+        let chat = try FileChat(for: self)
+        let svg = Data(("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"30\">"
+                        + "<rect width=\"40\" height=\"30\" fill=\"#c00\"/></svg>").utf8)
+        let path = try chat.kept(svg, as: "drawing.svg")
+        XCTAssertEqual(ChatFileMediaLoader.drawnKind(uti: typeOfName("drawing.svg"), fileName: "drawing.svg",
+                                                     filePath: path),
+                       .photo, "the log draws no SVG as a picture, so the test proves nothing")
+        XCTAssertNil(UIImage(contentsOfFile: path), "the system draws an SVG from a file: the viewer can show it")
+        XCTAssertTrue(QLPreviewController.canPreview(URL(fileURLWithPath: path) as NSURL), "QuickLook shows no SVG")
+        let message = try chat.add(path: path, name: "drawing.svg", type: nil, theirs: true)
+
+        XCTAssertNil(viewerTakes(message, in: chat.viewerList()), "the viewer takes an SVG")
     }
 
     /// The type the system gives the extension of `name`, as the log infers the type of a file from its name

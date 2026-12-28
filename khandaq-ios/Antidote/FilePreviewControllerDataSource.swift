@@ -97,7 +97,9 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
             // name, in QuickLook; an .mp4 kept as MPEG-4 audio as a video, and a .jpg kept as a sound as a photo.
             let drawn = ChatFileMediaLoader.drawnKind(uti: type, fileName: file.fileName, filePath: path)
             let isVideo = drawn == .video
-            let isPhoto = drawn == .photo
+            // KHANDAQ (28.12.2026, MED-03): but an SVG, which the system draws from no file (UIImage), stays with
+            // QuickLook, which shows it, as before; the log and the gallery of the chat take it for a picture.
+            let isPhoto = drawn == .photo && type != "public.svg-image"
             // KHANDAQ (MED-29, 27.12.2026, docs/CHAT-GALLERY.md section 10): and a picture named without a known
             // extension, by its bytes once they are here, as the log draws it and the menu takes it; only a file
             // whose name gives no type is read, a sealed one of the second space by its head alone

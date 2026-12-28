@@ -1800,9 +1800,10 @@ release. Nothing is listed as tested without a run.
   draws as one, by ChatFileMediaLoader.drawnKind (a sound and a voice note none, then a picture by the type the file
   kept or its name's, an AVIF where the device decodes it), and a picture whose type says nothing by its bytes
   (MED-29), as the gallery of the chat does. The viewer's own ten names opened an .ico, a .psd, a .dng or a picture
-  kept under another name in QuickLook, and a .jpg kept as a sound as a page with no picture. Unit tests on the
-  simulator (MediaAlbumViewerTests). Not used by hand. By hand first: an .ico, a .psd and a .dng from Android to iOS,
-  to a person and to a group, each opened from the log and from the gallery of the chat.
+  kept under another name in QuickLook, and a .jpg kept as a sound as a page with no picture. An SVG, which the
+  system draws from no file, stays with QuickLook, which shows it; the gallery of the chat takes it for a picture.
+  Unit tests on the simulator (MediaAlbumViewerTests). Not used by hand. By hand first: an .ico, a .psd, a .dng and
+  an .svg from Android to iOS, to a person and to a group, each opened from the log and from the gallery of the chat.
 - MSG-18: written for Android and the desktop, seen on no screen yet. By hand first: from each client, a reply to a
   member, to us, to a member without a name and to a message whose author nobody confirmed, read on the others; a
   reply kept by 0.2.98 with "Unknown"; a contact with an alias; a member who calls themselves "You".

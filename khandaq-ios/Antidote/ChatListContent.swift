@@ -13,6 +13,8 @@ enum ChatListContent {
             case message
             case draft
             case typing
+            /// KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): no message to show, "no messages yet".
+            case hint
         }
 
         let text: String
@@ -35,13 +37,13 @@ enum ChatListContent {
 
     /// The line of an unsent draft, nil for none.
     static func draftPreview(of enteredText: String?) -> Preview? {
+        // KHANDAQ (task 27): as drawn, without the emoji the rules hide. KHANDAQ (task 54, docs/CHATLIST-LINE.md rule
+        // 6): a draft with no words is none, as an empty one: the line shows the last message.
         guard let draft = enteredText?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !draft.isEmpty,
-              draft != "(null)" else {
+              draft != "(null)",
+              var body = lineWords(of: EmojiShown.drawn(draft)) else {
             return nil
         }
-        // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
-        var body = EmojiShown.drawn(draft).replacingOccurrences(of: "\n", with: " ")
         if body.count > 120 {
             let endIndex = body.index(body.startIndex, offsetBy: 117)
             body = String(body[..<endIndex]) + "..."
@@ -53,7 +55,9 @@ enum ChatListContent {
     /// of the list of topics shows the last message of its place so (docs/DESIGN-group-topics.md rule 43).
     static func preview(of message: OCTMessageAbstract?, in chat: OCTChat, groups: OCTSubmanagerGroups? = nil) -> Preview {
         guard let message = message, !message.isInvalidated else {
-            return Preview(text: "", kind: .message)
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): nothing to show says so, as the row of a contact nobody
+            // has written to does: none came, the last went, or every one is past its end.
+            return Preview(text: String(localized: "air_hint_no_messages"), kind: .hint)
         }
 
         // KHANDAQ (GRP-16 stage 3, docs/DESIGN-group-topics.md rule 10): an event taken as its service line, in the
@@ -81,7 +85,18 @@ enum ChatListContent {
             let body = GroupWholeShown.plainBody(of: message) ?? message.messageText?.text ?? ""
             // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:...".
             // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left.
-            return LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title
+            let shown = LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 3): on one line, without what is no words at its ends.
+            // A text with no words says what it is a part of: the caption of an album between two people what the
+            // album holds, as its items do (MediaAlbumLog.listPreview); any other is "Message". Its line was empty,
+            // with its time and its unread beside it.
+            if let words = lineWords(of: shown) {
+                return words
+            }
+            if !chat.isGroup, let tag = MediaAlbum.readTag(message.messageText?.msgv3HashHex, at: .text) {
+                return MediaAlbum.title(count: tag.count, videos: tag.videos)
+            }
+            return String(localized: "chat_list_preview_empty")
         }
         else if let file = message.messageFile {
             // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle by its length, "Video message, 0:12".
@@ -89,8 +104,9 @@ enum ChatListContent {
                 return VideoMessageWords.line(lengthMs: ms)
             }
             // KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an album by its caption, else by what it holds.
+            // KHANDAQ (task 54): a caption with no words is none (MediaAlbumLog.listPreview).
             if let album = MediaAlbumLog.listPreview(of: message, in: chat) {
-                return EmojiShown.line(album)
+                return lineWords(of: EmojiShown.line(album)) ?? String(localized: "chat_list_preview_empty")
             }
             return fileLine(fileName: file.fileName, outgoing: message.isOutgoing())
         }
@@ -98,7 +114,8 @@ enum ChatListContent {
             return callPreview(call, outgoing: message.isOutgoing()).text
         }
 
-        return ""
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 3): a message that is neither a text, a file nor a call.
+        return String(localized: "chat_list_preview_empty")
     }
 
     /// How long the start of a text said to VoiceOver is, as the list of chats starts a text (Android's
@@ -802,5 +819,81 @@ extension AirUnreadBand {
         }
         let index = messages.indexOfObject(first)
         return index >= 0 ? index : nil
+    }
+}
+
+// MARK: - The words of the line under the name (task 54, docs/CHATLIST-LINE.md)
+
+extension ChatListContent {
+    /// Rule 1: the line breaks, each of them a space, CR LF one.
+    static let lineBreaks: Set<UInt32> = [0x000A, 0x000D, 0x0085, 0x2028, 0x2029]
+
+    /// Rule 2: what is no words: White_Space, Default_Ignorable_Code_Point and U+2800 of Unicode 15.1, as
+    /// tools/chatlist-line/line_vectors.json holds them. The blank of the emoji rules (EmojiRules) is among them.
+    static let noWordRanges: [ClosedRange<UInt32>] = [
+        0x0009...0x000D, 0x0020...0x0020, 0x0085...0x0085, 0x00A0...0x00A0, 0x00AD...0x00AD, 0x034F...0x034F,
+        0x061C...0x061C, 0x115F...0x1160, 0x1680...0x1680, 0x17B4...0x17B5, 0x180B...0x180F, 0x2000...0x200F,
+        0x2028...0x202F, 0x205F...0x206F, 0x2800...0x2800, 0x3000...0x3000, 0x3164...0x3164, 0xFE00...0xFE0F,
+        0xFEFF...0xFEFF, 0xFFA0...0xFFA0, 0xFFF0...0xFFF8, 0x1BCA0...0x1BCA3, 0x1D173...0x1D17A, 0xE0000...0xE0FFF,
+    ]
+
+    /// Rule 4: those of them that join the code point before them, as a grapheme cluster takes them: the combining
+    /// grapheme joiner, the inherent vowels of Khmer, the free variation selectors of Mongolian, the zero width
+    /// non-joiner and joiner, the variation selectors and the tags.
+    static let joiningRanges: [ClosedRange<UInt32>] = [
+        0x034F...0x034F, 0x17B4...0x17B5, 0x180B...0x180D, 0x180F...0x180F, 0x200C...0x200D, 0xFE00...0xFE0F,
+        0xE0020...0xE007F, 0xE0100...0xE01EF,
+    ]
+
+    /// Rule 4: those of them that stay at the ends, in their order, as they set the direction of the line: the Arabic
+    /// letter mark, the left-to-right and right-to-left marks, the embeddings and overrides, and the isolates.
+    static let directionRanges: [ClosedRange<UInt32>] = [
+        0x061C...0x061C, 0x200E...0x200F, 0x202A...0x202E, 0x2066...0x2069,
+    ]
+
+    /// Whether `point` is a mark of direction that stays at an end (rule 4).
+    static func setsDirection(_ point: UInt32) -> Bool {
+        return directionRanges.contains { $0.contains(point) }
+    }
+
+    /// Whether `point` is no words (rule 2).
+    static func isNoWords(_ point: UInt32) -> Bool {
+        if point > 0x0020 && point < 0x007F {
+            return false
+        }
+        return noWordRanges.contains { $0.contains(point) }
+    }
+
+    /// The words of `text` as the line shows them (rules 1 to 4): its line breaks spaces, without what is no words
+    /// before its first word and after its last one, the joining ones right after the last kept with it, as they are
+    /// part of it (the selector of an emoji, the tags of a flag), and the marks of direction at the ends kept in their
+    /// order. Nil when the text has no words (rule 3).
+    static func lineWords(of text: String) -> String? {
+        var scalars = [Unicode.Scalar]()
+        scalars.reserveCapacity(text.unicodeScalars.count)
+        var previous: UInt32 = 0
+        for scalar in text.unicodeScalars {
+            let point = scalar.value
+            defer {
+                previous = point
+            }
+            if point == 0x000A && previous == 0x000D {
+                continue
+            }
+            scalars.append(lineBreaks.contains(point) ? " " : scalar)
+        }
+        guard let first = scalars.firstIndex(where: { !isNoWords($0.value) }),
+              let last = scalars.lastIndex(where: { !isNoWords($0.value) }) else {
+            return nil
+        }
+        var end = last + 1
+        while end < scalars.count && joiningRanges.contains(where: { $0.contains(scalars[end].value) }) {
+            end += 1
+        }
+        var words = String.UnicodeScalarView()
+        words.append(contentsOf: scalars[..<first].filter { setsDirection($0.value) })
+        words.append(contentsOf: scalars[first..<end])
+        words.append(contentsOf: scalars[end...].filter { setsDirection($0.value) })
+        return String(words)
     }
 }

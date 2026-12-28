@@ -157,6 +157,8 @@
 /* Message shown on chat list when contact is typing */
 "chat_is_typing_text" = "is typing...";
 "chat_draft_prefix" = "Draft: %@";
+/* The line under the name of a chat whose last message has no words to show (task 54, docs/CHATLIST-LINE.md rule 3) */
+"chat_list_preview_empty" = "Message";
 /* Text shown in chat when there are undelivered faux offline messages */
 
 /* Status message */

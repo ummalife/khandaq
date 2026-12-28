@@ -262,6 +262,10 @@ final class ForumTopicListController: UIViewController {
             }
             else {
                 preview = ChatListContent.preview(of: last, in: chat, groups: groups)
+                // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): a place with no message to show says so, as a hint.
+                if preview.kind == .hint {
+                    style = .hint
+                }
             }
             let text = preview.text.replacingOccurrences(of: "\n", with: " ")
             let shownAsMessage = style == .message && !text.isEmpty

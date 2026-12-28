@@ -1912,7 +1912,7 @@ final class GroupFileRecordClientTests: XCTestCase {
     private func quickRounds(in world: World) throws -> OCTNgcGroupFileTransfer {
         let object = try XCTUnwrap(world.groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
         // The app's copy of the class, which this bundle's Swift does not take for its own.
-        let transfer = unsafeBitCast(object, to: OCTNgcGroupFileTransfer.self)
+        let transfer = unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
         transfer.nackIntervalMs = 200
         return transfer
     }

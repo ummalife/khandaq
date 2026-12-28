@@ -9,7 +9,8 @@ import XCTest
 /// KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 1): in the preview after Stop a tap on the circle pauses it where it
 /// stands and the next plays it on; off the screen and back, a circle a tap paused stays paused (one that plays plays on,
 /// VideoMessageRecordingTests.testThePreviewIsSilentOffTheScreenAndPlaysOnBackOnIt). To VoiceOver the circle is a button
-/// that says what it does, in the words of a circle in the log, and its double tap is the tap.
+/// that says what it does, in the words of a circle in the log, and its double tap is the tap. KHANDAQ (APP-13 i25):
+/// what it says and what its tap does go by what the player does, whoever paused it.
 final class VideoMessagePreviewTapTests: XCTestCase {
     private var directory: URL!
     private var window: UIWindow?
@@ -96,5 +97,31 @@ final class VideoMessagePreviewTapTests: XCTestCase {
         XCTAssertEqual(circle.accessibilityLabel, String(localized: "air_media_play_video"))
         preview.circleTapped()
         XCTAssertNil(preview.player)
+    }
+
+    /// KHANDAQ (APP-13 i25, docs/SPOKEN.md section 5): a player paused from outside, as iOS pauses a video seen on the
+    /// screen as the app goes to the background, makes the circle say Play the video, where it said Pause still, and
+    /// the first tap plays it on, where it paused it once more; nothing plays it on by itself.
+    func testAPlayerPausedFromOutsideSaysPlayAndTheFirstTapPlaysItOn() throws {
+        let preview = try playing()
+        let circle = preview.circle
+        let player = try XCTUnwrap(preview.player)
+        XCTAssertEqual(circle.accessibilityLabel, String(localized: "air_voice_pause"))
+
+        player.pause()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(player.rate, 0, "the player played on by itself")
+        XCTAssertEqual(circle.accessibilityLabel, String(localized: "air_media_play_video"),
+                       "paused from outside, the circle says Pause still")
+
+        XCTAssertTrue(circle.accessibilityActivate())
+        XCTAssertGreaterThan(player.rate, 0, "the first tap did not play a player paused from outside")
+        XCTAssertEqual(circle.accessibilityLabel, String(localized: "air_voice_pause"))
+        XCTAssertFalse(preview.pausedByTap)
+
+        XCTAssertTrue(circle.accessibilityActivate())
+        XCTAssertEqual(player.rate, 0, "the next tap did not pause it")
+        XCTAssertEqual(circle.accessibilityLabel, String(localized: "air_media_play_video"))
+        XCTAssertTrue(preview.pausedByTap)
     }
 }

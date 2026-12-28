@@ -15519,7 +15519,8 @@ public class HelperGroup
      * which wake a connection. Served to a member this device first saw in the group and does not hold banned, once in
      * 30 minutes (NgcHistoryRequestPolicy.allowLongPart): the signed texts it missed, after since up to now and after
      * that first sight, newest first, each 02 02 right before its 01 02, by the rules of the long part
-     * (NgcHistoryCatchUp.privatePart); no file.
+     * (NgcHistoryCatchUp.privatePart); and (GRP-28) each file as its signed record (02 53) alone in its place, never
+     * its 01 03.
      */
     static void serve_private_catch_up(final long group_number, final long peer_id, final long since)
     {
@@ -15559,8 +15560,8 @@ public class HelperGroup
             try
             {
                 final long serve_ms = System.currentTimeMillis();
-                // The newest texts after the later of since and the first sight, first-hand, not the member's own,
-                // NgcHistoryCatchUp.LONG_PART_READ of them at most; privatePart checks each row again.
+                // The newest rows of text and file after the later of since and the first sight, first-hand, not the
+                // member's own, NgcHistoryCatchUp.LONG_PART_READ of them at most; privatePart checks each row again.
                 final NgcHistoryCatchUp.LongPart part = NgcHistoryCatchUp.privatePart(
                         orma.selectFromGroupMessage()
                             .group_identifierEq(group_identifier)
@@ -15568,7 +15569,8 @@ public class HelperGroup
                             .tox_group_peer_pubkeyNotEq("-1")
                             .tox_group_peer_pubkeyNotEq(peer_pubkey)
                             .was_syncedEq(false)
-                            .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
+                            .TRIFA_MESSAGE_TYPEGe(TRIFA_MSG_TYPE_TEXT.value)
+                            .TRIFA_MESSAGE_TYPELe(TRIFA_MSG_FILE.value)
                             .sent_timestampGt(Math.max(since * 1000L, first_seen_ms))
                             .sent_timestampLe(serve_ms)
                             .orderBySent_timestampDesc()
@@ -15576,6 +15578,11 @@ public class HelperGroup
                             .limit(NgcHistoryCatchUp.LONG_PART_READ)
                             .toList(),
                         since, serve_ms, first_seen_ms, peer_pubkey, NgcHistoryCatchUp.APP);
+                // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the record (02 53) of each
+                // file of the part, signed, in its file's place, under the cap of a serve's records; never its 01 03.
+                final GroupFileRecordServer.Plan file_records = GroupFileRecordServer.ofServe(
+                        group_identifier, peer_pubkey, Collections.emptyList(), part.files,
+                        packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
                 // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.5): the map of a whole right before the first of its parts.
                 final GroupWholeRelayed.Serve wholes = new GroupWholeRelayed.Serve(group_identifier,
                         packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
@@ -15585,12 +15592,24 @@ public class HelperGroup
                     // Its end may have come since the part was chosen (docs/AUTO-DELETE.md section 8 rule 1).
                     if (!AutoDeleteGroup.serves(gm))
                     {
+                        file_records.drop(gm);
                         continue;
                     }
                     // Nor one that an entry of the moderation taken since keeps out (docs/GROUP-MODERATION.md rule
-                    // 37), as the long part asks of each row as it goes.
+                    // 37), nor the record of such a file, as the long part asks of each row as it goes.
                     if (!GroupModeration.serves(gm))
                     {
+                        file_records.drop(gm);
+                        continue;
+                    }
+                    // KHANDAQ (GRP-28): a file goes as its signed record alone, right after its end.
+                    if (gm.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                    {
+                        if (file_records.has(gm))
+                        {
+                            AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                            file_records.send(gm);
+                        }
                         continue;
                     }
                     wholes.before(gm);
@@ -15604,7 +15623,8 @@ public class HelperGroup
                 }
                 HelperGeneric.logI(TAG, "serve_private_catch_up:gid=" + group_identifier_short(group_identifier, false)
                                         + " peer=" + peer_pubkey.substring(0, Math.min(8, peer_pubkey.length()))
-                                        + " sent=" + sent + "/" + part.rows.size());
+                                        + " sent=" + sent + "/" + part.rows.size() + " records="
+                                        + file_records.sent());
             }
             catch (Exception e)
             {

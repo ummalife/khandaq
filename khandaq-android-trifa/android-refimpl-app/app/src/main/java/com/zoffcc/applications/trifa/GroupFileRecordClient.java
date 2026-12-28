@@ -177,6 +177,20 @@ final class GroupFileRecordClient
 
         /** A record that verifies came from a member, this old (NgcHistoryCatchUpClient.rowCame). */
         void proved(String groupId, String senderKey, long ageSeconds);
+
+        /**
+         * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): whether a record of time {@code tsSeconds} from the member of
+         * {@code senderKey} is a row of the long catch-up of a group whose privacy reads as private: a member that
+         * catch-up asked, while its 60 s are open, the time from its since to 5 minutes ahead
+         * (NgcHistoryCatchUpClient.takesPrivate).
+         */
+        boolean takesPrivate(long groupNumber, String groupId, String senderKey, long tsSeconds);
+
+        /**
+         * Such a record verified, stored or naming a row here: its member serves 60 s more, and the catch-up that asked
+         * it ends (NgcHistoryCatchUpClient.privateRowCame).
+         */
+        void privateRowCame(String groupId, String senderKey);
     }
 
     static final Device APP = new Device()
@@ -453,6 +467,20 @@ final class GroupFileRecordClient
         {
             NgcHistoryCatchUpClient.rowCame(groupId, senderKey, ageSeconds);
         }
+
+        @Override
+        public boolean takesPrivate(final long groupNumber, final String groupId, final String senderKey,
+                                    final long tsSeconds)
+        {
+            return NgcHistoryPrivacy.isPrivate(groupNumber)
+                   && NgcHistoryCatchUpClient.takesPrivate(groupId, senderKey, tsSeconds);
+        }
+
+        @Override
+        public void privateRowCame(final String groupId, final String senderKey)
+        {
+            NgcHistoryCatchUpClient.privateRowCame(groupId, senderKey);
+        }
     };
 
     private static volatile Device device = APP;
@@ -532,8 +560,14 @@ final class GroupFileRecordClient
         // 24 hours and 5 minutes when it is signed and verifies, which is known below.
         final boolean catchUp = session == NewMemberHistory.ACCEPT_TODAY
                                 && NgcHistoryCatchUp.byAge(nowMs / 1000L - r.ts) == NgcHistoryCatchUp.AGE_PROVED;
+        // KHANDAQ (GRP-28, docs/NETWORK.md rule 74): in a group whose privacy reads as private, a record of the long
+        // catch-up, from a member it asked while its 60 s are open, its time from since to 5 minutes ahead: taken
+        // whatever its age, only signed and verifying, which is known below, against the budget of a run.
+        final boolean privateRow = session == NewMemberHistory.ACCEPT_TODAY
+                                   && d.takesPrivate(groupNumber, groupId, senderKey, r.ts);
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 36): nor one that the group's moderation keeps out.
-        if ((!catchUp && !inWindow(session, r.ts, nowMs / 1000L)) || !d.takesRecent(groupNumber, sessionRow)
+        if ((!privateRow && !catchUp && !inWindow(session, r.ts, nowMs / 1000L))
+            || !(privateRow || d.takesRecent(groupNumber, sessionRow))
             || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex)
             || d.keptOut(groupId, author, r.fileIdHex, r.ts))
         {
@@ -546,13 +580,19 @@ final class GroupFileRecordClient
             return DROPPED;
         }
         final boolean proved = proof == GroupFileSignature.RECORD_PROVED;
-        if (proved)
+        if (proved && privateRow)
+        {
+            // KHANDAQ (GRP-28, rule 74): stored or already here, it keeps its member's 60 s open and ends the
+            // catch-up that asked it.
+            d.privateRowCame(groupId, senderKey);
+        }
+        else if (proved)
         {
             // KHANDAQ (docs/NETWORK.md C6 rule 35): older than 130 minutes, stored or already here, it answers the
             // catch-up that asked the member who sent it.
             d.proved(groupId, senderKey, nowMs / 1000L - r.ts);
         }
-        if (catchUp && !proved)
+        if ((catchUp || privateRow) && !proved)
         {
             return DROPPED;
         }

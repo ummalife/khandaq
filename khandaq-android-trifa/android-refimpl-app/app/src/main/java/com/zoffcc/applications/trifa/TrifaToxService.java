@@ -1058,6 +1058,9 @@ public class TrifaToxService extends Service
                 MessageListActivity.migrate_old_dates_once();
                 // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founders' words of the last one.
                 GroupFounderWord.forgetAll();
+                // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): and the time this profile
+                // first ran with the condition of rule 7 in a private group, kept once (GroupFileHolderServe).
+                GroupFileHolderServe.keepPrivateRuleSince();
                 // KHANDAQ (ANR, 16.12.2026): and its stored push token, so that no screen has to read it.
                 HelperRelay.read_own_push_token();
                 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): and the tails of files the

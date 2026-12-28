@@ -1280,18 +1280,21 @@ public class GroupFileHolderTest
             return running.contains(peerId);
         }
 
+        @Override
         public boolean privateGroup(final long groupNumber)
         {
             assertEquals(GROUP_NUMBER, groupNumber);
             return privateGroup;
         }
 
+        @Override
         public boolean visible(final String groupId)
         {
             assertEquals(GROUP, groupId);
             return visible;
         }
 
+        @Override
         public long firstSeenMs(final String groupId, final String memberKey)
         {
             assertEquals(GROUP, groupId);
@@ -1299,12 +1302,14 @@ public class GroupFileHolderTest
             return (ms == null) ? 0L : ms;
         }
 
+        @Override
         public boolean banned(final String groupId, final String memberKey)
         {
             assertEquals(GROUP, groupId);
             return banned.contains(memberKey.toUpperCase(Locale.ROOT));
         }
 
+        @Override
         public long privateRuleSince()
         {
             return ruleSince;

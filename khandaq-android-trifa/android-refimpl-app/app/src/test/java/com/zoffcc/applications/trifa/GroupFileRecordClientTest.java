@@ -504,6 +504,30 @@ public class GroupFileRecordClientTest
         assertEquals(Collections.singletonList("answered"), phone.ended);
     }
 
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): from its since on, whatever its age: a catch-up that the records it
+     * takes keep open for more than 5 minutes takes one written at its since, by then older than the day and 5
+     * minutes past which a record of no catch-up is dropped.
+     */
+    @Test
+    public void a_private_record_of_the_since_of_its_catch_up_is_taken_past_a_day_and_5_minutes()
+    {
+        final long now = NOW_MS / 1000L;
+        final NgcHistoryCatchUpTest.Phone phone = askedPrivately(10L);
+        for (int i = 0; i <= 6; i++)
+        {
+            assertEquals(GroupFileRecordClient.STORED,
+                         takeAt(phone, OTHER, signed(AUTHOR, authorPair, "r" + i + ".jpg", CHUNKED, PHOTO_TAIL,
+                                                     now - 3_600L).record, NOW_MS + i * 50_000L));
+        }
+        // 350 s on, 50 s after the last one taken: one of its since, a day and 350 s old.
+        assertEquals(GroupFileRecordClient.STORED,
+                     takeAt(phone, OTHER, signed(AUTHOR, authorPair, "since.jpg", CHUNKED, PHOTO_TAIL,
+                                                 now - 24L * 3_600L).record, NOW_MS + 350_000L));
+        assertEquals(8, device.rows.size());
+        assertEquals(8, device.privateCame.size());
+    }
+
     /** KHANDAQ (GRP-28, docs/NETWORK.md rule 74): the app's device takes them through the client's own catch-up. */
     @Test
     public void a_record_of_a_private_group_is_weighed_by_the_clients_own_catch_up()
@@ -2013,26 +2037,31 @@ public class GroupFileRecordClientTest
         }
 
         /** KHANDAQ (GRP-28, docs/NETWORK.md rule 74): a public group, where rule 7 weighs no first sight. */
+        @Override
         public boolean privateGroup(final long groupNumber)
         {
             return false;
         }
 
+        @Override
         public boolean visible(final String groupId)
         {
             return false;
         }
 
+        @Override
         public long firstSeenMs(final String groupId, final String memberKey)
         {
             return 0L;
         }
 
+        @Override
         public boolean banned(final String groupId, final String memberKey)
         {
             return false;
         }
 
+        @Override
         public long privateRuleSince()
         {
             return 0L;
@@ -2336,6 +2365,7 @@ public class GroupFileRecordClientTest
             proved.add(senderKey + " " + ageSeconds);
         }
 
+        @Override
         public boolean takesPrivate(final long groupNumber, final String groupId, final String senderKey,
                                     final long tsSeconds)
         {
@@ -2343,6 +2373,7 @@ public class GroupFileRecordClientTest
             return privateGroup && NgcHistoryCatchUpClient.takesPrivate(groupId, senderKey, tsSeconds);
         }
 
+        @Override
         public void privateRowCame(final String groupId, final String senderKey)
         {
             assertEquals(GROUP, groupId);

@@ -6,6 +6,8 @@
 #import "OCTLogging.h"
 #import "OCTTox.h"
 #import "OCTVideoBitRateAdapter.h"
+#import "OCTCameraQuality.h"
+#import "OCTCallNetwork.h"
 #import "OCTAutoDeleteBook.h"
 #import "OCTSubmanagerChats.h"
 #import "OCTMessageAbstract.h"
@@ -27,6 +29,10 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 @property (strong, nonatomic) OCTVideoBitRateAdapter *videoBitRateAdapter;
 @property (strong, nonatomic) dispatch_source_t videoBitRateTimer;
 @property (nonatomic, assign) OCTToxFriendNumber videoBitRateFriendNumber;
+/// KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the most the video climbs to, the lower of Camera
+/// quality's, read as the video starts, and the network's, read every second.
+@property (nonatomic, assign) OCTToxAVVideoBitRate videoQualityCeiling;
+@property (strong, nonatomic) OCTCallNetwork *callNetwork;
 
 /// KHANDAQ (task 10, power P4): toxav_iterate runs only while a call exists, ringing included. Main thread only.
 @property (nonatomic, assign) BOOL toxAVIterating;
@@ -60,6 +66,7 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
     }
 
     _videoBitRateAdapter = [OCTVideoBitRateAdapter adapterForCalls];
+    _callNetwork = [OCTCallNetwork new];
 
     _toxAV = [[OCTToxAV alloc] initWithTox:tox error:nil];
     _toxAV.delegate = self;
@@ -73,6 +80,7 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 - (void)dealloc
 {
     [self endAllCalls];
+    [_callNetwork stop];
 }
 
 #pragma mark - Public
@@ -531,6 +539,9 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
         }
         self.callKitAudioSessionIsActive = NO;
 
+        // KHANDAQ (task 55): the ladder of the call's video starts afresh, its slow encodes too.
+        [self.videoEngine resetVideoLadder];
+
         if (call.videoIsEnabled) {
             [self.videoEngine startSendingVideo];
             [self startVideoBitRateAdaptationForFriend:friend.friendNumber];
@@ -584,7 +595,12 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
     [self stopVideoBitRateAdaptation];
 
     self.videoBitRateFriendNumber = friendNumber;
-    [self.videoBitRateAdapter restartAt:[self videoBitRateClock]];
+    // KHANDAQ (task 55): the ceiling of Camera quality as it is now, under the network's.
+    const OCTCameraQualityChoice quality = [OCTCameraQuality effectiveChoice];
+    self.videoQualityCeiling = (OCTToxAVVideoBitRate)[OCTCameraQuality ceilingKbpsForChoice:quality];
+    const NSTimeInterval now = [self videoBitRateClock];
+    [self.videoBitRateAdapter takeCeiling:[self videoCeilingNow] at:now];
+    [self.videoBitRateAdapter restartAt:now];
     [self applyAdaptedVideoBitRate];
 
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
@@ -596,12 +612,25 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
     __weak OCTSubmanagerCallsImpl *weakSelf = self;
     dispatch_source_set_event_handler(timer, ^{
         OCTSubmanagerCallsImpl *strongSelf = weakSelf;
-        if (strongSelf && [strongSelf.videoBitRateAdapter tickAt:[strongSelf videoBitRateClock]]) {
+        if (! strongSelf) {
+            return;
+        }
+        // KHANDAQ (task 55): a network that changed changes the ceiling: down at once, up by the climbs.
+        const NSTimeInterval tick = [strongSelf videoBitRateClock];
+        const BOOL lowered = [strongSelf.videoBitRateAdapter takeCeiling:[strongSelf videoCeilingNow] at:tick];
+        const BOOL climbed = [strongSelf.videoBitRateAdapter tickAt:tick];
+        if (lowered || climbed) {
             [strongSelf applyAdaptedVideoBitRate];
         }
     });
     self.videoBitRateTimer = timer;
     dispatch_resume(timer);
+}
+
+/// KHANDAQ (task 55): the most the video climbs to now: the lower of Camera quality's and the network's.
+- (OCTToxAVVideoBitRate)videoCeilingNow
+{
+    return (OCTToxAVVideoBitRate)MIN((NSInteger)self.videoQualityCeiling, [self.callNetwork ceilingKbps]);
 }
 
 - (void)stopVideoBitRateAdaptation
@@ -619,6 +648,8 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 
     if ([self.toxAV setVideoBitRate:bitRate force:NO forFriend:self.videoBitRateFriendNumber error:&error]) {
         OCTLogInfo(@"video bit rate %d kbit/s for friend %d", bitRate, self.videoBitRateFriendNumber);
+        // KHANDAQ (task 55): the rate the ladder of the frames goes by.
+        self.videoEngine.sendBitRate = bitRate;
     }
     else {
         OCTLogInfo(@"video bit rate %d kbit/s for friend %d not set: %@", bitRate, self.videoBitRateFriendNumber, error);

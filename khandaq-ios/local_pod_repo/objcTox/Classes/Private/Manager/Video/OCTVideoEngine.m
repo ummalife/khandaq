@@ -8,6 +8,9 @@
 #import "OCTManagerConstants.h"
 #import "OCTLogging.h"
 #import "OCTCaptureLevel.h"
+#import "OCTCameraQuality.h"
+#import "OCTCallVideoLadder.h"
+#import "OCTYuvScale.h"
 
 @import AVFoundation;
 @import CoreImage;
@@ -41,6 +44,9 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 // KHANDAQ (task 55): the level of the camera in use, followed while video is sent (iOS 17 and later); main thread.
 @property (nonatomic, strong, nullable) OCTCaptureLevel *captureLevel;
 #endif
+/// KHANDAQ (task 55): the size of the frames sent, by the rate; and what makes a frame smaller (processing queue).
+@property (nonatomic, strong) OCTCallVideoLadder *videoLadder;
+@property (nonatomic, strong) OCTYuvScale *yuvScale;
 #if DEBUG
 // KHANDAQ (task 33): the drawn camera of a walk (qaCallMediaOn): its timer, set and cleared on the processing queue and
 // read by isSendingVideo from any thread, and the number of the next picture (processing queue).
@@ -85,6 +91,8 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     _dataOutput = [AVCaptureVideoDataOutput new];
     _processingQueue = dispatch_queue_create("me.dvor.objcTox.OCTVideoEngineQueue", NULL);
     _pixelPool = [[OCTPixelBufferPool alloc] initWithFormat:kPixelFormat];
+    _videoLadder = [OCTCallVideoLadder new];
+    _yuvScale = [OCTYuvScale new];
     // Upright, from the front camera, until the main thread has looked at the phone and the screen.
     _captureRotationAngle = 90.0;
     _captureFromFrontCamera = YES;
@@ -241,35 +249,21 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 }
 
 // KHANDAQ (calls, VI3 and F4 of docs/DESIGN-call-quality.md): the sizes a call's camera is asked for, first the one it
-// can give: Camera resolution of Settings > Calls, as on Android and the desktop, Standard 640x480 by default or HD
-// 1280x720, each with the other after it for a camera without it. It was the iFrame 960x540 first, with no row; one
-// Standard on every client was chosen (F4), the cap of 1200 kbit/s keeping 640x480 at 30 fps clear. Outside the
-// #if below on purpose: the simulator build, the one the tests run on, compiles these names too, so a name iOS does not
-// have stops the tests and not only the release archive.
-static NSString *const kOCTCallVideoResolutionKey = @"KhandaqCallVideoResolution";
-static NSString *const kOCTCallVideoResolutionHD = @"hd";
-
+// can give. Task 55 (section 8): those of Camera quality of Settings > Calls (OCTCameraQuality), as on Android and the
+// desktop, HD 1280x720 by default or Full HD 1920x1080 where the camera of calls gives it, each with the smaller after
+// it. It was Camera resolution, Standard 640x480 by default or HD; before that the iFrame 960x540, with no row.
 + (NSArray<AVCaptureSessionPreset> *)capturePresetsInOrder
 {
-    NSString *resolution = [[NSUserDefaults standardUserDefaults] stringForKey:kOCTCallVideoResolutionKey];
-    return [self capturePresetsInOrderForHD:[resolution isEqualToString:kOCTCallVideoResolutionHD]];
-}
-
-+ (NSArray<AVCaptureSessionPreset> *)capturePresetsInOrderForHD:(BOOL)hd
-{
-    if (hd) {
-        return @[AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
-    }
-    return @[AVCaptureSessionPreset640x480, AVCaptureSessionPreset1280x720];
+    return [OCTCameraQuality capturePresetsForChoice:[OCTCameraQuality effectiveChoice]];
 }
 
 - (void)applyCapturePresetForPosition:(AVCaptureDevicePosition)position
 {
 #if ! TARGET_OS_SIMULATOR
     // KHANDAQ (calls, 27.11): both cameras send the same size; the back one sent 1920x1080 and the front one
-    // 1280x720. A call sends its video at 150 to 1200 kbit/s (OCTVideoBitRateAdapter), and at those rates the smaller
-    // picture is the clearer one: measured offline with this VP8 encoder, 600 kbit/s give quantizer 26 at 960x540 and
-    // 31 at 1280x720, 300 kbit/s 37 against 50. Since CALL-05 the size is Settings > Calls, Standard by default.
+    // 1280x720. At low rates the smaller picture is the clearer one: measured offline with this VP8 encoder, 600 kbit/s
+    // give quantizer 26 at 960x540 and 31 at 1280x720, 300 kbit/s 37 against 50. Since task 55 the camera opens at the
+    // size of Camera quality and the ladder sends fewer lines while the rate is low (captureOutput).
     for (AVCaptureSessionPreset preset in [OCTVideoEngine capturePresetsInOrder]) {
         if ([self.captureSession canSetSessionPreset:preset]) {
             self.captureSession.sessionPreset = preset;
@@ -306,6 +300,10 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
             return;
         }
         [self allowCameraWhileMultitasking];
+#if TARGET_OS_IPHONE
+        // KHANDAQ (task 55): the sizes of Camera quality as it is now: a change counts from the next call.
+        [self applyCapturePresetForDevice:[self cameraInUse]];
+#endif
         [self.captureSession startRunning];
     });
 }
@@ -561,6 +559,18 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
     const size_t chromaWidth = frameWidth / 2;
     const size_t chromaHeight = frameHeight / 2;
 
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.1): the size the ladder gives by the rate the video goes
+    // at; the frame is made smaller below when it asks for fewer lines than the camera gives.
+    const int64_t nowMs = (int64_t)([NSProcessInfo processInfo].systemUptime * 1000.0);
+    const NSInteger side = [self.videoLadder shortSideForFrameShortSide:(NSInteger)MIN(frameWidth, frameHeight)
+                                                                   kbps:self.sendBitRate
+                                                                  nowMs:nowMs];
+    const CGSize laddered = [OCTCallVideoLadder sizeForWidth:(NSInteger)frameWidth
+                                                      height:(NSInteger)frameHeight
+                                                   shortSide:side];
+    size_t sentWidth = (size_t)laddered.width;
+    size_t sentHeight = (size_t)laddered.height;
+
     size_t yHeight = CVPixelBufferGetHeightOfPlane(imageBuffer, 0);
     size_t yBytesPerRow = CVPixelBufferGetBytesPerRowOfPlane(imageBuffer, 0);
 
@@ -597,48 +607,73 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
         self.sizeOfYPlane = ySize;
     }
 
-    /**
-     * Pack NV12 into tight I420 planes (toxav expects width = frame pixels, not row stride).
-     */
-    OCTToxAVPlaneData *yPlane = CVPixelBufferGetBaseAddressOfPlane(imageBuffer, 0);
-    uint8_t *yDestination = self.reusableYChromaPlane;
-    for (size_t row = 0; row < frameHeight; row++) {
-        memcpy(yDestination, yPlane, frameWidth);
-        yPlane += yBytesPerRow;
-        yDestination += frameWidth;
+    BOOL scaled = NO;
+    if ((sentWidth != frameWidth) || (sentHeight != frameHeight)) {
+        scaled = [self.yuvScale scaleY:CVPixelBufferGetBaseAddressOfPlane(imageBuffer, 0)
+                             yRowBytes:yBytesPerRow
+                                  cbcr:CVPixelBufferGetBaseAddressOfPlane(imageBuffer, 1)
+                          cbcrRowBytes:uvBytesPerRow
+                             fromWidth:(NSInteger)frameWidth
+                            fromHeight:(NSInteger)frameHeight
+                                  dstY:self.reusableYChromaPlane
+                                  dstU:self.reusableUChromaPlane
+                                  dstV:self.reusableVChromaPlane
+                               toWidth:(NSInteger)sentWidth
+                              toHeight:(NSInteger)sentHeight];
     }
 
-    OCTToxAVPlaneData *uvPlane = CVPixelBufferGetBaseAddressOfPlane(imageBuffer, 1);
-    uint8_t *uDestination = self.reusableUChromaPlane;
-    uint8_t *vDestination = self.reusableVChromaPlane;
+    if (! scaled) {
+        // The frame as the camera gives it; so is one of a size the scale does not take.
+        sentWidth = frameWidth;
+        sentHeight = frameHeight;
 
-    for (size_t row = 0; row < chromaHeight; row++) {
-        for (size_t i = 0; i < chromaWidth; i++) {
-            uDestination[i] = uvPlane[i * 2];
-            vDestination[i] = uvPlane[i * 2 + 1];
+        /**
+         * Pack NV12 into tight I420 planes (toxav expects width = frame pixels, not row stride).
+         */
+        OCTToxAVPlaneData *yPlane = CVPixelBufferGetBaseAddressOfPlane(imageBuffer, 0);
+        uint8_t *yDestination = self.reusableYChromaPlane;
+        for (size_t row = 0; row < frameHeight; row++) {
+            memcpy(yDestination, yPlane, frameWidth);
+            yPlane += yBytesPerRow;
+            yDestination += frameWidth;
         }
-        uvPlane += uvBytesPerRow;
-        uDestination += chromaWidth;
-        vDestination += chromaWidth;
+
+        OCTToxAVPlaneData *uvPlane = CVPixelBufferGetBaseAddressOfPlane(imageBuffer, 1);
+        uint8_t *uDestination = self.reusableUChromaPlane;
+        uint8_t *vDestination = self.reusableVChromaPlane;
+
+        for (size_t row = 0; row < chromaHeight; row++) {
+            for (size_t i = 0; i < chromaWidth; i++) {
+                uDestination[i] = uvPlane[i * 2];
+                vDestination[i] = uvPlane[i * 2 + 1];
+            }
+            uvPlane += uvBytesPerRow;
+            uDestination += chromaWidth;
+            vDestination += chromaWidth;
+        }
     }
 
-    CVPixelBufferUnlockBaseAddress(imageBuffer, 0);
+    // KHANDAQ (task 55): unlocked with the flag it was locked with.
+    CVPixelBufferUnlockBaseAddress(imageBuffer, kCVPixelBufferLock_ReadOnly);
 
     if (usingRotatedBuffer) {
         CVPixelBufferRelease(rotatedBuffer);
     }
-    uDestination = nil;
-    vDestination = nil;
 
+    // KHANDAQ (task 55): the time of the send, which encodes the frame, tells the ladder whether this phone keeps up.
+    const NSTimeInterval sendStart = [NSProcessInfo processInfo].systemUptime;
     NSError *error;
     if (! [self.toxav sendVideoFrametoFriend:self.friendNumber
-                                       width:(OCTToxAVVideoWidth)frameWidth
-                                      height:(OCTToxAVVideoHeight)frameHeight
+                                       width:(OCTToxAVVideoWidth)sentWidth
+                                      height:(OCTToxAVVideoHeight)sentHeight
                                       yPlane:self.reusableYChromaPlane
                                       uPlane:self.reusableUChromaPlane
                                       vPlane:self.reusableVChromaPlane
                                        error:&error]) {
-        OCTLogWarn(@"error:%@ width:%zu height:%zu", error, frameWidth, frameHeight);
+        OCTLogWarn(@"error:%@ width:%zu height:%zu", error, sentWidth, sentHeight);
+    }
+    else {
+        [self.videoLadder encoded:(int64_t)(([NSProcessInfo processInfo].systemUptime - sendStart) * 1000.0)];
     }
 }
 
@@ -979,6 +1014,11 @@ static const int64_t kOCTQAFramesPerSecond = 30;
     }
 #endif
     [self orientationChanged];
+}
+
+- (void)resetVideoLadder
+{
+    [self.videoLadder reset];
 }
 
 - (AVCaptureDevice *)getDeviceForPosition:(AVCaptureDevicePosition)position

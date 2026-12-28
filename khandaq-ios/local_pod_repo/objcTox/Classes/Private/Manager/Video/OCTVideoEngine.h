@@ -32,6 +32,19 @@
 @property (copy, nonatomic) void (^cameraPausedHandler)(BOOL paused);
 
 /**
+ * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.1): the rate the video is sent at, as set on toxav, in
+ * kbit/s; the ladder of the frames sent goes by it (OCTCallVideoLadder). Written by the calls submanager, read on the
+ * processing queue.
+ */
+@property (atomic, assign) OCTToxAVVideoBitRate sendBitRate;
+
+/**
+ * KHANDAQ (task 55): the ladder starts afresh, for a new call: the first frame takes the rung of the rate, and the slow
+ * encodes of the call before are forgotten.
+ */
+- (void)resetVideoLadder;
+
+/**
  * This must be called prior to using the video session.
  * @param error Pointer to error object.
  * @return YES if successful, otherwise NO.

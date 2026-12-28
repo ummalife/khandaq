@@ -4,62 +4,104 @@
 
 #import "OCTCameraQuality.h"
 
-// KHANDAQ (task 55): not written yet; every answer refuses, so the tests of the rules fail.
+@import AVFoundation;
+
+static NSString *const kOCTCameraQualityKey = @"KhandaqCallVideoResolution";
+static NSString *const kOCTCameraQualityHD = @"hd";
+static NSString *const kOCTCameraQualityFullHD = @"fullhd";
+
+static const NSInteger kOCTCameraQualityHDKbps = 2000;
+static const NSInteger kOCTCameraQualityFullHDKbps = 4000;
+
 @implementation OCTCameraQuality
 
 + (NSString *)defaultsKey
 {
-    return @"";
+    return kOCTCameraQualityKey;
 }
 
 + (NSString *)valueForChoice:(OCTCameraQualityChoice)choice
 {
-    return @"";
+    return (choice == OCTCameraQualityChoiceFullHD) ? kOCTCameraQualityFullHD : kOCTCameraQualityHD;
 }
 
 + (OCTCameraQualityChoice)choiceForValue:(NSString *)value
 {
-    return OCTCameraQualityChoiceHD;
+    return [value isEqualToString:kOCTCameraQualityFullHD] ? OCTCameraQualityChoiceFullHD : OCTCameraQualityChoiceHD;
 }
 
 + (OCTCameraQualityChoice)choiceInDefaults:(NSUserDefaults *)defaults
 {
-    return OCTCameraQualityChoiceHD;
+    return [self choiceForValue:[defaults stringForKey:kOCTCameraQualityKey]];
 }
 
 + (OCTCameraQualityChoice)effectiveChoice:(OCTCameraQualityChoice)choice fullHdAvailable:(BOOL)fullHdAvailable
 {
-    return OCTCameraQualityChoiceHD;
+    return ((choice == OCTCameraQualityChoiceFullHD) && fullHdAvailable) ? OCTCameraQualityChoiceFullHD
+                                                                          : OCTCameraQualityChoiceHD;
 }
 
 + (OCTCameraQualityChoice)effectiveChoice
 {
-    return OCTCameraQualityChoiceHD;
+    const OCTCameraQualityChoice kept = [self choiceInDefaults:[NSUserDefaults standardUserDefaults]];
+    if (kept != OCTCameraQualityChoiceFullHD) {
+        return OCTCameraQualityChoiceHD;
+    }
+    return [self effectiveChoice:kept fullHdAvailable:[self fullHdAvailable]];
 }
 
 + (BOOL)fullHdAvailable
 {
-    return NO;
+    static dispatch_once_t once;
+    static BOOL available = NO;
+    dispatch_once(&once, ^{
+#if TARGET_OS_SIMULATOR
+        available = NO;
+#else
+        // The cameras as the call's engine finds them (getDeviceForPosition:), the first of each side. Asking a device
+        // what it supports opens nothing: no capture session, no permission, no question to the person.
+        NSNumber *front = nil;
+        NSNumber *back = nil;
+        for (AVCaptureDevice *device in [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo]) {
+            const BOOL gives = [device supportsAVCaptureSessionPreset:AVCaptureSessionPreset1920x1080];
+            if ((device.position == AVCaptureDevicePositionFront) && (front == nil)) {
+                front = @(gives);
+            }
+            else if ((device.position == AVCaptureDevicePositionBack) && (back == nil)) {
+                back = @(gives);
+            }
+        }
+        available = [self fullHdAvailableWithFront:front back:back];
+#endif
+    });
+    return available;
 }
 
 + (BOOL)fullHdAvailableWithFront:(NSNumber *)front back:(NSNumber *)back
 {
-    return NO;
+    if (front != nil) {
+        return front.boolValue;
+    }
+    return back.boolValue;
 }
 
 + (NSInteger)ceilingKbpsForChoice:(OCTCameraQualityChoice)choice
 {
-    return 0;
+    return (choice == OCTCameraQualityChoiceFullHD) ? kOCTCameraQualityFullHDKbps : kOCTCameraQualityHDKbps;
 }
 
 + (CGSize)videoBoxForChoice:(OCTCameraQualityChoice)choice
 {
-    return CGSizeZero;
+    return (choice == OCTCameraQualityChoiceFullHD) ? CGSizeMake(1920, 1080) : CGSizeMake(1280, 720);
 }
 
 + (NSArray<NSString *> *)capturePresetsForChoice:(OCTCameraQualityChoice)choice
 {
-    return @[];
+    // Outside any #if on purpose: the simulator build, the one the tests run on, compiles these names too.
+    if (choice == OCTCameraQualityChoiceFullHD) {
+        return @[AVCaptureSessionPreset1920x1080, AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
+    }
+    return @[AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
 }
 
 @end

@@ -781,11 +781,15 @@ final class AirSegmentedControl: UIControl {
     /// KHANDAQ (task 55): the option `index` stands off (Full HD where the camera cannot give it): in ink-3, it takes no
     /// tap and VoiceOver says it dimmed; or on again. Every option stands on until told.
     func setOption(_ index: Int, enabled: Bool) {
+        guard segments.indices.contains(index) else {
+            return
+        }
+        segments[index].isEnabled = enabled
     }
 
     /// Whether the option `index` takes a tap; no for an option there is not.
     func isOptionEnabled(_ index: Int) -> Bool {
-        return true
+        return segments.indices.contains(index) && segments[index].isEnabled
     }
 
     override func layoutSubviews() {
@@ -812,7 +816,7 @@ final class AirSegmentedControl: UIControl {
     }
 
     @objc private func segmentTapped(_ sender: AirSegment) {
-        guard let index = segments.firstIndex(where: { $0 === sender }), index != selectedIndex else {
+        guard sender.isEnabled, let index = segments.firstIndex(where: { $0 === sender }), index != selectedIndex else {
             return
         }
         selectedIndex = index
@@ -877,6 +881,13 @@ private final class AirSegment: UIControl {
         }
     }
 
+    /// KHANDAQ (task 55): an option the device cannot give stands in ink-3, said dimmed.
+    override var isEnabled: Bool {
+        didSet {
+            apply()
+        }
+    }
+
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         invalidateIntrinsicContentSize()
@@ -893,8 +904,12 @@ private final class AirSegment: UIControl {
             backgroundColor = isHighlighted ? KQColor.selected : .clear
             layer.borderWidth = 0
         }
-        titleLabel.textColor = isSelected ? KQColor.ink : KQColor.ink2
-        accessibilityTraits = isSelected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
+        titleLabel.textColor = !isEnabled ? KQColor.ink3 : (isSelected ? KQColor.ink : KQColor.ink2)
+        var traits = isSelected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
+        if !isEnabled {
+            traits |= UIAccessibilityTraitNotEnabled
+        }
+        accessibilityTraits = traits
     }
 }
 

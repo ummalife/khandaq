@@ -8,7 +8,9 @@
 
 static const OCTToxAVVideoBitRate kCallStartBitRate = 600;
 static const OCTToxAVVideoBitRate kCallFloorBitRate = 150;
-static const OCTToxAVVideoBitRate kCallCeilingBitRate = 1200;
+// KHANDAQ (task 55): HD's ceiling (OCTCameraQuality); a call takes the one of Camera quality and of the network as its
+// video starts and every second after (takeCeiling:at:). It was 1200 for the 640x480 of Standard.
+static const OCTToxAVVideoBitRate kCallCeilingBitRate = 2000;
 
 /// The reports that come within this time of a drop describe what was sent before it.
 static const NSTimeInterval kHoldAfterDrop = 1.5;
@@ -22,6 +24,7 @@ static const OCTToxAVVideoBitRate kMinimumClimb = 20;
 @interface OCTVideoBitRateAdapter ()
 
 @property (nonatomic, assign, readwrite) OCTToxAVVideoBitRate bitRate;
+@property (nonatomic, assign, readwrite) OCTToxAVVideoBitRate ceilingBitRate;
 @property (nonatomic, assign) NSTimeInterval lastLossAt;
 @property (nonatomic, assign) NSTimeInterval lastDropAt;
 @property (nonatomic, assign) NSTimeInterval lastChangeAt;
@@ -61,7 +64,7 @@ static const OCTToxAVVideoBitRate kMinimumClimb = 20;
 
 - (void)restartAt:(NSTimeInterval)now
 {
-    self.bitRate = self.startBitRate;
+    self.bitRate = MIN(self.startBitRate, self.ceilingBitRate);
     self.lastLossAt = now;
     self.lastChangeAt = now;
     self.lastDropAt = -DBL_MAX;
@@ -90,8 +93,19 @@ static const OCTToxAVVideoBitRate kMinimumClimb = 20;
 
 - (BOOL)takeCeiling:(OCTToxAVVideoBitRate)ceilingBitRate at:(NSTimeInterval)now
 {
-    // KHANDAQ (task 55): not written yet; the ceiling stays as it was.
-    return NO;
+    const OCTToxAVVideoBitRate ceiling = MAX(self.floorBitRate, ceilingBitRate);
+    if (ceiling == self.ceilingBitRate) {
+        return NO;
+    }
+    self.ceilingBitRate = ceiling;
+    if (self.bitRate <= ceiling) {
+        return NO;
+    }
+    // As a drop: the reports that come just after it still describe the rate before it.
+    self.bitRate = ceiling;
+    self.lastDropAt = now;
+    self.lastChangeAt = now;
+    return YES;
 }
 
 - (BOOL)tickAt:(NSTimeInterval)now

@@ -27,11 +27,11 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * ("Photo_20261204_101112", "photo.kqx") is drawn by its first bytes once it is all here, as iOS draws it
  * (ChatPrivateController.inlineMediaSize, its gallery ChatGalleryReading.isMadeUpType). A JPEG, a PNG, a GIF or a
  * WebP, and a HEIF or an AVIF where this phone draws one (LargeFileRules.decodesHeif, decodesAvif), is a photo in
- * its log, in Photos and videos, in its viewer and for Save to phone; Save puts it into the gallery with the
- * extension of its bytes (savedAs). Any other bytes keep it a file, a video's too, as on iOS. A name of a type keeps
- * its type (report.pdf of a JPEG's bytes stays a file), and the words that name a file (its label, a quote, a
- * forward, the chat list, a notification), a caption's place under it and Copy Photo go by its name. Before its
- * bytes it is a file, by its name (docs/LARGE-FILES.md section 11.1).
+ * its log, in Photos and videos, in its viewer, for Save to phone and since 28.12.2026 for Copy Photo
+ * (AirPhotoCopy); Save puts it into the gallery with the extension of its bytes (savedAs). Any other bytes keep it a
+ * file, a video's too, as on iOS. A name of a type keeps its type (report.pdf of a JPEG's bytes stays a file), and
+ * the words that name a file (its label, a quote, a forward, the chat list, a notification) and a caption's place
+ * under it go by its name. Before its bytes it is a file, by its name (docs/LARGE-FILES.md section 11.1).
  * <p>
  * The main thread never reads such a file: the first time a row needs its kind, its head is read on
  * FileRowFacts.READER, kept in memory by the file's path and size, and the row is drawn again whole; until then it

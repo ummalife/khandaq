@@ -41,6 +41,13 @@ import java.util.regex.Pattern;
  * (ChatFileShare). One copy at a time: the next Copy Photo takes the last one away, and tmpdir is emptied when the
  * app next starts (HelperGeneric.cleanup_temp_dirs), after which the photo of the clipboard no longer pastes. The copy
  * is named "photo" with its extension: iOS and the desktop put only the picture on the clipboard, without its name.
+ * <p>
+ * KHANDAQ (MED-29, 28.12.2026, docs/PARITY.md): a picture is what its entry draws (PictureHead.drawnType), as
+ * iOS copies it (ChatMessageMenu.isPictureByItsBytes): a file whose name gives no type by its first bytes once all
+ * of it is here, read off the main thread, which has no photo until they are read. Its clip takes the type of its
+ * bytes and its copy their extension, "photo.jpg" for "photo.kqx": the FileProvider tells an app that pastes it
+ * the type by the extension. Each copy is written into a folder of its own, never over the one the clip before
+ * points at.
  */
 final class AirPhotoCopy
 {
@@ -60,12 +67,20 @@ final class AirPhotoCopy
         final String path;
         final boolean storageFramework;
         final String mimeType;
+        /** Whether its type is that of its first bytes, its name giving none (PictureHead.drawnType). */
+        final boolean byItsBytes;
 
         Source(final String path, final boolean storageFramework, final String mimeType)
+        {
+            this(path, storageFramework, mimeType, false);
+        }
+
+        Source(final String path, final boolean storageFramework, final String mimeType, final boolean byItsBytes)
         {
             this.path = path;
             this.storageFramework = storageFramework;
             this.mimeType = mimeType;
+            this.byItsBytes = byItsBytes;
         }
     }
 
@@ -81,13 +96,14 @@ final class AirPhotoCopy
 
     /**
      * The photo {@code m} of a chat with a person stands for, where its viewer reads it: a file of theirs exported
-     * before from its copy there, else the path its message keeps. Null when it is no picture or its bytes are not
-     * here (one of ours still being prepared, one of theirs still coming, a file gone).
+     * before from its copy there, else the path its message keeps. Null when it is no picture as its entry draws it
+     * (by its name, or by its first bytes once read when the name gives no type) or its bytes are not here (one of
+     * ours still being prepared, one of theirs still coming, a file gone).
      */
     @Nullable
     static Source of(final Context context, final Message m)
     {
-        final String mimeType = HelperFiletransfer.guess_message_file_mime_type(context, m);
+        final String mimeType = PictureHead.drawnType(context, m);
         if (!isPhoto(mimeType) || !MediaAlbumUi.Cell.hereDirect(m))
         {
             return null;
@@ -97,24 +113,27 @@ final class AirPhotoCopy
         {
             return null;
         }
-        return (exportPath != null) ? new Source(exportPath, false, mimeType)
-                                    : new Source(m.filename_fullpath, m.storage_frame_work, mimeType);
+        final boolean byItsBytes = !mimeType.equals(HelperFiletransfer.guess_message_file_mime_type(context, m));
+        return (exportPath != null) ? new Source(exportPath, false, mimeType, byItsBytes)
+                                    : new Source(m.filename_fullpath, m.storage_frame_work, mimeType, byItsBytes);
     }
 
     /** The photo {@code g} of a group stands for, as {@link #of(Context, Message)}. */
     @Nullable
     static Source of(final Context context, final GroupMessage g)
     {
-        if (!HelperFiletransfer.isGroupImageMessage(context, g) || !MediaAlbumUi.Cell.hereGroup(g))
+        if (!PictureHead.isGroupPicture(context, g) || !MediaAlbumUi.Cell.hereGroup(g))
         {
             return null;
         }
         final String path = HelperFiletransfer.resolveGroupMessageMediaPath(g);
-        if (TextUtils.isEmpty(path))
+        final String mimeType = PictureHead.drawnType(context, g);
+        if (TextUtils.isEmpty(path) || !isPhoto(mimeType))
         {
             return null;
         }
-        return new Source(path, g.storage_frame_work, HelperFiletransfer.guess_group_message_file_mime_type(context, g));
+        return new Source(path, g.storage_frame_work, mimeType,
+                          !mimeType.equals(HelperFiletransfer.guess_group_message_file_mime_type(context, g)));
     }
 
     /**
@@ -214,9 +233,17 @@ final class AirPhotoCopy
         return copy;
     }
 
-    /** "photo" with the extension of the file's own name, else of its type; without one when neither has it. */
+    /**
+     * "photo" with the extension of the file's own name, else of its type; without one when neither has it. A
+     * picture known by its first bytes takes theirs (PictureHead.extensionOf): "photo.kqx" is copied as "photo.jpg".
+     */
     static String nameOf(final Source source)
     {
+        final String ofItsBytes = source.byItsBytes ? PictureHead.extensionOf(source.mimeType) : null;
+        if (ofItsBytes != null)
+        {
+            return NAME + "." + ofItsBytes;
+        }
         final String own = OwnFileExport.nameOf(source.path);
         final int dot = own.lastIndexOf('.');
         String extension = (dot > 0) ? own.substring(dot + 1) : "";

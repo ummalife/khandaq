@@ -243,6 +243,25 @@ public class GroupCaptionAfterOfferTest
         assertTrue(once.contains("fileSentTimestamp(groupId, msgIdHash)"));
     }
 
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): ended with no offer of its file, the
+     * watcher keeps a caption that rule 7 keeps for the file's offer (OutgoingAttachmentQueue.captionWaitsFor): its
+     * rows stay held until the offer sends them, and what waits for the caption goes on.
+     */
+    @Test
+    public void under_rule_7_the_watcher_keeps_the_caption_for_its_file_s_offer()
+    {
+        final String watcher = body(code("OutgoingAttachmentQueue.java"),
+                                    "private static void startGroupCaptionWatcher(");
+        final int keeps = watcher.indexOf("if (captionWaitsFor(");
+        assertTrue("the watcher asks whether rule 7 keeps the caption", keeps > 0);
+        assertTrue("once it stopped watching", keeps > watcher.indexOf("Thread.sleep(GROUP_CAPTION_POLL_MS);"));
+        final int send = watcher.indexOf("caption.send();", keeps);
+        assertTrue("else it sends it, as before", send > keeps);
+        assertTrue("what waits for the caption goes on",
+                   watcher.substring(keeps, send).contains("caption.released.run();"));
+    }
+
     @Test
     public void the_caption_rows_take_the_date_after_their_file()
     {

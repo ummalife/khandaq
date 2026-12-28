@@ -24,6 +24,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import androidx.annotation.Nullable;
 
@@ -71,6 +73,11 @@ final class PushPreviewSender
                     return size() > MAX_OFFERED_FILES;
                 }
             });
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the members whose contacts the wake of a
+     * text of ours sent on this thread may wake (wakingOnly); none set outside one, for all of them.
+     */
+    private static final ThreadLocal<Predicate<String>> WAKING_ONLY = new ThreadLocal<>();
 
     /** A sealed preview with the id the relay tells the retries of one event by. */
     static final class Preview
@@ -418,7 +425,11 @@ final class PushPreviewSender
         payload.forwardedWith(lineOfForwardedFile(g.msg_id_hash, album));
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 37): the topic the file stands in, as its row keeps it.
         payload.inForumTopic(g.forum_topic, ForumTopics.titleHeld(g.group_identifier, g.forum_topic));
-        wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey, null);
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): only the contacts of the members its
+        // send goes to (GroupFileHolderServe.OwnSend.admits), weighed on the thread of the wakes.
+        final GroupFileHolderServe.OwnSend send = GroupFileHolderServe.ownSend(g);
+        wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey, null,
+                         member -> send.admits(groupNumber, member));
     }
 
     /**
@@ -439,11 +450,13 @@ final class PushPreviewSender
      * and push address known. Three seconds later its member's connection in the group and its own are asked again,
      * then one wake each and no retries: the contact's app brings the message by the group's history sync when it
      * connects. Off the caller's thread: it reads toxcore and the database. {@code pidSource} gives the wake its pid:
-     * the event key, or for a text without one a value of its own.
+     * the event key, or for a text without one a value of its own. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md
+     * section 12 rule 7): {@code admits}, when there is one, lets through the members whose contacts it may wake.
      */
     private static void wakeGroupMembers(final String groupIdentifier, final String ownPeerKey,
                                          final PushPreviewPayload message, final String pidSource,
-                                         @Nullable final List<String> mentioned)
+                                         @Nullable final List<String> mentioned,
+                                         @Nullable final Predicate<String> admits)
     {
         if ((ownPeerKey == null) || (pidSource == null))
         {
@@ -469,6 +482,12 @@ final class PushPreviewSender
                         members.add(peer.tox_group_peer_pubkey.toUpperCase(Locale.ROOT));
                     }
                 }
+            }
+            // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the members it may not wake for
+            // are out before their contacts are found.
+            if (admits != null)
+            {
+                members.removeIf(member -> !admits.test(member));
             }
             final Set<String> left = new HashSet<>(GroupPeerKeys.leavingKeys(groupIdentifier,
                                                                              System.currentTimeMillis()));
@@ -513,6 +532,48 @@ final class PushPreviewSender
                 }
             }, GROUP_MESSAGE_WAKE_DELAY_MS);
         }, 0L);
+    }
+
+    /** As above, waking for the members the wakes of this thread may wake (wakingOnly): all of them outside one. */
+    private static void wakeGroupMembers(final String groupIdentifier, final String ownPeerKey,
+                                         final PushPreviewPayload message, final String pidSource,
+                                         @Nullable final List<String> mentioned)
+    {
+        wakeGroupMembers(groupIdentifier, ownPeerKey, message, pidSource, mentioned, WAKING_ONLY.get());
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): runs {@code send} on this thread, the wake
+     * of each text of ours it sends going only to the contacts of the members {@code admits} lets through (the caption
+     * of a file of ours, as the file's own wake: HelperGroup's flush of the texts that wait); with null, to all of
+     * them.
+     */
+    static <T> T wakingOnly(@Nullable final Predicate<String> admits, final Supplier<T> send)
+    {
+        final Predicate<String> before = WAKING_ONLY.get();
+        if (admits == null)
+        {
+            WAKING_ONLY.remove();
+        }
+        else
+        {
+            WAKING_ONLY.set(admits);
+        }
+        try
+        {
+            return send.get();
+        }
+        finally
+        {
+            if (before == null)
+            {
+                WAKING_ONLY.remove();
+            }
+            else
+            {
+                WAKING_ONLY.set(before);
+            }
+        }
     }
 
     /** The keys toxcore lists in the group now, upper case, and those of them connected (they get it over Tox). */

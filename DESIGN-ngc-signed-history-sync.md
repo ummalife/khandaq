@@ -853,6 +853,13 @@ This section takes the second way.
    this device first ran with that condition: as its BEGIN and its one chunk, in place of its `01 11` to the group;
    elsewhere it goes as before.
 
+   Android (28.12.2026) wakes for such a file only the contacts of the members for whom that bullet holds, online or
+   not (docs/PUSH_PREVIEWS.md, "Who is woken"). While the first sight decides for the file, the caption written with
+   it, and the line of a forward of it, goes to the group only once the file was offered in that run of the app,
+   after a restart too, as long as the file is still to go: ours to send, or taken back by its Cancel. It goes then
+   as a text of the group, to the members online, and its wake goes only to the contacts of the members for whom
+   that bullet holds. While it waits so, it is no work for the outbox passes.
+
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;
    - it is for a signed record that the member holds;

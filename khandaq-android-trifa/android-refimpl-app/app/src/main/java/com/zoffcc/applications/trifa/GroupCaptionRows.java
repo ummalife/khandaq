@@ -63,12 +63,23 @@ final class GroupCaptionRows
      */
     static boolean isCaptionRow(@Nullable final GroupMessage row)
     {
+        return fileOf(row) != null;
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the row of the file of ours whose caption
+     * {@code row} is a row of, read as {@link #isCaptionRow} reads it; null for any other row, and when it cannot tell.
+     * It reads the database: never on the main thread.
+     */
+    @Nullable
+    static GroupMessage fileOf(@Nullable final GroupMessage row)
+    {
         final OrmaDatabase db = TrifaToxService.orma;
         if ((db == null) || (row == null) || (row.direction != 1) || (row.TRIFA_MESSAGE_TYPE
                                                                        != TRIFA_MSG_TYPE_TEXT.value)
             || (row.private_message != 0) || (row.group_identifier == null))
         {
-            return false;
+            return null;
         }
         try
         {
@@ -78,7 +89,7 @@ final class GroupCaptionRows
                                               .orderBySent_timestampAsc().orderByIdAsc().toList();
             if (near == null)
             {
-                return false;
+                return null;
             }
             final List<GroupMessage> ours = new ArrayList<>();
             for (final GroupMessage m : near)
@@ -105,15 +116,15 @@ final class GroupCaptionRows
             {
                 if (caption.id == row.id)
                 {
-                    return true;
+                    return ours.get(file);
                 }
             }
-            return false;
+            return null;
         }
         catch (Exception e)
         {
-            Log.i(TAG, "isCaptionRow:EE:" + e.getMessage());
-            return false;
+            Log.i(TAG, "fileOf:EE:" + e.getMessage());
+            return null;
         }
     }
 

@@ -520,6 +520,68 @@ public class GroupFileHolderTest
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7): the wake of a file of ours that the rule holds for goes only to the contacts
+     * of the members its send goes to, online or not (OwnSend.admits, by the member's key): first seen in the group
+     * before the file, and not banned; never for no key.
+     */
+    @Test
+    public void the_wake_of_our_file_under_rule_7_goes_to_a_member_first_seen_before_it_and_not_banned()
+            throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        weighsMembers(true, false, ts - 7L * GroupFileHolderServe.DAY_SECONDS, ts);
+        final Object send = ownSend(ours(ts));
+        assertTrue("first seen an hour before it", admits(send, "B1".repeat(32)));
+        assertTrue("a millisecond before its second", admits(send, "B8".repeat(32)));
+        assertFalse("never seen", admits(send, "B2".repeat(32)));
+        assertFalse("in its second", admits(send, "B3".repeat(32)));
+        assertFalse("a minute after it", admits(send, "B5".repeat(32)));
+        assertFalse("banned", admits(send, "B6".repeat(32)));
+        assertFalse("no key", admits(send, null));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): outside the rule the wake of a file of ours goes to the contacts of every
+     * member, as before: in a group held Visible, in a public one, for a file of the second of the rule or older.
+     */
+    @Test
+    public void outside_rule_7_the_wake_of_our_file_goes_to_every_member() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long rule = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        final String[] members = {"B1".repeat(32), "B2".repeat(32), "B5".repeat(32), "B6".repeat(32)};
+        for (final String member : members)
+        {
+            weighsMembers(true, true, rule, ts);
+            assertTrue("held Visible", admits(ownSend(ours(ts)), member));
+            weighsMembers(false, false, rule, ts);
+            assertTrue("a public group", admits(ownSend(ours(ts)), member));
+            weighsMembers(true, false, ts, ts);
+            assertTrue("a file of the second of the rule", admits(ownSend(ours(ts)), member));
+            weighsMembers(true, false, ts + 60L, ts);
+            assertTrue("a file older than the rule", admits(ownSend(ours(ts)), member));
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): under the rule a member whose first sight cannot be read gets no wake of a
+     * file of ours, and its first sight is read again at the next; nor does any member while the group's privacy cannot
+     * be read.
+     */
+    @Test
+    public void a_member_whose_facts_cannot_be_read_gets_no_wake_under_rule_7() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        weighsMembers(true, false, ts - 7L * GroupFileHolderServe.DAY_SECONDS, ts);
+        stub.unreadable.add("B1".repeat(32));
+        final Object send = ownSend(ours(ts));
+        assertFalse("its first sight not read", admits(send, "B1".repeat(32)));
+        assertTrue("read again", admits(send, "B1".repeat(32)));
+        stub.broken = true;
+        assertFalse("the privacy of the group not read", admits(send, "B1".repeat(32)));
+    }
+
+    /**
      * KHANDAQ (GRP-28, section 12 rule 7): the time this device first ran with the condition of rule 7 in a private
      * group is kept once in the profile's rows, in Unix seconds, under the key iOS keeps it under: written when none is
      * kept; 0 without a profile.
@@ -1206,6 +1268,34 @@ public class GroupFileHolderTest
         try
         {
             return (Boolean) holds.invoke(send, GROUP_NUMBER);
+        }
+        catch (InvocationTargetException e)
+        {
+            final Throwable cause = e.getCause();
+            if (cause instanceof Error)
+            {
+                throw (Error) cause;
+            }
+            throw (Exception) cause;
+        }
+    }
+
+    /** Whether the wake of the file of that send goes to the contacts of the member of {@code key} (OwnSend.admits). */
+    private static boolean admits(final Object send, final String key) throws Exception
+    {
+        final Method admits;
+        try
+        {
+            admits = send.getClass().getDeclaredMethod("admits", long.class, String.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no OwnSend.admits", e);
+        }
+        admits.setAccessible(true);
+        try
+        {
+            return (Boolean) admits.invoke(send, GROUP_NUMBER, key);
         }
         catch (InvocationTargetException e)
         {

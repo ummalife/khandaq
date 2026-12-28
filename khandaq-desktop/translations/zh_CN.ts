@@ -655,6 +655,11 @@
         <translation>暂无消息</translation>
     </message>
     <message>
+        <source>Message</source>
+        <comment>row preview of a message whose text shows no word, such as one of spaces only; as chat_list_preview_empty on the phones</comment>
+        <translation>消息</translation>
+    </message>
+    <message>
         <source>typing</source>
         <comment>row preview while the contact types</comment>
         <translation>正在输入</translation>

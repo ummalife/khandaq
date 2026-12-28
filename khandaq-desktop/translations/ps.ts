@@ -663,6 +663,11 @@
         <translation>تر اوسه پیغام نشته</translation>
     </message>
     <message>
+        <source>Message</source>
+        <comment>row preview of a message whose text shows no word, such as one of spaces only; as chat_list_preview_empty on the phones</comment>
+        <translation>پیغام</translation>
+    </message>
+    <message>
         <source>typing</source>
         <comment>row preview while the contact types</comment>
         <translation>لیکي</translation>

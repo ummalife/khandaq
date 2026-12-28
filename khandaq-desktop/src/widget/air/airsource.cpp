@@ -29,6 +29,7 @@
 #include "src/grouplist.h"
 #include "src/model/air/airabsence.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airchatlistline.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airgroupcontact.h"
 #include "src/model/chatbadgebook.h"
@@ -64,6 +65,26 @@ QString flat(QString text)
     text.replace(QLatin1Char('\n'), QLatin1Char(' '));
     text.replace(QLatin1Char('\r'), QLatin1Char(' '));
     return text.simplified();
+}
+
+/**
+ * KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 3): the line of a text in its row, its words
+ * as drawn on one line without what is no word at its ends (Air::ChatListLine). A text with no
+ * words says what it is a part of: the caption of an album between two people what the album
+ * holds, as its items do; any other is "Message". Its line was empty, with its time and its unread
+ * count beside it.
+ */
+QString textLine(const Message& message, bool group)
+{
+    const QString words = Air::ChatListLine::words(AirStrings::messageWords(message.content));
+    if (!words.isEmpty()) {
+        return words;
+    }
+    Air::Album::Tag album;
+    if (!group && Air::Album::readTag(message.wireId, Air::Album::Where::Text, &album)) {
+        return AirStrings::albumText(album.count, album.videos);
+    }
+    return AirStrings::text(Text::PreviewNoWords);
 }
 
 Air::Delivery fileDelivery(ToxFile::FileStatus status)
@@ -346,8 +367,8 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
         entry.kind = entry.activity > 0 ? Air::EntryKind::Direct : Air::EntryKind::Contact;
         entry.preview = AirStrings::text(pending ? Text::HintRequestSent : Text::HintNoMessages);
         entry.previewStyle = Air::PreviewStyle::Hint;
-        entry.timeText =
-            entry.activity > 0 ? timeText(QDateTime::fromMSecsSinceEpoch(entry.activity)) : QString();
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 8): no time, as the line shows no
+        // message; the row keeps its place by when the chat was last active. It said that time.
     } else {
         entry.kind = Air::EntryKind::Direct;
         entry.preview = conversation.preview;
@@ -449,7 +470,10 @@ Air::Entry AirSource::savedEntry(const QSet<QString>& favorites) const
 
 void AirSource::showDraft(Air::Entry& entry) const
 {
-    const QString words = drafts.value(entry.id);
+    // KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 4 and 6): without what is no word at its
+    // ends; a draft with no words is none, as an empty one, and the line shows the last message. A
+    // draft of a Hangul filler said "Draft:" and nothing more.
+    const QString words = Air::ChatListLine::words(drafts.value(entry.id));
     if (words.isEmpty()) {
         return;
     }
@@ -554,8 +578,7 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 result.hasItem = true;
                 result.lastTime = message.message.timestamp;
                 result.shownTime = shownTime(message.message);
-                result.preview = rowWords(item, group && !outgoing,
-                                          flat(AirStrings::messageWords(message.message.content)));
+                result.preview = rowWords(item, group && !outgoing, textLine(message.message, group));
                 result.delivery =
                     outgoing ? ownTextDelivery(log, index, group) : Air::Delivery::None;
                 result.lastPending = pending;

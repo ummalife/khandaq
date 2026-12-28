@@ -194,6 +194,7 @@ const Source sources[] = {
     {Text::TranscriptUnread, QT_TRANSLATE_NOOP3("Air", "Unread messages", "conversation: the line over the first message that came while it was not open; it opens there")},
     {Text::HintRequestSent, QT_TRANSLATE_NOOP3("Air", "request sent", "row hint of a contact who has not answered yet")},
     {Text::HintNoMessages, QT_TRANSLATE_NOOP3("Air", "no messages yet", "row hint of a conversation without messages")},
+    {Text::PreviewNoWords, QT_TRANSLATE_NOOP3("Air", "Message", "row preview of a message whose text shows no word, such as one of spaces only; as chat_list_preview_empty on the phones")},
     {Text::Typing, QT_TRANSLATE_NOOP3("Air", "typing", "row preview while the contact types")},
     {Text::DraftPreview, QT_TRANSLATE_NOOP3("Air", "Draft: %1", "row preview of words typed in the conversation and not sent; %1 is the words")},
     {Text::FileMessage, QT_TRANSLATE_NOOP3("Air", "File: %1", "row preview of a file, %1 is the file name")},

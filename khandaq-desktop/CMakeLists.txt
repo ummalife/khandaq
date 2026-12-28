@@ -368,6 +368,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airchatfiles.h
   src/model/air/airchatgallery.cpp
   src/model/air/airchatgallery.h
+  src/model/air/airchatlistline.cpp
+  src/model/air/airchatlistline.h
   src/model/air/airautoaway.h
   src/model/air/aircallontop.cpp
   src/model/air/aircallontop.h

@@ -25,12 +25,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign, readonly) OCTToxAVVideoBitRate startBitRate;
 /// The lowest rate a suggestion takes the video to.
 @property (nonatomic, assign, readonly) OCTToxAVVideoBitRate floorBitRate;
-/// The highest rate the video climbs to.
+/// The highest rate the video climbs to: KHANDAQ (task 55) the last one taken (takeCeiling:at:).
 @property (nonatomic, assign, readonly) OCTToxAVVideoBitRate ceilingBitRate;
 /// The rate to send at now.
 @property (nonatomic, assign, readonly) OCTToxAVVideoBitRate bitRate;
 
-/// The rates of a call: 600 kbit/s to start, 150 to 1200.
+/// The rates of a call: 600 kbit/s to start, 150 to 2000 (HD's ceiling, KHANDAQ task 55) until a call takes its own.
 + (instancetype)adapterForCalls;
 
 - (instancetype)initWithStartBitRate:(OCTToxAVVideoBitRate)startBitRate
@@ -39,12 +39,17 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)init NS_UNAVAILABLE;
 
-/// The video starts (a call, a resumed call, the camera turned on): back to the start rate; the first climb waits for
-/// a quiet spell from now.
+/// The video starts (a call, a resumed call, the camera turned on): back to the start rate, or to the ceiling when it
+/// is lower; the first climb waits for a quiet spell from now.
 - (void)restartAt:(NSTimeInterval)now;
 
 /// toxav's suggestion after the other side reported loss. Returns YES when the rate changed.
 - (BOOL)takeLossSuggestion:(OCTToxAVVideoBitRate)suggestedBitRate at:(NSTimeInterval)now;
+
+/// KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the highest rate from now on (never under the floor), the
+/// lower of Camera quality's and the network's: a rate over it goes down to it at once, and the video climbs to it.
+/// Returns YES when the rate changed.
+- (BOOL)takeCeiling:(OCTToxAVVideoBitRate)ceilingBitRate at:(NSTimeInterval)now;
 
 /// Called about once a second while the video is sent. Returns YES when the rate changed.
 - (BOOL)tickAt:(NSTimeInterval)now;

@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Cilësia më e lartë tingëllon më qartë dhe përdor më shumë të dhëna. Vlen nga thirrja e ardhshme.";
 
-"settings_call_camera" = "Rezolucioni i kamerës";
-
-"settings_call_camera_standard" = "Standard";
+"settings_call_camera" = "Cilësia e kamerës";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Sa e qartë është figura juaj në thirrjet me video. HD kërkon një lidhje më të shpejtë.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Kjo pajisje nuk e mbështet Full HD.";
+
+"settings_call_camera_note" = "Për thirrjet dhe për videot që regjistroni në Khandaq. Me Full HD figura është më e qartë dhe përdoren më shumë të dhëna; megjithatë një thirrje dërgon vetëm aq sa mban rrjeti. Vlen nga thirrja e ardhshme.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Duhet rinisje";

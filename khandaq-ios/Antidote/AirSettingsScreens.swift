@@ -778,8 +778,8 @@ final class AirDataStorageController: AirScrollController {
 
 /// Settings > Calls (task 19C, SET-06; CALL-05 of docs/DESIGN-call-quality.md): the rows every client has, where iOS
 /// allows them: Audio quality, Echo and noise reduction (Apple's voice processing, which does both and
-/// cannot drop the noise reduction alone), Automatic microphone level, Camera resolution. objcTox reads each as a call
-/// starts, so a change takes effect at the next call.
+/// cannot drop the noise reduction alone), Automatic microphone level, Camera quality (task 55, section 8). objcTox
+/// reads each as a call starts, so a change takes effect at the next call.
 final class AirCallsController: AirScrollController {
     /// KHANDAQ (#112/#166): escape hatch for the VoiceProcessingIO call-audio engine, read by OCTAudioEngine.
     static let callAudioVPIODisabledKey = "KhandaqCallAudioVPIODisabled"
@@ -787,7 +787,7 @@ final class AirCallsController: AirScrollController {
     static let callAudioAGCDisabledKey = "KhandaqCallAudioAGCDisabled"
     /// Audio quality in kbit/s, read by OCTSubmanagerCallsImpl (kOCTCallAudioBitRateKey); 64 when none is chosen.
     static let callAudioBitRateKey = "KhandaqCallAudioBitRate"
-    /// "hd" or Standard, read by OCTVideoEngine (kOCTCallVideoResolutionKey).
+    /// Camera quality, "hd" or "fullhd", read by objcTox (OCTCameraQuality.defaultsKey); a "standard" kept reads as HD.
     static let callVideoResolutionKey = "KhandaqCallVideoResolution"
     static let audioQualities: [(kbps: Int, key: String, name: String)] = [
         (64, "settings_call_quality_high", "high"),
@@ -796,14 +796,19 @@ final class AirCallsController: AirScrollController {
     ]
 
     var defaults = UserDefaults.standard
+    /// KHANDAQ (task 55): whether the camera of calls gives Full HD, asked of objcTox as the screen loads (no question
+    /// to the person); the tests tell their own.
+    var fullHdAvailable: () -> Bool = { OCTCameraQuality.fullHdAvailable() }
     private(set) var qualityRows: [(kbps: Int, row: AirChoiceRow)] = []
-    /// Camera resolution, Standard then HD (redesign v2, C11 `audioPrefs`): a segment under its heading where check
-    /// rows stood, the same setting with the same writes.
+    /// Whether the camera of calls gives Full HD, asked once as the screen loads.
+    private lazy var fullHd = fullHdAvailable()
+    /// Camera quality, HD then Full HD (task 55; redesign v2, C11 `audioPrefs`): a segment under its heading. Full HD
+    /// stands off where the camera of calls cannot give it, and a Full HD kept there shows as HD, as it acts.
     private(set) lazy var cameraControl = AirSegmentedControl(
         label: String(localized: "settings_call_camera"),
-        titles: [String(localized: "settings_call_camera_standard"), String(localized: "settings_call_camera_hd")],
-        identifiers: ["settings.call-camera.standard", "settings.call-camera.hd"],
-        selectedIndex: cameraIsHD ? 1 : 0)
+        titles: [String(localized: "settings_call_camera_hd"), String(localized: "settings_call_camera_full_hd")],
+        identifiers: ["settings.call-camera.hd", "settings.call-camera.full-hd"],
+        selectedIndex: cameraQuality == .fullHD ? 1 : 0)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -844,7 +849,14 @@ final class AirCallsController: AirScrollController {
         addSection(nil, rows: [callAudio, level])
         cameraControl.accessibilityIdentifier = "settings.call-camera"
         cameraControl.addTarget(self, action: #selector(cameraChanged), for: .valueChanged)
-        addSection(String(localized: "settings_call_camera"), views: [cameraControl],
+        var cameraViews: [UIView] = [cameraControl]
+        if !fullHd {
+            cameraControl.setOption(1, enabled: false)
+            let off = AirKit.note(String(localized: "settings_call_camera_full_hd_off"))
+            off.accessibilityIdentifier = "settings.call-camera.full-hd-off"
+            cameraViews.append(off)
+        }
+        addSection(String(localized: "settings_call_camera"), views: cameraViews,
                    note: String(localized: "settings_call_camera_note"))
         markChoices()
     }
@@ -859,8 +871,9 @@ final class AirCallsController: AirScrollController {
         return chosen >= 24 ? 32 : 16
     }
 
-    var cameraIsHD: Bool {
-        return defaults.string(forKey: AirCallsController.callVideoResolutionKey) == "hd"
+    /// The camera quality in force, as objcTox takes it: Full HD only where the camera of calls gives it.
+    var cameraQuality: OCTCameraQualityChoice {
+        return OCTCameraQuality.effective(OCTCameraQuality.choice(in: defaults), fullHdAvailable: fullHd)
     }
 
     @objc private func qualityTapped(_ sender: AirChoiceRow) {
@@ -872,7 +885,8 @@ final class AirCallsController: AirScrollController {
     }
 
     @objc private func cameraChanged() {
-        defaults.set(cameraControl.selectedIndex == 1 ? "hd" : "standard", forKey: AirCallsController.callVideoResolutionKey)
+        let chosen: OCTCameraQualityChoice = cameraControl.selectedIndex == 1 ? .fullHD : .hd
+        defaults.set(OCTCameraQuality.value(for: chosen), forKey: AirCallsController.callVideoResolutionKey)
     }
 
     private func markChoices() {

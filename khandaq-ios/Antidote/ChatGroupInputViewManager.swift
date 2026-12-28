@@ -309,7 +309,9 @@ extension ChatGroupInputViewManager: ChatInputViewDelegate {
             controller.delegate = self
             controller.sourceType = .camera
             controller.mediaTypes = [kUTTypeImage as String, kUTTypeMovie as String]
-            controller.videoQuality = .typeMedium
+            // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): the camera records at its highest, and the
+            // video is fitted into the box of Camera quality before it goes (RecordedVideoShrink). It recorded at medium.
+            controller.videoQuality = .typeHigh
             self.presentingViewController.present(controller, animated: true, completion: nil)
         }
     }
@@ -428,7 +430,7 @@ extension ChatGroupInputViewManager: UIImagePickerControllerDelegate, UINavigati
         let mediaType = info[UIImagePickerControllerMediaType] as? String ?? kUTTypeImage as String
 
         if isMovieMediaType(mediaType) {
-            sendMovie(imagePickerInfo: info)
+            sendMovie(imagePickerInfo: info, recordedHere: picker.sourceType == .camera)
             return
         }
 
@@ -1011,7 +1013,8 @@ extension ChatGroupInputViewManager {
 }
 
 private extension ChatGroupInputViewManager {
-    func sendMovie(imagePickerInfo: [String: Any]) {
+    /// KHANDAQ (task 55): `recordedHere`, a video the camera of this group recorded (stagePickerVideo).
+    func sendMovie(imagePickerInfo: [String: Any], recordedHere: Bool) {
         if let url = imagePickerInfo[UIImagePickerControllerMediaURL] as? URL {
             // KHANDAQ (ideas 1): to the preview as in a chat with one person (ChatInputViewManager
             // .loadPreviewItems): copied into the app's storage first, off the main queue, as the file is
@@ -1019,7 +1022,9 @@ private extension ChatGroupInputViewManager {
             // prepare was refused only after Send.
             let originalName = url.lastPathComponent
             DispatchQueue.global(qos: .userInitiated).async {
-                let staged = Result { try VideoSendPreprocessor.shared.stagePickerVideo(at: url) }
+                let staged = Result {
+                    try VideoSendPreprocessor.shared.stagePickerVideo(at: url, recordedHere: recordedHere)
+                }
                 DispatchQueue.main.async { [weak self] in
                     switch staged {
                     case .success(let stagedURL):

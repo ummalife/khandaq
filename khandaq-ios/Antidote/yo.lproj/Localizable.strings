@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Dídára tí ó ga jù ń mú kí ohùn dún kedere, ó sì ń lo dátà púpọ̀ sí i. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.";
 
-"settings_call_camera" = "Ìpele àwòrán kámẹ́rà";
-
-"settings_call_camera_standard" = "Déédéé";
+"settings_call_camera" = "Dídára kámẹ́rà";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Bí àwòrán yín ṣe hàn kedere tó nínú ìpè fídíò. HD nílò ìsopọ̀ tí ó yára jù.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Full HD kò sí lórí ẹ̀rọ yìí.";
+
+"settings_call_camera_note" = "Fún àwọn ìpè àti fún àwọn fídíò tí ẹ ń gbà sílẹ̀ nínú Khandaq. Full HD mọ́ kedere jù, ó sì ń lo dátà púpọ̀ sí i; síbẹ̀, ìpè kan ń fi ohun tí nẹ́tíwọ̀ọ̀kì lè gbé nìkan ránṣẹ́. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Ó nílò àtúnbẹ̀rẹ̀";

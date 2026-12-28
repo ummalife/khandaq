@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Una qualità più alta si sente più chiaramente e usa più dati. Si applica dalla prossima chiamata.";
 
-"settings_call_camera" = "Risoluzione fotocamera";
-
-"settings_call_camera_standard" = "Normale";
+"settings_call_camera" = "Qualità fotocamera";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Quanto è nitida la tua immagine nelle videochiamate. L’HD richiede una connessione più veloce.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Il Full HD non è disponibile su questo dispositivo.";
+
+"settings_call_camera_note" = "Per le chiamate e per i video che registri in Khandaq. Il Full HD è più nitido e usa più dati; una chiamata invia comunque solo quello che la rete regge. Si applica dalla prossima chiamata.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Riavvio necessario";

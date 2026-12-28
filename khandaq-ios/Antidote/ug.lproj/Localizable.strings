@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "سۈپەت قانچە يۇقىرى بولسا، ئاۋاز شۇنچە ئېنىق ئاڭلىنىدۇ ۋە شۇنچە كۆپ سانلىق مەلۇمات سەرپ بولىدۇ. كېيىنكى چاقىرىقتىن باشلاپ كۈچكە ئىگە.";
 
-"settings_call_camera" = "كامېرا ئېنىقلىقى";
-
-"settings_call_camera_standard" = "ئۆلچەملىك";
+"settings_call_camera" = "كامېرا سۈپىتى";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "سىنلىق چاقىرىقتا رەسىمىڭىزنىڭ قانچىلىك ئېنىق كۆرۈنۈشى. HD ئۈچۈن تېزرەك ئۇلىنىش كېرەك.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "بۇ ئۈسكۈنىدە Full HD ئىشلىمەيدۇ.";
+
+"settings_call_camera_note" = "چاقىرىقلار ۋە Khandaq دا خاتىرىلىگەن سىنلىرىڭىز ئۈچۈن. Full HD تېخىمۇ ئېنىق ۋە كۆپرەك سانلىق مەلۇمات سەرپ قىلىدۇ؛ شۇنداقتىمۇ چاقىرىق پەقەت تور كۆتۈرەلىگەن مىقداردىلا ئەۋەتىدۇ. كېيىنكى چاقىرىقتىن باشلاپ كۈچكە ئىگە.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "قايتا قوزغىتىش كېرەك";

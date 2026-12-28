@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Yuqori sifat aniqroq eshitiladi va ko‘proq trafik sarflaydi. Keyingi qo‘ng‘iroqdan boshlab amal qiladi.";
 
-"settings_call_camera" = "Kamera aniqligi";
-
-"settings_call_camera_standard" = "Standart";
+"settings_call_camera" = "Kamera sifati";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Video qo‘ng‘iroqlarda tasviringiz qanchalik tiniq bo‘lishi. HD uchun tezroq ulanish kerak.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Bu qurilmada Full HD mavjud emas.";
+
+"settings_call_camera_note" = "Qo‘ng‘iroqlar va Khandaq’da yozib olgan videolaringiz uchun. Full HD tiniqroq va ko‘proq trafik sarflaydi; shunday bo‘lsa-da, qo‘ng‘iroq faqat tarmoq ko‘tara oladigan qadarini yuboradi. Keyingi qo‘ng‘iroqdan boshlab amal qiladi.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Qayta ishga tushirish kerak";

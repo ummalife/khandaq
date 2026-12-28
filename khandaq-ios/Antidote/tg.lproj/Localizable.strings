@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Сифати баландтар равшантар садо медиҳад ва маълумоти бештар сарф мекунад. Аз занги навбатӣ амал мекунад.";
 
-"settings_call_camera" = "Сифати тасвири камера";
-
-"settings_call_camera_standard" = "Муқаррарӣ";
+"settings_call_camera" = "Сифати камера";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Тасвири шумо дар зангҳои видеоӣ то чӣ андоза возеҳ аст. HD алоқаи тезтарро талаб мекунад.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Full HD дар ин дастгоҳ дастрас нест.";
+
+"settings_call_camera_note" = "Барои зангҳо ва барои видеоҳое, ки шумо дар Khandaq сабт мекунед. Full HD равшантар аст ва маълумоти бештар сарф мекунад; бо вуҷуди ин, занг танҳо ҳамон қадар мефиристад, ки шабака бардошта метавонад. Аз занги навбатӣ амал мекунад.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Аз нав оғоз кардан лозим аст";

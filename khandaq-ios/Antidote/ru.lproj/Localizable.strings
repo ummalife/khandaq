@@ -217,10 +217,11 @@
 "settings_call_quality_medium" = "Среднее";
 "settings_call_quality_low" = "Низкое";
 "settings_call_quality_note" = "Чем выше качество, тем чище звук и больше трафик. Действует со следующего звонка.";
-"settings_call_camera" = "Разрешение камеры";
-"settings_call_camera_standard" = "Стандартное";
+"settings_call_camera" = "Качество камеры";
 "settings_call_camera_hd" = "HD";
-"settings_call_camera_note" = "Насколько чёткая ваша картинка в видеозвонках. Для HD нужно более быстрое соединение.";
+"settings_call_camera_full_hd" = "Full HD";
+"settings_call_camera_full_hd_off" = "Full HD недоступно на этом устройстве.";
+"settings_call_camera_note" = "Для звонков и для видео, которые вы снимаете в Khandaq. Full HD чётче и тратит больше трафика; звонок всё равно передаёт столько, сколько выдерживает сеть. Действует со следующего звонка.";
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Нужен перезапуск";
 "settings_udp_restart_enable_message" = "UDP на iOS нестабилен и может вызывать вылеты. Приложение перезапустится для применения настройки. Не сворачивайте Khandaq до завершения перезапуска.";

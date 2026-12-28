@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Вища якість звучить чіткіше, але витрачає більше трафіку. Діє з наступного дзвінка.";
 
-"settings_call_camera" = "Роздільна здатність камери";
-
-"settings_call_camera_standard" = "Стандартна";
+"settings_call_camera" = "Якість камери";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Наскільки чітке ваше зображення у відеодзвінках. Для HD потрібне швидше з’єднання.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Full HD недоступне на цьому пристрої.";
+
+"settings_call_camera_note" = "Для дзвінків і для відео, які ви знімаєте в Khandaq. Full HD чіткіше й витрачає більше трафіку; та все одно дзвінок передає стільки, скільки витримує мережа. Діє з наступного дзвінка.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Потрібен перезапуск";

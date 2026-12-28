@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "音質を上げるほど音がクリアになり、データ使用量も増えます。次の通話から適用されます。";
 
-"settings_call_camera" = "カメラの解像度";
-
-"settings_call_camera_standard" = "標準";
+"settings_call_camera" = "カメラの画質";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "ビデオ通話での映像の鮮明さです。HDにはより高速な接続が必要です。";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "この端末ではFull HDを利用できません。";
+
+"settings_call_camera_note" = "通話と、Khandaqで録画する動画に使われます。Full HDはより鮮明ですが、データ使用量が増えます。通話では、ネットワークが運べる分だけが送信されます。次の通話から適用されます。";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "再起動が必要です";

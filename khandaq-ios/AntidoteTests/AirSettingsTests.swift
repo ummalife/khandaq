@@ -1420,6 +1420,19 @@ class AirSettingsTests: XCTestCase {
     }
 }
 
+/// Counts the changes a control sends (testAnOptionOfASegmentCanStandOff).
+final class SegmentChangeCounter: NSObject {
+    private let count: () -> Void
+
+    init(_ count: @escaping () -> Void) {
+        self.count = count
+    }
+
+    @objc func changed() {
+        count()
+    }
+}
+
 /**
  KHANDAQ (calls, CALL-05, docs/DESIGN-call-quality.md): Settings > Calls has the rows every client has where iOS allows
  them, and objcTox starts a call as they say. The screen writes into a defaults of the test; objcTox reads the standard
@@ -1454,32 +1467,43 @@ class CallSettingsTests: XCTestCase {
         super.tearDown()
     }
 
-    private func screen() -> AirCallsController {
+    /// `fullHd`: whether the camera of calls gives Full HD, as the screen is told before it loads.
+    private func screen(fullHd: Bool = true) -> AirCallsController {
         let controller = AirCallsController()
         controller.defaults = suite
+        controller.fullHdAvailable = { fullHd }
         controller.loadViewIfNeeded()
         return controller
     }
 
-    /// The rows in their order: Audio quality, echo and noise, the level, Camera resolution (a segment); High and Standard
-    /// first.
+    /// The rows in their order: Audio quality, echo and noise, the level, Camera quality (a segment, task 55); High and
+    /// HD first.
     func testTheCallsScreenHasTheRowsOfEveryClient() throws {
         let controller = screen()
         let ids = controller.view.allSubviews.compactMap { $0.accessibilityIdentifier }
         let order = ["settings.call-quality.high", "settings.call-quality.medium", "settings.call-quality.low",
-                     "settings.call-audio", "settings.call-level", "settings.call-camera.standard",
-                     "settings.call-camera.hd"]
+                     "settings.call-audio", "settings.call-level", "settings.call-camera.hd",
+                     "settings.call-camera.full-hd"]
         let found = order.compactMap { ids.firstIndex(of: $0) }
         XCTAssertEqual(found.count, order.count, "\(ids)")
         XCTAssertEqual(found, found.sorted())
+        XCTAssertFalse(ids.contains("settings.call-camera.standard"), "Standard went")
+        XCTAssertFalse(ids.contains("settings.call-camera.full-hd-off"), "Full HD is available here")
         XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [64])
-        XCTAssertEqual(controller.cameraControl.selectedIndex, 0, "Standard is the camera resolution until HD is picked")
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 0, "HD is the camera quality until Full HD is picked")
+        XCTAssertTrue(controller.cameraControl.isOptionEnabled(1))
         assertTranslated(["settings_call_quality", "settings_call_quality_high", "settings_call_quality_medium",
                           "settings_call_quality_low", "settings_call_quality_note", "settings_call_audio_vpio",
                           "settings_call_audio_vpio_detail", "settings_call_agc", "settings_call_agc_detail",
-                          "settings_call_camera", "settings_call_camera_standard", "settings_call_camera_hd",
-                          "settings_call_camera_note"])
+                          "settings_call_camera", "settings_call_camera_hd", "settings_call_camera_full_hd",
+                          "settings_call_camera_full_hd_off", "settings_call_camera_note"])
         XCTAssertEqual(String(localized: "settings_call_audio_vpio"), "Echo and noise reduction")
+        XCTAssertEqual(String(localized: "settings_call_camera"), "Camera quality")
+        XCTAssertEqual(String(localized: "settings_call_camera_hd"), "HD")
+        XCTAssertEqual(String(localized: "settings_call_camera_full_hd"), "Full HD")
+        XCTAssertEqual(String(localized: "settings_call_camera_note"),
+                       "For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call "
+                       + "still sends what the network carries. Applies from the next call.")
     }
 
     func testPickingARowKeepsItForTheNextCall() {
@@ -1487,12 +1511,17 @@ class CallSettingsTests: XCTestCase {
         controller.qualityRows[1].row.sendActions(for: .touchUpInside)
         XCTAssertEqual(suite.integer(forKey: AirCallsController.callAudioBitRateKey), 32)
         XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [32])
+        let fullHd = controller.view.allSubviews.compactMap { $0 as? UIControl }
+            .first { $0.accessibilityIdentifier == "settings.call-camera.full-hd" }
+        fullHd?.sendActions(for: .touchUpInside)
+        XCTAssertEqual(suite.string(forKey: AirCallsController.callVideoResolutionKey), "fullhd")
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 1)
+        XCTAssertEqual(screen().cameraControl.selectedIndex, 1, "Full HD is shown chosen when the screen opens again")
         let hd = controller.view.allSubviews.compactMap { $0 as? UIControl }
             .first { $0.accessibilityIdentifier == "settings.call-camera.hd" }
         hd?.sendActions(for: .touchUpInside)
         XCTAssertEqual(suite.string(forKey: AirCallsController.callVideoResolutionKey), "hd")
-        XCTAssertEqual(controller.cameraControl.selectedIndex, 1)
-        XCTAssertEqual(screen().cameraControl.selectedIndex, 1, "HD is shown chosen when the screen opens again")
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 0)
         let level = controller.view.allSubviews.compactMap { $0 as? UISwitch }
             .first { $0.accessibilityIdentifier == "settings.call-level" }
         XCTAssertEqual(level?.isOn, true)
@@ -1517,15 +1546,82 @@ class CallSettingsTests: XCTestCase {
         XCTAssertEqual(OCTVoiceUnitIO.automaticLevel(), 0)
     }
 
-    /// VI3 and F4: Standard asks the camera for 640x480 first, HD for 1280x720 first; Standard by default.
-    func testTheCameraIsAskedForTheChosenResolution() {
-        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(forHD: false),
-                       [AVCaptureSession.Preset.vga640x480.rawValue, AVCaptureSession.Preset.hd1280x720.rawValue])
-        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(forHD: true),
-                       [AVCaptureSession.Preset.hd1280x720.rawValue, AVCaptureSession.Preset.vga640x480.rawValue])
-        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), OCTVideoEngine.capturePresetsInOrder(forHD: false))
-        UserDefaults.standard.set("hd", forKey: AirCallsController.callVideoResolutionKey)
-        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), OCTVideoEngine.capturePresetsInOrder(forHD: true))
+    /// Task 55: HD asks the camera for 1280x720 first, by default and for a Standard kept from before; Full HD for
+    /// 1920x1080 first where the camera of calls gives it (CameraQualityTests).
+    func testTheCameraIsAskedForTheChosenQuality() {
+        let hd = [AVCaptureSession.Preset.hd1280x720.rawValue, AVCaptureSession.Preset.vga640x480.rawValue]
+        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), hd)
+        for kept in ["standard", "hd"] {
+            UserDefaults.standard.set(kept, forKey: AirCallsController.callVideoResolutionKey)
+            XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), hd, kept)
+        }
+        UserDefaults.standard.set("fullhd", forKey: AirCallsController.callVideoResolutionKey)
+        let chosen = OCTCameraQuality.effective(.fullHD, fullHdAvailable: OCTCameraQuality.fullHdAvailable())
+        XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), OCTCameraQuality.capturePresets(for: chosen))
+    }
+
+    /// Task 55: a Standard kept from before reads as HD, and stays as it was until another is picked.
+    func testAStandardKeptFromBeforeIsHd() {
+        suite.set("standard", forKey: AirCallsController.callVideoResolutionKey)
+        XCTAssertEqual(screen().cameraControl.selectedIndex, 0)
+        XCTAssertEqual(suite.string(forKey: AirCallsController.callVideoResolutionKey), "standard")
+    }
+
+    /// Task 55: where the camera of calls cannot give 1920 by 1080, Full HD stands greyed in the segment, takes no tap
+    /// and is said dimmed; the line under the segment says why, before the line of the row; a Full HD kept from before
+    /// is shown as HD, and stays kept.
+    func testWhereFullHdIsNotAvailableTheSegmentSaysSo() throws {
+        suite.set("fullhd", forKey: AirCallsController.callVideoResolutionKey)
+        let controller = screen(fullHd: false)
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 0, "a Full HD kept acts as HD")
+        XCTAssertTrue(controller.cameraControl.isOptionEnabled(0))
+        XCTAssertFalse(controller.cameraControl.isOptionEnabled(1))
+        let controls = controller.view.allSubviews.compactMap { $0 as? UIControl }
+        let fullHd = try XCTUnwrap(controls.first { $0.accessibilityIdentifier == "settings.call-camera.full-hd" })
+        XCTAssertFalse(fullHd.isEnabled)
+        XCTAssertNotEqual(fullHd.accessibilityTraits & UIAccessibilityTraitNotEnabled, 0, "said dimmed")
+        fullHd.sendActions(for: .touchUpInside)
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 0, "no tap")
+        XCTAssertEqual(suite.string(forKey: AirCallsController.callVideoResolutionKey), "fullhd", "kept as it was")
+        let ids = controller.view.allSubviews.compactMap { $0.accessibilityIdentifier }
+        let off = try XCTUnwrap(controller.view.allSubviews.first {
+            $0.accessibilityIdentifier == "settings.call-camera.full-hd-off"
+        } as? UILabel)
+        XCTAssertEqual(off.text, "Full HD is not available on this device.")
+        XCTAssertGreaterThan(try XCTUnwrap(ids.firstIndex(of: "settings.call-camera.full-hd-off")),
+                             try XCTUnwrap(ids.firstIndex(of: "settings.call-camera.full-hd")))
+        let texts = controller.view.allSubviews.compactMap { ($0 as? UILabel)?.text }
+        let offAt = try XCTUnwrap(texts.firstIndex(of: "Full HD is not available on this device."))
+        let noteAt = try XCTUnwrap(texts.firstIndex(of: String(localized: "settings_call_camera_note")))
+        XCTAssertLessThan(offAt, noteAt, "the line of the segment, then the line of the row")
+        // HD stays a tap away.
+        controls.first { $0.accessibilityIdentifier == "settings.call-camera.hd" }?.sendActions(for: .touchUpInside)
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 0)
+    }
+
+    /// Task 55: an option of a segment can stand off: ink-3, no tap, said dimmed; on again, it takes taps again.
+    func testAnOptionOfASegmentCanStandOff() throws {
+        let segment = AirSegmentedControl(label: "Camera quality", titles: ["HD", "Full HD"],
+                                          identifiers: ["one", "two"], selectedIndex: 0)
+        var changes = 0
+        let counter = SegmentChangeCounter { changes += 1 }
+        segment.addTarget(counter, action: #selector(SegmentChangeCounter.changed), for: .valueChanged)
+        segment.setOption(1, enabled: false)
+        XCTAssertFalse(segment.isOptionEnabled(1))
+        XCTAssertFalse(segment.isOptionEnabled(5), "no such option")
+        let two = try XCTUnwrap(segment.allSubviews.compactMap { $0 as? UIControl }.first { $0.accessibilityIdentifier == "two" })
+        let label = try XCTUnwrap(two.allSubviews.compactMap { $0 as? UILabel }.first)
+        XCTAssertEqual(label.textColor, KQColor.ink3)
+        two.sendActions(for: .touchUpInside)
+        XCTAssertEqual(segment.selectedIndex, 0)
+        XCTAssertEqual(changes, 0)
+        segment.setOption(1, enabled: true)
+        XCTAssertTrue(segment.isOptionEnabled(1))
+        XCTAssertEqual(two.accessibilityTraits & UIAccessibilityTraitNotEnabled, 0)
+        two.sendActions(for: .touchUpInside)
+        XCTAssertEqual(segment.selectedIndex, 1)
+        XCTAssertEqual(changes, 1)
+        withExtendedLifetime(counter) {}
     }
 
     /// KHANDAQ (CALL-04, docs/CALL-ON-TOP.md section 8.4): Keep the call on top heads the page where the device has

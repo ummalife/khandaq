@@ -190,15 +190,17 @@ class AirCallTests: XCTestCase {
 /**
  KHANDAQ (calls, 27.11): the rate a call sends its video at. It was a fixed 4000 kbit/s that no loss report changed;
  it starts low now, goes down at once to toxav's suggestion when the other side loses a tenth or more of the call,
- not again while the reports still describe the rate before, and climbs back by a tenth after a quiet spell.
+ not again while the reports still describe the rate before, and climbs back by a tenth after a quiet spell. KHANDAQ
+ (task 55, docs/DESIGN-call-quality.md section 8): up to the ceiling of Camera quality (2000 kbit/s for HD, 4000 for Full
+ HD) or of the network when it is lower, told as the video starts and every second after.
  */
 class VideoBitRateAdapterTests: XCTestCase {
-    func testACallStartsAt600AndStaysBetween150And1200() {
+    func testACallStartsAt600AndStaysBetween150And2000() {
         let adapter = OCTVideoBitRateAdapter.forCalls()
 
         XCTAssertEqual(adapter.startBitRate, 600)
         XCTAssertEqual(adapter.floorBitRate, 150)
-        XCTAssertEqual(adapter.ceilingBitRate, 1200)
+        XCTAssertEqual(adapter.ceilingBitRate, 2000)
         XCTAssertEqual(adapter.bitRate, 600)
     }
 
@@ -256,9 +258,9 @@ class VideoBitRateAdapterTests: XCTestCase {
             XCTAssertTrue(adapter.tick(at: now))
             climbs += 1
         }
-        XCTAssertEqual(adapter.bitRate, 1200)
+        XCTAssertEqual(adapter.bitRate, 2000)
         XCTAssertFalse(adapter.tick(at: now + 10))
-        XCTAssertEqual(adapter.bitRate, 1200)
+        XCTAssertEqual(adapter.bitRate, 2000)
     }
 
     func testALossReportStartsTheQuietSpellAgain() {
@@ -290,6 +292,72 @@ class VideoBitRateAdapterTests: XCTestCase {
         XCTAssertEqual(adapter.bitRate, 600)
         XCTAssertTrue(adapter.takeLossSuggestion(500, at: 200.5))
         XCTAssertEqual(adapter.bitRate, 500)
+    }
+
+    /// KHANDAQ (task 55): a ceiling under the rate takes it down at once, and the rate climbs no higher.
+    func testACeilingUnderTheRateTakesItDownAtOnce() {
+        let adapter = OCTVideoBitRateAdapter.forCalls()
+        adapter.restart(at: 100)
+
+        XCTAssertTrue(adapter.takeCeiling(400, at: 101))
+        XCTAssertEqual(adapter.ceilingBitRate, 400)
+        XCTAssertEqual(adapter.bitRate, 400)
+        XCTAssertFalse(adapter.takeCeiling(400, at: 102), "the same ceiling again changes nothing")
+        XCTAssertFalse(adapter.tick(at: 120))
+        XCTAssertEqual(adapter.bitRate, 400)
+    }
+
+    /// KHANDAQ (task 55): a ceiling over the rate changes nothing at once; the rate climbs to it.
+    func testACeilingOverTheRateLetsItClimbThere() {
+        let adapter = OCTVideoBitRateAdapter.forCalls()
+        adapter.restart(at: 100)
+
+        XCTAssertFalse(adapter.takeCeiling(4000, at: 100))
+        XCTAssertEqual(adapter.ceilingBitRate, 4000)
+        XCTAssertEqual(adapter.bitRate, 600)
+        var now: TimeInterval = 102
+        var climbs = 0
+        while adapter.bitRate < adapter.ceilingBitRate && climbs < 100 {
+            now += 2
+            XCTAssertTrue(adapter.tick(at: now))
+            climbs += 1
+        }
+        XCTAssertEqual(adapter.bitRate, 4000)
+    }
+
+    /// KHANDAQ (task 55): no ceiling goes under the floor.
+    func testNoCeilingGoesUnderTheFloor() {
+        let adapter = OCTVideoBitRateAdapter.forCalls()
+        adapter.restart(at: 100)
+
+        XCTAssertTrue(adapter.takeCeiling(50, at: 101))
+        XCTAssertEqual(adapter.ceilingBitRate, 150)
+        XCTAssertEqual(adapter.bitRate, 150)
+    }
+
+    /// KHANDAQ (task 55): the video starts at 600, or at the ceiling when it is lower (a slow mobile link's 400).
+    func testARestartStartsAtTheStartOrTheCeilingWhenItIsLower() {
+        let adapter = OCTVideoBitRateAdapter.forCalls()
+        XCTAssertTrue(adapter.takeCeiling(400, at: 99))
+        adapter.restart(at: 100)
+        XCTAssertEqual(adapter.bitRate, 400)
+
+        XCTAssertFalse(adapter.takeCeiling(1000, at: 101))
+        adapter.restart(at: 102)
+        XCTAssertEqual(adapter.bitRate, 600)
+    }
+
+    /// KHANDAQ (task 55): the reports just after a ceiling took the rate down describe the rate before it, as after a
+    /// drop.
+    func testTheReportsJustAfterACeilingDropDoNotTakeItDownAgain() {
+        let adapter = OCTVideoBitRateAdapter.forCalls()
+        adapter.restart(at: 100)
+
+        XCTAssertTrue(adapter.takeCeiling(400, at: 101))
+        XCTAssertFalse(adapter.takeLossSuggestion(300, at: 101.5))
+        XCTAssertEqual(adapter.bitRate, 400)
+        XCTAssertTrue(adapter.takeLossSuggestion(300, at: 102.6))
+        XCTAssertEqual(adapter.bitRate, 300)
     }
 }
 

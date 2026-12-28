@@ -80,7 +80,6 @@
   "ios:Localizable:air_settings_system_off": "No",
   "ios:Localizable:chat_notify_value_muted": "Silenziate",
   "ios:Localizable:media_album_group_switch": "Raggruppa",
-  "ios:Localizable:settings_call_camera_standard": "Normale",
   "ios:Localizable:settings_line_compact": "Compatta",
   "ios:Localizable:voice_recording_lock": "Blocca"
  },
@@ -986,7 +985,6 @@
   "Hold to record, or tap to record hands-free": "Tieni premuto per registrare, o tocca per registrare a mani libere",
   "Hold to record. Click to switch between voice and video messages.": "Tieni premuto per registrare. Fai clic per passare dai messaggi vocali ai videomessaggi e viceversa.",
   "Honeycomb": "Nido d’ape",
-  "How sharp your picture is in video calls. HD needs a faster connection.": "Quanto è nitida la tua immagine nelle videochiamate. L’HD richiede una connessione più veloce.",
   "Hue": "Tonalità",
   "I accepted your request from our group": "Ho accettato la tua richiesta dal nostro gruppo",
   "I accepted your request from the group {1}": "Ho accettato la tua richiesta dal gruppo {1}",

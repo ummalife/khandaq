@@ -218,7 +218,9 @@ extension ChatInputViewManager: ChatInputViewDelegate {
             controller.delegate = self
             controller.sourceType = .camera
             controller.mediaTypes = [kUTTypeImage as String, kUTTypeMovie as String]
-            controller.videoQuality = .typeMedium
+            // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): the camera records at its highest, and the
+            // video is fitted into the box of Camera quality before it goes (RecordedVideoShrink). It recorded at medium.
+            controller.videoQuality = .typeHigh
             self.presentingViewController.present(controller, animated: true, completion: nil)
         }
     }
@@ -502,7 +504,8 @@ extension ChatInputViewManager: UIImagePickerControllerDelegate {
             return
         }
 
-        loadPreviewItems(fromImagePickerInfo: info, mediaType: type) { [weak self] items, error in
+        loadPreviewItems(fromImagePickerInfo: info, mediaType: type,
+                         recordedHere: picker.sourceType == .camera) { [weak self] items, error in
             guard let self = self else {
                 return
             }
@@ -1160,11 +1163,13 @@ fileprivate extension ChatInputViewManager {
         PickedMediaLoader.movieTypes
     }
 
-    func stageVideoURL(_ sourceURL: URL, completion: @escaping (Result<URL, Error>) -> Void) {
+    /// KHANDAQ (task 55): `recordedHere`, a video the camera of this chat recorded (stagePickerVideo).
+    func stageVideoURL(_ sourceURL: URL, recordedHere: Bool = false,
+                       completion: @escaping (Result<URL, Error>) -> Void) {
         videoSendQueue.async {
             autoreleasepool {
                 do {
-                    let staged = try VideoSendPreprocessor.shared.stagePickerVideo(at: sourceURL)
+                    let staged = try VideoSendPreprocessor.shared.stagePickerVideo(at: sourceURL, recordedHere: recordedHere)
                     DispatchQueue.main.async {
                         completion(.success(staged))
                     }
@@ -1215,7 +1220,9 @@ fileprivate extension ChatInputViewManager {
                                completion: completion)
     }
 
-    func loadPreviewItems(fromImagePickerInfo info: [String: Any], mediaType: String, completion: @escaping ([MediaSendPreviewItem], Error?) -> Void) {
+    /// KHANDAQ (task 55): `recordedHere`, what the camera of this chat recorded, not what was picked from the library.
+    func loadPreviewItems(fromImagePickerInfo info: [String: Any], mediaType: String, recordedHere: Bool = false,
+                          completion: @escaping ([MediaSendPreviewItem], Error?) -> Void) {
         var items: [MediaSendPreviewItem] = []
 
         if isImageMediaType(mediaType) {
@@ -1266,7 +1273,7 @@ fileprivate extension ChatInputViewManager {
         if isMovieMediaType(mediaType) {
             if let url = info[UIImagePickerControllerMediaURL] as? URL {
                 let originalName = url.lastPathComponent
-                stageVideoURL(url) { result in
+                stageVideoURL(url, recordedHere: recordedHere) { result in
                     switch result {
                     case .success(let staged):
                         completion([.video(staged, fileName: originalName)], nil)

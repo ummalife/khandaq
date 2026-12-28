@@ -324,11 +324,13 @@
 
 "settings_call_camera" = "የካሜራ ጥራት";
 
-"settings_call_camera_standard" = "መደበኛ";
-
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "በቪዲዮ ጥሪዎች ውስጥ ምስልዎ ምን ያህል ጥርት እንደሆነ። HD ፈጣን ግንኙነት ይፈልጋል።";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "በዚህ መሣሪያ ላይ Full HD አይገኝም።";
+
+"settings_call_camera_note" = "ለጥሪዎች እና በKhandaq ውስጥ ለሚቀርጿቸው ቪዲዮዎች። Full HD የበለጠ ጥርት ያለ ነው፣ ብዙ ውሂብም ይጠቀማል፤ ጥሪ ግን አሁንም አውታረ መረቡ የሚሸከመውን ያህል ብቻ ይልካል። ከሚቀጥለው ጥሪ ጀምሮ ይተገበራል።";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "ዳግም ማስጀመር ያስፈልጋል";

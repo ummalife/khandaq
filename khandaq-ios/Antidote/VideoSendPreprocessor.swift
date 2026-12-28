@@ -118,6 +118,8 @@ final class VideoSendPreprocessor {
     /// handing a file over to be sent. The preparation stays the one in progress until then.
     private var isCancelled = false
     private var activeExportSession: AVAssetExportSession?
+    /// KHANDAQ (task 55): the making of a video recorded here under way, which Cancel stops (processingQueue only).
+    private var activeShrink: RecordedVideoShrink.Job?
     /// KHANDAQ (review 0.2.56): the number of the preparation under way (processingQueue only), and the
     /// last number given out (under `preparationNumbers`). A chat cancels only its own preparation: one
     /// that cancelled whatever was under way stopped the video of another chat.
@@ -231,6 +233,7 @@ final class VideoSendPreprocessor {
             }
             self.isCancelled = true
             self.activeExportSession?.cancelExport()
+            self.activeShrink?.cancel()
         }
     }
 
@@ -243,6 +246,7 @@ final class VideoSendPreprocessor {
             }
             self.isCancelled = true
             self.activeExportSession?.cancelExport()
+            self.activeShrink?.cancel()
         }
     }
 
@@ -263,8 +267,10 @@ final class VideoSendPreprocessor {
         return nil
     }
 
-    /// Copy a picker-owned temporary URL into app-controlled storage before preview/send.
-    func stagePickerVideo(at sourceURL: URL) throws -> URL {
+    /// Copy a picker-owned temporary URL into app-controlled storage before preview/send. KHANDAQ (task 55):
+    /// `recordedHere`, a video the camera of a chat recorded, is staged under a name of its own
+    /// (RecordedVideoShrink.stagedPrefix), so its preparation fits it into the box of Camera quality.
+    func stagePickerVideo(at sourceURL: URL, recordedHere: Bool = false) throws -> URL {
         let accessing = sourceURL.startAccessingSecurityScopedResource()
         defer {
             if accessing {
@@ -277,7 +283,8 @@ final class VideoSendPreprocessor {
         }
 
         let ext = sourceURL.pathExtension.isEmpty ? "mov" : sourceURL.pathExtension
-        let stagedURL = temporaryOutputURL(extension: ext)
+        let stagedURL = recordedHere ? RecordedVideoShrink.stagedURL(extension: ext)
+                                     : temporaryOutputURL(extension: ext)
 
         do {
             if FileManager.default.fileExists(atPath: stagedURL.path) {
@@ -318,8 +325,22 @@ final class VideoSendPreprocessor {
         let asset = AVURLAsset(url: sourceURL, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
         let original = Original(url: sourceURL, bytes: inputBytes, asset: asset)
 
+        // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): a video the camera of a chat recorded goes in the
+        // box of Camera quality; any other by the rules of MED-16.
+        if RecordedVideoShrink.isRecordedHere(sourceURL) {
+            prepareRecorded(asset: asset, original: original, progress: progress, completion: completion)
+            return
+        }
+        prepareByPresets(asset: asset, original: original, progress: progress, completion: completion)
+    }
+
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 2): the video as it is, or an export with a preset.
+    private func prepareByPresets(asset: AVURLAsset,
+                                  original: Original,
+                                  progress: @escaping (Float) -> Void,
+                                  completion: @escaping (Result<URL, Error>) -> Void) {
         guard original.goesAsExport(0) else {
-            stageFile(at: sourceURL, deleteSourceIfTemporary: true, completion: completion)
+            stageFile(at: original.url, deleteSourceIfTemporary: true, completion: completion)
             return
         }
 
@@ -328,6 +349,66 @@ final class VideoSendPreprocessor {
                   original: original,
                   progress: progress,
                   completion: completion)
+    }
+
+    /// KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): a video the camera of a chat recorded, fitted into
+    /// the box of Camera quality at its rate (RecordedVideoShrink), with the bar of the preparation and its Cancel; as
+    /// it is when it is inside the box at that rate. One that cannot be read or made again goes by the rules of MED-16.
+    /// On processingQueue.
+    private func prepareRecorded(asset: AVURLAsset,
+                                 original: Original,
+                                 progress: @escaping (Float) -> Void,
+                                 completion: @escaping (Result<URL, Error>) -> Void) {
+        let quality = OCTCameraQuality.effective()
+        let box = OCTCameraQuality.videoBox(for: quality)
+        let kbps = OCTCameraQuality.ceilingKbps(for: quality)
+        guard let facts = RecordedVideoShrink.Facts(asset: asset, durationSeconds: original.durationSeconds) else {
+            prepareByPresets(asset: asset, original: original, progress: progress, completion: completion)
+            return
+        }
+        guard RecordedVideoShrink.needed(width: facts.width, height: facts.height, durationMs: facts.durationMs,
+                                         bytes: original.bytes, box: box, kbps: kbps) else {
+            stageFile(at: original.url, deleteSourceIfTemporary: true, completion: completion)
+            return
+        }
+
+        // The room for what it writes, with the margin of the rest of the app, as for an export.
+        let writes = RecordedVideoShrink.expectedBytes(kbps: kbps, durationMs: facts.durationMs)
+        let name = String(localized: "media_label_video")
+        if AirFileLimits.noRoomText(name: name, sizeBytes: writes) != nil {
+            completion(.failure(VideoSendError.noRoom(name: name, bytes: writes)))
+            return
+        }
+
+        let size = RecordedVideoShrink.fit(width: facts.width, height: facts.height, box: box)
+        let outputURL = temporaryOutputURL(extension: "mp4")
+        let job = RecordedVideoShrink.Job()
+        activeShrink = job
+        DispatchQueue.global(qos: .userInitiated).async {
+            let made = RecordedVideoShrink.make(asset, facts: facts, size: size, kbps: kbps, into: outputURL,
+                                                job: job) { value in
+                DispatchQueue.main.async {
+                    progress(value)
+                }
+            }
+            // The rest goes on our queue, where Cancel is kept.
+            self.processingQueue.async {
+                self.activeShrink = nil
+                if self.isCancelled {
+                    try? FileManager.default.removeItem(at: outputURL)
+                    completion(.failure(VideoSendError.cancelled))
+                    return
+                }
+                guard made else {
+                    self.prepareByPresets(asset: asset, original: original, progress: progress, completion: completion)
+                    return
+                }
+                if original.url.path.hasPrefix(NSTemporaryDirectory()) {
+                    try? FileManager.default.removeItem(at: original.url)
+                }
+                completion(.success(outputURL))
+            }
+        }
     }
 
     /// KHANDAQ (MED-16): what the choices of a preparation weigh of its video.
@@ -544,6 +625,18 @@ final class VideoSendPreprocessor {
         }
         let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
         let original = Original(url: url, bytes: size, asset: asset)
+        // KHANDAQ (task 55): a video recorded here goes at the rate of Camera quality, or as it is (prepareRecorded).
+        if RecordedVideoShrink.isRecordedHere(url),
+           let facts = RecordedVideoShrink.Facts(asset: asset, durationSeconds: original.durationSeconds) {
+            let quality = OCTCameraQuality.effective()
+            let box = OCTCameraQuality.videoBox(for: quality)
+            let kbps = OCTCameraQuality.ceilingKbps(for: quality)
+            guard RecordedVideoShrink.needed(width: facts.width, height: facts.height, durationMs: facts.durationMs,
+                                             bytes: size, box: box, kbps: kbps) else {
+                return size
+            }
+            return RecordedVideoShrink.expectedBytes(kbps: kbps, durationMs: facts.durationMs)
+        }
         guard original.goesAsExport(0) else {
             return size
         }
@@ -681,6 +774,297 @@ final class VideoSendPreprocessor {
     /// KHANDAQ (MED-14): the size of the video an entry stands for while it is prepared; 0 when it cannot be read.
     static func fileBytes(at url: URL) -> Int64 {
         return byteCount(at: url) ?? 0
+    }
+}
+
+/**
+ KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): a video the camera of a chat recorded here, fitted into the
+ box of Camera quality (OCTCameraQuality.videoBox, either way it stands) at its rate (ceilingKbps), as on Android
+ (VideoShrink): its pictures encoded again in H.264 with a key frame every second, its sound and its turn as they were.
+ One inside the box goes as it is unless its rate is over the quality's by more than a quarter. Such a video is staged
+ under a name of its own (`stagedPrefix`), so its preparation knows it from a video picked from the library, which goes
+ by the rules of MED-16.
+ */
+enum RecordedVideoShrink {
+    /// How far over the rate of the quality a video inside the box may be and still go as it is, in percent.
+    static let rateMarginPercent: Int64 = 25
+    /// The name a video recorded here is staged under starts so; a UUID and its extension follow.
+    static let stagedPrefix = "recorded-"
+
+    struct Size: Equatable {
+        let width: Int
+        let height: Int
+    }
+
+    /// What making a video again needs of it: the size its pictures are stored at, their turn (the flag of the file),
+    /// its length and its pictures a second. Nil for one without pictures or without a length.
+    struct Facts {
+        let width: Int
+        let height: Int
+        let transform: CGAffineTransform
+        let durationMs: Int64
+        let framesPerSecond: Float
+
+        init?(asset: AVAsset, durationSeconds: Double) {
+            guard durationSeconds.isFinite, durationSeconds > 0,
+                  let track = asset.tracks(withMediaType: .video).first else {
+                return nil
+            }
+            let stored = track.naturalSize
+            width = Int(abs(stored.width).rounded())
+            height = Int(abs(stored.height).rounded())
+            guard width > 0, height > 0 else {
+                return nil
+            }
+            transform = track.preferredTransform
+            durationMs = Int64((durationSeconds * 1000).rounded())
+            framesPerSecond = track.nominalFrameRate
+        }
+    }
+
+    /// Cancel of one making, from any queue.
+    final class Job {
+        private let lock = NSLock()
+        private var cancelled = false
+
+        var isCancelled: Bool {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return cancelled
+        }
+
+        func cancel() {
+            lock.lock()
+            cancelled = true
+            lock.unlock()
+        }
+    }
+
+    /// Where stagePickerVideo puts a video recorded here: the temporary folder, `stagedPrefix`, a UUID, `ext`.
+    static func stagedURL(extension ext: String) -> URL {
+        return URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent(stagedPrefix + UUID().uuidString)
+            .appendingPathExtension(ext)
+    }
+
+    /// Whether `url` is a video the camera of a chat recorded here, as stagePickerVideo staged it: in the temporary
+    /// folder, named `stagedPrefix`, a UUID and an extension.
+    static func isRecordedHere(_ url: URL) -> Bool {
+        guard url.isFileURL, !url.pathExtension.isEmpty else {
+            return false
+        }
+        let folder = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path
+        guard url.deletingLastPathComponent().standardizedFileURL.path == folder else {
+            return false
+        }
+        let stem = url.deletingPathExtension().lastPathComponent
+        guard stem.hasPrefix(stagedPrefix) else {
+            return false
+        }
+        return UUID(uuidString: String(stem.dropFirst(stagedPrefix.count))) != nil
+    }
+
+    /// The size a video of `width` by `height` goes at: fitted into `box` (its long side by its short side) either way
+    /// it stands, its proportions kept, each side even; its own size when it fits.
+    static func fit(width: Int, height: Int, box: CGSize) -> Size {
+        guard width > 0, height > 0 else {
+            return Size(width: width, height: height)
+        }
+        let scale = min(Double(box.width) / Double(max(width, height)), Double(box.height) / Double(min(width, height)))
+        guard scale < 1 else {
+            return Size(width: width, height: height)
+        }
+        func side(_ value: Int) -> Int {
+            return max(2, Int((Double(value) * scale).rounded()) & ~1)
+        }
+        return Size(width: side(width), height: side(height))
+    }
+
+    /// Whether a video of `bytes` is made again: over the box, or inside it at a rate over `kbps` by more than
+    /// `rateMarginPercent`. No for one whose size or length cannot be read.
+    static func needed(width: Int, height: Int, durationMs: Int64, bytes: Int64, box: CGSize, kbps: Int) -> Bool {
+        guard width > 0, height > 0 else {
+            return false
+        }
+        if fit(width: width, height: height, box: box) != Size(width: width, height: height) {
+            return true
+        }
+        return durationMs > 0 && bytes * 8 * 100 > Int64(kbps) * (100 + rateMarginPercent) * durationMs
+    }
+
+    /// The bytes a video of `durationMs` made again at `kbps` is expected to have.
+    static func expectedBytes(kbps: Int, durationMs: Int64) -> Int64 {
+        return Int64(kbps) * durationMs / 8
+    }
+
+    /// The turn of a picture stored at `width` by `height`, as `source` turns the pictures it is made from: the same
+    /// turn, moved so that the picture turned starts at the corner, as the camera writes it.
+    static func transform(_ source: CGAffineTransform, width: Int, height: Int) -> CGAffineTransform {
+        let turn = CGAffineTransform(a: source.a, b: source.b, c: source.c, d: source.d, tx: 0, ty: 0)
+        let turned = CGRect(x: 0, y: 0, width: width, height: height).applying(turn)
+        return CGAffineTransform(a: turn.a, b: turn.b, c: turn.c, d: turn.d, tx: -turned.minX, ty: -turned.minY)
+    }
+
+    /// Writes `asset` made again at `size` and `kbps` into `url` (MP4): its pictures in H.264, a key frame every second,
+    /// its sound as it is, no metadata, its turn kept; tells `progress` from 0 to 1 as it goes. False, and no file, when
+    /// it could not be read or written, or after `job` was cancelled. Blocks: off the main queue.
+    static func make(_ asset: AVAsset, facts: Facts, size: Size, kbps: Int, into url: URL, job: Job,
+                     progress: @escaping (Float) -> Void) -> Bool {
+        try? FileManager.default.removeItem(at: url)
+        guard !job.isCancelled, let reader = try? AVAssetReader(asset: asset),
+              let videoTrack = asset.tracks(withMediaType: .video).first else {
+            return false
+        }
+        let pictures = AVAssetReaderTrackOutput(track: videoTrack, outputSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+        ])
+        pictures.alwaysCopiesSampleData = false
+        guard reader.canAdd(pictures) else {
+            return false
+        }
+        reader.add(pictures)
+        let audioTrack = asset.tracks(withMediaType: .audio).first
+        let sound = audioTrack.map { AVAssetReaderTrackOutput(track: $0, outputSettings: nil) }
+        if let sound = sound {
+            guard reader.canAdd(sound) else {
+                return false
+            }
+            reader.add(sound)
+        }
+        guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mp4) else {
+            return false
+        }
+        writer.shouldOptimizeForNetworkUse = true
+        writer.metadata = []
+        var compression: [String: Any] = [
+            AVVideoAverageBitRateKey: kbps * 1_000,
+            AVVideoMaxKeyFrameIntervalDurationKey: 1,
+            AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+        ]
+        if facts.framesPerSecond > 0 {
+            compression[AVVideoExpectedSourceFrameRateKey] = Int(facts.framesPerSecond.rounded())
+        }
+        let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: size.width,
+            AVVideoHeightKey: size.height,
+            AVVideoScalingModeKey: AVVideoScalingModeResizeAspectFill,
+            AVVideoCompressionPropertiesKey: compression,
+        ])
+        videoInput.expectsMediaDataInRealTime = false
+        videoInput.transform = RecordedVideoShrink.transform(facts.transform, width: size.width, height: size.height)
+        guard writer.canAdd(videoInput) else {
+            return false
+        }
+        writer.add(videoInput)
+        var audioInput: AVAssetWriterInput?
+        if let track = audioTrack {
+            let hint = (track.formatDescriptions.first).map { $0 as! CMFormatDescription }
+            let input = AVAssetWriterInput(mediaType: .audio, outputSettings: nil, sourceFormatHint: hint)
+            input.expectsMediaDataInRealTime = false
+            guard writer.canAdd(input) else {
+                return false
+            }
+            writer.add(input)
+            audioInput = input
+        }
+        guard reader.startReading(), writer.startWriting() else {
+            if reader.status == .reading {
+                reader.cancelReading()
+            }
+            if writer.status == .writing {
+                writer.cancelWriting()
+            }
+            try? FileManager.default.removeItem(at: url)
+            return false
+        }
+        writer.startSession(atSourceTime: kCMTimeZero)
+
+        // Each input is pumped on one serial queue. An input that ends, by its last sample, by Cancel or by a writer
+        // that stopped, is counted once.
+        let seconds = Double(facts.durationMs) / 1000
+        var told: Float = 0
+        var open = audioInput == nil ? 1 : 2
+        var ended: [ObjectIdentifier] = []
+        let allEnded = DispatchSemaphore(value: 0)
+        let queue = DispatchQueue(label: "khandaq.video.recorded-shrink")
+        func end(_ input: AVAssetWriterInput) {
+            guard !ended.contains(ObjectIdentifier(input)) else {
+                return
+            }
+            ended.append(ObjectIdentifier(input))
+            if writer.status == .writing {
+                input.markAsFinished()
+            }
+            open -= 1
+            if open == 0 {
+                allEnded.signal()
+            }
+        }
+        func pump(_ input: AVAssetWriterInput, _ output: AVAssetReaderTrackOutput, tells: Bool) {
+            input.requestMediaDataWhenReady(on: queue) {
+                while input.isReadyForMoreMediaData {
+                    guard !job.isCancelled, writer.status == .writing, let sample = output.copyNextSampleBuffer(),
+                          input.append(sample) else {
+                        end(input)
+                        return
+                    }
+                    if tells, seconds > 0 {
+                        let at = CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sample))
+                        let share = Float(min(max(at / seconds, 0), 1))
+                        if share >= told + 0.01 {
+                            told = share
+                            progress(share)
+                        }
+                    }
+                }
+            }
+        }
+        progress(0)
+        pump(videoInput, pictures, tells: true)
+        if let input = audioInput, let output = sound {
+            pump(input, output, tells: false)
+        }
+        // A writer that failed, or one cancelled, may not ask an input again: it is not waited for. Both are stopped on
+        // the queue of the inputs, which then end as they are asked.
+        while allEnded.wait(timeout: .now() + .milliseconds(250)) == .timedOut {
+            if writer.status == .failed || job.isCancelled {
+                queue.sync {
+                    if reader.status == .reading {
+                        reader.cancelReading()
+                    }
+                    if writer.status == .writing {
+                        writer.cancelWriting()
+                    }
+                }
+                try? FileManager.default.removeItem(at: url)
+                return false
+            }
+        }
+        // Both inputs ended: nothing more is read or appended.
+        guard !job.isCancelled, reader.status == .completed, writer.status == .writing else {
+            if reader.status == .reading {
+                reader.cancelReading()
+            }
+            if writer.status == .writing {
+                writer.cancelWriting()
+            }
+            try? FileManager.default.removeItem(at: url)
+            return false
+        }
+        let finished = DispatchSemaphore(value: 0)
+        writer.finishWriting {
+            finished.signal()
+        }
+        finished.wait()
+        guard writer.status == .completed, !job.isCancelled else {
+            try? FileManager.default.removeItem(at: url)
+            return false
+        }
+        progress(1)
+        return true
     }
 }
 

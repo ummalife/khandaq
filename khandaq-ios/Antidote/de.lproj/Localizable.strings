@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Höhere Qualität klingt klarer und verbraucht mehr Daten. Gilt ab dem nächsten Anruf.";
 
-"settings_call_camera" = "Kameraauflösung";
-
-"settings_call_camera_standard" = "Normal";
+"settings_call_camera" = "Kameraqualität";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Wie scharf Ihr Bild in Videoanrufen ist. HD braucht eine schnellere Verbindung.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Full HD ist auf diesem Gerät nicht verfügbar.";
+
+"settings_call_camera_note" = "Für Anrufe und für Videos, die Sie in Khandaq aufnehmen. Full HD ist schärfer und verbraucht mehr Daten; ein Anruf sendet trotzdem nur so viel, wie das Netz hergibt. Gilt ab dem nächsten Anruf.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Neustart erforderlich";

@@ -20,6 +20,11 @@ import java.util.Map;
  * side; the fitted colours then move in lightness only until each contrast rule holds. A person's own colours run the
  * same steps and get warnings with a fix. Colours are ARGB ints rounded to 8 bits a channel at every step, as the
  * reference rounds its #rrggbb, and every loop runs in the reference's order, so the results are the reference's.
+ * <p>
+ * Task 56 (APP-15, Android level 3, design/DESIGN.md "Colours of the whole app"): two more seeds of a person, bars
+ * (the main menu and the headers) and screens (the grounds of the lists and the pages), with the roles of a bar, which
+ * a palette has only with a person's bars, and the warnings of both, as derive.py lays and judges them (its vectors
+ * "app"). Nothing draws them yet: {@link #colours(Map)} passes them over, as before.
  */
 final class KqDerive
 {
@@ -27,20 +32,31 @@ final class KqDerive
     static final String SEED_OWN = "bubble-own";
     static final String SEED_OTHER = "bubble-other";
     static final String SEED_GROUND = "ground";
+    /** Task 56: the ground of the main menu and the headers, and that of the lists and the pages. */
+    static final String SEED_BARS = "bars";
+    static final String SEED_SCREENS = "screens";
 
     static final String UNREADABLE = "unreadable";
     static final String HARD_TO_READ = "hard-to-read";
     static final String MARKS = "marks";
+    /** The order of the codes of the warnings of bars and screens (derive.py app_found). */
+    private static final List<String> APP_ORDER = java.util.Arrays.asList(UNREADABLE, HARD_TO_READ, "meaning", MARKS);
 
     private static final int OPAQUE = 0xff << 24;
     private static final String[] ROLES = KqPaletteTokens.ROLES;
     private static final Map<String, Integer> INDEX = new HashMap<>();
+    /** The place of each role of a bar in the bars of a palette (KqDeriveTokens.BAR_ROLES). */
+    private static final Map<String, Integer> BAR_INDEX = new HashMap<>();
 
     static
     {
         for (int i = 0; i < ROLES.length; i++)
         {
             INDEX.put(ROLES[i], i);
+        }
+        for (int i = 0; i < KqDeriveTokens.BAR_ROLES.length; i++)
+        {
+            BAR_INDEX.put(KqDeriveTokens.BAR_ROLES[i], i);
         }
     }
 
@@ -57,6 +73,48 @@ final class KqDerive
             throw new IllegalArgumentException("no colour role " + role);
         }
         return found;
+    }
+
+    /**
+     * A colour of a palette by role: one of KqPaletteTokens.ROLES, or one of a bar (KqDeriveTokens.BAR_ROLES), which
+     * only a palette with a person's bars has; asking another palette for one is a programming error.
+     */
+    @ColorInt
+    private static int colour(@NonNull final int[] p, @Nullable final int[] bars, @NonNull final String role)
+    {
+        final Integer bar = BAR_INDEX.get(role);
+        if (bar == null)
+        {
+            return p[index(role)];
+        }
+        if (bars == null)
+        {
+            throw new IllegalArgumentException("no bars in this palette for " + role);
+        }
+        return bars[bar];
+    }
+
+    // The contrast rules by number: those of tokens.json and derive (KqDeriveTokens.RULE_*), then those of a bar
+    // (KqDeriveTokens.BAR_RULE_*), which hold only in a palette with a person's bars.
+
+    @NonNull
+    private static String ruleFg(final int rule)
+    {
+        final int tokens = KqDeriveTokens.RULE_FG.length;
+        return rule < tokens ? KqDeriveTokens.RULE_FG[rule] : KqDeriveTokens.BAR_RULE_FG[rule - tokens];
+    }
+
+    @NonNull
+    private static String[] ruleOn(final int rule)
+    {
+        final int tokens = KqDeriveTokens.RULE_FG.length;
+        return rule < tokens ? KqDeriveTokens.RULE_ON[rule] : KqDeriveTokens.BAR_RULE_ON[rule - tokens];
+    }
+
+    private static double ruleMin(final int rule)
+    {
+        final int tokens = KqDeriveTokens.RULE_FG.length;
+        return rule < tokens ? KqDeriveTokens.RULE_MIN[rule] : KqDeriveTokens.BAR_RULE_MIN[rule - tokens];
     }
 
     // ---- colour math ----
@@ -416,25 +474,30 @@ final class KqDerive
     /** A palette of one side by role, and the contrast rules it breaks. */
     static final class Palette
     {
+        /** By KqPaletteTokens.ROLES. */
         @NonNull
         final int[] colors;
-        /** Each broken rule: {rule, ground index in the rule}. */
+        /** The roles of a bar by KqDeriveTokens.BAR_ROLES (task 56); null without a person's bars. */
+        @Nullable
+        final int[] bars;
+        /** Each broken rule: {rule, ground index in the rule}; a rule of a bar after those of the tokens. */
         @NonNull
         final List<int[]> failures;
 
-        Palette(@NonNull final int[] colors, @NonNull final List<int[]> failures)
+        Palette(@NonNull final int[] colors, @Nullable final int[] bars, @NonNull final List<int[]> failures)
         {
             this.colors = colors;
+            this.bars = bars;
             this.failures = failures;
         }
 
         @ColorInt
         int get(@NonNull final String role)
         {
-            return colors[index(role)];
+            return colour(colors, bars, role);
         }
 
-        /** Every role as #rrggbb (or #rrggbbaa), as derive.py writes a palette. */
+        /** Every role as #rrggbb (or #rrggbbaa), as derive.py writes a palette: the roles of a bar with bars only. */
         @NonNull
         Map<String, String> hexes()
         {
@@ -442,6 +505,13 @@ final class KqDerive
             for (int i = 0; i < ROLES.length; i++)
             {
                 out.put(ROLES[i], hex(colors[i]));
+            }
+            if (bars != null)
+            {
+                for (int i = 0; i < bars.length; i++)
+                {
+                    out.put(KqDeriveTokens.BAR_ROLES[i], hex(bars[i]));
+                }
             }
             return out;
         }
@@ -473,6 +543,7 @@ final class KqDerive
                 p[role] = tint(base[role], seeds.neutral[1] * KqDeriveTokens.NEUTRAL_WEIGHTS[i], seeds.neutral[0]);
             }
         }
+        final int[] unblack = p.clone();
         if (black)
         {
             for (int i = 0; i < KqDeriveTokens.BLACK_ROLES.length; i++)
@@ -480,6 +551,14 @@ final class KqDerive
                 final int role = index(KqDeriveTokens.BLACK_ROLES[i]);
                 p[role] = withLightness(p[role], KqDeriveTokens.BLACK_LIGHTNESS[i]);
             }
+        }
+        // Task 56: the grounds of the screens follow a person's seed, stronger than black; the ground of a conversation
+        // stays the theme's (or its own seed).
+        final int themeBg = p[index("bg")];
+        final Integer screens = seeds.get(SEED_SCREENS);
+        if (screens != null)
+        {
+            layScreens(p, unblack, screens);
         }
         final Integer accent = seeds.get(SEED_ACCENT);
         if (accent != null)
@@ -504,7 +583,7 @@ final class KqDerive
             }
         }
         final Integer ground = seeds.get(SEED_GROUND);
-        p[index("chat-ground")] = ground != null ? ground : p[index("bg")];
+        p[index("chat-ground")] = ground != null ? ground : themeBg;
 
         final boolean changed = accent != null || seeds.neutral != null || black;
         // Plates and selected fills are steps of their bubble: a plate towards the ground, selected away.
@@ -549,12 +628,96 @@ final class KqDerive
 
         // Without an accent seed the accent is Air's own, a colour of tokens.json since the redesign v2 (16.12.2026),
         // fitted by its rules like any other; before, it was the ink (derive.py derive_palette).
-        applyRules(p);
+        applyRules(p, screens != null ? KqDeriveTokens.SCREEN_FITTED : new String[0]);
         if (accent != null)
         {
             p[index("switch-on")] = switchTrack(p, accent);
         }
-        return new Palette(p, ruleFailures(p));
+        // Task 56: the roles of the menu and the headers exist only on a person's bars, from the colours in force.
+        final Integer bar = seeds.get(SEED_BARS);
+        final int[] bars = bar != null ? layBars(p, bar, dark) : null;
+        return new Palette(p, bars, ruleFailures(p, bars));
+    }
+
+    /**
+     * The grounds of the lists and the pages on a person's seed (derive.py lay_screens): surface is the seed; each
+     * ground of SCREEN_STEPS stands from it by the lightness the theme has between that ground and surface on this side
+     * before black (the seed is stronger than black), in the seed's hue and chroma; each of SCREEN_KEPT the same way in
+     * its own hue and chroma. The colours drawn on them are fitted after (applyRules).
+     */
+    private static void layScreens(@NonNull final int[] p, @NonNull final int[] unblack, @ColorInt final int seed)
+    {
+        final double surface = oklch(unblack[index("surface")])[0];
+        final double[] lch = oklch(seed);
+        p[index("surface")] = seed;
+        for (final String name : KqDeriveTokens.SCREEN_STEPS)
+        {
+            final double lightness = lch[0] + oklch(unblack[index(name)])[0] - surface;
+            p[index(name)] = fromOklch(clamp(lightness, 0.0, 1.0), lch[1], lch[2]);
+        }
+        for (final String name : KqDeriveTokens.SCREEN_KEPT)
+        {
+            final double[] kept = oklch(unblack[index(name)]);
+            p[index(name)] = fromOklch(clamp(lch[0] + kept[0] - surface, 0.0, 1.0), kept[1], kept[2]);
+        }
+    }
+
+    /**
+     * The roles of the main menu and the headers on a person's seed (derive.py lay_bars), by KqDeriveTokens.BAR_ROLES:
+     * bar is the seed; bar-selected, the plate of the chosen tab, starts as a step of it (that of a light bar when its
+     * lightness is 0.5 or more) and moves on to its rule from the bar, which any bar allows; bar-line is a step of it;
+     * bar-ink the theme's dark or light ink, whichever stands further from bar; each of BAR_FROM starts from its colour
+     * of the palette. Each is fitted to its rules in that order, so that a rule against another role of the bar finds
+     * it laid: bar-on-selected, what stands on the plate, on the plate alone.
+     */
+    @NonNull
+    private static int[] layBars(@NonNull final int[] p, @ColorInt final int seed, final boolean dark)
+    {
+        final int[] bars = new int[KqDeriveTokens.BAR_ROLES.length];
+        final boolean light = oklch(seed)[0] >= 0.5;
+        bars[BAR_INDEX.get("bar")] = seed;
+        final double[] selected = KqDeriveTokens.BAR_SELECTED;
+        final double[] line = KqDeriveTokens.BAR_LINE;
+        final int plate = shift(seed, light ? selected[0] : selected[1], selected[2], 0.0);
+        bars[BAR_INDEX.get("bar-line")] = shift(seed, light ? line[0] : line[1], line[2], 0.0);
+        bars[BAR_INDEX.get("bar-selected")] = fitBar(p, bars, "bar-selected", plate);
+        final int darkInk = dark ? p[index("on-ink")] : p[index("ink")];
+        final int lightInk = dark ? p[index("ink")] : p[index("on-ink")];
+        bars[BAR_INDEX.get("bar-ink")] = fitBar(p, bars, "bar-ink", KqContrast.autoInk(seed, darkInk, lightInk));
+        for (int i = 0; i < KqDeriveTokens.BAR_FROM.length; i++)
+        {
+            final String name = KqDeriveTokens.BAR_FROM[i];
+            bars[BAR_INDEX.get(name)] = fitBar(p, bars, name, p[index(KqDeriveTokens.BAR_FROM_SOURCE[i])]);
+        }
+        return bars;
+    }
+
+    /** A role of a bar moved in lightness to its rules (KqDeriveTokens.BAR_RULE_*), on the roles laid so far. */
+    @ColorInt
+    private static int fitBar(@NonNull final int[] p, @NonNull final int[] bars, @NonNull final String name,
+                              @ColorInt final int start)
+    {
+        final List<Integer> grounds = new ArrayList<>();
+        final List<Double> minimums = new ArrayList<>();
+        for (int r = 0; r < KqDeriveTokens.BAR_RULE_FG.length; r++)
+        {
+            if (KqDeriveTokens.BAR_RULE_FG[r].equals(name))
+            {
+                for (final String ground : KqDeriveTokens.BAR_RULE_ON[r])
+                {
+                    grounds.add(colour(p, bars, ground));
+                    minimums.add(KqDeriveTokens.BAR_RULE_MIN[r]);
+                }
+            }
+        }
+        final int[] g = new int[grounds.size()];
+        final double[] m = new double[minimums.size()];
+        for (int i = 0; i < g.length; i++)
+        {
+            g[i] = grounds.get(i);
+            m[i] = minimums.get(i);
+        }
+        return fit(start, g, m, KqDeriveTokens.STEP).color;
     }
 
     private static int[] bubbleFills(@NonNull final int[] p, @NonNull final String side)
@@ -593,12 +756,17 @@ final class KqDerive
         return found != null ? found : p[index("switch-on")];
     }
 
-    /** Fits every colour of derive.fitted to all its rules at once, a few rounds, since one ground is another's ink. */
-    private static void applyRules(@NonNull final int[] p)
+    /**
+     * Fits every colour of derive.fitted, and of {@code more} (task 56: those of a person's screens), to all its rules
+     * at once, a few rounds, since one ground is another's ink.
+     */
+    private static void applyRules(@NonNull final int[] p, @NonNull final String[] more)
     {
+        final List<String> fitted = new ArrayList<>(java.util.Arrays.asList(KqDeriveTokens.FITTED));
+        fitted.addAll(java.util.Arrays.asList(more));
         for (int round = 0; round < KqDeriveTokens.ROUNDS; round++)
         {
-            for (final String name : KqDeriveTokens.FITTED)
+            for (final String name : fitted)
             {
                 final List<Integer> grounds = new ArrayList<>();
                 final List<Double> minimums = new ArrayList<>();
@@ -629,17 +797,21 @@ final class KqDerive
         }
     }
 
-    /** Every contrast rule the palette breaks: {rule, the index of its ground}. */
-    private static List<int[]> ruleFailures(@NonNull final int[] p)
+    /**
+     * Every contrast rule the palette breaks: {rule, the index of its ground}; those of a bar too when it has a
+     * person's bars.
+     */
+    private static List<int[]> ruleFailures(@NonNull final int[] p, @Nullable final int[] bars)
     {
         final List<int[]> failures = new ArrayList<>();
-        for (int r = 0; r < KqDeriveTokens.RULE_FG.length; r++)
+        final int rules = KqDeriveTokens.RULE_FG.length + (bars != null ? KqDeriveTokens.BAR_RULE_FG.length : 0);
+        for (int r = 0; r < rules; r++)
         {
-            for (int g = 0; g < KqDeriveTokens.RULE_ON[r].length; g++)
+            final String[] on = ruleOn(r);
+            for (int g = 0; g < on.length; g++)
             {
-                final double ratio = KqContrast.worstContrast(p[index(KqDeriveTokens.RULE_FG[r])],
-                                                              p[index(KqDeriveTokens.RULE_ON[r][g])]);
-                if (ratio < KqDeriveTokens.RULE_MIN[r] - 1e-9)
+                final double ratio = KqContrast.worstContrast(colour(p, bars, ruleFg(r)), colour(p, bars, on[g]));
+                if (ratio < ruleMin(r) - 1e-9)
                 {
                     failures.add(new int[]{r, g});
                 }
@@ -708,7 +880,7 @@ final class KqDerive
     {
         @NonNull
         final String code;
-        /** The person's colour that causes it: accent, bubble-own, bubble-other or ground. */
+        /** The person's colour that causes it: accent, bubble-own, bubble-other or ground; bars or screens (task 56). */
         @NonNull
         final String seed;
         @NonNull
@@ -721,6 +893,11 @@ final class KqDerive
         /** The nearest colour that clears every warning of the seed, or null when there is none. */
         @Nullable
         final Integer fix;
+        /**
+         * Whether it holds Apply: unreadable everywhere ("Your colours"), and for bars and screens each code of
+         * app-colours.blocking, marks too ("Colours of the whole app").
+         */
+        final boolean blocks;
 
         Warning(@NonNull final String code, @NonNull final String seed, @NonNull final String token,
                 @Nullable final String against, final double value, final double minimum, @Nullable final Integer fix)
@@ -732,6 +909,8 @@ final class KqDerive
             this.value = value;
             this.minimum = minimum;
             this.fix = fix;
+            this.blocks = isApp(seed) ? java.util.Arrays.asList(KqDeriveTokens.APP_BLOCKING).contains(code)
+                                      : UNREADABLE.equals(code);
         }
 
         @NonNull
@@ -739,8 +918,14 @@ final class KqDerive
         public String toString()
         {
             return code + " " + seed + " " + token + "/" + against + " " + value + " fix "
-                   + (fix == null ? "none" : hex(fix));
+                   + (fix == null ? "none" : hex(fix)) + (blocks ? " blocks" : "");
         }
+    }
+
+    /** Whether a seed is one of the whole app (task 56: bars or screens). */
+    static boolean isApp(@NonNull final String seed)
+    {
+        return SEED_BARS.equals(seed) || SEED_SCREENS.equals(seed);
     }
 
     /** A person's colours derived over a theme on a side: the palette and its warnings. */
@@ -758,14 +943,24 @@ final class KqDerive
         }
     }
 
-    /** A person's colours by seed from #rrggbb, those that are not colours left out. */
+    /**
+     * A person's colours of the conversation by seed (KqDeriveTokens.SEEDS) from #rrggbb, those that are not colours
+     * left out; bars and screens are passed over, as everything that draws a person's colours takes them from here.
+     */
     @NonNull
     static Map<String, Integer> colours(@Nullable final Map<String, String> person)
+    {
+        return colours(person, KqDeriveTokens.SEEDS);
+    }
+
+    /** A person's colours of the seeds given, from #rrggbb, those that are not colours left out. */
+    @NonNull
+    static Map<String, Integer> colours(@Nullable final Map<String, String> person, @NonNull final String[] seeds)
     {
         final Map<String, Integer> out = new LinkedHashMap<>();
         if (person != null)
         {
-            for (final String seed : KqDeriveTokens.SEEDS)
+            for (final String seed : seeds)
             {
                 final String value = person.get(seed);
                 if (value != null && value.matches("#[0-9a-fA-F]{6}"))
@@ -780,7 +975,9 @@ final class KqDerive
     /**
      * A person's colours over an authored theme: the theme's seeds with theirs on top. A warning per seed and code, in
      * the order unreadable or hard-to-read, the separation rules, marks; each with the fix of its seed when
-     * {@code withFixes}, else none (the fixes take hundreds of derivations: the screen asks for them apart).
+     * {@code withFixes}, else none (the fixes take hundreds of derivations: the screen asks for them apart). With bars
+     * or screens (task 56) a broken rule is the conversation's only when it breaks without them too, and the warnings of
+     * bars and screens come last (appWarnings).
      */
     @NonNull
     static Custom customPalette(@NonNull final String baseTheme, @NonNull final Map<String, Integer> custom,
@@ -788,6 +985,7 @@ final class KqDerive
     {
         final Seeds seeds = Seeds.of(baseTheme, variant).with(custom);
         final Palette palette = derivePalette(seeds, variant);
+        final java.util.Set<String> known = hasApp(seeds) ? failurePairs(seeds, variant) : null;
         final List<Object[]> found = new ArrayList<>();
         for (final String role : new String[]{SEED_OWN, SEED_OTHER})
         {
@@ -811,8 +1009,12 @@ final class KqDerive
         }
         for (final int[] failure : palette.failures)
         {
-            final String fg = KqDeriveTokens.RULE_FG[failure[0]];
-            final String ground = KqDeriveTokens.RULE_ON[failure[0]][failure[1]];
+            final String fg = ruleFg(failure[0]);
+            final String ground = ruleOn(failure[0])[failure[1]];
+            if (known != null && !known.contains(fg + " " + ground))
+            {
+                continue;
+            }
             final String seed = seedOf(custom.keySet(), fg, ground);
             boolean already = false;
             for (final Object[] f : found)
@@ -822,8 +1024,8 @@ final class KqDerive
             if (seed != null && !already)
             {
                 found.add(new Object[]{MARKS, seed, fg, ground,
-                                       KqContrast.worstContrast(palette.colors[index(fg)], palette.colors[index(ground)]),
-                                       KqDeriveTokens.RULE_MIN[failure[0]]});
+                                       KqContrast.worstContrast(palette.get(fg), palette.get(ground)),
+                                       ruleMin(failure[0])});
             }
         }
         final List<Warning> warnings = new ArrayList<>();
@@ -844,6 +1046,10 @@ final class KqDerive
             }
             warnings.add(new Warning(code, seed, (String) f[2], (String) f[3], Math.round((double) f[4] * 1000) / 1000.0,
                                      (double) f[5], fixes.get(seed)));
+        }
+        if (known != null)
+        {
+            warnings.addAll(appWarnings(seeds, variant, palette, known, withFixes));
         }
         return new Custom(palette, warnings);
     }
@@ -895,7 +1101,9 @@ final class KqDerive
     {
         final Map<String, Integer> trial = new LinkedHashMap<>(seeds.colors);
         trial.put(seed, colour);
-        final Palette palette = derivePalette(new Seeds(seeds.neutral, trial), variant);
+        final Seeds tried = new Seeds(seeds.neutral, trial);
+        final Palette palette = derivePalette(tried, variant);
+        final java.util.Set<String> known = hasApp(tried) ? failurePairs(tried, variant) : null;
         final java.util.Set<String> mine = Collections.singleton(seed);
         if (seed.startsWith("bubble-") && bestInk(palette.colors, seed) < KqDeriveTokens.BUBBLE_INK)
         {
@@ -910,7 +1118,9 @@ final class KqDerive
         }
         for (final int[] failure : palette.failures)
         {
-            if (seedOf(mine, KqDeriveTokens.RULE_FG[failure[0]], KqDeriveTokens.RULE_ON[failure[0]][failure[1]]) != null)
+            final String fg = ruleFg(failure[0]);
+            final String ground = ruleOn(failure[0])[failure[1]];
+            if ((known == null || known.contains(fg + " " + ground)) && seedOf(mine, fg, ground) != null)
             {
                 return false;
             }
@@ -948,6 +1158,199 @@ final class KqDerive
         }
         return nearestLightness(colour, c -> clean(seeds, variant, seed, c), KqDeriveTokens.STEP,
                                 KqDeriveTokens.FIX_LIGHTNESS_STEPS);
+    }
+
+    // ---- the warnings of bars and screens (task 56) ----
+
+    /** Whether the seeds hold a person's bars or screens. */
+    private static boolean hasApp(@NonNull final Seeds seeds)
+    {
+        for (final String seed : KqDeriveTokens.APP_SEEDS)
+        {
+            if (seeds.get(seed) != null)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The pairs "colour ground" that break their rule without a person's bars and screens (derive.py failure_pairs):
+     * what the seeds of the conversation and the theme break on their own.
+     */
+    @NonNull
+    private static java.util.Set<String> failurePairs(@NonNull final Seeds seeds, @NonNull final String variant)
+    {
+        final Map<String, Integer> plain = new LinkedHashMap<>(seeds.colors);
+        for (final String seed : KqDeriveTokens.APP_SEEDS)
+        {
+            plain.remove(seed);
+        }
+        final java.util.Set<String> out = new java.util.HashSet<>();
+        for (final int[] failure : derivePalette(new Seeds(seeds.neutral, plain), variant).failures)
+        {
+            out.add(ruleFg(failure[0]) + " " + ruleOn(failure[0])[failure[1]]);
+        }
+        return out;
+    }
+
+    /**
+     * The warning of a rule broken by bars or screens (derive.py app_code): text under 4.5:1 cannot be read, text under
+     * its 7:1 is hard to read, a mark under its 3:1 is hard to see.
+     */
+    @NonNull
+    static String appCode(final double ratio, final double minimum)
+    {
+        if (minimum >= 4.5)
+        {
+            return ratio < 4.5 ? UNREADABLE : HARD_TO_READ;
+        }
+        return MARKS;
+    }
+
+    /**
+     * What a person's bars and screens break (derive.py app_found), each {code, seed, token, against, value, min}:
+     * every rule that holds without them ({@code known} holds those that do not) and fails with them, a rule of a bar
+     * the bars' own; and the separation of the screens from the grounds of the meanings. In the order of APP_SEEDS,
+     * then unreadable, hard-to-read, meaning, marks.
+     */
+    @NonNull
+    private static List<Object[]> appFound(@NonNull final Seeds seeds, @NonNull final Palette palette,
+                                           @NonNull final java.util.Set<String> known)
+    {
+        final List<Object[]> found = new ArrayList<>();
+        for (final int[] failure : palette.failures)
+        {
+            final String fg = ruleFg(failure[0]);
+            final String ground = ruleOn(failure[0])[failure[1]];
+            final String seed = fg.startsWith("bar-") ? SEED_BARS : SEED_SCREENS;
+            if (!known.contains(fg + " " + ground) && seeds.get(seed) != null)
+            {
+                final double ratio = KqContrast.worstContrast(palette.get(fg), palette.get(ground));
+                final double minimum = ruleMin(failure[0]);
+                found.add(new Object[]{appCode(ratio, minimum), seed, fg, ground, ratio, minimum});
+            }
+        }
+        if (seeds.get(SEED_SCREENS) != null)
+        {
+            for (int r = 0; r < KqDeriveTokens.SCREEN_SEPARATION_FILL.length; r++)
+            {
+                final boolean colour = "colour".equals(KqDeriveTokens.SCREEN_SEPARATION_MEASURE[r]);
+                final String fill = KqDeriveTokens.SCREEN_SEPARATION_FILL[r];
+                for (final String other : KqDeriveTokens.SCREEN_SEPARATION_FROM[r])
+                {
+                    final double gap = colour ? hueDistance(palette.get(fill), palette.get(other))
+                                              : distance(palette.get(fill), palette.get(other));
+                    if (gap < KqDeriveTokens.SCREEN_SEPARATION_MIN[r] - 1e-9)
+                    {
+                        found.add(new Object[]{KqDeriveTokens.SCREEN_SEPARATION_WARNING[r], SEED_SCREENS, fill, other,
+                                               gap, KqDeriveTokens.SCREEN_SEPARATION_MIN[r]});
+                    }
+                }
+            }
+        }
+        final List<String> seedOrder = java.util.Arrays.asList(KqDeriveTokens.APP_SEEDS);
+        // List.sort is stable, as Python's sorted: the same seed and code keep the order they were found in.
+        found.sort((a, b) -> {
+            final int bySeed = Integer.compare(seedOrder.indexOf((String) a[1]), seedOrder.indexOf((String) b[1]));
+            return bySeed != 0 ? bySeed
+                               : Integer.compare(APP_ORDER.indexOf((String) a[0]), APP_ORDER.indexOf((String) b[0]));
+        });
+        return found;
+    }
+
+    /**
+     * The warnings of bars and screens (derive.py app_warnings), one per seed and code, each with the fix of its seed
+     * when {@code withFixes}, else none; {@link Warning#blocks} says whether it holds Apply.
+     */
+    @NonNull
+    private static List<Warning> appWarnings(@NonNull final Seeds seeds, @NonNull final String variant,
+                                             @NonNull final Palette palette, @NonNull final java.util.Set<String> known,
+                                             final boolean withFixes)
+    {
+        final List<Warning> warnings = new ArrayList<>();
+        final List<String> seen = new ArrayList<>();
+        final Map<String, Integer> fixes = new HashMap<>();
+        for (final Object[] f : appFound(seeds, palette, known))
+        {
+            final String code = (String) f[0];
+            final String seed = (String) f[1];
+            if (seen.contains(seed + " " + code))
+            {
+                continue;
+            }
+            seen.add(seed + " " + code);
+            if (withFixes && !fixes.containsKey(seed))
+            {
+                fixes.put(seed, appFix(seeds, variant, seed, known));
+            }
+            warnings.add(new Warning(code, seed, (String) f[2], (String) f[3], Math.round((double) f[4] * 1000) / 1000.0,
+                                     (double) f[5], fixes.get(seed)));
+        }
+        return warnings;
+    }
+
+    /**
+     * Whether bars or screens of this colour leave no warning of their own (derive.py app_clean). {@code known} is
+     * failurePairs of the seeds, which a colour of bars or screens does not change.
+     */
+    private static boolean appClean(@NonNull final Seeds seeds, @NonNull final String variant,
+                                    @NonNull final String seed, @ColorInt final int colour,
+                                    @NonNull final java.util.Set<String> known)
+    {
+        final Map<String, Integer> trial = new LinkedHashMap<>(seeds.colors);
+        trial.put(seed, colour);
+        final Seeds tried = new Seeds(seeds.neutral, trial);
+        for (final Object[] f : appFound(tried, derivePalette(tried, variant), known))
+        {
+            if (seed.equals(f[1]))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The nearest lightness of bars or screens that clears every warning of theirs, darker first (derive.py app_fix);
+     * null when there is none.
+     */
+    @Nullable
+    private static Integer appFix(@NonNull final Seeds seeds, @NonNull final String variant,
+                                  @NonNull final String seed, @NonNull final java.util.Set<String> known)
+    {
+        final Integer colour = seeds.get(seed);
+        if (colour == null)
+        {
+            return null;
+        }
+        return nearestLightness(colour, c -> appClean(seeds, variant, seed, c, known), KqDeriveTokens.STEP,
+                                KqDeriveTokens.FIX_LIGHTNESS_STEPS);
+    }
+
+    /**
+     * The swatches of bars or screens (derive.py app_swatches, app-colours.swatches): {light, dark} first of the neutral
+     * pair (no chroma), then at each hue of KqDeriveTokens.APP_SWATCH_HUES.
+     */
+    @NonNull
+    static int[][] appSwatches(@NonNull final String seed)
+    {
+        final int s = java.util.Arrays.asList(KqDeriveTokens.APP_SEEDS).indexOf(seed);
+        if (s < 0)
+        {
+            throw new IllegalArgumentException("no seed of the whole app " + seed);
+        }
+        final double[] neutral = KqDeriveTokens.APP_SWATCH_NEUTRAL[s];
+        final double[] sides = KqDeriveTokens.APP_SWATCH_SIDES[s];
+        final double[] hues = KqDeriveTokens.APP_SWATCH_HUES[s];
+        final int[][] out = new int[hues.length + 1][];
+        out[0] = new int[]{fromOklch(neutral[0], 0.0, 0.0), fromOklch(neutral[1], 0.0, 0.0)};
+        for (int h = 0; h < hues.length; h++)
+        {
+            out[h + 1] = new int[]{fromOklch(sides[0], sides[1], hues[h]), fromOklch(sides[2], sides[3], hues[h])};
+        }
+        return out;
     }
 
     // ---- the swatches of Your colours ----

@@ -207,7 +207,9 @@ DOCUMENTS = [
 # Task 56: a person's bars and screens, alone and beside the other seeds: quiet cases; a mid-grey bar on each side
 # and a saturated one, whose titles cannot reach 7:1 (hard to read, which holds nothing: the plate of the chosen tab
 # and what stands on it are fitted, so no bar holds Apply); each warning of the screens, a colour from the other
-# side on each side; black; the high contrast theme.
+# side on each side; black; the high contrast theme. The last two (Android level 3, 29.12.2026): a rule of a
+# bubble's ink that dark screens break is theirs, not the bubble's, and the warnings of the bars come before those
+# of the screens; and the fix of a bubble is sought by the same rule.
 APP_CUSTOM = [
     ("air", "light", {"bars": "#ffffff"}),
     ("air", "dark", {"bars": "#ffffff"}),
@@ -221,6 +223,8 @@ APP_CUSTOM = [
     ("rose", "black", {"screens": "#1f1820", "bars": "#ffffff"}),
     ("contrast", "light", {"screens": "#fbfcff", "bars": "#e8e0ff", "accent": "#2a6fdb"}),
     ("emerald", "dark", {"bars": "#0a3537", "bubble-own": "#244963"}),
+    ("air", "light", {"bubble-other": "#dfe8f5", "bars": "#808080", "screens": "#1c252f"}),
+    ("air", "light", {"bubble-other": "#eef1f5", "screens": "#1c252f"}),
 ]
 # What a client reads of bars and screens in a stored document (resolve_app), with the system light or dark.
 APP_DOCUMENTS = [

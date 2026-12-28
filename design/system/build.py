@@ -1950,14 +1950,22 @@ def java_argb(value):
 def android_derive_java(tokens):
     """KqDeriveTokens.java (task 16, part 3, design/DESIGN.md "Your colours"): what the port of derive.py on the device
     needs: the Air palette of each side by role, the seeds of every authored theme, the constants of derive, the
-    contrast and separation rules, and the swatches. A client never reads tokens.json at run time."""
+    contrast and separation rules, and the swatches; and app-colours, the seeds of the whole app with their steps, the
+    roles of a bar, their rules and the swatches (task 56). A client never reads tokens.json at run time."""
     derive_module, model = appearance_model(tokens)
     roles = list(model.base["light"])
     spec = tokens["derive"]
     seed_names = list(model.CUSTOM)
+    app = tokens["app-colours"]
+    screens = app["screens"]
+    bars = app["bars"]
+    app_seeds = list(model.APP)
 
     def table(values):
         return [f"            {value}," for value in values]
+
+    def steps(spec_of_step):
+        return [java_double(spec_of_step[key]) for key in ("on-light", "on-dark", "chroma")]
 
     out = [
         f"// {NOTICE}",
@@ -1967,7 +1975,9 @@ def android_derive_java(tokens):
         " * The derivation of a palette from a few seeds (task 16, design/DESIGN.md \"Themes on tokens\", \"Your colours\"), as",
         " * tools/appearance/derive.py reads it from tokens.json: the Air palette of each side by role (KqPaletteTokens.ROLES),",
         " * the seeds of every authored theme, the constants of derive, the contrast and separation rules, and the swatches",
-        " * of Your colours. KqDerive, the port of derive.py, reads them.",
+        " * of Your colours; and the seeds of the whole app, bars and screens (task 56, \"Colours of the whole app\"), with",
+        " * the steps of the screens, the roles of a bar, their rules and their swatches. KqDerive, the port of derive.py,",
+        " * reads them.",
         " */",
         "final class KqDeriveTokens",
         "{",
@@ -2054,6 +2064,55 @@ def android_derive_java(tokens):
         "    };",
         "    static final double[][] SWATCH_HUES = {",
         *table(java_doubles(spec["swatches"][seed]["hues"]) for seed in seed_names),
+        "    };",
+        "    /** Task 56 (design/DESIGN.md \"Colours of the whole app\"): the seeds of the whole app, by derive.Model.APP. */",
+        f"    static final String[] APP_SEEDS = {java_strings(app_seeds)};",
+        "    /** The grounds of the screens: each of SCREEN_STEPS in the seed's hue and chroma, each of SCREEN_KEPT in its own,",
+        "     * at the difference of lightness the theme has between it and surface; SCREEN_FITTED fitted besides FITTED. */",
+        *java_field("static final String[] SCREEN_STEPS", [java_string(name) for name in screens["steps"]]),
+        *java_field("static final String[] SCREEN_KEPT", [java_string(name) for name in screens["kept"]]),
+        *java_field("static final String[] SCREEN_FITTED", [java_string(name) for name in screens["fitted"]]),
+        "    /** The separation rules of the screens: the fill, what it stands apart from, how far, how, the code. */",
+        *java_field("static final String[] SCREEN_SEPARATION_FILL",
+                    [java_string(rule["fill"]) for rule in screens["separation"]]),
+        "    static final String[][] SCREEN_SEPARATION_FROM = {",
+        *table(java_strings(rule["from"]) for rule in screens["separation"]),
+        "    };",
+        *java_field("static final double[] SCREEN_SEPARATION_MIN",
+                    [java_double(rule["min"]) for rule in screens["separation"]]),
+        *java_field("static final String[] SCREEN_SEPARATION_MEASURE",
+                    [java_string(rule.get("measure", "oklab")) for rule in screens["separation"]]),
+        *java_field("static final String[] SCREEN_SEPARATION_WARNING",
+                    [java_string(rule["warning"]) for rule in screens["separation"]]),
+        "    /** The roles of a bar (app-colours.bars.roles): they exist only in a palette with a person's bars. */",
+        *java_field("static final String[] BAR_ROLES", [java_string(name) for name in bars["roles"]]),
+        "    /** The roles of a bar that start from a colour of the palette, in the order they are fitted, and that colour. */",
+        *java_field("static final String[] BAR_FROM", [java_string(name) for name in bars["from"]]),
+        *java_field("static final String[] BAR_FROM_SOURCE", [java_string(source) for source in bars["from"].values()]),
+        "    /** The plate of the chosen tab and the hairline: the step on a light bar, on a dark one, the chroma factor. */",
+        *java_field("static final double[] BAR_SELECTED", steps(bars["selected"])),
+        *java_field("static final double[] BAR_LINE", steps(bars["line"])),
+        "    /** The contrast rules of a bar: the ink, its grounds, the least ratio. */",
+        *java_field("static final String[] BAR_RULE_FG", [java_string(rule["fg"]) for rule in bars["contrast"]]),
+        "    static final String[][] BAR_RULE_ON = {",
+        *table(java_strings(rule["on"]) for rule in bars["contrast"]),
+        "    };",
+        *java_field("static final double[] BAR_RULE_MIN", [java_double(rule["min"]) for rule in bars["contrast"]]),
+        "    /** The codes of the warnings of bars and screens that hold Apply. */",
+        *java_field("static final String[] APP_BLOCKING", [java_string(code) for code in app["blocking"]]),
+        "    /** The swatches of bars and screens by APP_SEEDS: the lightness of the neutral pair on the light and the dark",
+        "     * side; the lightness and chroma of the others on each side; their hues. */",
+        "    static final double[][] APP_SWATCH_NEUTRAL = {",
+        *table(java_doubles((app["swatches"][seed]["neutral"]["light"], app["swatches"][seed]["neutral"]["dark"]))
+               for seed in app_seeds),
+        "    };",
+        "    static final double[][] APP_SWATCH_SIDES = {",
+        *table(java_doubles((app["swatches"][seed]["light"]["lightness"], app["swatches"][seed]["light"]["chroma"],
+                             app["swatches"][seed]["dark"]["lightness"], app["swatches"][seed]["dark"]["chroma"]))
+               for seed in app_seeds),
+        "    };",
+        "    static final double[][] APP_SWATCH_HUES = {",
+        *table(java_doubles(app["swatches"][seed]["hues"]) for seed in app_seeds),
         "    };",
         "",
         "    private KqDeriveTokens()",

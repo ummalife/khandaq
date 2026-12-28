@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -224,6 +226,23 @@ final class NgcFileNackBudget
     {
         final Entry e = entries.get(key);
         return (e != null) && e.gaveUp;
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the keys that start with {@code prefix} of the files
+     * given up that nothing brought back since: Delete of a group finds its files given up by them.
+     */
+    synchronized List<String> gaveUpWith(final String prefix)
+    {
+        final List<String> keys = new ArrayList<>();
+        for (final Map.Entry<String, Entry> e : entries.entrySet())
+        {
+            if (e.getValue().gaveUp && e.getKey().startsWith(prefix))
+            {
+                keys.add(e.getKey());
+            }
+        }
+        return keys;
     }
 
     /** The requests the file has taken since it started, in every window. */

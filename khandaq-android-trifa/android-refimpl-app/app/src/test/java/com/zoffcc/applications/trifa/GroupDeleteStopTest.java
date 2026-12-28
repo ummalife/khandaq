@@ -50,8 +50,9 @@ import static org.junit.Assert.assertTrue;
  * here stops as Cancel stops it, and the members that send it are told so alone (STOP), by the rule of Clear history:
  * one whose bytes come here, whatever its age (its assembly is open, a tap or its row of the history asked for it, it
  * was given up after a silence), and one that waits for a tap and came within the window a cleared history remembers.
- * An older one that waits tells nobody. A serve of a file here whole to a member ends before the file goes, and a send
- * of ours stops and waits for no member after it, its mark of an earlier run too.
+ * An older one that waits tells nobody. A serve of a file here whole to a member, of the whole file or of the chunks
+ * it asked for, ends before the file goes, and so does a send of ours, which waits for no member after it; its mark
+ * goes, one of an earlier run and one of a file that neither goes nor waits too.
  *
  * <p>Against the stand-in toxcore of GroupFileStopToldTest: a group of us and two members, A and B, who take every
  * packet; the app's database in memory, the parts of the files in a plain folder. The group is deleted as its menu
@@ -267,6 +268,8 @@ public class GroupDeleteStopTest
             {
                 atChunk3.countDown();
                 await(goOn);
+                // It is still on its way for a while once the delete has stopped it.
+                NgcGroupFileTransfer.sleepQuietly(1_000L);
             }
         };
         // As Send sends it (HelperGroup.send_group_file): ours to send until it went whole, across a restart too.
@@ -276,6 +279,8 @@ public class GroupDeleteStopTest
         deleteNow();
         goOn.countDown();
         awaitDeleted();
+        assertFalse("our send still goes after its file went",
+                    NgcGroupFileTransfer.isOutgoingGoing(group, ours.msg_id_hash));
         awaitSendsOf(ours);
         settle();
         assertEquals("went to A after the delete", upTo(3), wentTo(Tox.A, ours));
@@ -350,6 +355,51 @@ public class GroupDeleteStopTest
         assertFalse("its serve still goes after its file went", NgcGroupFileTransfer.servesTo(held, Tox.A));
         awaitServe(held, Tox.A);
         assertEquals("went after the delete", Arrays.asList(BEGIN, 0, 1, 2), wentTo(Tox.A, held));
+    }
+
+    @Test
+    public void our_file_that_neither_goes_nor_waits_keeps_no_mark_either() throws Exception
+    {
+        final GroupMessage ours = ours(3);
+        // Pending alone, as a send that failed here leaves it (said not sent, for Send again), or one that waits for
+        // the members of its group to settle before it goes (GroupResendSettle).
+        NgcGroupFileTransfer.markOutgoingPending(group, ours.msg_id_hash);
+        settle();
+        assertNotNull(HelperGeneric.get_g_opts(pendingMark(ours)));
+        assertFalse(NgcGroupFileTransfer.isOutgoingGoing(group, ours.msg_id_hash));
+        assertFalse(NgcGroupFileTransfer.isOutgoingWaiting(group, ours.msg_id_hash));
+        deleteTheGroup();
+        settle();
+        assertFalse("it is pending", NgcGroupFileTransfer.isOutgoingPending(group, ours.msg_id_hash));
+        assertNull("its mark is kept", HelperGeneric.get_g_opts(pendingMark(ours)));
+    }
+
+    @Test
+    public void a_serve_of_the_chunks_a_member_asked_for_ends_before_the_file_goes_too() throws Exception
+    {
+        final GroupMessage held = heldFile(6);
+        GroupFileHolderServe.useForTest(
+                new GroupFileStopToldTest.SignedName("report.pdf".getBytes(StandardCharsets.UTF_8)));
+        final CountDownLatch atChunk2 = new CountDownLatch(1);
+        final CountDownLatch goOn = new CountDownLatch(1);
+        Tox.hook = (peer, data) -> {
+            if (peer == Tox.A && Integer.valueOf(2).equals(chunkOf(data, held)))
+            {
+                atChunk2.countDown();
+                await(goOn);
+                NgcGroupFileTransfer.sleepQuietly(1_000L);
+            }
+        };
+        // A's request for what it misses: every chunk but the first.
+        NgcGroupFileTransfer.serveTheirFile(held, Tox.A, new boolean[]{false, true, true, true, true, true});
+        assertTrue("the serve did not come to chunk 2", atChunk2.await(WAIT_MS, TimeUnit.MILLISECONDS));
+        deleteNow();
+        waitUntil(() -> HelperGroup.is_ngc_send_cancelled(group, held.msg_id_hash), 5_000L);
+        goOn.countDown();
+        awaitDeleted();
+        assertFalse("its serve still goes after its file went", NgcGroupFileTransfer.servesTo(held, Tox.A));
+        awaitServe(held, Tox.A);
+        assertEquals("went after the delete", Arrays.asList(BEGIN, 1, 2), wentTo(Tox.A, held));
     }
 
     // ---- helpers ----

@@ -5957,6 +5957,9 @@ public class HelperGroup
             @Override
             public void run()
             {
+                // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the sends of its files, stopped before the
+                // group was left (GroupListHolder.delete_group_now), end before the files go.
+                HelperMessageDelete.awaitSendsOfDeletedGroup(group_identifier);
                 // KHANDAQ (16.12.2026): the group's files first, on this thread, before their rows go.
                 delete_group_all_files(group_identifier, MainActivity::delete_files_of_group_message);
                 try
@@ -10031,6 +10034,28 @@ public class HelperGroup
             return false;
         }
         return ngc_manual_download_requested.contains(ngc_file_progress_key(groupId, msgIdHash));
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the transfer ids, in lower case, of the files of the
+     * group {@code groupId} that a tap asked for in this run (mark_ngc_manual_download_requested).
+     */
+    static java.util.Set<String> ngc_manual_downloads_requested_in_group(final String groupId)
+    {
+        final java.util.Set<String> ids = new java.util.HashSet<>();
+        if (groupId == null)
+        {
+            return ids;
+        }
+        final String prefix = ngc_file_progress_key(groupId, "");
+        for (final String key : ngc_manual_download_requested)
+        {
+            if (key.startsWith(prefix))
+            {
+                ids.add(key.substring(prefix.length()));
+            }
+        }
+        return ids;
     }
 
     static void touch_ngc_transfer_progress(final String groupId, final String msgIdHash)

@@ -1,7 +1,9 @@
 package com.zoffcc.applications.trifa;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -102,6 +104,23 @@ final class NgcFileServes
             }
         }
         return false;
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the keys of the resends queued or running that start
+     * with {@code prefix}: Delete of a group stops those of its files.
+     */
+    synchronized List<String> keysWith(final String prefix)
+    {
+        final List<String> keys = new ArrayList<>();
+        for (final String key : asked.keySet())
+        {
+            if (key.startsWith(prefix))
+            {
+                keys.add(key);
+            }
+        }
+        return keys;
     }
 
     /**

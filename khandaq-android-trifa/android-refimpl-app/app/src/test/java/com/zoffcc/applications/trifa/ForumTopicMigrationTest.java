@@ -314,7 +314,8 @@ public class ForumTopicMigrationTest
 
     /**
      * The statements of the rows dated near a time: of ForumTopicPlaces, sent near it and received near it; of
-     * GroupCaptionRows (task 50), the rows of a group sent in the 512 ms before a row of ours whose edit waits.
+     * GroupCaptionRows (task 50), the rows of a group sent in the 512 ms before a row of ours whose edit waits; of
+     * HelperMessageDelete (MED-16), the rows of a group deleted here sent in its last 210 minutes, whose files stop.
      */
     private static List<String> near()
     {
@@ -322,12 +323,13 @@ public class ForumTopicMigrationTest
         for (final Map.Entry<String, String> query : SormQueriesForTest.queriesOf("GroupMessage").entrySet())
         {
             if ((query.getValue().contains("ForumTopicPlaces.java:") && !query.getKey().contains(" id DESC "))
-                || query.getValue().contains("GroupCaptionRows.java:"))
+                || query.getValue().contains("GroupCaptionRows.java:")
+                || (query.getValue().contains("HelperMessageDelete.java:") && query.getKey().contains(SENT_NEAR)))
             {
                 near.add(query.getKey());
             }
         }
-        assertEquals(near.toString(), 3, near.size());
+        assertEquals(near.toString(), 4, near.size());
         return near;
     }
 
@@ -337,7 +339,8 @@ public class ForumTopicMigrationTest
      * every row of the group (task 48): the ones sent by the new index, in their order, the ones received by the index
      * of the time of arrival, whose few rows alone are sorted. Without statistics and after ANALYZE, which knows groups
      * of hundreds of rows. KHANDAQ (task 50): so are the rows of the 512 ms before a row of ours whose edit waits,
-     * whether it is a row of a caption (GroupCaptionRows), by the new index too.
+     * whether it is a row of a caption (GroupCaptionRows), by the new index too. KHANDAQ (MED-16): and the rows of a
+     * group deleted here sent in its last 210 minutes, whose files stop (HelperMessageDelete).
      */
     @Test
     public void the_rows_near_a_quoted_time_are_read_by_the_time_never_through_the_whole_group()
@@ -700,8 +703,8 @@ public class ForumTopicMigrationTest
             }
             assertEquals("analyzed " + analyzed + ", " + changed.size() + " changed:\n" + String.join("\n", changed),
                          0, changed.size());
-            // ForumTopicPlaces' rows sent near a time, and GroupCaptionRows' (task 50).
-            assertEquals(2, sentNear);
+            // ForumTopicPlaces' rows sent near a time, GroupCaptionRows' (task 50) and HelperMessageDelete's (MED-16).
+            assertEquals(3, sentNear);
             assertEquals(1, topicRows);
             assertEquals(queries.size() - sentNear - topicRows, unchanged);
             takeStep(db);

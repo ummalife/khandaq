@@ -1071,7 +1071,8 @@ public class HelperMessageDelete
 
     /**
      * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): how long Clear history waits at most for a serve of a member's
-     * file here whole that it stopped: a serve stopped ends at its next packet.
+     * file here whole that it stopped, and Delete of a group for the sends of its files: a send stopped ends at its
+     * next packet.
      */
     static final long CLEARED_SERVES_WAIT_MS = 3_000L;
 
@@ -1116,11 +1117,8 @@ public class HelperMessageDelete
                     }
                     continue;
                 }
-                if ((((now - m.sent_timestamp) <= GroupMessageTombstones.CLEARED_WINDOW_MS)
-                     || bytesComeHere(m, askedHere))
-                    && !HelperGroup.is_ngc_incoming_stopped(m.group_identifier, m.msg_id_hash))
+                if (stopsAsItsHistoryGoes(m, now, askedHere))
                 {
-                    HelperGroup.stop_ngc_incoming_file(m);
                     stopped.add(m);
                 }
                 else
@@ -1147,6 +1145,119 @@ public class HelperMessageDelete
             Log.i(TAG, "stopFilesOfClearedHistory:tombstones:EE:" + e.getMessage());
         }
         awaitServesEnd(served);
+    }
+
+    /**
+     * KHANDAQ (MED-16, MED-18, docs/LARGE-FILES.md section 5, docs/GROUP-SETTINGS.md section 8 rule 5): Delete of the
+     * group {@code groupId}, before the group is left (GroupListHolder.delete_group_now): its files stop while its
+     * members can still hear it. A member's file not here whole stops by the rule of Clear history
+     * (stopsAsItsHistoryGoes): one whose bytes come here, whatever its age, and one sent within the window a cleared
+     * history remembers; nothing is kept as deleted, as the group goes. Only the rows of those are read, on the
+     * calling thread: the group's rows of that window, and those of the files whose bytes come here, each found by its
+     * id, never every row of the group. A send of ours stops and waits for no member after it, and a serve of a file
+     * here whole to a member stops; the thread that deletes the group's messages waits for them to end
+     * (awaitSendsOfDeletedGroup).
+     */
+    static void stopFilesOfDeletedGroup(final String groupId)
+    {
+        if (groupId == null)
+        {
+            return;
+        }
+        final String id = groupId.toLowerCase(Locale.ROOT);
+        final long now = System.currentTimeMillis();
+        final java.util.Set<String> askedHere = HelperGroup.ngc_asked_here_in_group(id);
+        // By their ids: in the order of the history.
+        final java.util.Map<Long, GroupMessage> rows = new java.util.TreeMap<>();
+        try
+        {
+            for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierDatedEq(id)
+                                            .sent_timestampDatedBetween(
+                                                    now - GroupMessageTombstones.CLEARED_WINDOW_MS - 1L,
+                                                    Long.MAX_VALUE).toList())
+            {
+                rows.put(m.id, m);
+            }
+            final java.util.Set<String> coming = new java.util.LinkedHashSet<>(askedHere);
+            coming.addAll(NgcGroupFileTransfer.incomingFilesOf(id));
+            coming.addAll(HelperGroup.ngc_manual_downloads_requested_in_group(id));
+            for (final String msgIdHash : coming)
+            {
+                final GroupMessage m = HelperGroup.find_group_message_by_msg_id_hash(id, msgIdHash);
+                if (m != null)
+                {
+                    rows.put(m.id, m);
+                }
+            }
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "stopFilesOfDeletedGroup:rows:EE:" + e.getMessage());
+        }
+        for (final GroupMessage m : rows.values())
+        {
+            try
+            {
+                if ((m.direction == 0) && (m.msg_id_hash != null) && !m.msg_id_hash.isEmpty()
+                    && (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+                    && !HelperFiletransfer.isGroupMessageMediaReady(m, null))
+                {
+                    stopsAsItsHistoryGoes(m, now, askedHere);
+                }
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "stopFilesOfDeletedGroup:EE:" + e.getMessage());
+            }
+        }
+        for (final String msgIdHash : NgcGroupFileTransfer.sendsOf(id))
+        {
+            HelperGroup.cancel_ngc_file_send(id, msgIdHash);
+            NgcGroupFileTransfer.forgetOutgoing(id, msgIdHash);
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): on the thread that deletes the messages of a deleted
+     * group, before its files go: waits until no send of ours and no serve of a file of the group goes,
+     * CLEARED_SERVES_WAIT_MS at most (stopFilesOfDeletedGroup stopped them), so nothing reads a file once its copy
+     * goes; then no file of ours waits for its members any more (NgcGroupFileTransfer.forgetOutgoingOfGroup).
+     */
+    static void awaitSendsOfDeletedGroup(final String groupId)
+    {
+        if (groupId == null)
+        {
+            return;
+        }
+        final long until = NgcGroupFileTransfer.nowMs() + CLEARED_SERVES_WAIT_MS;
+        while (NgcGroupFileTransfer.sendsGoIn(groupId))
+        {
+            if ((NgcGroupFileTransfer.nowMs() >= until) || !NgcGroupFileTransfer.sleepQuietly(20L))
+            {
+                Log.i(TAG, "awaitSendsOfDeletedGroup: a send still goes");
+                break;
+            }
+        }
+        NgcGroupFileTransfer.forgetOutgoingOfGroup(groupId);
+    }
+
+    /**
+     * KHANDAQ (MED-16, MED-18, docs/LARGE-FILES.md section 5): a member's file not here whole whose row goes with the
+     * history of its group (Clear history, Delete of the group) stops as Cancel stops it, and the members that send it
+     * are told so alone: one whose bytes come here, whatever its age (bytesComeHere), and one sent within the window a
+     * cleared history remembers (GroupMessageTombstones.CLEARED_WINDOW_MS); not one stopped here before, whose senders
+     * were told then. True when it stopped now.
+     */
+    private static boolean stopsAsItsHistoryGoes(final GroupMessage m, final long now,
+                                                 final java.util.Set<String> askedHere)
+    {
+        if ((((now - m.sent_timestamp) <= GroupMessageTombstones.CLEARED_WINDOW_MS) || bytesComeHere(m, askedHere))
+            && !HelperGroup.is_ngc_incoming_stopped(m.group_identifier, m.msg_id_hash))
+        {
+            HelperGroup.stop_ngc_incoming_file(m);
+            return true;
+        }
+        return false;
     }
 
     /**

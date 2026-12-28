@@ -725,7 +725,9 @@ enum ChatListContent {
                                      chatKey: ChatWallpaperTarget.key(of: chat))
     }
 
-    /// The group is left (when toxcore still has it) and goes from this device with what it kept here.
+    /// The group is left (when toxcore still has it) and goes from this device with what it kept here. KHANDAQ (MED-16,
+    /// docs/GROUP-SETTINGS.md section 8 rule 5): the groups submanager leaves it once the members that send its files
+    /// were told they stopped (STOP); once left, a member alone can be told nothing.
     static func leaveAndRemove(_ chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) {
         // Read while the chat is still there: removing it below invalidates it.
         KhandaqCommunity.willLeave(chat)
@@ -737,15 +739,8 @@ enum ChatListContent {
         AirLocalStore.shared.dropOutgoingInvites(groupKey: chat.groupChatIdHex ?? "")
         // KHANDAQ (29.11.2026, inbox #70): and which of its members each contact said they are.
         AirLocalStore.shared.dropInviteMembers(groupKey: chat.groupChatIdHex ?? "")
-        if chat.groupNumber >= 0 {
-            do {
-                try submanagerGroups.leaveGroup(withNumber: OCTToxGroupNumber(chat.groupNumber), partMessage: nil)
-            }
-            catch {
-                // Still remove the local chat if the tox leave fails (already left, disconnected).
-            }
-        }
-        submanagerGroups.removeAllMessages(in: chat, removeChat: true, leaveGroup: false)
+        // The local chat goes if the tox leave fails too (already left, disconnected).
+        submanagerGroups.removeAllMessages(in: chat, removeChat: true, leaveGroup: true)
     }
 }
 

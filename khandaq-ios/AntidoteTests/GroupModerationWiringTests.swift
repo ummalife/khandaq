@@ -246,7 +246,8 @@ final class GroupModerationWiringTests: XCTestCase {
     /// A file that comes live is asked of by the member that sends it, before its assembly: a file of one packet and a
     /// BEGIN keep nothing, no row and no transfer, after the notice of v2 its BEGIN names and before a source or the
     /// downloads rule is asked; and one whole that has no row, taken while it came, has its copy go. The notification
-    /// its push preview showed goes.
+    /// its push preview showed goes. So are a BEGIN that reaches the main thread with no row yet and a file with none
+    /// that comes as a ban comes to hold (testAFileUnderWayStopsAsABanThatKeepsItOutComesToHold).
     func testAFileThatComesLiveIsCheckedByItsSenderBeforeItsAssemblyAndAtItsEnd() throws {
         let transfer = try Self.source(Self.fileTransfer)
         let packet = try XCTUnwrap(Self.body(of: "- (void)handleIncomingPacketWithGroupNumber:(uint32_t)groupNumber\n", in: transfer))
@@ -292,8 +293,103 @@ final class GroupModerationWiringTests: XCTestCase {
             "if ([realmManager groupReadyFileDuplicateExistsInChat:chat fileName:fileName fileSize:fileSize]) {",
             "OCTMessageAbstract *completeMessage = [realmManager addGroupMessageWithFileName:fileName",
         ], "a file whole with no row")
-        XCTAssertEqual(Self.count("moderationKeepsOutLiveGroupFileWithGroupNumber:", in: impl), 3,
-                       "its method, the block and the end alone")
+        XCTAssertEqual(Self.count("moderationKeepsOutLiveGroupFileWithGroupNumber:", in: impl), 5,
+                       "its method, the block, the end, a BEGIN with no row and a file with none as a ban holds alone")
+    }
+
+    /// A member's file that comes when a ban that keeps it out comes to hold stops at once (rules 32 and 36), as
+    /// Android's NgcGroupFileTransfer.stopKeptOut stops it: each file the transfer puts together for the group, by the
+    /// key its row is looked up by, is asked of by its row, the bytes of a row of the history by their author's time
+    /// alone, or by the member that sends it while its BEGIN made no row yet. A BEGIN that reaches the main thread
+    /// after the ban is asked of again, after a row stopped here and before the row is made or changed; so is a file
+    /// whole, before it comes into its row; and a tap, before anything asks for the file, asks nobody. A row stops as
+    /// on Cancel; a file with no row is forgotten, telling nobody. Four places ask of the bytes of a row, and no other.
+    func testAFileUnderWayStopsAsABanThatKeepsItOutComesToHold() throws {
+        let transfer = try Self.source(Self.fileTransfer)
+        let comingHead = "- (NSDictionary<NSString *, NSString *> *)incomingFilesComingInGroupNumber:"
+            + "(uint32_t)groupNumber"
+        let coming = try XCTUnwrap(Self.body(of: comingHead + "\n", in: transfer), "no files that come")
+        Self.assertBareInOrder(coming, [
+            "@synchronized (self.assemblies) { coming = self.assemblies.allValues; }",
+            "for (OCTNgcIncomingAssembly *assembly in coming) { @synchronized (assembly) {",
+            "if (assembly.groupNumber == groupNumber && assembly.msgId.length == 32) {",
+            "files[msgIdHex] = assembly.rowPublicKeyHex ?: @\"\";",
+        ], "the files that come")
+        XCTAssertTrue(Self.bare(try Self.source(Self.fileTransferHeader)).contains(Self.bare(comingHead + ";")))
+
+        let impl = try Self.source(Self.groups)
+        let held = try XCTUnwrap(Self.body(of: "- (void)moderationBanHeldKey:(NSString *)key"
+                                           + " chatId:(NSString *)chatId\n", in: impl))
+        Self.assertBareInOrder(held, [
+            "[realmManager forgetGroupMemberFirstSeenWithPublicKeyHex:key forChat:chat];",
+            "[self moderationStopGroupFilesKeptOutInChat:chat];",
+        ], "a ban that comes to hold")
+        let stops = try XCTUnwrap(Self.body(of: "- (void)moderationStopGroupFilesKeptOutInChat:(OCTChat *)chat\n",
+                                            in: impl))
+        Self.assertBareInOrder(stops, [
+            "[self.fileTransfer incomingFilesComingInGroupNumber:groupNumber];",
+            "OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex senderPubkey:key"
+                + " chat:chat];",
+            "const BOOL keptOut = row ? [self moderationKeepsOutBytesOfGroupFileRow:row inChat:chat]"
+                + " : [self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber author:key"
+                + " msgIdHex:msgIdHex];",
+            "if (! keptOut) { continue; }",
+            "[self moderationStopGroupFileOfRow:row msgIdHex:msgIdHex groupNumber:groupNumber];",
+        ], "the files that come as a ban comes to hold")
+        let bytes = try XCTUnwrap(Self.body(of: "- (BOOL)moderationKeepsOutBytesOfGroupFileRow:"
+                                            + "(OCTMessageAbstract *)row inChat:(OCTChat *)chat\n", in: impl))
+        Self.assertBareInOrder(bytes, [
+            "|| [row isOutgoing] || row.groupPrivateMessage) { return NO; }",
+            "if ([self moderationKeepsOutHistoryInChat:chat author:file.groupSenderPubkey textId:0"
+                + " fileIdHex:file.groupMsgIdHashHex dateInterval:[row shownDateInterval]]) { return YES; }",
+            "return ! row.groupHistorySync && ! [self.groupModerations admitsLiveOfChatId:chat.groupChatIdHex"
+                + " author:file.groupSenderPubkey what:kOCTGroupModerationWhatFile"
+                + " anchor:[OCTGroupModeration fileAnchorOfHex:file.groupMsgIdHashHex]];",
+        ], "the bytes of a row")
+        let stop = try XCTUnwrap(Self.body(of: "- (void)moderationStopGroupFileOfRow:"
+                                           + "(nullable OCTMessageAbstract *)row\n", in: impl))
+        Self.assertBareInOrder(stop, [
+            "if (row && [self stopGroupFileForMessage:row error:nil]) { return; }",
+            "[self.fileTransfer stopIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex];",
+        ], "the stop of a file kept out")
+
+        let begin = try XCTUnwrap(Self.body(of: "- (void)handleIncomingGroupFileBeginWithGroupNumber:"
+                                            + "(uint32_t)groupNumber\n", in: impl))
+        Self.assertBareInOrder(begin, [
+            "if (OCTGroupFileRowStoppedHere(existing)) {",
+            "const BOOL keptOut = existing ? [self moderationKeepsOutBytesOfGroupFileRow:existing inChat:chat]"
+                + " : [self moderationKeepsOutLiveGroupFileWithGroupNumber:groupNumber author:senderPublicKeyHex"
+                + " msgIdHex:msgIdHex];",
+            "if (keptOut) {",
+            "[self moderationStopGroupFileOfRow:existing msgIdHex:msgIdHex groupNumber:groupNumber]; return; }",
+            "if (existing) {",
+        ], "a BEGIN that reaches the main thread")
+        let complete = try XCTUnwrap(Self.body(of: "- (void)handleIncomingGroupFileCompleteWithGroupNumber:"
+                                               + "(uint32_t)groupNumber\n", in: impl))
+        Self.assertBareInOrder(complete, [
+            "if (OCTGroupFileRowStoppedHere(stored)) {",
+            "if (stored && [self moderationKeepsOutBytesOfGroupFileRow:stored inChat:chat]) {",
+            "[[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];",
+            "[self moderationStopGroupFileOfRow:stored msgIdHex:msgIdHex groupNumber:groupNumber]; return; }",
+            "BOOL handled = [realmManager markGroupIncomingFileReadyInChat:chat",
+        ], "a file whole")
+        let tap = try XCTUnwrap(Self.body(of: "- (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message"
+                                          + " error:(NSError **)error\n", in: impl))
+        Self.assertBareInOrder(tap, [
+            "[self setupFileTransferIfNeeded];",
+            "if (! [self isSourcedGroupFileRow:message]"
+                + " && [self moderationKeepsOutBytesOfGroupFileRow:message inChat:chat]) {",
+            "[self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber"
+                + " msgIdHex:file.groupMsgIdHashHex];",
+            "f.fileType = OCTMessageFileTypeCanceled; f.pausedBy = OCTMessageFilePausedByUserCancel;"
+                + " f.groupTransferProgress = 0.0f; }]; return YES; }",
+            "[self.groupFilesNotSentAgain removeObject:message.uniqueIdentifier];",
+            "[self.fileTransfer fetchIncomingFileWithGroupNumber:",
+        ], "a tap")
+        XCTAssertEqual(Self.count("[self moderationKeepsOutBytesOfGroupFileRow:", in: impl), 4,
+                       "the bytes of a row are asked of in another number of places")
+        XCTAssertEqual(Self.count("[self moderationStopGroupFilesKeptOutInChat:", in: impl), 1,
+                       "the files that come stop elsewhere than as a ban comes to hold")
     }
 
     /// An edit and a reaction are asked of live, by their author, before they change a row; the author's own delete
@@ -320,8 +416,8 @@ final class GroupModerationWiringTests: XCTestCase {
         let delete = try XCTUnwrap(Self.body(of: "- (BOOL)handleIncomingGroupDeletePacketWithGroupNumber:(OCTToxGroupNumber)groupNumber\n",
                                              in: impl))
         XCTAssertFalse(delete.contains("groupModerations"), "their 01 42 of a message of their own was asked of")
-        XCTAssertEqual(Self.count("[self.groupModerations admitsLiveOfChatId:", in: impl), 4,
-                       "a text, an edit, a reaction and a file alone")
+        XCTAssertEqual(Self.count("[self.groupModerations admitsLiveOfChatId:", in: impl), 5,
+                       "a text, an edit, a reaction, a file and the bytes of a row alone")
     }
 
     /// What a deletion or a purge takes goes as a message at its end goes, and so does what the author's own 01 42

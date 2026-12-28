@@ -139,6 +139,9 @@ final class VideoMessageSession {
     /// KHANDAQ (APP-13 i22, docs/SPOKEN.md section 5): the views of the conversation under the overlay of a locked
     /// circle, out of what VoiceOver reads while it stands, each with the value it had; none while they are read.
     private var hiddenUnder: [(view: UIView, wasHidden: Bool)] = []
+    /// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): the screen round the overlay as the overlay found it, given back
+    /// as it goes (uncover); nil while none stands.
+    private var covered: Covered?
     /// KHANDAQ (APP-10, 16.12.2026): the ring of the recording, once a frame of the screen, reading the time recorded
     /// once a frame, where each picture of the camera stepped it.
     private(set) lazy var recordingFrames = CircleFrames { [weak self] in
@@ -158,6 +161,7 @@ final class VideoMessageSession {
     deinit {
         recorder?.cancel()
         pending?.discard()
+        uncoverTheBar()
     }
 
     // MARK: - Recording
@@ -378,7 +382,8 @@ final class VideoMessageSession {
     /// The live circle or the preview over the conversation, above the field. KHANDAQ (APP-13 i21, docs/SPOKEN.md
     /// section 5): with no change of the screen, which took VoiceOver's focus into the view from where the person's
     /// action had put it: the field gives Stop the camera button's focus as the circle locks, and Send as the preview
-    /// comes (ChatInputView.focusStop, giveTheRecordButtonsFocus), as Android's overlay does.
+    /// comes (ChatInputView.focusStop, giveTheRecordButtonsFocus), as Android's overlay does. KHANDAQ (APP-13 i23): the
+    /// screen round it as Android's, all of the content under the overlay but the field (cover).
     private func show(_ view: UIView) {
         guard let host = host else {
             return
@@ -395,6 +400,167 @@ final class VideoMessageSession {
         else {
             host.addSubview(view)
         }
+        cover(view, in: host)
+    }
+
+    /// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): the screen round `overlay`, just put into `host`, as all of the
+    /// content goes under Android's overlay (CircleOverlay, APP-13 a7). The field rises over the whole conversation and
+    /// the overlay comes right under it, so that the field alone stands over the dimming: what the conversation draws
+    /// over the field's place, its strips, its tray, its reply and its jumps, goes under it with the log (and, from the
+    /// lock, out of the reading, hideUnder). No scroll view under it scrolls to its top at a tap of the status bar, as
+    /// Android has no such tap. The header's bar goes under a dimming of its own while the conversation is on the
+    /// screen (coverTheBar). VoiceOver's escape on the field, the live circle or the preview goes back (goBack). Each
+    /// as it was is kept and given back as the overlay goes (uncover).
+    private func cover(_ overlay: UIView, in host: UIView) {
+        let first = covered == nil
+        if first {
+            var cover = Covered()
+            if let navigation = presenter?.navigationController, !navigation.isNavigationBarHidden {
+                cover.bar = navigation.navigationBar
+            }
+            if let field = field, field.superview === host,
+               let index = host.subviews.firstIndex(where: { $0 === field }) {
+                cover.field = field
+                cover.overField = host.subviews[(index + 1)...].map { view -> () -> UIView? in
+                    return { [weak view] in view }
+                }
+            }
+            covered = cover
+        }
+        if let field = covered?.field, field.superview === host {
+            host.bringSubview(toFront: overlay)
+            host.bringSubview(toFront: field)
+        }
+        if first, let index = host.subviews.firstIndex(where: { $0 === overlay }) {
+            for case let scroll as UIScrollView in host.subviews[..<index] {
+                covered?.scrollsToTop.append((view: scroll, was: scroll.scrollsToTop))
+                scroll.scrollsToTop = false
+            }
+        }
+        let escape = { [weak self] () -> Bool in
+            return self?.goBack() ?? false
+        }
+        (field as? ChatInputView)?.escapeOfTheOverlay = escape
+        if let view = overlay as? VideoMessageOverlayView {
+            view.onEscape = escape
+            view.onWindow = { [weak self] onScreen in
+                self?.barOnTheScreen(onScreen)
+            }
+        }
+        if overlay.window != nil {
+            coverTheBar()
+        }
+    }
+
+    /// KHANDAQ (APP-13 i23): the screen round an overlay as the overlay found it.
+    private struct Covered {
+        /// The field raised over the conversation, and the views that stood over it, nearest first.
+        weak var field: UIView?
+        var overField: [() -> UIView?] = []
+        /// Each scroll view under the overlay, with its scroll to the top at a tap of the status bar.
+        var scrollsToTop: [(view: UIScrollView, was: Bool)] = []
+        /// The header's bar of the conversation's navigation, under `barDimming` while the conversation is on the
+        /// screen, its touch held by the dimming (KhandaqNavigationBar.holdTouch).
+        weak var bar: UINavigationBar?
+        var barDimming: UIView?
+        /// The conversation under the overlay left the reading (hideUnder): the bar under its dimming leaves it too,
+        /// its own value kept in `barWasHidden` while it is out (readTheBar).
+        var barOutOfReading = false
+        var barWasHidden: Bool?
+    }
+
+    /// The overlay came onto the window or left it, with the conversation's screen: the bar of the navigation, which
+    /// every screen of it shares, is under the dimming only while the conversation is on the screen, so that a screen
+    /// the conversation goes back to, or one that comes over it, has its own bar as ever.
+    private func barOnTheScreen(_ onScreen: Bool) {
+        if onScreen {
+            coverTheBar()
+        }
+        else {
+            uncoverTheBar()
+        }
+    }
+
+    /// The header's bar under a dimming of the overlay's colour, its frame the bar's as the bar turns or changes its
+    /// height, with no touch, as Android's toolbar stands under its overlay; out of the reading once the conversation
+    /// is (hideUnder). The dimming takes a touch over the bar and holds the bar's own (KhandaqNavigationBar.holdTouch),
+    /// whatever order the views of the navigation stand in; the bar's isUserInteractionEnabled is UIKit's, which had
+    /// given it back after a swipe back given up, the dimming still standing.
+    private func coverTheBar() {
+        guard let bar = covered?.bar, covered?.barDimming == nil, let container = bar.superview else {
+            return
+        }
+        let dimming = UIView()
+        dimming.backgroundColor = KQColor.scrim
+        dimming.accessibilityIdentifier = "air.chat.circle.header-dimming"
+        dimming.translatesAutoresizingMaskIntoConstraints = false
+        container.insertSubview(dimming, aboveSubview: bar)
+        NSLayoutConstraint.activate([
+            dimming.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            dimming.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+            dimming.topAnchor.constraint(equalTo: bar.topAnchor),
+            dimming.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+        ])
+        covered?.barDimming = dimming
+        (bar as? KhandaqNavigationBar)?.holdTouch(by: dimming)
+        if covered?.barOutOfReading == true {
+            readTheBar(false)
+        }
+    }
+
+    /// The header's bar as it was: no dimming, its touch and its reading back.
+    private func uncoverTheBar() {
+        guard let dimming = covered?.barDimming else {
+            return
+        }
+        (covered?.bar as? KhandaqNavigationBar)?.letTouch(by: dimming)
+        dimming.removeFromSuperview()
+        covered?.barDimming = nil
+        readTheBar(true)
+    }
+
+    /// The header's bar out of what VoiceOver reads, its own value kept, or back with it.
+    private func readTheBar(_ read: Bool) {
+        guard let bar = covered?.bar else {
+            return
+        }
+        if !read, covered?.barWasHidden == nil {
+            covered?.barWasHidden = bar.accessibilityElementsHidden
+            bar.accessibilityElementsHidden = true
+        }
+        else if read, let was = covered?.barWasHidden {
+            bar.accessibilityElementsHidden = was
+            covered?.barWasHidden = nil
+        }
+    }
+
+    /// The screen round the overlay as it was, as the overlay goes: the bar, the scroll to the top of each scroll view,
+    /// the field in its place among the conversation's views, and no escape of the overlay.
+    private func uncover() {
+        uncoverTheBar()
+        guard let cover = covered else {
+            return
+        }
+        covered = nil
+        cover.scrollsToTop.forEach { $0.view.scrollsToTop = $0.was }
+        if let field = cover.field, let host = field.superview,
+           let over = cover.overField.lazy.compactMap({ $0() }).first(where: { $0.superview === host }) {
+            host.insertSubview(field, belowSubview: over)
+        }
+        (field as? ChatInputView)?.escapeOfTheOverlay = nil
+    }
+
+    /// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): VoiceOver's escape while an overlay stands does what the way
+    /// back does, as TalkBack's Back does on Android: the conversation goes, and the circle with it (its
+    /// viewWillDisappear ends a recording; a preview goes with its session). Nothing, and false, where there is no way
+    /// back.
+    private func goBack() -> Bool {
+        guard let presenter = presenter, let navigation = presenter.navigationController,
+              navigation.topViewController === presenter, navigation.viewControllers.count > 1 else {
+            return false
+        }
+        _ = navigation.popViewController(animated: true)
+        return true
     }
 
     /// KHANDAQ (APP-13 i18, docs/SPOKEN.md section 5): a screen reader's focus in the overlay, on the live circle's
@@ -408,6 +574,8 @@ final class VideoMessageSession {
         view.removeFromSuperview()
         // KHANDAQ (APP-13 i22): the conversation under it is read again as it goes, before a focus moves.
         showUnder()
+        // KHANDAQ (APP-13 i23): and the screen round it is as it was.
+        uncover()
         if focused {
             (field as? ChatInputView)?.focusTheRecordButton()
         }
@@ -417,19 +585,27 @@ final class VideoMessageSession {
     /// what VoiceOver reads while the overlay stands, as it leaves the eye under the overlay's dimming, as Android's
     /// does from the lock (APP-13 a7): each view under `overlay` in the conversation's view, the log and what is drawn
     /// with it there, is accessibilityElementsHidden, with the value it had kept. A focus in it goes to `target` first,
-    /// Stop of the field's bar or Send of the preview, as a view out of the reading holds no focus. What stands over
-    /// the overlay, the field and the strips drawn over its dimming, stays read as it stays seen, and so does the
-    /// header. A second call changes nothing; a held circle leaves the conversation read: the finger holds the camera
-    /// button.
+    /// Stop of the field's bar or Send of the preview, as a view out of the reading holds no focus. Only the field
+    /// stands over the overlay (show, APP-13 i23), and stays read as it stays seen; the header's bar under its dimming
+    /// leaves the reading with the conversation, and a focus on it goes to `target` too. A second call changes nothing;
+    /// a held circle leaves the conversation read: the finger holds the camera button.
     private func hideUnder(_ overlay: UIView, focusGoesTo target: UIView?) {
         guard hiddenUnder.isEmpty, let host = overlay.superview,
               let index = host.subviews.firstIndex(where: { $0 === overlay }) else {
             return
         }
         let under = Array(host.subviews[..<index])
-        let focusWasUnder = VideoMessageSession.focusStands(in: under)
+        var covers: [UIView] = under
+        if let bar = covered?.bar {
+            covers.append(bar)
+        }
+        let focusWasUnder = VideoMessageSession.focusStands(in: covers)
         hiddenUnder = under.map { (view: $0, wasHidden: $0.accessibilityElementsHidden) }
         under.forEach { $0.accessibilityElementsHidden = true }
+        covered?.barOutOfReading = true
+        if covered?.barDimming != nil {
+            readTheBar(false)
+        }
         if focusWasUnder, let target = target {
             ChatInputView.post(UIAccessibilityLayoutChangedNotification, target)
         }
@@ -527,11 +703,18 @@ final class VideoMessageIconButton: UIButton {
     }
 }
 
+/// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): the live circle or the preview as an overlay of the session, which
+/// tells it what VoiceOver's escape on it does and hears when it comes onto the window or leaves it (cover).
+protocol VideoMessageOverlayView: AnyObject {
+    var onEscape: (() -> Bool)? { get set }
+    var onWindow: ((Bool) -> Void)? { get set }
+}
+
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the live circle while a circle records: the picture in a circle
 /// in the middle, as large as fits (at most 320 across) over the dimmed conversation, the ring that fills in a minute in
 /// `accent`, 3 wide, and Switch camera. The front camera's picture is mirrored, as a mirror is (the source's layer).
 /// KHANDAQ (redesign v2, C04): Switch camera is the kit's icon button over media, the glyph of the call's switch.
-final class VideoMessageRecordingView: UIView {
+final class VideoMessageRecordingView: UIView, VideoMessageOverlayView {
     static let largest: CGFloat = 320
 
     let circle = UIView()
@@ -552,6 +735,10 @@ final class VideoMessageRecordingView: UIView {
 
     /// Locked: the hands are free; Switch camera stays.
     var locked = false
+    /// KHANDAQ (APP-13 i23): VoiceOver's escape on the live circle, on Switch camera: the way back of the session.
+    var onEscape: (() -> Bool)?
+    /// KHANDAQ (APP-13 i23): the view came onto the window or left it, with the conversation's screen.
+    var onWindow: ((Bool) -> Void)?
 
     init(source: CALayer) {
         self.source = source
@@ -608,13 +795,25 @@ final class VideoMessageRecordingView: UIView {
     @objc private func switchTapped() {
         onSwitchCamera?()
     }
+
+    override func accessibilityPerformEscape() -> Bool {
+        if let escape = onEscape, escape() {
+            return true
+        }
+        return super.accessibilityPerformEscape()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        onWindow?(window != nil)
+    }
 }
 
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the preview of a locked recording: the circle plays with sound,
 /// looping, in the middle of the screen; Send and Delete. Nothing goes until Send. KHANDAQ (redesign v2, C04; Android
 /// b0be0b1a4): Delete is the kit's icon button over media (it was white on the danger fill); Send keeps its plate.
 /// KHANDAQ (task 47): a tap on the circle pauses it where it stands, and the next plays it on from there.
-final class VideoMessagePreviewView: UIView {
+final class VideoMessagePreviewView: UIView, VideoMessageOverlayView {
     let circle = VideoMessagePreviewCircle()
     let sendButton = UIButton(type: .custom)
     let deleteButton = VideoMessageIconButton(type: .custom)
@@ -626,6 +825,10 @@ final class VideoMessagePreviewView: UIView {
     private(set) var pausedByTap = false
     var onSend: (() -> Void)?
     var onDelete: (() -> Void)?
+    /// KHANDAQ (APP-13 i23): VoiceOver's escape on the preview: the way back of the session.
+    var onEscape: (() -> Bool)?
+    /// KHANDAQ (APP-13 i23): the view came onto the window or left it, with the conversation's screen.
+    var onWindow: ((Bool) -> Void)?
 
     init(path: String) {
         self.path = path
@@ -730,6 +933,14 @@ final class VideoMessagePreviewView: UIView {
         else if !pausedByTap {
             player?.play()
         }
+        onWindow?(window != nil)
+    }
+
+    override func accessibilityPerformEscape() -> Bool {
+        if let escape = onEscape, escape() {
+            return true
+        }
+        return super.accessibilityPerformEscape()
     }
 
     override func layoutSubviews() {

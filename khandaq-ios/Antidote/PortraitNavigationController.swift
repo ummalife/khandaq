@@ -79,6 +79,33 @@ final class KhandaqNavigationBar: UINavigationBar {
         keepDrawnActions()
     }
 
+    // MARK: The touch held over the bar (APP-13 i23)
+
+    /// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): what holds the bar's touch, held weakly: the dimming of a
+    /// circle's overlay over the bar while it stands (VideoMessageSession.coverTheBar), as Android's toolbar stands
+    /// under its overlay. While one holds it the bar and all on it take no touch, whatever UIKit sets the bar's own
+    /// touch to: after a swipe back given up UIKit had given it back, the dimming still over the bar (seen on the
+    /// simulator, 28.12.2026), so isUserInteractionEnabled is left to UIKit.
+    private let touchHolders = NSHashTable<AnyObject>.weakObjects()
+
+    /// `holder` holds the bar's touch until it lets it go (letTouch) or is gone.
+    func holdTouch(by holder: AnyObject) {
+        touchHolders.add(holder)
+    }
+
+    func letTouch(by holder: AnyObject) {
+        touchHolders.remove(holder)
+    }
+
+    /// Something holds the bar's touch.
+    var touchHeld: Bool {
+        return !touchHolders.allObjects.isEmpty
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        return touchHeld ? nil : super.hitTest(point, with: event)
+    }
+
     // MARK: The actions drawn on the bar (iOS 27)
 
     /// KHANDAQ (iOS 27, 19.12.2026, main): the actions of the screen on top drawn on the bar (AirHeaderActions): the last

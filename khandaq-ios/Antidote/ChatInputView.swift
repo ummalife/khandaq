@@ -4,6 +4,7 @@
 
 import UIKit
 import SnapKit
+import UniformTypeIdentifiers
 
 private struct Constants {
     static let TopBorderHeight = 0.5
@@ -92,11 +93,12 @@ enum VoiceHoldGeometry {
 /// KHANDAQ (0.2.60): the field of a message takes a photo pasted into it (users pasted photos, as in other
 /// messengers, and nothing happened): it goes through onPasteImages, to the preview a photo from the library goes
 /// through. Text pastes as before, and so does a copy that holds text besides a picture. The pasteboard is read
-/// through the three blocks, which the tests replace.
+/// through the three blocks, which the tests replace. KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG is a
+/// file, never words: a photo copied with one pastes as the photo (holdsWords).
 final class ChatInputTextView: UITextView {
     var onPasteImages: (([UIImage]) -> Void)?
     var pasteboardHasImages: () -> Bool = { AppPasteboard.current.hasImages }
-    var pasteboardHasStrings: () -> Bool = { AppPasteboard.current.hasStrings }
+    var pasteboardHasStrings: () -> Bool = { ChatInputTextView.holdsWords(AppPasteboard.current) }
     var pasteboardImages: () -> [UIImage] = { AppPasteboard.current.images ?? [] }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
@@ -109,6 +111,15 @@ final class ChatInputTextView: UITextView {
     /// Whether a paste now takes the pictures copied as photos: pictures alone, in a chat that sends photos.
     var pastesPhotos: Bool {
         return onPasteImages != nil && pasteboardHasImages() && !pasteboardHasStrings()
+    }
+
+    /// Whether the copy holds words, told as hasStrings tells, by the types of its items and without reading them. A
+    /// copy whose types of text are all an SVG's holds none; when no type is text, the pasteboard's own answer stands.
+    static func holdsWords(_ pasteboard: UIPasteboard) -> Bool {
+        guard pasteboard.hasStrings else { return false }
+        let text = (pasteboard.types(forItemSet: nil) ?? []).joined().compactMap { UTType($0) }
+            .filter { $0.conforms(to: .text) }
+        return text.isEmpty || text.contains { !$0.conforms(to: .svg) }
     }
 
     override func paste(_ sender: Any?) {

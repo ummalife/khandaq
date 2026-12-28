@@ -14,10 +14,19 @@ import XCTest
  off, and the place its send kept goes. A serve here of a member's file whole to another member ends, and the copies of
  the files go once it ended, 3 s at most.
 
+ Leave the group (rules 2 and 3) stops the group's files the same way before the group is left, while a member alone
+ can still be told, and its rows stay: a member's file is stopped as its Cancel stops it, and a send of ours that has
+ not gone whole is called off as its Cancel calls it off, said not sent, with Send again; a file of ours that went
+ whole stays sent. The serves here end, and go again when a member asks once the group lets us in again: what the
+ transfer kept of our files of the group is forgotten as it is left, as at a restart of the app, so such a member is
+ answered under the number the group has then. Leave and delete the history goes the way of Delete. A leave the app
+ makes by itself stops no file.
+
  On the groups submanager of objcTox with a profile of the test's own (GroupTestBed) and a stand-in for toxcore
  (DeleteStopTox) that keeps what reaches it, in order. Before, Delete left the group first, and each STOP after it was
  refused: nothing goes to one member alone in a group whose leave waits for its notice. Clear history told every file
- that waits for a tap, whatever its age, and the copies went while a serve still read one.
+ that waits for a tap, whatever its age, and the copies went while a serve still read one. Leave and keep the history
+ stopped no file, and Leave and delete the history left first, so no STOP could go.
  */
 final class GroupDeleteStopTests: XCTestCase {
     /// The member the files come from, peer 1 of the group.
@@ -255,6 +264,297 @@ final class GroupDeleteStopTests: XCTestCase {
         XCTAssertLessThanOrEqual(tox.chunks.count - chunksAtClear, 1, "the serve went on after the clear")
     }
 
+    // MARK: - Leave
+
+    /// Leave and keep the history (rule 2), as the dossier runs it: a member's file that still comes, sent 5 hours
+    /// ago, is told stopped to its sender, once and alone, before the notice of the leave goes to the group. Its row
+    /// stays, stopped as its Cancel stops it, and the chat stays as one we left. A file of another chat is left as it
+    /// is. Before, the group was left with no STOP.
+    func testLeaveTellsTheSenderOfAFileThatComesBeforeTheGroupIsLeftAndKeepsItsRow() throws {
+        let (bed, tox, groups) = try start()
+        let comes = try memberFile(Self.id(0xA1), .loading, age: 5 * Self.hour)
+        let elsewhere = try fileRow(Self.id(0xA2), .loading, age: Self.hour, path: nil, size: 3, member: true,
+                                    chatId: "another chat")
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+
+        XCTAssertTrue(Self.within(seconds: 3) { groups.isGroupLeft(for: bed.chat) }, "the group was not left")
+        try settle()
+        XCTAssertEqual(tox.said, ["1 stop", "notice"], "the STOP did not go before the leave")
+        XCTAssertEqual(tox.stops, [Self.stop(of: 0xA1)])
+        XCTAssertFalse(bed.chat.isInvalidated, "the chat went")
+        XCTAssertEqual(try fileRows(), 1, "the row of the file went")
+        XCTAssertEqual(comes.messageFile?.fileType, .canceled, "the row of the file was not stopped")
+        XCTAssertEqual(comes.messageFile?.pausedBy, .userCancel)
+        XCTAssertEqual(elsewhere.messageFile?.fileType, .loading, "a file of another chat was stopped")
+    }
+
+    /// A member's file that waits for a tap, sent 3 hours ago, is told stopped as the group is left, its row stopped as
+    /// Decline stops it; one sent 4 hours ago stays as it was and tells nobody, and so do one stopped here before and
+    /// one here whole.
+    func testLeaveTellsOfAFileThatWaitsForATapWithin210MinutesAndOfNoOlderOne() throws {
+        let (bed, tox, groups) = try start()
+        let recent = try memberFile(Self.id(0xA3), .waitingConfirmation, age: 3 * Self.hour)
+        let older = try memberFile(Self.id(0xA4), .waitingConfirmation, age: 4 * Self.hour)
+        try memberFile(Self.id(0xA5), .canceled, age: Self.hour)
+        let whole = try memberFile(Self.id(0xA6), .ready, age: Self.hour)
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+
+        XCTAssertTrue(Self.within(seconds: 3) { groups.isGroupLeft(for: bed.chat) }, "the group was not left")
+        try settle()
+        XCTAssertEqual(tox.said, ["1 stop", "notice"])
+        XCTAssertEqual(tox.stops, [Self.stop(of: 0xA3)])
+        XCTAssertEqual(recent.messageFile?.fileType, .canceled, "the row of the file was not stopped")
+        XCTAssertEqual(older.messageFile?.fileType, .waitingConfirmation, "an older file that waits was stopped")
+        XCTAssertEqual(whole.messageFile?.fileType, .ready)
+        XCTAssertEqual(try fileRows(), 4)
+    }
+
+    /// Our files that have not gone whole as the group is left: one that goes, the place its send kept for a restart of
+    /// the app in the profile (an earlier run kept it), and one queued that waits for a member. Each is called off as
+    /// its Cancel calls it off: said not sent, with Send again, out of the queue, its place gone. Nobody is told, and
+    /// with no STOP to go the group is left at once. Before, the sends went on until the group was left.
+    func testLeaveCallsOffOurSendsAsTheirCancelDoesAndLeavesAtOnce() throws {
+        let (bed, tox, groups) = try start()
+        let goes = try fileRow(Self.id(0xA7), .loading, age: 60, path: nil, size: 3, member: false)
+        let place = try keptPlace(of: goes)
+        let waits = try fileRow(Self.id(0xA8), .loading, age: 60, path: nil, size: 3, member: false,
+                                pausedBy: .connection, pending: true)
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+
+        XCTAssertTrue(groups.isGroupLeft(for: bed.chat), "the group was not left at once")
+        try settle()
+        XCTAssertTrue(try cancelled().isSuperset(of: [Self.id(0xA7).lowercased(), Self.id(0xA8).lowercased()]),
+                      "a send of ours was not called off")
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: place), "the place its send kept stayed")
+        for row in [goes, waits] {
+            XCTAssertEqual(row.messageFile?.fileType, .canceled, "a file of ours was not said not sent")
+            XCTAssertEqual(row.messageFile?.pausedBy, .userCancel)
+            XCTAssertEqual(row.messageFile?.groupTransferProgress, 0)
+            XCTAssertFalse(row.groupPendingSend, "a file of ours stayed queued")
+        }
+        XCTAssertEqual(try fileRows(), 2)
+        XCTAssertEqual(tox.stops, [])
+        XCTAssertEqual(tox.said, ["notice"])
+    }
+
+    /// Our files that went whole as the group is left stay sent: one of chunks and one of a single packet, each
+    /// handed to toxcore whole in this run while its row still says it goes (its send ends after), and one sent
+    /// before. None is called off nor said not sent. Not red before: Leave stopped no file.
+    func testOurFilesThatWentWholeStaySentAtTheLeave() throws {
+        let (bed, _, groups) = try start()
+        let transfer = try self.transfer()
+        // A member is there to send to; what an offer of ours tells the group besides is not this test's.
+        transfer.memberToSendToBlock = { _ in true }
+        transfer.offerSentBlock = nil
+        var going: [OCTMessageAbstract] = []
+        for (byte, size) in [(UInt8(0xB1), Self.size(ofChunks: 3)), (UInt8(0xB2), 1_000)] {
+            let path = try ourFile(byte, size: size)
+            going.append(try fileRow(Self.id(byte), .loading, age: 60, path: path, size: OCTToxFileSize(size),
+                                     member: false))
+            var sent: Bool?
+            transfer.sendFile(atPath: path, groupNumber: bed.group, msgIdHex: Self.id(byte), offered: nil,
+                              progress: nil) { ok, _ in
+                sent = ok
+            }
+            XCTAssertTrue(Self.within(seconds: 20) { sent != nil }, "the send did not end")
+            XCTAssertEqual(sent, true, "the send did not go whole")
+        }
+        let before = try fileRow(Self.id(0xB3), .ready, age: Self.hour, path: try ourFile(0xB3, size: 1_000),
+                                 size: 1_000, member: false)
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+
+        XCTAssertTrue(groups.isGroupLeft(for: bed.chat), "the group was not left")
+        try settle()
+        XCTAssertTrue(try cancelled().isDisjoint(with: [UInt8(0xB1), 0xB2, 0xB3].map { Self.id($0).lowercased() }),
+                      "a file of ours that went whole was called off")
+        for row in going {
+            XCTAssertEqual(row.messageFile?.fileType, .loading, "a file of ours that went whole was said not sent")
+            XCTAssertNotEqual(row.messageFile?.pausedBy, .userCancel)
+        }
+        XCTAssertEqual(before.messageFile?.fileType, .ready)
+    }
+
+    /// A send of ours in chunks still under way as the group is left, held by the pace of the transfer once chunks of
+    /// it went: it has not gone whole, so it is called off as its Cancel calls it off, said not sent, with Send again,
+    /// and with no STOP to go the group is left at once. Before, it went on until the group was left.
+    func testASendOfOursStillUnderWayIsCalledOffAtTheLeave() throws {
+        let (bed, _, groups) = try start()
+        let transfer = try self.transfer()
+        transfer.memberToSendToBlock = { _ in true }
+        transfer.offerSentBlock = nil
+        let pace = HeldPace()
+        self.pace = pace
+        pace.hold(transfer)
+        let size = Self.size(ofChunks: 10)
+        let path = try ourFile(0xBD, size: size)
+        let goes = try fileRow(Self.id(0xBD), .loading, age: 60, path: path, size: OCTToxFileSize(size), member: false)
+        transfer.sendFile(atPath: path, groupNumber: bed.group, msgIdHex: Self.id(0xBD), offered: nil,
+                          progress: nil) { _, _ in }
+        XCTAssertTrue(Self.within(seconds: 10) { pace.sleeping.value }, "the send did not reach the pace")
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+
+        XCTAssertTrue(groups.isGroupLeft(for: bed.chat), "the group was not left at once")
+        XCTAssertTrue(try cancelled().contains(Self.id(0xBD).lowercased()), "the send under way was not called off")
+        XCTAssertEqual(goes.messageFile?.fileType, .canceled, "the file of ours under way was not said not sent")
+        XCTAssertEqual(goes.messageFile?.pausedBy, .userCancel)
+    }
+
+    /// The STOPs of the files Leave stops go through the queue of the transfer: while that queue is held past 2 s, the
+    /// group is left once 2 s passed all the same, its chat kept. A serve here to a member, of a member's file whole
+    /// here and of a file of ours, ends as Leave starts: neither sends more while the leave waits. Before, the group
+    /// was left at once.
+    func testLeaveWhoseStopsWaitPast2SecondsLeavesAfterThemWithItsServesEnded() throws {
+        let (bed, tox, groups) = try start()
+        try memberFile(Self.id(0xB4), .loading, age: Self.hour)
+        let transfer = try self.transfer()
+        try serve(Self.id(0xB5), path: try wholeFile(0xB5, chunks: 100), chunks: 100, on: transfer)
+        try askWhole(ofOurFile: 0xB6, chunks: 100, on: transfer)
+        XCTAssertTrue(Self.within(seconds: 10) { tox.chunks(of: 0xB5) >= 2 && tox.chunks(of: 0xB6) >= 2 },
+                      "the serves did not start")
+        let held = DispatchSemaphore(value: 0)
+        try stopQueue().async {
+            _ = held.wait(timeout: .now() + 4)
+        }
+        defer {
+            held.signal()
+        }
+
+        let leftAt = Date()
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+        let theirsAtLeave = tox.chunks(of: 0xB5)
+        let oursAtLeave = tox.chunks(of: 0xB6)
+
+        XCTAssertTrue(Self.within(seconds: 4) { tox.said.contains("notice") }, "the group was not left")
+        let left = Date().timeIntervalSince(leftAt)
+        XCTAssertGreaterThan(left, 1.5, "the leave did not wait for the STOPs")
+        XCTAssertLessThan(left, 3, "the leave waited past 2 s")
+        XCTAssertTrue(Self.within(seconds: 1) { groups.isGroupLeft(for: bed.chat) }, "the chat was not left")
+        XCTAssertFalse(bed.chat.isInvalidated, "the chat went")
+        XCTAssertLessThanOrEqual(tox.chunks(of: 0xB5) - theirsAtLeave, 2, "the serve of a member's file went on")
+        XCTAssertLessThanOrEqual(tox.chunks(of: 0xB6) - oursAtLeave, 2, "the serve of a file of ours went on")
+    }
+
+    /// Once the group lets us in again (here its leave went through, as toxcore's leave goes once its notice went),
+    /// nothing the Leave did refuses a member that asks for a file here: a file of ours sent before the leave, and a
+    /// member's file here whole, each go whole to the member that asks for it. Not red before: Leave touched no file.
+    func testOnceTheGroupLetsUsInAgainAFileHereGoesToTheMemberThatAsksForIt() throws {
+        let (bed, tox, groups) = try start()
+        let path = try ourFile(0xB7, size: Self.size(ofChunks: 4))
+        try fileRow(Self.id(0xB7), .ready, age: Self.hour, path: path, size: OCTToxFileSize(Self.size(ofChunks: 4)),
+                    member: false)
+        let theirs = try wholeFile(0xB8, chunks: 4)
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+        XCTAssertTrue(groups.isGroupLeft(for: bed.chat), "the group was not left")
+        groups.leavePendingGroupsNow()
+        XCTAssertTrue(Self.within(seconds: 3) { tox.said.contains("leave") }, "the leave did not go through")
+
+        let transfer = try self.transfer()
+        try askWhole(ofOurFile: 0xB7, path: path, on: transfer)
+        try serve(Self.id(0xB8), path: theirs, chunks: 4, on: transfer)
+        XCTAssertTrue(Self.within(seconds: 10) { tox.chunks(of: 0xB7) == 4 && tox.chunks(of: 0xB8) == 4 },
+                      "a file here did not go to the member that asked for it")
+    }
+
+    /// As the group is left, the transfer forgets what it kept of our files of the group, as a restart of the app does:
+    /// once the group lets us in again, under the number it has then, a member that asks for a file of ours sent before
+    /// the leave gets all of it under that number, the file found again.
+    func testOnceTheGroupLetsUsInAgainAFileOfOursGoesUnderTheNumberTheGroupHasThen() throws {
+        let (bed, tox, groups) = try start()
+        let transfer = try self.transfer()
+        transfer.memberToSendToBlock = { _ in true }
+        transfer.offerSentBlock = nil
+        let size = Self.size(ofChunks: 4)
+        let path = try ourFile(0xBE, size: size)
+        try fileRow(Self.id(0xBE), .ready, age: 60, path: path, size: OCTToxFileSize(size), member: false)
+        var sent: Bool?
+        transfer.sendFile(atPath: path, groupNumber: bed.group, msgIdHex: Self.id(0xBE), offered: nil,
+                          progress: nil) { ok, _ in
+            sent = ok
+        }
+        XCTAssertTrue(Self.within(seconds: 20) { sent != nil }, "the send did not end")
+        XCTAssertEqual(sent, true, "the send did not go whole")
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+        XCTAssertTrue(groups.isGroupLeft(for: bed.chat), "the group was not left")
+        groups.leavePendingGroupsNow()
+        XCTAssertTrue(Self.within(seconds: 3) { tox.said.contains("leave") }, "the leave did not go through")
+        let again = bed.group + 1
+        bed.realmManager.update(bed.chat, with: {
+            ($0 as AnyObject).setValue(Int(again), forKey: "groupNumber")
+        })
+
+        try askWhole(ofOurFile: 0xBE, path: path, group: again, on: transfer)
+        XCTAssertTrue(Self.within(seconds: 10) { tox.chunks(of: 0xBE, inGroup: again) == 4 },
+                      "the file did not go under the number the group has now")
+        try settle()
+        XCTAssertEqual(tox.chunks(of: 0xBE), 4, "a chunk of the file went under another number")
+    }
+
+    /// A leave the app makes by itself, as the moderation of the group removed or banned us (GROUP-MODERATION.md rules
+    /// 39 and 40), stops no file of the group: no STOP could go there. Not red before.
+    func testALeaveTheAppMakesByItselfStopsNoFile() throws {
+        let (bed, tox, groups) = try start()
+        let comes = try memberFile(Self.id(0xB9), .loading, age: Self.hour)
+        let goes = try fileRow(Self.id(0xBA), .loading, age: 60, path: nil, size: 3, member: false)
+        let impl = try XCTUnwrap(self.impl)
+
+        _ = impl.perform(NSSelectorFromString("moderationLeaveChatId:"), with: bed.chat.groupChatIdHex)
+
+        XCTAssertTrue(groups.isGroupLeft(for: bed.chat), "the group was not left")
+        try settle()
+        XCTAssertEqual(tox.said, ["notice"])
+        XCTAssertEqual(tox.stops, [])
+        XCTAssertEqual(comes.messageFile?.fileType, .loading, "a member's file was stopped")
+        XCTAssertEqual(goes.messageFile?.fileType, .loading, "a file of ours was said not sent")
+        XCTAssertFalse(try cancelled().contains(Self.id(0xBA).lowercased()), "a send of ours was called off")
+    }
+
+    /// A second Leave of the group while the first waits for its STOPs does nothing more, and Delete of it meanwhile
+    /// waits for them too: the file is told stopped once, before the group hears the one notice of the leave; then the
+    /// chat goes. Here the queue of the STOPs is held for half a second, and each STOP the transfer hands on is
+    /// counted, whether or not the leave lets it go. Before, the first Leave left at once, with no STOP.
+    func testASecondLeaveOrADeleteWhileTheLeaveWaitsTellsTheSenderOnceBeforeTheGroupIsLeft() throws {
+        let (bed, tox, groups) = try start()
+        try memberFile(Self.id(0xBB), .loading, age: Self.hour)
+        let told = try toldStops()
+        let held = DispatchSemaphore(value: 0)
+        try stopQueue().async {
+            _ = held.wait(timeout: .now() + 0.5)
+        }
+
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+        XCTAssertTrue(AirGroupLeave.perform(.keep, chat: bed.chat, groups: groups))
+        groups.removeAllMessages(in: bed.chat, removeChat: true, leaveGroup: true)
+
+        XCTAssertTrue(Self.within(seconds: 4) { bed.chat.isInvalidated }, "the chat did not go")
+        try settle()
+        XCTAssertEqual(tox.said, ["1 stop", "notice"], "the group was left before the STOP went, or twice")
+        XCTAssertEqual(told.stops.count, 1, "the file was told stopped again")
+    }
+
+    /// Leave and delete the history (rule 3) goes as Delete: a member's file that still comes is told stopped to its
+    /// sender, once, before the notice of the leave; then the chat goes with its history, its files not looked at
+    /// again. Before, the group was left first, and the STOP was refused.
+    func testLeaveAndDeleteTheHistoryTellsTheSenderOnceBeforeTheGroupIsLeft() throws {
+        let (bed, tox, groups) = try start()
+        try memberFile(Self.id(0xBC), .loading, age: Self.hour)
+        let told = try toldStops()
+
+        XCTAssertTrue(AirGroupLeave.perform(.delete, chat: bed.chat, groups: groups))
+
+        XCTAssertTrue(Self.within(seconds: 3) { bed.chat.isInvalidated }, "the chat did not go")
+        try settle()
+        XCTAssertEqual(tox.said, ["1 stop", "notice"], "the STOP did not go before the leave")
+        XCTAssertEqual(tox.stops, [Self.stop(of: 0xBC)])
+        XCTAssertEqual(told.stops.count, 1, "the file was told stopped again")
+    }
+
     // MARK: - The chat list
 
     /// Delete of a group in the chat list (the menu of its row, several chats at once) hands the whole of it to the
@@ -315,22 +615,31 @@ final class GroupDeleteStopTests: XCTestCase {
 
     /// The row of a file of ours that goes to the group, `id`, and the place its send kept for a restart of the app.
     private func keptPlace(ofOurFile id: String) throws -> String {
+        return try keptPlace(of: try fileRow(id, .loading, age: 60, path: nil, size: 3, member: false))
+    }
+
+    /// The place the send of our file of `row` kept for a restart of the app, in the profile.
+    private func keptPlace(of row: OCTMessageAbstract) throws -> String {
         let bed = try XCTUnwrap(self.bed)
-        try fileRow(id, .loading, age: 60, path: nil, size: 3, member: false)
         let place = try XCTUnwrap(OCTNgcGroupFileTransfer.ownSendPlaceKey(groupChatIdHex: bed.chat.groupChatIdHex,
-                                                                          msgIdHex: id))
+                                                                          msgIdHex: row.messageFile?.groupMsgIdHashHex))
         XCTAssertTrue(bed.realmManager.setNgcValue("64", forKey: place))
         return place
     }
 
+    /// The row of a file `id` of `type`, sent `age` ago, a member's or ours, in the group's chat or in the chat
+    /// `chatId`; at `path` when here whole. One of ours waits for a member with `pausedBy` .connection, queued with
+    /// `pending`.
     @discardableResult
     private func fileRow(_ id: String, _ type: OCTMessageFileType, age: TimeInterval, path: String?,
-                         size: OCTToxFileSize, member: Bool) throws -> OCTMessageAbstract {
+                         size: OCTToxFileSize, member: Bool, pausedBy: OCTMessageFilePausedBy = .none,
+                         pending: Bool = false, chatId: String? = nil) throws -> OCTMessageAbstract {
         let bed = try XCTUnwrap(self.bed)
         let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
         file.fileName = "photo.jpg"
         file.fileSize = size
         file.fileType = type
+        file.pausedBy = pausedBy
         file.groupMsgIdHashHex = id
         if member {
             file.groupSenderPubkey = Self.memberKey
@@ -339,12 +648,57 @@ final class GroupDeleteStopTests: XCTestCase {
             file.internalFilePath = path
         }
         let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
-        message.chatUniqueIdentifier = bed.chat.uniqueIdentifier
+        message.chatUniqueIdentifier = chatId ?? bed.chat.uniqueIdentifier
         message.dateInterval = Date().timeIntervalSince1970 - age
         message.groupSenderPeerId = member ? 1 : 0
+        message.groupPendingSend = pending
         message.messageFile = file
         bed.realmManager.add(message)
         return message
+    }
+
+    /// A file of ours of `size` bytes in the folder of the test, whose id is `byte` 32 times.
+    private func ourFile(_ byte: UInt8, size: Int) throws -> String {
+        let bed = try XCTUnwrap(self.bed)
+        let folder = bed.directory.appendingPathComponent("files/ours", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let path = folder.appendingPathComponent("ours-\(byte).bin").path
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: Data(repeating: byte, count: size)))
+        return path
+    }
+
+    /// Peer 1 asks for the whole of our file of `chunks` chunks of v1, made here, whose id is `byte` 32 times.
+    private func askWhole(ofOurFile byte: UInt8, chunks: Int, on transfer: OCTNgcGroupFileTransfer) throws {
+        try askWhole(ofOurFile: byte, path: try ourFile(byte, size: Self.size(ofChunks: chunks)), on: transfer)
+    }
+
+    /// Peer 1 asks for the whole of our file at `path`, whose id is `byte` 32 times (a REQUEST of v1 for no chunk), in
+    /// the group, under `group` when given: the transfer, which does not hold it, looks it up, as after a restart of
+    /// the app, and sends it to that member alone.
+    private func askWhole(ofOurFile byte: UInt8, path: String, group: OCTToxGroupNumber? = nil,
+                          on transfer: OCTNgcGroupFileTransfer) throws {
+        let bed = try XCTUnwrap(self.bed)
+        transfer.sentFileLookupBlock = { _, _, reply in
+            reply(path)
+        }
+        var request = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x14])
+        request.append(Data(repeating: byte, count: 32))
+        request.append(contentsOf: [0, 0, 0, 0])
+        transfer.handleIncomingPacket(withGroupNumber: group ?? bed.group, peerId: 1,
+                                      peerPublicKeyHex: Self.memberKey, data: request)
+    }
+
+    /// Each STOP the transfer hands on to a member alone, whether or not the leave lets it go: the block of the
+    /// submanager runs after it as before.
+    private func toldStops() throws -> GroupFileAloneLog {
+        let transfer = try self.transfer()
+        let told = GroupFileAloneLog()
+        let send = transfer.sendPrivatePacketBlock
+        transfer.sendPrivatePacketBlock = { group, peer, packet, error in
+            told.add(packet, to: peer)
+            return send?(group, peer, packet, error) ?? false
+        }
+        return told
     }
 
     /// A member's file here whole, of `chunks` chunks of v1, in the folder of the group's files, with its row: its id
@@ -445,8 +799,8 @@ final class GroupDeleteStopTests: XCTestCase {
  Stands in for OCTTox in the groups submanager of a group with one member besides us, peer 1: toxcore lists the members
  MembersTox lists, finds the member by its key, and counts two confirmed peers, so that a leave waits for its notice
  (OCTGroupPendingLeaves). What reaches it is kept in order: a STOP to a member alone, the notice of a leave and a leave;
- the bytes of the STOPs; and the chunks to peer 1. Everything else goes to MembersTox, and on to the bed's Tox. The tox
- queue calls it; the test reads it on the main thread.
+ the bytes of the STOPs; and the chunks to peer 1, each with the number of the group it went under. Everything else
+ goes to MembersTox, and on to the bed's Tox. The tox queue calls it; the test reads it on the main thread.
  */
 private final class DeleteStopTox: NSObject {
     let members: MembersTox
@@ -456,6 +810,8 @@ private final class DeleteStopTox: NSObject {
     private var kept: [String] = []
     private var stopPackets: [Data] = []
     private var chunkIndexes: [String] = []
+    private var chunkFiles: [UInt8] = []
+    private var chunkGroups: [OCTToxGroupNumber] = []
 
     init(members: MembersTox, real: OCTTox) {
         self.members = members
@@ -477,6 +833,16 @@ private final class DeleteStopTox: NSObject {
     /// The chunks that went to peer 1, each by its index, in order.
     var chunks: [String] {
         return locked { chunkIndexes }
+    }
+
+    /// How many chunks of the file whose id is `byte` 32 times went to peer 1.
+    func chunks(of byte: UInt8) -> Int {
+        return locked { chunkFiles.filter { $0 == byte }.count }
+    }
+
+    /// How many chunks of the file whose id is `byte` 32 times went to peer 1 under the group number `group`.
+    func chunks(of byte: UInt8, inGroup group: OCTToxGroupNumber) -> Int {
+        return locked { zip(chunkFiles, chunkGroups).filter { $0.0 == byte && $0.1 == group }.count }
     }
 
     override func forwardingTarget(for aSelector: Selector!) -> Any? {
@@ -509,6 +875,8 @@ private final class DeleteStopTox: NSObject {
             }
             else if peerId == 1, Int(kind) != nil {
                 chunkIndexes.append(kind)
+                chunkFiles.append(data[data.startIndex + 8])
+                chunkGroups.append(groupNumber)
             }
         }
         return true

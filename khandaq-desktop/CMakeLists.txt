@@ -405,6 +405,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airgroupfilequeue.h
   src/model/air/airgroupfilerepair.cpp
   src/model/air/airgroupfilerepair.h
+  src/model/air/airgroupfilestop.cpp
+  src/model/air/airgroupfilestop.h
   src/model/air/airgroupleave.cpp
   src/model/air/airgroupleave.h
   src/model/air/airgroupselfname.cpp

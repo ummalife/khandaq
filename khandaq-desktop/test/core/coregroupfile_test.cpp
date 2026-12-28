@@ -197,6 +197,7 @@ private slots:
     void aFileOfAMemberFollowsTheChoiceOfDownloads();
     void aFileOfOnePacketFollowsTheChoiceOfDownloads();
     void aFileStoppedHereKeepsNothingAndComesNoMore();
+    void aFileStoppedHereIsSaidStoppedUntilATapAsksForItAgain();
     void aFileAskedForAgainIsAssembledFromWhatItsEntryKnows();
     void aFileOfV2ComesCheckedByItsHashAndNamesItsNotice();
     void nothingOver200MiBLeavesWithV2SendingOff();
@@ -1231,6 +1232,44 @@ void TestCoreGroupFile::aFileStoppedHereKeepsNothingAndComesNoMore()
     QCOMPARE(started.count(), 1);
     QCOMPARE(received.count(), 0);
     QVERIFY(!QFile::exists(scratchPath(group, msgId)));
+}
+
+/**
+ * KHANDAQ (MED-18): what the core handed on of a file before the person stopped it here, its BEGIN
+ * that made its entry, reaches the window after the stop: the core says the file is stopped, of
+ * that group and that file alone, until a tap asks for it again.
+ */
+void TestCoreGroupFile::aFileStoppedHereIsSaidStoppedUntilATapAsksForItAgain()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    const int other =
+        core->createGroup(QStringLiteral("Other files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    QVERIFY(other >= 0 && other != group);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    const QByteArray msgId(32, 'h');
+    const QByteArray file = fileBytes(2 * payload + 9);
+    QSignalSpy started(core.get(), &Core::groupFileArrivalStarted);
+    hand(*core, group, peer, beginPacket(msgId, QStringLiteral("notes.pdf"), file.size()), false);
+    QCOMPARE(started.count(), 1);
+    QVERIFY(!core->groupFileStopped(group, msgId));
+
+    core->stopGroupFile(group, msgId);
+    QVERIFY(core->groupFileStopped(group, msgId));
+    QVERIFY(!core->groupFileStopped(other, msgId));
+    QVERIFY(!core->groupFileStopped(group, QByteArray(32, 'i')));
+    QVERIFY(!core->groupFileStopped(-1, msgId));
+    QVERIFY(!core->groupFileStopped(group, QByteArray()));
+
+    const ToxPk sender(QByteArray(32, '\x0d'));
+    const Core::GroupFileFetch fetch =
+        core->fetchGroupFile(group, sender, msgId, QStringLiteral("notes.pdf"), file.size());
+    QVERIFY(fetch.started);
+    QVERIFY(!core->groupFileStopped(group, msgId));
 }
 
 /**

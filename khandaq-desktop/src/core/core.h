@@ -794,6 +794,13 @@ public slots:
      */
     void stopGroupFile(int groupnumber, const QByteArray& fileId);
     /**
+     * KHANDAQ (MED-18): whether the person stopped this file of a member here (stopGroupFile) and
+     * did not ask for it again (fetchGroupFile). What the core handed on of it before the stop
+     * reaches the window after it, which leaves the entry of the file as the stop left it
+     * (Air::GroupFileStop).
+     */
+    bool groupFileStopped(int groupnumber, const QByteArray& fileId) const;
+    /**
      * KHANDAQ (inbox #13, 27.11): sets the topic, which the group goes by (getGroupTitle):
      * groupTitleChanged under our name in the group once toxcore took it, groupTitleChangeFailed
      * when it refused.

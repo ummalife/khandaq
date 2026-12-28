@@ -7367,6 +7367,15 @@ void Core::stopGroupFile(int groupnumber, const QByteArray& fileId)
     qDebug() << "NGC chunked file stopped here";
 }
 
+bool Core::groupFileStopped(int groupnumber, const QByteArray& fileId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+    if (groupnumber < 0 || fileId.isEmpty()) {
+        return false;
+    }
+    return ngcStoppedFiles.contains(ngcAssemblyKey(static_cast<uint32_t>(groupnumber), fileId));
+}
+
 /** @brief 0.2.57: the index of the resend whose packet may go at nowMs; -1 when none may. */
 int Core::nextGroupFileResend(qint64 nowMs) const
 {

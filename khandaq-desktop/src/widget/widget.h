@@ -41,6 +41,7 @@
 #include "src/core/toxid.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airfilesteps.h"
+#include "src/model/air/airgroupfilestop.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airnotifylevel.h"
 #include "src/model/air/airpushpreview.h"
@@ -801,6 +802,13 @@ private:
      * again. One that stopped coming in this run goes on in its entry, as before.
      */
     bool groupFileShownBefore(int groupnumber, const ToxPk& sender, const QByteArray& fileId) const;
+    /**
+     * KHANDAQ (MED-18): what the window does with what reached it of a file of a member
+     * (Air::GroupFileStop::step), by whether the person stopped the file here and did not ask for
+     * it again (Core::groupFileStopped): what the core handed on before the stop comes after it.
+     */
+    Air::GroupFileStop::Step groupFileReached(Air::GroupFileStop::Reached reached, int groupnumber,
+                                              const QByteArray& fileId) const;
     void saveWindowGeometry();
     void saveSplitterGeometry();
     /**

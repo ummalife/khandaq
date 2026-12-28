@@ -401,6 +401,10 @@ auto_test(model airattachments "" "")
 auto_test(model airchatgallery "" "")
 target_compile_definitions(test_airchatgallery PRIVATE
   KHANDAQ_CHAT_GALLERY_VECTORS="${CMAKE_SOURCE_DIR}/../tools/chat-gallery/chat_gallery_vectors.json")
+# KHANDAQ (task 54, docs/CHATLIST-LINE.md): the line under a chat's name against the cases every client reads.
+auto_test(model airchatlistline "" "")
+target_compile_definitions(test_airchatlistline PRIVATE
+  KHANDAQ_CHATLIST_LINE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/chatlist-line/line_vectors.json")
 # KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, pins and forwards.
 # KHANDAQ (parity MSG-06): the links Copy Link takes against tools/messages/message_links.json.
 auto_test(model airmessagelinks "" "")

@@ -24,6 +24,7 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airfileline.h"
 #include "src/model/air/airforward.h"
 #include "src/model/air/airmodel.h"
@@ -157,8 +158,16 @@ private slots:
     void theWordsOfAPictureWaitForItsOffer();
     void theWordsOfAPictureWaitForItsEntry();
     void theLineOfAForwardedPictureWaitsForItsEntry();
+    void theRowShowsTheWordsOfTheLastTextOnOneLine();
+    void aTextWithNoWordsSaysMessage();
+    void aCaptionWithNoWordsSaysWhatItsAlbumHolds();
+    void aDraftWithNoWordsIsNone();
+    void aRowWithNoMessageToShowSaysNoTime();
+    void aRequestStillWaitingSaysNoTime();
 
 private:
+    /** The row of the chat entryId as source gives it; an empty one when there is none. */
+    static Air::Entry rowOf(AirSource& source, const QString& entryId);
     /** What the form asked toxcore to send, in order: true for typing, false for stopped. */
     QList<bool> sent() const;
     ChatTextEdit* field() const;
@@ -317,6 +326,16 @@ void TestChatTyping::openChat()
 void TestChatTyping::openAnotherChat()
 {
     columnLayout->clear();
+}
+
+Air::Entry TestChatTyping::rowOf(AirSource& source, const QString& entryId)
+{
+    for (const Air::Entry& entry : source.entries()) {
+        if (entry.id == entryId) {
+            return entry;
+        }
+    }
+    return Air::Entry();
 }
 
 void TestChatTyping::personComesOnline()
@@ -746,6 +765,182 @@ void TestChatTyping::theLineOfAForwardedPictureWaitsForItsEntry()
     QCOMPARE(Air::FileLine::readTag(lines.first().first).forwardId,
              Air::FileLine::readTag(lines.first().second).forwardId);
     disconnect(listening);
+}
+
+/**
+ * KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1, 2 and 4): the row of a person shows the words of
+ * the last text on one line, without what is no word at its ends: blanks of Braille before them, a
+ * Hangul filler and a zero width space after them; CR LF is one space.
+ */
+void TestChatTyping::theRowShowsTheWordsOfTheLastTextOnOneLine()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    Message message;
+    message.content = QStringLiteral("\u2800\u2800 See you\r\nat one\u3164\u200B");
+    message.timestamp = QDateTime::currentDateTime();
+    chatLog->onMessageReceived(personKey, message);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    const Air::Entry row = rowOf(source, AirSource::friendEntryId(personKey));
+    QCOMPARE(row.preview, QStringLiteral("See you at one"));
+    QCOMPARE(row.previewStyle, Air::PreviewStyle::Message);
+}
+
+/**
+ * KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 3): a text with no words says "Message", with the
+ * time of that text, in the row of a person and after the name of a member in the row of a group.
+ * A Hangul filler drew nothing there, beside its time and its unread count.
+ */
+void TestChatTyping::aTextWithNoWordsSaysMessage()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    Message message;
+    message.content = QStringLiteral("\u3164");
+    message.timestamp = QDateTime::currentDateTime();
+    chatLog->onMessageReceived(personKey, message);
+    const QDateTime came(QDate::currentDate(), QTime(16, 30));
+    const ToxPk memberKey(QByteArray(ToxPk::size, '\x4d'));
+    auto groupLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    Message ofMember;
+    ofMember.content = QStringLiteral("\u2800\u200B");
+    ofMember.timestamp = came;
+    groupLog->onRelayedMessageReceived(memberKey, QStringLiteral("Guest"), ofMember);
+    const GroupId groupId(QByteArray(GroupId::size, 'h'));
+    Group* const group = groupList.addGroup(core, 8, groupId, QStringLiteral("Family"), false,
+                                            QStringLiteral("me"), *friendList);
+    QVERIFY(group);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    source.watchGroup(*group, groupLog);
+    const Air::Entry row = rowOf(source, AirSource::friendEntryId(personKey));
+    const Air::Entry groupRow = rowOf(source, AirSource::groupEntryId(groupId));
+    groupList.removeGroup(groupId, true);
+    QCOMPARE(row.preview, QStringLiteral("Message"));
+    QCOMPARE(row.previewStyle, Air::PreviewStyle::Message);
+    QVERIFY(!row.timeText.isEmpty());
+    QCOMPARE(groupRow.preview,
+             AirStrings::groupRowWords(QStringLiteral("Message"), QStringLiteral("Guest"),
+                                       memberKey.toString()));
+    const QString code = settings->getTranslation();
+    const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
+    QCOMPARE(groupRow.timeText, AirStrings::messageTimeText(came.time(), locale));
+}
+
+/**
+ * KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 3): the caption of an album between two people with
+ * no words says what the album holds, as its items do; a caption with words shows them.
+ */
+void TestChatTyping::aCaptionWithNoWordsSaysWhatItsAlbumHolds()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    Air::Album::Tag album;
+    album.albumId = QByteArray::fromHex("0102030405060708");
+    album.index = -1;
+    album.count = 3;
+    album.videos = 1;
+    album.hasCaption = true;
+    Message caption;
+    caption.content = QStringLiteral("\u3164");
+    caption.timestamp = QDateTime::currentDateTime();
+    caption.wireId = Air::Album::makeTag(album);
+    QVERIFY(Air::Album::readTag(caption.wireId, Air::Album::Where::Text));
+    chatLog->onMessageReceived(personKey, caption);
+    QCOMPARE(rowOf(source, AirSource::friendEntryId(personKey)).preview, AirStrings::albumText(3, 1));
+    album.albumId = QByteArray::fromHex("1112131415161718");
+    caption.content = QStringLiteral("The sea at dawn\n");
+    caption.wireId = Air::Album::makeTag(album);
+    chatLog->onMessageReceived(personKey, caption);
+    QCOMPARE(rowOf(source, AirSource::friendEntryId(personKey)).preview,
+             QStringLiteral("The sea at dawn"));
+}
+
+/**
+ * KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none, as an empty one:
+ * the line shows the last message. A draft with words shows them without what is no word at their
+ * ends. A draft of a Hangul filler said "Draft:" and nothing more.
+ */
+void TestChatTyping::aDraftWithNoWordsIsNone()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    Message message;
+    message.content = QStringLiteral("Salam");
+    message.timestamp = QDateTime::currentDateTime();
+    chatLog->onMessageReceived(personKey, message);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    const QString id = AirSource::friendEntryId(personKey);
+    source.setDraft(id, QStringLiteral("\u3164 \u2800\n"));
+    const Air::Entry none = rowOf(source, id);
+    source.setDraft(id, QStringLiteral(" \u3164Hi\u2800 "));
+    const Air::Entry draft = rowOf(source, id);
+    source.setDraft(id, QString());
+    QCOMPARE(none.preview, QStringLiteral("Salam"));
+    QCOMPARE(none.previewStyle, Air::PreviewStyle::Message);
+    QCOMPARE(draft.preview, QStringLiteral("Draft: Hi"));
+    QCOMPARE(draft.previewStyle, Air::PreviewStyle::Draft);
+}
+
+/**
+ * KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 7 and 8): when the only message of a person who
+ * answered our request goes, the line says "no messages yet", as a hint, and the row says no time;
+ * it keeps its place by when the chat was last active. It said that time, over no message.
+ */
+void TestChatTyping::aRowWithNoMessageToShowSaysNoTime()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    Message message;
+    message.content = QStringLiteral("Salam");
+    message.timestamp = QDateTime::currentDateTime().addSecs(-60);
+    chatLog->onMessageReceived(personKey, message);
+    const QDateTime kept = settings->getFriendActivity(personKey);
+    const QDateTime chatted = QDateTime::currentDateTime().addSecs(-30);
+    settings->setFriendActivity(personKey, chatted);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    // They answered: toxcore has seen them online. Never seen, they read as our request waiting.
+    emit core.friendLastSeenChanged(personNumber, QDateTime::currentDateTime().addSecs(-60));
+    const QString id = AirSource::friendEntryId(personKey);
+    const Air::Entry before = rowOf(source, id);
+    chatLog->hideItem(chatLog->getFirstIdx());
+    const Air::Entry after = rowOf(source, id);
+    settings->setFriendActivity(personKey, kept);
+    QCOMPARE(before.preview, QStringLiteral("Salam"));
+    QVERIFY(!before.timeText.isEmpty());
+    QVERIFY(after.reach.kind != Air::Reach::Kind::Pending);
+    QCOMPARE(after.preview, QStringLiteral("no messages yet"));
+    QCOMPARE(after.previewStyle, Air::PreviewStyle::Hint);
+    QCOMPARE(after.timeText, QString());
+    QVERIFY(after.activity >= chatted.toMSecsSinceEpoch());
+}
+
+/**
+ * KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 7 and 8): the row of our request still waiting for
+ * an answer says "request sent", as a hint, and no time, as its line shows no message; it keeps its
+ * place by when the chat was last active. It said that time.
+ */
+void TestChatTyping::aRequestStillWaitingSaysNoTime()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    const QDateTime kept = settings->getFriendActivity(personKey);
+    const QDateTime requested = QDateTime::currentDateTime().addSecs(-30);
+    settings->setFriendActivity(personKey, requested);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    const Air::Entry row = rowOf(source, AirSource::friendEntryId(personKey));
+    settings->setFriendActivity(personKey, kept);
+    QVERIFY(row.reach.kind == Air::Reach::Kind::Pending);
+    QCOMPARE(row.preview, QStringLiteral("request sent"));
+    QCOMPARE(row.previewStyle, Air::PreviewStyle::Hint);
+    QCOMPARE(row.timeText, QString());
+    QVERIFY(row.activity >= requested.toMSecsSinceEpoch());
 }
 
 #include "chattyping_test.moc"

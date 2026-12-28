@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTPushPreview.h"
+#import "OCTFileTools.h"
 #import "OCTForumTopicRules.h"
 #import "OCTProfileDefaults.h"
 #import "OCTTox.h"
@@ -10,6 +11,7 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <CommonCrypto/CommonHMAC.h>
 #import <Security/Security.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <libsodium/crypto_aead_chacha20poly1305.h>
 
 NSString *const kOCTPushPreviewKindText = @"text";
@@ -1134,7 +1136,8 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewFor
         return kOCTPushPreviewKindVoice;
     }
     NSString *extension = lower.pathExtension;
-    if ([@[@"mp4", @"mov", @"m4v", @"webm", @"mkv", @"3gp", @"avi"] containsObject:extension]) {
+    if ([@[@"mp4", @"mov", @"m4v", @"webm", @"mkv", @"3gp", @"avi"] containsObject:extension]
+        || [self platformReportsVideoForName:fileName]) {
         return kOCTPushPreviewKindVideo;
     }
     // KHANDAQ (12.12.2026, docs/PUSH_PREVIEWS.md): avif too.
@@ -1142,6 +1145,20 @@ static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewFor
         return kOCTPushPreviewKindPhoto;
     }
     return kOCTPushPreviewKindFile;
+}
+
+// KHANDAQ (28.12.2026, docs/PUSH_PREVIEWS.md "Kinds from a file"): the video type the platform reports for a name,
+// as Android's push takes the MIME type it guesses from the name (video/*). Here the type of the extension of the
+// name as it is shown (fileUTIFromFileName takes it so too) conforms to public.movie and not to public.audio, since
+// an m4a is an MPEG-4 movie and audio to iOS. An extension iOS does not know gives a dynamic type of public.data.
++ (BOOL)platformReportsVideoForName:(NSString *)fileName
+{
+    NSString *extension = [OCTFileTools displaySafeFileName:fileName].lowercaseString.pathExtension;
+    if (extension.length == 0) {
+        return NO;
+    }
+    UTType *type = [UTType typeWithFilenameExtension:extension];
+    return [type conformsToType:UTTypeMovie] && ! [type conformsToType:UTTypeAudio];
 }
 
 + (BOOL)isVoiceNoteName:(NSString *)name

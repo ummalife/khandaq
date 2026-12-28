@@ -1088,6 +1088,26 @@ final class PushPreviewTests: XCTestCase {
         XCTAssertEqual(PushPreviewText.reactionBody(emoji: "👍", reactedKind: .photo, text: nil, language: "zh"), "对你的照片回应了 👍")
     }
 
+    /// KHANDAQ (28.12.2026, docs/PUSH_PREVIEWS.md "Kinds from a file"): a video is one by its extension or by
+    /// the type the platform reports for it, as Android's push takes a `video/*` MIME type: here the type of the
+    /// extension of the name as it is shown, when it conforms to public.movie and not to public.audio, so that
+    /// audio stays a file (on iOS 26.5 an m4a is audio alone, and none of 196 extensions probed is both); a photo
+    /// is one by its extension alone. A .3gpp, a .3g2, an .mpg and a .qt were a file here and a video on Android.
+    func testAVideoIsOneByTheTypeItsPlatformReports() {
+        for name in ["clip.3gpp", "CLIP.3G2", "clip.3gp2", "film.mpg", "film.MPEG", "old.qt", " clip.3gpp "] {
+            XCTAssertEqual(OCTPushPreview.kind(forFileName: name), "video", name)
+        }
+        // The row of the list, its preview and its notification read it as its push names it.
+        XCTAssertEqual(ChatListContent.fileLine(fileName: "clip.3gpp", outgoing: false),
+                       String(localized: "media_label_video"))
+
+        // Audio, MPEG-4 audio too, stays a file, and so does a picture whose extension is not a photo's.
+        for name in ["book.m4b", "track.m4p", "song.mp3", "note.wav", "loop.aiff", "sound.caf", "music.wma",
+                     "scan.tiff", "a.bmp"] {
+            XCTAssertEqual(OCTPushPreview.kind(forFileName: name), "file", name)
+        }
+    }
+
     /// KHANDAQ (owner, 28.11): a place is named in a push and a banner, not shown as its wire text
     /// "khandaq-location:…", and so is a reaction to one.
     func testAPlaceIsNamedNotShownAsItsWireText() {

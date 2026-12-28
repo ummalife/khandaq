@@ -423,15 +423,26 @@ public final class OutgoingAttachmentQueue
             try
             {
                 groupCaptions.remove(captionKey(groupId, msgIdHash), this);
+                List<Long> held = rows;
                 if (rows.isEmpty())
                 {
-                    // Its rows were not written with the batch: written now, as it goes.
-                    MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, text,
-                                                            fileSentTimestamp(groupId, msgIdHash),
-                                                            ForumTopicRules.fileTopic(msgIdHash, true));
-                    return;
+                    if (!goesAsRowsOnly(groupId, msgIdHash))
+                    {
+                        // Its rows were not written with the batch: written now, as it goes.
+                        MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, text,
+                                                                fileSentTimestamp(groupId, msgIdHash),
+                                                                ForumTopicRules.fileTopic(msgIdHash, true));
+                        return;
+                    }
+                    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): while the rule holds for
+                    // its file, it goes only as its rows, written now, as the rows of a batch go.
+                    held = writtenNow();
+                    if (held.isEmpty())
+                    {
+                        return;
+                    }
                 }
-                for (final long at : rows)
+                for (final long at : held)
                 {
                     GroupCaptionHold.release(groupId, at);
                     if (!wakes)
@@ -448,6 +459,33 @@ public final class OutgoingAttachmentQueue
             {
                 released.run();
             }
+        }
+
+        /**
+         * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): its rows, which its batch did not
+         * write, written now right after its file and held until send lets them go: the group's flush then sends them
+         * with the wakes of the file (captionWakes). None while they are not written: it goes nowhere then and waits
+         * for the file's next offer (its Send again, a resume); none for a file with no row.
+         */
+        private List<Long> writtenNow()
+        {
+            final long fileAt = fileSentTimestamp(groupId, msgIdHash);
+            final List<Long> written = (fileAt > 0L)
+                                       ? MediaSendPreviewHelper.writeWaitingGroupCaption(
+                                               groupId, text, fileAt, ForumTopicRules.fileTopic(msgIdHash, true))
+                                       : new ArrayList<Long>();
+            if (written.isEmpty())
+            {
+                Log.i(TAG, "groupCaption:not written:" + ((fileAt > 0L) ? "waits" : "no file"));
+                if (fileAt > 0L)
+                {
+                    final GroupCaption again = new GroupCaption(appContext, groupId, msgIdHash, text, written,
+                                                                released);
+                    again.wakes = wakes;
+                    groupCaptions.putIfAbsent(captionKey(groupId, msgIdHash), again);
+                }
+            }
+            return written;
         }
     }
 
@@ -606,6 +644,32 @@ public final class OutgoingAttachmentQueue
         }
         final GroupFileHolderServe.OwnSend send = GroupFileHolderServe.ownSend(file);
         return member -> send.admits(groupNumber, member);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): whether the caption of our file
+     * {@code msgIdHash} whose rows its batch did not write goes only as its rows, written at the file's offer and sent
+     * by the group's flush with the wakes of the file (captionWakes): while the rule holds for the file
+     * (GroupFileHolderServe.OwnSend.holds), for a file with no row, and when that cannot be read. Off the main thread:
+     * it reads the database.
+     */
+    private static boolean goesAsRowsOnly(final String groupId, final String msgIdHash)
+    {
+        try
+        {
+            final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+            if (!GroupFileHolderServe.weighs(groupNumber, groupId))
+            {
+                return false;
+            }
+            final GroupMessage file = HelperGroup.find_group_message_by_msg_id_hash(groupId, msgIdHash);
+            return (file == null) || GroupFileHolderServe.ownSend(file).holds(groupNumber);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "goesAsRowsOnly:EE:" + e.getMessage());
+            return true;
+        }
     }
 
     private static boolean isGroupBatchGoing(final String queueKey)

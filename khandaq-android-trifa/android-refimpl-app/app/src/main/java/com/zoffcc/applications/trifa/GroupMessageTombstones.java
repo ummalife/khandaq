@@ -157,7 +157,7 @@ final class GroupMessageTombstones
     /** What adding a tombstone did. */
     enum Added
     {
-        /** Not kept: the caps for messages not here are full of recent ones. */
+        /** Not kept: the caps for messages not here are full of recent ones, or the book has no room (addIntoRoom). */
         REFUSED,
         /** The message had one already, as strong: nothing changed. */
         ALREADY,
@@ -313,6 +313,26 @@ final class GroupMessageTombstones
             book.remove(0);
         }
         return Added.KEPT;
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): adds a tombstone as add does, but only into the room the book
+     * has left, or onto the one its message has: it pushes out none kept before. REFUSED when the book is full.
+     */
+    static Added addIntoRoom(final List<Entry> book, final Entry entry, final long nowMs)
+    {
+        if (book.size() < MAX_PER_GROUP)
+        {
+            return add(book, entry, nowMs);
+        }
+        for (final Entry earlier : book)
+        {
+            if (earlier.sameMessage(entry))
+            {
+                return add(book, entry, nowMs);
+            }
+        }
+        return Added.REFUSED;
     }
 
     /** Whether a member's text is a copy of a message deleted here. */
@@ -744,6 +764,31 @@ final class GroupMessageTombstones
             return entries.isEmpty() ? 0 : add(groupId, entries, nowMs);
         }
 
+        /**
+         * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): remembers the members' files a clear of the group's history
+         * removes that were not here whole, whatever their age, so that the BEGIN of each is answered and makes no
+         * row; in their order and in one write, only into the room the book has left (addIntoRoom): they push out none
+         * kept before. How many have a tombstone now.
+         */
+        int recordClearedFiles(@Nullable final String groupId, @Nullable final List<GroupMessage> files,
+                               final long nowMs)
+        {
+            if (files == null)
+            {
+                return 0;
+            }
+            final List<Entry> entries = new ArrayList<>();
+            for (final GroupMessage row : files)
+            {
+                final Entry entry = ofRow(row, Origin.LOCAL, nowMs);
+                if (entry != null)
+                {
+                    entries.add(entry);
+                }
+            }
+            return entries.isEmpty() ? 0 : add(groupId, entries, nowMs, true);
+        }
+
         boolean isDeletedText(@Nullable final String groupId, @Nullable final String authorKey,
                               @Nullable final String messageId, @Nullable final String text, final long nowMs)
         {
@@ -973,6 +1018,13 @@ final class GroupMessageTombstones
         /** Adds tombstones to a group's book, written once. How many of them the book has now. */
         private int add(@Nullable final String groupId, final List<Entry> entries, final long nowMs)
         {
+            return add(groupId, entries, nowMs, false);
+        }
+
+        /** As add, and with {@code intoRoom} only into the room the book has left (addIntoRoom). */
+        private int add(@Nullable final String groupId, final List<Entry> entries, final long nowMs,
+                        final boolean intoRoom)
+        {
             final String row = rowKey(groupId);
             synchronized (lock)
             {
@@ -986,7 +1038,8 @@ final class GroupMessageTombstones
                 for (final Entry entry : entries)
                 {
                     final boolean ownBefore = (entry.origin == Origin.OWN) && hasOwn(book);
-                    final Added added = GroupMessageTombstones.add(book, entry, nowMs);
+                    final Added added = intoRoom ? addIntoRoom(book, entry, nowMs)
+                                                 : GroupMessageTombstones.add(book, entry, nowMs);
                     if (added == Added.REFUSED)
                     {
                         continue;

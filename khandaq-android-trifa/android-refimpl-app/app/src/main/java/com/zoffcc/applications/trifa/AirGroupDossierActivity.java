@@ -1450,10 +1450,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
     /**
      * Removes the group's messages from this device, with this device's copies of their files. Nothing
-     * goes out: the members keep theirs (deleting single messages may retract our own for everyone, this
-     * does not).
+     * goes to the group: the members keep theirs (deleting single messages may retract our own for everyone,
+     * this does not). A member's file that still comes stops here as Cancel stops it, and the members that
+     * send it are told so alone (HelperMessageDelete.stopFilesOfClearedHistory).
      */
-    private static void clearHistoryHere(final String groupId)
+    static void clearHistoryHere(final String groupId)
     {
         final String id = groupId.toLowerCase(Locale.ROOT);
         // KHANDAQ (tester 21.11, 8256/8261): a cleared history stays cleared: the messages the members could still
@@ -1467,6 +1468,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                                                                  .toList();
             if (files != null)
             {
+                // KHANDAQ (MED-16, MED-18, docs/LARGE-FILES.md section 5): before their copies go, a member's file
+                // that still comes stops, its senders told, and a serve of one here whole ends.
+                HelperMessageDelete.stopFilesOfClearedHistory(id, files);
                 for (final GroupMessage m : files)
                 {
                     deleteLocalCopy(m);

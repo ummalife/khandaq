@@ -427,6 +427,13 @@ The transfer is offered again with its id.
     moderation, the end of its auto-delete timer, and on iOS Clear history); when a file over 200 MiB has no room
     on Android, and on iOS when a file that waits for its sender has no room once they are back; and when the file
     is given up after a minute without a packet of its sender while they are in the group.
+  - On Android Clear history of the group stops each member's file of it that still comes, as Cancel does, before
+    the copies go (28.12.2026): one whose bytes come here, whatever its age (its part is open, a tap or its row of
+    the history asked for it, it was given up after a minute of silence), and one that waits for a tap, sent within
+    210 minutes (a history brings back rows up to 200 minutes old). An older one that waits for a tap tells nobody
+    then: it is kept as deleted here, so its sender's next BEGIN is answered with a STOP and makes no row. A file
+    stopped here before is not told again. A serve here of a member's file here whole stops, and the clear waits for
+    its end (3 s at most), so nothing of the file is read after its copy goes.
   - None goes when the app stops, for a file here whole, or to a sender not in the group. A BEGIN of a file stopped
     or deleted here is answered with a STOP, at most once in 5 s for a file and its sender: a sender keeps a STOP in
     memory only, and one that was away or started again sends the file again.
@@ -453,8 +460,11 @@ The transfer is offered again with its id.
   - a file that waits for a tap (by the download setting, over 200 MiB, in Khandaq Community, from a member hidden
     here, after a refusal for room) was not asked for: no STOP goes for it, and the chunks of its sender's own send
     still come to it and are dropped;
-  - Clear history on Android does not stop a member's file that still comes, nor tell its senders at once (by the
-    code); iOS does both;
+  - Clear history on Android keeps an older file that waits for a tap as deleted only while the group's tombstones
+    have room (512; those kept before stay): past it, its sender's next BEGIN makes its row again with no STOP, as
+    before (by the code); a request for a member's file here whole that comes while the clear goes on, before its
+    copy goes, may still be served (by the code);
+  - Delete of a group on Android stops none of its files, and what came of one stays in memory (by the code);
   - a STOP that toxcore does not send is not sent again before the sender's next BEGIN of the file;
   - a source that gives way to the next (DESIGN-ngc-signed-history-sync.md section 12 rule 6) is not told;
   - on Android, without room on the path of a chunk or of a tap, and for a file an entry of the group's moderation

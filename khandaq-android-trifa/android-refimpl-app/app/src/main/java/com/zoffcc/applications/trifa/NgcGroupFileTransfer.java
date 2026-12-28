@@ -533,6 +533,12 @@ public final class NgcGroupFileTransfer
         return null;
     }
 
+    /** KHANDAQ (MED-16): whether an assembly receives the file {@code msgIdHash} of the group {@code groupId}. */
+    static boolean hasIncomingAssembly(final String groupId, final String msgIdHash)
+    {
+        return (groupId != null) && (msgIdHash != null) && (incomingAssemblyOf(groupId, msgIdHash) != null);
+    }
+
     /**
      * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member (HelperGroup.stop_ngc_incoming_file): its
      * assembly goes, with the chunks kept for it and the tap that wanted a v2 file, and so do its part
@@ -765,6 +771,16 @@ public final class NgcGroupFileTransfer
     {
         final String key = beginResendKey(g.group_identifier, g.msg_id_hash);
         return inflightServes.contains(key) || SERVES.has(key + ":" + peerId);
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether a send of the file to a member is queued or goes, to any
+     * member: Clear history waits for the serves of a member's file it stopped before the file goes.
+     */
+    static boolean servesAny(final GroupMessage g)
+    {
+        final String key = beginResendKey(g.group_identifier, g.msg_id_hash);
+        return inflightServes.contains(key) || SERVES.hasFile(key);
     }
 
     /**

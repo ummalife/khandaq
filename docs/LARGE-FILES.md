@@ -668,6 +668,12 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
   Android from Android 9 (API 28). The desktop draws them where its Qt reads them through an image format plugin: the
   macOS build has HEIF and WebP (qmacheif, qwebp), the Windows build neither, Linux as its Qt has them. The vectors say
   `photo`, as for a client that draws them.
+- **SVG** (28.12.2026): a file on every client, before and after its bytes, never a photo: by its name (`svg`,
+  `svgz`, in any case) or by the type its system or a provider gives it (`public.svg-image` on iOS, `image/svg+xml` on
+  Android). No client draws a picture from one: iOS draws none from a file (UIImage), Android and Glide have no decoder
+  of it, and the desktop draws only the formats above (`jpg`, `jpeg`, `png`, `gif`, and `webp`, `heic`, `heif`, `avif`
+  where its Qt reads them), its preview of a picture `png`, `jpeg` and `gif` alone. A tap opens it as a file: QuickLook
+  on iOS, another app on Android. It goes as a file too, byte for byte, never through the preview of photos.
 - **The tile.** Such a file is drawn as media from its offer on, never as a file row: a box as wide as a picture of
   the chat (docs/MEDIA-BOX.md), 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`,
   `box`), on the plate of a picture, with one mark in its middle: a play mark for a video and a picture mark for a

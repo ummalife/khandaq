@@ -195,6 +195,12 @@ final class OutgoingMedia
                         name.substring(dot + 1).toLowerCase(Locale.ROOT));
             }
         }
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG goes as a file, byte for byte; as a picture it was
+        // encoded anew, which it is not, so refused and offered as a file.
+        if (LargeFileRules.svgType(mime) || LargeFileRules.svgName(name))
+        {
+            return Hint.NONE;
+        }
         if (mime != null)
         {
             if (mime.startsWith("image/"))

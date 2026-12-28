@@ -3235,6 +3235,12 @@ public class HelperFiletransfer
         {
             return LargeFileRules.decodesHeif() ? "image/" + heif : "application/octet-stream";
         }
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG is a file, as on every client: no picture is drawn
+        // from one here, and the type of a picture made the log, the gallery and the viewer take it for one.
+        if (LargeFileRules.svgName(file_name))
+        {
+            return "application/octet-stream";
+        }
 
         try
         {

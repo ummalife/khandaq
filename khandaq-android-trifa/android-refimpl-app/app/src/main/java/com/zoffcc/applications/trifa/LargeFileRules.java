@@ -531,6 +531,31 @@ final class LargeFileRules
         return lower.endsWith(".heic") ? "heic" : lower.endsWith(".heif") ? "heif" : null;
     }
 
+    /**
+     * KHANDAQ (28.12.2026, section 11.1): an SVG is a file on every client, before and after its bytes, as on the
+     * desktop: neither the decoders of the system nor Glide draw one. It is one by its name ({@link #svgName}), and by
+     * the type a provider or the table of types gives it ({@link #svgType}).
+     */
+    static final String SVG_TYPE = "image/svg+xml";
+
+    /** Whether the name ends in .svg or .svgz, in any case. */
+    static boolean svgName(@Nullable final String name)
+    {
+        final String lower = (name == null) ? "" : name.trim().toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".svg") || lower.endsWith(".svgz");
+    }
+
+    /** Whether the type is that of an SVG, with or without its parameters. */
+    static boolean svgType(@Nullable final String mime)
+    {
+        if (mime == null)
+        {
+            return false;
+        }
+        final int parameters = mime.indexOf(';');
+        return SVG_TYPE.equalsIgnoreCase(((parameters < 0) ? mime : mime.substring(0, parameters)).trim());
+    }
+
     private static final java.util.Set<String> PHOTO_NAMES = new java.util.HashSet<>(
             java.util.Arrays.asList("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", AVIF));
     private static final java.util.Set<String> VIDEO_NAMES = new java.util.HashSet<>(

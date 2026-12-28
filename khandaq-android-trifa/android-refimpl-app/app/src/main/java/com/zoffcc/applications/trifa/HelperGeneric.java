@@ -1755,7 +1755,9 @@ public class HelperGeneric
             display_name = ensure_export_extension(display_name, mime_type);
             mime_type = guess_mime_type_for_export(display_name);
         }
-        final boolean is_image = mime_type.startsWith("image/");
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG goes among the downloads under its type, a file as on
+        // every client, not into the gallery, which draws no picture of it.
+        final boolean is_image = mime_type.startsWith("image/") && !LargeFileRules.svgType(mime_type);
         final boolean is_video = mime_type.startsWith("video/");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)

@@ -44,14 +44,18 @@ public class GroupSyncedFileWaitsTest
         final String helper = read(JAVA + "HelperGroup.java");
         final String retry = bare(body(helper, "static void retry_group_incoming_file_download(final GroupMessage message)"));
         assertInOrder(retry, "if(NgcGroupFileTransfer.shouldUseChunkedTransfer(message.filesize)"
-                             + "||is_ngc_manual_download_requested(message.group_identifier,message.msg_id_hash)){",
+                             + "||NgcGroupFileTransfer.hasIncomingAssembly(message.group_identifier,"
+                             + "message.msg_id_hash)||is_ngc_manual_download_requested(message.group_identifier,"
+                             + "message.msg_id_hash)){",
                       "NgcGroupFileTransfer.prepareRetryReceive(message);",
                       "NgcGroupFileTransfer.sendFileResendRequest(message);", "return;}");
-        // The request is the one of a file of chunks, without the cut by size once the person tapped the file.
+        // The request is the one of a file of chunks, without the cut by size once the person tapped the file, or once
+        // its BEGIN is here (GroupFileOnePacketBeginTest).
         final String ngc = read(JAVA + "NgcGroupFileTransfer.java");
         assertTrue(bare(body(ngc, "static void sendFileResendRequest(final GroupMessage message)")).contains(
                 "if(!shouldUseChunkedTransfer(message.filesize)&&!HelperGroup.is_ngc_manual_download_requested("
-                + "message.group_identifier,message.msg_id_hash)){return;}"));
+                + "message.group_identifier,message.msg_id_hash)&&!hasIncomingAssembly(message.group_identifier,"
+                + "message.msg_id_hash)){return;}"));
         // A tap marks the file first, then asks.
         for (final String tap : new String[]{"ChatTransferProgressHelper.java", "ChatMediaHelper.java"})
         {

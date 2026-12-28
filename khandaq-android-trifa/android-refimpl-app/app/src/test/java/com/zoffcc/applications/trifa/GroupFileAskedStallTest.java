@@ -110,6 +110,38 @@ public class GroupFileAskedStallTest
     }
 
     /**
+     * KHANDAQ (GRP-28, docs/LARGE-FILES.md section 5): a member's file of one packet reads so too: one nothing brings
+     * in this run, no BEGIN of it here and nothing asked for it, reads as stalled by the age of its message, and its
+     * entry offers to download it again.
+     */
+    @Test
+    public void a_file_of_one_packet_nothing_brings_in_this_run_reads_as_stalled()
+    {
+        photo.filesize = 20_000L; // one packet: ToxVars.TOX_MAX_NGC_FILESIZE at most
+
+        assertTrue(HelperGroup.is_incoming_chunked_file_stalled(photo));
+    }
+
+    @Test
+    public void a_file_of_one_packet_asked_for_in_this_run_is_not_stalled()
+    {
+        photo.filesize = 20_000L;
+        tapAccept();
+
+        assertFalse(HelperGroup.is_incoming_chunked_file_stalled(photo));
+    }
+
+    /** One a member relayed from the history comes as DESIGN-ngc-signed-history-sync.md section 12 says. */
+    @Test
+    public void a_file_of_one_packet_of_the_history_is_not_stalled()
+    {
+        photo.filesize = 20_000L;
+        photo.was_synced = true;
+
+        assertFalse(HelperGroup.is_incoming_chunked_file_stalled(photo));
+    }
+
+    /**
      * The tap on Accept or Retry (ChatTransferProgressHelper.groupCallbacks, onRetry), and what the kickstart of the
      * row drawn again right after records (HelperGroup.kickstart_incoming_chunked_file_transfer).
      */

@@ -5417,12 +5417,14 @@ static BOOL OCTGroupWholeRowIsTextOfAuthor(OCTMessageAbstract *message, NSString
 }
 
 /// The rows of the chat whose whole's first part is `first`, in the order of their parts: by their places, then by
-/// their dates, as the parts of a whole of ours whose rest waits are dated, their places 0 (7.1). On the queue.
-- (NSArray<OCTMessageAbstract *> *)groupWholeRowsInRealmOfFirst:(NSString *)first
-                                           chatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+/// their dates, as the parts of a whole of ours whose rest waits are dated, their places 0 (7.1). In `realm`, on the
+/// thread it is read on.
+static NSArray<OCTMessageAbstract *> *OCTGroupWholeRowsInRealm(RLMRealm *realm,
+                                                               NSString *first,
+                                                               NSString *chatUniqueIdentifier)
 {
     RLMResults<OCTMessageAbstract *> *found =
-        [OCTMessageAbstract objectsInRealm:self.realm
+        [OCTMessageAbstract objectsInRealm:realm
                                      where:@"chatUniqueIdentifier == %@ AND groupWholeFirst == %@",
                                            chatUniqueIdentifier ?: @"", first];
     NSArray<RLMSortDescriptor *> *order = @[
@@ -5434,6 +5436,24 @@ static BOOL OCTGroupWholeRowIsTextOfAuthor(OCTMessageAbstract *message, NSString
         [rows addObject:row];
     }
     return rows;
+}
+
+/// The rows of the chat whose whole's first part is `first`, in the order of their parts (OCTGroupWholeRowsInRealm).
+/// On the queue.
+- (NSArray<OCTMessageAbstract *> *)groupWholeRowsInRealmOfFirst:(NSString *)first
+                                           chatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+{
+    return OCTGroupWholeRowsInRealm(self.realm, first, chatUniqueIdentifier);
+}
+
++ (NSArray<OCTMessageAbstract *> *)groupWholeRowsOfRowInItsRealm:(OCTMessageAbstract *)row
+{
+    NSParameterAssert(row);
+
+    if (row.isInvalidated || row.realm == nil || row.groupWholeFirst.length == 0) {
+        return @[];
+    }
+    return OCTGroupWholeRowsInRealm(row.realm, row.groupWholeFirst, row.chatUniqueIdentifier);
 }
 
 /// Whether `rows`, those of a whole of ours in the order of its parts, are its parts all gone and placed not yet: two

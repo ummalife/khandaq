@@ -33,6 +33,11 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) OCTGroupFileRecordFile *recordFile;
 /// Where its row stands among the rows of the serve, as the server was given them; the server sets it.
 @property (nonatomic, assign) NSUInteger order;
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): for a text that is a part of a whole whose every part is here
+/// under its id, the row of the whole's first part and its map as a serve sends it (02 6E), both read as the rows of
+/// the session were; nil for any other row. The session sends the map once, before the first of its parts it sends.
+@property (nonatomic, copy, nullable) NSString *wholeFirst;
+@property (nonatomic, copy, nullable) NSData *wholeMap;
 @end
 
 /// KHANDAQ (inbox #137): what the battery says when a member is asked (rule 22).

@@ -1930,6 +1930,15 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // test's own. objcTox is unchanged by this declaration.
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupWholeRelayed.h"
 
+// 27.12.2026 (task 50, MSG-44, docs/LONG-TEXTS.md 7.1 and 7.5): a whole of ours as the profile binds it, while a part
+// waits and once none does, which GroupWholeServeTests serves with the history. objcTox is unchanged by these
+// declarations.
+@interface OCTRealmManager (GroupWholeServe)
+- (void)bindOwnGroupWholeRows:(nonnull NSArray<OCTMessageAbstract *> *)rows
+                          map:(nonnull NSData *)map NS_SWIFT_NAME(bindOwnGroupWhole(rows:map:));
+- (void)completeOwnGroupWholeOfRow:(nonnull OCTMessageAbstract *)row NS_SWIFT_NAME(completeOwnGroupWhole(ofRow:));
+@end
+
 // 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md): the rules of a group's moderation, from their own header (Foundation
 // only), which GroupModerationVectorTests runs against every case of the vectors.
 #import <objcTox/OCTGroupModeration.h>

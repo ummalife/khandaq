@@ -408,6 +408,14 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (NSArray<OCTMessageAbstract *> *)groupWholeRowsOfFirst:(NSString *)first inChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the rows of the whole of a group `row` is a part of, in the order
+ * of their parts, as groupWholeRowsOfFirst:inChat: reads them, but in the realm of the row and on the thread that
+ * calls: a serve of the history reads them in its walk of the rows, on the queue of the realm, where a call of the
+ * manager would wait for itself. None for a row of no whole or one deleted.
+ */
++ (NSArray<OCTMessageAbstract *> *)groupWholeRowsOfRowInItsRealm:(OCTMessageAbstract *)row;
+
+/**
  * KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 3): `messages`, each with the whole of a group it is a part
  * of, the rows of its chat whose first part is its first (7.9), in the order of their parts; each row once, and a
  * row deleted meanwhile left out. A row of no whole is itself alone.

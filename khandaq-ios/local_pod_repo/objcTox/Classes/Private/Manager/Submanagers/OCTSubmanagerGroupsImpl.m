@@ -6628,6 +6628,34 @@ static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet
                                                      timeMs:(int64_t)file.sentTs * 1000];
 }
 
+// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the map of the whole `message` is a part of as a serve of the
+// history sends it (02 6E, OCTGroupWholeRelayed packetWithMap:author:ids:): the map its first part keeps, the key of
+// its author as the rows name it (ours `selfKey`, OCTGroupModerationAuthorOfRow) and the id of each part in their
+// order. nil for a row of no whole, and for a whole a part of which is not here under its id in its place: gone, a
+// message private to the group, of another author, or one of ours that waits as the rest of its whole has no id yet
+// (a whole of ours takes the places of its parts once none waits, 7.1); and where its first keeps no map, one it
+// cannot read or one of another count of parts. Read in the realm of the row, as the walks of the serves run on its
+// queue.
+static NSData *_Nullable OCTGroupWholeServedMapOfRow(OCTMessageAbstract *message, NSString *_Nullable selfKey)
+{
+    NSArray<OCTMessageAbstract *> *parts = [OCTRealmManager groupWholeRowsOfRowInItsRealm:message];
+    NSString *author = parts.count > 0 ? OCTGroupModerationAuthorOfRow(parts.firstObject, selfKey) : nil;
+    if (author.length == 0) {
+        return nil;
+    }
+    NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithCapacity:parts.count];
+    NSInteger index = 1;
+    for (OCTMessageAbstract *part in parts) {
+        NSString *partAuthor = OCTGroupModerationAuthorOfRow(part, selfKey);
+        if (part.groupWholeIndex != index++ || part.groupPrivateMessage || partAuthor == nil
+            || [partAuthor caseInsensitiveCompare:author] != NSOrderedSame) {
+            return nil;
+        }
+        [ids addObject:[NSString stringWithFormat:@"%08x", (uint32_t)part.messageText.messageId]];
+    }
+    return [OCTGroupWholeRelayed packetWithMap:parts.firstObject.messageText.groupWholeMap author:author ids:ids];
+}
+
 /// KHANDAQ (#48 packet copies): whether the group keeps a public text of this author under this message id that a
 /// record of the history adds nothing to: one that came live, one proved theirs (-isGroupMessageAttributable:inChat:,
 /// as the chat names it), or one they edited. The dedup by words misses it once an edit changed the words kept, and its
@@ -11026,6 +11054,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 37): read here, as the block below runs on the queue of the realm. A
     // row it keeps out counts for nothing, as one deleted here; the server asks again as each row goes.
     OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the map of each whole as the session sends it, by its first
+    // part, read once for the whole; NSNull for a whole that has none to send.
+    NSMutableDictionary<NSString *, id> *wholeMaps = [NSMutableDictionary new];
 
     return [realmManager groupNewMemberHistoryRowsForGroupNumber:groupNumber
                                                            since:(NSTimeInterval)since
@@ -11054,6 +11085,19 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             hasAuthor = author.length == 64 && bytes > 0;
             item.textId = (uint32_t)messageText.messageId;
             item.authorKey = OCTGroupModerationAuthorOfRow(message, selfKey).uppercaseString ?: @"";
+            // A part of a whole: the whole's first part and its map, as the rows are read.
+            NSString *whole = message.groupWholeFirst;
+            if (whole.length > 0) {
+                id map = wholeMaps[whole];
+                if (map == nil) {
+                    map = OCTGroupWholeServedMapOfRow(message, selfKey) ?: [NSNull null];
+                    wholeMaps[whole] = map;
+                }
+                if ([map isKindOfClass:[NSData class]]) {
+                    item.wholeFirst = whole;
+                    item.wholeMap = map;
+                }
+            }
         }
         else {
             OCTMessageFile *file = message.messageFile;
@@ -11870,7 +11914,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                    now:now
                                                records:records
                                             autoDelete:autoDelete
-                                            servedChat:servedChat];
+                                            servedChat:servedChat
+                                                wholes:[NSMutableSet new]];
     };
 
     // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part of a serve, after the 130 minutes: the texts of the group
@@ -11922,6 +11967,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // Each row it holds, newest first: the packets of a text, or the file of a record (OCTGroupFileRecordFile).
         NSMutableArray *rows = [NSMutableArray new];
         NSMutableArray<OCTGroupFileRecordFile *> *files = [NSMutableArray new];
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): by the place in `rows` of the newest text of a whole the
+        // walk took, the first part of that whole and its map as the serve sends it, read on the queue of the realm.
+        NSMutableDictionary<NSNumber *, NSString *> *wholeFirsts = [NSMutableDictionary new];
+        NSMutableDictionary<NSNumber *, OCTNgcHistoryServePacket *> *wholeMaps = [NSMutableDictionary new];
+        NSMutableSet<NSString *> *walkedWholes = [NSMutableSet new];
 
         [realmManager groupHistoryLongPartForGroupNumber:groupNumber
                                                     part:part
@@ -11972,6 +12022,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
                 [rows addObject:end ? @[OCTNgcHistoryServePacketOfRow(end, message, selfKey), servedTwin, servedText]
                                     : @[servedTwin, servedText]];
+                NSString *whole = message.groupWholeFirst;
+                if (whole.length > 0 && ! [walkedWholes containsObject:whole]) {
+                    [walkedWholes addObject:whole];
+                    NSData *map = OCTGroupWholeServedMapOfRow(message, selfKey);
+                    if (map) {
+                        wholeFirsts[@(rows.count - 1)] = whole;
+                        wholeMaps[@(rows.count - 1)] = OCTNgcHistoryServePacketOfRow(map, message, selfKey);
+                    }
+                }
             }
 
             return YES;
@@ -11987,22 +12046,34 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                                     servedChat:servedChat];
         OCTGroupFileRecordPlan *longRecords = [records takeLongCatchUp];
         NSMutableArray<OCTNgcHistoryServePacket *> *packets = [NSMutableArray new];
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the 130 minutes and their long part are one serve, which
+        // sends the map of a whole once.
+        NSMutableSet<NSString *> *wholes = [NSMutableSet new];
 
         if (recent) {
             [packets addObjectsFromArray:[self recentHistoryPacketsOfGroupNumber:groupNumber
                                                                              now:now
                                                                          records:records
                                                                       autoDelete:autoDelete
-                                                                      servedChat:servedChat]];
+                                                                      servedChat:servedChat
+                                                                          wholes:wholes]];
         }
 
-        for (id row in rows) {
+        for (NSUInteger i = 0; i < rows.count; i++) {
+            id row = rows[i];
             if ([row isKindOfClass:[OCTGroupFileRecordFile class]]) {
                 OCTGroupFileRecordFile *recorded = [longRecords takeFileOfRow:((OCTGroupFileRecordFile *)row).rowId];
 
                 [self appendRecordsOfFiles:recorded ? @[recorded] : @[] toPackets:packets];
             }
             else {
+                // The map of a whole right before the newest of its parts the long part sends, all that goes with
+                // that part after it, unless the 130 minutes of this serve tried it.
+                NSString *whole = wholeFirsts[@(i)];
+                if (whole && ! [wholes containsObject:whole]) {
+                    [wholes addObject:whole];
+                    [packets addObject:wholeMaps[@(i)]];
+                }
                 [packets addObjectsFromArray:row];
             }
         }
@@ -17943,13 +18014,16 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
  * right after its 02 68. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records of
  * `records` (02 53), each in its file's place after its end: one the walk does not send whole alone, one it sends whole
  * (01 03) signed only and right before it. On the main thread, once the key of the group is prepared and the kept live
- * signatures written.
+ * signatures written. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the map of a whole (02 6E) before the first of
+ * its parts that goes, after the signed copies and before all else that goes with that part, for a whole `wholes`
+ * does not name: the wholes this serve tried, by their first parts, to which it adds the ones it tries.
  */
 - (NSArray<OCTNgcHistoryServePacket *> *)recentHistoryPacketsOfGroupNumber:(uint32_t)groupNumber
                                                     now:(NSTimeInterval)now
                                                 records:(OCTGroupFileRecordPlan *)records
                                              autoDelete:(nullable OCTAutoDeleteBook *)autoDelete
                                              servedChat:(nullable OCTChat *)servedChat
+                                                 wholes:(NSMutableSet<NSString *> *)wholes
 {
     OCTNgcGroupHistSync *histSync = self.histSync;
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -17967,6 +18041,9 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
     [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber
                                                     now:now
                                       packetFromMessage:^NSData *(OCTMessageAbstract *message) {
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): where the map of the whole of this row goes, when it goes
+        // with it: before the records due before it, its end and its row.
+        const NSUInteger place = withEnds.count;
         [self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]
                          toPackets:withEnds];
         if (! OCTGroupModerationServesRow(moderation, message, selfKey)) {
@@ -17994,6 +18071,16 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
             }
             if (packet) {
                 [withEnds addObject:OCTNgcHistoryServePacketOfRow(packet, message, selfKey)];
+            }
+        }
+        // The map of its whole at that place, when this row is the first part of it that goes: a packet of the row, so
+        // that the moderation asks of it as of the row, right before it goes (servesPacketBlock).
+        NSString *whole = message.groupWholeFirst;
+        if (packet && whole.length > 0 && ! [wholes containsObject:whole]) {
+            [wholes addObject:whole];
+            NSData *map = OCTGroupWholeServedMapOfRow(message, selfKey);
+            if (map) {
+                [withEnds insertObject:OCTNgcHistoryServePacketOfRow(map, message, selfKey) atIndex:place];
             }
         }
 

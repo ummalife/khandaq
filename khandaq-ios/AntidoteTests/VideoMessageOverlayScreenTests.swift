@@ -15,8 +15,10 @@ import XCTest
 /// conversation does, only while the conversation is on the screen; no scroll view under the overlay scrolls to its
 /// top at a tap of the status bar; VoiceOver's escape on the field, the overlay or the preview goes back as the way
 /// back does, and the swipe back stays. All of it comes back as the overlay goes. As Android's overlay covers all of
-/// its content, the toolbar in it (CircleOverlay, APP-13 a7). The pictures and the sound are those of
-/// SyntheticVideoMessageSource, never a device of this machine, and nothing asks for the camera or the microphone.
+/// its content, the toolbar in it (CircleOverlay, APP-13 a7). KHANDAQ (APP-13 i24): a swipe back given up keeps the
+/// live circle and the preview, and one that goes through ends the live circle once the conversation is gone, as
+/// Android's circle lives till its Back is done. The pictures and the sound are those of SyntheticVideoMessageSource,
+/// never a device of this machine, and nothing asks for the camera or the microphone.
 ///
 /// With TEST_RUNNER_OVERLAY_SHOTS set to a folder, pictures for the eyes are written there: each conversation with no
 /// circle, with its live circle locked and with its preview.
@@ -268,6 +270,88 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
                 XCTAssertFalse(holdsTouch(chat.bar), "\(what): the header gone back to takes no touch")
                 XCTAssertFalse(chat.bar.accessibilityElementsHidden, "\(what): the header gone back to is not read")
             }
+        }
+    }
+
+    // MARK: - A swipe back given up (APP-13 i24)
+
+    /// KHANDAQ (APP-13 i24): a swipe back given up keeps the live circle and the preview as they were, as Android's
+    /// circle lives till its Back is done: the recording goes on under the swipe and after it, under the header's
+    /// dimming, and Stop gives its preview; the preview waits on. The swipe is the transition of the app's navigation
+    /// controller driven by the test (SwipeBack), as a finger drives the system's swipe back, given up at 40 %.
+    func testASwipeBackGivenUpKeepsTheLiveCircleAndThePreviewAsTheyWere() throws {
+        for group in [false, true] {
+            for on in ["the live circle", "the preview"] {
+                let chat = try conversation(group: group)
+                let what = "\(chat.name), \(on)"
+                chat.input.beginLockedRecording(video: true)
+                let live = try XCTUnwrap(circleFirstView(VideoMessageRecordingView.self, in: chat.host), what)
+                var preview: VideoMessagePreviewView?
+                if on == "the preview" {
+                    try waitUntilGiven(chat)
+                    try button("air.chat.recording.send", of: chat).sendActions(for: .touchUpInside)
+                    preview = try waitForView(VideoMessagePreviewView.self, in: chat.host)
+                }
+                let swipe = try swipeBack(chat, to: 0.4, what)
+                XCTAssertEqual(chat.input.isRecording, preview == nil, "\(what): the recording as the swipe began")
+                swipe.interaction.cancel()
+                waitUntilStill(chat)
+                chat.navigation.delegate = nil
+                XCTAssertTrue(chat.navigation.topViewController === chat.screen, "\(what): the conversation went")
+                if let preview = preview {
+                    XCTAssertNotNil(preview.window, "\(what): the preview went with the swipe given up")
+                }
+                else {
+                    guard chat.input.isRecording, live.window != nil else {
+                        XCTFail("\(what): the live circle went with the swipe given up")
+                        continue
+                    }
+                }
+                let dim = dimming(of: chat)
+                XCTAssertNotNil(dim, "\(what): the header lost its dimming with the swipe given up")
+                XCTAssertTrue(dim.map { drawnOver($0, chat.bar) } ?? true,
+                              "\(what): the header's dimming went under the bar with the swipe")
+                XCTAssertFalse(takesTouch(chat.bar), "\(what): the header takes a touch after the swipe")
+                if preview == nil {
+                    try waitUntilGiven(chat)
+                    try button("air.chat.recording.send", of: chat).sendActions(for: .touchUpInside)
+                    preview = try waitForView(VideoMessagePreviewView.self, in: chat.host)
+                }
+                try XCTUnwrap(preview, what).deleteButton.sendActions(for: .touchUpInside)
+                XCTAssertNil(dimming(of: chat), what)
+                XCTAssertTrue(takesTouch(chat.bar), what)
+            }
+        }
+    }
+
+    /// KHANDAQ (APP-13 i24): a swipe back that goes through ends the live circle once the conversation is gone, not as
+    /// the swipe begins: dropped with nothing said and nothing sent, its overlay, the header's dimming and the field's
+    /// escape gone with it; the screen gone back to has its header as ever.
+    func testASwipeBackThatGoesThroughEndsTheLiveCircleOnceTheConversationIsGone() throws {
+        for group in [false, true] {
+            let chat = try conversation(group: group)
+            chat.input.beginLockedRecording(video: true)
+            let live = try XCTUnwrap(circleFirstView(VideoMessageRecordingView.self, in: chat.host), chat.name)
+            let swipe = try swipeBack(chat, to: 0.6, chat.name)
+            XCTAssertTrue(chat.input.isRecording, "\(chat.name): the recording ended as the swipe back began")
+            XCTAssertNotNil(live.superview, "\(chat.name): the live circle went as the swipe back began")
+            swipe.interaction.finish()
+            waitUntilStill(chat)
+            chat.navigation.delegate = nil
+            guard chat.navigation.topViewController !== chat.screen else {
+                XCTFail("\(chat.name): the conversation stays")
+                continue
+            }
+            XCTAssertFalse(chat.input.isRecording, "\(chat.name): the recording goes on with the conversation gone")
+            XCTAssertNil(live.superview, "\(chat.name): the live circle stays with the conversation gone")
+            XCTAssertNil(circleFirstView(AirToast.self, in: chat.host), "\(chat.name): the drop said something")
+            if let files = chat.files {
+                XCTAssertEqual(files.sentFileIds.count, 0, "\(chat.name): a circle went with the conversation")
+            }
+            XCTAssertNil(chat.input.escapeOfTheOverlay, "\(chat.name): the field's escape stays")
+            XCTAssertNil(dimming(of: chat), "\(chat.name): the header of the screen gone back to is dimmed")
+            XCTAssertFalse(holdsTouch(chat.bar), "\(chat.name): the header gone back to takes no touch")
+            XCTAssertFalse(chat.bar.accessibilityElementsHidden, "\(chat.name): the header gone back to is not read")
         }
     }
 
@@ -661,6 +745,34 @@ final class VideoMessageOverlayScreenTests: XCTestCase {
         settle(for: 0.1)
     }
 
+    /// The conversation's swipe back begun and held at `fraction` of its way: the pop of the app's navigation
+    /// controller, driven as a finger drives the system's swipe back (SwipeBack).
+    private func swipeBack(_ chat: Conversation, to fraction: CGFloat, _ what: String) throws -> SwipeBack {
+        let swipe = SwipeBack()
+        kept.append(swipe)
+        chat.navigation.delegate = swipe
+        _ = chat.navigation.popViewController(animated: true)
+        let until = Date(timeIntervalSinceNow: 2)
+        while !swipe.began && Date() < until {
+            settle(for: 0.02)
+        }
+        _ = try XCTUnwrap(swipe.began ? swipe : nil, "\(what): the swipe back did not begin")
+        swipe.interaction.update(fraction)
+        settle(for: 0.1)
+        XCTAssertNotNil(chat.navigation.transitionCoordinator, "\(what): the swipe back ended by itself")
+        return swipe
+    }
+
+    /// Until the navigation has no change of its stack under way or waiting, 3 seconds at most.
+    private func waitUntilStill(_ chat: Conversation) {
+        let until = Date(timeIntervalSinceNow: 3)
+        while Date() < until, chat.navigation.transitionCoordinator != nil
+            || (chat.navigation as? KhandaqNavigationController)?.isChangingStack == true {
+            settle(for: 0.02)
+        }
+        settle(for: 0.1)
+    }
+
     /// The window drawn at two pixels a point, as AirAppearanceExchangeTests draws its screens (a window of the test
     /// host is on no screen, so drawHierarchy gives black).
     private func shoot(_ chat: Conversation, to url: URL) throws {
@@ -693,4 +805,52 @@ private final class QuietOverlayGroup: ChatGroupControllerDelegate {
     func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
     func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
     func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
+}
+
+/// KHANDAQ (APP-13 i24): the swipe back of these tests, a pop the test drives by hand, as a finger drives UIKit's, to
+/// give up or to take (StackGuardTests' SwipeBack): UIKit runs it as any interactive transition, the screens'
+/// appearance as it begins, and as it is given up or taken.
+private final class SwipeBack: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+    let interaction = UIPercentDrivenInteractiveTransition()
+    private(set) var began = false
+
+    func navigationController(_ navigationController: UINavigationController,
+                              animationControllerFor operation: UINavigationControllerOperation,
+                              from fromVC: UIViewController,
+                              to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+        return operation == .pop ? self : nil
+    }
+
+    func navigationController(_ navigationController: UINavigationController,
+                              interactionControllerFor animationController: UIViewControllerAnimatedTransitioning)
+        -> UIViewControllerInteractiveTransitioning? {
+        return interaction
+    }
+
+    func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval {
+        return 0.3
+    }
+
+    func animateTransition(using transitionContext: UIViewControllerContextTransitioning) {
+        began = true
+        guard let from = transitionContext.view(forKey: .from), let to = transitionContext.view(forKey: .to),
+              let coming = transitionContext.viewController(forKey: .to) else {
+            transitionContext.completeTransition(false)
+            return
+        }
+        to.frame = transitionContext.finalFrame(for: coming)
+        transitionContext.containerView.insertSubview(to, belowSubview: from)
+        UIView.animate(withDuration: transitionDuration(using: transitionContext), delay: 0, options: .curveLinear,
+                       animations: {
+            from.transform = CGAffineTransform(translationX: from.bounds.width, y: 0)
+        }, completion: { _ in
+            from.transform = .identity
+            let givenUp = transitionContext.transitionWasCancelled
+            if givenUp {
+                // As UIKit's own swipe back: the screen that was to come leaves the window again.
+                to.removeFromSuperview()
+            }
+            transitionContext.completeTransition(!givenUp)
+        })
+    }
 }

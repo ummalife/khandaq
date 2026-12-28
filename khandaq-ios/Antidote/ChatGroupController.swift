@@ -1618,10 +1618,6 @@ class ChatGroupController: PortraitChatController {
         // KHANDAQ: mark read on EXIT too — viewWillAppear alone misses messages that arrived while the
         // chat was open, leaving the unread badge stuck after the user has actually read everything.
         updateLastReadDate()
-        // KHANDAQ (#G7-lock, review): abort an in-progress (esp. slide-up-locked) RECORDING on leave —
-        // it survives a finger-lift, so it would otherwise run off-screen leaking the audio session +
-        // temp file. (Distinct from voice PLAYBACK below, which is intentionally app-scoped.)
-        chatInputView?.abortActiveRecordingIfNeeded()
         // KHANDAQ (Android parity): voice playback keeps going when the user leaves the group —
         // the shared player is app-scoped and must only stop on explicit pause/displacement.
         stopIncomingVideoMonitoring()
@@ -1639,6 +1635,20 @@ class ChatGroupController: PortraitChatController {
             replyReturns.clear()
         }
         delegate?.chatGroupControllerWillDisappear(self)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // As viewWillDisappear: once its managers went, the screen reads none of them.
+        guard mayHear() else {
+            return
+        }
+        // KHANDAQ (#G7-lock, review): abort an in-progress (esp. slide-up-locked) RECORDING on leave:
+        // it survives a finger-lift, so it would otherwise run off-screen, holding the audio session and
+        // its temp file. (Distinct from voice PLAYBACK, which is intentionally app-scoped.)
+        // KHANDAQ (APP-13 i24, docs/SPOKEN.md section 5): once the group is gone, not as the way back begins: a swipe
+        // back given up keeps it, a circle's live overlay too, as Android's circle lives till its Back is done.
+        chatInputView?.abortActiveRecordingIfNeeded()
     }
 
     override func viewDidLayoutSubviews() {

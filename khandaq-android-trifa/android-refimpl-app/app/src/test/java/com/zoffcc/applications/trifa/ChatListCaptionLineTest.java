@@ -23,6 +23,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -124,11 +125,16 @@ public class ChatListCaptionLineTest
             // asked.
             final boolean own = line.get("words").isJsonNull();
             final String expected = expected(line, own);
-            final String got = got(lineOf(one), own);
-            if (!expected.equals(got))
+            // The same line whichever order its messages are read in: the conversation's, and newest first, as the
+            // list reads them (AirRepository.lineLog, ChatListUiHelper.group_last_log, ForumTopicScreens.placeLog).
+            for (final boolean newestFirst : new boolean[]{false, true})
             {
-                wrong.add(number + ". " + one.get("says").getAsString()
-                          + "\n    expected " + expected + "\n    got      " + got);
+                final String got = got(lineOf(one, newestFirst), own);
+                if (!expected.equals(got))
+                {
+                    wrong.add(number + (newestFirst ? " (newest first)" : "") + ". " + one.get("says").getAsString()
+                              + "\n    expected " + expected + "\n    got      " + got);
+                }
             }
         }
         assertEquals("the cases whose line differs:\n" + String.join("\n", wrong), 0, wrong.size());
@@ -136,7 +142,7 @@ public class ChatListCaptionLineTest
 
     // ---- the line of a case ----
 
-    private ChatListMediaLine.Line lineOf(final JsonObject one)
+    private ChatListMediaLine.Line lineOf(final JsonObject one, final boolean newestFirst)
     {
         final JsonArray log = one.getAsJsonArray("log");
         if (one.get("group").getAsBoolean())
@@ -146,7 +152,7 @@ public class ChatListCaptionLineTest
             {
                 rows.add(groupRow(r.getAsJsonObject()));
             }
-            return ChatListMediaLine.group(context, rows, rows.get(rows.size() - 1));
+            return ChatListMediaLine.group(context, read(rows, newestFirst), rows.get(rows.size() - 1));
         }
         final boolean saved = one.get("saved").getAsBoolean();
         final List<Message> rows = new ArrayList<>();
@@ -154,7 +160,18 @@ public class ChatListCaptionLineTest
         {
             rows.add(directRow(r.getAsJsonObject(), saved));
         }
-        return ChatListMediaLine.direct(context, rows, rows.get(rows.size() - 1));
+        return ChatListMediaLine.direct(context, read(rows, newestFirst), rows.get(rows.size() - 1));
+    }
+
+    /** The rows of a log as the line is given them: in the order of the log, or newest first. */
+    private static <T> List<T> read(final List<T> rows, final boolean newestFirst)
+    {
+        final List<T> read = new ArrayList<>(rows);
+        if (newestFirst)
+        {
+            Collections.reverse(read);
+        }
+        return read;
     }
 
     private static String expected(final JsonObject line, final boolean own)

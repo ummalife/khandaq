@@ -790,7 +790,7 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertTrue(tapped.contains("switchRecordingKind()"), String(tapped))
     }
 
-    // MARK: - VoiceOver's focus (APP-13 i18, docs/SPOKEN.md section 5)
+    // MARK: - VoiceOver's focus (APP-13 i18 and i21, docs/SPOKEN.md section 5)
 
     /// KHANDAQ (APP-13 i18): a circle has no Pause, so a focus on Lock, should one stand there as a held circle locks,
     /// goes to Stop, as Android's goes to Stop; a voice note's still goes to Pause (AirVoiceHoldTests).
@@ -896,6 +896,162 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertNil(session.previewView)
         XCTAssertEqual(reader.moves.count, 0, "the session's tearDown moved a focus")
         XCTAssertEqual(reader.others, [])
+    }
+
+    /// KHANDAQ (APP-13 i21): a circle begun at once, locked, by VoiceOver's double tap on the camera button or by its
+    /// action Record a video message, gives the button's focus to Stop of the bar, as Android's gives the camera
+    /// button's focus to Stop as a circle locks; a voice note begun so, by the action Record a voice message, gives it
+    /// to the time, as before (I-09). What the recording is decides, not what the button shows.
+    func testACircleBegunAtOnceGivesTheButtonsFocusToStopAndAVoiceNoteToTheTime() throws {
+        let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        defer {
+            UserDefaults.standard.set(before, forKey: VideoMessageButtonChoice.storageKey)
+        }
+        let ways: [(action: String?, shows: Bool, circle: Bool)] = [
+            (nil, true, true),
+            (String(localized: "video_message_record"), false, true),
+            (String(localized: "voice_message_record"), true, false),
+        ]
+        for way in ways {
+            let what = way.action ?? "the double tap"
+            VideoMessageButtonChoice.recordsVideo = way.shows
+            let (input, steps) = try composer(videoMessages: true)
+            let reader = listen()
+            let button = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input) as? UIButton, what)
+            reader.focused = button
+            if let name = way.action {
+                let action = try XCTUnwrap(button.accessibilityCustomActions?.first { $0.name == name }, name)
+                let handler = try XCTUnwrap(action.actionHandler, name)
+                XCTAssertTrue(handler(action), name)
+            }
+            else {
+                XCTAssertTrue(button.accessibilityActivate(), what)
+            }
+            XCTAssertEqual(steps.steps, ["start"], what)
+            XCTAssertTrue(input.isRecordingLocked, what)
+            XCTAssertEqual(input.recordingIsVideo, way.circle, what)
+            let goesTo = way.circle ? "air.chat.recording.send" : "air.chat.recording.time"
+            let target = try XCTUnwrap(circleView(withIdentifier: goesTo, in: input), what)
+            XCTAssertFalse(target.isHidden, what)
+            XCTAssertEqual(reader.moves.map { $0 === target }, [true],
+                           "\(what): the button's focus did not go to \(goesTo)")
+            XCTAssertEqual(reader.others, [], what)
+            input.abortActiveRecordingIfNeeded()
+        }
+    }
+
+    /// KHANDAQ (APP-13 i21): the bar of a held circle took the camera button's focus on its time as the hold began
+    /// (I-09); as the circle locks at the slide up, the time gives it to Stop, as Android's camera button gives its
+    /// focus to Stop. A held voice note's time keeps it as it locks (I-09), and a focus elsewhere stays.
+    func testAsAHeldCircleLocksTheTimeGivesItsFocusToStop() throws {
+        let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        defer {
+            UserDefaults.standard.set(before, forKey: VideoMessageButtonChoice.storageKey)
+        }
+        for (what, circle, elsewhere) in [("a circle", true, false), ("a voice note", false, false),
+                                          ("a focus elsewhere", true, true)] {
+            VideoMessageButtonChoice.recordsVideo = circle
+            let (input, _) = try composer(videoMessages: true)
+            let reader = listen()
+            let button = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input), what)
+            reader.focused = elsewhere ? UILabel() as UIView : button
+            try play(input, .began, x: 360, y: 20)
+            XCTAssertEqual(input.recordingIsVideo, circle, what)
+            let time = try XCTUnwrap(circleView(withIdentifier: "air.chat.recording.time", in: input), what)
+            XCTAssertEqual(reader.moves.map { $0 === time }, elsewhere ? [] : [true], "\(what): as the hold began")
+            let atLock = reader.moves.count
+            try play(input, .changed, x: 350, y: -70)
+            XCTAssertTrue(input.isRecordingLocked, what)
+            // Stop of a circle, Send of a voice note.
+            let send = try XCTUnwrap(circleView(withIdentifier: "air.chat.recording.send", in: input), what)
+            XCTAssertFalse(send.isHidden, what)
+            XCTAssertEqual(reader.moves(after: atLock).map { $0 === send }, (circle && !elsewhere) ? [true] : [],
+                           "\(what): as it locked")
+            XCTAssertEqual(reader.others, [], what)
+            input.abortActiveRecordingIfNeeded()
+        }
+    }
+
+    /// KHANDAQ (APP-13 i21): the way of a circle under VoiceOver's focus, the field and the session wired as a
+    /// conversation wires them: the double tap on the camera button records it locked at once and gives the focus to
+    /// Stop, and the overlay comes with no change of the screen; Stop gives it back to the camera button as the bar
+    /// goes (I-09), which gives it to Send as the preview comes, as Android's Stop hands it to Send; Send gives it back
+    /// to the camera button as the preview goes (APP-13 i18). Nothing is announced and the screen does not change.
+    func testUnderVoiceOversFocusACircleGoesFromTheCameraButtonToStopThenToSendAndBack() throws {
+        let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        defer {
+            UserDefaults.standard.set(before, forKey: VideoMessageButtonChoice.storageKey)
+        }
+        VideoMessageButtonChoice.recordsVideo = true
+        let (session, input, sent, source) = try circleWiredToTheField(seconds: 1.6)
+        let reader = listen()
+        let camera = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input))
+        let stop = try XCTUnwrap(circleView(withIdentifier: "air.chat.recording.send", in: input) as? UIButton)
+        reader.focused = camera
+        XCTAssertTrue(camera.accessibilityActivate(), "the double tap")
+        XCTAssertTrue(input.isRecordingLocked)
+        XCTAssertTrue(input.recordingIsVideo)
+        XCTAssertNotNil(session.recordingView?.superview, "the overlay came")
+        XCTAssertEqual(said(reader.moves, [("Stop", stop)]), ["Stop"], "the camera button's focus did not go to Stop")
+        try waitUntil(source)
+        stop.sendActions(for: .touchUpInside)
+        let preview = try waitForView(VideoMessagePreviewView.self, in: try XCTUnwrap(input.superview))
+        let names: [(String, UIView)] = [("Stop", stop), ("the camera button", camera), ("Send", preview.sendButton)]
+        XCTAssertEqual(said(reader.moves, names), ["Stop", "the camera button", "Send"],
+                       "Stop's focus did not come back to the camera button as the bar went and go on to Send")
+        preview.sendButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertEqual(said(reader.moves, names), ["Stop", "the camera button", "Send", "the camera button"])
+        XCTAssertEqual(reader.others, [], "an announcement or a change of the screen")
+    }
+
+    /// KHANDAQ (APP-13 i21): the minute ends a locked circle as Stop does: a focus on Stop, on the time of the bar or
+    /// on Switch camera of the live circle comes back to the camera button as they go (I-09, APP-13 i18), and goes on
+    /// to Send as the preview comes. Nothing else is posted.
+    func testAtTheMinuteAFocusInTheBarOrOnTheLiveCircleGoesOnToSendAsThePreviewComes() throws {
+        for standsOn in ["Stop", "the time", "Switch camera"] {
+            let (session, input, _, source) = try circleWiredToTheField(seconds: 1.6)
+            input.beginLockedRecording(video: true)
+            let live = try XCTUnwrap(session.recordingView, standsOn)
+            try waitUntil(source)
+            let reader = listen()
+            let camera = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input), standsOn)
+            let focus: UIView?
+            switch standsOn {
+                case "Stop":
+                    focus = circleView(withIdentifier: "air.chat.recording.send", in: input)
+                case "the time":
+                    focus = circleView(withIdentifier: "air.chat.recording.time", in: input)
+                default:
+                    focus = live.switchButton
+            }
+            reader.focused = try XCTUnwrap(focus, standsOn)
+            input.endRecordingAtTheMinute()
+            let preview = try waitForView(VideoMessagePreviewView.self, in: try XCTUnwrap(input.superview, standsOn))
+            XCTAssertEqual(said(reader.moves, [("the camera button", camera), ("Send", preview.sendButton)]),
+                           ["the camera button", "Send"], "\(standsOn): the focus did not go on to Send")
+            XCTAssertEqual(reader.others, [], standsOn)
+            session.tearDown()
+        }
+    }
+
+    /// KHANDAQ (APP-13 i21): a focus elsewhere, on a message of the conversation, stays where it is as a circle begins
+    /// locked, as its overlay comes, as Stop ends it and as its preview comes: nothing moves and nothing is posted.
+    func testAFocusElsewhereStaysAsACircleComesAndGivesItsPreview() throws {
+        let (session, input, _, source) = try circleWiredToTheField(seconds: 1.6)
+        let reader = listen()
+        let elsewhere = UILabel()
+        reader.focused = elsewhere
+        input.beginLockedRecording(video: true)
+        XCTAssertNotNil(session.recordingView?.superview, "the overlay came")
+        try waitUntil(source)
+        let stop = try XCTUnwrap(circleView(withIdentifier: "air.chat.recording.send", in: input) as? UIButton)
+        stop.sendActions(for: .touchUpInside)
+        _ = try waitForView(VideoMessagePreviewView.self, in: try XCTUnwrap(input.superview))
+        XCTAssertEqual(reader.moves.count, 0, "a focus elsewhere moved")
+        XCTAssertTrue(reader.focused === elsewhere)
+        XCTAssertEqual(reader.others, [], "an announcement or a change of the screen")
+        session.tearDown()
     }
 
     // MARK: - Sent to a person and into a group (section 3)
@@ -1336,6 +1492,33 @@ final class VideoMessageRecordingTests: XCTestCase {
         return (session, input, sent)
     }
 
+    /// A field and a session wired as a conversation wires them (CircleWiring, as ChatInputViewManager): what the field
+    /// records as a circle the session records, `seconds` of the test's source, its overlay above the field.
+    private func circleWiredToTheField(seconds: Double) throws
+        -> (VideoMessageSession, ChatInputView, SentList, SyntheticVideoMessageSource) {
+        let source = SyntheticVideoMessageSource(seconds: seconds)
+        VideoMessageRecorder.makeSource = { source }
+        let (input, screen) = try composerScreen()
+        input.voiceButtonEnabled = true
+        input.videoMessagesEnabled = true
+        let sent = SentList()
+        let session = VideoMessageSession(host: screen.view, presenter: screen, field: input) { sent.items.append($0) }
+        let wiring = CircleWiring(session: session)
+        input.delegate = wiring
+        kept += [session, sent, wiring]
+        return (session, input, sent, source)
+    }
+
+    /// The views a focus went to, each by its name in `names`: "another view" for one not named, "nothing" for none.
+    private func said(_ moves: [UIView?], _ names: [(String, UIView)]) -> [String] {
+        return moves.map { view in
+            guard let view = view else {
+                return "nothing"
+            }
+            return names.first { $0.1 === view }?.0 ?? "another view"
+        }
+    }
+
     /// A screen reader the field tells where its focus goes (ChatInputView.post and isFocused), standing nowhere yet.
     private func listen() -> ScreenReader {
         if postBefore == nil {
@@ -1419,6 +1602,38 @@ private final class Steps: ChatInputViewDelegate {
 
     func chatInputViewRecordingDidLock(_ view: ChatInputView) {
         steps.append("lock")
+    }
+}
+
+/// KHANDAQ (APP-13 i21): the conversation's input manager as it wires the circles of a field to its session
+/// (ChatInputViewManager): a circle the field begins, locks and ends, the session begins, locks and ends.
+private final class CircleWiring: ChatInputViewDelegate {
+    private let session: VideoMessageSession
+
+    init(session: VideoMessageSession) {
+        self.session = session
+    }
+
+    func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {}
+    func chatInputViewSendButtonPressed(_ view: ChatInputView) {}
+    func chatInputViewTextDidChange(_ view: ChatInputView) {}
+
+    func chatInputViewVoiceRecordDidStart(_ view: ChatInputView) {
+        if view.recordingIsVideo {
+            session.recordingBegan()
+        }
+    }
+
+    func chatInputViewVoiceRecordDidEnd(_ view: ChatInputView, cancelled: Bool) {
+        if view.recordingIsVideo {
+            session.recordingEnded(cancelled: cancelled, locked: view.lastRecordingWasLocked)
+        }
+    }
+
+    func chatInputViewRecordingDidLock(_ view: ChatInputView) {
+        if view.recordingIsVideo {
+            session.recordingLocked()
+        }
     }
 }
 

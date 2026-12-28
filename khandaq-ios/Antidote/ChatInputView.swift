@@ -738,6 +738,9 @@ extension ChatInputView {
         // KHANDAQ (APP-13 i18): a circle has no Pause: its Lock gives the focus to Stop, as Android's.
         let focusFromLock = recordingHints.map { ChatInputView.isFocused($0.lockButton) } ?? false
         let focusFromCancel = recordingHints.map { ChatInputView.isFocused($0.cancelButton) } ?? false
+        // KHANDAQ (APP-13 i21): the time of a held circle took the camera button's focus as the hold began
+        // (showRecordingBar); Stop takes it as the circle locks, as Android's Stop takes the camera button's.
+        let focusFromTime = recordingIsVideo && ChatInputView.isFocused(recordingTimerLabel)
         recordingLocked = true
         recordingWillCancel = false
         slideHintLabel.isHidden = true
@@ -754,6 +757,9 @@ extension ChatInputView {
         }
         else if focusFromCancel {
             ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingCancelButton)
+        }
+        else if focusFromTime {
+            focusStop()
         }
         delegate?.chatInputViewRecordingDidLock(self)
         // Haptic confirm the lock engaged (matches Telegram).
@@ -843,6 +849,25 @@ extension ChatInputView {
             return
         }
         ChatInputView.post(UIAccessibilityLayoutChangedNotification, voiceButton)
+    }
+
+    /// KHANDAQ (APP-13 i21, docs/SPOKEN.md section 5): Stop of a circle takes the camera button's focus as the circle
+    /// locks, as Android's does: at once as VoiceOver's double tap or the button's action begins it locked
+    /// (showRecordingBar), and from the time of the bar, which took it from the camera button as the hold began, as a
+    /// held one locks (lockRecording).
+    fileprivate func focusStop() {
+        ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingSendButton)
+    }
+
+    /// KHANDAQ (APP-13 i21, docs/SPOKEN.md section 5): a screen reader's focus on the camera button, where the bar and
+    /// the live circle gave it back as a locked circle ended, at Stop or at the minute, goes to `view`, Send of the
+    /// circle's preview, as the preview comes (VideoMessageSession.showPreview), as Android's Stop hands its focus to
+    /// Send; a focus elsewhere stays.
+    func giveTheRecordButtonsFocus(to view: UIView) {
+        guard ChatInputView.isFocused(voiceButton) else {
+            return
+        }
+        ChatInputView.post(UIAccessibilityLayoutChangedNotification, view)
     }
 
     /// KHANDAQ design (Figma): start a voice recording from the "+" attachment menu (tap to start;
@@ -1311,7 +1336,13 @@ private extension ChatInputView {
         showAirRecordingParts(held: !showControls)
         updateRecordingWords()
         if focusFromMicrophone {
-            ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingTimerLabel)
+            // KHANDAQ (APP-13 i21): a circle begun locked, at VoiceOver's double tap or its action, gives it to Stop.
+            if recordingIsVideo && showControls {
+                focusStop()
+            }
+            else {
+                ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingTimerLabel)
+            }
         }
     }
 

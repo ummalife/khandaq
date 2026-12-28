@@ -324,6 +324,9 @@ final class VideoMessageSession {
         show(view)
         previewView = view
         view.play()
+        // KHANDAQ (APP-13 i21, docs/SPOKEN.md section 5): Send takes the focus Stop held, which the bar gave back to
+        // the camera button as it went (ChatInputView.giveTheRecordButtonsFocus).
+        (field as? ChatInputView)?.giveTheRecordButtonsFocus(to: view.sendButton)
     }
 
     /// Send on the preview.
@@ -356,6 +359,10 @@ final class VideoMessageSession {
         AirToast.show(String(localized: "video_message_failed"), in: host, above: field)
     }
 
+    /// The live circle or the preview over the conversation, above the field. KHANDAQ (APP-13 i21, docs/SPOKEN.md
+    /// section 5): with no change of the screen, which took VoiceOver's focus into the view from where the person's
+    /// action had put it: the field gives Stop the camera button's focus as the circle locks, and Send as the preview
+    /// comes (ChatInputView.focusStop, giveTheRecordButtonsFocus), as Android's overlay does.
     private func show(_ view: UIView) {
         guard let host = host else {
             return
@@ -372,7 +379,6 @@ final class VideoMessageSession {
         else {
             host.addSubview(view)
         }
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, view)
     }
 
     /// KHANDAQ (APP-13 i18, docs/SPOKEN.md section 5): a screen reader's focus in the overlay, on the live circle's

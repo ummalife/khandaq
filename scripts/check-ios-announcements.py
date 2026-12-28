@@ -153,7 +153,9 @@ MOVES = {
     ("ChatGroupController+MessageTools.swift", "ChatGroupController.searchListShown"): (1, PANEL),
     ("ChatGroupController+MessageTools.swift", "ChatGroupController.startReply"): (1, ASKED),
     ("ChatInputView.swift", "ChatInputView.emojiButtonPressed"): (1, ASKED),
+    ("ChatInputView.swift", "ChatInputView.focusStop"): (1, CIRCLE),
     ("ChatInputView.swift", "ChatInputView.focusTheRecordButton"): (1, CIRCLE),
+    ("ChatInputView.swift", "ChatInputView.giveTheRecordButtonsFocus"): (1, CIRCLE),
     ("ChatInputView.swift", "ChatInputView.hideRecordingBar"): (1, VOICE_BAR),
     ("ChatInputView.swift", "ChatInputView.lockRecording"): (2, ROW + "The recording locks: the slide up, Lock"),
     ("ChatInputView.swift", "ChatInputView.showRecordingBar"): (1, VOICE_BAR),
@@ -193,7 +195,6 @@ MOVES = {
     ("ProfileMainController.swift", "ProfileMainController.detailsTapped"): (1, PANEL),
     ("SettingsAdvancedController.swift", "SettingsAdvancedController.proxySwitched"): (1, ASKED),
     ("TextEditController.swift", "TextEditController.viewWillAppear"): (1, OPENS),
-    ("VideoMessageSession.swift", "VideoMessageSession.show"): (1, CIRCLE),
 }
 
 

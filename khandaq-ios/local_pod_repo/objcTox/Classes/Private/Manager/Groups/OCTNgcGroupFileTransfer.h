@@ -188,10 +188,10 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// every group has a member.
 @property (atomic, copy, nullable) BOOL (^memberToSendToBlock)(uint32_t groupNumber);
 /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members a packet of a file of ours to the group goes to, by
-/// their keys in upper case: the peers toxcore confirmed but this device. A send of a file of ours to the group, and a
-/// resend of its chunks, ends as one that went whole once each of them stopped it (STOP) and none asked for it again;
-/// while one did not, it goes on to the group. Asked only once a member stopped the file, on the queues that send,
-/// never on the main one. Without it no send ends so.
+/// their keys in upper case: the peers toxcore confirmed but this device. A send of a file of ours to the group ends as
+/// one that went whole once each of them stopped it (STOP) and none asked for it again; while one did not, it goes on
+/// to the group. Asked only once a member stopped the file, on the queues that send, never on the main one. Without it
+/// no send ends so.
 @property (atomic, copy, nullable) NSSet<NSString *> *_Nullable (^memberKeysToSendToBlock)(uint32_t groupNumber);
 /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place the send of a file of ours in chunks reached, kept for a
 /// restart of the app: its last chunk sent, given here once every 32 chunks (about 1.2 MB), on the upload queue, once
@@ -224,9 +224,9 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 @property (atomic, copy, nullable) BOOL (^memberRelayedBlock)(uint32_t groupNumber, uint32_t peerId);
 
 /// KHANDAQ (0.2.57): sends a packet of a group file to one member alone: the whole of a file this device sent, to a
-/// member that asks for all of it (an Android that has the file's message and no BEGIN of it asks so). Called on the
-/// queues that send, never on the main one. Set it before the first request comes; without it such a request is not
-/// served.
+/// member that asks for all of it (an Android that has the file's message and no BEGIN of it asks so). KHANDAQ (MED-16,
+/// docs/LARGE-FILES.md section 5): and the chunks of it a member asks for again, to that member. Called on the queues
+/// that send, never on the main one. Set it before the first request comes; without it such a request is not served.
 @property (atomic, copy, nullable) OCTNgcGroupFileTransferSendPrivatePacketBlock sendPrivatePacketBlock;
 /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the peer number of the member whose key is
 /// `publicKeyHex` in the group now, 0 for none: the source a row of the history that keeps its author's signature asks
@@ -247,10 +247,11 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// toxcore has it; nil for none, and for a group this device leaves or deletes. With `peerKeyHex`, also the key of the
 /// member its peer `peerId` names there now, nil for none, in the same step. A request for a file of ours is answered,
 /// and each packet of a file goes, only while the number still names the group of the file, and a packet to one member
-/// alone only while its peer id still names the member it went to first: a file ends at its next packet otherwise. A
-/// file of ours is kept for the group its number named when it was found, and found again under the number the group
-/// has when a member asks there. Called on the main thread and on the queues that send. Without it every number names
-/// the group of the file, and every peer id its member.
+/// alone only while its peer id still names the member it went to first: a file ends at its next packet otherwise, and
+/// a request for chunks whose peer id names no member gets nothing. A file of ours is kept for the group its number
+/// named when it was found, and found again under the number the group has when a member asks there. Called on the main
+/// thread and on the queues that send. Without it every number names the group of the file, and every peer id its
+/// member.
 @property (atomic, copy, nullable) NSString *_Nullable (^groupChatIdHexBlock)
     (uint32_t groupNumber, uint32_t peerId, NSString *_Nullable *_Nullable peerKeyHex);
 /// KHANDAQ (0.2.60): where a file this device sent the group with `msgIdHex` is on the device, while it may go again;
@@ -475,11 +476,12 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /**
  * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): a STOP that came to this device alone, from the member
  * `peerId` whose key is `peerPublicKeyHex`. It is kept only while a send of its file goes from here: the send of a file
- * of ours, a resend of its chunks, the whole of it to a member, or another member's file to a member. A whole file and
- * another member's file to that member end at their next packet; a send to the group ends once each member it goes to
- * stopped it (memberKeysToSendToBlock). The member's STOP stays in memory until it asks for the file again
- * (memberAsksAgainForFileWithGroupNumber:...), after the send ends too. A STOP that comes to the group is dropped by
- * handleIncomingPacketWithGroupNumber:... Any thread; the app's callback of private packets hands it over.
+ * of ours, a resend of its chunks, the whole of it to a member, or another member's file to a member. A whole file, the
+ * chunks that member asked for again and another member's file to that member end at their next packet; a send to the
+ * group ends once each member it goes to stopped it (memberKeysToSendToBlock). The member's STOP stays in memory until
+ * it asks for the file again (memberAsksAgainForFileWithGroupNumber:...), after the send ends too. A STOP that comes to
+ * the group is dropped by handleIncomingPacketWithGroupNumber:... Any thread; the app's callback of private packets
+ * hands it over.
  */
 - (void)handleIncomingStopWithGroupNumber:(uint32_t)groupNumber
                                    peerId:(uint32_t)peerId

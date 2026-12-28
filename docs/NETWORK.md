@@ -775,6 +775,7 @@ minutes (rule 73); after a longer absence, past the limits of rule 73, or from a
       - at most 500 rows and 512 KiB of their `01 02` and `02 02`, the texts stopping at the first that would pass
         either, from the 2000 newest such rows at most (Android `NgcHistoryCatchUp.LONG_PART_READ`, iOS
         `kOCTNgcHistoryCatchUpLongPartRead`); one serve to a member in 30 minutes;
+      - the map of a whole (`02 6E`) once, right before the newest of its parts that goes (LONG-TEXTS.md 7.5);
       - no file: no `01 03` and no record `02 53`, a later step (GRP-28).
 
       The desktop serves nothing in a private group.

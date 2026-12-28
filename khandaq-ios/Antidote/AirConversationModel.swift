@@ -767,8 +767,8 @@ enum AirTextLimit {
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the messages a text to a group goes as, by section 2 (`ranges`: 4096
     /// units each, the first `headUnits` units, its head, in the first and counted in none), each in parts of at most
     /// `room` bytes (groupPartRanges), the head in the first part of the first. `room` is what one message of the group
-    /// holds: 1372 bytes, and 1348 in a topic, whose block opens every part. The field passes 1372 while iOS sends in
-    /// no topic, and must pass 1348 in a topic once it does (GRP-16). tools/long-texts/build_long_text_vectors.py
+    /// holds: 1372 bytes, and 1348 in a topic, whose block opens every part. The field passes 1372, and 1348 in a topic
+    /// since iOS sends in one (GRP-16, AirGroupComposeLimit.room). tools/long-texts/build_long_text_vectors.py
     /// (group_messages) is the same rule; LongTextVectorsTests holds the two together.
     static func groupMessages(of text: String, headUnits: Int, room: Int) -> [GroupCut] {
         let whole = text as NSString

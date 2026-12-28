@@ -12,10 +12,12 @@ import XCTest
  under its id in its place. In the 130 minutes it goes after the authors' signed copies, which go first (K-01), and
  before all else that goes with that part; in their long part, one serve with them, before the newest of its parts
  that goes; in a new member's session before the first of its parts the session sends, counted in neither its rows
- nor its end. Ten refusals of toxcore end a session with status 1; the 130 minutes try it no more. A whole of ours
- goes with its map once each of its parts went and it is placed (7.1). The members and the maps are the reference's
- (tools/long-texts/long_text_vectors.json): A and B write, C asks; u01 is A's map m01 as the history serves it. As
- Android's GroupWholeServeTest, with the signed copies of the 130 minutes, which go first here.
+ nor its end; in the private part of the long catch-up of a private group (docs/NETWORK.md rule 74), a serve of its
+ own, before the newest of its parts that goes and all that goes with it. Ten refusals of toxcore end a session with
+ status 1; the other serves try it no more. A whole of ours goes with its map once each of its parts went and it is
+ placed (7.1). The members and the maps are the reference's (tools/long-texts/long_text_vectors.json): A and B write,
+ C asks; u01 is A's map m01 as the history serves it. As Android's GroupWholeServeTest, with the signed copies of the
+ 130 minutes, which go first here.
  */
 final class GroupWholeServeTests: XCTestCase {
     /// The beds, the stand-ins for Tox, the data sources (the submanager holds its own weakly) and the submanagers.
@@ -243,6 +245,128 @@ final class GroupWholeServeTests: XCTestCase {
                         "02 02 0b000002", "01 02 0b000002", "02 02 0b000001", "01 02 0b000001"])
     }
 
+    // MARK: - The private part of a private group
+
+    /// The private part of the long catch-up of a private group (docs/NETWORK.md rule 74), newest first up to now, the
+    /// 130 minutes among them, serves the map of a whole right before the newest of its parts, before its signed copy,
+    /// byte for byte the reference's u01. The map is a packet of the row of that part: the moderation asks of it what
+    /// it asks of that row as it goes (GRP-33 rule 37).
+    func testThePrivatePartServesTheMapOfAWholeRightBeforeTheNewestOfItsParts() throws {
+        let world = try start()
+        let now = floor(Date().timeIntervalSince1970)
+        try world.firstSee("C", at: now - 2 * 86_400)
+        try world.store("Newer", id: 0x0B00_0001, by: "B", at: now - 10 * 60, signed: true)
+        try world.whole(ServeReference.m01Parts, ids: [1, 2, 3], by: "A", map: world.reference.m01,
+                        at: [now - 3 * 3_600, now - 3 * 3_600 + 1, now - 3 * 3_600 + 2], signed: true)
+        try world.store("Older", id: 0x0B00_0002, by: "B", at: now - 4 * 3_600, signed: true)
+
+        let served = try world.privatePart(to: "C", since: UInt64(now) - 86_400, now: now)
+        XCTAssertEqual(Self.said(served.map { $0.packet }),
+                       ["02 02 0b000001", "01 02 0b000001", "02 6e 00000001,00000002,00000003", "02 02 00000003",
+                        "01 02 00000003", "02 02 00000002", "01 02 00000002", "02 02 00000001", "01 02 00000001",
+                        "02 02 0b000002", "01 02 0b000002"])
+        XCTAssertEqual(served.count > 2 ? served[2].packet : nil, world.reference.u01, "the map is not the reference's")
+        let map = try XCTUnwrap(served.count > 3 ? served[2] : nil)
+        let part = served[3]
+        XCTAssertNotNil(map.what, "the map is a packet of no row, which the moderation lets go")
+        XCTAssertEqual(map.author, part.author, "the moderation asks of the map for another author than its part's")
+        XCTAssertEqual(map.what, part.what, "the moderation asks of the map as of another kind of row")
+        XCTAssertEqual(map.anchor, part.anchor, "the moderation asks of the map for another row than its part's")
+        XCTAssertEqual(map.timeMs, part.timeMs, "the moderation asks of the map at another time than its part's")
+    }
+
+    /// The private part leaves out the newest part of a whole, whose signed copy is not kept here: the map goes right
+    /// before the newest of the parts it sends.
+    func testThePrivatePartServesTheMapBeforeTheNewestOfItsPartsThatGoes() throws {
+        let world = try start()
+        let now = floor(Date().timeIntervalSince1970)
+        try world.firstSee("C", at: now - 2 * 86_400)
+        let rows = try world.whole(ServeReference.m01Parts, ids: [1, 2, 3], by: "A", map: world.reference.m01,
+                                   at: [now - 3 * 3_600, now - 3 * 3_600 + 1, now - 3 * 3_600 + 2], signed: true)
+        try world.write {
+            rows[2].messageText?.authorSig = nil
+        }
+
+        let packets = try world.privatePart(to: "C", since: UInt64(now) - 86_400, now: now).map { $0.packet }
+        XCTAssertEqual(Self.said(packets), ["02 6e 00000001,00000002,00000003", "02 02 00000002", "01 02 00000002",
+                                            "02 02 00000001", "01 02 00000001"])
+    }
+
+    /// No map goes in the private part for a whole a part of which is not here under its id: one gone, one that is a
+    /// message private to the group, one of another author. What is left of it goes without one.
+    func testThePrivatePartServesNoMapOfAWholeAPartOfWhichIsGonePrivateOrOfAnotherAuthor() throws {
+        let world = try start()
+        let now = floor(Date().timeIntervalSince1970)
+        let m02 = world.reference.m02
+        try world.firstSee("C", at: now - 2 * 86_400)
+        try world.whole(ServeReference.m01Parts, ids: [1, 2, 3], by: "A", map: world.reference.m01,
+                        at: [now - 1_800, now - 1_799, now - 1_798], signed: true)
+        let gone = try world.whole(ServeReference.m02Parts, ids: [0x0B00_0001, 0x0B00_0002], by: "B", map: m02,
+                                   at: [now - 1_700, now - 1_699], signed: true)
+        let privately = try world.whole(ServeReference.m02Parts, ids: [0x0B00_0003, 0x0B00_0004], by: "B", map: m02,
+                                        at: [now - 1_600, now - 1_599], signed: true)
+        let another = try world.whole(ServeReference.m02Parts, ids: [0x0B00_0005, 0x0B00_0006], by: "B", map: m02,
+                                      at: [now - 1_500, now - 1_499], signed: true)
+        let otherKey = try world.key("A").lowercased()
+        world.bed.realmManager.delete(gone[1])
+        try world.write {
+            privately[1].groupPrivateMessage = true
+            another[1].groupPrivatePeerPubkey = otherKey
+        }
+
+        let packets = try world.privatePart(to: "C", since: UInt64(now) - 86_400, now: now).map { $0.packet }
+        XCTAssertEqual(Self.said(packets),
+                       ["02 02 0b000006", "01 02 0b000006", "02 02 0b000005", "01 02 0b000005", "02 02 0b000003",
+                        "01 02 0b000003", "02 02 0b000001", "01 02 0b000001", "02 6e 00000001,00000002,00000003",
+                        "02 02 00000003", "01 02 00000003", "02 02 00000002", "01 02 00000002", "02 02 00000001",
+                        "01 02 00000001"])
+    }
+
+    /// A whole none of whose parts the private part sends, as no signed copy of them is kept here, goes without its
+    /// map; the text after it goes as before.
+    func testThePrivatePartServesNoMapOfAWholeNoneOfWhosePartsGoes() throws {
+        let world = try start()
+        let now = floor(Date().timeIntervalSince1970)
+        try world.firstSee("C", at: now - 2 * 86_400)
+        try world.whole(ServeReference.m01Parts, ids: [1, 2, 3], by: "A", map: world.reference.m01,
+                        at: [now - 3 * 3_600, now - 3 * 3_600 + 1, now - 3 * 3_600 + 2])
+        try world.store("After it", id: 0x0B00_0001, by: "B", at: now - 2 * 3_600, signed: true)
+
+        let packets = try world.privatePart(to: "C", since: UInt64(now) - 86_400, now: now).map { $0.packet }
+        XCTAssertEqual(Self.said(packets), ["02 02 0b000001", "01 02 0b000001"])
+    }
+
+    /// A member's long request (01 01 of 16 bytes) in a private group gets the map through the sync (docs/NETWORK.md
+    /// rule 74), right before the newest part of its whole, to that member alone. A map toxcore refuses is not tried
+    /// again, and the parts go all the same.
+    func testAPrivateRequestGetsTheMapToItsMemberAndAMapRefusedIsNotTriedAgain() throws {
+        let world = try start(privacy: .private)
+        let now = floor(Date().timeIntervalSince1970)
+        try world.firstSee("C", at: now - 2 * 86_400)
+        try world.firstSee("B", at: now - 2 * 86_400)
+        try world.whole(ServeReference.m01Parts, ids: [1, 2, 3], by: "A", map: world.reference.m01,
+                        at: [now - 3 * 3_600, now - 3 * 3_600 + 1, now - 3 * 3_600 + 2], signed: true)
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        let request = OCTNgcHistoryCatchUp.longRequest(since: UInt64(now) - 6 * 3_600)
+
+        sync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: world.peer("C"), data: request)
+        world.waitFor(7, to: "C")
+        let toC = world.tox.packets(to: world.peer("C"))
+        XCTAssertEqual(Self.said(toC), ["02 6e 00000001,00000002,00000003", "02 02 00000003", "01 02 00000003",
+                                        "02 02 00000002", "01 02 00000002", "02 02 00000001", "01 02 00000001"])
+        XCTAssertEqual(toC.first, world.reference.u01)
+        XCTAssertTrue(world.tox.packets(to: world.peer("A")).isEmpty, "the author got a packet nobody asked for")
+
+        world.tox.refusesMaps = true
+        sync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: world.peer("B"), data: request)
+        world.waitFor(6, to: "B")
+        XCTAssertEqual(Self.said(world.tox.packets(to: world.peer("B"))),
+                       ["02 02 00000003", "01 02 00000003", "02 02 00000002", "01 02 00000002", "02 02 00000001",
+                        "01 02 00000001"])
+        XCTAssertEqual(world.tox.refused, 1, "a map refused was tried again, or never")
+    }
+
     // MARK: - A new member's session
 
     /// A new member's session (docs/DESIGN-history-new-members.md rule 9) sends the map of a whole right before the
@@ -306,8 +430,8 @@ final class GroupWholeServeTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func start() throws -> ServeWorld {
-        let bed = try GroupTestBed(peerName: "This phone", privacy: .public)
+    private func start(privacy: OCTToxGroupPrivacyState = .public) throws -> ServeWorld {
+        let bed = try GroupTestBed(peerName: "This phone", privacy: privacy)
         beds.append(bed)
         let reference = try ServeReference.load()
         var peers: [MembersTox.Peer] = []
@@ -413,6 +537,17 @@ private struct ServeReference {
     }
 }
 
+/// A packet of a serve and the row the moderation asks of (OCTNgcHistoryServePacket), in values of Swift. The serve's
+/// packets are objects of the app's copy of objcTox (GroupTestBed.appClass), not of the class this bundle names, and
+/// an array of them taken by its index traps on its element's type: each is read once, as the serve's array is mapped.
+private struct ServedPacket {
+    let packet: Data
+    let author: String?
+    let what: String?
+    let anchor: Data?
+    let timeMs: Int64
+}
+
 /// A public group of a profile of the test's own, its members A, B and C at their peers, and the groups submanager
 /// over them: the rows it stores, as the live path stores them, and the serves of the history it makes of them.
 private final class ServeWorld {
@@ -513,6 +648,16 @@ private final class ServeWorld {
         groups.setupHistSyncIfNeeded()
         let serve = try XCTUnwrap(try XCTUnwrap(groups.histSync).historyLongPartPacketsForGroupBlock)
         return serve(bed.group, recent, try key(label), since, now).map { $0.packet }
+    }
+
+    /// The private part of the long catch-up of a private group the sync makes for `label` (docs/NETWORK.md rule 74),
+    /// each packet with the row the moderation asks of, read as the array of the serve is mapped (ServedPacket).
+    func privatePart(to label: String, since: UInt64, now: TimeInterval) throws -> [ServedPacket] {
+        groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(groups.histSync).historyPrivatePartPacketsForGroupBlock)
+        return serve(bed.group, try key(label), since, now).map {
+            ServedPacket(packet: $0.packet, author: $0.author, what: $0.what, anchor: $0.anchor, timeMs: $0.timeMs)
+        }
     }
 
     /// Waits until `count` packets went to `label`, then a moment more for any that should not.

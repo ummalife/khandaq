@@ -12208,7 +12208,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             && ! [self groupModerationBannedMemberWithPublicKey:askerPubHex inChat:chat];
     };
     // What it is served: the long part of C6 rule 36 up to now, texts alone, each signed, as the long part above makes
-    // them (OCTNgcHistoryLongPart initPrivateWithAskerPubHex:since:now:firstSeen:).
+    // them (OCTNgcHistoryLongPart initPrivateWithAskerPubHex:since:now:firstSeen:). KHANDAQ (task 50, MSG-44,
+    // docs/LONG-TEXTS.md 7.5): with the map of a whole once, right before the newest of its parts that goes.
     self.histSync.historyPrivatePartPacketsForGroupBlock = ^NSArray<OCTNgcHistoryServePacket *> *(uint32_t groupNumber,
                                                                                                 NSString *askerPubHex,
                                                                                                 uint64_t since,
@@ -12245,6 +12246,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }];
         OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
         NSMutableArray<OCTNgcHistoryServePacket *> *packets = [NSMutableArray new];
+        // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the first parts of the wholes the walk took a text of,
+        // whose map was tried; read on the queue of the realm.
+        NSMutableSet<NSString *> *wholes = [NSMutableSet new];
 
         [realmManager groupHistoryLongPartForGroupNumber:groupNumber
                                                     part:part
@@ -12266,6 +12270,18 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                        signedCopy:signedTwin != nil
                             bytes:packet.length + signedTwin.length]) {
                 NSData *end = [autoDelete groupEndPacketOfMessage:message inChat:servedChat];
+                // The map of a whole right before the newest of its parts that goes, the first of them the walk takes,
+                // and all that goes with that part after it; a packet of that row, which the moderation asks of again.
+                NSString *whole = message.groupWholeFirst;
+
+                if (whole.length > 0 && ! [wholes containsObject:whole]) {
+                    [wholes addObject:whole];
+                    NSData *map = OCTGroupWholeServedMapOfRow(message, selfKey);
+
+                    if (map) {
+                        [packets addObject:OCTNgcHistoryServePacketOfRow(map, message, selfKey)];
+                    }
+                }
 
                 if (end) {
                     [packets addObject:OCTNgcHistoryServePacketOfRow(end, message, selfKey)];

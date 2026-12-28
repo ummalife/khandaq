@@ -363,6 +363,10 @@ target_compile_definitions(test_airgroupmoderation PRIVATE
   KHANDAQ_GROUP_MODERATION_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_moderation_vectors.json")
 # KHANDAQ (task 51, GRP-33): what is taken, kept and sent of it over a fake toxcore.
 auto_test(model groupmoderationservice "" "")
+# KHANDAQ (GRP-16): the topics of a group, on every case of their vectors but those of a stored log.
+auto_test(model airgrouptopics "" "")
+target_compile_definitions(test_airgrouptopics PRIVATE
+  KHANDAQ_GROUP_TOPICS_VECTORS="${CMAKE_SOURCE_DIR}/../tools/topics/topic_vectors.json")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")

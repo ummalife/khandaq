@@ -19,6 +19,7 @@
 
 #include "src/model/air/airpushpreview.h"
 
+#include "src/model/air/airgrouptopics.h"
 #include "src/model/air/airmedia.h"
 
 #include <QCryptographicHash>
@@ -328,9 +329,9 @@ Payload Payload::call(const QString& senderName, qint64 ts)
 
 void Payload::inTopic(const QString& topic, const QString& title)
 {
-    // Not here yet: rule 37.
-    Q_UNUSED(topic)
-    Q_UNUSED(title)
+    const bool known = GroupTopics::isTopicId(topic);
+    topicId = known ? topic : QString();
+    topicTitle = known ? nonEmpty(firstCharacters(title, nameCharacters)) : QString();
 }
 
 Shows newestShows(qint64 textMs, qint64 callMs)
@@ -426,6 +427,8 @@ QByteArray Payload::serialize() const
     if (mention >= 0) {
         json.append(QStringLiteral(",\"m\":%1").arg(mention));
     }
+    appendField(json, "tid", topicId);
+    appendField(json, "tt", topicTitle);
     json.append(QLatin1Char('}'));
     return json.toUtf8();
 }
@@ -436,6 +439,8 @@ QByteArray Payload::toJson()
     if (json.size() <= maxPlaintextBytes) {
         return json;
     }
+    // KHANDAQ (GRP-16, rule 39): the topic's title goes whole before anything is cut; tid stays.
+    topicTitle = QString();
     // The longest whole-character prefix of each field in turn with which the JSON fits, searched by halves: the JSON
     // grows with the prefix. A field with nothing left goes.
     for (QString* field : {&body, &groupName, &senderName}) {

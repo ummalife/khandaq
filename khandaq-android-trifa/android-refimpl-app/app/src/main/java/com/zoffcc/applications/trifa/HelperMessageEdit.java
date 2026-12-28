@@ -488,6 +488,11 @@ public class HelperMessageEdit
             {
                 return;
             }
+            // Nor does an edit make one: new words that read as an event are dropped, and the row stays as it was.
+            if (ForumTopicRules.readEvent(newText).event != null)
+            {
+                return;
+            }
 
             if (gm.edited && editTs < gm.edited_timestamp)
             {
@@ -674,6 +679,11 @@ public class HelperMessageEdit
             {
                 return R.string.forum_topic_closed;
             }
+            // KHANDAQ (GRP-16, rule 11): nor of a message that reads as an event, taken or not.
+            if (ForumTopicRules.readEvent(gm.text).event != null)
+            {
+                return R.string.chat_edit_failed;
+            }
             final EditFacts f = groupEditFacts(gm, now);
             return (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         }
@@ -838,12 +848,13 @@ public class HelperMessageEdit
      * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 53): none of a text of a topic closed to us
      * (ForumTopicScreens.closedToUs). The edit of a text of a topic carries its block, which it keeps as the markup
      * before its words (editedGroupText), and the block counts in the 1300 bytes of the packet (12.2 rule 3).
+     * KHANDAQ (GRP-16, rule 11): none of a message that reads as an event, taken or not: an event takes no edit.
      */
     static EditWay groupEditWayHere(final GroupMessage gm, final long nowMs)
     {
         return (gm == null || !HelperGroup.group_takes_our_messages(gm.group_identifier)
-                || ForumTopicScreens.closedToUs(gm.group_identifier, gm.forum_topic)) ? EditWay.NONE
-                                                                                       : groupEditWay(gm, nowMs);
+                || ForumTopicScreens.closedToUs(gm.group_identifier, gm.forum_topic)
+                || (ForumTopicRules.readEvent(gm.text).event != null)) ? EditWay.NONE : groupEditWay(gm, nowMs);
     }
 
     /**
@@ -952,6 +963,12 @@ public class HelperMessageEdit
                                      @Nullable final String newText, final boolean caption)
     {
         if ((edited == null) || (newText == null))
+        {
+            return SaveOutcome.FAILED;
+        }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 11): no edit makes an event. New words that read as one
+        // change nothing and send nothing, by the packet or where the text waits, from where it would go as an event.
+        if (ForumTopicRules.readEvent(newText).event != null)
         {
             return SaveOutcome.FAILED;
         }

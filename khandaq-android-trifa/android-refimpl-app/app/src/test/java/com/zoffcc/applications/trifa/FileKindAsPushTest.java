@@ -100,10 +100,10 @@ public class FileKindAsPushTest
     @Test
     public void a_notification_calls_a_photo_by_the_photo_names_alone()
     {
-        // The table of the tests has a picture type for each; no photo name holds them.
+        // The table of the tests has a picture type for it; no photo name holds it.
         assertTrue(type("scan.bmp").startsWith("image/"));
-        assertTrue(type("logo.svg").startsWith("image/"));
         assertEquals(named("scan.bmp"), notified("scan.bmp"));
+        // An SVG, which has no type of a picture (SvgAsFileTest), by its name as well.
         assertEquals(named("logo.svg"), notified("logo.svg"));
         assertEquals(context.getString(R.string.notification_media_photo), notified("dunes.jpg"));
         assertEquals(context.getString(R.string.notification_media_photo), notified("IMG_0001.webp"));
@@ -118,13 +118,16 @@ public class FileKindAsPushTest
     @Test
     public void the_list_names_a_picture_outside_the_photo_names_by_its_name()
     {
-        for (final String name : new String[]{"scan.bmp", "scan.tiff", "logo.svg"})
+        for (final String name : new String[]{"scan.bmp", "scan.tiff"})
         {
             // The table of the tests has a picture type for it: the list called it a photo by that.
             assertTrue(name, type(name).startsWith("image/"));
             assertWords(name, theirs(name));
             assertWords(name, ours(name));
         }
+        // An SVG, which has no type of a picture (SvgAsFileTest), by its name as well.
+        assertWords("logo.svg", theirs("logo.svg"));
+        assertWords("logo.svg", ours("logo.svg"));
     }
 
     @Test

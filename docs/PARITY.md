@@ -1840,6 +1840,13 @@ release. Nothing is listed as tested without a run.
   video (a .3gpp) a video in a notification too; a photo the phone does not draw keeps its name in the list
   (docs/LARGE-FILES.md 11.1). JVM unit tests (FileKindAsPushTest). By hand first: a .bmp, an .mkv and a .3gpp to a
   person and to a group, as the last message of the list and in a notification over Tox.
+- MED-03 on Android, an SVG is a file (28.12.2026, docs/LARGE-FILES.md 11.1): the log, the gallery of the chat, a
+  quote, Copy Photo and Save take an SVG (.svg, .svgz) for a file, and a tap opens it in another app; it took the type
+  of a picture by its name (image/svg+xml), with no picture to show (by the code: Android and Glide decode none). A
+  pick or a share sends it as a file, byte for byte, without the preview of photos, where its copy was refused as a
+  picture that does not decode and offered as a file. JVM unit tests (SvgAsFileTest). Not used by hand. By hand
+  first: an .svg and an .svgz from iOS and the desktop to Android, to a person and to a group, each opened from the
+  log and from the gallery of the chat; an .svg sent from the attach sheet and shared from another app.
 - MSG-27 on iOS (task 24): unit tests on simulator 24E578AA (Edit in the menu of a photo and of an album of ours in a
   group and with a person, none on someone else's, on a caption still waiting for its id or past 48 hours; the field
   takes the caption and Save sends its edit; saved empty it goes for everyone; "edited" by the time of the photo) and

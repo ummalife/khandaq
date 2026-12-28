@@ -250,8 +250,9 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
                 mimeType = URLConnection.guessContentTypeFromName(message.filename_fullpath.toLowerCase());
             }
 
-            // Nothing for a name whose type nobody knows.
-            if ((mimeType != null) && mimeType.startsWith("image/"))
+            // Nothing for a name whose type nobody knows. KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): nor for an
+            // SVG, a file.
+            if ((mimeType != null) && mimeType.startsWith("image/") && !LargeFileRules.svgType(mimeType))
             {
                 is_image = true;
             }

@@ -1090,12 +1090,14 @@ public final class MediaSendPreviewHelper
             return false;
         }
 
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG goes as a file, without the preview of photos, which
+        // draws no picture of it.
         try
         {
             final String mime = context.getContentResolver().getType(uri);
             if (mime != null)
             {
-                return mime.startsWith("image/") || mime.startsWith("video/");
+                return (mime.startsWith("image/") && !LargeFileRules.svgType(mime)) || mime.startsWith("video/");
             }
         }
         catch (Exception ignored)
@@ -1110,7 +1112,7 @@ public final class MediaSendPreviewHelper
                 final String mime = doc.getType();
                 if (mime != null)
                 {
-                    return mime.startsWith("image/") || mime.startsWith("video/");
+                    return (mime.startsWith("image/") && !LargeFileRules.svgType(mime)) || mime.startsWith("video/");
                 }
                 final String name = doc.getName();
                 if (name != null)

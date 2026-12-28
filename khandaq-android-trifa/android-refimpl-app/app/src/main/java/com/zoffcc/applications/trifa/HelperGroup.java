@@ -3310,7 +3310,10 @@ public class HelperGroup
         // when it came, live or relayed by the history) is asked of its author with REQUEST 0x14, as a file of chunks
         // is, and the answer (a BEGIN and its one chunk) fills its row. Asked for the history again, the file came back
         // as a row already held and was turned away (handle_incoming_sync_group_file), so the tap fetched nothing.
+        // KHANDAQ (GRP-28, docs/LARGE-FILES.md section 5): so does a file of one packet whose BEGIN is here (an
+        // assembly receives it), on a retry that no tap made too: it asks for its one chunk.
         if (NgcGroupFileTransfer.shouldUseChunkedTransfer(message.filesize)
+            || NgcGroupFileTransfer.hasIncomingAssembly(message.group_identifier, message.msg_id_hash)
             || is_ngc_manual_download_requested(message.group_identifier, message.msg_id_hash))
         {
             // Resumable: keep partial progress (prepareRetryReceive is non-destructive); never reset UI to 0.
@@ -9538,9 +9541,12 @@ public class HelperGroup
 
             // Resumable chunked transfer + sender still reachable → keep recovering via selective NACK
             // instead of dead-ending at "Download failed" (which also blocks the auto-retry path).
+            // KHANDAQ (GRP-28, docs/LARGE-FILES.md section 5): so does a file of one packet whose BEGIN is here (an
+            // assembly receives it), for its one chunk.
             final GroupMessage m = find_group_message_by_msg_id_hash(groupId, msgIdHash);
             if (m != null && m.direction != 1
-                    && NgcGroupFileTransfer.shouldUseChunkedTransfer(m.filesize)
+                    && (NgcGroupFileTransfer.shouldUseChunkedTransfer(m.filesize)
+                        || NgcGroupFileTransfer.hasIncomingAssembly(groupId, msgIdHash))
                     && is_group_message_sender_online(m))
             {
                 // KHANDAQ (0.2.56): a file with no new chunk for a minute in a row of its sender online is given up,
@@ -10160,7 +10166,11 @@ public class HelperGroup
         {
             return false;
         }
-        if (message.direction == 1 || !NgcGroupFileTransfer.shouldUseChunkedTransfer(message.filesize))
+        // KHANDAQ (GRP-28, docs/LARGE-FILES.md section 5): a member's file of one packet reads so too, but for a row
+        // of the history, whose bytes come as DESIGN-ngc-signed-history-sync.md section 12 says: one that nothing
+        // brings in this run waits for a tap, which asks its sender (X-5).
+        final boolean onePacket = !NgcGroupFileTransfer.shouldUseChunkedTransfer(message.filesize);
+        if (message.direction == 1 || (onePacket && message.was_synced))
         {
             return false;
         }
@@ -10185,7 +10195,11 @@ public class HelperGroup
         // its message says nothing of an ask made after it: a tap on the file of an older message (Accept, Retry)
         // sent its request, and until the first chunk came its entry said "download interrupted". A file given up
         // asks no more by itself (kickstart_incoming_chunked_file_transfer), so its age counts again.
-        if (is_ngc_transfer_started(message.group_identifier, message.msg_id_hash)
+        // KHANDAQ (GRP-28): a file of one packet whose BEGIN is here (an assembly receives it) is asked for in this run
+        // too: its sender sent it, or a tap asked for it (NgcGroupFileTransfer.prepareRetryReceive makes its assembly
+        // again), and the receive watchdog asks for its chunk.
+        if ((is_ngc_transfer_started(message.group_identifier, message.msg_id_hash)
+             || (onePacket && NgcGroupFileTransfer.hasIncomingAssembly(message.group_identifier, message.msg_id_hash)))
             && !NgcGroupFileTransfer.hasGivenUpReceive(message.group_identifier, message.msg_id_hash))
         {
             return false;

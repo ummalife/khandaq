@@ -3240,46 +3240,52 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     __block NSUInteger given = 0;
 
     dispatch_sync(self.queue, ^{
-        OCTChat *chat = [[OCTChat objectsInRealm:self.realm
-                                           where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
+        // KHANDAQ (task 48): in a pool of its own, as the lookups of task 48: what the query leaves goes as the read
+        // ends, not with the pool of the caller, a serve of the main queue. The walk stops early, at its cap or when
+        // the part is full, and what it left kept the query, and Realm the versions of the file it ran at, while
+        // that pool lasted.
+        @autoreleasepool {
+            OCTChat *chat = [[OCTChat objectsInRealm:self.realm
+                                               where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
 
-        if (! chat) {
-            return;
-        }
-
-        // The rows of the 130 minutes are chosen as above; these are older, first-hand, not edited, not the asker's.
-        // The serve checks each again. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): files
-        // too, whose author's key is kept with the file.
-        NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                  @"chatUniqueIdentifier == %@ AND dateInterval > %@ AND dateInterval <= %@ AND "
-                                  @"restoredFromBackup == NO AND groupPrivateMessage == NO AND "
-                                  @"groupSystemMessage == NO AND groupPendingSend == NO AND groupHistorySync == NO AND "
-                                  @"edited == NO AND (messageText != nil OR messageFile != nil) AND "
-                                  @"NOT (groupPrivatePeerPubkey ==[c] %@) AND "
-                                  @"NOT (messageFile.groupSenderPubkey ==[c] %@)",
-                                  chat.uniqueIdentifier, @(part.after), @(part.until), part.askerPubHex ?: @"",
-                                  part.askerPubHex ?: @""];
-        RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
-        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(part.now * 1000.0)]];
-
-        // KHANDAQ (docs/NETWORK.md rule 74): a part that holds no file reads texts alone, so that no file takes the
-        // place of a text among the rows it reads.
-        if (! part.holdsFiles) {
-            results = [results objectsWithPredicate:[NSPredicate predicateWithFormat:@"messageFile == nil"]];
-        }
-
-        RLMResults *newestFirst =
-            [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:NO]];
-
-        for (OCTMessageAbstract *message in newestFirst) {
-            if (given >= kOCTNgcHistoryCatchUpLongPartRead) {
-                break;
+            if (! chat) {
+                return;
             }
 
-            given++;
+            // The rows of the 130 minutes are chosen as above; these are older, first-hand, not edited, not the asker's.
+            // The serve checks each again. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): files
+            // too, whose author's key is kept with the file.
+            NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                      @"chatUniqueIdentifier == %@ AND dateInterval > %@ AND dateInterval <= %@ AND "
+                                      @"restoredFromBackup == NO AND groupPrivateMessage == NO AND "
+                                      @"groupSystemMessage == NO AND groupPendingSend == NO AND groupHistorySync == NO AND "
+                                      @"edited == NO AND (messageText != nil OR messageFile != nil) AND "
+                                      @"NOT (groupPrivatePeerPubkey ==[c] %@) AND "
+                                      @"NOT (messageFile.groupSenderPubkey ==[c] %@)",
+                                      chat.uniqueIdentifier, @(part.after), @(part.until), part.askerPubHex ?: @"",
+                                      part.askerPubHex ?: @""];
+            RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
+            results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(part.now * 1000.0)]];
 
-            if (! rowBlock(message)) {
-                break;
+            // KHANDAQ (docs/NETWORK.md rule 74): a part that holds no file reads texts alone, so that no file takes the
+            // place of a text among the rows it reads.
+            if (! part.holdsFiles) {
+                results = [results objectsWithPredicate:[NSPredicate predicateWithFormat:@"messageFile == nil"]];
+            }
+
+            RLMResults *newestFirst =
+                [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:NO]];
+
+            for (OCTMessageAbstract *message in newestFirst) {
+                if (given >= kOCTNgcHistoryCatchUpLongPartRead) {
+                    break;
+                }
+
+                given++;
+
+                if (! rowBlock(message)) {
+                    break;
+                }
             }
         }
     });
@@ -3323,27 +3329,34 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSMutableArray *rows = [NSMutableArray new];
 
     dispatch_sync(self.queue, ^{
-        OCTChat *chat = [[OCTChat objectsInRealm:self.realm where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
+        // KHANDAQ (task 48): in a pool of its own, as the read of a long part: what its queries leave goes as the read
+        // ends, not with the pool of the caller: a serve of the main queue, for the plan of its records, or the session
+        // of a new member.
+        @autoreleasepool {
+            OCTChat *chat = [[OCTChat objectsInRealm:self.realm
+                                               where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
 
-        if (! chat) {
-            return;
-        }
+            if (! chat) {
+                return;
+            }
 
-        NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                  @"chatUniqueIdentifier == %@ AND dateInterval >= %@ AND groupSystemMessage == NO AND "
-                                  @"restoredFromBackup == NO AND (messageText != nil OR messageFile != nil)",
-                                  chat.uniqueIdentifier, @(since)];
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): never a row past its end or with 60 s or less left.
-        predicate = [NSCompoundPredicate andPredicateWithSubpredicates:@[
-            predicate, [OCTAutoDeleteBook servedPredicateAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)]]];
-        RLMResults *sorted = [[OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]
-                              sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
+            NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                      @"chatUniqueIdentifier == %@ AND dateInterval >= %@ AND groupSystemMessage == NO AND "
+                                      @"restoredFromBackup == NO AND (messageText != nil OR messageFile != nil)",
+                                      chat.uniqueIdentifier, @(since)];
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): never a row past its end or with 60 s or less left.
+            predicate = [NSCompoundPredicate andPredicateWithSubpredicates:@[
+                predicate,
+                [OCTAutoDeleteBook servedPredicateAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)]]];
+            RLMResults *sorted = [[OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]
+                                  sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
 
-        for (OCTMessageAbstract *message in sorted) {
-            id row = rowBlock(message);
+            for (OCTMessageAbstract *message in sorted) {
+                id row = rowBlock(message);
 
-            if (row) {
-                [rows addObject:row];
+                if (row) {
+                    [rows addObject:row];
+                }
             }
         }
     });

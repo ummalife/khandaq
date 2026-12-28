@@ -32,7 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
  * profile's values (OCTNgcKeyValue kOCTForumTopicLabelPrefix and its chat id), put there by the first row of it that
  * carries a topic of its own (a block, an event, the id of a file of a topic) and read as a profile opens. A row of any
  * other group that carries none stands in General with nothing of the profile read: the message it quotes and the file
- * of its caption are rows of its group, which stand in General.
+ * of its caption are rows of its group, which stand in General. So does a row of a member hidden here (hiddenAuthorKeys),
+ * whatever it carries, and it puts no label (rules 8, 33 and 42).
  *
  * The rows near the time a reply's head names are read by the second of each time of a row (OCTForumTopicDated, indexed):
  * those of a group with topics are kept in the write of each row, and those of the rows stored before its label by a

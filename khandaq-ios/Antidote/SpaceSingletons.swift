@@ -38,6 +38,7 @@ enum SpaceSingletons {
         AutoDeleteSweeper.shared.stop()
         PushNameMirror.shared.stop()
         AirLocalStore.shared.detach()
+        ForumTopicPlacer.shared.giveHiddenMembers()
         ChatBadgeBook.forget()
         GlobalChatSearch.cancelSearch()
         EmojiRecents.forget()

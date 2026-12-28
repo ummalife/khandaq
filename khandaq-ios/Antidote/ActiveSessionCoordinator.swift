@@ -635,6 +635,7 @@ class ActiveSessionCoordinator: NSObject {
         AirOwnStatus.current = OCTToxUserStatus.none
         PushNameMirror.shared.stop()
         AirLocalStore.shared.detach()
+        ForumTopicPlacer.shared.giveHiddenMembers()
         ActiveSessionCoordinator.releaseDelegates(user: toxManager?.user, groups: toxManager?.groups, heldBy: self)
         callCoordinator = nil
     }

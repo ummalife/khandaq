@@ -115,7 +115,11 @@ enum MessageSearchHighlighter {
     /// on the main thread for every message as their first query is looked for, then for those that come on top alone
     /// (ChatSearchStepper, task 48), and take the words out of it off that thread (`words(of:)`), as they fold them.
     static func searched(of message: OCTMessageAbstract) -> Searched? {
-        if message.isInvalidated || message.groupSystemMessage {
+        // A line of the service is found by nothing. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 10;
+        // docs/CHAT-SEARCH.md section 2 rule 2): so is an event of a topic taken, drawn as a line of the service in
+        // this device's words (ForumTopicScreens.isServiceLine), not by the sentence its writer's client wrote either,
+        // as Android's ChatSearchWords.ofGroup.
+        if message.isInvalidated || ForumTopicScreens.isServiceLine(message) {
             return nil
         }
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): the first part of a whole by the words of the whole.

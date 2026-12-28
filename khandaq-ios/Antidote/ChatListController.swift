@@ -1120,13 +1120,16 @@ enum GlobalChatSearch {
     /// The messages `trimmed` looks for: by text or file name, not the notices of a group. KHANDAQ (GRP-09): not the
     /// messages of the members hidden here. KHANDAQ (task 31): nor those past their end. Made on the main thread, which
     /// knows the members hidden. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole of a group at its first
-    /// part alone, by its words too: a word of a later part, or one a cut went through, finds it there once.
+    /// part alone, by its words too: a word of a later part, or one a cut went through, finds it there once. KHANDAQ
+    /// (GRP-16, docs/DESIGN-group-topics.md rule 10; docs/CHAT-SEARCH.md section 2 rule 2): nor an event of a topic
+    /// taken, a line of the service.
     static func messagesPredicate(_ trimmed: String) -> NSPredicate {
         let found = NSCompoundPredicate(orPredicateWithSubpredicates: [
             GroupWholeShown.matching(trimmed), NSPredicate(format: "messageFile.fileName CONTAINS[cd] %@", trimmed),
         ])
         return GroupWholeShown.shown(AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSCompoundPredicate(
-            andPredicateWithSubpredicates: [NSPredicate(format: "groupSystemMessage == NO"), found]))))
+            andPredicateWithSubpredicates: [NSPredicate(format: "groupSystemMessage == NO AND forumTopicTaken == NO"),
+                                            found]))))
     }
 
     /// The rows of `messages` that `trimmed` finds, the newest first, from the first messageResultLimit of them; nil once
@@ -1157,6 +1160,14 @@ enum GlobalChatSearch {
             let fileName = message.messageFile?.fileName ?? ""
             if snippet.range(of: trimmed, options: opts) == nil,
                fileName.range(of: trimmed, options: opts) == nil {
+                continue
+            }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 10; docs/CHAT-SEARCH.md section 2 rule 2): an event
+            // of a topic not taken is found by the sentence after its head alone, as Android's
+            // ForumTopicRules.findsEventBySentence: one with nothing after its head by nothing, not by the words that
+            // say its form cannot be shown.
+            if let text = message.messageText?.text, OCTForumTopicRules.readEvent(text).event != nil,
+               (MessageReplyHelper.textAfterUnknownMarkup(text) ?? "").range(of: trimmed, options: opts) == nil {
                 continue
             }
             rows.append(MessageRow(messageId: message.uniqueIdentifier ?? "", chatId: message.chatUniqueIdentifier,

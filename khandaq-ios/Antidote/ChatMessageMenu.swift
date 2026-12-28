@@ -6,7 +6,6 @@ import MobileCoreServices
 import SwiftUI
 import Translation
 import UIKit
-import UniformTypeIdentifiers
 
 /// KHANDAQ (wave 1, 30.11.2026): the long-press menu of a message, as Telegram shows it (owner's screenshots), the same
 /// in a chat with a person and in a group: Reply, Edit, Pin, Copy Text, Translate, Forward, Delete, Report, Select. An
@@ -308,17 +307,17 @@ enum ChatMessageMenu {
     /// a file, which then had no Save at all.
     /// KHANDAQ (MED-29, 27.12.2026): and a picture named without a known extension, by its bytes once they are
     /// here (isPictureByItsBytes).
+    /// KHANDAQ (28.12.2026, GRP-16): that rule by name and type is ChatFileMediaLoader.drawnKind's alone, which the
+    /// place of a caption in a group with topics takes too; audio and a voice note are none by their bytes either.
     static func isPicture(_ message: OCTMessageAbstract) -> Bool {
         guard !message.isInvalidated, let file = message.messageFile, let name = file.fileName else {
             return false
         }
         let type = ChatFileMediaLoader.inferredUTI(for: file)
-        if type.flatMap({ UTType($0) })?.conforms(to: .audio) == true
-            || VoiceMessageHelper.isVoiceMessage(fileName: name, filePath: nil) {
+        if ChatFileMediaLoader.isAudioOrVoice(uti: type, fileName: name, filePath: nil) {
             return false
         }
-        return ChatFileMediaLoader.isDrawnImage(uti: type, fileName: name)
-            || ChatFileMediaLoader.isVideoFile(uti: type, fileName: name)
+        return ChatFileMediaLoader.drawnKind(uti: type, fileName: name, filePath: nil) != nil
             || isPictureByItsBytes(message, type: type)
     }
 

@@ -202,11 +202,17 @@ private struct ForumTopicShownRows {
     /// Whether the text at `textAt` is the caption of the file at `fileAt`, the row before it (ChatGroupController
     /// isCaption): a photo or a video, no circle, of no album the chat draws; the words of its author, 0 to 5 s after
     /// it, said to all, no place, not forwarded. A file forwarded with its line takes that line alone.
+    /// KHANDAQ (28.12.2026): a picture as the log draws one, by its name and its type alone
+    /// (ChatFileMediaLoader.drawnKind), as Android takes one by the type its name gives
+    /// (ChatCaptionHelper.draws_as_group_caption); the lists of names of a push (VideoMessage.kindOfName) left a .3gpp,
+    /// an .mpg, a .tiff or a .bmp out. No byte of it is read: this is asked on the queue of the realm manager, in the
+    /// write that stores a row.
     private func isCaption(_ textAt: Int, ofFileAt fileAt: Int) -> Bool {
         let file = rows[fileAt]
         let caption = rows[textAt]
         guard let messageFile = file.messageFile, let name = messageFile.fileName,
-              [VideoMessage.Kind.photo, .video].contains(VideoMessage.kindOfName(name)),
+              ChatFileMediaLoader.drawnKind(uti: ChatFileMediaLoader.inferredUTI(for: messageFile), fileName: name,
+                                            filePath: nil) != nil,
               !VideoMessage.isCircle(file, isGroup: true),
               grid(of: fileAt) == nil, grid(of: textAt) == nil else {
             return false

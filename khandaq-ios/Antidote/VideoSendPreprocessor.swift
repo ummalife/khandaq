@@ -7,6 +7,7 @@ import ImageIO
 import MobileCoreServices
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 enum VideoSendError: LocalizedError, Equatable {
     /// KHANDAQ (task 14): a video over `VideoSendPreprocessor.maxInputBytes`, with its name and size for
@@ -1525,14 +1526,21 @@ enum ChatFileMediaLoader {
     /// nothing of the main thread: the placer asks it on the queue of the realm manager, in the write of a row.
     static func drawnKind(uti: String?, fileName: String?, filePath: String?,
                           decodesAVIF: Bool = LargeFileRules.decodesAVIF) -> DrawnKind? {
-        switch VideoMessage.kindOfName(fileName ?? "") {
-            case .photo:
-                return .photo
-            case .video:
-                return .video
-            default:
-                return nil
+        if isAudioOrVoice(uti: uti, fileName: fileName, filePath: filePath) {
+            return nil
         }
+        if isDrawnImage(uti: uti, fileName: fileName, decodesAVIF: decodesAVIF) {
+            return .photo
+        }
+        return isVideoFile(uti: uti, fileName: fileName) ? .video : nil
+    }
+
+    /// KHANDAQ (28.12.2026, GRP-16): whether a file is audio by its type or a voice note by its name, by the last part
+    /// of `filePath` when it has none (VoiceMessageHelper.isVoiceMessage): the chat draws it as no picture, by its
+    /// bytes neither, so drawnKind asks it first, as inlineMediaSize does.
+    static func isAudioOrVoice(uti: String?, fileName: String?, filePath: String?) -> Bool {
+        return uti.flatMap { UTType($0) }?.conforms(to: .audio) == true
+            || VoiceMessageHelper.isVoiceMessage(fileName: fileName, filePath: filePath)
     }
 }
 

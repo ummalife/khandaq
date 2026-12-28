@@ -1828,8 +1828,8 @@ release. Nothing is listed as tested without a run.
   draws as one, by ChatFileMediaLoader.drawnKind (a sound and a voice note none, then a picture by the type the file
   kept or its name's, an AVIF where the device decodes it), and a picture whose type says nothing by its bytes
   (MED-29), as the gallery of the chat does. The viewer's own ten names opened an .ico, a .psd, a .dng or a picture
-  kept under another name in QuickLook, and a .jpg kept as a sound as a page with no picture. An SVG, which the
-  system draws from no file, stays with QuickLook, which shows it; the gallery of the chat takes it for a picture.
+  kept under another name in QuickLook, and a .jpg kept as a sound as a page with no picture. An SVG is a file in
+  the log, the gallery of the chat and the viewer alike (MED-03 on iOS, an SVG is a file, below).
   Unit tests on the simulator (MediaAlbumViewerTests). Not used by hand. By hand first: an .ico, a .psd, a .dng and
   an .svg from Android to iOS, to a person and to a group, each opened from the log and from the gallery of the chat.
 - MSG-18: written for Android and the desktop, seen on no screen yet. By hand first: from each client, a reply to a
@@ -1857,6 +1857,17 @@ release. Nothing is listed as tested without a run.
   picture that does not decode and offered as a file. JVM unit tests (SvgAsFileTest). Not used by hand. By hand
   first: an .svg and an .svgz from iOS and the desktop to Android, to a person and to a group, each opened from the
   log and from the gallery of the chat; an .svg sent from the attach sheet and shared from another app.
+- MED-03 on iOS, an SVG is a file (28.12.2026, docs/LARGE-FILES.md 11.1): the log, the gallery of the chat, the
+  viewer, a quote, the picture near the head of a reply, Copy Photo and Save to phone take an SVG (.svg, .svgz, or
+  the type public.svg-image) for a file, by one rule (ChatFileMediaLoader.isDrawnImage); a share and a forward send
+  it as a file, as it is, and a share leaves it out of the preview of the chat. The log drew it as a picture with
+  none and the gallery stood it among the photos; the viewer alone opened it in QuickLook, by a case of its own. A
+  quote, the head of a reply, and a share or a forward sent as media asked the table of types alone and now ask the
+  rule of the log: an AVIF where the device decodes none (iOS 15) is a file there too, by the code. Unit tests on the
+  simulator (LargeFileRulesTests, MediaAlbumViewerTests, ReplyQuoteLabelTests, ReplyTargetDeletionTests,
+  OutgoingMediaTests, ShareInboxTests, ChatMessageMenuTests). Not used by hand. By hand first: an .svg and an .svgz
+  from Android and the desktop to iOS, to a person and to a group, each opened from the log and from the gallery of
+  the chat; an .svg shared from another app and forwarded.
 - MSG-27 on iOS (task 24): unit tests on simulator 24E578AA (Edit in the menu of a photo and of an album of ours in a
   group and with a person, none on someone else's, on a caption still waiting for its id or past 48 hours; the field
   takes the caption and Save sends its edit; saved empty it goes for everyone; "edited" by the time of the photo) and

@@ -374,9 +374,11 @@ enum ReplyHeads {
               VideoMessage.circleMs(of: message) == nil else {
             return nil
         }
-        // The kind of a file as a reply to it quotes it (MessageReplyHelper.replyPreviewLabel).
-        let type = ChatFileMediaLoader.inferredUTI(for: file).flatMap { UTType($0) }
-        if type?.conforms(to: .image) == true {
+        // The kind of a file as a reply to it quotes it (MessageReplyHelper.replyPreviewLabel). KHANDAQ (28.12.2026,
+        // docs/LARGE-FILES.md 11.1): a photo as the log draws one, so never an SVG, which is a file.
+        let uti = ChatFileMediaLoader.inferredUTI(for: file)
+        let type = uti.flatMap { UTType($0) }
+        if ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: file.fileName) {
             return Picture(name: String(localized: "media_label_photo"), albumHasCaption: nil, ms: ms)
         }
         if type?.conforms(to: .movie) == true || type?.conforms(to: .video) == true {

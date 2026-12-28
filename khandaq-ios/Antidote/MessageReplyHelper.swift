@@ -563,7 +563,8 @@ enum MessageReplyHelper {
                 return ext.isEmpty ? nil : UTType(filenameExtension: ext)
             }
         if let type = type {
-            if type.conforms(to: .image) {
+            // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): a photo as the log draws one, so never an SVG, a file.
+            if ChatFileMediaLoader.isDrawnImage(uti: type.identifier, fileName: fileName) {
                 return AppStrings.string("media_label_photo", language: words)
             }
             if type.conforms(to: .movie) || type.conforms(to: .video) {

@@ -51,8 +51,9 @@
     <string name="air_pref_picture_format_summary">Агар видеои шумо вайрон ё рахдор барояд, формати дигарро озмоед.</string>
     <string name="air_pref_video_chip_title">Истифодаи чипи видеоии телефон</string>
     <string name="air_pref_video_chip_summary">Зангҳои видеоӣ ба ҷои Khandaq аз ҷониби чипи видеоии худи телефон кодгузорӣ мешаванд. Ин батареяро сарфа мекунад, вале дар баъзе телефонҳо тасвир вайрон мешавад.</string>
-    <string name="air_pref_resolution_title">Сифати тасвири камера</string>
-    <string name="air_pref_resolution_summary">Тасвири шумо дар зангҳои видеоӣ то чӣ андоза возеҳ аст. Тасвири возеҳтар алоқаи тезтарро талаб мекунад.</string>
+    <string name="air_pref_resolution_title">Сифати камера</string>
+    <string name="air_pref_resolution_summary">Барои зангҳо ва барои видеоҳое, ки шумо дар Khandaq сабт мекунед. Full HD равшантар аст ва маълумоти бештар сарф мекунад; бо вуҷуди ин, занг танҳо ҳамон қадар мефиристад, ки шабака бардошта метавонад. Аз занги навбатӣ амал мекунад.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD дар ин дастгоҳ дастрас нест.</string>
     <string name="air_pref_gradual_refresh_title">Навсозии тадриҷии тасвир</string>
     <string name="air_pref_gradual_refresh_summary">Бо чипи видеоии телефон тасвир на якбора, балки қисм ба қисм нав мешавад, ки видеоро дар алоқаи суст устувортар нигоҳ медорад.</string>
     <string name="air_pref_fewer_frames_title">Кадрҳои камтари видео</string>
@@ -128,8 +129,8 @@
         <item>Дигар</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Муқаррарӣ</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Фиристодани тасдиқи хондан</string>
     <string name="air_privacy_read_receipts_note">Вақте ки хомӯш аст, дигарон намебинанд, ки шумо паёмҳои онҳоро хондаед.</string>

@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Бейнеңіз бұзылып немесе жолақ болып шықса, басқа пішімді байқап көріңіз.</string>
     <string name="air_pref_video_chip_title">Телефонның бейне чипін пайдалану</string>
     <string name="air_pref_video_chip_summary">Бейне қоңыраулар Khandaq-тың орнына телефонның өз бейне чипімен кодталады. Бұл батареяны үнемдейді, бірақ кейбір телефондарда сурет бұзылады.</string>
-    <string name="air_pref_resolution_title">Камера ажыратымдылығы</string>
-    <string name="air_pref_resolution_summary">Бейне қоңыраулардағы суретіңіздің анықтығы. Анығырақ суретке жылдамырақ байланыс керек.</string>
+    <string name="air_pref_resolution_title">Камера сапасы</string>
+    <string name="air_pref_resolution_summary">Қоңыраулар мен Khandaq-та жазатын бейнелеріңіз үшін. Full HD анығырақ, бірақ көбірек трафик жұмсайды; қоңырау бәрібір желі көтере алатынын ғана жібереді. Келесі қоңыраудан бастап қолданылады.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Бұл құрылғыда Full HD қолжетімсіз.</string>
     <string name="air_pref_gradual_refresh_title">Суретті біртіндеп жаңарту</string>
     <string name="air_pref_gradual_refresh_summary">Телефонның бейне чипімен сурет бірден емес, бөлік-бөлігімен жаңарады, бұл әлсіз байланыста бейнені тұрақтырақ етеді.</string>
     <string name="air_pref_fewer_frames_title">Бейне кадрларын азайту</string>
@@ -129,8 +130,8 @@
         <item>Балама</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Стандартты</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Оқылғаны туралы есеп жіберу</string>
     <string name="air_privacy_read_receipts_note">Өшірулі болса, басқалар сіздің олардың хабарларын оқығаныңызды көрмейді.</string>

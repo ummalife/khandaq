@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Wideoňyz bulaşyk ýa-da zolakly görünýän bolsa, beýleki formaty synap görüň.</string>
     <string name="air_pref_video_chip_title">Telefonyň wideo çipini ulanmak</string>
     <string name="air_pref_video_chip_summary">Wideo jaňlary Khandaq däl-de, telefonyň öz wideo çipi kodlaýar. Bu batareýany tygşytlaýar, ýöne käbir telefonlarda şekil bölünip görünýär.</string>
-    <string name="air_pref_resolution_title">Kameranyň çözgüdi</string>
-    <string name="air_pref_resolution_summary">Wideo jaňlarda şekiliňiziň näçe aýdyňdygy. Has aýdyň şekil üçin has çalt baglanyşyk gerek.</string>
+    <string name="air_pref_resolution_title">Kameranyň hili</string>
+    <string name="air_pref_resolution_summary">Jaňlar we Khandaq-da ýazga alýan wideolaryňyz üçin. Full HD has aýdyň we has köp maglumat sarp edýär; emma jaň barybir diňe toruň göterip bilýän mukdaryny iberýär. Indiki jaňdan güýje girýär.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Bu enjamda Full HD elýeterli däl.</string>
     <string name="air_pref_gradual_refresh_title">Şekili kem-kemden täzelemek</string>
     <string name="air_pref_gradual_refresh_summary">Telefonyň wideo çipi bilen şekil birden däl-de, kem-kemden täzelenýär, bu bolsa gowşak baglanyşykda wideony has durnukly saklaýar.</string>
     <string name="air_pref_fewer_frames_title">Az wideo kadry</string>
@@ -129,8 +130,8 @@
         <item>Başga</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Adaty</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Okalandygyny bildirmek</string>
     <string name="air_privacy_read_receipts_note">Öçürilen bolsa, başgalar siziň olaryň habarlaryny okandygyňyzy görmeýär.</string>

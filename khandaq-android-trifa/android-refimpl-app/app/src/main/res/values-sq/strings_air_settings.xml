@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Nëse videoja juaj del e çrregullt ose me vija, provoni formatin tjetër.</string>
     <string name="air_pref_video_chip_title">Përdor çipin e videos së telefonit</string>
     <string name="air_pref_video_chip_summary">Thirrjet me video kodohen nga çipi i videos i vetë telefonit në vend të Khandaq. Kjo kursen bateri, por në disa telefona figura shpërbëhet.</string>
-    <string name="air_pref_resolution_title">Rezolucioni i kamerës</string>
-    <string name="air_pref_resolution_summary">Sa e qartë është figura juaj në thirrjet me video. Një figurë më e qartë kërkon një lidhje më të shpejtë.</string>
+    <string name="air_pref_resolution_title">Cilësia e kamerës</string>
+    <string name="air_pref_resolution_summary">Për thirrjet dhe për videot që regjistroni në Khandaq. Me Full HD figura është më e qartë dhe përdoren më shumë të dhëna; megjithatë një thirrje dërgon vetëm aq sa mban rrjeti. Vlen nga thirrja e ardhshme.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Kjo pajisje nuk e mbështet Full HD.</string>
     <string name="air_pref_gradual_refresh_title">Rifreskim gradual i figurës</string>
     <string name="air_pref_gradual_refresh_summary">Me çipin e videos së telefonit, figura rinovohet pak nga pak në vend që të rinovohet e gjitha njëherësh, gjë që e mban videon më të qëndrueshme në një lidhje të dobët.</string>
     <string name="air_pref_fewer_frames_title">Më pak kuadro videoje</string>
@@ -129,8 +130,8 @@
         <item>Alternativ</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Standarde</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Dërgo konfirmimet e leximit</string>
     <string name="air_privacy_read_receipts_note">Kur është çaktivizuar, të tjerët nuk e shohin që i keni lexuar mesazhet e tyre.</string>

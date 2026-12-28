@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Видеоңуз бузулуп же сызыктуу чыкса, башка форматты колдонуп көрүңүз.</string>
     <string name="air_pref_video_chip_title">Телефондун видео чибин колдонуу</string>
     <string name="air_pref_video_chip_summary">Видео чалуулар Khandaq эмес, телефондун өз видео чиби менен коддолот. Бул батареяны үнөмдөйт, бирок айрым телефондордо сүрөт бузулат.</string>
-    <string name="air_pref_resolution_title">Камеранын чечилиши</string>
-    <string name="air_pref_resolution_summary">Видео чалууларда сүрөтүңүз канчалык так болот. Тагыраак сүрөт үчүн тезирээк байланыш керек.</string>
+    <string name="air_pref_resolution_title">Камеранын сапаты</string>
+    <string name="air_pref_resolution_summary">Чалуулар жана Khandaq’та жазган видеолоруңуз үчүн. Full HD тунугураак, бирок трафикти көбүрөөк коротот; ошентсе да чалуу тармак көтөрө алганын гана жөнөтөт. Кийинки чалуудан баштап колдонулат.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Бул түзмөктө Full HD жеткиликсиз.</string>
     <string name="air_pref_gradual_refresh_title">Сүрөттү акырындап жаңылоо</string>
     <string name="air_pref_gradual_refresh_summary">Телефондун видео чиби колдонулганда сүрөт бир заматта эмес, бөлүк-бөлүгү менен жаңыланат, бул начар байланышта видеону туруктуураак кылат.</string>
     <string name="air_pref_fewer_frames_title">Видео кадрлары азыраак</string>
@@ -129,8 +130,8 @@
         <item>Башка</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Стандарттык</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Окулду белгисин жөнөтүү</string>
     <string name="air_privacy_read_receipts_note">Өчүк болсо, башкалар сиз алардын билдирүүлөрүн окуганыңызды көрүшпөйт.</string>

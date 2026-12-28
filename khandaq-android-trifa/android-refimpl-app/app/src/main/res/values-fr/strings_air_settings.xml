@@ -53,8 +53,9 @@
     <string name="air_pref_picture_format_summary">Si votre vidéo est brouillée ou rayée, essayez l’autre format.</string>
     <string name="air_pref_video_chip_title">Utiliser la puce vidéo du téléphone</string>
     <string name="air_pref_video_chip_summary">Les appels vidéo sont encodés par la puce vidéo du téléphone plutôt que par Khandaq. Cela économise la batterie, mais sur certains téléphones l’image se dégrade.</string>
-    <string name="air_pref_resolution_title">Résolution de la caméra</string>
-    <string name="air_pref_resolution_summary">La netteté de votre image dans les appels vidéo. Une image plus nette demande une connexion plus rapide.</string>
+    <string name="air_pref_resolution_title">Qualité de la caméra</string>
+    <string name="air_pref_resolution_summary">Pour les appels et pour les vidéos que vous enregistrez dans Khandaq. La Full HD est plus nette et consomme plus de données ; un appel n’envoie toutefois que ce que le réseau permet. S’applique à partir du prochain appel.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">La Full HD n’est pas disponible sur cet appareil.</string>
     <string name="air_pref_gradual_refresh_title">Rafraîchissement progressif de l’image</string>
     <string name="air_pref_gradual_refresh_summary">Avec la puce vidéo du téléphone, l’image est renouvelée petit à petit plutôt que d’un coup, ce qui rend la vidéo plus stable sur une connexion faible.</string>
     <string name="air_pref_fewer_frames_title">Moins d’images vidéo</string>
@@ -130,8 +131,8 @@
         <item>Alternatif</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Normale</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Envoyer les accusés de lecture</string>
     <string name="air_privacy_read_receipts_note">Si cette option est désactivée, les autres ne voient pas que vous avez lu leurs messages.</string>

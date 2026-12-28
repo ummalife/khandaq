@@ -78,8 +78,8 @@
     <string name="air_own_nodes_tcp_port">‏TCP پورٹ</string>
     <string name="air_own_nodes_state_udp">‏UDP لئی ورتیا جاندا اے</string>
     <string-array name="air_pref_resolution_entries">
-        <item>عام</item>
         <item>‏HD</item>
+        <item>‏Full HD</item>
     </string-array>
     <string name="air_id_card_title">‏ID</string>
     <string name="air_update_more">‏khandaq.org اُتے ہور</string>

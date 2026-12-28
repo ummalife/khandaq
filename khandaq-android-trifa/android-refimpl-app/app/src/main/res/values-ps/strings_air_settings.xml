@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">که ستاسو ویډیو ګډوډه یا کرښه کرښه ښکاري، بل جوړښت وازمویئ.</string>
     <string name="air_pref_video_chip_title">د تلیفون د ویډیو چیپ کارول</string>
     <string name="air_pref_video_chip_summary">ویډیويي زنګونه د Khandaq پر ځای د تلیفون د خپل ویډیو چیپ په واسطه کوډ کېږي. دا بیټري سپموي، خو په ځینو تلیفونونو کې انځور ګډوډېږي.</string>
-    <string name="air_pref_resolution_title">د کمرې وضاحت</string>
-    <string name="air_pref_resolution_summary">په ویډیويي زنګونو کې ستاسو انځور څومره روښانه وي. روښانه انځور ګړندي نښلون ته اړتیا لري.</string>
+    <string name="air_pref_resolution_title">د کمرې کیفیت</string>
+    <string name="air_pref_resolution_summary">د زنګونو او هغو ویډیوګانو لپاره چې تاسو یې په Khandaq کې ثبتوئ. Full HD روښانه دی او ډېر ډیټا مصرفوي؛ خو زنګ بیا هم یوازې هومره لېږي چې شبکه یې وړلای شي. له راتلونکي زنګ څخه پلي کېږي.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">په دې وسیله کې Full HD شتون نه لري.</string>
     <string name="air_pref_gradual_refresh_title">د انځور تدریجي تازه کېدل</string>
     <string name="air_pref_gradual_refresh_summary">د تلیفون له ویډیو چیپ سره، انځور د یو ځل پر ځای ورو ورو نوی کېږي، چې په کمزوري نښلون کې ویډیو ثابته ساتي.</string>
     <string name="air_pref_fewer_frames_title">د ویډیو لږ چوکاټونه</string>
@@ -129,8 +130,8 @@
         <item>بدیل</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>معیاري</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">د لوستلو رسید لېږل</string>
     <string name="air_privacy_read_receipts_note">کله چې بند وي، نور نه ویني چې تاسو د هغوی پیغامونه لوستي دي.</string>

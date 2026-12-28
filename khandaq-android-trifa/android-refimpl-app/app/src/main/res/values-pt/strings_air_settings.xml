@@ -53,8 +53,9 @@
     <string name="air_pref_picture_format_summary">Se o seu vídeo sair embaralhado ou listrado, tente o outro formato.</string>
     <string name="air_pref_video_chip_title">Usar o chip de vídeo do celular</string>
     <string name="air_pref_video_chip_summary">As chamadas de vídeo são codificadas pelo próprio chip de vídeo do celular, e não pelo Khandaq. Isso economiza bateria, mas em alguns celulares a imagem se desfaz.</string>
-    <string name="air_pref_resolution_title">Resolução da câmera</string>
-    <string name="air_pref_resolution_summary">A nitidez da sua imagem nas chamadas de vídeo. Uma imagem mais nítida precisa de uma conexão mais rápida.</string>
+    <string name="air_pref_resolution_title">Qualidade da câmera</string>
+    <string name="air_pref_resolution_summary">Para chamadas e para os vídeos que você grava no Khandaq. Full HD é mais nítido e usa mais dados; mesmo assim, uma chamada envia só o que a rede aguenta. Vale a partir da próxima chamada.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">O Full HD não está disponível neste dispositivo.</string>
     <string name="air_pref_gradual_refresh_title">Atualização gradual da imagem</string>
     <string name="air_pref_gradual_refresh_summary">Com o chip de vídeo do celular, a imagem é renovada aos poucos em vez de toda de uma vez, o que deixa o vídeo mais estável em uma conexão fraca.</string>
     <string name="air_pref_fewer_frames_title">Menos quadros de vídeo</string>
@@ -130,8 +131,8 @@
         <item>Alternativo</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Padrão</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Enviar confirmações de leitura</string>
     <string name="air_privacy_read_receipts_note">Desativado, os outros não veem que você leu as mensagens deles.</string>

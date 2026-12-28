@@ -51,8 +51,9 @@
     <string name="air_pref_picture_format_summary">Jika video Anda tampak rusak atau bergaris, coba format lainnya.</string>
     <string name="air_pref_video_chip_title">Gunakan chip video ponsel</string>
     <string name="air_pref_video_chip_summary">Panggilan video di-encode oleh chip video ponsel, bukan oleh Khandaq. Ini menghemat baterai, tetapi di beberapa ponsel gambarnya pecah-pecah.</string>
-    <string name="air_pref_resolution_title">Resolusi kamera</string>
-    <string name="air_pref_resolution_summary">Seberapa tajam gambar Anda di panggilan video. Gambar yang lebih tajam memerlukan koneksi yang lebih cepat.</string>
+    <string name="air_pref_resolution_title">Kualitas kamera</string>
+    <string name="air_pref_resolution_summary">Untuk panggilan dan untuk video yang Anda rekam di Khandaq. Full HD lebih tajam dan memakai lebih banyak data; panggilan tetap hanya mengirim sebanyak yang sanggup dibawa jaringan. Berlaku mulai panggilan berikutnya.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD tidak tersedia di perangkat ini.</string>
     <string name="air_pref_gradual_refresh_title">Penyegaran gambar bertahap</string>
     <string name="air_pref_gradual_refresh_summary">Dengan chip video ponsel, gambar diperbarui sedikit demi sedikit, bukan sekaligus, sehingga video lebih stabil pada koneksi lemah.</string>
     <string name="air_pref_fewer_frames_title">Lebih sedikit frame video</string>
@@ -128,8 +129,8 @@
         <item>Alternatif</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Standar</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Kirim tanda dibaca</string>
     <string name="air_privacy_read_receipts_note">Jika dinonaktifkan, orang lain tidak melihat bahwa Anda sudah membaca pesan mereka.</string>

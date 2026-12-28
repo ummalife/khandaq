@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">جيڪڏهن اوهان جي وڊيو بگڙيل يا ليڪن واري اچي، ته ٻيو فارميٽ آزمايو.</string>
     <string name="air_pref_video_chip_title">فون جي وڊيو چپ استعمال ڪريو</string>
     <string name="air_pref_video_chip_summary">وڊيو ڪالون Khandaq بدران فون جي پنهنجي وڊيو چپ سان انڪوڊ ٿين ٿيون. ان سان بيٽري بچي ٿي، پر ڪن فونن تي تصوير ٽٽي وڃي ٿي.</string>
-    <string name="air_pref_resolution_title">ڪئميرا جي ريزوليوشن</string>
-    <string name="air_pref_resolution_summary">وڊيو ڪالن ۾ اوهان جي تصوير ڪيتري صاف آهي. وڌيڪ صاف تصوير لاءِ تيز ڪنيڪشن گھرجي.</string>
+    <string name="air_pref_resolution_title">ڪئميرا جو معيار</string>
+    <string name="air_pref_resolution_summary">ڪالن لاءِ ۽ انهن وڊيوز لاءِ جيڪي اوهان Khandaq ۾ رڪارڊ ڪريو ٿا. Full HD وڌيڪ صاف آهي ۽ وڌيڪ ڊيٽا خرچ ڪري ٿو؛ تڏهن به ڪال اوترو ئي موڪلي ٿي جيترو نيٽ ورڪ کڻي سگهي. ايندڙ ڪال کان لاڳو ٿيندو.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">هن ڊيوائس تي Full HD موجود ناهي.</string>
     <string name="air_pref_gradual_refresh_title">تصوير جي آهستي آهستي تازگي</string>
     <string name="air_pref_gradual_refresh_summary">فون جي وڊيو چپ سان، تصوير هڪ ئي وقت بدران ٿورو ٿورو ڪري نئين ٿئي ٿي، جنهن سان ڪمزور ڪنيڪشن تي وڊيو وڌيڪ مستحڪم رهي ٿي.</string>
     <string name="air_pref_fewer_frames_title">گھٽ وڊيو فريم</string>
@@ -129,8 +130,8 @@
         <item>متبادل</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>معياري</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">پڙهڻ جي رسيد موڪليو</string>
     <string name="air_privacy_read_receipts_note">بند هجڻ تي، ٻين کي خبر نه پوندي ته اوهان سندن پيغام پڙهيا آهن.</string>

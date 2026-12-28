@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">اگر آپ کی ویڈیو بگڑی ہوئی یا دھاری دار آئے تو دوسرا فارمیٹ آزمائیں۔</string>
     <string name="air_pref_video_chip_title">فون کی ویڈیو چپ استعمال کریں</string>
     <string name="air_pref_video_chip_summary">ویڈیو کالز Khandaq کے بجائے فون کی اپنی ویڈیو چپ انکوڈ کرتی ہے۔ اس سے بیٹری بچتی ہے، لیکن کچھ فونز پر تصویر ٹوٹ جاتی ہے۔</string>
-    <string name="air_pref_resolution_title">کیمرے کی ریزولوشن</string>
-    <string name="air_pref_resolution_summary">ویڈیو کالز میں آپ کی تصویر کتنی واضح ہے۔ زیادہ واضح تصویر کے لیے تیز کنکشن درکار ہے۔</string>
+    <string name="air_pref_resolution_title">کیمرے کا معیار</string>
+    <string name="air_pref_resolution_summary">کالز اور Khandaq میں آپ کی ریکارڈ کی گئی ویڈیوز کے لیے۔ Full HD زیادہ واضح ہے اور زیادہ ڈیٹا استعمال کرتا ہے؛ پھر بھی کال اتنا ہی بھیجتی ہے جتنا نیٹ ورک اٹھا سکے۔ اگلی کال سے لاگو ہوگا۔</string>
+    <string name="air_pref_resolution_full_hd_unavailable">اس ڈیوائس پر Full HD دستیاب نہیں۔</string>
     <string name="air_pref_gradual_refresh_title">تصویر کی بتدریج تازگی</string>
     <string name="air_pref_gradual_refresh_summary">فون کی ویڈیو چپ کے ساتھ تصویر ایک ساتھ کے بجائے تھوڑی تھوڑی کر کے نئی ہوتی ہے، جس سے کمزور کنکشن پر ویڈیو زیادہ مستحکم رہتی ہے۔</string>
     <string name="air_pref_fewer_frames_title">کم ویڈیو فریمز</string>
@@ -129,8 +130,8 @@
         <item>متبادل</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>معیاری</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">پڑھنے کی رسیدیں بھیجیں</string>
     <string name="air_privacy_read_receipts_note">بند ہونے پر دوسروں کو نظر نہیں آتا کہ آپ نے ان کے پیغامات پڑھ لیے ہیں۔</string>

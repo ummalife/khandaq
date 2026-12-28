@@ -79,8 +79,8 @@
     <string name="air_own_nodes_tcp_port">‏TCP پورٹ</string>
     <string name="air_own_nodes_state_udp">‏UDP کے لیے استعمال ہو رہا ہے</string>
     <string-array name="air_pref_resolution_entries">
-        <item>معیاری</item>
         <item>‏HD</item>
+        <item>‏Full HD</item>
     </string-array>
     <string name="air_id_card_title">‏ID</string>
     <string name="air_update_more">‏khandaq.org پر مزید</string>

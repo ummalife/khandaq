@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Idan bidiyonku yana fitowa a gurɓace ko da layuka, ku gwada ɗayan tsarin.</string>
     <string name="air_pref_video_chip_title">Yi amfani da cip na bidiyo na waya</string>
     <string name="air_pref_video_chip_summary">Cip na bidiyo na waya ne ke sarrafa kiran bidiyo maimakon Khandaq. Hakan yana tanadin batir, amma a wasu wayoyi hoton yana karyewa.</string>
-    <string name="air_pref_resolution_title">Ƙudurin kyamara</string>
-    <string name="air_pref_resolution_summary">Yadda hotonku yake da kaifi a kiran bidiyo. Hoto mai kaifi sosai yana buƙatar haɗi mai sauri.</string>
+    <string name="air_pref_resolution_title">Ingancin kyamara</string>
+    <string name="air_pref_resolution_summary">Don kira da kuma bidiyon da kuke naɗawa a Khandaq. Full HD ya fi kaifi kuma yana cin ƙarin data; duk da haka kira yana aika abin da hanyar sadarwa za ta iya ɗauka kawai. Yana fara aiki daga kira na gaba.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD ba ya samuwa a wannan naʼura.</string>
     <string name="air_pref_gradual_refresh_title">Sabunta hoto a hankali</string>
     <string name="air_pref_gradual_refresh_summary">Da cip na bidiyo na waya, ana sabunta hoton kaɗan-kaɗan maimakon gaba ɗaya, wanda ke sa bidiyo ya tsaya da kyau a haɗi mai rauni.</string>
     <string name="air_pref_fewer_frames_title">Ƙarancin firam na bidiyo</string>
@@ -129,8 +130,8 @@
         <item>Madadi</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Na alʼada</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Aika shaidar karantawa</string>
     <string name="air_privacy_read_receipts_note">Idan an kashe, wasu ba za su ga cewa kun karanta saƙonninsu ba.</string>

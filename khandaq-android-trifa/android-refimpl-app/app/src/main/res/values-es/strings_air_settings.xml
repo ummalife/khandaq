@@ -53,8 +53,9 @@
     <string name="air_pref_picture_format_summary">Si tu video sale distorsionado o con rayas, prueba el otro formato.</string>
     <string name="air_pref_video_chip_title">Usar el chip de video del teléfono</string>
     <string name="air_pref_video_chip_summary">Las videollamadas las codifica el propio chip de video del teléfono en lugar de Khandaq. Así se ahorra batería, pero en algunos teléfonos la imagen se rompe.</string>
-    <string name="air_pref_resolution_title">Resolución de la cámara</string>
-    <string name="air_pref_resolution_summary">La nitidez de tu imagen en las videollamadas. Una imagen más nítida necesita una conexión más rápida.</string>
+    <string name="air_pref_resolution_title">Calidad de la cámara</string>
+    <string name="air_pref_resolution_summary">Para las llamadas y para los videos que grabas en Khandaq. Full HD es más nítido y usa más datos; aun así, una llamada solo envía lo que la red permite. Se aplica a partir de la próxima llamada.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD no está disponible en este dispositivo.</string>
     <string name="air_pref_gradual_refresh_title">Actualización gradual de la imagen</string>
     <string name="air_pref_gradual_refresh_summary">Con el chip de video del teléfono, la imagen se renueva poco a poco en lugar de toda a la vez, lo que mantiene el video más estable con una conexión débil.</string>
     <string name="air_pref_fewer_frames_title">Menos fotogramas de video</string>
@@ -130,8 +131,8 @@
         <item>Alternativo</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Estándar</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Enviar confirmaciones de lectura</string>
     <string name="air_privacy_read_receipts_note">Si está desactivado, los demás no ven que has leído sus mensajes.</string>

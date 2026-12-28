@@ -79,8 +79,8 @@
     <string name="air_own_nodes_bad_address">‏IP ايڊريس يا نالو لکو، جھڙوڪ 203.0.113.5 يا node.example.org.</string>
     <string name="air_own_nodes_state_udp">‏UDP لاءِ استعمال ٿئي ٿو</string>
     <string-array name="air_pref_resolution_entries">
-        <item>معياري</item>
         <item>‏HD</item>
+        <item>‏Full HD</item>
     </string-array>
     <string name="air_id_card_title">‏ID</string>
     <string name="air_update_more">‏khandaq.org تي وڌيڪ</string>

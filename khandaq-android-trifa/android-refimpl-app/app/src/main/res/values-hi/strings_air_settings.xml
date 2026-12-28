@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">अगर आपका वीडियो बिगड़ा हुआ या धारीदार आता है, तो दूसरा फ़ॉर्मैट आज़माएँ।</string>
     <string name="air_pref_video_chip_title">फ़ोन की वीडियो चिप इस्तेमाल करें</string>
     <string name="air_pref_video_chip_summary">वीडियो कॉल Khandaq के बजाय फ़ोन की अपनी वीडियो चिप से एन्कोड होती हैं। इससे बैटरी बचती है, लेकिन कुछ फ़ोन पर तस्वीर टूटती है।</string>
-    <string name="air_pref_resolution_title">कैमरा रिज़ॉल्यूशन</string>
-    <string name="air_pref_resolution_summary">वीडियो कॉल में आपकी तस्वीर कितनी साफ़ दिखती है। ज़्यादा साफ़ तस्वीर के लिए तेज़ कनेक्शन चाहिए।</string>
+    <string name="air_pref_resolution_title">कैमरा क्वालिटी</string>
+    <string name="air_pref_resolution_summary">कॉल के लिए और Khandaq में आपके रिकॉर्ड किए गए वीडियो के लिए। Full HD ज़्यादा साफ़ होता है और ज़्यादा डेटा लेता है; फिर भी कॉल उतना ही भेजती है जितना नेटवर्क ले जा सके। अगली कॉल से लागू होगा।</string>
+    <string name="air_pref_resolution_full_hd_unavailable">इस डिवाइस पर Full HD उपलब्ध नहीं है।</string>
     <string name="air_pref_gradual_refresh_title">तस्वीर धीरे-धीरे रीफ़्रेश करें</string>
     <string name="air_pref_gradual_refresh_summary">फ़ोन की वीडियो चिप के साथ तस्वीर एक बार में नहीं, थोड़ा-थोड़ा करके नई होती है, जिससे कमज़ोर कनेक्शन पर वीडियो ज़्यादा स्थिर रहता है।</string>
     <string name="air_pref_fewer_frames_title">कम वीडियो फ़्रेम</string>
@@ -129,8 +130,8 @@
         <item>दूसरा</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>सामान्य</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">रीड रिसीट भेजें</string>
     <string name="air_privacy_read_receipts_note">बंद होने पर दूसरों को पता नहीं चलता कि आपने उनके मैसेज पढ़ लिए हैं।</string>

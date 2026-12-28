@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">سىنىڭىز بۇزۇلۇپ ياكى سىزىقلىق چىقسا، باشقا فورماتنى سىناپ بېقىڭ.</string>
     <string name="air_pref_video_chip_title">تېلېفوننىڭ سىن ئۆزەكچىسىنى ئىشلىتىش</string>
     <string name="air_pref_video_chip_summary">سىنلىق چاقىرىقلار Khandaq ئەمەس، تېلېفوننىڭ ئۆز سىن ئۆزەكچىسى تەرىپىدىن كودلىنىدۇ. بۇ باتارېيەنى تېجەيدۇ، ئەمما بەزى تېلېفونلاردا رەسىم بۇزۇلىدۇ.</string>
-    <string name="air_pref_resolution_title">كامېرا ئېنىقلىقى</string>
-    <string name="air_pref_resolution_summary">سىنلىق چاقىرىقتا رەسىمىڭىزنىڭ قانچىلىك ئېنىق كۆرۈنۈشى. ئېنىقراق رەسىم ئۈچۈن تېزرەك ئۇلىنىش كېرەك.</string>
+    <string name="air_pref_resolution_title">كامېرا سۈپىتى</string>
+    <string name="air_pref_resolution_summary">چاقىرىقلار ۋە Khandaq دا خاتىرىلىگەن سىنلىرىڭىز ئۈچۈن. Full HD تېخىمۇ ئېنىق ۋە كۆپرەك سانلىق مەلۇمات سەرپ قىلىدۇ؛ شۇنداقتىمۇ چاقىرىق پەقەت تور كۆتۈرەلىگەن مىقداردىلا ئەۋەتىدۇ. كېيىنكى چاقىرىقتىن باشلاپ كۈچكە ئىگە.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">بۇ ئۈسكۈنىدە Full HD ئىشلىمەيدۇ.</string>
     <string name="air_pref_gradual_refresh_title">رەسىمنى تەدرىجىي يېڭىلاش</string>
     <string name="air_pref_gradual_refresh_summary">تېلېفوننىڭ سىن ئۆزەكچىسى بىلەن رەسىم بىراقلا ئەمەس، قىسمەن-قىسمەن يېڭىلىنىدۇ، بۇ ئاجىز ئۇلىنىشتا سىننى تۇراقلىقراق قىلىدۇ.</string>
     <string name="air_pref_fewer_frames_title">سىن كادىرلىرىنى ئازايتىش</string>
@@ -129,8 +130,8 @@
         <item>باشقا</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>ئۆلچەملىك</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">ئوقۇلغانلىق ئۇچۇرىنى يوللاش</string>
     <string name="air_privacy_read_receipts_note">تاقالسا، باشقىلار ئۇلارنىڭ ئۇچۇرلىرىنى ئوقۇغانلىقىڭىزنى كۆرمەيدۇ.</string>

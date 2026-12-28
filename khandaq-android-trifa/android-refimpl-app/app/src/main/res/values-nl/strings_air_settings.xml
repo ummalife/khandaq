@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Komt je video vervormd of gestreept door, probeer dan het andere formaat.</string>
     <string name="air_pref_video_chip_title">Videochip van de telefoon gebruiken</string>
     <string name="air_pref_video_chip_summary">Videogesprekken worden gecodeerd door de eigen videochip van de telefoon in plaats van door Khandaq. Dat spaart batterij, maar op sommige telefoons valt het beeld uiteen.</string>
-    <string name="air_pref_resolution_title">Cameraresolutie</string>
-    <string name="air_pref_resolution_summary">Hoe scherp je beeld is in videogesprekken. Een scherper beeld heeft een snellere verbinding nodig.</string>
+    <string name="air_pref_resolution_title">Camerakwaliteit</string>
+    <string name="air_pref_resolution_summary">Voor gesprekken en voor video’s die je in Khandaq opneemt. Full HD is scherper en gebruikt meer data; een gesprek stuurt toch alleen wat het netwerk aankan. Geldt vanaf het volgende gesprek.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD is niet beschikbaar op dit apparaat.</string>
     <string name="air_pref_gradual_refresh_title">Geleidelijke beeldverversing</string>
     <string name="air_pref_gradual_refresh_summary">Met de videochip van de telefoon wordt het beeld beetje bij beetje vernieuwd in plaats van in één keer, waardoor video stabieler blijft bij een zwakke verbinding.</string>
     <string name="air_pref_fewer_frames_title">Minder videoframes</string>
@@ -129,8 +130,8 @@
         <item>Alternatief</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Standaard</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Leesbevestigingen versturen</string>
     <string name="air_privacy_read_receipts_note">Als dit uit staat, zien anderen niet dat je hun berichten hebt gelezen.</string>

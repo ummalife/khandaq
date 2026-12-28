@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">جے تہاڈی ویڈیو وگڑی ہوئی یا دھاریاں والی آوے، تاں دوجا فارمیٹ ورت کے ویکھو۔</string>
     <string name="air_pref_video_chip_title">فون دی ویڈیو چِپ ورتو</string>
     <string name="air_pref_video_chip_summary">ویڈیو کالاں Khandaq دی تھاں فون دی اپݨی ویڈیو چِپ انکوڈ کردی اے۔ ایہدے نال بیٹری بچدی اے، پر کجھ فوناں اُتے تصویر ٹٹ جاندی اے۔</string>
-    <string name="air_pref_resolution_title">کیمرے دا ریزولوشن</string>
-    <string name="air_pref_resolution_summary">ویڈیو کالاں وچ تہاڈی تصویر کنی صاف اے۔ ودھ صاف تصویر لئی تیز کنکشن لوڑیندا اے۔</string>
+    <string name="air_pref_resolution_title">کیمرے دی کوالٹی</string>
+    <string name="air_pref_resolution_summary">کالاں تے Khandaq وچ تہاڈے ریکارڈ کیتے ویڈیوز لئی۔ Full HD ودھ صاف اے تے ڈیٹا ودھ لگدا اے؛ فیر وی کال اونا ای گھلدی اے جنا نیٹ ورک چُک سکے۔ اگلی کال توں لاگو۔</string>
+    <string name="air_pref_resolution_full_hd_unavailable">ایس ڈیوائس اُتے Full HD نہیں ملدا۔</string>
     <string name="air_pref_gradual_refresh_title">ہولی ہولی تصویر تازہ کرنا</string>
     <string name="air_pref_gradual_refresh_summary">فون دی ویڈیو چِپ نال، تصویر اک واری وچ ساری دی تھاں تھوڑی تھوڑی نویں ہوندی اے، جیہدے نال کمزور کنکشن اُتے ویڈیو ٹکی رہندی اے۔</string>
     <string name="air_pref_fewer_frames_title">گھٹ ویڈیو فریم</string>
@@ -129,8 +130,8 @@
         <item>دوجا</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>عام</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">پڑھن دی رسید گھلو</string>
     <string name="air_privacy_read_receipts_note">بند ہووے تاں دوجیاں نوں پتہ نہیں لگدا کہ تسیں اوہناں دے سنیہے پڑھ لئے نیں۔</string>

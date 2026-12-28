@@ -958,6 +958,159 @@ final class ProfileMemoryTests: XCTestCase {
     }
 
     /**
+     The busy hour of a public group where each member who comes back asks for the history since a day ago and is
+     served the long part of the catch-up (docs/NETWORK.md C6 rule 36, historyLongPartPacketsForGroupBlock) on the
+     queue the sync serves it on, the main one: 10 rounds of five members who leave, come back and are served, and ten
+     texts that come in; the versions counted after each round. A serve reads the long part, whose walk stops at its cap
+     of 2,000 rows, and the rows of the 130 minutes for the plan of its records (recordPlanOfServeOfGroupNumber). Before
+     each read had a pool of its own, what it left with the serve kept its query, and Realm the versions of the file it
+     ran at, until the pool of the serve ended: 245 versions after the ten rounds, where a round keeps 2.
+     */
+    func testABusyHourOfLongServes() throws {
+        try longServeHour(privacy: .public)
+    }
+
+    /**
+     The same hour in a private group, served the private part of rule 74 (historyPrivatePartPacketsForGroupBlock),
+     which reads the long part alone: 245 versions after the ten rounds too before that read had a pool of its own.
+     */
+    func testABusyHourOfPrivateLongServes() throws {
+        try longServeHour(privacy: .private)
+    }
+
+    private func longServeHour(privacy: OCTToxGroupPrivacyState) throws {
+        let profile = try makeProfile("serves")
+        let realmManager = try profile.open()
+        let realTox = try GroupTestBed.makeTox(savedData: nil)
+        var error: NSError?
+        let group = realTox.groupNew(with: privacy, groupName: "Busy group", peerName: "AZ iOS", error: &error)
+        if let error = error {
+            throw error
+        }
+        let chatIdHex = try realTox.groupChatIdHex(forGroupNumber: group).uppercased()
+        let chat: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: group, chatIdHex: chatIdHex,
+                                                                            groupName: "Busy group", privacyState: privacy))
+        chatKeys.append(chat.uniqueIdentifier)
+        try profile.addTexts(60_000, size: 2048, chatId: chat.uniqueIdentifier)
+
+        func member(_ number: Int) -> MembersTox.Peer {
+            return MembersTox.Peer(peerId: UInt32(number), key: String(format: "%064lX", 0x4800 + number),
+                                   name: "Member \(number)", role: .user, online: true)
+        }
+        let members = MembersTox(real: realTox, selfKey: String(repeating: "5E", count: 32), peers: (1...39).map(member))
+        let tox = T48ContactsTox(real: members)
+        let saveURL = profile.folder.appendingPathComponent("profile.tox")
+        let groupsSource = T48Source(tox: tox, realTox: realTox, realmManager: realmManager, saveURL: saveURL)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(groupsSource, forKey: "dataSource")
+        groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(groups.histSync)
+        // The serve of the 130 minutes gives nothing, as in testABusyHourOfAProfileInAPublicGroup: the hour counts the
+        // long serves alone.
+        sync.historySyncPacketsForGroupBlock = { _, _ in [] }
+        let longPart = try XCTUnwrap(sync.historyLongPartPacketsForGroupBlock)
+        let privatePart = try XCTUnwrap(sync.historyPrivatePartPacketsForGroupBlock)
+        kept += [members, tox, groupsSource, groups, realTox]
+        (groups as AnyObject as! OCTSubmanagerGroups).refreshPeers(for: chat)
+        settle(1)
+
+        // Each member first seen online a day ago, so that its long part reads the day of the history before the 130
+        // minutes. Read within the write, where Realm keeps nothing of the query after it.
+        let dayAgo = Date().timeIntervalSince1970 - 86_400
+        let memberClass = try GroupTestBed.appClass("OCTGroupMember", as: OCTGroupMember.Type.self)
+        var membersSeen = 0
+        try autoreleasepool {
+            let realm: RLMRealm = realmManager.realm
+            realm.beginWriteTransaction()
+            let stored = memberClass.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@",
+                                                                          chat.uniqueIdentifier))
+            for index in 0..<stored.count {
+                (stored.object(at: index) as AnyObject).setValue(dayAgo, forKey: "firstSeenDateInterval")
+                membersSeen += 1
+            }
+            try realm.commitWriteTransaction()
+        }
+        XCTAssertGreaterThanOrEqual(membersSeen, 39, "the members of the group are not kept by key")
+        // The rows the long part of the first of them reads now, as its serve sees the member, in a pool of the test.
+        let (firstSeenAtStart, readAtStart) = autoreleasepool { () -> (TimeInterval, Int) in
+            let now = Date().timeIntervalSince1970
+            let key = member(1).key
+            let firstSeen = realmManager.groupMemberFirstSeen(chat: chat, key: key)
+            let part: OCTNgcHistoryLongPart = privacy == .public
+                ? OCTNgcHistoryLongPart(askerPubHex: key, since: UInt64(dayAgo), now: now, firstSeen: firstSeen)
+                : OCTNgcHistoryLongPart(privateAskerPubHex: key, since: UInt64(dayAgo), now: now, firstSeen: firstSeen)
+            return (firstSeen, Int(realmManager.groupHistoryLongPart(groupNumber: group, part: part) { _ in true }))
+        }
+        XCTAssertEqual(firstSeenAtStart, dayAgo, accuracy: 1, "the serve does not see the member first seen a day ago")
+        XCTAssertGreaterThan(readAtStart, 0, "the long part reads no row here, so the serves would read no history")
+
+        var maxVersions: UInt64 = 0
+        var packets = 0
+        var emptyServes = 0
+        var serveSeconds = 0.0
+        let started = CACurrentMediaTime()
+        let rounds = 10
+        for round in 0..<rounds {
+            // 1. Five members leave and five come back.
+            for step in 0..<5 {
+                let number = 1 + (round * 5 + step) % 39
+                members.peers.removeAll { $0.peerId == UInt32(number) }
+                groups.tox(tox, groupPeerExitWithGroupNumber: group, peerId: UInt32(number), exitType: .timeout,
+                           name: "Member \(number)", partMessage: nil)
+            }
+            for step in 0..<5 {
+                let number = 1 + (round * 5 + step) % 39
+                members.peers.append(member(number))
+                groups.tox(tox, groupPeerJoinWithGroupNumber: group, peerId: UInt32(number))
+            }
+            settle(0.35)
+
+            // 2. Each of them asks for the history since a day ago and is served its long part, from the body of the
+            // test, by the block the sync serves a long request with on the main queue.
+            for step in 0..<5 {
+                let key = member(1 + (round * 5 + step) % 39).key
+                let now = Date().timeIntervalSince1970
+                let serveStarted = CACurrentMediaTime()
+                let served = privacy == .public ? longPart(group, false, key, UInt64(dayAgo), now).count
+                                                : privatePart(group, key, UInt64(dayAgo), now).count
+                serveSeconds += CACurrentMediaTime() - serveStarted
+                packets += served
+                emptyServes += served == 0 ? 1 : 0
+            }
+
+            // 3. Ten texts come in.
+            for step in 0..<10 {
+                let number = 1 + (round * 7 + step) % 39
+                groups.tox(tox, groupMessage: "Round \(round) text \(step)", type: .normal, groupNumber: group,
+                           peerId: UInt32(number), messageId: UInt32(round * 10 + step + 1))
+            }
+            settle(0.1)
+
+            let versions = T48Probe.versions(of: realmManager.realm) ?? 0
+            maxVersions = max(maxVersions, versions)
+            report("serve round", ["privacy=\(privacy == .public ? "public" : "private")",
+                                   "round=\(round + 1)",
+                                   "packets=\(packets)",
+                                   "empty_serves=\(emptyServes)",
+                                   "file=\(mb(T48Probe.fileSize(profile.fileURL)))",
+                                   "versions=\(versions)"])
+        }
+        let seconds = CACurrentMediaTime() - started
+        let firstSeenAtEnd = autoreleasepool { realmManager.groupMemberFirstSeen(chat: chat, key: member(1).key) }
+        report("serve hour", ["privacy=\(privacy == .public ? "public" : "private")",
+                              "rounds=\(rounds)",
+                              "s=\(String(format: "%.1f", seconds))",
+                              "serve_s=\(String(format: "%.1f", serveSeconds))",
+                              "read_at_start=\(readAtStart)",
+                              "first_seen_kept=\(abs(firstSeenAtEnd - dayAgo) < 1)",
+                              "packets=\(packets)",
+                              "empty_serves=\(emptyServes)",
+                              "max_versions=\(maxVersions)"])
+        // As in the busy hour: a round keeps 2 versions, and 6 fails a version held across half the texts of a round.
+        XCTAssertLessThanOrEqual(maxVersions, 6, "the profile keeps old versions")
+    }
+
+    /**
      Texts that come into a group read little of the group's history. To find a copy of a text near its time the profile
      asked Realm for a row of the chat with its words, the words named before the window of time, and Realm checks the
      conditions of a row in their order: it read the text of each row of the chat, and in an encrypted file each page

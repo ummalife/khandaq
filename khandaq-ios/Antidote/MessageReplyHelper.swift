@@ -249,10 +249,21 @@ enum MessageReplyHelper {
     /// body; one that is nothing but such markup says so in words. Mention blocks pass untouched: the
     /// group parser reads them after this.
     static func readableBody(_ rawText: String) -> String {
+        guard let body = textAfterUnknownMarkup(rawText) else {
+            return rawText
+        }
+        return body.isEmpty ? String(localized: "air_message_unknown_format") : body
+    }
+
+    /// KHANDAQ (GRP-16, docs/CHAT-SEARCH.md section 2 rule 2): the words after markup this build cannot read, as
+    /// readableBody takes them: after the [KQ/end] footer when there is one, else after the first "]"; "" when nothing
+    /// follows the markup; nil for a text that opens with no such markup. Android's
+    /// MessageReplyHelper.textAfterUnknownMarkup.
+    static func textAfterUnknownMarkup(_ rawText: String) -> String? {
         guard rawText.hasPrefix(headerPrefix),
               !rawText.hasPrefix(GroupMentionHelper.mentionBlockPrefix),
               !rawText.hasPrefix("[KQ|m]") else {
-            return rawText
+            return nil
         }
         let rest: String
         if let footerRange = rawText.range(of: footer) {
@@ -264,8 +275,7 @@ enum MessageReplyHelper {
         else {
             rest = ""
         }
-        let body = trimLeading(rest)
-        return body.isEmpty ? String(localized: "air_message_unknown_format") : body
+        return trimLeading(rest)
     }
 
     static func encode(_ meta: ReplyMeta?, bodyText: String?) -> String {

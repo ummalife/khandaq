@@ -1232,7 +1232,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
             return
         }
         // The app's copy of the class, which this bundle's Swift does not take for its own.
-        let transfer = unsafeBitCast(object, to: OCTNgcGroupFileTransfer.self)
+        let transfer = unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
         transfer.cancelSend(forMsgIdHex: fileId.map { String(format: "%02x", $0) }.joined())
     }
 

@@ -88,20 +88,21 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
             // archive…) landed in it as a black page and was un-openable. Classify by extension so galleryItems
             // and the tapped-index mapping stay consistent.
             // KHANDAQ (names, docs/NAMES.md §8): typed and titled by the display-safe name.
-            let name = NameDisplay.text(file.fileName) ?? url.lastPathComponent
-            // KHANDAQ (28.12.2026, MED-04): a video is what the log draws as one (inlineMediaSize), by the one rule of
-            // ChatFileMediaLoader.drawnKind: a sound and a voice note none, then a photo, then a video by the type the
-            // file kept or its name's and the log's list of names; the gallery of the chat takes it so too. The
-            // viewer's own eight names took an .mpg, a .qt or a film kept under another name for a file, which then
-            // opened in QuickLook, and an .mp4 kept as MPEG-4 audio for a video.
-            let isVideo = ChatFileMediaLoader.drawnKind(uti: ChatFileMediaLoader.inferredUTI(for: file),
-                                                        fileName: file.fileName, filePath: path) == .video
+            let type = ChatFileMediaLoader.inferredUTI(for: file)
+            // KHANDAQ (28.12.2026, MED-04, MED-03): a video and a photo are what the log draws as one
+            // (inlineMediaSize), by the one rule of ChatFileMediaLoader.drawnKind: a sound and a voice note none, then
+            // a photo by the type the file kept or its name's (an AVIF where the device decodes it), then a video by
+            // that type or the log's list of names; the gallery of the chat takes them so too. The viewer's own lists
+            // of names opened an .mpg, a .qt, an .ico, a .psd, a .dng, and a film or a picture kept under another
+            // name, in QuickLook; an .mp4 kept as MPEG-4 audio as a video, and a .jpg kept as a sound as a photo.
+            let drawn = ChatFileMediaLoader.drawnKind(uti: type, fileName: file.fileName, filePath: path)
+            let isVideo = drawn == .video
+            let isPhoto = drawn == .photo
             // KHANDAQ (MED-29, 27.12.2026, docs/CHAT-GALLERY.md section 10): and a picture named without a known
             // extension, by its bytes once they are here, as the log draws it and the menu takes it; only a file
             // whose name gives no type is read, a sealed one of the second space by its head alone
             // (isPictureByItsBytes).
-            let isMedia = (isVideo || FilePreviewControllerDataSource.isImageFile(name)
-                           || FilePreviewControllerDataSource.isPictureByItsBytes(message, file))
+            let isMedia = (isVideo || isPhoto || FilePreviewControllerDataSource.isPictureByItsBytes(message, file))
                 && FileManager.default.fileExists(atPath: path)
             entries.append(Entry(messageId: messageId,
                                  url: url,
@@ -168,15 +169,6 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
             return nil
         }
         return entries.firstIndex { $0.messageId == messageId }
-    }
-
-    static func isImageFile(_ name: String) -> Bool {
-        let ext = (name as NSString).pathExtension.lowercased()
-        // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF where the device decodes it (LargeFileRules).
-        if ext == LargeFileRules.avif {
-            return LargeFileRules.decodesAVIF
-        }
-        return ["jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "bmp", "tiff", "tif"].contains(ext)
     }
 
     /// KHANDAQ (MED-29, 27.12.2026): whether the viewer shows the file of `message` as a picture by its bytes, by

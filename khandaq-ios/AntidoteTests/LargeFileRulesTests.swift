@@ -628,7 +628,9 @@ final class LargeFileRulesTests: XCTestCase {
         // This simulator runs iOS 16 or later: it decodes AVIF, and the gallery takes one.
         XCTAssertTrue(LargeFileRules.decodesAVIF)
         XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "photo_7f3a91c0.avif"), .photo)
-        XCTAssertTrue(FilePreviewControllerDataSource.isImageFile("photo_7f3a91c0.avif"))
+        XCTAssertEqual(ChatFileMediaLoader.drawnKind(uti: "public.avif", fileName: "photo_7f3a91c0.avif",
+                                                     filePath: nil),
+                       .photo, "the log and its viewer (FilePreviewControllerDataSource) take no AVIF for a photo")
         // Its bytes here: the system names it an image (the cells ask kUTTypeImage) and decodes it.
         // The same table as UTTypeCreatePreferredIdentifierForTag and UTTypeConformsTo of the cells.
         XCTAssertTrue(try XCTUnwrap(UTType(filenameExtension: "avif")).conforms(to: .image))

@@ -316,6 +316,20 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertFalse(ChatMessageMenu.isPicture(try textMessage("Salam")))
     }
 
+    /// KHANDAQ (28.12.2026, docs/MESSAGE-MENU.md "Save to phone"): a picture is a file the log draws as one, by the
+    /// type the file kept or its name's (ChatFileMediaLoader isDrawnImage and isVideoFile), past the lists of names
+    /// a push reads: a .3gpp, a .3g2, an .mpg and a .qt the log draws as a video, and a .tiff and a .bmp it draws as
+    /// a photo, had no Save at all, their bubble carrying none of its own. Audio, a voice note and a document are
+    /// none.
+    func testAPictureIsOneTheLogDrawsSoPastTheListsOfNames() throws {
+        for name in ["clip.3gpp", "clip.3g2", "film.mpg", "old.qt", "scan.tiff", "a.bmp"] {
+            XCTAssertTrue(ChatMessageMenu.isPicture(try fileMessage(path: "/tmp/" + name, name: name)), name)
+        }
+        for name in ["song.mp3", "track.m4a", "book.m4b", "voice_1A2B3C4D.file.m4a", "route-plan.pdf"] {
+            XCTAssertFalse(ChatMessageMenu.isPicture(try fileMessage(path: "/tmp/" + name, name: name)), name)
+        }
+    }
+
     /// KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): a picture named without a known extension is a picture by
     /// its bytes once they are here, as the log draws it and the gallery reads it: ours and theirs, with the type
     /// the system made up for its name (a person's file) or with none (a member's). Bytes that are no picture,

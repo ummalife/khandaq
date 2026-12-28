@@ -109,7 +109,11 @@ puts one reaction without the menu, on the same messages: docs/QUICK-REACTION.md
 - **Save to phone** (version 3) puts the picture into the phone's gallery as Save all puts each item of an album
   there, asked first as the Save of a file is ("Save a copy to the phone?"), and says how it went as Save all does. The
   bubble of a photo or a video carries no Save of its own any more (the kit draws the picture and its time only); a
-  file that is no picture keeps its Save and Share under it. A picture not here has no Save to phone.
+  file that is no picture keeps its Save and Share under it. A picture not here has no Save to phone. A picture is a
+  file the log draws as one (28.12.2026), by the type each phone's log draws it by: on iOS the type the file kept or
+  its name's (an AVIF where the device decodes it, a picture named without a known extension by its bytes), on
+  Android `PictureHead.drawnType`; not by the lists of names a push reads for a photo (PUSH_PREVIEWS.md "Kinds from
+  a file"), so a .tiff or a .bmp is a picture here and a file in a push.
 - **Download all**, **Save all**, **Send again** act on the items of the album that they name
   (DESIGN-media-albums.md 1.4). Until the decision X-5 is in every client, a client that holds files of Khandaq
   Community until their tap offers **Show all** in the place of Download all for those.

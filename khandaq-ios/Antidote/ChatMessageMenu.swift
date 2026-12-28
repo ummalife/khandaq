@@ -6,6 +6,7 @@ import MobileCoreServices
 import SwiftUI
 import Translation
 import UIKit
+import UniformTypeIdentifiers
 
 /// KHANDAQ (wave 1, 30.11.2026): the long-press menu of a message, as Telegram shows it (owner's screenshots), the same
 /// in a chat with a person and in a group: Reply, Edit, Pin, Copy Text, Translate, Forward, Delete, Report, Select. An
@@ -298,16 +299,27 @@ enum ChatMessageMenu {
         return facts.album == nil && facts.isFile && facts.isPicture && facts.isHere
     }
 
-    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): a file the chat draws as a picture, by its name as the log
-    /// draws it (VideoMessage.kindOfName): a photo or a video, a round one too; as Android's image/* or video/*.
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): a file the chat draws as a picture, a photo or a video, a
+    /// round one too, as Android's Save takes the type its log draws a file by (PictureHead.drawnType).
+    /// KHANDAQ (28.12.2026, MSG-37): as the log draws it (inlineMediaSize, ChatGalleryReading.kind): audio and a voice
+    /// note never; else by the type the file kept or its name's (ChatFileMediaLoader.inferredUTI), a photo by
+    /// isDrawnImage (an AVIF where the device decodes it) and a video by isVideoFile. VideoMessage.kindOfName, the
+    /// lists of names of tools/video-messages, took a .3gpp, an .mpg, a .tiff or a .bmp the log draws as a picture for
+    /// a file, which then had no Save at all.
     /// KHANDAQ (MED-29, 27.12.2026): and a picture named without a known extension, by its bytes once they are
     /// here (isPictureByItsBytes).
     static func isPicture(_ message: OCTMessageAbstract) -> Bool {
         guard !message.isInvalidated, let file = message.messageFile, let name = file.fileName else {
             return false
         }
-        return [.photo, .video].contains(VideoMessage.kindOfName(name))
-            || isPictureByItsBytes(message, type: ChatFileMediaLoader.inferredUTI(for: file))
+        let type = ChatFileMediaLoader.inferredUTI(for: file)
+        if type.flatMap({ UTType($0) })?.conforms(to: .audio) == true
+            || VoiceMessageHelper.isVoiceMessage(fileName: name, filePath: nil) {
+            return false
+        }
+        return ChatFileMediaLoader.isDrawnImage(uti: type, fileName: name)
+            || ChatFileMediaLoader.isVideoFile(uti: type, fileName: name)
+            || isPictureByItsBytes(message, type: type)
     }
 
     /// KHANDAQ (MED-29, 27.12.2026, docs/CHAT-GALLERY.md section 10): whether the file of `message`, of the type

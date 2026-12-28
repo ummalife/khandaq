@@ -326,6 +326,13 @@ Payload Payload::call(const QString& senderName, qint64 ts)
     return p;
 }
 
+void Payload::inTopic(const QString& topic, const QString& title)
+{
+    // Not here yet: rule 37.
+    Q_UNUSED(topic)
+    Q_UNUSED(title)
+}
+
 Shows newestShows(qint64 textMs, qint64 callMs)
 {
     if (callMs > 0 && callMs > textMs) {

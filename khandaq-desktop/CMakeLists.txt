@@ -466,6 +466,9 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (task 51, GRP-33): the rules of a group's moderation (docs/GROUP-MODERATION.md).
   src/model/air/airgroupmoderation.cpp
   src/model/air/airgroupmoderation.h
+  # KHANDAQ (GRP-16): the rules of a group's topics (docs/DESIGN-group-topics.md section 12).
+  src/model/air/airgrouptopics.cpp
+  src/model/air/airgrouptopics.h
   src/model/air/airownsent.cpp
   src/model/air/airownsent.h
   src/model/air/airplaybackspeed.cpp

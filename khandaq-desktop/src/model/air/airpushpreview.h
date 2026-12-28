@@ -126,6 +126,13 @@ struct Payload
     QString eventKey;
     /** m: 1 when the woken member is mentioned; -1 when absent. */
     int mention = -1;
+    /**
+     * KHANDAQ (GRP-16, 28.12.2026): tid, the topic where the message stands on this device, 16
+     * lowercase hexadecimal digits; tt, its title as this device holds it, its first 48 characters
+     * (docs/DESIGN-group-topics.md 12.10). Both null in General.
+     */
+    QString topicId;
+    QString topicTitle;
 
     /** A text to a contact: b its first 140 characters, h "t:" + its msgV3 hash when it has one. */
     static Payload text(const QString& text, const QString& msgV3Hash, const QString& senderName, qint64 ts);
@@ -149,12 +156,19 @@ struct Payload
                              const QString& groupId, const QString& senderName, qint64 ts);
     /** KHANDAQ (NOT-03, WAKE.md W10): a call, who calls and when: no b, no h, no group fields. */
     static Payload call(const QString& senderName, qint64 ts);
+    /**
+     * KHANDAQ (GRP-16, rule 37): a message of the group that stands in topic, whose title this
+     * device holds as title (null for none): tid and tt for the id of a topic, neither for General
+     * or anything that is no such id (Air::GroupTopics::isTopicId).
+     */
+    void inTopic(const QString& topic, const QString& title);
 
     /** The compact JSON exactly as the contract writes it (the fields in its order, no spaces). */
     QByteArray serialize() const;
     /**
-     * The JSON at most 900 bytes: the body is shortened first, then the group's name, then the sender's, a whole
-     * character at a time, and a field with nothing left goes. Empty when it still does not fit.
+     * The JSON at most 900 bytes: tt goes whole first (KHANDAQ GRP-16, rule 39), then the body is
+     * shortened, then the group's name, then the sender's, a whole character at a time, and a field
+     * with nothing left goes. Empty when it still does not fit.
      */
     QByteArray toJson();
 };

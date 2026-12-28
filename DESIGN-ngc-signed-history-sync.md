@@ -639,8 +639,8 @@ This section takes the second way.
      whose `GroupFileRecordServer.ofServe` takes the files of the 130 minutes and `long_part.files`
      (`NgcHistoryCatchUp.longPart`); iOS in the long part's block of `OCTSubmanagerGroupsImpl`, whose
      `OCTGroupFileRecordPlan` takes the files of `OCTNgcHistoryLongPart` (`takesFileAt:`) marked `longCatchUp`.
-   - **The long catch-up of a private group** (NETWORK.md rule 74; its files a contract of 28.12.2026 that no
-     client has yet, and until a client has it, it sends no record and no bytes of a file there): a signed record
+   - **The long catch-up of a private group** (NETWORK.md rule 74; its files a contract of 28.12.2026 that iOS
+     has, and a client without it sends no record and no bytes of a file there): a signed record
      for each such file between `since` and now, in its place among the rows, newest first, only to a member it saw
      in the group before the file's time (the first sight of that rule), and none for a file that
      GROUP-MODERATION.md rules 36 and 37 keep out of the history. No bytes of a file go there, not even a `01 03`.
@@ -685,8 +685,8 @@ This section takes the second way.
    - **When.** In a public group: at most 200 minutes old, or within the 24 hours and 5 minutes of a long catch-up when
      it is signed and verifies (as a `02 02`, NETWORK.md C6 rule 38). It counts against the budget of a run. From the
      server of a new member's session: within its window and by its rules (docs/DESIGN-history-new-members.md rules 14,
-     27 and 30). In a private group, from its long catch-up (NETWORK.md rule 74; a contract of 28.12.2026 that no
-     client has yet, and until a client has it, it drops every record there): only one that is signed and verifies
+     27 and 30). In a private group, from its long catch-up (NETWORK.md rule 74; a contract of 28.12.2026 that iOS
+     has, and a client without it drops every record there): only one that is signed and verifies
      with the author's key this device knows, from a member it asked with the long form while that catch-up is open
      there, its `ts` from `since` to 5 minutes ahead, as a `02 02` there. It counts against the budget of a run, and
      a record that verifies, stored or naming a row already here, keeps that catch-up open and ends it as a row
@@ -818,8 +818,8 @@ This section takes the second way.
      (docs/LARGE-FILES.md section 5);
    - the file is not private, not deleted here, and not restored from a backup;
    - in a group whose privacy reads as private and whose history for new members it does not hold Visible
-     (NETWORK.md rule 74; docs/DESIGN-history-new-members.md rules 3, 4 and 14; a contract of 28.12.2026 that no
-     client has yet): it first saw the member that asks in that group before the file's signed `ts`, by the first
+     (NETWORK.md rule 74; docs/DESIGN-history-new-members.md rules 3, 4 and 14; a contract of 28.12.2026 that iOS
+     has): it first saw the member that asks in that group before the file's signed `ts`, by the first
      sight of that rule, which a removal and a ban forget, and it does not hold that member banned. The first sight
      decides only for a file whose signed `ts` is after the time this device first ran with this condition, a time
      it keeps once; for an earlier file it answers as before, and a group it holds Visible it serves as a public one;
@@ -840,7 +840,8 @@ This section takes the second way.
    chunks. It never sends `02 52`: that packet is the author's alone. The author of the file answers a `02 54` that came
    to it alone as its `01 14`, for a file of v1. In a group whose privacy reads as private (28.12.2026) the author
    answers that `02 54`, and a `01 14`, only when the bullet of such a group above holds; the other bullets are not
-   the author's. Cases: `holder-serve-*` (section 9).
+   the author's. It answers a `02 14` there, for a file of v2, only when that bullet holds too, by the time its row
+   shows in place of the signed `ts`, as no one signs a file of v2. Cases: `holder-serve-*` (section 9).
 
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;

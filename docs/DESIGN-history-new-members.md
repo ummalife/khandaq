@@ -247,7 +247,7 @@ The values are 500 and 7; the words around them are written for those values (Ru
     in a group whose privacy toxcore reports as public: as the answer to `01 01`, and on every path that serves by
     itself (a member who joins or comes back, the group connecting or opened, a reconnect, the network coming back, a
     resync after a message or a file that did not get through). In a private group it sends only `02 02` with its
-    `01 02`, and (28.12.2026, a contract no client has yet) the signed records `02 53` of files, never a `01 03`, and
+    `01 02`, and (28.12.2026, a contract iOS has) the signed records `02 53` of files, never a `01 03`, and
     only as the answer to a `01 01` of exactly 16 bytes: the long catch-up of docs/NETWORK.md rule 74 (26.12.2026),
     which serves only rows written after it first saw the member that asks. A privacy it cannot read counts as neither
     public nor private. The privacy is read only from a group whose shared state this device has (its name is known);

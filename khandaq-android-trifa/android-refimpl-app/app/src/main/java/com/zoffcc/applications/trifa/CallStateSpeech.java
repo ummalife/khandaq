@@ -1,8 +1,11 @@
 package com.zoffcc.applications.trifa;
 
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 /**
  * KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): what a screen reader hears from the state line of the call
@@ -21,6 +24,12 @@ import androidx.annotation.NonNull;
  * the line's text does. The saying is {@link SpokenOnce}'s, the way every line of the app says a change once
  * (docs/SPOKEN.md section 4); this class knows when. It speaks with a lock up too, as the call screen comes over the
  * lock (docs/DESIGN-spaces.md 9.4), where every other line keeps quiet (7.1).
+ * <p>
+ * KHANDAQ (accessibility, APP-13 a3b; docs/SPOKEN.md section 4): while the call is up the timer runs on the line, read
+ * once ({@link RunningLine}): TalkBack's focus on the line read each tick, as TalkBack reads every change of the text
+ * of the element its focus stands on; it reads the time as its focus comes to the line, as VoiceOver does on iOS.
+ * "Connected" goes out as before, and the words of the line when the call is not up, and "Call ended", are told as
+ * changes of its text again.
  */
 final class CallStateSpeech
 {
@@ -28,6 +37,9 @@ final class CallStateSpeech
     static final long SAYING_MS = SpokenOnce.SAYING_MS;
 
     private final SpokenOnce spoken;
+    /** The timer's run on the line (APP-13 a3b); null for a line with no parent of its own. */
+    @Nullable
+    private final RunningLine running;
     private final CharSequence connected;
     private boolean notUpShown = false;
     private boolean upShown = false;
@@ -39,6 +51,8 @@ final class CallStateSpeech
     CallStateSpeech(@NonNull final TextView line, @NonNull final CharSequence connected)
     {
         this.spoken = new SpokenOnce(line, true);
+        final ViewParent parent = line.getParent();
+        this.running = (parent instanceof ViewGroup) ? RunningLine.of((ViewGroup) parent, line) : null;
         this.connected = connected;
     }
 
@@ -52,6 +66,7 @@ final class CallStateSpeech
         {
             notUpShown = true;
             upShown = false;
+            stopTimer();
             return;
         }
         if (upShown)
@@ -59,6 +74,10 @@ final class CallStateSpeech
             return;
         }
         upShown = true;
+        if (running != null)
+        {
+            running.start();
+        }
         if (notUpShown)
         {
             spoken.say(connected);
@@ -78,10 +97,21 @@ final class CallStateSpeech
     }
 
     /**
-     * The end of "Connected", at its time, as the call ends or as the line goes: every change of the line told again.
+     * The end of "Connected", and of the timer's run, as the call ends or as the line goes: every change of the line
+     * told again.
      */
     void end()
     {
         spoken.end();
+        stopTimer();
+    }
+
+    /** The timer's run ends: every change of the line is told again. */
+    private void stopTimer()
+    {
+        if (running != null)
+        {
+            running.stop();
+        }
     }
 }

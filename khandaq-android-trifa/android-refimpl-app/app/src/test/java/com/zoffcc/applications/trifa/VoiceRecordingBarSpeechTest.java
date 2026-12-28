@@ -36,6 +36,7 @@ import org.robolectric.util.ReflectionHelpers;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -53,7 +54,8 @@ import static org.robolectric.Shadows.shadowOf;
  * microphone held keeps its touch. Layouts cannot be inflated here (no resources in the unit tests): the views are
  * built as chat_voice_recording_bar, chat_voice_recording_hints and the row of the field have them, by their ids, and
  * the app's words come from res/values (GroupRelayedHistoryTest.AppStrings). Every end of a recording comes to hide()
- * (VoiceRecordingBarWiringTest).
+ * (VoiceRecordingBarWiringTest). KHANDAQ (APP-13 a3b): the timer's words run, read once, as TalkBack reads the events
+ * the bar lets go on (TalkBackReads).
  */
 @RunWith(RobolectricTestRunner.class)
 // Android 8.1, where ViewCompat stands in for the pane title, and each Android from 11 to 14 the suite runs.
@@ -75,6 +77,7 @@ public class VoiceRecordingBarSpeechTest
     private EditText field;
     private ImageButton mic;
     private LinearLayout bar;
+    private TextView timer;
     private ImageButton pause;
     private ImageButton send;
     private TextView cancel;
@@ -87,6 +90,8 @@ public class VoiceRecordingBarSpeechTest
     private final List<String> panes = new ArrayList<>();
     /** What the microphone's own listener of the touch got. */
     private final List<Integer> touches = new ArrayList<>();
+    /** What TalkBack read of the bar's views, as the bar lets their events go on. */
+    private final TalkBackReads reads = new TalkBackReads();
 
     @Before
     public void setUp()
@@ -337,6 +342,41 @@ public class VoiceRecordingBarSpeechTest
     }
 
     /** The bar shown, with {@code on} in sight: Pause once locked, Lock until then. */
+    /**
+     * KHANDAQ (APP-13 a3b; docs/SPOKEN.md section 4): the timer's words run, read once (RunningLine). TalkBack's focus
+     * on the timer read each of its seconds, as TalkBack reads every change of the text of the element its focus
+     * stands on, and before Android 13 the time set again each 200 ms too. It reads the time as its focus comes to it.
+     */
+    @Test
+    public void the_timer_under_talkbacks_focus_is_read_as_the_focus_comes_and_not_at_each_second()
+    {
+        open(true);
+        spoken();
+        helper.show();
+        idle(100L);
+        assertTrue(TalkBackReads.focus(timer));
+        record(1, 5);
+        assertTrue("TalkBack's focus goes to Send", TalkBackReads.focus(send));
+        record(6, 6);
+        assertTrue("and comes back to the timer", TalkBackReads.focus(timer));
+        assertEquals("the time as TalkBack's focus comes to the timer, and nothing at a second",
+                     List.of("focus '0:00'", "focus '0:06'"), reads.of(timer));
+        helper.hide();
+    }
+
+    /** The chats' feed of the timer (their thread of the recording): its time each 200 ms, from {@code first}. */
+    private void record(final int first, final int last)
+    {
+        for (int second = first; second <= last; second++)
+        {
+            for (int step = 0; step < 5; step++)
+            {
+                idle(200L);
+                helper.setTimerText(String.format(Locale.ROOT, "%d:%02d", second / 60, second % 60));
+            }
+        }
+    }
+
     private View cover(final String on)
     {
         helper.show();
@@ -401,10 +441,23 @@ public class VoiceRecordingBarSpeechTest
         mic.setContentDescription(GroupRelayedHistoryTest.AppStrings.value("circle_record_voice"));
         row.addView(field, new LinearLayout.LayoutParams(0, 120, 1f));
         row.addView(mic, new LinearLayout.LayoutParams(120, 120));
-        bar = new LinearLayout(context);
+        bar = new LinearLayout(context)
+        {
+            @Override
+            public boolean onRequestSendAccessibilityEvent(final View child, final AccessibilityEvent event)
+            {
+                // Its delegate's word first, whatever it makes of the event: what goes on is what is read.
+                final boolean goes = super.onRequestSendAccessibilityEvent(child, event);
+                if (goes)
+                {
+                    reads.read(child, event);
+                }
+                return goes;
+            }
+        };
         bar.setId(R.id.voice_recording_bar);
         bar.setVisibility(View.GONE);
-        final TextView timer = new TextView(context);
+        timer = new TextView(context);
         timer.setId(R.id.voice_recording_timer);
         pause = new ImageButton(context);
         pause.setId(R.id.voice_recording_pause);
@@ -444,6 +497,7 @@ public class VoiceRecordingBarSpeechTest
         announced.clear();
         panes.clear();
         touches.clear();
+        reads.clear();
     }
 
     private void heard(final AccessibilityEvent event)

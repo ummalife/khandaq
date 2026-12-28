@@ -56,6 +56,8 @@ public class AirJoinGroupActivity extends AirScreenActivity
     private TextView paste;
     private TextView clear;
     private TextView keyNote;
+    /** The hint back on the key's note once, as the field changes after words said there (APP-13 a3b). */
+    private AirStepKit.HintBack keyHint;
     private View openLine;
     private TextView scanNote;
     private AirStepKit.LineField password;
@@ -226,6 +228,7 @@ public class AirJoinGroupActivity extends AirScreenActivity
         head.addView(clear);
 
         keyNote = AirStepKit.fieldNote(this, getString(R.string.air_join_key_hint));
+        keyHint = new AirStepKit.HintBack(keyNote, getString(R.string.air_join_key_hint));
         final AirGlyphButton open = AirScreenKit.linkButton(this, getString(R.string.air_join_open_group), 0);
         open.setOnClickListener(v -> openMember());
         openLine = AirScreenKit.leading(open);
@@ -325,11 +328,12 @@ public class AirJoinGroupActivity extends AirScreenActivity
         final String words = noteOf(verdict);
         if (words == null)
         {
-            AirStepKit.showHint(keyNote, getString(R.string.air_join_key_hint));
+            keyHint.key();
         }
         else
         {
             AirUi.sayOnLine(keyNote, words, false);
+            keyHint.away();
         }
         openLine.setVisibility(verdict.kind == AirGroupKeyVerdict.Kind.MEMBER ? View.VISIBLE : View.GONE);
         endScanNote();

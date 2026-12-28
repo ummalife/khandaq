@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.content.res.ColorStateList;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
@@ -84,6 +85,13 @@ final class ChatVoiceRecordingUiHelper
         this.inputBar = inputBar;
         this.recordingBar = recordingBar;
         this.timerView = timerView;
+        // KHANDAQ (accessibility, APP-13 a3b; docs/SPOKEN.md section 4): the timer's words run, read once
+        // (RunningLine): TalkBack's focus on the timer read each of its seconds; it reads the time as its focus comes
+        // to it. The timer shows nothing but the time, so they run from here on.
+        if (timerView.getParent() instanceof ViewGroup)
+        {
+            RunningLine.of((ViewGroup) timerView.getParent(), timerView).start();
+        }
         this.sendButton = sendButton;
         this.pauseButton = pauseButton;
         this.wave = wave;

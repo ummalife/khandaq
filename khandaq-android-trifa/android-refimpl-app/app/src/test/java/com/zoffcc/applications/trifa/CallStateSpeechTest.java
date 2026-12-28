@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -42,7 +43,9 @@ import static org.robolectric.Shadows.shadowOf;
  * moment the call is up, through its own live region; the timer never speaks by itself, taking it back says nothing,
  * and nothing of it outlives the line in its window. On a line of the framework in a window, with every event of the
  * line as it goes out to its parent: whether the line was a live region then (what a screen reader speaks) and its
- * description. The call screen's wiring and the words by their sources.
+ * description. The call screen's wiring and the words by their sources. KHANDAQ (APP-13 a3b): while the call is up
+ * the timer runs on the line, read once (RunningLine), as TalkBack reads the events the parent lets go on
+ * (TalkBackReads).
  */
 @RunWith(RobolectricTestRunner.class)
 // Each Android from 11 to 14 the suite runs (12 as 12L): when a change of a live region goes out is the framework's.
@@ -53,12 +56,19 @@ public class CallStateSpeechTest
     private static final String RES = "src/main/res/";
     private static final String CONNECTED = "Connected";
     private static final int NONE = View.ACCESSIBILITY_LIVE_REGION_NONE;
+    /**
+     * A quiet moment: longer than the 100 ms a window keeps between two changes of its content it sends
+     * (ViewConfiguration.getSendRecurringAccessibilityEventsInterval); a change in them is held till they are past.
+     */
+    private static final long QUIET_MS = 300L;
     private ActivityController<Activity> screen;
     private AccessibilityManager accessibility;
     private TextView line;
     private CallStateSpeech speech;
     /** Every event of the line as it went out, in order. */
     private final List<Sent> sent = new ArrayList<>();
+    /** What TalkBack read of the line's window, as its parent lets the events go on. */
+    private final TalkBackReads reads = new TalkBackReads();
     private int seen;
 
     /** An event of the line as it went out to its parent. */
@@ -101,7 +111,13 @@ public class CallStateSpeechTest
                 {
                     sent.add(new Sent(event, line.getAccessibilityLiveRegion()));
                 }
-                return super.onRequestSendAccessibilityEvent(child, event);
+                // The line's parent: its delegate's word, whatever it makes of the event, is what TalkBack reads.
+                final boolean goes = super.onRequestSendAccessibilityEvent(child, event);
+                if (goes)
+                {
+                    reads.read(child, event);
+                }
+                return goes;
             }
         };
         root.addView(line);
@@ -112,11 +128,15 @@ public class CallStateSpeechTest
         shadowOf(accessibility).setEnabled(true);
         speech = new CallStateSpeech(line, CONNECTED);
         assertTrue("the line is in the window", line.isAttachedToWindow());
+        // The delegate of the line's run (RunningLine) makes its parent important for accessibility: a change of the
+        // window, sent now. The tests start after a quiet moment, as the call screen's first state comes later.
+        idle(QUIET_MS);
     }
 
     @After
     public void tearDown()
     {
+        shadowOf(accessibility).setTouchExplorationEnabled(false);
         shadowOf(accessibility).setEnabled(false);
     }
 
@@ -340,6 +360,65 @@ public class CallStateSpeechTest
         assertFalse(speech.saying());
     }
 
+    /**
+     * KHANDAQ (APP-13 a3b; docs/SPOKEN.md section 4): while the call is up the timer runs on the line, read once
+     * (RunningLine). TalkBack's focus on the line read each tick after Connected, as TalkBack reads every change of the
+     * text of the element its focus stands on; it reads Connected once, then the time as its focus comes to the line.
+     */
+    @Test
+    public void under_talkbacks_focus_the_timer_is_read_as_the_focus_comes_and_not_at_each_tick()
+    {
+        final Button other = otherControl();
+        explored();
+        show(false, "Calling");
+        // The change of the line goes out before TalkBack's focus comes to it (TalkBackReads).
+        idle(QUIET_MS);
+        assertTrue(TalkBackReads.focus(line));
+        show(true, "0:00");
+        for (int second = 1; second <= 6; second++)
+        {
+            tick("0:0" + second);
+        }
+        assertTrue("TalkBack's focus goes to another control", TalkBackReads.focus(other));
+        tick("0:07");
+        assertTrue("and comes back to the line", TalkBackReads.focus(line));
+        assertEquals("Connected once, the time as the focus comes, nothing at a tick",
+                     List.of("focus 'Calling'", "live 'Connected'", "focus '0:07'"), reads.of(line));
+    }
+
+    /** A call no longer up: the line's words are read as they come, as before (APP-13 a3b). */
+    @Test
+    public void under_talkbacks_focus_the_words_of_a_call_no_longer_up_are_read_as_they_come()
+    {
+        explored();
+        show(false, "Calling");
+        show(true, "0:00");
+        tick("0:01");
+        tick("0:02");
+        idle(QUIET_MS);
+        assertTrue(TalkBackReads.focus(line));
+        show(false, "Calling");
+        idle(QUIET_MS);
+        assertEquals(List.of("live 'Connected'", "focus '0:02'", "focused 'Calling'"), reads.of(line));
+    }
+
+    /** The call ends: "Call ended" on the line is read as it comes, as before (APP-13 a3b). */
+    @Test
+    public void under_talkbacks_focus_call_ended_is_read_as_it_comes()
+    {
+        explored();
+        show(false, "Calling");
+        show(true, "0:00");
+        tick("0:01");
+        tick("0:02");
+        idle(QUIET_MS);
+        assertTrue(TalkBackReads.focus(line));
+        speech.end();
+        line.setText("Call ended");
+        idle(QUIET_MS);
+        assertEquals(List.of("live 'Connected'", "focus '0:02'", "focused 'Call ended'"), reads.of(line));
+    }
+
     /** The call screen tells it the state of the call before the line shows it, and ends it as the call ends. */
     @Test
     public void the_call_screen_tells_it_the_state_of_the_call()
@@ -363,6 +442,10 @@ public class CallStateSpeechTest
                       "super.onDestroy();");
         assertFalse("the line is no live region of its own",
                     bare(activity).contains("right_left_text_1.setAccessibilityLiveRegion("));
+        // The line's parent, the line of the name and the state, has no delegate of its own: RunningLine's is its own.
+        final String stage = bare(read(JAVA + "AirCallStageController.java"));
+        assertFalse(stage.contains("titleLine.setAccessibilityDelegate(")
+                    || stage.contains("setAccessibilityDelegate(titleLine"));
         assertFalse(read(RES + "layout/activity_calling.xml").contains("accessibilityLiveRegion"));
     }
 
@@ -430,6 +513,23 @@ public class CallStateSpeechTest
         final AccessibilityEvent event = new AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         event.setContentChangeTypes(what);
         line.sendAccessibilityEventUnchecked(event);
+    }
+
+    /** TalkBack on: touch exploration, which TalkBack's focus needs. Its readings are counted from now. */
+    private void explored()
+    {
+        shadowOf(accessibility).setTouchExplorationEnabled(true);
+        reads.clear();
+    }
+
+    /** Another control in the line's window, which TalkBack's focus can go to. */
+    private Button otherControl()
+    {
+        final Button other = new Button(screen.get());
+        other.setText("Mute");
+        ((ViewGroup) line.getParent()).addView(other);
+        idle();
+        return other;
     }
 
     /** A second of the timer. */

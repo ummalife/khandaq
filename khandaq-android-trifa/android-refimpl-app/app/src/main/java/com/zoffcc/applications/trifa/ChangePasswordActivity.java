@@ -62,6 +62,8 @@ public class ChangePasswordActivity extends AirScreenActivity
     private AirStepKit.LineField newField;
     private AirStepKit.LineField repeatField;
     private TextView newNote;
+    /** The rule back on the new pair's note once, at a key after a refusal said there (APP-13 a3b). */
+    private AirStepKit.HintBack newHint;
     private AirStepKit.MainBar bar;
     @Nullable
     private BottomSheetDialog question;
@@ -126,6 +128,7 @@ public class ChangePasswordActivity extends AirScreenActivity
         column.addView(repeatField, spaced(R.dimen.kq_space_8));
         // The rule under the new pair (SetPasswordActivity.isPasswordValid), and its refusals in its place.
         newNote = AirStepKit.fieldNote(this, getString(R.string.air_first_password_rule));
+        newHint = new AirStepKit.HintBack(newNote, getString(R.string.air_first_password_rule));
         column.addView(newNote, spaced(R.dimen.kq_space_6));
 
         if (oldField != null)
@@ -198,9 +201,9 @@ public class ChangePasswordActivity extends AirScreenActivity
         {
             AirStepKit.showHint(oldNote, null);
         }
-        else if (newNote != null && (field == newField || field == repeatField))
+        else if (newHint != null && (field == newField || field == repeatField))
         {
-            AirStepKit.showHint(newNote, getString(R.string.air_first_password_rule));
+            newHint.key();
         }
         updateWaiting();
     }
@@ -323,6 +326,7 @@ public class ChangePasswordActivity extends AirScreenActivity
         if (rule != 0)
         {
             AirUi.sayOnLine(newNote, getString(rule), true);
+            newHint.away();
             final AirStepKit.LineField target = rule == R.string.air_first_password_mismatch ? repeatField : newField;
             AirStepKit.showKeyboard(target.edit);
             target.edit.selectAll();

@@ -352,6 +352,8 @@
 "qr_my_id_heading" = "你的 ID";
 "qr_my_id_subtitle" = "好友扫描你的 QR 码就能给你发消息";
 "chat_draft_prefix" = "草稿：%@";
+/* The line under the name of a chat whose last message has no words to show (task 54, docs/CHATLIST-LINE.md rule 3) */
+"chat_list_preview_empty" = "消息";
 "status_last_seen_just_now" = "刚刚在线";
 "status_last_seen_minutes_ago" = "%d 分钟前在线";
 "status_last_seen_hours_ago" = "%d 小时前在线";

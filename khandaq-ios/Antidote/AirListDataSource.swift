@@ -955,9 +955,10 @@ private extension AirListDataSource {
         }
 
         var (preview, style) = previewLine(for: chat, friend: friend)
-        if preview.isEmpty && reach == .pending {
+        // KHANDAQ (task 54): a chat with no message to show says "no messages yet" (ChatListContent), a request still
+        // waiting for an answer that it was sent.
+        if style == .hint && reach == .pending {
             preview = String(localized: "air_hint_request_sent")
-            style = .hint
         }
 
         return AirEntry(id: chat.uniqueIdentifier,
@@ -1013,9 +1014,9 @@ private extension AirListDataSource {
 
     func savedEntry(for chat: OCTChat, isFavorite: Bool) -> AirEntry {
         var (preview, style) = previewLine(for: chat, friend: nil)
-        if preview.isEmpty {
+        // KHANDAQ (task 54): with nothing saved, Saved Messages keeps its own words, in place of "no messages yet".
+        if style == .hint {
             preview = String(localized: "air_hint_saved")
-            style = .hint
         }
         return AirEntry(id: chat.uniqueIdentifier,
                         kind: .saved,
@@ -2770,11 +2771,15 @@ extension AirListDataSource {
     /// KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment the row of `chat` says, the one the bubble of
     /// its last message shows (a text of the person by when it was sent); nil for a chat without activity. The row keeps
     /// its place by when that message came (lastActivityDate). It said 16:30 over a message whose bubble said 15:19.
+    /// KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 8): the moment of the message the row shows, as its line does
+    /// (ChatListContent shownLastMessage); none when it shows none: every message past its end before the sweep took
+    /// them, as after it, or a history cleared. It said the moment of a message past its end, and of the clearing.
     static func shownDate(of chat: OCTChat) -> Date? {
-        guard chat.lastActivityDateInterval > 0, let date = chat.lastActivityDate() else {
+        guard chat.lastActivityDateInterval > 0, chat.lastActivityDate() != nil,
+              let shown = ChatListContent.shownLastMessage(in: chat), !shown.isInvalidated else {
             return nil
         }
-        return chat.lastMessage.flatMap { $0.isInvalidated ? nil : $0.shownDate() } ?? date
+        return shown.shownDate()
     }
 }
 

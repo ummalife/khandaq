@@ -352,6 +352,8 @@
 "qr_my_id_heading" = "معرّفك";
 "qr_my_id_subtitle" = "يمكن لأصدقائك مراسلتك بمسح رمز QR الخاص بك";
 "chat_draft_prefix" = "مسودة: %@";
+/* The line under the name of a chat whose last message has no words to show (task 54, docs/CHATLIST-LINE.md rule 3) */
+"chat_list_preview_empty" = "رسالة";
 "status_last_seen_just_now" = "آخر اتصال قبل لحظات";
 "status_last_seen_minutes_ago" = "آخر اتصال قبل %d دقيقة";
 "status_last_seen_hours_ago" = "آخر اتصال قبل %d ساعة";

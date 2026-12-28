@@ -228,6 +228,9 @@
 
 "chat_draft_prefix" = "Garalama: %@";
 
+/* The line under the name of a chat whose last message has no words to show (task 54, docs/CHATLIST-LINE.md rule 3) */
+"chat_list_preview_empty" = "Habar";
+
 /* Status message */
 "status_offline" = "Oflaýn";
 

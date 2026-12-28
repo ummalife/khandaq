@@ -165,9 +165,7 @@ extension ChatListTableManager: UITableViewDataSource {
             let preview = lastMessagePreview(in: chat, friend: nil)
             model.message = preview.text
             model.isDraft = preview.isDraft
-            if let date = chat.lastActivityDate() {
-                model.dateText = dateTextFromDate(date)
-            }
+            model.dateText = dateText(for: chat)
             model.isUnread = chatShowsUnreadIndicator(for: chat,
                                                       privateUnreadCount: AirHiddenMembers.privateUnread(in: chat, groups: submanagerGroups,
                                                                                                          objects: submanagerObjects))
@@ -242,9 +240,7 @@ extension ChatListTableManager: UITableViewDataSource {
             let preview = lastMessagePreview(in: chat, friend: nil)
             model.message = preview.text
             model.isDraft = preview.isDraft
-            if let date = chat.lastActivityDate() {
-                model.dateText = dateTextFromDate(date)
-            }
+            model.dateText = dateText(for: chat)
             // KHANDAQ (#41): keep the row dot consistent with the numeric badge / tab badge — both
             // ignore outgoing & system messages (the core hasUnreadMessages() is date-only).
             model.unreadCount = unreadMessageCount(for: chat)   // KHANDAQ (#30): numeric badge
@@ -279,9 +275,7 @@ extension ChatListTableManager: UITableViewDataSource {
         let preview = lastMessagePreview(in: chat, friend: friend)
         model.message = preview.text
         model.isDraft = preview.isDraft
-        if let date = chat.lastActivityDate() {
-            model.dateText = dateTextFromDate(date)
-        }
+        model.dateText = dateText(for: chat)
 
         model.status = UserStatus(connectionStatus: connectionStatus, userStatus: userStatus)
         model.connectionstatus = ConnectionStatus(connectionStatus: connectionStatus)
@@ -836,10 +830,12 @@ private extension ChatListTableManager {
 
 // MARK: - The time a row says
 
-/// The declaration the tests of task 54 read, with the behaviour the list had: the time of the chat's last activity.
 extension ChatListTableManager {
+    /// KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 8): the time the row of `chat` says, as on the phone's list
+    /// (AirListDataSource shownDate): that of the message its line shows; none when it shows none. It said when the chat
+    /// was last active, over a message past its end, one deleted and a history cleared too.
     func dateText(for chat: OCTChat) -> String {
-        guard let date = chat.lastActivityDate() else {
+        guard let date = AirListDataSource.shownDate(of: chat) else {
             return ""
         }
         return dateTextFromDate(date)

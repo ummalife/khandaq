@@ -478,7 +478,9 @@ final class MediaAlbumLog {
             }
             let words = (MessageReplyHelper.plainBody(for: caption) ?? caption.messageText?.text ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            if !words.isEmpty {
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 3): a caption with no words is none, and the line says what
+            // the album holds; it said nothing.
+            if ChatListContent.lineWords(of: words) != nil {
                 return words
             }
         }

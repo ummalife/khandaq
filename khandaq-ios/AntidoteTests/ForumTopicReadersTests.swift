@@ -171,3 +171,68 @@ final class ForumTopicReadersTests: XCTestCase {
         XCTAssertEqual(found("KQ|t"), [])
     }
 }
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 10; docs/CHAT-SEARCH.md section 2 rule 2, for both searches): an
+/// event of a topic taken is a line of the service in this device's words, found by nothing, not by the sentence its
+/// writer's client wrote either; one not taken is a text, found by the sentence it shows after its head, never by the
+/// head. As Android's ChatSearchWordsTest and AirRepository.findMessages.
+final class ForumTopicEventSearchTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+    /// The two members of the group of the bed, by their keys.
+    private static let first = String(repeating: "22", count: 32)
+    private static let second = String(repeating: "33", count: 32)
+
+    /// The search in a chat: what its steps and its list find a message by (MessageSearchHighlighter.searched).
+    func testTheSearchInAChatFindsAnEventOfATopicByTheLineItShows() throws {
+        let bed = try makeBed("event-search-chat")
+        let taken = try bed.text(Self.first, Bed.t, TopicEvents.newLessons())
+        taken.forumTopicTaken = true
+        try bed.store(taken)
+        let notTaken = try bed.store(try bed.text(Self.second, Bed.t + 1_000, TopicEvents.newNews(at: 1_798_106_000)))
+
+        XCTAssertNil(MessageSearchHighlighter.searchedWords(of: taken), "an event taken is a line of the service")
+        for word in ["Lessons", "New topic", "KQ"] {
+            XCTAssertFalse(MessageSearchHighlighter.messageMatches(taken, query: word), "an event taken by \(word)")
+        }
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: notTaken), "New topic: \u{00AB}News\u{00BB}")
+        for word in ["News", "news", "NEW TOPIC", "c: \u{00AB}N", "\u{00BB}"] {
+            XCTAssertTrue(MessageSearchHighlighter.messageMatches(notTaken, query: word), word)
+        }
+        for head in ["[KQ", "kq|tc", "5e36ec6f", "|new|", "1798106000", "TmV3cw", "]"] {
+            XCTAssertFalse(MessageSearchHighlighter.messageMatches(notTaken, query: head), "by its head: \(head)")
+        }
+    }
+
+    /// The search of the list of chats (GlobalChatSearch): an event taken is left out by its row; one not taken is
+    /// found by the sentence after its head alone, which its hit shows, never by the head; one with nothing after its
+    /// head by nothing, not by the words that say its form cannot be shown.
+    func testTheSearchOfTheChatsFindsAnEventNotTakenByItsSentenceAlone() throws {
+        let bed = try makeBed("event-search-list")
+        let taken = try bed.text(Self.first, Bed.t, TopicEvents.newLessons())
+        taken.forumTopicTaken = true
+        try bed.store(taken)
+        try bed.store(try bed.text(Self.second, Bed.t + 1_000, TopicEvents.newNews(at: 1_798_106_000)))
+        let headAlone = "[KQ|tc|\(Bed.lessons)|close|1798106500||]"
+        try bed.store(try bed.text(Self.second, Bed.t + 2_000, headAlone))
+
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        func found(_ query: String) -> [String] {
+            let messages = bed.realmManager.objects(with: messageClass,
+                                                    predicate: GlobalChatSearch.messagesPredicate(query))
+            return (GlobalChatSearch.messageRows(of: messages, query: query) ?? []).map { $0.snippet }
+        }
+        XCTAssertEqual(found("Lessons"), [], "an event taken is found by nothing")
+        let news = "New topic: \u{00AB}News\u{00BB}"
+        for word in ["News", "news", "NEW TOPIC", "c: \u{00AB}N", "\u{00BB}"] {
+            XCTAssertEqual(found(word), [news], word)
+        }
+        for head in ["[KQ", "kq|tc", "5e36ec6f", "|new|", "1798106000", "TmV3cw", "]"] {
+            XCTAssertEqual(found(head), [], "by its head: \(head)")
+        }
+        // Whatever of its head the store finds it by, the words that stand for a form not shown find nothing.
+        let unknown = String(localized: "air_message_unknown_format")
+        for letter in Set(headAlone.lowercased().filter { $0.isLetter || $0.isNumber }) {
+            XCTAssertFalse(found(String(letter)).contains(unknown), "an event with nothing after its head by \(letter)")
+        }
+    }
+}

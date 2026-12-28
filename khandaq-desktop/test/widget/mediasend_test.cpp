@@ -27,7 +27,10 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airmediaclean.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/model/group.h"
+#include "src/model/groupmessagedispatcher.h"
+#include "src/model/message.h"
 #include "src/model/notes.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
@@ -130,6 +133,32 @@ protected:
         sends.append(paths);
         albums.append(asAlbum);
         captions.append(caption);
+    }
+};
+
+/** KHANDAQ (27.12.2026): a group's form that hands its core what it sends, each way it sends. */
+class SendingForm : public GroupChatForm
+{
+public:
+    using GroupChatForm::GroupChatForm;
+
+    void send(int way, const QStringList& paths)
+    {
+        switch (way) {
+        case 0:
+        case 1:
+            sendPreparedFiles(paths);
+            break;
+        case 2:
+            sendPreparedAlbum(paths, QString(), true);
+            break;
+        case 3:
+            sendForwardedWithLine(paths, QStringLiteral("Look"), false);
+            break;
+        default:
+            sendCircle(paths.first(), Air::VideoMessage::writeTag(1000, 480, QByteArray(20, 'c')));
+            break;
+        }
     }
 };
 
@@ -257,6 +286,8 @@ private slots:
     void whatCannotBeCleanedIsOfferedAsAFile();
     void aPastedPictureGoesClean();
     void theViewerDrawsAPhotoUpright();
+    void aFileOfOursGoesAfterTheTextBeforeIt_data();
+    void aFileOfOursGoesAfterTheTextBeforeIt();
     void mediaSendShots();
 
 private:
@@ -541,6 +572,65 @@ void TestMediaSend::theViewerDrawsAPhotoUpright()
     QVERIFY2(shown.height() > shown.width(),
              qPrintable(QStringLiteral("%1 x %2").arg(shown.width()).arg(shown.height())));
     viewer->close();
+}
+
+void TestMediaSend::aFileOfOursGoesAfterTheTextBeforeIt_data()
+{
+    QTest::addColumn<int>("way");
+    QTest::addColumn<QStringList>("names");
+    QTest::addColumn<int>("size");
+    const QStringList album{QStringLiteral("one.jpg"), QStringLiteral("two.jpg")};
+    QTest::newRow("a file of one packet") << 0 << QStringList{QStringLiteral("notes.pdf")} << 1234;
+    QTest::newRow("a file of more packets") << 1 << QStringList{QStringLiteral("book.pdf")}
+                                            << 200000;
+    QTest::newRow("an album") << 2 << album << 1234;
+    QTest::newRow("a forwarded file") << 3 << QStringList{QStringLiteral("seen.pdf")} << 1234;
+    QTest::newRow("a circle") << 4 << QStringList{QStringLiteral("circle.mp4")} << 1234;
+}
+
+/**
+ * KHANDAQ (27.12.2026): a file of ours sent right after a text of ours goes after it, each way the
+ * form sends one, and an item of an album after the one before it: the time its packets say, which
+ * its entry stands at (Core::groupFileSendStarted, GRP-24), is the next stamp of the chat, as the
+ * text's is, not the clock the stamps run ahead of.
+ */
+void TestMediaSend::aFileOfOursGoesAfterTheTextBeforeIt()
+{
+    QFETCH(int, way);
+    QFETCH(QStringList, names);
+    QFETCH(int, size);
+    const MessageProcessor::SharedParams params(tox_max_message_length(), 10 * 1024 * 1024);
+    MessageProcessor processor(params);
+    // Stamps run ahead of the clock after entries made within one millisecond; ten minutes ahead
+    // here, so that no pause of the computer brings the clock past them.
+    processor.setClock([] { return QDateTime::currentMSecsSinceEpoch() + 10 * 60 * 1000; });
+    GroupMessageDispatcher texts(*group, std::move(processor), *core, *core);
+    qint64 textMs = 0;
+    connect(&texts, &IMessageDispatcher::messageSent, this,
+            [&textMs](DispatchedMessageId, const Message& message) {
+                if (textMs == 0) {
+                    textMs = message.timestamp.toMSecsSinceEpoch();
+                }
+            });
+    SendingForm sending(*core, group.get(), *log, texts, *settings, *documents, *smileys, style,
+                        messages, friendList, groupList);
+    QStringList paths;
+    for (const QString& name : names) {
+        paths.append(file(name, QByteArray(size, 'k')));
+        QVERIFY(!paths.last().isEmpty());
+    }
+    QSignalSpy started(core.get(), &Core::groupFileSendStarted);
+
+    texts.sendMessage(false, QStringLiteral("Here it is"));
+    QVERIFY(textMs > 0);
+    sending.send(way, paths);
+    QCOMPARE(started.count(), names.size());
+    qint64 before = textMs;
+    for (const QList<QVariant>& args : started) {
+        const qint64 sentMs = args.at(6).toLongLong();
+        QVERIFY2(sentMs > before, qPrintable(QStringLiteral("%1 ms after").arg(sentMs - before)));
+        before = sentMs;
+    }
 }
 
 /** With KHANDAQ_MEDIA_SEND_SHOTS naming a folder, pictures for the eyes: the dialog with its choice, and the offer. */

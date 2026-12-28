@@ -402,6 +402,11 @@ ToxPk GroupMessageDispatcher::groupSelfKey() const
     return messageSender.getGroupSelfPublicKey(static_cast<int>(group.getId()));
 }
 
+QDateTime GroupMessageDispatcher::nextEntryTime()
+{
+    return processor.nextEntryTime();
+}
+
 void GroupMessageDispatcher::releaseCaptions(
     const std::function<bool(const HeldCaption&)>& released)
 {

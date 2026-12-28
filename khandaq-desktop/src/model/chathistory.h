@@ -464,6 +464,8 @@ private:
      * its row until it ends (History::setGroupFileState, PAUSED); nothing for a person.
      */
     void markOursWaiting(const ToxFile& file);
+    /** KHANDAQ (27.12.2026): onFileUpdated, of a file dated already (ToxFile::enteredTime). */
+    void takeFileUpdate(const ToxPk& sender, const ToxFile& file);
     void ensureIdxInSessionChatLog(ChatLogIdx idx) const;
     void loadHistoryIntoSessionChatLog(ChatLogIdx start) const;
     void dispatchUnsentMessages(IMessageDispatcher& messageDispatcher);

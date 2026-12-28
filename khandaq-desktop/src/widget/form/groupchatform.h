@@ -538,6 +538,11 @@ private:
     /** KHANDAQ (30.11.2026): whether any of the files went, or waits in the queue to. */
     bool sendFilesToGroup(const QStringList& paths);
     /**
+     * KHANDAQ (27.12.2026, GRP-24): when a file of ours goes now, which its packets say and its
+     * entry stands at: the next stamp of the chat, after the texts before it (nextEntryTime).
+     */
+    qint64 sentNowMs();
+    /**
      * An album, or files and the words after them, into the group (sendPreparedAlbum).
      * forwardLine: KHANDAQ (inbox #171), caption is the line of a forward (sendForwardedWithLine).
      */

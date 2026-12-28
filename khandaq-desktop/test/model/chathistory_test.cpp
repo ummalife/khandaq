@@ -486,6 +486,7 @@ private slots:
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
+    void aFileThatCameStandsAfterTheTextsBeforeIt();
     void aFileOfTheGroupKeepsWhatItWasWhenItEnded();
     void ourTextAStartSendsAgainIsFirstHandOnceItGoes();
     void aFileOfTheHistoryStandsAtItsOwnTime();
@@ -4001,6 +4002,69 @@ void TestChatHistory::whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot()
 
     open();
     QCOMPARE(firstHandContents(history->firstHandRows(family, from, until, 0)), expected);
+}
+
+/**
+ * KHANDAQ (27.12.2026): a file of a member stands after the texts that came before it, in the
+ * transcript of the group, which goes by time (DisplayOrder), in what the history serves
+ * first-hand and after a restart: it is dated as the texts are, by the next stamp of the chat,
+ * not by the clock the stamps run ahead of. A file of ours keeps the time its packets say (GRP-24).
+ */
+void TestChatHistory::aFileThatCameStandsAfterTheTextsBeforeIt()
+{
+    groupSender.selfKeyInGroup = groupSelf;
+    const ToxPk member{QByteArray(ToxPk::size, 'w')};
+    // Stamps run ahead of the clock after entries made within one millisecond; ten minutes ahead
+    // here, so that no pause of the computer brings the clock past them.
+    history->sync();
+    chatHistory.reset();
+    MessageProcessor processor(*processorParams);
+    processor.setClock([] { return QDateTime::currentMSecsSinceEpoch() + 10 * 60 * 1000; });
+    dispatcher.reset(new GroupMessageDispatcher(*group, std::move(processor), idHandler,
+                                                groupSender));
+    chatHistory.reset(new ChatHistory(*group, history.get(), idHandler, *settings, *dispatcher,
+                                      friendList, groupList, &entryStore));
+    const QDateTime now = QDateTime::currentDateTime();
+    const qint64 from = now.addSecs(-3600).toMSecsSinceEpoch();
+    const qint64 until = now.addSecs(3600).toMSecsSinceEpoch();
+
+    const ChatLogIdx theirText = chatHistory->getNextIdx();
+    dispatcher->onMessageReceived(member, false, QStringLiteral("Live words"), 0x01020304);
+    const ChatLogIdx ourText = chatHistory->getNextIdx();
+    dispatcher->sendMessage(false, QStringLiteral("Ours at once"));
+    const ChatLogIdx theirFile = chatHistory->getNextIdx();
+    ToxFile photo = offeredFile(1, QByteArray(32, 'p'), QStringLiteral("photo.jpg"),
+                                ToxFile::RECEIVING);
+    chatHistory->onFileUpdated(member, photo);
+    photo.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(member, photo);
+    // Ours, whose packets say a time a few seconds after the file before it.
+    const ChatLogIdx ourFile = chatHistory->getNextIdx();
+    ToxFile ours = offeredFile(2, QByteArray(32, 'u'), QStringLiteral("ours.pdf"),
+                               ToxFile::SENDING);
+    ours.sentTime = chatHistory->at(theirFile).getTimestamp().addSecs(5);
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    ours.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    history->sync();
+    QCoreApplication::processEvents();
+
+    const QStringList asTheyCame{QStringLiteral("Live words"), QStringLiteral("Ours at once"),
+                                 QStringLiteral("photo.jpg"), QStringLiteral("ours.pdf")};
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            QTRY_COMPARE_WITH_TIMEOUT(
+                firstHandContents(history->firstHandRows(family, from, until, 0)), asTheyCame,
+                5000);
+            open();
+        }
+        const char* const when = restarted ? "after a restart" : "in this run";
+        DisplayOrder order(*chatHistory, true);
+        QVERIFY2(order.standsBefore(theirText, theirFile), when);
+        QVERIFY2(order.standsBefore(ourText, theirFile), when);
+        QVERIFY2(order.standsBefore(theirFile, ourFile), when);
+        QCOMPARE(chatHistory->at(ourFile).getTimestamp(), ours.sentTime);
+    }
 }
 
 /**

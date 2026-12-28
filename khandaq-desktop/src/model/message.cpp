@@ -243,3 +243,13 @@ Message MessageProcessor::processIncomingExtMessage(const QString& content)
 
     return message;
 }
+
+QDateTime MessageProcessor::nextEntryTime()
+{
+    return stamps.nextNow();
+}
+
+void MessageProcessor::setClock(std::function<qint64()> now)
+{
+    stamps.setClock(std::move(now));
+}

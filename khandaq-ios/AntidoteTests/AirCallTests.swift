@@ -773,25 +773,65 @@ class AirCallSelfViewTests: XCTestCase {
         XCTAssertEqual(angle(.unknown, .unknown, .unknown), 90)
     }
 
-    func testOnlyABufferLeftAtTheSensorsLandscapeIsTurnedAndByItsCamera() {
-        func turn(_ width: Int, _ height: Int, _ angle: CGFloat, front: Bool) -> CGImagePropertyOrientation {
-            return OCTVideoEngine.softwareTurn(bufferWidth: width, height: height, rotationAngle: angle, frontCamera: front)
+    /// Task 55: the turn of the frames we send is the camera's level where the system gives one: the Center Stage
+    /// front camera of the iPhone 17 line stands level at 0 on an upright phone, a quarter less than any camera before.
+    func testTheFramesWeSendTakeTheLevelOfTheCameraWhereTheSystemGivesOne() {
+        func angle(_ level: CGFloat?, _ device: UIDeviceOrientation, _ lastHeld: UIDeviceOrientation = .unknown,
+                   _ screen: UIInterfaceOrientation = .portrait) -> CGFloat {
+            return OCTVideoEngine.captureRotationAngle(level: level.map { NSNumber(value: Double($0)) }, device: device,
+                                                       lastHeld: lastHeld, interface: screen)
         }
-        // The connection turned it: sent as it is, upright or on its side.
-        XCTAssertEqual(turn(480, 640, 90, front: true), .up)
-        XCTAssertEqual(turn(480, 640, 270, front: false), .up)
-        XCTAssertEqual(turn(640, 480, 0, front: true), .up)
-        XCTAssertEqual(turn(640, 480, 180, front: false), .up)
-        // A phone on its side sends a landscape frame as it is; it was turned to portrait, on its side.
-        XCTAssertEqual(turn(1280, 720, 0, front: true), .up)
-        // Left at the sensor's landscape for an upright turn: the front camera's way was verified on a call, the
-        // back camera's sensor turns the other way.
-        XCTAssertEqual(turn(640, 480, 90, front: true), .left)
-        XCTAssertEqual(turn(640, 480, 90, front: false), .right)
-        XCTAssertEqual(turn(640, 480, 270, front: true), .right)
-        XCTAssertEqual(turn(640, 480, 270, front: false), .left)
-        XCTAssertEqual(turn(640, 480, -90, front: true), .right)
-        XCTAssertEqual(turn(640, 480, 450, front: false), .right)
+        // Upright, and on its side with the home button on the right, where the mapping of the phone says 90 and 0.
+        XCTAssertEqual(angle(0, .portrait), 0)
+        XCTAssertEqual(angle(270, .landscapeLeft), 270)
+        // Whatever the phone and the screen report: the level knows how the camera is mounted.
+        XCTAssertEqual(angle(0, .faceUp, .landscapeRight, .landscapeLeft), 0)
+        // A camera mounted as before: the level and the mapping agree.
+        XCTAssertEqual(angle(90, .portrait), 90)
+        // No level (before iOS 17, or no camera yet): as the phone is held, task 23.
+        XCTAssertEqual(angle(nil, .portrait), 90)
+        XCTAssertEqual(angle(nil, .landscapeRight), 180)
+        XCTAssertEqual(angle(nil, .faceUp, .landscapeLeft), 0)
+        XCTAssertEqual(angle(nil, .unknown, .unknown, .landscapeLeft), 180)
+    }
+
+    /// Task 55: a buffer is turned by what its connection did not turn, the turn asked less the connection's, whatever
+    /// its shape; task 23 turned only a landscape buffer, by the turn asked.
+    func testWhatTheConnectionDidNotTurnIsTurnedByTheCamera() {
+        func turn(_ angle: CGFloat, _ connection: CGFloat, front: Bool) -> CGImagePropertyOrientation {
+            return OCTVideoEngine.softwareTurn(rotationAngle: angle, connectionAngle: connection, frontCamera: front)
+        }
+        // The connection took the turn: sent as it is, upright or on its side.
+        XCTAssertEqual(turn(90, 90, front: true), .up)
+        XCTAssertEqual(turn(270, 270, front: false), .up)
+        XCTAssertEqual(turn(0, 0, front: true), .up)
+        XCTAssertEqual(turn(180, 180, front: false), .up)
+        XCTAssertEqual(turn(90, 450, front: true), .up)
+        // The connection took none: a quarter, the front camera's way verified on a call, the back camera's the other.
+        XCTAssertEqual(turn(90, 0, front: true), .left)
+        XCTAssertEqual(turn(90, 0, front: false), .right)
+        XCTAssertEqual(turn(270, 0, front: true), .right)
+        XCTAssertEqual(turn(270, 0, front: false), .left)
+        XCTAssertEqual(turn(-90, 0, front: true), .right)
+        XCTAssertEqual(turn(450, 0, front: false), .right)
+        // A half turn is the same for both cameras; task 23 sent it as it was.
+        XCTAssertEqual(turn(180, 0, front: true), .down)
+        XCTAssertEqual(turn(0, 180, front: false), .down)
+        // The Center Stage front camera: level at 0 while its connection keeps a turn of its own, a quarter back.
+        XCTAssertEqual(turn(0, 90, front: true), .right)
+        XCTAssertEqual(turn(0, 90, front: false), .left)
+        XCTAssertEqual(turn(0, 270, front: true), .left)
+    }
+
+    /// Task 55: a buffer of the drawn camera of a walk comes with no connection, already as a connection turns it: it
+    /// has the turn asked, and nothing is left to turn.
+    func testABufferWithoutAConnectionHasTheTurnAsked() {
+        for asked: CGFloat in [0, 90, 180, 270] {
+            let given = OCTVideoEngine.rotationAngle(of: nil, asked: asked)
+            XCTAssertEqual(given, asked)
+            let remaining = OCTVideoEngine.softwareTurn(rotationAngle: asked, connectionAngle: given, frontCamera: true)
+            XCTAssertEqual(remaining, .up)
+        }
     }
 
     func testATurnedBufferHasItsSidesSwappedAndItsCornerWhereTheTurnTakesIt() {
@@ -890,6 +930,14 @@ final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
     /// Every turn the call screen asked for.
     private(set) var turnsAsked: [CGFloat] = []
     private var angle: CGFloat?
+    /// Task 55: the turn of the level the system gives the made-up camera (MadeUpPreviewLevel); nil for none, as before
+    /// iOS 17.
+    var levelAngle: CGFloat?
+    /// Task 55: the made-up camera, by its unique ID.
+    var cameraID: String? = "made-up camera"
+    /// Task 55: how many levels were made, and the last one while something holds it.
+    private(set) var levelsMade = 0
+    private(set) weak var lastLevel: MadeUpPreviewLevel?
 
     init(sensor: CGSize?, angle: CGFloat?) {
         self.sensorFrame = sensor
@@ -903,6 +951,8 @@ final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
         sensorFrame = other?.sensorFrame
         angle = other?.angle
         heldAngle = other?.heldAngle ?? 90
+        levelAngle = other?.levelAngle
+        cameraID = other?.cameraID
         super.init(layer: layer)
     }
 
@@ -927,6 +977,16 @@ final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
     func turnedElsewhere(to angle: CGFloat) {
         self.angle = angle
         redraw()
+    }
+
+    func makeLevel(changed: @escaping () -> Void) -> AirCallPreviewLevel? {
+        guard let angle = levelAngle else {
+            return nil
+        }
+        let level = MadeUpPreviewLevel(angle: angle, changed: changed)
+        levelsMade += 1
+        lastLevel = level
+        return level
     }
 
     /// The picture as the turn shows it: the person, upright when the turn matches how the phone is held. Yellow over
@@ -967,6 +1027,24 @@ final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
             NSAttributedStringKey.font: UIFont.boldSystemFont(ofSize: rect.height * 0.09),
             NSAttributedStringKey.foregroundColor: UIColor.black,
         ])
+    }
+}
+
+/// KHANDAQ (task 55): a made-up level of a camera's preview (AirCallPreviewLevel): its turn, changed as a test says
+/// and told as AVCaptureDevice.RotationCoordinator tells it.
+final class MadeUpPreviewLevel: AirCallPreviewLevel {
+    private(set) var previewAngle: CGFloat
+    private let changed: () -> Void
+
+    init(angle: CGFloat, changed: @escaping () -> Void) {
+        previewAngle = angle
+        self.changed = changed
+    }
+
+    /// The screen turned: the level has a new turn and tells it.
+    func turn(to angle: CGFloat) {
+        previewAngle = angle
+        changed()
     }
 }
 
@@ -1332,6 +1410,9 @@ final class StubbornPreviewConnection: AirCallPreviewConnection {
 /// shownAngle), on a stubborn connection. No camera is opened.
 final class StubbornCameraPreview: CALayer, AirCallCameraPreview {
     let stubborn: StubbornPreviewConnection
+    /// Task 55: the turn of the level the system gives the camera; nil for none, as before iOS 17.
+    var levelAngle: CGFloat?
+    let cameraID: String? = "stubborn camera"
 
     override init() {
         stubborn = StubbornPreviewConnection()
@@ -1340,6 +1421,7 @@ final class StubbornCameraPreview: CALayer, AirCallCameraPreview {
 
     override init(layer: Any) {
         stubborn = (layer as? StubbornCameraPreview)?.stubborn ?? StubbornPreviewConnection()
+        levelAngle = (layer as? StubbornCameraPreview)?.levelAngle
         super.init(layer: layer)
     }
 
@@ -1357,6 +1439,286 @@ final class StubbornCameraPreview: CALayer, AirCallCameraPreview {
 
     func turnPreview(to angle: CGFloat) {
         AirCallCamera.turn(stubborn, layer: self, to: angle)
+    }
+
+    func makeLevel(changed: @escaping () -> Void) -> AirCallPreviewLevel? {
+        return levelAngle.map { MadeUpPreviewLevel(angle: $0, changed: changed) }
+    }
+}
+
+/**
+ KHANDAQ (task 55, 28.12.2026): on the iPhone 17 and 18 lines your own picture in a video call stood a quarter turned,
+ on its side. The sensor of their Center Stage front camera is mounted upright, where every front camera before it lay
+ on its side (Apple, WWDC26 session 341), and the call screen turned the preview by a fixed mapping of the screen made
+ for the cameras before (90 for an upright screen). The preview now takes the level the system gives its camera
+ (AVCaptureDevice.RotationCoordinator, iOS 17 and later; AirCallPreviewLevel), and the box takes the shape that turn
+ shows: wider than tall for that camera on an upright screen. Without a level, as the screen stands (task 23). The call
+ screen is the real one; its preview and its level are made up. Not used on a device with a camera.
+ */
+final class AirCallCameraLevelTests: XCTestCase {
+    private let sensor = CGSize(width: 640, height: 480)
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    /// The call screen of a video call, upright, with `preview` as your camera's preview.
+    private func callScreen(with preview: CALayer) -> CallActiveController {
+        let controller = CallActiveController(theme: ThemeAppearance.resolvedTheme(), callerName: "Video Caller")
+        controller.state = .active(duration: 12)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.frame = window.bounds
+        controller.view.layoutIfNeeded()
+        self.window = window
+        controller.outgoingVideo = true
+        controller.videoPreviewLayer = preview
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        return controller
+    }
+
+    /// The shape of the box of your camera.
+    private func box(of preview: CALayer) -> CGSize? {
+        return (preview.superlayer?.delegate as? AirCallVideoSlot)?.layerFrame
+    }
+
+    /// The main queue has run what was put on it before.
+    private func waitForTheMainQueue() {
+        let ran = expectation(description: "the main queue ran")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 2)
+    }
+
+    func testThePreviewOfACameraMountedUprightTakesItsLevelAndStandsUprightInAWideBox() {
+        // The Center Stage front camera: its picture stands level at 0 on an upright screen.
+        let preview = MadeUpCameraPreview(sensor: sensor, angle: 90)
+        preview.heldAngle = 0
+        preview.levelAngle = 0
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.levelsMade, 1)
+        XCTAssertEqual(preview.turnsAsked, [0], "the preview was not turned to its camera's level")
+        XCTAssertEqual(preview.shownRotationAngle, preview.heldAngle, "the picture stands on its side")
+        XCTAssertEqual(box(of: preview), sensor, "the box is not the shape the level shows")
+    }
+
+    func testThePreviewOfACameraMountedAsBeforeTakesItsLevelToo() {
+        let preview = MadeUpCameraPreview(sensor: sensor, angle: 0)
+        preview.levelAngle = 90
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.turnsAsked, [90])
+        XCTAssertEqual(preview.shownRotationAngle, preview.heldAngle)
+        XCTAssertEqual(box(of: preview), CGSize(width: 480, height: 640))
+    }
+
+    func testAChangeTheLevelTellsTurnsThePreviewAndItsBoxAgain() {
+        let preview = MadeUpCameraPreview(sensor: sensor, angle: 0)
+        preview.heldAngle = 0
+        preview.levelAngle = 0
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.turnsAsked, [], "a preview at its level was turned")
+        guard let level = preview.lastLevel else {
+            return XCTFail("no level was made for the camera")
+        }
+        // The screen turns: the level tells its new turn on the main queue.
+        preview.heldAngle = 270
+        level.turn(to: 270)
+        waitForTheMainQueue()
+        XCTAssertEqual(preview.turnsAsked, [270])
+        XCTAssertEqual(preview.shownRotationAngle, preview.heldAngle)
+        XCTAssertEqual(box(of: preview), CGSize(width: 480, height: 640))
+        XCTAssertEqual(preview.levelsMade, 1, "the level was made again")
+    }
+
+    func testWithoutALevelThePreviewTurnsAsTheScreenStands() {
+        let preview = MadeUpCameraPreview(sensor: sensor, angle: 0)
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.levelsMade, 0)
+        XCTAssertEqual(preview.turnsAsked, [90])
+        XCTAssertEqual(box(of: preview), CGSize(width: 480, height: 640))
+    }
+
+    func testALevelIsMadeOnceForACameraAndLetGoWithIt() {
+        let preview = MadeUpCameraPreview(sensor: sensor, angle: 90)
+        preview.levelAngle = 90
+        let controller = callScreen(with: preview)
+        controller.outgoingVideo = true
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        XCTAssertEqual(preview.levelsMade, 1)
+        weak var first = preview.lastLevel
+        XCTAssertNotNil(first)
+        // The other camera has a level of its own; the one before is no longer followed.
+        preview.cameraID = "the other camera"
+        preview.heldAngle = 0
+        preview.levelAngle = 0
+        controller.outgoingVideo = true
+        XCTAssertEqual(preview.levelsMade, 2)
+        XCTAssertNil(first, "the level of the camera before is still held")
+        XCTAssertEqual(preview.turnsAsked, [0])
+        XCTAssertEqual(box(of: preview), sensor)
+        // No preview, no level.
+        weak var second = preview.lastLevel
+        XCTAssertNotNil(second)
+        controller.videoPreviewLayer = nil
+        XCTAssertNil(second, "the level is held without a preview")
+    }
+
+    func testAPreviewWhoseConnectionKeepsAQuarterTurnIsTurnedToItsLevelByItsLayer() {
+        // The Center Stage front camera's connection keeps a turn of its own; this one takes no other.
+        let preview = StubbornCameraPreview()
+        preview.stubborn.stuckAt = 90
+        preview.stubborn.mirrors = true
+        preview.levelAngle = 0
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.stubborn.anglesAsked, [0])
+        XCTAssertEqual(preview.airPreviewLayerTurn, 90, "the mirrored picture turns its layer against the connection")
+        XCTAssertEqual(preview.shownRotationAngle, 0)
+        XCTAssertEqual(box(of: preview), sensor)
+    }
+}
+
+/**
+ KHANDAQ (task 55): the level of the camera is followed wherever its pictures are made, by the code: the frames a call
+ sends (OCTVideoEngine, while video is sent), the pictures a group's live video sends (OCTNgcGroupLiveVideo, while
+ our camera captures), and the preview of the call screen (AVCaptureVideoPreviewLayer). None of them opens a camera on
+ the simulator, so their sources are read.
+ */
+final class AirCallCameraLevelWiringTests: XCTestCase {
+    private static let engine = "local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTVideoEngine.m"
+    private static let level = "local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTCaptureLevel.m"
+    private static let groupVideo = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupLiveVideo.m"
+
+    /// The body of the method `selector` of `methods` (ForumTopicWiringTests.methods).
+    private func body(_ selector: String, of methods: [String: String]) throws -> String {
+        return try XCTUnwrap(methods[selector], "no method \(selector)")
+    }
+
+    func testTheLevelIsTheCoordinatorsAngleForACaptureLevelWithTheHorizon() throws {
+        let text = try ForumTopicWiringTests.source(Self.level)
+        let methods = ForumTopicWiringTests.methods(of: text)
+        try ForumTopicWiringTests.assertInOrder(try body("levelOfCamera:changed:", of: methods), [
+            "if (@available(iOS 17.0, *)) {",
+            "initWithDevice:camera previewLayer:nil]",
+            "[coordinator addObserver:level",
+        ])
+        XCTAssertTrue(text.contains("kOCTCaptureLevelKeyPath = @\"videoRotationAngleForHorizonLevelCapture\";"))
+        XCTAssertTrue(try body("angle", of: methods).contains("coordinator.videoRotationAngleForHorizonLevelCapture"))
+        try ForumTopicWiringTests.assertInOrder(try body("stop", of: methods), [
+            "self.changed = nil;",
+            "removeObserver:self",
+        ])
+        XCTAssertTrue(try body("dealloc", of: methods).contains("[self stop];"))
+    }
+
+    func testTheFramesWeSendFollowTheLevelOfTheCameraInUseWhileVideoIsSent() throws {
+        let text = try ForumTopicWiringTests.source(Self.engine)
+        let methods = ForumTopicWiringTests.methods(of: text)
+        try ForumTopicWiringTests.assertInOrder(try body("setGeneratesOrientationNotifications:", of: methods), [
+            "beginGeneratingDeviceOrientationNotifications]",
+            "[self followLevelOfCamera:[self cameraInUse]];",
+            "endGeneratingDeviceOrientationNotifications]",
+            "[self.captureLevel stop];",
+            "self.captureLevel = nil;",
+        ])
+        try ForumTopicWiringTests.assertInOrder(try body("followLevelOfCamera:", of: methods), [
+            "[self.captureLevel stop];",
+            "if (self.generatesOrientationNotifications) {",
+            "[OCTCaptureLevel levelOfCamera:camera changed:",
+            "[weakSelf orientationChanged];",
+            "[self orientationChanged];",
+        ])
+        // A camera set up or switched to is followed in place of the one before.
+        let setUp = try body("setupAndReturnError:", of: methods)
+        XCTAssertTrue(setUp.contains("[self followLevelOfCamera:videoCaptureDevice];"))
+        XCTAssertTrue(try body("actuallySetCamera:error:", of: methods).contains("[self followLevelOfCamera:dev];"))
+        // The turn asked is the level's where there is one, and the connection is turned by it.
+        try ForumTopicWiringTests.assertInOrder(try body("orientationChanged", of: methods), [
+            "OCTCaptureLevel *level = self.captureLevel;",
+            "captureRotationAngleForLevelAngle:(level ? @(level.angle) : nil)",
+            "self.captureRotationAngle = angle;",
+            "[self applyCaptureRotationAngle:angle toConnection:conn];",
+        ])
+        // What the connection did not turn is turned, by the turn asked less the connection's.
+        let captured = try body("captureOutput:didOutputSampleBuffer:fromConnection:", of: methods)
+        try ForumTopicWiringTests.assertInOrder(captured, [
+            "const CGFloat asked = self.captureRotationAngle;",
+            "[OCTVideoEngine rotationAngleOfConnection:connection asked:asked];",
+            "softwareTurnForRotationAngle:asked",
+            "connectionAngle:given",
+            "[OCTVideoEngine copyPixelBuffer:imageBuffer turnedBy:turn];",
+        ])
+        XCTAssertFalse(text.contains("softwareTurnForBufferWidth"), "a buffer is still turned by its shape")
+        // The level stops with the engine, on the main thread.
+        try ForumTopicWiringTests.assertInOrder(try body("dealloc", of: methods), [
+            "OCTCaptureLevel *level = _captureLevel;",
+            "dispatch_get_main_queue()",
+            "[level stop];",
+        ])
+    }
+
+    func testTheGroupSeesUsLevelFromEitherCamera() throws {
+        let methods = ForumTopicWiringTests.methods(of: try ForumTopicWiringTests.source(Self.groupVideo))
+        let start = try body("startLiveCaptureForGroupNumber:remoteFrameBlock:localFrameBlock:error:", of: methods)
+        try ForumTopicWiringTests.assertInOrder(start, [
+            "connection.videoOrientation = AVCaptureVideoOrientationPortrait;",
+            "self.videoOutput = output;",
+            "[self followLevelOfCamera:device];",
+            "[session startRunning];",
+        ])
+        try ForumTopicWiringTests.assertInOrder(try body("switchCamera", of: methods), [
+            "[session commitConfiguration];",
+            "[self followLevelOfCamera:[OCTNgcGroupLiveVideo cameraOfSession:session]];",
+        ])
+        try ForumTopicWiringTests.assertInOrder(try body("followLevelOfCamera:", of: methods), [
+            "[self.captureLevel stop];",
+            "if (! self.captureActive) {",
+            "[OCTCaptureLevel levelOfCamera:camera changed:",
+            "[weakSelf turnPicturesToLevelAngle:angle];",
+            "[self turnPicturesToLevelAngle:level.angle];",
+        ])
+        try ForumTopicWiringTests.assertInOrder(try body("turnPicturesToLevelAngle:", of: methods), [
+            "dispatch_async(self.videoQueue,",
+            "[connection isVideoRotationAngleSupported:angle]",
+            "connection.videoRotationAngle = angle;",
+        ])
+        try ForumTopicWiringTests.assertInOrder(try body("stopLiveCapture", of: methods), [
+            "OCTCaptureLevel *level = self.captureLevel;",
+            "self.captureLevel = nil;",
+            "[level stop];",
+            "[self.captureSession stopRunning];",
+        ])
+    }
+
+    func testYourPreviewFollowsTheLevelOfItsCamera() throws {
+        let calls = try ForumTopicWiringTests.source("Antidote/AirCalls.swift")
+        try ForumTopicWiringTests.assertInOrder(calls, [
+            "final class AirCallRotationLevel: AirCallPreviewLevel {",
+            "AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: previewLayer)",
+            "coordinator.observe(\\.videoRotationAngleForHorizonLevelPreview, options: [.new])",
+            "observation?.invalidate()",
+            "return coordinator.videoRotationAngleForHorizonLevelPreview",
+            "extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {",
+            "return airShownCamera?.uniqueID",
+            "guard #available(iOS 17.0, *), let camera = airShownCamera else {",
+            "return AirCallRotationLevel(camera: camera, previewLayer: self, changed: changed)",
+        ])
+        let screen = try ForumTopicWiringTests.source("Antidote/CallActiveController.swift")
+        try ForumTopicWiringTests.assertInOrder(screen, [
+            "func updateOwnFrame() -> Bool {",
+            "let angle = ownPreviewAngle(of: layer)",
+            "preview.turnPreview(to: angle)",
+            "frame = AirCallCamera.shownFrame(of: layer, angle: angle)",
+            "previewLevel = nil",
+            "func ownPreviewAngle(of layer: CALayer) -> CGFloat {",
+            "self?.cameraMayHaveChanged()",
+        ])
     }
 }
 

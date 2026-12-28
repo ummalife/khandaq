@@ -2140,6 +2140,116 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertEqual(messages.map { viewerTakes($0, in: list) == true }, expected, "the viewer")
     }
 
+    // MARK: - A picture as the log draws it
+
+    /// KHANDAQ (28.12.2026, MED-03): a tap in the log on a file the log draws as a picture by the type of its name
+    /// opens it in the viewer as a photo, as a tap on its tile in the gallery of the chat does: an .ico, a .jpe, a
+    /// .jp2, a .psd and a .dng. The viewer took a photo by ten names of its own, so such a file opened in QuickLook.
+    func testATapInTheLogOpensAPictureOfATypeInTheViewerAsTheLogDrawsIt() throws {
+        let names = ["favicon.ico", "shot.jpe", "scan.jp2", "layers.psd", "raw.dng"]
+        for name in names {
+            let type = typeOfName(name)
+            XCTAssertTrue(ChatFileMediaLoader.isDrawnImage(uti: type, fileName: name),
+                          "\(name): no type of a picture here (\(type ?? "none")), so the test proves nothing")
+        }
+        let chat = try FileChat(for: self)
+        let messages = try names.map { name in
+            try chat.add(path: chat.kept(try pictureBytes(), as: name), name: name, type: nil, theirs: true)
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.photo, .photo, .photo, .photo, .photo],
+                       "the log draws no picture")
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [false, false, false, false, false],
+                       "not photos in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026, MED-03): a file with the type of a picture kept is a picture in the log whatever its name,
+    /// and so in the viewer: ours named without an extension, kept as a HEIC, theirs named .txt, kept as a PNG. The
+    /// viewer reads the bytes only of a file whose type says nothing, so both opened in QuickLook.
+    func testATapInTheLogOpensAPictureByTheTypeItKeptInTheViewer() throws {
+        let chat = try FileChat(for: self)
+        let rows: [(name: String, type: String, theirs: Bool)] = [
+            ("IMG_4418", "public.heic", false),
+            ("scan.txt", "public.png", true),
+        ]
+        let messages = try rows.map { row in
+            try chat.add(path: chat.kept(try pictureBytes(), as: row.name), name: row.name, type: row.type,
+                         theirs: row.theirs)
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.photo, .photo], "the log draws no picture")
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [false, false], "not photos in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026, MED-03): a file named as a picture with the type of a sound kept is a file in the log,
+    /// which asks for a sound first, and so in the viewer: a tap opens QuickLook. The viewer took it for a photo by
+    /// its name, a page with no picture.
+    func testAFileNamedAsAPictureWithASoundKeptIsNoPictureInTheViewer() throws {
+        let chat = try FileChat(for: self)
+        let rows: [(name: String, type: String)] = [
+            ("cover.jpg", "public.mpeg-4-audio"),
+            ("art.png", "public.mp3"),
+        ]
+        let messages = try rows.map { row in
+            try chat.add(path: chat.kept(Data("sound".utf8), as: row.name), name: row.name, type: row.type,
+                         theirs: true)
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.file, .file], "the log draws a picture")
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [nil, nil], "photos in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026, MED-03): what the viewer took for a photo before stays one: the ten names it knew, and an
+    /// AVIF where the device decodes it, which the log draws as pictures by the type of their names.
+    func testAPictureOfTheTenNamesStaysAPictureInTheViewer() throws {
+        XCTAssertTrue(LargeFileRules.decodesAVIF, "this simulator decodes no AVIF")
+        let chat = try FileChat(for: self)
+        let names = ["IMG_0001.jpg", "IMG_0002.jpeg", "scan.png", "loop.gif", "IMG_0003.heic", "IMG_0004.heif",
+                     "sticker.webp", "old.bmp", "page.tiff", "page.tif", "photo_7f3a91c0.avif"]
+        let messages = try names.map { name in
+            try chat.add(path: chat.kept(try pictureBytes(), as: name), name: name, type: nil, theirs: true)
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) == .photo },
+                       Array(repeating: true, count: names.count), "the log draws no picture")
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) == false },
+                       Array(repeating: true, count: names.count), "not photos in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026, MED-03): one rule of a picture for the log, the gallery of the chat and the viewer: a tap
+    /// in the log opens as a photo in the viewer exactly the files the log draws and the gallery shows as pictures by
+    /// the type of their name. A video, a document, a sound, a voice note, an .m2ts and an archive are none.
+    func testTheViewerTakesForAPictureWhatTheLogAndTheGalleryTakeForOne() throws {
+        let chat = try FileChat(for: self)
+        let pictures = ["a.jpg", "a.jpeg", "a.jpe", "a.png", "a.gif", "a.heic", "a.heif", "a.webp", "a.bmp", "a.tif",
+                        "a.tiff", "a.avif", "a.ico", "a.psd", "a.jp2", "a.dng"]
+        let others = ["clip.mp4", "clip.mov", "report.pdf", "notes.txt", "song.mp3", "talk.m4a",
+                      "voice_1A2B3C4D.file.m4a", "clip.m2ts", "archive.zip"]
+        let messages = try (pictures + others).map { name in
+            try chat.add(path: chat.kept(Data("bytes".utf8), as: name), name: name, type: nil, theirs: true)
+        }
+        let expected = Array(repeating: true, count: pictures.count) + Array(repeating: false, count: others.count)
+
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) == .photo }, expected, "the log and the gallery")
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) == false }, expected, "the viewer")
+    }
+
+    /// The type the system gives the extension of `name`, as the log infers the type of a file from its name
+    /// (ChatFileMediaLoader.inferredUTI); nil for a name without one.
+    private func typeOfName(_ name: String) -> String? {
+        let ext = (name as NSString).pathExtension
+        guard !ext.isEmpty else {
+            return nil
+        }
+        return UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext as CFString, nil)?
+            .takeRetainedValue() as String?
+    }
+
     /// The kind the gallery of the chat gives the file of `message`: as the log draws its entry
     /// (ChatGalleryReading.kind).
     private func gridKind(of message: OCTMessageAbstract) throws -> ChatGallery.Kind {

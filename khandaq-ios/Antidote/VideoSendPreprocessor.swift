@@ -1252,7 +1252,11 @@ enum ChatFileMediaLoader {
         switch ext {
             // KHANDAQ (#120): include MPEG-1/2 (.mpg/.mpeg) and other common containers — a sent .MPG
             // with no stored UTI was falling through to the generic-file bubble.
-            case "mov", "mp4", "m4v", "avi", "mkv", "webm", "mpg", "mpeg", "mpe", "3gp", "3gpp", "wmv", "flv", "ts", "m2ts", "mts":
+            // KHANDAQ (28.12.2026): neither .m2ts nor .mts. iOS knows no type for them, so their push and the list of
+            // chats name them a file (OCTPushPreview.kindForFileName); whatever takes a video by this list (the log,
+            // the gallery of the chat, Save, a forward) names them so too. Android takes them for a video by the type
+            // its phone's table gives them (API 34; docs/PUSH_PREVIEWS.md "Kinds from a file").
+            case "mov", "mp4", "m4v", "avi", "mkv", "webm", "mpg", "mpeg", "mpe", "3gp", "3gpp", "wmv", "flv", "ts":
                 return true
             default:
                 return false

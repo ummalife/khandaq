@@ -777,7 +777,7 @@ public class GroupFileSignatureTest
         assertEquals(2, count(transfer, "sendGroupFileChunkedOnWorker("));
         assertInOrder(transfer, "finalExecutorServiceexec=isUserSend?SEND_EXECUTOR:RESEND_EXECUTOR;",
                       "exec.execute(()->{try{if(serveKey!=null){sendGroupFileSelectiveOnWorker(g,targetPeerId,"
-                      + "serveKey);}else{sendGroupFileChunkedOnWorker(g,targetPeerId);}}");
+                      + "memberKey,serveKey);}else{sendGroupFileChunkedOnWorker(g,targetPeerId,memberKey);}}");
         assertInOrder(transfer, "SMALL_SEND_EXECUTOR.execute(()->{try{",
                       "HelperGroup.send_group_image(g);}finally{");
     }

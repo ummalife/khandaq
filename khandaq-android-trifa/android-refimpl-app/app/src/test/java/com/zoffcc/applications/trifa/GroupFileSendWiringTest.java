@@ -73,7 +73,7 @@ public class GroupFileSendWiringTest
         final String send = bare(body(ngc, "private static void sendChunkedFrom("));
         assertTrue("the own send at its start", send.contains("=ownSend?newPeerSendTargets(groupNum,"
                                                               + "GroupFileHolderServe.ownSend(g)):"));
-        assertTrue("a resend", send.contains(":newPeerSendTargets(newlong[]{targetPeerId},false);"));
+        assertTrue("a resend", send.contains(":newPeerSendTargets(targetPeerId,memberKey);"));
         final String targets = bare(body(ngc, "private static final class PeerSendTargets"));
         assertTrue("before each packet", targets.contains("if(fanOutAllOnline){peerIds=ownSend.of(groupNum,"
                                                           + "HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));}"));
@@ -162,9 +162,9 @@ public class GroupFileSendWiringTest
         assertTrue(newMembers.contains("spendPace(beginPkt.length, 1, overRelay)"));
         // The whole file again, or the chunks a member asked for, go to that member alone: the send asks about it.
         assertTrue(body(ngc, "private static void sendChunkedFrom(")
-                           .contains(": new PeerSendTargets(new long[]{targetPeerId}, false);"));
+                           .contains(": new PeerSendTargets(targetPeerId, memberKey);"));
         assertTrue(body(ngc, "private static void sendGroupFileSelectiveOnWorker(")
-                           .contains("new PeerSendTargets(new long[]{targetPeerId}, false);"));
+                           .contains("new PeerSendTargets(targetPeerId, memberKey);"));
 
         // A small file goes as one packet to the group: every member.
         final String image = body(code("HelperGroup.java"), "static void send_group_image(");
@@ -303,7 +303,7 @@ public class GroupFileSendWiringTest
         assertTrue(serve.contains("queued = SERVES.ask(serveKey, asked);"));
         // Queued, it goes on the resends' thread, as one that came after the own send.
         assertTrue(enqueue.contains("final ExecutorService exec = isUserSend ? SEND_EXECUTOR : RESEND_EXECUTOR;"));
-        assertTrue(enqueue.contains("sendGroupFileSelectiveOnWorker(g, targetPeerId, serveKey)"));
+        assertTrue(enqueue.contains("sendGroupFileSelectiveOnWorker(g, targetPeerId, memberKey, serveKey)"));
     }
 
     @Test
@@ -331,7 +331,7 @@ public class GroupFileSendWiringTest
                    > went);
         // They go to that member alone, at the pace of the others, relays included (PacedSend).
         final String selective = body(ngc, "private static void sendGroupFileSelectiveOnWorker(");
-        assertTrue(selective.contains("new PeerSendTargets(new long[]{targetPeerId}, false);"));
+        assertTrue(selective.contains("new PeerSendTargets(targetPeerId, memberKey);"));
         assertTrue(selective.contains("new PacedSend("));
         assertTrue(selective.contains("SERVES.takeNext(serveKey, at)"));
     }
@@ -347,13 +347,99 @@ public class GroupFileSendWiringTest
         final String enqueue = body(ngc, "private static void enqueueChunkedSend(");
         // One resend per file and member.
         assertTrue(enqueue.contains("(!isUserSend && (wanted != null)) ? (key + \":\" + targetPeerId) : null"));
-        assertTrue(enqueue.contains("sendGroupFileSelectiveOnWorker(g, targetPeerId, serveKey)"));
+        assertTrue(enqueue.contains("sendGroupFileSelectiveOnWorker(g, targetPeerId, memberKey, serveKey)"));
         // Ended however it ends, also when it was not queued.
         assertEquals(2, count(enqueue, "endInflightSend(isUserSend, key, serveKey)"));
         assertTrue(body(ngc, "private static void endInflightSend(").contains("SERVES.end(serveKey)"));
         // The resend sends what its member asked for, the requests that came meanwhile counted.
         final String selective = body(ngc, "private static void sendGroupFileSelectiveOnWorker(");
         assertTrue(selective.contains("SERVES.takeNext(serveKey, at)"));
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send to one member goes to the member that asked, by the key
+     * its peer id named then: the key that peer id names now must be that key, in either case of its letters; a key
+     * that cannot be read, then or now, is no member.
+     */
+    @Test
+    public void a_send_to_one_member_goes_to_the_key_that_asked_and_to_no_other() throws Exception
+    {
+        final String asked = "A1B2C3D4".repeat(8);
+        assertTrue("the same key", sameMember(asked, asked));
+        assertTrue("in other case", sameMember(asked, asked.toLowerCase(java.util.Locale.ROOT)));
+        assertFalse("another member", sameMember(asked, "D4C3B2A1".repeat(8)));
+        assertFalse("none now", sameMember(asked, null));
+        assertFalse("none as it asked", sameMember(null, asked));
+        assertFalse("none at all", sameMember(null, null));
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send to one member, the whole file again or the chunks it
+     * asked for, takes the key the member's peer id names as the member asks, before the send is queued, and nothing
+     * is queued without one; the key goes with the send to its worker and to its targets, and no worker reads it
+     * again.
+     */
+    @Test
+    public void a_send_to_one_member_takes_the_key_its_peer_id_named_as_it_asked() throws Exception
+    {
+        final String ngc = code("NgcGroupFileTransfer.java");
+        assertInOrder(bare(body(ngc, "private static void enqueueChunkedSend(")),
+                      "finalbooleanisUserSend=targetPeerId<0L;",
+                      "finalStringmemberKey=isUserSend?null:peerPubkeyOf(tox_group_by_groupid__wrapper("
+                      + "g.group_identifier),targetPeerId);",
+                      "if(!isUserSend&&(memberKey==null)){",
+                      "return;}",
+                      "finalStringserveKey=",
+                      "exec.execute(()->{try{if(serveKey!=null){sendGroupFileSelectiveOnWorker(g,targetPeerId,"
+                      + "memberKey,serveKey);}else{sendGroupFileChunkedOnWorker(g,targetPeerId,memberKey);}}");
+        assertTrue(bare(body(ngc, "private static void sendGroupFileChunkedOnWorker(")).contains(
+                "sendChunkedFrom(g,targetPeerId,memberKey,ownSend,in,src.size);"));
+        final String again = bare(body(ngc, "private static void sendChunkedFrom("));
+        assertTrue("the whole file again", again.contains(":newPeerSendTargets(targetPeerId,memberKey);"));
+        assertFalse(again.contains("peerPubkeyOf("));
+        final String chunks = bare(body(ngc, "private static void sendGroupFileSelectiveOnWorker("));
+        assertTrue("the chunks asked for", chunks.contains(
+                "finalPeerSendTargetstargets=newPeerSendTargets(targetPeerId,memberKey);"));
+        assertFalse(chunks.contains("peerPubkeyOf("));
+        final String targets = bare(body(ngc, "private static final class PeerSendTargets"));
+        assertTrue(targets.contains("PeerSendTargets(finallongpeerId,finalStringmemberKey){"
+                                    + "this.peerIds=newlong[]{peerId};this.fanOutAllOnline=false;this.ownSend=null;"
+                                    + "this.memberKey=memberKey;}"));
+        assertFalse("no send to one member without its key", targets.contains("PeerSendTargets(finallong[]peerIds,"));
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): before each packet a send to one member asks whether its peer
+     * id is in the group and names the key its member had as it asked; once it does not, the send has nobody to send
+     * to, as when that member left, and ends after the grace of a send with nobody.
+     */
+    @Test
+    public void a_send_to_one_member_stops_once_its_peer_id_names_another_key() throws Exception
+    {
+        final String ngc = code("NgcGroupFileTransfer.java");
+        assertTrue(bare(body(ngc, "private static final class PeerSendTargets")).contains(
+                "elseif(peerIds.length>0&&!(isGroupPeer(groupNum,peerIds[0])&&sameMember(memberKey,peerPubkeyOf("
+                + "groupNum,peerIds[0])))){peerIds=newlong[0];}"));
+        final String send = bare(body(body(ngc, "private static final class PacedSend"),
+                                      "private int send(final byte[] pkt, final boolean isBegin)"));
+        assertInOrder(send, "targets.refreshOnlinePeers(groupNum);", "if(!targets.hasPrivatePeer()||",
+                      "returnSEND_NO_MEMBER;");
+    }
+
+    /** NgcGroupFileTransfer.sameMember, by reflection, so that these tests compile before it is there. */
+    private static boolean sameMember(final String keyAsked, final String keyNow) throws Exception
+    {
+        final java.lang.reflect.Method same;
+        try
+        {
+            same = NgcGroupFileTransfer.class.getDeclaredMethod("sameMember", String.class, String.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no NgcGroupFileTransfer.sameMember", e);
+        }
+        same.setAccessible(true);
+        return (Boolean) same.invoke(null, keyAsked, keyNow);
     }
 
     @Test

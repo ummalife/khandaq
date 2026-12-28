@@ -176,6 +176,18 @@ final class ChatReplyController {
         defaults.removeObject(forKey: persistKey(forChatId: chatId))
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 57 and 58): keeps `meta` as the reply begun of `chatId` in
+    /// `defaults`, as savePending keeps the bar's; none for nil. The feed keeps its reply with its text, in the draft
+    /// of the place it saves to (ForumTopicFeedDraft).
+    static func keepPending(_ meta: MessageReplyHelper.ReplyMeta?, forChatId chatId: String,
+                            in defaults: ProfileKeyValues = SpaceDefaults.current) {
+        guard let meta = meta, let data = try? JSONEncoder().encode(meta) else {
+            forgetPending(forChatId: chatId, in: defaults)
+            return
+        }
+        defaults.set(data, forKey: persistKey(forChatId: chatId))
+    }
+
     func restorePending(forChatId chatId: String, theme: Theme) {
         guard pendingMeta == nil else {
             return

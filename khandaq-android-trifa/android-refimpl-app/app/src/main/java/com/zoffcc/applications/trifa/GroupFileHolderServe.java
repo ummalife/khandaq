@@ -358,6 +358,16 @@ final class GroupFileHolderServe
         }
     }
 
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): whether rule 7 holds for the file of the case: in a group whose
+     * privacy reads as private and whose history for new members this device does not hold Visible, a file newer than
+     * the time this device first ran with that condition.
+     */
+    private static boolean ruleHolds(final Case c)
+    {
+        return c.privateGroup && !c.visible && c.ruleBefore > 0L;
+    }
+
     /** What a member does with a 02 54 (rule 7): NONE, WHOLE, CHUNKS, JOINS or AUTHOR. */
     static int answer(final Case c)
     {
@@ -368,7 +378,7 @@ final class GroupFileHolderServe
         // KHANDAQ (GRP-28, docs/NETWORK.md rule 74): in a group whose privacy reads as private and whose history for
         // new members it does not hold Visible, a file newer than the time this device first ran with that condition
         // goes, its own too, only to a member it first saw there before the file and does not hold banned.
-        if (c.privateGroup && !c.visible && c.ruleBefore > 0L && (!c.seen || c.seenBefore <= 0L || c.banned))
+        if (ruleHolds(c) && (!c.seen || c.seenBefore <= 0L || c.banned))
         {
             return NONE;
         }
@@ -538,6 +548,34 @@ final class GroupFileHolderServe
                 }
             }
             return (n == peerIds.length) ? peerIds : Arrays.copyOf(kept, n);
+        }
+
+        /**
+         * KHANDAQ (GRP-28, section 12 rule 7): whether the rule holds for the file of this send now (ruleHolds): the
+         * group's privacy and Visible read at each call, the time of the rule once in the send, as {@link #of} reads
+         * them. What cannot be read holds it: the send then weighs each member, and goes to none it cannot weigh.
+         */
+        boolean holds(final long groupNumber)
+        {
+            try
+            {
+                final Device d = device;
+                final Case c = new Case();
+                if (weighsMember(d, c, groupNumber, groupId))
+                {
+                    if (ruleSince < 0L)
+                    {
+                        ruleSince = d.privateRuleSince();
+                    }
+                    c.ruleBefore = ts - ruleSince;
+                }
+                return ruleHolds(c);
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "ownSend:holds:EE:" + e.getMessage());
+                return true;
+            }
         }
 
         private boolean goesTo(final long groupNumber, final long peerId)

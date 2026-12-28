@@ -1098,7 +1098,17 @@ public final class NgcGroupFileTransfer
                     {
                         return;
                     }
-                    HelperGroup.send_group_image(g);
+                    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): while the rule holds for
+                    // it, asked as it goes, the file goes as a file in chunks does, its BEGIN and its one chunk to each
+                    // member the rule admits, on this thread; else its one packet to the group, as before.
+                    if (GroupFileHolderServe.ownSend(g).holds(tox_group_by_groupid__wrapper(g.group_identifier)))
+                    {
+                        sendGroupFileChunkedOnWorker(g, -1L, null);
+                    }
+                    else
+                    {
+                        HelperGroup.send_group_image(g);
+                    }
                 }
                 finally
                 {
@@ -4871,11 +4881,13 @@ public final class NgcGroupFileTransfer
                     continue;
                 }
                 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a waiting own send starts once
-                // a member online is one it goes to (GroupFileHolderServe.ownSend); until then the file waits on.
+                // a member online is one it goes to (GroupFileHolderServe.ownSend); until then the file waits on. So
+                // does a file of one packet while the rule holds for it (OwnSend.holds).
                 final long groupNum = tox_group_by_groupid__wrapper(f.groupId);
                 final long[] online = HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);
-                if (shouldUseChunkedTransfer(m.filesize)
-                    && (GroupFileHolderServe.ownSend(m).of(groupNum, online).length == 0))
+                final GroupFileHolderServe.OwnSend send = GroupFileHolderServe.ownSend(m);
+                if ((shouldUseChunkedTransfer(m.filesize) || send.holds(groupNum))
+                    && (send.of(groupNum, online).length == 0))
                 {
                     WAITS.add(f.groupId, f.msgIdHash);
                     continue;

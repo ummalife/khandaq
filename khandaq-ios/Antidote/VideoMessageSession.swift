@@ -136,6 +136,9 @@ final class VideoMessageSession {
     private(set) var pending: VideoMessageOutgoing?
     /// What the last ending did: for the tests and the screen reader.
     private(set) var lastEnd: VideoMessage.After?
+    /// KHANDAQ (APP-13 i22, docs/SPOKEN.md section 5): the views of the conversation under the overlay of a locked
+    /// circle, out of what VoiceOver reads while it stands, each with the value it had; none while they are read.
+    private var hiddenUnder: [(view: UIView, wasHidden: Bool)] = []
     /// KHANDAQ (APP-10, 16.12.2026): the ring of the recording, once a frame of the screen, reading the time recorded
     /// once a frame, where each picture of the camera stepped it.
     private(set) lazy var recordingFrames = CircleFrames { [weak self] in
@@ -199,6 +202,11 @@ final class VideoMessageSession {
         }
         show(view)
         recordingView = view
+        // KHANDAQ (APP-13 i22): a circle begun locked, by VoiceOver's double tap or the button's action, hides the
+        // conversation under its overlay as it comes.
+        if let input = field as? ChatInputView, input.isRecordingLocked {
+            hideUnder(view, focusGoesTo: input.stopOfTheBar)
+        }
         recorder.onMinute = { [weak self] in
             self?.onMinute?()
         }
@@ -217,9 +225,14 @@ final class VideoMessageSession {
         recordingFrames.start()
     }
 
-    /// The recording is locked: Stop, Switch camera and Cancel stand ready.
+    /// The recording is locked: Stop, Switch camera and Cancel stand ready. KHANDAQ (APP-13 i22): the conversation
+    /// under the live circle leaves what VoiceOver reads (hideUnder).
     func recordingLocked() {
-        recordingView?.locked = true
+        guard let view = recordingView else {
+            return
+        }
+        view.locked = true
+        hideUnder(view, focusGoesTo: (field as? ChatInputView)?.stopOfTheBar)
     }
 
     func switchCamera() {
@@ -324,6 +337,9 @@ final class VideoMessageSession {
         show(view)
         previewView = view
         view.play()
+        // KHANDAQ (APP-13 i22): the preview of a locked circle hides the conversation under it too, a focus in it going
+        // to Send.
+        hideUnder(view, focusGoesTo: view.sendButton)
         // KHANDAQ (APP-13 i21, docs/SPOKEN.md section 5): Send takes the focus Stop held, which the bar gave back to
         // the camera button as it went (ChatInputView.giveTheRecordButtonsFocus).
         (field as? ChatInputView)?.giveTheRecordButtonsFocus(to: view.sendButton)
@@ -390,9 +406,55 @@ final class VideoMessageSession {
         }
         let focused = !leaving && view.superview != nil && VideoMessageSession.holdsFocus(view)
         view.removeFromSuperview()
+        // KHANDAQ (APP-13 i22): the conversation under it is read again as it goes, before a focus moves.
+        showUnder()
         if focused {
             (field as? ChatInputView)?.focusTheRecordButton()
         }
+    }
+
+    /// KHANDAQ (APP-13 i22, docs/SPOKEN.md section 5): as a circle locks, the conversation under its overlay leaves
+    /// what VoiceOver reads while the overlay stands, as it leaves the eye under the overlay's dimming, as Android's
+    /// does from the lock (APP-13 a7): each view under `overlay` in the conversation's view, the log and what is drawn
+    /// with it there, is accessibilityElementsHidden, with the value it had kept. A focus in it goes to `target` first,
+    /// Stop of the field's bar or Send of the preview, as a view out of the reading holds no focus. What stands over
+    /// the overlay, the field and the strips drawn over its dimming, stays read as it stays seen, and so does the
+    /// header. A second call changes nothing; a held circle leaves the conversation read: the finger holds the camera
+    /// button.
+    private func hideUnder(_ overlay: UIView, focusGoesTo target: UIView?) {
+        guard hiddenUnder.isEmpty, let host = overlay.superview,
+              let index = host.subviews.firstIndex(where: { $0 === overlay }) else {
+            return
+        }
+        let under = Array(host.subviews[..<index])
+        let focusWasUnder = VideoMessageSession.focusStands(in: under)
+        hiddenUnder = under.map { (view: $0, wasHidden: $0.accessibilityElementsHidden) }
+        under.forEach { $0.accessibilityElementsHidden = true }
+        if focusWasUnder, let target = target {
+            ChatInputView.post(UIAccessibilityLayoutChangedNotification, target)
+        }
+    }
+
+    /// The conversation under the overlay back in what VoiceOver reads, each view with the value it had (APP-13 i22).
+    private func showUnder() {
+        hiddenUnder.forEach { $0.view.accessibilityElementsHidden = $0.wasHidden }
+        hiddenUnder.removeAll()
+    }
+
+    /// Whether VoiceOver's focus stands in one of `views`: on one, on a view in one, or on an element a view in one
+    /// holds (UIAccessibilityElement, as a row of the log read as several parts has), by its containers.
+    private static func focusStands(in views: [UIView]) -> Bool {
+        var element = ChatInputView.focusedElement()
+        for _ in 0..<8 {
+            guard let next = element else {
+                return false
+            }
+            if let view = next as? UIView {
+                return views.contains { view.isDescendant(of: $0) }
+            }
+            element = (next as? UIAccessibilityElement)?.accessibilityContainer
+        }
+        return false
     }
 
     /// Whether a screen reader's focus stands on `view` or on a view in it (ChatInputView.isFocused).

@@ -195,6 +195,7 @@ MOVES = {
     ("ProfileMainController.swift", "ProfileMainController.detailsTapped"): (1, PANEL),
     ("SettingsAdvancedController.swift", "SettingsAdvancedController.proxySwitched"): (1, ASKED),
     ("TextEditController.swift", "TextEditController.viewWillAppear"): (1, OPENS),
+    ("VideoMessageSession.swift", "VideoMessageSession.hideUnder"): (1, CIRCLE),
 }
 
 

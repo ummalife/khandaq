@@ -146,6 +146,11 @@ class ChatInputView: UIView {
     static var isFocused: (UIView) -> Bool = { view in
         return view.accessibilityElementIsFocused()
     }
+    /// KHANDAQ (APP-13 i22): the element VoiceOver's focus stands on, a view or an element a view holds, nil for none;
+    /// the tests say where it stands.
+    static var focusedElement: () -> Any? = {
+        return UIAccessibilityFocusedElement(UIAccessibilityNotificationVoiceOverIdentifier)
+    }
 
     /// KHANDAQ (0.2.60): photos pasted into the field (ChatInputTextView). Nil where a chat sends no photos: the
     /// field then pastes text alone.
@@ -222,6 +227,12 @@ class ChatInputView: UIView {
     /// Whether a recording runs.
     var isRecording: Bool {
         return isVoiceRecording
+    }
+
+    /// KHANDAQ (APP-13 i22): Stop of a circle's bar, which takes a focus the conversation under the circle's overlay
+    /// held as the circle locks (VideoMessageSession.hideUnder).
+    var stopOfTheBar: UIView? {
+        return recordingSendButton
     }
 
     /// KHANDAQ (task 26): the minute of a circle came: the recording ends as a lifted finger or Stop ends it.

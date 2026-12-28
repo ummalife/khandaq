@@ -365,6 +365,56 @@ public class KqExchangeTest
         }
     }
 
+    /**
+     * Task 56: the look the Fix of an import writes again (withCustom) keeps the look's bars and screens on each side
+     * as they held, the other keys of the look as they were; a side chosen with its own bars or screens takes those,
+     * and a look whose sides keep nothing but bars and screens still has its custom.
+     */
+    @Test
+    public void with_custom_keeps_the_bars_and_screens_of_each_side_and_takes_those_chosen()
+    {
+        final String[][] cases = {
+                // the look's custom, the base chosen, the side chosen light, dark, the custom written
+                {"{\"base\":\"air\",\"light\":{\"accent\":\"#2a6fdb\",\"screens\":\"#fffcf7\"},"
+                 + "\"dark\":{\"bars\":\"#262626\"}}",
+                 "air", "{\"accent\":\"#1f5fcc\"}", "{}",
+                 "{\"base\":\"air\",\"light\":{\"accent\":\"#1f5fcc\",\"screens\":\"#fffcf7\"},"
+                 + "\"dark\":{\"bars\":\"#262626\"}}"},
+                {"{\"base\":\"air\",\"accent\":\"#2a6fdb\",\"bars\":\"#ffffff\"}",
+                 "air", "{\"bars\":\"#808080\"}", "{\"accent\":\"#1f5fcc\"}",
+                 "{\"base\":\"air\",\"light\":{\"bars\":\"#808080\"},"
+                 + "\"dark\":{\"accent\":\"#1f5fcc\",\"bars\":\"#ffffff\"}}"},
+                {"{\"base\":\"sand\",\"light\":{\"bars\":\"#ffffff\"}}", "sand", "{}", "{}",
+                 "{\"base\":\"sand\",\"light\":{\"bars\":\"#ffffff\"}}"},
+                {"{\"base\":\"sand\",\"light\":{\"accent\":\"#2a6fdb\"}}", "sand", "{}", "{}", "null"},
+        };
+        for (final String[] item : cases)
+        {
+            final Map<String, Object> given = new LinkedHashMap<>();
+            given.put("mode", "system");
+            given.put("theme", "custom");
+            given.put("custom", look(JsonParser.parseString(item[0])));
+            given.put("density", "compact");
+            final Map<String, Object> written = KqExchange.withCustom(given, item[1], strings(item[2]),
+                                                                      strings(item[3]));
+            assertEquals(item[0], Arrays.asList("mode", "theme", "custom", "density"),
+                         new ArrayList<>(written.keySet()));
+            assertEquals(item[0], "compact", written.get("density"));
+            assertEquals(item[0], "null".equals(item[4]) ? null : look(JsonParser.parseString(item[4])),
+                         written.get("custom"));
+        }
+    }
+
+    private static Map<String, String> strings(final String json)
+    {
+        final Map<String, String> out = new LinkedHashMap<>();
+        for (final Map.Entry<String, JsonElement> entry : JsonParser.parseString(json).getAsJsonObject().entrySet())
+        {
+            out.put(entry.getKey(), entry.getValue().getAsString());
+        }
+        return out;
+    }
+
     @Test
     public void a_code_is_offered_up_to_its_edge() throws IOException
     {

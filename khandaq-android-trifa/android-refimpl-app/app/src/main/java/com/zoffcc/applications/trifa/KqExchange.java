@@ -1736,24 +1736,72 @@ final class KqExchange
                && !((Map<?, ?>) background).containsKey(KqBackground.KEY_DIM);
     }
 
-    /** A copy of a look with a person's colours in place of its own (the Fix of a warning), each side as chosen. */
+    /**
+     * A copy of a look with a person's colours in place of its own (the Fix of a warning), each side as chosen. The
+     * look's bars and screens (task 56), which the screen of an import does not show yet, stay on each side as they
+     * held, those at the top of its custom on both sides, as Apply of Your colours keeps them
+     * (AppearanceDocument.setCustom); a side chosen with its own bars or screens takes those.
+     */
     @NonNull
     static Map<String, Object> withCustom(@NonNull final Map<String, Object> look, @NonNull final String base,
                                           @NonNull final Map<String, String> light,
                                           @NonNull final Map<String, String> dark)
     {
         final Map<String, Object> out = new LinkedHashMap<>(look);
+        final Map<String, Object> lightSide = sideWith(light, appSeedsOf(look.get(KEY_CUSTOM), KEY_LIGHT));
+        final Map<String, Object> darkSide = sideWith(dark, appSeedsOf(look.get(KEY_CUSTOM), KEY_DARK));
         final Map<String, Object> custom = new LinkedHashMap<>();
         custom.put(KEY_BASE, base);
-        if (!light.isEmpty())
+        if (!lightSide.isEmpty())
         {
-            custom.put(KEY_LIGHT, new LinkedHashMap<String, Object>(light));
+            custom.put(KEY_LIGHT, lightSide);
         }
-        if (!dark.isEmpty())
+        if (!darkSide.isEmpty())
         {
-            custom.put(KEY_DARK, new LinkedHashMap<String, Object>(dark));
+            custom.put(KEY_DARK, darkSide);
         }
-        out.put(KEY_CUSTOM, light.isEmpty() && dark.isEmpty() ? null : custom);
+        out.put(KEY_CUSTOM, lightSide.isEmpty() && darkSide.isEmpty() ? null : custom);
+        return out;
+    }
+
+    /** A side of the custom withCustom writes: the seeds chosen, then the bars and screens kept it does not hold. */
+    @NonNull
+    private static Map<String, Object> sideWith(@NonNull final Map<String, String> chosen,
+                                                @NonNull final Map<String, Object> kept)
+    {
+        final Map<String, Object> side = new LinkedHashMap<>(chosen);
+        for (final Map.Entry<String, Object> seed : kept.entrySet())
+        {
+            if (!side.containsKey(seed.getKey()))
+            {
+                side.put(seed.getKey(), seed.getValue());
+            }
+        }
+        return side;
+    }
+
+    /**
+     * The bars and screens a look's custom holds for a side, as a document reads a side's seeds: its own object, or the
+     * top of custom when it has none (a look as read holds them there only when it has no sides).
+     */
+    @NonNull
+    private static Map<String, Object> appSeedsOf(@Nullable final Object custom, @NonNull final String side)
+    {
+        final Map<String, Object> out = new LinkedHashMap<>();
+        if (!(custom instanceof Map))
+        {
+            return out;
+        }
+        final Object own = ((Map<?, ?>) custom).get(side);
+        final Map<?, ?> seeds = own instanceof Map ? (Map<?, ?>) own : (Map<?, ?>) custom;
+        for (final String seed : KqDeriveTokens.APP_SEEDS)
+        {
+            final Object value = seeds.get(seed);
+            if (value instanceof String)
+            {
+                out.put(seed, value);
+            }
+        }
         return out;
     }
 

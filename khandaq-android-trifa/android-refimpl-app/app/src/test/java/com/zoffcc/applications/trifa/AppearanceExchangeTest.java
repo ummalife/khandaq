@@ -465,6 +465,53 @@ public class AppearanceExchangeTest
                 ProfileAppearance.documentJson(), authored, null, null), false));
     }
 
+    /**
+     * Task 56 (APP-15): Fix on the screen of an import writes the look again with the person's colours as fixed
+     * (KqExchange.withCustom); the look's bars and screens, which that screen does not show yet, stay as they held:
+     * each side its own, those at the top of custom on both sides. Then Apply writes them, as Apply of Your colours
+     * keeps them (AppearanceDocument.setCustom).
+     */
+    @Test
+    public void a_fix_on_the_screen_of_an_import_keeps_the_looks_bars_and_screens_on_each_side() throws Exception
+    {
+        final String[][] cases = {
+                // custom, the bars and screens of the light side after Fix and Apply, those of the dark side
+                {"{\"base\":\"air\",\"light\":{\"bubble-own\":\"#777777\",\"bars\":\"#ffffff\","
+                 + "\"screens\":\"#fffcf7\"},\"dark\":{\"bars\":\"#262626\"}}",
+                 "{bars=#ffffff, screens=#fffcf7}", "{bars=#262626}"},
+                {"{\"base\":\"air\",\"bubble-own\":\"#777777\",\"bars\":\"#ffffff\",\"screens\":\"#fffcf7\"}",
+                 "{bars=#ffffff, screens=#fffcf7}", "{bars=#ffffff, screens=#fffcf7}"},
+        };
+        for (final String[] item : cases)
+        {
+            open(new JsonObject());
+            final KqExchange.Read read = KqExchange.readFile(
+                    ("{\"format\":\"khandaq-appearance\",\"version\":1,\"theme\":\"custom\",\"custom\":" + item[0]
+                     + "}").getBytes(StandardCharsets.UTF_8));
+            assertTrue(item[0], read.ok);
+            final AirColours colours = AirAppearanceImportActivity.coloursOf(
+                    AirAppearanceImportActivity.previewDocument(ProfileAppearance.documentJson(), read.look, null,
+                                                                null), false);
+            assertNotNull(item[0], colours);
+            assertTrue(item[0] + ": Apply waits", colours.applyWaits());
+            final AirColours.Job job = colours.job();
+            assertNotNull(item[0], job);
+            job.run();
+            assertTrue(item[0], colours.take(job));
+            colours.fix(colours.lines().get(0));
+            final Map<String, Object> fixed = KqExchange.withCustom(read.look, colours.base, colours.light(),
+                                                                    colours.dark());
+            assertNotNull(item[0], ProfileAppearance.applyLook(fixed, null, null, null));
+            final AppearanceDocument applied = AppearanceDocument.read(ProfileAppearance.documentJson().toString());
+            assertNotNull(item[0], applied);
+            assertEquals(item[0] + ": the light side", item[1], String.valueOf(applied.appSeeds(false)));
+            assertEquals(item[0] + ": the dark side", item[2], String.valueOf(applied.appSeeds(true)));
+            // The Fix itself is written as before.
+            assertEquals(item[0], colours.light(), ProfileAppearance.openColours().light);
+            assertEquals(item[0], colours.dark(), ProfileAppearance.openColours().dark);
+        }
+    }
+
     @Test
     public void the_preview_draws_in_the_looks_text_on_its_own_thread_only() throws Exception
     {

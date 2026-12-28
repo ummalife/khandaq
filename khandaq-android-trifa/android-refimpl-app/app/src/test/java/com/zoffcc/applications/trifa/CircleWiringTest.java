@@ -491,6 +491,26 @@ public class CircleWiringTest
     }
 
     /**
+     * KHANDAQ (accessibility, APP-13 a3b; docs/SPOKEN.md section 4): the time of a recording runs, read once
+     * (RunningLine, which RunningLineTest runs, and VoiceRecordingBarSpeechTest reads as TalkBack does on the time of a
+     * voice note): TalkBack's focus on it read each second. The overlay needs the app's resources, which the unit tests
+     * lack, so its wiring is read here: the time runs from the moment it is in its row, which has no delegate of its
+     * own, as it shows nothing but the time.
+     */
+    @Test
+    public void the_time_of_a_recording_runs_read_once()
+    {
+        final String overlay = ChatPinsTest.bare(read(JAVA + "CircleOverlay.java"));
+        ChatPinsTest.assertInOrder(ChatPinsTest.body(overlay, "CircleOverlay(finalContextcontext,finalActionsactions)"),
+                                   "time=newTextView(context);",
+                                   "row.addView(time,newLinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,"
+                                   + "LayoutParams.WRAP_CONTENT));RunningLine.of(row,time).start();");
+        assertEquals("the time alone runs", 1, count(overlay, "RunningLine.of("));
+        assertFalse("its row has no delegate of its own", overlay.contains("setAccessibilityDelegate(row"));
+        assertEquals("the time shows the time alone", 1, count(overlay, "time.setText("));
+    }
+
+    /**
      * KHANDAQ (APP-10, 15.12.2026): the ring and the time of a recording step once a frame from its start, which also
      * holds it to the minute (CircleFramesTest has the steps; begin() needs the camera and the codecs, which the unit
      * tests lack).

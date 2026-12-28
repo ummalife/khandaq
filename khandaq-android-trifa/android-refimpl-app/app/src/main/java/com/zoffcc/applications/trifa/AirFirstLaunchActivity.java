@@ -122,6 +122,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private AirStepKit.LineField passwordField;
     private AirStepKit.LineField repeatField;
     private TextView passwordNote;
+    /** The rule back on the password's note once, at a key after words said there (APP-13 a3b). */
+    private AirStepKit.HintBack passwordHint;
 
     private LinearLayout importColumn;
     private AirGlyphButton otherFileButton;
@@ -635,6 +637,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         passwordFields.addView(repeatLabel, spaced(R.dimen.kq_space_16));
         passwordFields.addView(repeatField, spaced(R.dimen.kq_space_8));
         passwordNote = AirStepKit.fieldNote(this, getString(R.string.air_first_password_rule));
+        passwordHint = new AirStepKit.HintBack(passwordNote, getString(R.string.air_first_password_rule));
         passwordFields.addView(passwordNote, spaced(R.dimen.kq_space_6));
         page.addView(passwordFields, spaced(R.dimen.kq_space_16));
 
@@ -701,7 +704,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
 
     private void passwordChanged()
     {
-        AirStepKit.showHint(passwordNote, getString(R.string.air_first_password_rule));
+        passwordHint.key();
         updateWaiting();
     }
 
@@ -1087,6 +1090,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
                 updateChoice(true);
             }
             AirUi.sayOnLine(passwordNote, getString(R.string.air_first_create_failed), true);
+            passwordHint.away();
             return;
         }
         if (passwordHash != null)

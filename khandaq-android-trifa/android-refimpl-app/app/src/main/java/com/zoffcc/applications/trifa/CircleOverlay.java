@@ -183,6 +183,10 @@ final class CircleOverlay extends FrameLayout
         time.setFontFeatureSettings("tnum");
         time.setTextDirection(TEXT_DIRECTION_LTR);
         row.addView(time, new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        // KHANDAQ (accessibility, APP-13 a3b; docs/SPOKEN.md section 4): the time runs, read once (RunningLine):
+        // TalkBack's focus on it read each second; it reads the time as its focus comes to it. It shows nothing but
+        // the time, so it runs from here on.
+        RunningLine.of(row, time).start();
         slide = new TextView(context);
         slide.setTextAppearance(R.style.TextAppearance_KQ_Body);
         slide.setTextColor(AirUi.color(context, R.color.kq_ink_2));

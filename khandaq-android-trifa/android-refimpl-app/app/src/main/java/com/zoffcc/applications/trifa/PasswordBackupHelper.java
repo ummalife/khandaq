@@ -111,6 +111,9 @@ final class PasswordBackupHelper
         final android.widget.TextView rule = AirStepKit.fieldNote(sheet.context,
                                                                   activity.getString(R.string.air_first_password_rule));
         sheet.add(rule, R.dimen.kq_space_6);
+        // The rule back once, at a key after a refusal said there, not at each key (APP-13 a3b).
+        final AirStepKit.HintBack ruleBack = new AirStepKit.HintBack(
+                rule, activity.getString(R.string.air_first_password_rule));
 
         final boolean[] include = {true, false};
         final AirSettingRow filesRow = new AirSettingRow(sheet.context, activity.getString(
@@ -146,7 +149,7 @@ final class PasswordBackupHelper
             public void afterTextChanged(final Editable s)
             {
                 AirUi.endUnder(pass2);
-                AirStepKit.showHint(rule, activity.getString(R.string.air_first_password_rule));
+                ruleBack.key();
             }
         };
         pass1.edit.addTextChangedListener(endRefusals);
@@ -163,6 +166,7 @@ final class PasswordBackupHelper
                 AirUi.sayOnLine(rule, activity.getString("weak".equals(problem) ? R.string.air_first_password_weak
                                                                                 : R.string.air_first_password_short),
                                 true);
+                ruleBack.away();
                 return;
             }
             if (!p1.equals(p2))

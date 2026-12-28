@@ -309,6 +309,45 @@ final class AirStepKit
         note.setVisibility(View.VISIBLE);
     }
 
+    /**
+     * KHANDAQ (accessibility, APP-13 a3b; docs/SPOKEN.md section 4): the hint of a field's note given back once, at
+     * the first change of its field after words were said on the note (AirUi.sayOnLine), not at each key. The note is
+     * a live region of its own (fieldNote), and before Android 13 its text set again is a change of it even when it
+     * stays the same: the hint was read again at each key while it stood. {@link AirStepKit#showHint} stays as it is,
+     * for a note whose same words are to be read again. Main thread.
+     */
+    static final class HintBack
+    {
+        private final TextView note;
+        @Nullable
+        private final CharSequence hint;
+        /** Whether words said on the note stand in place of its hint. */
+        private boolean away = false;
+
+        HintBack(final TextView note, @Nullable final CharSequence hint)
+        {
+            this.note = note;
+            this.hint = hint;
+        }
+
+        /** Words were said on the note (AirUi.sayOnLine): its hint is away until its field changes. */
+        void away()
+        {
+            away = true;
+        }
+
+        /** Its field changed: the note back to its hint, if words stand there in its place. */
+        void key()
+        {
+            if (!away)
+            {
+                return;
+            }
+            away = false;
+            showHint(note, hint);
+        }
+    }
+
     /** The quieter way of a page, such as moving a profile in: words in the second ink, a 48dp target. */
     static TextView quietButton(final Context context, final CharSequence label)
     {

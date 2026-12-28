@@ -832,6 +832,17 @@ release. Nothing is listed as tested without a run.
   the line, its words, after a quiet moment, as the words come, come again or change on the line in sight; nothing
   at a key while they stay). The two screens are not built on the JVM: their way to the lines is held by the reading
   of their sources (MediaCaptionErrorTest, SpokenWiringTest). Not run on an emulator, and TalkBack was not heard.
+- APP-13 on Android, the timers are read once, as TalkBack's focus comes to them, and the note under a field gives
+  its hint back once (28.12.2026, APP-13 a3b, SPOKEN.md section 4): the time of a voice note and of a video circle
+  as they record, the timer of a call while it is up, and the notes under the password of the first launch, of
+  Change password and of Encrypted backup, and under the key of Join a group. By their JVM tests only
+  (VoiceRecordingBarSpeechTest with Android 8.1 and 11 to 14, CallStateSpeechTest and NoteHintBackTest with Android
+  11 to 14, on Robolectric, the events read as TalkBack reads them, its focus where the events took it: nothing read
+  at a second of a timer under its focus, the time as it stands when the focus comes; Connected said once, the words
+  of a call not up and Call ended read by the focus as before; the hint read once as it comes back, nothing at a key
+  while it stands). The circle and the four screens are not built on the JVM: their way to the time and to the
+  notes is held by the reading of their sources (CircleWiringTest, NoteHintBackTest). Not run on an emulator, and
+  TalkBack was not heard.
 - APP-13 on iOS, the answers to a touch, a toast, what changed with no word, a message of theirs that comes into the
   conversation in front, Show the whole ID and Retry (24 and 25.12.2026, APP-13 i12, i7, i13, i14, i16 and i17,
   SPOKEN.md sections 4 to 6): by their unit tests on the simulator only (ContactIdTests, OwnNodesTests, ChatMuteTests,

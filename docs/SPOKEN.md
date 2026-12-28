@@ -91,6 +91,9 @@ may ignore its events. The app says a change in one of three ways, by what shows
    change (APP-13 a3a): the words under the field of the caption of the preview, which a key typed or pasted brings,
    and the lines under and over Send of New contact, which a second failure changes in sight, with other words or,
    before Android 13, with the same words set again.
+   The note under a field gives its hint back once, at the first change of the field after words said on it, not at
+   each key (APP-13 a3b, `AirStepKit.HintBack`): before Android 13 the same hint set again was a change of its live
+   region, read at each key.
    A wait of the PIN takes the line's live region off before its words, so they are heard with reduced motion too.
    A line whose words run, as the clock of a wait of the PIN, which puts the time left on its line each second, is
    read once, with what it says then (`RunningLine`): while it runs, a change of it goes out as a change of no kind,
@@ -99,6 +102,9 @@ may ignore its events. The app says a change in one of three ways, by what shows
    once on a screen in front for 2 seconds or more. On a screen that comes, TalkBack gives its first focus about half
    a second after the window, to the line while the keys of the PIN are off: there the words are only shown, and the
    line says them once the window has been in front for 2 seconds, only if that focus went elsewhere.
+   The timers run so (APP-13 a3b): the time of a voice note and of a video circle as they record, and the timer of a
+   call while the call is up. The call's line says Connected as before, and the words it shows before the call is up
+   or as it ends are told as changes of it.
 2. **The step of a page** is the title of its pane (`setAccessibilityPaneTitle`): a screen reader says a new title of a
    pane as it says the title of a new screen. A title that stays the same is not said again. A bar that comes over a
    part of the screen for a task of its own is a pane too, with ViewCompat on every Android the app runs on: the bar

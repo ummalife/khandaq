@@ -241,9 +241,10 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 
 /**
  * KHANDAQ (rule 74): what this device serves in a private group to the long request from `since` at `now` (Unix
- * seconds) of the member with the key `askerPubHex`: its texts up to now, each 02 02 before its 01 02, and no file
+ * seconds) of the member with the key `askerPubHex`: its texts up to now, each 02 02 before its 01 02
  * (OCTNgcHistoryLongPart initPrivateWithAskerPubHex:since:now:firstSeen:); the map of a whole (02 6E) once, right
- * before the newest of its parts that goes (docs/LONG-TEXTS.md 7.5). Nil serves nothing there. On the main thread.
+ * before the newest of its parts that goes (docs/LONG-TEXTS.md 7.5). KHANDAQ (GRP-28): the signed record (02 53) of
+ * each of its files alone, in its place, and no bytes of it. Nil serves nothing there. On the main thread.
  */
 @property (nonatomic, copy, nullable) NSArray<OCTNgcHistoryServePacket *> *_Nonnull
     (^historyPrivatePartPacketsForGroupBlock)(uint32_t groupNumber, NSString *_Nonnull askerPubHex, uint64_t since,

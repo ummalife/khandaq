@@ -131,6 +131,13 @@ static NSString *OCTGroupFileHolderShortId(NSString *fileIdHex)
     if (! c.alone) {
         return OCTGroupFileHolderAnswerNothing;
     }
+    // KHANDAQ (GRP-28, docs/NETWORK.md rule 74): in a group whose privacy reads as private and whose history for new
+    // members it does not hold Visible, a file signed after the time this device first ran with that condition goes,
+    // its own too, only to a member it first saw there before the file and does not hold banned.
+    if (c.privateGroup && ! c.visible && c.ruleBeforeSeconds > 0
+        && (! c.seen || c.seenBeforeSeconds <= 0 || c.banned)) {
+        return OCTGroupFileHolderAnswerNothing;
+    }
     if (c.own) {
         return OCTGroupFileHolderAnswerAuthor;
     }
@@ -181,6 +188,17 @@ static NSString *OCTGroupFileHolderShortId(NSString *fileIdHex)
                asked:asked
              request:packet
         mayHashFirst:YES];
+}
+
+- (BOOL)answersOwnFile:(OCTGroupFileHolderFile *)file
+           groupNumber:(uint32_t)groupNumber
+             memberKey:(nullable NSString *)memberKey
+{
+    OCTGroupFileHolderCase *c = [OCTGroupFileHolderCase new];
+    c.alone = YES;
+    c.own = YES;
+    [self setPrivateFactsOfCase:c sigTs:file.sigTs groupNumber:groupNumber memberKey:memberKey];
+    return [OCTGroupFileHolderServe answerOfCase:c] == OCTGroupFileHolderAnswerAuthor;
 }
 
 - (BOOL)holdsFile:(OCTGroupFileHolderFile *)file groupNumber:(uint32_t)groupNumber nowMs:(uint64_t)nowMs
@@ -234,6 +252,7 @@ static NSString *OCTGroupFileHolderShortId(NSString *fileIdHex)
                      OCTGroupFileHolderUpper(memberKey)];
     OCTGroupFileHolderCase *c = [self caseOfFile:file nowMs:nowMs];
     c.asksWhole = whole;
+    [self setPrivateFactsOfCase:c sigTs:file.sigTs groupNumber:groupNumber memberKey:memberKey];
     const BOOL here = c.signature && file.whole;
     NSNumber *checked = nil;
     OCTGroupFileHolderAnswer answer = OCTGroupFileHolderAnswerNothing;
@@ -344,6 +363,32 @@ static NSString *OCTGroupFileHolderShortId(NSString *fileIdHex)
             [self.hashing removeObject:hashKey];
         }
     }
+}
+
+/**
+ * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): what rule 7 weighs in a group whose privacy reads as private and whose
+ * history for new members this device does not hold Visible, for the member of `memberKey` and a file signed at
+ * `sigTs`: the first sight of that member there, a ban of it, and the time this device first ran with that condition,
+ * which is read, and written at the first such case, there alone. Main thread.
+ */
+- (void)setPrivateFactsOfCase:(OCTGroupFileHolderCase *)c
+                        sigTs:(int64_t)sigTs
+                  groupNumber:(uint32_t)groupNumber
+                    memberKey:(nullable NSString *)memberKey
+{
+    id<OCTGroupFileHolderDevice> device = self.device;
+
+    c.privateGroup = [device holderPrivateGroupOfGroupNumber:groupNumber];
+    c.visible = c.privateGroup && [device holderVisibleOfGroupNumber:groupNumber];
+    if (! c.privateGroup || c.visible) {
+        return;
+    }
+    c.ruleBeforeSeconds = sigTs - [device holderPrivateRuleSince];
+    const NSTimeInterval firstSight = memberKey.length > 0
+        ? [device holderFirstSightOfGroupNumber:groupNumber memberKey:memberKey] : 0;
+    c.seen = firstSight > 0;
+    c.seenBeforeSeconds = c.seen ? sigTs - (int64_t)floor(firstSight) : 0;
+    c.banned = memberKey.length > 0 && [device holderBannedOfGroupNumber:groupNumber memberKey:memberKey];
 }
 
 /// What a 02 54 does not change: the file's own facts (rule 7).

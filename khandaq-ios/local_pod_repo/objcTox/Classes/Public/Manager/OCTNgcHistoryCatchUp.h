@@ -287,9 +287,10 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
                           firstSeen:(NSTimeInterval)firstSeen NS_DESIGNATED_INITIALIZER;
 
 /**
- * KHANDAQ (docs/NETWORK.md rule 74): what a member serves to the long request in a private group: the texts a long part
- * holds, up to `now` with no bound of 130 minutes, as no serve of them comes before it; and no file, neither its 01 03
- * nor its record (GRP-28).
+ * KHANDAQ (docs/NETWORK.md rule 74): what a member serves to the long request in a private group: the rows a long part
+ * holds, up to `now` with no bound of 130 minutes, as no serve of them comes before it. KHANDAQ (GRP-28): its files go
+ * among its texts, each in its place, and on once its texts are full; only a signed record of each goes, alone, under
+ * a cap of their own (OCTGroupFileRecordPlan), and no bytes of it.
  */
 - (instancetype)initPrivateWithAskerPubHex:(nullable NSString *)askerPubHex
                                      since:(uint64_t)since
@@ -307,7 +308,7 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 @property (nonatomic, assign, readonly) NSTimeInterval after;
 /// ... and at this or before: 130 minutes before `now`; `now` for the part of a private group.
 @property (nonatomic, assign, readonly) NSTimeInterval until;
-/// Whether it holds files: NO for the part of a private group, which offers texts alone (rule 74).
+/// Whether it holds files: YES, of a public group and (GRP-28, rule 74) of a private one.
 @property (nonatomic, assign, readonly) BOOL holdsFiles;
 
 /// Whether its texts are full: no later one goes.

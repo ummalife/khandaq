@@ -50,6 +50,7 @@
 #import "OCTGroupLiveSignature.h"
 #import "OCTGroupWholeMap.h"
 #import "OCTGroupWholeReceive.h"
+#import "OCTGroupWholeRelayed.h"
 #import "OCTGroupFileHolderRequest.h"
 #import "OCTGroupFileHolderServe.h"
 #import "OCTGroupFileRecord.h"
@@ -380,6 +381,12 @@ NSString *const kOCTGroupWholeNoticeWholeKey = @"whole";
 /// The maps of wholes that wait and the texts they took, made with the first map that comes (-groupWholeReceive).
 /// Main thread.
 @property (nonatomic, strong, nullable) OCTGroupWholeReceive *wholeReceive;
+@end
+
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the maps of the history of the wholes (OCTGroupWholeRelayed).
+@interface OCTSubmanagerGroupsImpl () <OCTGroupWholeRelayedPlatform>
+/// The maps of the history kept, made with the first that comes (-groupWholeRelayed). Main thread.
+@property (nonatomic, strong, nullable) OCTGroupWholeRelayed *wholeRelayed;
 @end
 
 /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): what came of the tries of one message of a text of ours to the
@@ -8899,6 +8906,13 @@ static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet
         return;
     }
 
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): a map of a whole a member serves with the history (02 6E), to
+    // us alone; its author's signature alone says whose it is. A wrong one is dropped here.
+    if ([OCTGroupWholeMap isWholeMapPacket:data]) {
+        [self takeGroupWholeRelayed:data groupNumber:groupNumber];
+        return;
+    }
+
     // KHANDAQ (inbox #137): the history for new members, 02 60 to 02 66 (docs/DESIGN-history-new-members.md), before every
     // other handler and any size check of theirs: a preview (02 62) is up to 37,077 bytes.
     if ([OCTNewMemberHistory isNewMemberHistoryPacket:data]) {
@@ -8957,6 +8971,9 @@ static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet
 
     [self setupHistSyncIfNeeded];
     [self.histSync handleIncomingPrivatePacketWithGroupNumber:groupNumber peerId:peerId data:data];
+    // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): a row of the history (01 02), stored or found here already,
+    // once the sync handled it: the maps of the history that name it look for their texts.
+    [self groupWholeHistoryRow:data groupNumber:groupNumber];
 }
 
 - (void)tox:(OCTTox *)tox groupModerationWithGroupNumber:(OCTToxGroupNumber)groupNumber
@@ -18933,9 +18950,43 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
     [[self groupWholeReceive] map:data groupId:chat.groupChatIdHex fromMember:senderKey.uppercaseString];
 }
 
+/// The maps of the history of the wholes, made with the first map that comes (OCTGroupWholeRelayed). Main thread.
+- (OCTGroupWholeRelayed *)groupWholeRelayed
+{
+    if (! self.wholeRelayed) {
+        self.wholeRelayed = [[OCTGroupWholeRelayed alloc] initWithPlatform:self];
+    }
+    return self.wholeRelayed;
+}
+
+/// A map of a whole a member served us with the history (02 6E on the private path), to the maps of its group (7.5).
+- (void)takeGroupWholeRelayed:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (chat.groupChatIdHex.length == 0) {
+        return;
+    }
+    [[self groupWholeRelayed] relayed:data groupId:chat.groupChatIdHex];
+}
+
+/// A packet to us alone once the sync handled it: a row of the history (01 02) makes the maps of the history of its
+/// group that name it look for their texts. Nothing to do while none came.
+- (void)groupWholeHistoryRow:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    if (self.wholeRelayed == nil || ! [OCTGroupWholeRelayed isHistoryRowPacket:data]) {
+        return;
+    }
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (chat.groupChatIdHex.length == 0) {
+        return;
+    }
+    [self.wholeRelayed historyRow:data groupId:chat.groupChatIdHex];
+}
+
 - (void)endGroupWholeMapsNow
 {
     [self.wholeReceive ends];
+    [self.wholeRelayed ends];
 }
 
 - (BOOL)groupWholeHoldsMessage:(nullable OCTMessageAbstract *)message
@@ -18995,6 +19046,36 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
         kOCTGroupWholeNoticeRowsKey: [rows copy] ?: @[],
         kOCTGroupWholeNoticeWholeKey: @(whole),
     }];
+}
+
+#pragma mark OCTGroupWholeRelayedPlatform
+
+- (nullable OCTGroupWholeRelayedRow *)wholeTextOfAuthor:(NSString *)author
+                                              messageId:(NSString *)messageId
+                                                groupId:(NSString *)groupId
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = groupId.length > 0 ? [realmManager chatWithGroupChatIdHex:groupId] : nil;
+    NSData *idBytes = [OCTNgcHskStore dataFromHex:messageId];
+    if (chat == nil || idBytes.length != 4 || author.length != 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE) {
+        return nil;
+    }
+    const uint8_t *bytes = idBytes.bytes;
+    const uint32_t textId = (uint32_t)bytes[0] << 24 | (uint32_t)bytes[1] << 16 | (uint32_t)bytes[2] << 8 | bytes[3];
+    RLMResults *rows = [realmManager groupPublicTextRowsInChat:chat messageId:textId authorKeyHex:author];
+    // The key each text kept of its author when it came, as a reaction to it names them (kqGroupTextRowAuthorKey).
+    for (OCTMessageAbstract *row in rows) {
+        NSString *rowKey = kqGroupTextRowAuthorKey(row);
+        if (rowKey == nil || [rowKey caseInsensitiveCompare:author] != NSOrderedSame) {
+            continue;
+        }
+        NSString *unique = row.uniqueIdentifier ?: @"";
+        return [[OCTGroupWholeRelayedRow alloc]
+            initWithRow:unique
+                  words:[row.messageText.text dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data]
+                   free:row.groupWholeFirst.length == 0 && ! [self.wholeReceive holdsRow:unique]];
+    }
+    return nil;
 }
 
 @end

@@ -253,21 +253,86 @@ final class LongTextVectorsTests: XCTestCase {
         XCTAssertEqual(try LongTextVectors.int(group["mapWaitMs"]), Int(kOCTGroupWholeReceiverMapWaitMs))
     }
 
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the map of a whole as a member serves it with the history,
+    /// the private 02 6E, byte for byte the reference's (relayedWrites): the author's map as it came, the author's key
+    /// and the message id of each part (OCTGroupWholeRelayed.packet). With an id short, an id or a key of another
+    /// form, or a map that is none, there is none.
+    func testAServerWritesTheMapsOfTheHistoryOfTheReference() throws {
+        let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
+        let members = try LongTextVectors.object(group["members"])
+        let cases = try LongTextVectors.cases("relayedWrites")
+        XCTAssertEqual(cases.count, 1)
+        let c = try XCTUnwrap(cases.first)
+        let map = try LongTextVectors.data(c["map"])
+        let member = try LongTextVectors.object(members[try LongTextVectors.string(c["author"])])
+        let author = try LongTextVectors.string(member["key"])
+        let ids = try LongTextVectors.strings(c["ids"])
+        let got = OCTGroupWholeRelayed.packet(map: map, author: author, ids: ids).map(LongTextVectors.hex) ?? "none"
+        XCTAssertEqual(got, try LongTextVectors.string(c["packet"]), LongTextVectors.name(c))
+        XCTAssertNil(OCTGroupWholeRelayed.packet(map: map, author: author, ids: Array(ids.prefix(2))), "an id short")
+        XCTAssertNil(OCTGroupWholeRelayed.packet(map: map, author: author, ids: [ids[0], ids[1], "0000003"]),
+                     "an id of 7 digits")
+        XCTAssertNil(OCTGroupWholeRelayed.packet(map: map, author: author, ids: [ids[0], ids[1], "0000000g"]),
+                     "an id that is no hex")
+        XCTAssertNil(OCTGroupWholeRelayed.packet(map: map, author: author, ids: [ids[0], ids[1], "000003"]),
+                     "an id of 3 bytes")
+        XCTAssertNil(OCTGroupWholeRelayed.packet(map: map, author: String(author.dropFirst(2)), ids: ids),
+                     "a key short")
+        XCTAssertNil(OCTGroupWholeRelayed.packet(map: map.dropLast(), author: author, ids: ids), "a map that is none")
+    }
+
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): what a member reads of a map of the history (relayedReads),
+    /// as the reference reads it (OCTGroupWholeRelayed.read): the author's map read as on the group (7.3, rule 1),
+    /// then the author's key and one id for each part, no fewer and no more. Every case is read before the test says
+    /// anything.
+    func testAMemberReadsTheMapsOfTheHistoryAsTheReferenceDoes() throws {
+        let cases = try LongTextVectors.cases("relayedReads")
+        XCTAssertEqual(cases.count, 5)
+        var differ: [String] = []
+        var read = 0
+        for c in cases {
+            let packet = try LongTextVectors.data(c["packet"])
+            var said = "none"
+            if let got = OCTGroupWholeRelayed.read(packet) {
+                read += 1
+                let lengths = got.says.lengths.map { $0.intValue }
+                let size = Int(OCTGroupWholeMap.length(count: UInt(lengths.count)))
+                said = "\(lengths) \(got.author) \(got.ids)"
+                    + (got.map == packet.prefix(size) ? "" : " (another map)")
+            }
+            var want = "none"
+            if let reads = c["reads"] as? [String: Any] {
+                let lengths = try XCTUnwrap(reads["lengths"] as? [Int], LongTextVectors.name(c))
+                want = "\(lengths) \(try LongTextVectors.string(reads["author"])) "
+                    + "\(try LongTextVectors.strings(reads["ids"]))"
+            }
+            if said != want {
+                differ.append("\(LongTextVectors.name(c)): \(said), the reference \(want)")
+            }
+        }
+        XCTAssertTrue(differ.isEmpty, "\(differ.count) of \(cases.count) differ:\n" + differ.joined(separator: "\n"))
+        XCTAssertEqual(read, 1, "the map, its author's key and an id for each part")
+    }
+
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): what a member shows of a run of maps (02 6E) and texts of a
     /// group, and what it notifies, as the reference's receiver does (wholeRuns). OCTGroupWholeReceiver takes each map
     /// and each text of a run in its order and at its time, with the keys of the members the case knows in the group,
     /// and the test keeps the rows as the receive path keeps them on Android: a copy of a text here, its id and its
     /// words, is dropped before the receiver as the dedup of the live path drops it (j13); every other text is a row in
-    /// the order it came; the rows of a whole are one message where its first stands. The runs of a delete or an edit
-    /// (j15, j16, j25, j26) and those of the history (h01 to h08) are for the levels that take those. Every run is
-    /// played before the test says anything.
+    /// the order it came; the rows of a whole are one message where its first stands. A map of the history (7.5) goes
+    /// to OCTGroupWholeRelayed, which looks for its texts among the rows of the run, and a row of the history is a row
+    /// as the receive path keeps it, a copy of one here the one here, and then goes to OCTGroupWholeRelayed, which
+    /// notifies nothing; the receiver ends its maps past their 60 s first, as the reference does at each event. The
+    /// signed copy of a row of the history (02 02) is no row and makes no map look: GroupWholeLiveTests plays it
+    /// through the submanager. The runs of a delete or an edit (j15, j16, j25, j26) play through the paths of a delete
+    /// and an edit (GroupWholeLiveTests). Every run is played before the test says anything.
     func testAReceiverShowsAndNotifiesTheRunsOfTheReference() throws {
         let group = try LongTextVectors.object(try LongTextVectors.load()["group"])
         let groupId = try LongTextVectors.string(group["groupId"])
         let members = try LongTextVectors.object(group["members"])
         let cases = try LongTextVectors.cases("wholeRuns")
-        XCTAssertEqual(cases.count, 34)
-        let later = ["j15", "j16", "j25", "j26", "h01", "h02", "h03", "h04", "h05", "h06", "h07", "h08"]
+        XCTAssertEqual(cases.count, 35)
+        let later = ["j15", "j16", "j25", "j26"]
         var notPlayed: [String] = []
         var differ: [String] = []
         var how = ""
@@ -285,7 +350,7 @@ final class LongTextVectorsTests: XCTestCase {
             }
             let known = keys
             let receiver = OCTGroupWholeReceiver(groupId: groupId, signingKey: { known[$0.uppercased()] })
-            let run = WholeRun(receiver: receiver, members: members)
+            let run = WholeRun(receiver: receiver, groupId: groupId, members: members, known: known)
             for event in try XCTUnwrap(c["events"] as? [[String: Any]], LongTextVectors.name(c)) {
                 try run.play(event)
             }
@@ -311,7 +376,7 @@ final class LongTextVectorsTests: XCTestCase {
         }
         XCTAssertTrue(differ.isEmpty, "\(differ.count) of \(cases.count - notPlayed.count) runs differ: "
                       + differ.joined(separator: " ") + how)
-        XCTAssertEqual(notPlayed, later, "the runs of a delete, an edit and the history are for later levels")
+        XCTAssertEqual(notPlayed, later, "the runs of a delete and an edit play through their paths")
     }
 
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): what opens a text of ours to a group before its words is its
@@ -978,22 +1043,35 @@ final class LongTextReceiveTests: XCTestCase {
     }
 }
 
-/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a run of wholeRuns as the receive path plays it: its rows, each
-/// named by its number from 1, and what was notified, each its time and the ids of its rows.
-private final class WholeRun {
+/// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4 and 7.5): a run of wholeRuns as the receive path plays it: its
+/// rows, each named by its number from 1, and what was notified, each its time and the ids of its rows. A map of the
+/// history goes to OCTGroupWholeRelayed, which looks for its texts among the rows of the run (the platform it is): the
+/// first text of an author under an id, free when it is of no whole and no map of the receiver holds it.
+private final class WholeRun: NSObject, OCTGroupWholeRelayedPlatform {
     private let receiver: OCTGroupWholeReceiver
+    private let groupId: String
     private let members: [String: Any]
+    /// The history-signing key of each member the run knows, by their key in the group in capitals.
+    private let known: [String: Data]
+    /// The maps of the history, made with the first event of the history.
+    private var relayed: OCTGroupWholeRelayed?
+    /// The time of the event played.
+    private var now: Int64 = 0
     /// Each row: its author's label, its id and its words, in the order they came.
     private var rows: [(from: String, id: String, words: String)] = []
-    /// The notice of each whole, by its first row.
-    private var wholes: [String: OCTGroupWholeNotice] = [:]
+    /// The rows and the words of each whole, by its first row.
+    private var wholes: [String: (rows: [String], words: String)] = [:]
     /// The first row of the whole of each row of one.
     private var firstOf: [String: String] = [:]
+    /// The rows a map of the receiver took, their notifications held until a notice names them.
+    private var held: Set<String> = []
     private(set) var notified: [String] = []
 
-    init(receiver: OCTGroupWholeReceiver, members: [String: Any]) {
+    init(receiver: OCTGroupWholeReceiver, groupId: String, members: [String: Any], known: [String: Data]) {
         self.receiver = receiver
+        self.groupId = groupId
         self.members = members
+        self.known = known
     }
 
     /// A list as the test writes those of the vectors: "[a, b]".
@@ -1003,23 +1081,43 @@ private final class WholeRun {
 
     func play(_ event: [String: Any]) throws {
         let at = Int64(try LongTextVectors.int(event["at"]))
+        now = at
         let from = try LongTextVectors.string(event["from"])
-        let key = try LongTextVectors.string(try LongTextVectors.object(members[from])["key"]).uppercased()
+        let key = try keyOf(from)
         let kind = try LongTextVectors.string(event["kind"])
-        if kind == "map" {
-            took(receiver.map(try LongTextVectors.data(event["packet"]), from: key, at: at))
-            return
-        }
-        guard kind == "text" else {
-            XCTFail("a run with a \(kind) is for a later level")
-            return
+        switch kind {
+            case "map":
+                took(receiver.map(try LongTextVectors.data(event["packet"]), from: key, at: at))
+                return
+            case "relayed":
+                took(receiver.tick(at))
+                book().relayed(try LongTextVectors.data(event["packet"]), groupId: groupId)
+                return
+            case "signed":
+                // The signed copy of a row of the history proves who wrote it: it is no row, and no map reads it.
+                return
+            case "text", "history":
+                break
+            default:
+                XCTFail("a run with a \(kind) is for a later level")
+                return
         }
         let id = try LongTextVectors.string(event["id"])
         let words = try LongTextVectors.string(event["words"])
-        if rows.contains(where: { $0.from == from && $0.id == id && $0.words == words }) {
+        let copy = rows.contains(where: { $0.from == from && $0.id == id && $0.words == words })
+        if kind == "history" {
+            took(receiver.tick(at))
+            if !copy {
+                rows.append((from: from, id: id, words: words))
+            }
+            book().history(author: key, messageId: id, groupId: groupId)
+            return
+        }
+        if copy {
             return
         }
         rows.append((from: from, id: id, words: words))
+        held.insert(String(rows.count))
         took(receiver.text(Data(words.utf8), row: String(rows.count), from: key, at: at))
     }
 
@@ -1032,7 +1130,7 @@ private final class WholeRun {
                 continue
             }
             if let whole = wholes[name] {
-                out.append("\(row.from) \(Self.list(whole.rows.map { idOf($0) })) \(whole.words ?? "")")
+                out.append("\(row.from) \(Self.list(whole.rows.map { idOf($0) })) \(whole.words)")
             } else {
                 out.append("\(row.from) \(Self.list([row.id])) \(row.words)")
             }
@@ -1040,15 +1138,70 @@ private final class WholeRun {
         return out
     }
 
+    // MARK: - OCTGroupWholeRelayedPlatform
+
+    func wholeNowMs() -> Int64 {
+        return now
+    }
+
+    func wholeSigningKey(member: String, groupId: String) -> Data? {
+        XCTAssertEqual(groupId.lowercased(), self.groupId.lowercased(), "a key of another group")
+        return known[member.uppercased()]
+    }
+
+    func wholeText(author: String, messageId: String, groupId: String) -> OCTGroupWholeRelayedRow? {
+        XCTAssertEqual(groupId.lowercased(), self.groupId.lowercased(), "a text of another group")
+        for (index, row) in rows.enumerated() where row.id == messageId {
+            guard let key = try? keyOf(row.from), key.caseInsensitiveCompare(author) == .orderedSame else {
+                continue
+            }
+            let name = String(index + 1)
+            return OCTGroupWholeRelayedRow(row: name, words: Data(row.words.utf8),
+                                           free: firstOf[name] == nil && !held.contains(name))
+        }
+        return nil
+    }
+
+    func wholeBind(rows: [String], groupId: String, author: String, words: String, map: Data) -> Bool {
+        XCTAssertEqual(groupId.lowercased(), self.groupId.lowercased(), "a whole of another group")
+        whole(rows, words: words)
+        return true
+    }
+
+    // MARK: - Private
+
+    private func book() -> OCTGroupWholeRelayed {
+        if let relayed = relayed {
+            return relayed
+        }
+        let made = OCTGroupWholeRelayed(platform: self)
+        relayed = made
+        return made
+    }
+
+    private func keyOf(_ label: String) throws -> String {
+        return try LongTextVectors.string(try LongTextVectors.object(members[label])["key"]).uppercased()
+    }
+
     private func took(_ notices: [OCTGroupWholeNotice]) {
         for notice in GroupWholeNotices.read(notices) {
             notified.append("\(notice.at) \(Self.list(notice.rows.map { idOf($0) }))")
-            if notice.words != nil, let first = notice.rows.first {
-                wholes[first] = notice
-                for row in notice.rows {
-                    firstOf[row] = first
-                }
+            for row in notice.rows {
+                held.remove(row)
             }
+            if let words = notice.words {
+                whole(notice.rows, words: words)
+            }
+        }
+    }
+
+    private func whole(_ parts: [String], words: String) {
+        guard let first = parts.first else {
+            return
+        }
+        wholes[first] = (rows: parts, words: words)
+        for row in parts {
+            firstOf[row] = first
         }
     }
 

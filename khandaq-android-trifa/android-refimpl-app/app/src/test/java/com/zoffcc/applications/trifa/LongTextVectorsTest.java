@@ -331,6 +331,8 @@ public class LongTextVectorsTest
      * (7.5) goes to GroupWholeRelayed, which looks for its texts among the rows of the run, and a row of the history is
      * a row as the receive path keeps it, a copy of one here the one here, and then goes to GroupWholeRelayed, which
      * notifies nothing; the receiver ends its maps past their 60 s first, as the reference does at each event. The
+     * signed copy of a row of the history (02 02) goes to NgcSignedHistory, which neither the receiver nor
+     * GroupWholeRelayed reads: it is nothing here, and GroupWholeRelayedInTest plays it through the receive path. The
      * runs of a delete (j15, j25, j26) play through the path of a delete (GroupWholeDeleteInTest), that of an edit
      * (j16) through the path of an edit (GroupWholeEditInTest). Every run is played before the test says anything.
      */
@@ -341,7 +343,7 @@ public class LongTextVectorsTest
         final String groupId = group.get("groupId").getAsString();
         final JsonObject members = group.getAsJsonObject("members");
         final JsonArray cases = cases("wholeRuns");
-        assertEquals(34, cases.size());
+        assertEquals(35, cases.size());
         final List<String> later = Arrays.asList("j15", "j16", "j25", "j26");
         final List<String> notPlayed = new ArrayList<>();
         final List<String> differ = new ArrayList<>();
@@ -463,6 +465,10 @@ public class LongTextVectorsTest
                 took(receiver.tick(at));
                 final byte[] packet = bytes(event.get("packet").getAsString());
                 WholeRelayedProbe.relayed(groupId, packet, packet.length, at);
+                return;
+            }
+            if (kind.equals("signed"))
+            {
                 return;
             }
             if (!kind.equals("text") && !kind.equals("history"))

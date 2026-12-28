@@ -5236,12 +5236,16 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
 static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message);
 
 /// Whether a row is a text of a member of the group of `author`, as a map of theirs takes one: no private message, no
-/// line of the system, not ours (ours keeps no key).
+/// line of the system, not ours. A live text keeps its author's key on its row; a row of the history the key it claims
+/// on its text (7.5), proved or not. Ours keeps none on its row, and a text of ours the history brought back is no row
+/// of the history (addGroupOwnRelayedMessageWithText), whatever key of ours it claims.
 static BOOL OCTGroupWholeRowIsTextOfAuthor(OCTMessageAbstract *message, NSString *author)
 {
     NSString *key = message.groupPrivatePeerPubkey;
+    NSString *claimed = message.groupHistorySync ? message.messageText.groupSenderPubkey : nil;
     return message.messageText != nil && ! message.groupPrivateMessage && ! message.groupSystemMessage
-        && key.length > 0 && [key caseInsensitiveCompare:author] == NSOrderedSame;
+        && ((key.length > 0 && [key caseInsensitiveCompare:author] == NSOrderedSame)
+            || (claimed.length > 0 && [claimed caseInsensitiveCompare:author] == NSOrderedSame));
 }
 
 - (BOOL)bindGroupWholeRows:(NSArray<NSString *> *)rows

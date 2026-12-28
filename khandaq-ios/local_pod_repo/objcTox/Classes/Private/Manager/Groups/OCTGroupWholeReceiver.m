@@ -288,6 +288,11 @@ static NSString *_Nullable OCTGroupWholeWords(NSData *utf8)
     return whole != nil ? OCTGroupWholeWords(whole) : nil;
 }
 
++ (NSUInteger)blockBytesOfText:(NSData *)words
+{
+    return OCTGroupWholeBlockBytes(words);
+}
+
 #pragma mark - Private
 
 /// The maps of `member` a text of theirs is tried against: the one that took a part, then those that took none, in

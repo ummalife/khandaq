@@ -806,6 +806,10 @@ class Receiver:
         for read in [r for r in self.relayed if r["author"] == member and id_ in r["ids"]]:
             self.try_relayed(read)
 
+    def on_signed(self, member, id_, words):
+        """The signed copy (02 02) of a row the history brings, which proves who wrote it: no row, and no map looks
+        for its texts, wherever it goes in the serve (7.5)."""
+
     def try_relayed(self, read):
         rows = []
         for id_ in read["ids"]:
@@ -1364,6 +1368,9 @@ def run_cases():
     def history(*texts, member="A"):
         return [ev("history", member, id=i, words=w) for i, w in texts]
 
+    def signed(*texts):
+        return [ev("signed", member, id=i, words=w) for member, i, w in texts]
+
     return [
         {"name": "j01", "why": "a map and its parts: one whole, one notification", "known": ["A"],
          "events": [ev("map", "A", parts=whole)] + live((1, P1), (2, P2), (3, P3)),
@@ -1499,6 +1506,13 @@ def run_cases():
          "events": [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
                    + history((1, BLOCK_ONE + P1), (2, BLOCK_TWO + P2), (3, BLOCK_ONE + P3)),
          "shown": [["A", [1]], ["A", [2]], ["A", [3]]], "notified": []},
+        {"name": "h09", "why": "a serve that sends the signed copies of its rows ahead of them as one block sends the "
+                               "map after that block, right before the row of the whole's first part: one whole",
+         "known": ["A"],
+         "events": signed(("B", 20, "Salam"), ("A", 1, P1), ("B", 21, "x"), ("A", 2, P2), ("A", 3, P3))
+                   + history((20, "Salam"), member="B") + [ev("relayed", "C", parts=whole, author="A", ids=[1, 2, 3])]
+                   + history((1, P1)) + history((21, "x"), member="B") + history((2, P2), (3, P3)),
+         "shown": [["B", [20]], ["A", [1, 2, 3]], ["B", [21]]], "notified": []},
     ]
 
 
@@ -1552,6 +1566,8 @@ def play(case, events):
             receiver.on_text(member, event["id"], event["words"].encode("utf-8"), event["at"])
         elif kind == "history":
             receiver.on_history(member, event["id"], event["words"].encode("utf-8"))
+        elif kind == "signed":
+            receiver.on_signed(member, event["id"], event["words"].encode("utf-8"))
         elif kind == "delete":
             receiver.on_delete(member, event["id"])
         elif kind == "edit":

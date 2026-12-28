@@ -1925,6 +1925,11 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (void)wholeAfterMs:(int64_t)delayMs run:(nonnull dispatch_block_t)block NS_SWIFT_NAME(wholeAfter(ms:run:));
 @end
 
+// 27.12.2026 (task 50, MSG-44, docs/LONG-TEXTS.md 7.5): the maps of the wholes a member serves with the history
+// (OCTGroupWholeRelayed.h), which GroupWholeRelayedTests and the runs of LongTextVectorsTests play with an app of the
+// test's own. objcTox is unchanged by this declaration.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupWholeRelayed.h"
+
 // 24.12.2026 (GRP-33, docs/GROUP-MODERATION.md): the rules of a group's moderation, from their own header (Foundation
 // only), which GroupModerationVectorTests runs against every case of the vectors.
 #import <objcTox/OCTGroupModeration.h>

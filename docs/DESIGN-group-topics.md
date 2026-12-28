@@ -478,7 +478,9 @@ A lossless group custom packet of version `0x02`, which every shipped client dro
     - a file: in the topic of its id (12.4), else in General;
     - the caption of a photo or an album, and the line of a forwarded file: where their file stands. They are the texts
       that the chat draws under a picture and over a file (tools/replies, tools/forwards), and for the rows of the
-      history by DESIGN-ngc-signed-history-sync.md section 13 rule 6. The rows are in the order this device stored
+      history by DESIGN-ngc-signed-history-sync.md section 13 rule 6. A picture there is a file the chat draws as a
+      photo or a video by the type its name gives: an image, an AVIF or a HEIC where the device decodes it, or a video,
+      never audio or a voice note; its bytes, here or not, change nothing. The rows are in the order this device stored
       them, as they came (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4, rule 5), not by the times they say: a text that came
       before a photo or a video alone is no caption of it;
     - an event: in the topic that it names, taken or not;

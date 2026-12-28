@@ -35,15 +35,16 @@ NS_ASSUME_NONNULL_BEGIN
  * of its caption are rows of its group, which stand in General. So does a row of a member hidden here (hiddenAuthorKeys),
  * whatever it carries, and it puts no label (rules 8, 33 and 42).
  *
- * The rows near the time a reply's head names are read by the second of each time of a row (OCTForumTopicDated, indexed):
- * those of a group with topics are kept in the write of each row, and those of the rows stored before its label by a
- * walk of them (kOCTForumTopicWalkPrefix), in writes of their own of kOCTForumTopicRowsPerWalk rows at most, away from
- * the write that labels the group: the realm manager runs it in the background, and a walk stopped goes on where it
- * stopped as the profile opens. A group of hundreds of thousands of rows held that write, and the main thread that
- * makes it, for tens of seconds. The walk takes the rows in the order of their ids, which a pass through the rows of
- * the group reads ten thousand at a time before the writes that take them, outside them: a write of the walk reads
- * none of the other rows of the group, and goes on after the row its record names, by its id. While the walk of a
- * group waits, its rows near that time are read through the rows of the group, by the same times.
+ * The rows near the time a reply's head names, and the latest rows before a text, are read by the second of each time
+ * of a row (OCTForumTopicDated, indexed): those of a group with topics are kept in the write of each row, and those of
+ * the rows stored before its label by a walk of them (kOCTForumTopicWalkPrefix), in writes of their own of
+ * kOCTForumTopicRowsPerWalk rows at most, away from the write that labels the group: the realm manager runs it in the
+ * background, and a walk stopped goes on where it stopped as the profile opens. A group of hundreds of thousands of
+ * rows held that write, and the main thread that makes it, for tens of seconds. The walk takes the rows in the order of
+ * their ids, which a pass through the rows of the group reads ten thousand at a time before the writes that take them,
+ * outside them: a write of the walk reads none of the other rows of the group, and goes on after the row its record
+ * names, by its id. While the walk of a group waits, both are read through the rows of the group: its rows near that
+ * time by the same times, its latest rows by their order.
  */
 
 /// What the chat draws, which the app knows. Called in the write that stores the row, on the queue of the realm manager,
@@ -184,8 +185,10 @@ FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
                                         realm:(RLMRealm *)realm NS_SWIFT_NAME(rows(ofChat:datedNearMs:withinMs:realm:));
 
 /// The rows of the chat `chatId` the chat shows before `row` within kOCTForumTopicLatestWithinMs and in the second
-/// after it, the lines of this device aside, the latest first, at most kOCTForumTopicLatestRows: those whose caption or
-/// line `row` may be, as the place of a text reads them, in the write that stores it.
+/// after it, the lines of this device aside, the latest first, rows of the same two times by their ids, at most
+/// kOCTForumTopicLatestRows: those whose caption or line `row` may be, as the place of a text reads them, in the write
+/// that stores it. Read by the index of the seconds of the times kept; through the rows of the group while its walk
+/// waits, the same rows in the same order.
 + (NSArray<OCTMessageAbstract *> *)latestRowsBeforeRow:(OCTMessageAbstract *)row
                                                 inChat:(NSString *)chatId
                                                  realm:(RLMRealm *)realm NS_SWIFT_NAME(latestRows(before:inChat:realm:));

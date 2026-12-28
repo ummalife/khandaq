@@ -671,6 +671,11 @@
         <translation>повідомлень поки немає</translation>
     </message>
     <message>
+        <source>Message</source>
+        <comment>row preview of a message whose text shows no word, such as one of spaces only; as chat_list_preview_empty on the phones</comment>
+        <translation>Повідомлення</translation>
+    </message>
+    <message>
         <source>typing</source>
         <comment>row preview while the contact types</comment>
         <translation>друкує</translation>

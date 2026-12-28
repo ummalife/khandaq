@@ -151,6 +151,8 @@ enum class Text
     TranscriptUnread,
     HintRequestSent,
     HintNoMessages,
+    // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 3): the line of a text with no words.
+    PreviewNoWords,
     Typing,
     // KHANDAQ (beta ideas 2026-11-20): words typed in a conversation and not sent.
     DraftPreview,

@@ -552,8 +552,8 @@ final class VideoMessageSession {
 
     /// KHANDAQ (APP-13 i23, docs/SPOKEN.md section 5): VoiceOver's escape while an overlay stands does what the way
     /// back does, as TalkBack's Back does on Android: the conversation goes, and the circle with it (its
-    /// viewWillDisappear ends a recording; a preview goes with its session). Nothing, and false, where there is no way
-    /// back.
+    /// viewDidDisappear ends a recording, APP-13 i24; a preview goes with its session). Nothing, and false, where there
+    /// is no way back.
     private func goBack() -> Bool {
         guard let presenter = presenter, let navigation = presenter.navigationController,
               navigation.topViewController === presenter, navigation.viewControllers.count > 1 else {

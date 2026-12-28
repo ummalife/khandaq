@@ -795,9 +795,6 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ: mark read on EXIT too — viewWillAppear alone misses messages that arrived while the
         // chat was open, leaving the unread badge stuck after the user has actually read everything.
         updateLastReadDate()
-        // KHANDAQ (#G7-lock, review): a slide-up-locked recording survives a finger-lift, so leaving the
-        // chat would otherwise leave it running off-screen (AVAudioSession held + temp file orphaned).
-        chatInputView?.abortActiveRecordingIfNeeded()
         chatInputViewManager?.endUserInteraction()
         replyController.savePending(forChatId: chat.uniqueIdentifier)
         // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.
@@ -805,6 +802,15 @@ class ChatPrivateController: PortraitChatController {
             replyReturns.clear()
         }
         delegate?.chatPrivateControllerWillDisappear(self)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // KHANDAQ (#G7-lock, review): a slide-up-locked recording survives a finger-lift, so leaving the
+        // chat would otherwise leave it running off-screen (AVAudioSession held + temp file orphaned).
+        // KHANDAQ (APP-13 i24, docs/SPOKEN.md section 5): it ends once the chat is gone, not as the way back begins: a
+        // swipe back given up keeps it, a circle's live overlay too, as Android's circle lives till its Back is done.
+        chatInputView?.abortActiveRecordingIfNeeded()
     }
 
     override func viewDidAppear(_ animated: Bool) {

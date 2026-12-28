@@ -6,8 +6,10 @@ import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.MatrixCursor;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.MetricAffectingSpan;
@@ -30,6 +32,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import androidx.annotation.NonNull;
 import androidx.core.view.ContentInfoCompat;
 import androidx.core.view.ViewCompat;
 import androidx.test.core.app.ApplicationProvider;
@@ -52,10 +55,17 @@ public class ComposerMediaPasteTest
     private static final Uri PHOTO = Uri.parse("content://" + AUTHORITY + "/photo/1");
     private static final Uri VIDEO = Uri.parse("content://" + AUTHORITY + "/video/2");
     private static final Uri DOCUMENT = Uri.parse("content://" + AUTHORITY + "/document/3");
+    private static final Uri SVG = Uri.parse("content://" + AUTHORITY + "/svg/drawing.svg");
+    private static final Uri SVG_TOO = Uri.parse("content://" + AUTHORITY + "/svg/map.svgz");
+    /** A file its provider gives no type: an SVG by its name alone. */
+    private static final Uri NAMED = Uri.parse("content://" + AUTHORITY + "/named/Plan.SVG");
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
     private final Context context = ApplicationProvider.getApplicationContext();
     private final List<List<Uri>> sent = new ArrayList<>();
+    /** The files the chat was asked about (ComposerMediaPaste.Sink.ask), and what asks about the next after each. */
+    private final List<Uri> asked = new ArrayList<>();
+    private final List<Runnable> nexts = new ArrayList<>();
 
     /** A provider that says what its files are, as a file manager's or a gallery's does. */
     public static final class MediaProvider extends ContentProvider
@@ -78,6 +88,14 @@ public class ComposerMediaPasteTest
             {
                 return "video/mp4";
             }
+            if (path.startsWith("/svg/"))
+            {
+                return "image/svg+xml";
+            }
+            if (path.startsWith("/named/"))
+            {
+                return null;
+            }
             return "application/pdf";
         }
 
@@ -85,7 +103,20 @@ public class ComposerMediaPasteTest
         public Cursor query(final Uri uri, final String[] projection, final String selection,
                             final String[] selectionArgs, final String sortOrder)
         {
-            return null;
+            final String path = uri.getPath() == null ? "" : uri.getPath();
+            if (!path.startsWith("/named/") || projection == null)
+            {
+                return null;
+            }
+            // Its name, and no type.
+            final MatrixCursor row = new MatrixCursor(projection);
+            final Object[] values = new Object[projection.length];
+            for (int i = 0; i < projection.length; i++)
+            {
+                values[i] = OpenableColumns.DISPLAY_NAME.equals(projection[i]) ? uri.getLastPathSegment() : null;
+            }
+            row.addRow(values);
+            return row;
         }
 
         @Override
@@ -121,6 +152,26 @@ public class ComposerMediaPasteTest
     private ContentInfoCompat received(final ContentInfoCompat payload)
     {
         return new ComposerMediaPaste.Listener(sent::add).onReceiveContent(new EditText(context), payload);
+    }
+
+    /** As a chat receives a paste: photos and videos to the preview, and a file pasted asked about. */
+    private ContentInfoCompat receivedAsking(final ContentInfoCompat payload)
+    {
+        final ComposerMediaPaste.Sink chat = new ComposerMediaPaste.Sink()
+        {
+            @Override
+            public void send(@NonNull final List<Uri> uris)
+            {
+                sent.add(uris);
+            }
+
+            public void ask(@NonNull final Uri file, @NonNull final Runnable next)
+            {
+                asked.add(file);
+                nexts.add(next);
+            }
+        };
+        return new ComposerMediaPaste.Listener(chat).onReceiveContent(new EditText(context), payload);
     }
 
     @Test
@@ -195,6 +246,63 @@ public class ComposerMediaPasteTest
         assertEquals(1, sent.size());
     }
 
+    /**
+     * KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG pasted goes as a file, asked about as a document picked
+     * with File, never through the send preview of photos, which draws no picture of it.
+     */
+    @Test
+    public void a_pasted_svg_of_a_clip_that_says_it_holds_images_is_asked_about_and_not_sent_to_the_preview()
+    {
+        Robolectric.setupContentProvider(MediaProvider.class, AUTHORITY);
+        final ContentInfoCompat payload = payload(ContentInfoCompat.SOURCE_CLIPBOARD, new String[]{"image/svg+xml"},
+                                                  new ClipData.Item(SVG)).build();
+        assertNull("nothing is left for the field", receivedAsking(payload));
+        assertTrue("nothing goes to the preview", sent.isEmpty());
+        assertEquals(Collections.singletonList(SVG), asked);
+    }
+
+    @Test
+    public void a_pasted_svg_of_a_clip_that_does_not_say_what_it_holds_is_asked_about_and_not_pasted_as_text()
+    {
+        Robolectric.setupContentProvider(MediaProvider.class, AUTHORITY);
+        final ContentInfoCompat payload = payload(ContentInfoCompat.SOURCE_CLIPBOARD,
+                                                  new String[]{ClipDescription.MIMETYPE_TEXT_URILIST},
+                                                  new ClipData.Item(NAMED)).build();
+        assertNull("the field pastes no text of it", receivedAsking(payload));
+        assertTrue(sent.isEmpty());
+        assertEquals(Collections.singletonList(NAMED), asked);
+    }
+
+    @Test
+    public void a_photo_pasted_with_an_svg_goes_to_the_preview_and_the_svg_is_asked_about()
+    {
+        Robolectric.setupContentProvider(MediaProvider.class, AUTHORITY);
+        final ContentInfoCompat payload = payload(ContentInfoCompat.SOURCE_CLIPBOARD,
+                                                  new String[]{"image/jpeg", "image/svg+xml"},
+                                                  new ClipData.Item(PHOTO), new ClipData.Item(SVG)).build();
+        assertNull(receivedAsking(payload));
+        assertEquals(Collections.singletonList(Collections.singletonList(PHOTO)), sent);
+        assertEquals(Collections.singletonList(SVG), asked);
+    }
+
+    @Test
+    public void two_svgs_pasted_together_are_asked_about_one_by_one()
+    {
+        Robolectric.setupContentProvider(MediaProvider.class, AUTHORITY);
+        final ContentInfoCompat payload = payload(ContentInfoCompat.SOURCE_CLIPBOARD, new String[]{"image/svg+xml"},
+                                                  new ClipData.Item(SVG), new ClipData.Item(SVG_TOO)).build();
+        assertNull(receivedAsking(payload));
+        assertEquals("the second waits until the question of the first is closed", Collections.singletonList(SVG),
+                     asked);
+        nexts.get(0).run();
+        assertEquals(Arrays.asList(SVG, SVG_TOO), asked);
+        // A question closed twice asks about the next one once; after the last nothing is asked.
+        nexts.get(0).run();
+        nexts.get(1).run();
+        assertEquals(Arrays.asList(SVG, SVG_TOO), asked);
+        assertTrue(sent.isEmpty());
+    }
+
     @Test
     public void the_field_offers_keyboards_images_and_videos_and_hands_what_it_receives_to_the_preview()
     {
@@ -208,15 +316,41 @@ public class ComposerMediaPasteTest
         assertEquals(Collections.singletonList(Collections.singletonList(PHOTO)), sent);
     }
 
+    /**
+     * Both chats send the photos and videos pasted into their field through the preview, and ask about an SVG pasted
+     * as about a document picked with File (AirFileSendQuestion), the next once the question is closed.
+     */
     @Test
     public void both_chats_send_what_is_pasted_into_their_field_through_the_preview()
     {
-        assertTrue(bare(read(JAVA + "MessageListActivity.java")).contains(
-                "ChatReplyPreviewController.bind(this,ml_new_message);"
-                + "ComposerMediaPaste.attach(ml_new_message,this::sendPickedMediaToPreview);"));
-        assertTrue(bare(read(JAVA + "GroupMessageListActivity.java")).contains(
-                "ChatReplyPreviewController.bind(this,ml_new_group_message);"
-                + "ComposerMediaPaste.attach(ml_new_group_message,this::sendPickedMediaToGroup);"));
+        final String chat = bare(read(JAVA + "MessageListActivity.java"));
+        assertTrue(chat.contains("ChatReplyPreviewController.bind(this,ml_new_message);"
+                                 + "ComposerMediaPaste.attach(ml_new_message,newComposerMediaPaste.Sink(){"
+                                 + "@Overridepublicvoidsend(finalList<Uri>uris){sendPickedMediaToPreview(uris);}"
+                                 + "@Overridepublicvoidask(finalUrifile,finalRunnablenext){askPastedFile(file,next);}"
+                                 + "});"));
+        assertAskedAsAFile(chat, "AirFileSendQuestion.askThen(this,file,null,()->{prepareFriendMediaSendContext();",
+                           "add_attachment(this,data,data,-1,true);");
+        final String group = bare(read(JAVA + "GroupMessageListActivity.java"));
+        assertTrue(group.contains("ChatReplyPreviewController.bind(this,ml_new_group_message);"
+                                  + "ComposerMediaPaste.attach(ml_new_group_message,newComposerMediaPaste.Sink(){"
+                                  + "@Overridepublicvoidsend(finalList<Uri>uris){sendPickedMediaToGroup(uris);}"
+                                  + "@Overridepublicvoidask(finalUrifile,finalRunnablenext){askPastedFile(file,next);}"
+                                  + "});"));
+        assertAskedAsAFile(group, "AirFileSendQuestion.askThen(this,file,group_id,()->{prepareGroupMediaSendContext();",
+                           "add_attachment_ngc(this,data,data,group_id,true);");
+    }
+
+    /** The question of an SVG pasted: its Send sends it byte for byte, and the next is asked once it is closed. */
+    private static void assertAskedAsAFile(final String chat, final String question, final String send)
+    {
+        final int method = chat.indexOf("privatevoidaskPastedFile(finalUrifile,finalRunnablenext){");
+        final int ask = chat.indexOf(question, method);
+        final int asFile = chat.indexOf("OutgoingMedia.sendingAsFiles(java.util.Collections.singleton(file),()->{"
+                                        + send + "});", ask);
+        final int next = chat.indexOf("},next);", asFile);
+        assertTrue(chat.substring(Math.max(method, 0), Math.min(chat.length(), Math.max(method, 0) + 900)),
+                   method > 0 && ask > method && asFile > ask && next > asFile);
     }
 
     private static String bare(final String source)

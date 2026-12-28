@@ -11408,6 +11408,69 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         XCTAssertFalse(offline.contains(String(localized: "air_file_failed_incoming")), "\(offline)")
     }
 
+    /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the screen tells objcTox of each file of a
+    /// member it draws (groupFileRowDrawn:), which may then come by itself; of a file of ours, nothing.
+    func testTheScreenTellsOfEachFileOfAMemberItDraws() throws {
+        let (chat, realmManager) = try group()
+        let waits = try storeTheirs("waits.mp4", type: .waitingConfirmation, at: lastRead - 90, in: chat, realmManager)
+        let closed = try storeTheirs("closed.pdf", type: .canceled, pausedBy: .appClosed, at: lastRead - 60, in: chat,
+                                     realmManager)
+        let ours = try storeTheirs("ours.pdf", type: .loading, at: lastRead - 30, in: chat, realmManager)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        ours.groupSenderPeerId = 0
+        try realm.commitWriteTransaction()
+        XCTAssertTrue(ours.isOutgoing(), "the row is not ours")
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        // The table draws its rows itself: the test asks it for none.
+        let table = try XCTUnwrap(screen.tableView)
+        table.layoutIfNeeded()
+
+        let drawn = Set((table.indexPathsForVisibleRows ?? []).map { screen.messageEntry(atDisplayIndex: $0.row).message.uniqueIdentifier })
+        XCTAssertTrue(drawn.isSuperset(of: [waits, closed, ours].map { $0.uniqueIdentifier }), "a row was not drawn: \(drawn)")
+        let told = Set(groups.drawnGroupFileRows.map { $0.uniqueIdentifier })
+        XCTAssertTrue(told.isSuperset(of: [waits.uniqueIdentifier, closed.uniqueIdentifier]),
+                      "a file of a member drawn was not told: \(told)")
+        XCTAssertFalse(told.contains(ours.uniqueIdentifier), "a file of ours was told")
+    }
+
+    /// KHANDAQ (GRP-28, section 12 rule 5): the mark of a row kept back (OCTMessageFilePausedByKeptBack, 1 << 5) changes
+    /// nothing of how a file of a member is drawn: one that waits for a tap, one cut off by a close and one stopped here
+    /// are drawn with it as without it: the words of their cells, what VoiceOver hears of them and every pixel.
+    func testTheMarkOfARowKeptBackChangesNothingOfItsCell() throws {
+        let (chat, realmManager) = try group()
+        let rows = [
+            try storeTheirs("waits.mp4", type: .waitingConfirmation, at: lastRead - 90, in: chat, realmManager),
+            try storeTheirs("closed.mp4", type: .canceled, pausedBy: .appClosed, at: lastRead - 60, in: chat,
+                            realmManager),
+            try storeTheirs("stopped.pdf", type: .canceled, pausedBy: .userCancel, at: lastRead - 30, in: chat,
+                            realmManager),
+        ]
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let before = try rows.map { try drawn($0, in: screen) }
+
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        for row in rows {
+            let file = try XCTUnwrap(row.messageFile)
+            file.pausedBy = try XCTUnwrap(OCTMessageFilePausedBy(rawValue: file.pausedBy.rawValue | 1 << 5))
+        }
+        try realm.commitWriteTransaction()
+        settle(for: 0.6)
+
+        for (row, was) in zip(rows, before) {
+            let name = row.messageFile?.fileName ?? "?"
+            XCTAssertNotEqual((row.messageFile?.pausedBy.rawValue ?? 0) & 1 << 5, 0, "\(name) has no mark")
+            let now = try drawn(row, in: screen)
+            XCTAssertEqual(now.words, was.words, "\(name) says other words with the mark")
+            XCTAssertEqual(now.heard, was.heard, "VoiceOver hears otherwise of \(name) with the mark")
+            XCTAssertTrue(now.pixels == was.pixels, "\(name) is drawn otherwise with the mark")
+        }
+    }
+
     /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): a member's video tapped while it comes shows the ring of what
     /// came and is not stopped by the tap. Once all its bytes are here nothing opens by itself: a screen reader hears
     /// "Video downloaded", once, its bubble being on the screen; a tap on it opens the gallery.
@@ -11660,6 +11723,29 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         let table = try XCTUnwrap(screen.tableView)
         let at = IndexPath(row: try row(of: message, in: screen).display, section: 0)
         return try XCTUnwrap(screen.tableView(table, cellForRowAt: at) as? ChatGenericFileCell)
+    }
+
+    /// How the screen draws the file `message` now, in a cell of the size of its row: the words of its labels, what
+    /// VoiceOver hears of it (labels, values, hints and actions) and its pixels.
+    private func drawn(_ message: OCTMessageAbstract,
+                       in screen: ChatGroupController) throws -> (words: [String], heard: [String], pixels: Data) {
+        let table = try XCTUnwrap(screen.tableView)
+        let at = IndexPath(row: try row(of: message, in: screen).display, section: 0)
+        let cell = try fileCell(of: message, in: screen)
+        cell.frame = CGRect(origin: .zero, size: table.rectForRow(at: at).size)
+        cell.layoutIfNeeded()
+        let pixels = UIGraphicsImageRenderer(bounds: cell.bounds).pngData { context in
+            cell.layer.render(in: context.cgContext)
+        }
+        func heard(_ view: UIView) -> [String] {
+            var said: [String] = []
+            if view.isAccessibilityElement {
+                said += [view.accessibilityLabel, view.accessibilityValue, view.accessibilityHint].compactMap { $0 }
+                said += (view.accessibilityCustomActions ?? []).map { $0.name }
+            }
+            return said + view.subviews.flatMap(heard)
+        }
+        return (try shownWords(of: message, in: screen), heard(cell), pixels)
     }
 }
 

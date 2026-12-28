@@ -555,6 +555,16 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (BOOL)stopGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error;
 
 /**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the screen of the chat draws the row of a
+ * member's file. A row of the history kept back (OCTMessageFilePausedByKeptBack), or one that asked here and stopped
+ * coming without the person stopping it, asks for its bytes by itself once the downloads setting, its member and a
+ * source of its bytes let it, under the count of the rows of the history of its chat that come. A row is looked at at
+ * most once in 15 seconds, while its author is in the group for a row without its author's signature; one given up in
+ * this run is not. Main thread; it is looked at on a later turn of the main queue, out of the drawing of the screen.
+ */
+- (void)groupFileRowDrawn:(nonnull OCTMessageAbstract *)message;
+
+/**
  * KHANDAQ (02.12.2026, MED-13): Send again on a file of ours in a group that did not go, cancelled or failed. The same
  * entry goes again, with the same id: it shows as going at once, a member who has a part of it completes that one, and
  * a member who asks for it later gets it. It waits for the group as a new file does when nobody there can get it now.

@@ -4144,6 +4144,9 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         existing.messageFile.fileName = fileName;
         [existing.messageFile internalSetFilePath:filePath];
         existing.messageFile.groupTransferProgress = 1.0f;
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): here whole, a row of the history is no
+        // longer one kept back, whichever lookup above found it (OCTMessageFilePausedByKeptBack).
+        existing.messageFile.pausedBy &= ~OCTMessageFilePausedByKeptBack;
         // KHANDAQ: do NOT re-stamp the sender here. groupSenderPeerId was set at file BEGIN, when the
         // peer_id was valid for the real sender. NGC reuses peer_ids on leave/rejoin, so the peer_id
         // at COMPLETION time can belong to a different peer (or self) — overwriting it here made an

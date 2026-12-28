@@ -218,6 +218,8 @@ class CallActiveController: CallBaseController {
     // the box follows `swapped` (R6).
     fileprivate let remoteSlot = AirCallVideoSlot()
     fileprivate let ownSlot = AirCallVideoSlot()
+    /// Task 55: the level of your camera's preview (AirCallPreviewLevel), with the camera and layer it was made for.
+    fileprivate var previewLevel: (camera: String, layer: CALayer, level: AirCallPreviewLevel)?
     fileprivate var swapped = false
     /// The corner the box was last let go in; nil until then, bottom trailing.
     fileprivate var ownCorner: AirCallStage.Corner?
@@ -796,12 +798,12 @@ private extension CallActiveController {
 
     /// Task 23: your preview turned as the screen stands, whatever turned it since (objcTox turned it by the phone
     /// until task 23), and the shape of the box read from that same turn, so the two never disagree. True when the
-    /// shape changed.
+    /// shape changed. Task 55: as its camera's level says, where the system gives one (ownPreviewAngle).
     @discardableResult
     func updateOwnFrame() -> Bool {
         var frame: CGSize?
         if let layer = videoPreviewLayer {
-            let angle = AirCallCamera.previewRotationAngle(for: screenOrientation())
+            let angle = ownPreviewAngle(of: layer)
             if let preview = layer as? AirCallCameraPreview, let shown = preview.shownRotationAngle, shown != angle {
                 preview.turnPreview(to: angle)
                 // Task 33: a preview its layer turned stands with its sides swapped (AirCallCamera.place).
@@ -809,11 +811,33 @@ private extension CallActiveController {
             }
             frame = AirCallCamera.shownFrame(of: layer, angle: angle)
         }
+        else {
+            previewLevel = nil
+        }
         guard frame != ownSlot.layerFrame else {
             return false
         }
         ownSlot.layerFrame = frame
         return true
+    }
+
+    /// Task 55 (28.12.2026): the turn your preview takes: the level of its camera where the system gives one
+    /// (AirCallPreviewLevel), which knows how that camera is mounted, else as the screen stands (task 23). A level is
+    /// made once for a camera and a layer, while the screen is in a window, and read again each time it tells a change.
+    func ownPreviewAngle(of layer: CALayer) -> CGFloat {
+        let byScreen = AirCallCamera.previewRotationAngle(for: screenOrientation())
+        guard let preview = layer as? AirCallCameraPreview, let camera = preview.cameraID, isViewLoaded,
+              view.window != nil else {
+            previewLevel = nil
+            return byScreen
+        }
+        if let kept = previewLevel, kept.camera == camera, kept.layer === layer {
+            return kept.level.previewAngle
+        }
+        previewLevel = preview.makeLevel(changed: { [weak self] in
+            self?.cameraMayHaveChanged()
+        }).map { (camera: camera, layer: layer, level: $0) }
+        return previewLevel?.level.previewAngle ?? byScreen
     }
 
     /// How the call screen stands now.

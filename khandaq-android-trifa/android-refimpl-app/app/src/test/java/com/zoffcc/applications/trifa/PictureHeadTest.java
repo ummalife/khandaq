@@ -590,10 +590,15 @@ public class PictureHeadTest
                                  + "context,m));"));
         assertTrue(menu.contains("held.facts.pictureHere=held.facts.fileHere&&(PictureHead.isGroupPicture(context,m)"
                                  + "||HelperFiletransfer.isGroupVideoMessage(context,m));"));
+        // Copy Photo too (28.12.2026), as iOS copies such a picture.
+        final String copy = bare("AirPhotoCopy.java");
+        assertTrue(copy.contains("finalStringmimeType=PictureHead.drawnType(context,m);"));
+        assertTrue(copy.contains("if(!PictureHead.isGroupPicture(context,g)||!MediaAlbumUi.Cell.hereGroup(g))"));
+        assertTrue(copy.contains("finalStringmimeType=PictureHead.drawnType(context,g);"));
     }
 
     @Test
-    public void the_words_captions_and_copy_photo_of_a_file_go_by_its_name()
+    public void the_words_and_captions_of_a_file_go_by_its_name()
     {
         final String viewer = bare("ChatMediaHelper.java");
         assertTrue(ChatPinsTest.body(viewer, "publicstaticStringmessageMediaDisplayLabel(").contains(
@@ -604,9 +609,6 @@ public class PictureHeadTest
         assertTrue(caption.contains("finalStringmime=HelperFiletransfer.guess_message_file_mime_type(c,m);"));
         assertTrue(caption.contains(
                 "returnHelperFiletransfer.isGroupImageMessage(c,m)||HelperFiletransfer.isGroupVideoMessage(c,m);"));
-        final String copy = bare("AirPhotoCopy.java");
-        assertTrue(copy.contains("finalStringmimeType=HelperFiletransfer.guess_message_file_mime_type(context,m);"));
-        assertTrue(copy.contains("if(!HelperFiletransfer.isGroupImageMessage(context,g)||"));
         // Only these read a file by its first bytes.
         File sources = new File(JAVA);
         if (!sources.isDirectory())
@@ -622,8 +624,9 @@ public class PictureHeadTest
                 readers.add(source.getName());
             }
         }
-        assertEquals(new TreeSet<>(Arrays.asList("AirFileEntry.java", "AirMessagePopup.java", "ChatGalleryRead.java",
-                                                 "ChatMediaHelper.java", "ChatTransferProgressHelper.java",
+        assertEquals(new TreeSet<>(Arrays.asList("AirFileEntry.java", "AirMessagePopup.java", "AirPhotoCopy.java",
+                                                 "ChatGalleryRead.java", "ChatMediaHelper.java",
+                                                 "ChatTransferProgressHelper.java",
                                                  "GroupMessageListHolder_file_incoming_state_cancel.java",
                                                  "GroupMessageListHolder_file_outgoing_state_cancel.java",
                                                  "HelperFiletransfer.java", "HelperGeneric.java",

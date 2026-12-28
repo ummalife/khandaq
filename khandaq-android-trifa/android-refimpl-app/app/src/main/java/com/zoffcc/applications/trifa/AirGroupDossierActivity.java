@@ -1453,7 +1453,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
      * goes out: the members keep theirs (deleting single messages may retract our own for everyone, this
      * does not).
      */
-    private static void clearHistoryHere(final String groupId)
+    static void clearHistoryHere(final String groupId)
     {
         final String id = groupId.toLowerCase(Locale.ROOT);
         // KHANDAQ (tester 21.11, 8256/8261): a cleared history stays cleared: the messages the members could still

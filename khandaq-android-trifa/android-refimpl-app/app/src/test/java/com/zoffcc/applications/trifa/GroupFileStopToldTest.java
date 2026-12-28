@@ -498,14 +498,14 @@ public class GroupFileStopToldTest
     }
 
     /** The BEGIN of the member's file, as its sender sends it. */
-    private static byte[] beginOf(final GroupMessage m)
+    static byte[] beginOf(final GroupMessage m)
     {
         return NgcGroupFileTransfer.beginOfV1(msgIdOf(m), m.file_name.getBytes(StandardCharsets.UTF_8), m.filesize,
                                               (int) LargeFileRules.chunks(m.filesize), 0L);
     }
 
     /** The STOP of a file, built here byte by byte (docs/LARGE-FILES.md section 3). */
-    private static byte[] stopOf(final GroupMessage m, final byte version)
+    static byte[] stopOf(final GroupMessage m, final byte version)
     {
         final byte[] stop = new byte[40];
         System.arraycopy(new byte[]{0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35, version, 0x15}, 0, stop, 0, 8);
@@ -525,13 +525,13 @@ public class GroupFileStopToldTest
                                                                                 packet.length);
     }
 
-    private static byte[] msgIdOf(final GroupMessage m)
+    static byte[] msgIdOf(final GroupMessage m)
     {
         return HelperGeneric.hex_to_bytes(m.msg_id_hash);
     }
 
     /** The chunk of the file the packet carries, BEGIN for its BEGIN; null for any other packet. */
-    private static Integer chunkOf(final byte[] data, final GroupMessage m)
+    static Integer chunkOf(final byte[] data, final GroupMessage m)
     {
         if (data.length < 40 || !Arrays.equals(Arrays.copyOfRange(data, 8, 40), msgIdOf(m)))
         {
@@ -549,7 +549,7 @@ public class GroupFileStopToldTest
     }
 
     /** The BEGINs and chunks of the file that went to the member, in their order. */
-    private static List<Integer> wentTo(final long peer, final GroupMessage m)
+    static List<Integer> wentTo(final long peer, final GroupMessage m)
     {
         final List<Integer> went = new ArrayList<>();
         for (final Tox.Sent sent : Tox.SENT)
@@ -563,7 +563,7 @@ public class GroupFileStopToldTest
         return went;
     }
 
-    private static List<Integer> upTo(final int last)
+    static List<Integer> upTo(final int last)
     {
         final List<Integer> all = new ArrayList<>();
         all.add(BEGIN);
@@ -575,7 +575,7 @@ public class GroupFileStopToldTest
     }
 
     /** All that went is a STOP of the file to each of {@code peers}, once each, in the version given. */
-    private static void assertStopsTo(final GroupMessage m, final byte version, final long... peers)
+    static void assertStopsTo(final GroupMessage m, final byte version, final long... peers)
     {
         final List<Long> to = new ArrayList<>();
         for (final Tox.Sent sent : Tox.SENT)
@@ -658,7 +658,7 @@ public class GroupFileStopToldTest
     }
 
     /** What the serve of a member's file reads: the name its author's signature covers, and no tail. */
-    private static final class SignedName implements GroupFileHolderServe.Device
+    static final class SignedName implements GroupFileHolderServe.Device
     {
         private final byte[] name;
 

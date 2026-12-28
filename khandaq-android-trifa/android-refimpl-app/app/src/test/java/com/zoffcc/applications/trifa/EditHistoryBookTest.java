@@ -407,7 +407,7 @@ public class EditHistoryBookTest
                                                        "static void delete_group_now(")).contains(
                 "delete_group_all_messages(f2.group_identifier);"));
         final String dossier = ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java");
-        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(dossier, "private static void clearHistoryHere(")).contains(
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(dossier, "static void clearHistoryHere(")).contains(
                 "TrifaToxService.orma.deleteFromGroupMessage().group_identifierEq(id).execute();"));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(dossier, "private void askRemoveSystem()")).contains(
                 "TrifaToxService.orma.deleteFromGroupMessage().group_identifierEq(id).tox_group_peer_pubkeyEq("));

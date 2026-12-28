@@ -617,7 +617,7 @@ public class GroupMessageTombstonesTest
                      "orma.deleteFromGroupMessage().idEq(gm.id).execute();");
 
         final String clear = bare(body(code("AirGroupDossierActivity.java"),
-                                       "private static void clearHistoryHere(final String groupId)"));
+                                       "static void clearHistoryHere(final String groupId)"));
         assertBefore(clear, "HelperMessageDelete.rememberClearedGroupHistory(id);",
                      "TrifaToxService.orma.deleteFromGroupMessage().group_identifierEq(id).execute();");
     }

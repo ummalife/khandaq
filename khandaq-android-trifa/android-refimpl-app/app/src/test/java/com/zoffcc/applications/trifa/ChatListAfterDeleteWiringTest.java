@@ -54,7 +54,7 @@ public class ChatListAfterDeleteWiringTest
     public void a_group_cleared_here_tells_the_list_too()
     {
         final String dossier = code("AirGroupDossierActivity.java");
-        assertInOrder(body(dossier, "private static void clearHistoryHere(final String groupId)"),
+        assertInOrder(body(dossier, "static void clearHistoryHere(final String groupId)"),
                       "TrifaToxService.orma.deleteFromGroupMessage().group_identifierEq(id).execute();",
                       "AirRepository.onGroupMessageDeleted(id);");
         assertInOrder(body(dossier, "private void askRemoveSystem()"),

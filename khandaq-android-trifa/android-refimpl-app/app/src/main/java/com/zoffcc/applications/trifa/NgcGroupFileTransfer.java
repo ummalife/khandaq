@@ -632,6 +632,24 @@ public final class NgcGroupFileTransfer
         return true;
     }
 
+    /**
+     * KHANDAQ (PARITY MED-18, inbox #106): whether the person stopped the file here (Decline or Cancel,
+     * HelperGroup.stop_ngc_incoming_file) while a packet of it went past the check of the stop: its packets come on
+     * the tox thread, the stop on the main one. What that packet opened or wrote after the stop took what came goes
+     * again, as the stop left it, and its watchdog asks nothing more. True when it was stopped.
+     */
+    private static boolean stoppedMeanwhile(final String groupId, final String msgIdHex, final String partPath)
+    {
+        if (!HelperGroup.is_ngc_incoming_stopped(groupId, msgIdHex))
+        {
+            return false;
+        }
+        HelperGeneric.logI(TAG, "stopped here meanwhile msg=" + msgIdHex.substring(0, Math.min(8, msgIdHex.length())));
+        HelperGroup.disarm_ngc_incoming_file_timeout(groupId, msgIdHex);
+        dropIncoming(groupId, msgIdHex, partPath);
+        return true;
+    }
+
     static boolean hasIncomingAssemblyInProgress(final String groupId, final String msgIdHash)
     {
         if (groupId == null || msgIdHash == null)
@@ -1450,6 +1468,12 @@ public final class NgcGroupFileTransfer
             {
                 return;
             }
+            // KHANDAQ (PARITY MED-18): nor a file the person stopped since the downloads setting read it above: no
+            // assembly of it opens.
+            if (HelperGroup.is_ngc_incoming_stopped(groupId, msgIdHex))
+            {
+                return;
+            }
 
             if (replaceExisting)
             {
@@ -1477,6 +1501,11 @@ public final class NgcGroupFileTransfer
             putAssembly(assemblyKey, asm);
             // KHANDAQ (task 41, section 12 rule 6): whose the bytes of a row of the history are, for its hash.
             GroupFileSources.bytesCome(dbMessage, beginFromPubkey, asm.receivedCount > 0);
+            // KHANDAQ (PARITY MED-18): a stop that came while it opened found no assembly to take: what it opened goes.
+            if (stoppedMeanwhile(groupId, msgIdHex, asm.outPath))
+            {
+                return;
+            }
 
             HelperGeneric.logI(TAG, "handleBegin:recv gn=" + groupNumber + " peer=" + peerId + " msg="
                     + msgIdHex.substring(0, 8) + " size=" + totalSize + " chunks=" + totalChunks);
@@ -1567,6 +1596,11 @@ public final class NgcGroupFileTransfer
                         if (asm != null)
                         {
                             assemblies.put(assemblyKey, asm);
+                            // KHANDAQ (PARITY MED-18): as a BEGIN's assembly (handleIncomingBegin).
+                            if (stoppedMeanwhile(groupId, msgIdHex, asm.outPath))
+                            {
+                                return;
+                            }
                             HelperGroup.arm_ngc_incoming_file_timeout(groupId, msgIdHex);
                         }
                     }
@@ -1741,6 +1775,12 @@ public final class NgcGroupFileTransfer
         TransferWakeLock.moved();
 
         final String msgIdHex = bytebuffer_to_hexstring(ByteBuffer.wrap(msgId), true);
+        // KHANDAQ (PARITY MED-18): a chunk that had its assembly as the person stopped the file wrote it again after
+        // the stop took what came of it: that goes again, and nothing of the file is asked for or completes.
+        if (stoppedMeanwhile(asm.groupId, msgIdHex, asm.outPath))
+        {
+            return;
+        }
         // KHANDAQ (0.2.56, task 14): a new chunk: the file is not silent, and the window of its requests starts again
         // (NgcFileNackBudget.progress).
         NACKS.progress(receiveDoneKey(asm.groupId, msgIdHex), nowMs());
@@ -1876,6 +1916,12 @@ public final class NgcGroupFileTransfer
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): nor is a file whose row takes no more of its
         // bytes, by an entry taken while they came: it stops, and what came of it goes.
         if (stopIfKeptOut(asm, msgIdHex))
+        {
+            return;
+        }
+        // KHANDAQ (PARITY MED-18): nor a file the person stopped as its last bytes came, or while the check of its
+        // whole file read it (checkWholeThenComplete): what came of it goes, as the stop left it.
+        if (stoppedMeanwhile(asm.groupId, msgIdHex, asm.outPath))
         {
             return;
         }

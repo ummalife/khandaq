@@ -9491,6 +9491,12 @@ public class HelperGroup
         final Runnable timeoutTask = () ->
         {
             ngc_incoming_file_timeout_tasks.remove(key);
+            // KHANDAQ (PARITY MED-18): nor a round its thread took up as the person stopped the file (the stop takes
+            // the watchdog off, stop_ngc_incoming_file): nothing of a file stopped here is asked for or written.
+            if (is_ngc_incoming_stopped(groupId, msgIdHash))
+            {
+                return;
+            }
             if (NgcGroupFileTransfer.isReceiveComplete(groupId, msgIdHash))
             {
                 return;
@@ -9762,6 +9768,8 @@ public class HelperGroup
         clear_ngc_manual_download_requested(m.group_identifier, m.msg_id_hash);
         // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): while who sends its bytes is still known.
         NgcGroupFileTransfer.tellSendersStopped(m);
+        // KHANDAQ (PARITY MED-18): its watchdog asks nothing more of it.
+        disarm_ngc_incoming_file_timeout(m.group_identifier, m.msg_id_hash);
         NgcGroupFileTransfer.dropIncoming(m.group_identifier, m.msg_id_hash, m.filename_fullpath);
         // Its entry is drawn again as one that stopped (Download again).
         mark_ngc_file_transfer_failed(m.group_identifier, m.msg_id_hash);

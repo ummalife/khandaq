@@ -57,13 +57,16 @@ public class GroupPhotoWiringTest
                       "orma.deleteFromGroupDB().group_identifierEq(group_identifier.toLowerCase()).execute();",
                       "GroupPhotos.groupGone(group_identifier);");
         // Every delete of a group, Leave and delete the history too, comes to delete_group.
-        assertInOrder(method("GroupListHolder.java", "static void delete_group_now(final GroupDB f2)"),
+        assertInOrder(method("GroupListHolder.java",
+                             "static void delete_group_now(final GroupDB f2, final boolean files_stopped)"),
                       "delete_group_all_messages(f2.group_identifier);", "delete_group(f2.group_identifier);");
         assertInOrder(method("GroupListHolder.java", "static void take_leave_step("),
-                      "if(step.leaves){leave_group(group_identifier);}",
-                      "if(step.deletes){delete_group_by_id(group_identifier);}");
-        assertTrue(method("GroupListHolder.java", "static void delete_group_by_id(final String group_identifier)")
-                           .contains("delete_group_now(row);"));
+                      "if(step.leaves){HelperMessageDelete.stopFilesOfLeftGroup(group_identifier);"
+                      + "leave_group(group_identifier);}",
+                      "if(step.deletes){delete_group_by_id(group_identifier,step.leaves);}");
+        assertTrue(method("GroupListHolder.java",
+                          "static void delete_group_by_id(final String group_identifier, final boolean files_stopped)")
+                           .contains("delete_group_now(row,files_stopped);"));
         // Leave and keep the history: the photo it had stays, as its members seen last (rule 4).
         final String leave = method("GroupListHolder.java", "static void leave_group(final String group_identifier)");
         assertFalse(leave.contains("GroupPhotos"));

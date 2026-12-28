@@ -328,8 +328,13 @@ public class GroupSettingsMenuVectorsTest
         assertTrue(answers > 0 && verb > answers);
         assertTrue(holder.indexOf("take_leave_step(group_identifier, step);", verb) > verb);
         final int take = holder.indexOf("static void take_leave_step(");
-        assertTrue(take > 0 && holder.indexOf("if (step.leaves)\n        {\n            leave_group(group_identifier);", take) > take
-                   && holder.indexOf("if (step.deletes)\n        {\n            delete_group_by_id(group_identifier);", take) > take);
+        // KHANDAQ (MED-16, rules 2 and 3): its files stop before it is left, and a delete after it does not stop them
+        // again (GroupLeaveStopTest).
+        final String stop = "HelperMessageDelete.stopFilesOfLeftGroup(group_identifier);";
+        assertTrue(take > 0 && holder.indexOf("if (step.leaves)\n        {\n            " + stop
+                                              + "\n            leave_group(group_identifier);", take) > take
+                   && holder.indexOf("if (step.deletes)\n        {\n"
+                                     + "            delete_group_by_id(group_identifier, step.leaves);", take) > take);
         // A group left: no Notifications, no words of who gets a message, and it says so under its name (rule 2).
         assertTrue(dossier.contains("notificationsSection.setVisibility(s.left ? View.GONE : View.VISIBLE);"));
         assertTrue(dossier.contains("else if (writes && !s.left)"));

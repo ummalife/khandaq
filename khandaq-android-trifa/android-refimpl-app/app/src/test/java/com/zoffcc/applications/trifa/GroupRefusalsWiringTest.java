@@ -73,7 +73,7 @@ public class GroupRefusalsWiringTest
         final String holder = read(TRIFA + "GroupListHolder.java");
         assertTrue(method(holder, "static void leave_group(final String group_identifier)")
                            .contains("GroupRefusals.left(group_identifier);"));
-        assertTrue(method(holder, "static void delete_group_now(final GroupDB f2)")
+        assertTrue(method(holder, "static void delete_group_now(final GroupDB f2, final boolean files_stopped)")
                            .contains("GroupRefusals.left(f2.group_identifier);"));
         // A start of the app joins a group that never synced with the password kept for it.
         assertTrue(method(helper, "static long ensure_group_in_tox(@NonNull String group_identifier)")

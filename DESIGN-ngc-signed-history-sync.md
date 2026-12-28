@@ -846,6 +846,10 @@ This section takes the second way.
    the author's. It answers a `02 14` there, for a file of v2, only when that bullet holds too, by the time its row
    shows in place of the signed `ts`, as no one signs a file of v2. Cases: `holder-serve-*` (section 9).
 
+   Android (28.12.2026) sends its own file in such a group by that bullet too, at its first send, a send again and
+   its resume: its BEGIN and what follows it, its `02 52` and its chunks among them, go only to a member for whom
+   that bullet holds, asked before each packet, and the send waits while none of them is online.
+
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;
    - it is for a signed record that the member holds;

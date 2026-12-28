@@ -15,13 +15,20 @@ final class ForwardPicker: UIViewController {
         let privateOf: String?
         /// KHANDAQ (task 14, part 2): one chat at most: a tap on another row moves the mark there.
         let oneChat: Bool
+        /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): whether a tap on the row of a chat asks for its
+        /// place before it marks it: a group with topics, in the picker of a forward or a share; nil asks none.
+        let asksPlace: ((ForwardTargets.Chat) -> Bool)?
         private(set) var chosen: [String] = []
         var query = ""
+        /// The place chosen for each chat marked with one, with its title, by the id of the chat.
+        private var places: [String: (place: ForumTopicPlace, title: String)] = [:]
 
-        init(chats: [ForwardTargets.Chat], privateOf: String?, oneChat: Bool = false) {
+        init(chats: [ForwardTargets.Chat], privateOf: String?, oneChat: Bool = false,
+             asksPlace: ((ForwardTargets.Chat) -> Bool)? = nil) {
             self.chats = chats
             self.privateOf = privateOf
             self.oneChat = oneChat
+            self.asksPlace = asksPlace
         }
 
         /// The rows shown now, for the search.
@@ -29,10 +36,19 @@ final class ForwardPicker: UIViewController {
             return ForwardTargets.rows(chats, privateOf: privateOf, query: query)
         }
 
-        /// The chats marked, in the order they were marked.
+        /// The chats marked, in the order they were marked, each with the place chosen for it.
         var marked: [ForwardTargets.Chat] {
             let byId = Dictionary(chats.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            return chosen.compactMap { byId[$0] }
+            return chosen.compactMap { id -> ForwardTargets.Chat? in
+                guard var chat = byId[id] else {
+                    return nil
+                }
+                if let kept = places[id] {
+                    chat.place = kept.place
+                    chat.placeTitle = kept.title
+                }
+                return chat
+            }
         }
 
         func isChosen(_ chat: ForwardTargets.Chat) -> Bool {
@@ -44,13 +60,75 @@ final class ForwardPicker: UIViewController {
                 chosen = [chat.id]
                 return .marked
             }
-            return ForwardTargets.tap(&chosen, chat)
+            // KHANDAQ (GRP-16, section 8): a group with topics that may take a mark asks for its place first; one
+            // marked gives up its mark and its place, as any chat does.
+            if !chosen.contains(chat.id), !chat.dimmed, chosen.count < ForwardTargets.maxChats,
+               asksPlace?(chat) ?? false {
+                return .place
+            }
+            let said = ForwardTargets.tap(&chosen, chat)
+            if said == .unmarked {
+                places[chat.id] = nil
+            }
+            return said
         }
 
-        /// The chats as they are now: one that went takes its mark with it (section 8).
+        /// KHANDAQ (GRP-16, section 8): `place`, titled `title`, chosen for `chat` in the sheet its tap opened: the
+        /// chat marked with it, as a tap marks a chat that asks for none, and refused as such a tap is; a chat marked
+        /// already keeps its turn and takes the new place.
+        mutating func mark(_ chat: ForwardTargets.Chat, in place: ForumTopicPlace,
+                           titled title: String) -> ForwardTargets.Tap {
+            let said = chosen.contains(chat.id) ? ForwardTargets.Tap.marked : ForwardTargets.tap(&chosen, chat)
+            if said == .marked {
+                places[chat.id] = (place: place, title: title)
+            }
+            return said
+        }
+
+        /// The title of the place chosen for the chat `id`, marked; nil for one marked without a place, or not marked.
+        func placeTitle(of id: String) -> String? {
+            return chosen.contains(id) ? places[id]?.title : nil
+        }
+
+        /// The chats as they are now: one that went takes its mark with it (section 8), and its place.
         mutating func fill(_ chats: [ForwardTargets.Chat]) {
             self.chats = chats
             chosen = ForwardTargets.marked(chosen, chats: chats, privateOf: privateOf)
+            places = places.filter { chosen.contains($0.key) }
+        }
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): a place of a group with topics as the sheet of its
+    /// places offers it: General or a topic, with the title and the tile of its row in the list of the group's topics,
+    /// and why it takes nothing now (a topic closed to us); "" when it takes what is sent.
+    struct Place: Equatable {
+        let place: ForumTopicPlace
+        let title: String
+        let tile: AirTileView.Style
+        let refusal: String
+
+        var dimmed: Bool {
+            return !refusal.isEmpty
+        }
+
+        /// The places the group of `chat` offers: the rows of the list of its topics (ForumTopicListController.rows),
+        /// in its order, General first; a topic closed to us (ForumTopicScreens.closedToUs) says "The topic is
+        /// closed". General never is closed. None for a group that is not here.
+        static func places(of chat: OCTChat, groups: OCTSubmanagerGroups, objects: OCTSubmanagerObjects) -> [Place] {
+            guard !chat.isInvalidated else {
+                return []
+            }
+            let rows = ForumTopicListController.rows(of: chat, groups: groups, objects: objects,
+                                                     timeFormatter: DateFormatter(type: .time),
+                                                     dateFormatter: DateFormatter(type: .relativeDate))
+            let closed = String(localized: "air_forum_topic_closed")
+            var places: [Place] = []
+            for (entry, place) in zip(rows.entries, rows.places) where place == .general || place.topicId != nil {
+                let refusal = ForumTopicScreens.closedToUs(place.topicId, in: chat, groups: groups) ? closed : ""
+                places.append(Place(place: place, title: entry.title, tile: AirRowCell.tileStyle(for: entry),
+                                    refusal: refusal))
+            }
+            return places
         }
     }
 
@@ -70,6 +148,9 @@ final class ForwardPicker: UIViewController {
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rule 3): the verb of the button when the picker chooses chats for
     /// something other than a forward (Apply to chats); nil for Send. With one, nothing is written with the choice.
     private let actionTitle: String?
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the places a group with topics offers in the sheet its
+    /// tap opens.
+    private let placesOf: ((ForwardTargets.Chat) -> [Place])?
     private var answered = false
 
     private let tableView = UITableView(frame: .zero, style: .plain)
@@ -85,7 +166,9 @@ final class ForwardPicker: UIViewController {
 
     /// `summary`: a line under the title (what a share holds); `left` runs when it closes without Send. `oneChat`: one
     /// chat at most is marked, and nothing is written with it (Send in a personal chat). `people`: whose presence the
-    /// rows show and follow, read from `submanagerObjects` (MessageForwarder.people).
+    /// rows show and follow, read from `submanagerObjects` (MessageForwarder.people). KHANDAQ (GRP-16, section 8): a
+    /// tap on a chat that `asksPlace` asks for its place in a sheet of those `placesOf` gives, and marks it with the
+    /// one chosen.
     init(title: String,
          summary: String? = nil,
          chats: [ForwardTargets.Chat],
@@ -95,9 +178,12 @@ final class ForwardPicker: UIViewController {
          privateOf: String?,
          oneChat: Bool = false,
          actionTitle: String? = nil,
+         asksPlace: ((ForwardTargets.Chat) -> Bool)? = nil,
+         placesOf: ((ForwardTargets.Chat) -> [Place])? = nil,
          chosen: @escaping Chosen,
          left: (() -> Void)? = nil) {
-        choice = Choice(chats: chats, privateOf: privateOf, oneChat: oneChat)
+        choice = Choice(chats: chats, privateOf: privateOf, oneChat: oneChat, asksPlace: asksPlace)
+        self.placesOf = placesOf
         titleText = title
         self.actionTitle = actionTitle
         self.summary = summary
@@ -353,11 +439,51 @@ final class ForwardPicker: UIViewController {
                 AirToast.show(String(localized: "air_forward_full"), in: view, above: bar.isHidden ? nil : bar)
             case .dimmed:
                 AirToast.show(chat.refusal, in: view, above: bar.isHidden ? nil : bar)
+            case .place:
+                askPlace(of: chat)
             case .marked, .unmarked:
                 break
         }
         refresh()
         return said
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the places `chat`, a group with topics, offers.
+    func places(of chat: ForwardTargets.Chat) -> [Place] {
+        return placesOf?(chat) ?? []
+    }
+
+    /// The sheet of the places of `chat` over the picker; with none to offer, General, where it went before.
+    private func askPlace(of chat: ForwardTargets.Chat) {
+        let offered = places(of: chat)
+        guard !offered.isEmpty else {
+            choose(Place(place: .general, title: String(localized: "air_forum_topic_general"),
+                         tile: .group(initials: ForumTopicScreens.generalGlyph,
+                                      tone: ForumTopicScreens.tone(of: .general, chatId: chat.id)),
+                         refusal: ""), for: chat)
+            return
+        }
+        let sheet = ForwardPlaceSheet(group: chat.title, places: offered) { [weak self] place in
+            self?.choose(place, for: chat)
+        }
+        present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (GRP-16, section 8): `place` chosen for `chat` in the sheet of its places: the chat marked with it, its
+    /// row saying the place under its title; refused as a tap is, with the same words. Nothing once the picker closed.
+    func choose(_ place: Place, for chat: ForwardTargets.Chat) {
+        guard !answered, let now = choice.chats.first(where: { $0.id == chat.id }) else {
+            return
+        }
+        switch choice.mark(now, in: place.place, titled: place.title) {
+            case .full:
+                AirToast.show(String(localized: "air_forward_full"), in: view, above: bar.isHidden ? nil : bar)
+            case .dimmed:
+                AirToast.show(now.refusal, in: view, above: bar.isHidden ? nil : bar)
+            case .marked, .unmarked, .place:
+                break
+        }
+        refresh()
     }
 
     /// The chats as they are now (a contact removed, a group left while it is open).
@@ -434,7 +560,8 @@ extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
         if let row = cell as? AirChatPickCell, indexPath.row < rows.count {
             let chat = rows[indexPath.row]
             let tile = tiles[chat.id] ?? (.person(initials: AirInitials.from(chat.title), tone: AirTone.index(for: chat.id)), nil)
-            row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat), online: isOnline(chat))
+            row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat), online: isOnline(chat),
+                          place: choice.placeTitle(of: chat.id))
             row.placeRule(at: indexPath.row)
         }
         return cell
@@ -525,17 +652,31 @@ final class AirChatPickCell: UITableViewCell {
     }
 
     /// A row of the forward picker: the chat's words, why it takes no forward now (dimmed, with no mark), and its mark;
-    /// `online`: the contact of the chat is.
+    /// `online`: the contact of the chat is. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): `place`, the
+    /// title of the place chosen for a group with topics marked, under its title, and heard after its name.
     func configure(chat: ForwardTargets.Chat, tile style: (style: AirTileView.Style, photo: UIImage?), chosen: Bool,
-                   online: Bool = false) {
-        show(title: chat.title, line: chat.refusal, tile: style, dimmed: chat.dimmed)
+                   online: Bool = false, place: String? = nil) {
+        show(title: chat.title, line: chat.dimmed ? chat.refusal : (place ?? ""), tile: style, dimmed: chat.dimmed)
         show(online: online, animated: false)
         mark.isHidden = chat.dimmed
         mark.isOn = chosen
-        accessibilityLabel = chat.title
+        accessibilityLabel = place.map { chat.title + SpokenJoin.current.parts + $0 } ?? chat.title
         accessibilityHint = chat.dimmed ? chat.refusal : nil
         accessibilityTraits = chosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
         accessibilityIdentifier = "forward.row." + chat.id
+    }
+
+    /// KHANDAQ (GRP-16, section 8): a row of the sheet of the places of a group: the place's tile and title, why it
+    /// takes nothing now under them (dimmed), and no mark.
+    func configure(place: ForwardPicker.Place) {
+        show(title: place.title, line: place.refusal, tile: (place.tile, nil), dimmed: place.dimmed)
+        show(online: false, animated: false)
+        mark.isHidden = true
+        mark.isOn = false
+        accessibilityLabel = place.title
+        accessibilityHint = place.dimmed ? place.refusal : nil
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityIdentifier = "forward.place." + (place.place.topicId ?? "general")
     }
 
     /// KHANDAQ (PRS-01): the online dot. The row has no words of presence, so VoiceOver hears "online" after the name.
@@ -551,6 +692,130 @@ final class AirChatPickCell: UITableViewCell {
         titleLabel.textColor = dimmed ? KQColor.ink3 : KQColor.ink
         lineLabel.text = line
         lineLabel.isHidden = line.isEmpty
+    }
+}
+
+/// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the sheet a tap on a group with topics opens over the
+/// picker of a forward or a share: the group's name, then its places, General first, then its topics in the order of
+/// the list of its topics, each with its tile and title; a topic closed to us dimmed, why under it. A tap on a place
+/// closes the sheet and hands the place on, once; a tap on a dimmed one says why and chooses nothing; Cancel and a
+/// swipe choose nothing. As Android's AirForwardPicker.choosePlace shows it.
+final class ForwardPlaceSheet: UIViewController {
+    /// The name of the group, the heading of the sheet.
+    let groupTitle: String
+    let places: [ForwardPicker.Place]
+    private let chosen: (ForwardPicker.Place) -> Void
+    private var answered = false
+    private let tableView = UITableView(frame: .zero, style: .plain)
+
+    init(group title: String, places: [ForwardPicker.Place], chosen: @escaping (ForwardPicker.Place) -> Void) {
+        groupTitle = title
+        self.places = places
+        self.chosen = chosen
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .pageSheet
+        if let sheet = sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = KQColor.surface
+        view.accessibilityIdentifier = "forward.places"
+
+        let titleLabel = AirKit.label(.heading, weight: 600, color: KQColor.ink, lines: 2)
+        titleLabel.text = groupTitle
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
+        let cancel = UIButton(type: .system)
+        cancel.setTitle(String(localized: "alert_cancel"), for: .normal)
+        cancel.titleLabel?.font = KQFont.font(.body)
+        cancel.tintColor = KQColor.ink
+        cancel.accessibilityIdentifier = "forward.places.cancel"
+        cancel.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        cancel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let header = UIStackView(arrangedSubviews: [titleLabel, cancel])
+        header.axis = .horizontal
+        header.alignment = .center
+        header.spacing = KQSpace.x12
+        view.addSubview(header)
+        header.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x16)
+        }
+
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.rowHeight = UITableViewAutomaticDimension
+        tableView.estimatedRowHeight = KQSize.rowDesk
+        tableView.separatorStyle = .none
+        tableView.backgroundColor = .clear
+        tableView.register(AirChatPickCell.self, forCellReuseIdentifier: AirChatPickCell.reuseId)
+        tableView.accessibilityIdentifier = "forward.places.list"
+        view.addSubview(tableView)
+        tableView.snp.makeConstraints {
+            $0.top.equalTo(header.snp.bottom).offset(KQSpace.x8)
+            $0.leading.trailing.bottom.equalToSuperview()
+        }
+    }
+
+    /// A tap on the row of `place`, as the list takes it: true when it chose the place. One dimmed says why.
+    @discardableResult
+    func tap(_ place: ForwardPicker.Place) -> Bool {
+        guard !answered else {
+            return false
+        }
+        if place.dimmed {
+            AirToast.show(place.refusal, in: view)
+            return false
+        }
+        answered = true
+        let handler = chosen
+        // Presented by nothing, it has nothing to close: the place goes on at once.
+        guard presentingViewController != nil else {
+            handler(place)
+            return true
+        }
+        dismiss(animated: true) {
+            handler(place)
+        }
+        return true
+    }
+
+    @objc private func cancelTapped() {
+        guard !answered else {
+            return
+        }
+        answered = true
+        dismiss(animated: true, completion: nil)
+    }
+}
+
+extension ForwardPlaceSheet: UITableViewDataSource, UITableViewDelegate {
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return places.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: AirChatPickCell.reuseId, for: indexPath)
+        if let row = cell as? AirChatPickCell, indexPath.row < places.count {
+            row.configure(place: places[indexPath.row])
+            row.placeRule(at: indexPath.row)
+        }
+        return cell
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: false)
+        guard indexPath.row < places.count else {
+            return
+        }
+        tap(places[indexPath.row])
     }
 }
 
@@ -782,6 +1047,8 @@ extension MessageForwarder {
         // the chat each was for; once every chat had its turn, one question offers to send them as files. KHANDAQ
         // (16.12.2026, docs/DESIGN-forward-multi.md 5.1): with the line each was to go with.
         var unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)] = []
+        // KHANDAQ (GRP-16, section 8): the topic of the place chosen for each group, by the id of its chat.
+        var topics: [String: String] = [:]
         for one in plan.chats {
             guard let target = targets[one.id], let chat = resolve(target, manager: manager) else {
                 continue
@@ -795,6 +1062,19 @@ extension MessageForwarder {
                 outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: kept.handed, refusal: kept.refusal))
                 continue
             }
+            // KHANDAQ (GRP-16, section 8, docs/DESIGN-group-topics.md 12.2 rule 2 and 12.4): into the place chosen for
+            // a group with topics, whose block opens each text and line of ours and whose topic goes in the id of each
+            // file; General writes none. A topic closed to us since it was chosen takes nothing, as its field would
+            // not.
+            let topic = chat.isGroup ? chosen.first(where: { $0.id == one.id })?.place?.topicId : nil
+            if ForumTopicScreens.closedToUs(topic, in: chat, groups: manager.groups) {
+                outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: false,
+                                                       refusal: String(localized: "air_forum_topic_closed")))
+                continue
+            }
+            if let topic = topic, let chatId = chat.uniqueIdentifier {
+                topics[chatId] = topic
+            }
             let failed: (String) -> Void = { reason in late(title, reason) }
             var handed = false
             var refusal = ""
@@ -804,7 +1084,7 @@ extension MessageForwarder {
             let keep: Unprepared = { message, line in
                 if asksNow {
                     offerAsFiles([(message: message, chat: chat, title: title, line: line)], manager: manager,
-                                 late: late)
+                                 late: late, topics: topics)
                 }
                 else {
                     unprepared.append((message: message, chat: chat, title: title, line: line))
@@ -820,13 +1100,14 @@ extension MessageForwarder {
                     index += 1
                     switch send.kind {
                         case .comment:
-                            sendComment(send.words, to: chat, manager: manager)
+                            sendComment(send.words, to: chat, manager: manager, topic: topic)
                             handed = true
                         case .text, .file:
                             let entry = picked.indices.contains(send.message) ? picked[send.message] : nil
                             let went: Bool
                             if case .message(let message)? = entry, message.messageFile == nil {
-                                went = forward(message, to: chat, manager: manager, failed: failed, unprepared: keep)
+                                went = forward(message, to: chat, manager: manager, failed: failed, unprepared: keep,
+                                               topic: topic)
                             }
                             else if case let (message, caption, line)? = Self.fileParts(entry) {
                                 // KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): an empty file is refused for the
@@ -847,7 +1128,7 @@ extension MessageForwarder {
                                 let waits = chat.isGroup && next < one.sends.count
                                 let rest: (() -> Void)? = waits ? { goOn(from: next) } : nil
                                 went = forwardWithLine(message, line: line, caption: caption, to: chat, manager: manager,
-                                                       failed: failed, unprepared: keep, then: rest)
+                                                       failed: failed, unprepared: keep, topic: topic, then: rest)
                                 if waits {
                                     if went {
                                         handed = true
@@ -879,8 +1160,8 @@ extension MessageForwarder {
                             // KHANDAQ (task 50, section 6): an album the group refused before any item went names
                             // its chat with why.
                             var why = String(localized: "group_file_send_failed")
-                            if forward(album, to: chat, manager: manager, failed: failed, unprepared: keep, then: rest,
-                                       wentNowhere: { why = $0 }) {
+                            if forward(album, to: chat, manager: manager, failed: failed, unprepared: keep,
+                                       topic: topic, then: rest, wentNowhere: { why = $0 }) {
                                 handed = true
                             }
                             else {
@@ -897,15 +1178,17 @@ extension MessageForwarder {
             outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: handed, refusal: refusal))
         }
         if !unprepared.isEmpty {
-            offerAsFiles(unprepared, manager: manager, late: late)
+            offerAsFiles(unprepared, manager: manager, late: late, topics: topics)
         }
         return ForwardTargets.result(outcomes, deleted: plan.deleted)
     }
 
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the question for the photos and videos of a forward that
     /// could not be cleaned, after the forward: Send forwards each as a file, as it is, to its chat, with one sound.
+    /// KHANDAQ (GRP-16, section 8): into the topic of `topics` of its chat, by the id of the chat (none: General).
     static func offerAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)],
-                             manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void) {
+                             manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void,
+                             topics: [String: String] = [:]) {
         var seen = Set<String>()
         var files: [URL] = []
         var names: [String] = []
@@ -925,7 +1208,7 @@ extension MessageForwarder {
         let reason = String(localized: video ? "video_send_preparation_failed" : "error_failed_pick_media")
         DispatchQueue.main.async {
             OutgoingMedia.offerAsFiles(files, names: names, reason: reason, send: {
-                if sendAsFiles(unprepared, manager: manager, late: late) {
+                if sendAsFiles(unprepared, manager: manager, late: late, topics: topics) {
                     AlertAudioPlayer.shared.playMessageSent()
                 }
             }, cancel: {})
@@ -936,9 +1219,12 @@ extension MessageForwarder {
     /// cleaned, each sent as a file, as it is, to its chat, with the line it was to go with, tied to it as the line of
     /// any file forwarded is; without one, alone. In a group each waits for the line of the one before it, so that
     /// nothing comes between a file and its line. True when one went at once (in a group, the first that went).
+    /// KHANDAQ (GRP-16, section 8): into the topic of `topics` of its chat, by the id of the chat (none: General); a
+    /// topic closed to us since takes nothing, and the chat is named with why.
     @discardableResult
     static func sendAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)],
-                            manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void) -> Bool {
+                            manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void,
+                            topics: [String: String] = [:]) -> Bool {
         var went = false
         func go(_ index: Int) {
             guard index < unprepared.count else {
@@ -952,18 +1238,26 @@ extension MessageForwarder {
             }
             let title = item.title
             let failed: (String) -> Void = { late(title, $0) }
+            let chatId: String? = item.chat.uniqueIdentifier
+            let topic = item.chat.isGroup ? chatId.flatMap { topics[$0] } : nil
+            if ForumTopicScreens.closedToUs(topic, in: item.chat, groups: manager.groups) {
+                failed(String(localized: "air_forum_topic_closed"))
+                next()
+                return
+            }
             if let line = item.line, let forwardId = ForwardLine.newForwardId(),
                let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) {
                 let waits = item.chat.isGroup
                 went = forward(item.message, line: line, forwardId: forwardId, lineTag: lineTag, to: item.chat,
-                               manager: manager, failed: failed, unprepared: nil, asFile: true,
+                               manager: manager, failed: failed, unprepared: nil, asFile: true, topic: topic,
                                then: waits ? next : {}) || went
                 if !waits {
                     next()
                 }
             }
             else {
-                went = forward(item.message, to: item.chat, manager: manager, failed: failed, asFile: true) || went
+                went = forward(item.message, to: item.chat, manager: manager, failed: failed, asFile: true,
+                               topic: topic) || went
                 next()
             }
         }
@@ -1060,14 +1354,14 @@ extension MessageForwarder {
 
     /// The comment of a forward, as a text of the composer of `chat`: in parts as the composer cuts a long one; kept in
     /// Saved Messages as a note of ours. KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): to a group a text of ours with no
-    /// file, handed over whole (GroupWholeSend).
-    static func sendComment(_ words: String, to chat: OCTChat, manager: OCTManager) {
+    /// file, handed over whole (GroupWholeSend). KHANDAQ (GRP-16, section 8): into `topic` of the group (nil: General).
+    static func sendComment(_ words: String, to chat: OCTChat, manager: OCTManager, topic: String? = nil) {
         if chat.isSavedMessages {
             manager.objects.addSavedNotes(words, to: chat)
             return
         }
         if chat.isGroup {
-            GroupWholeSend.send(words, to: chat, with: manager.groups)
+            GroupWholeSend.send(words, to: chat, with: manager.groups, topic: topic)
             return
         }
         sendPlainCaption(words, to: chat, manager: manager)
@@ -1090,13 +1384,15 @@ extension MessageForwarder {
     }
 
     /// What the person is told after Send (section 6): one sound once something went; the one chat chosen opens; the
-    /// toast counts the chats, and stays until it is closed when it names one.
-    static func told(_ result: ForwardTargets.Result, opening chat: OCTChat?, in host: UIView?) {
+    /// toast counts the chats, and stays until it is closed when it names one. KHANDAQ (GRP-16, section 8): a group
+    /// with topics opens on `place`, the place chosen for it (nil: none chosen).
+    static func told(_ result: ForwardTargets.Result, opening chat: OCTChat?, at place: ForumTopicPlace? = nil,
+                     in host: UIView?) {
         if result.sound {
             AlertAudioPlayer.shared.playMessageSent()
         }
         if let chat = chat, !chat.isInvalidated, result.open != nil {
-            openChat(chat)
+            openChat(chat, at: place)
         }
         let text = toastText(result)
         guard !text.isEmpty, let host = host ?? AppDelegate.shared.window else {
@@ -1122,12 +1418,12 @@ extension MessageForwarder {
         }
     }
 
-    private static func openChat(_ chat: OCTChat) {
+    private static func openChat(_ chat: OCTChat, at place: ForumTopicPlace? = nil) {
         guard let appDelegate = UIApplication.shared.delegate as? AppDelegate,
               let running = appDelegate.coordinator?.activeCoordinator as? RunningCoordinator else {
             return
         }
-        running.activeSessionCoordinator?.showChatAfterForward(chat)
+        running.activeSessionCoordinator?.showChatAfterForward(chat, at: place)
     }
 
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): Send in a personal chat, from the question before a long
@@ -1244,6 +1540,16 @@ extension MessageForwarder {
             AirToast.show(String(localized: "air_forward_files_away"), in: controller.view)
             return false
         }
+        let picker = forwardPicker(entries, manager: manager, host: controller.view.window, ended: ended, sent: sent)
+        controller.present(picker, animated: true, completion: nil)
+        return true
+    }
+
+    /// The picker of a forward of `entries`, forwardable and here: the chats of the list of chats, a group with topics
+    /// asking for its place (GRP-16); Send goes to every chat chosen, such a group into the place chosen for it, and
+    /// says so over `host`; the one chat chosen opens, on that place.
+    static func forwardPicker(_ entries: [Picked], manager: OCTManager, host: UIView?, ended: (() -> Void)? = nil,
+                              sent: (() -> Void)? = nil) -> ForwardPicker {
         let all = targets(manager: manager)
         var byId: [String: Target] = [:]
         var tiles: [String: (style: AirTileView.Style, photo: UIImage?)] = [:]
@@ -1251,24 +1557,44 @@ extension MessageForwarder {
             byId[target.chat.id] = target
             tiles[target.chat.id] = target.tile
         }
-        let host = controller.view.window
-        let picker = ForwardPicker(title: String(localized: "air_forward_title"),
-                                   chats: all.map { $0.chat },
-                                   tiles: tiles,
-                                   people: people(of: all),
-                                   submanagerObjects: manager.objects,
-                                   privateOf: privateGroup(of: entries),
-                                   chosen: { chats, comment in
-                                       let result = send(entries, to: chats, comment: comment, targets: byId,
-                                                         manager: manager, late: toldLate)
-                                       let opened = result.open.flatMap { byId[$0] }.flatMap { resolve($0, manager: manager) }
-                                       told(result, opening: opened, in: host)
-                                       sent?()
-                                       ended?()
-                                   },
-                                   left: ended)
-        controller.present(picker, animated: true, completion: nil)
-        return true
+        return ForwardPicker(title: String(localized: "air_forward_title"),
+                             chats: all.map { $0.chat },
+                             tiles: tiles,
+                             people: people(of: all),
+                             submanagerObjects: manager.objects,
+                             privateOf: privateGroup(of: entries),
+                             asksPlace: { asksPlace($0, targets: byId, groups: manager.groups) },
+                             placesOf: { places(of: $0, targets: byId, manager: manager) },
+                             chosen: { chats, comment in
+                                 let result = send(entries, to: chats, comment: comment, targets: byId,
+                                                   manager: manager, late: toldLate)
+                                 let opened = result.open.flatMap { byId[$0] }.flatMap { resolve($0, manager: manager) }
+                                 // KHANDAQ (GRP-16): a group with topics opens on the place it went into.
+                                 let place = result.open.flatMap { id in chats.first { $0.id == id } }?.place
+                                 told(result, opening: opened, at: place, in: host)
+                                 sent?()
+                                 ended?()
+                             },
+                             left: ended)
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): whether a tap on `chat` asks for its place: a group
+    /// with topics (ForumTopicScreens.hasTopics), here and not left.
+    static func asksPlace(_ chat: ForwardTargets.Chat, targets: [String: Target], groups: OCTSubmanagerGroups) -> Bool {
+        guard chat.kind == .group, let group = targets[chat.id]?.octChat, !group.isInvalidated else {
+            return false
+        }
+        return ForumTopicScreens.hasTopics(group, groups: groups)
+    }
+
+    /// The places the group of `chat` offers in the sheet its tap opens (ForwardPicker.Place.places); none for a chat
+    /// that is no group here.
+    static func places(of chat: ForwardTargets.Chat, targets: [String: Target],
+                       manager: OCTManager) -> [ForwardPicker.Place] {
+        guard chat.kind == .group, let group = targets[chat.id]?.octChat, !group.isInvalidated else {
+            return []
+        }
+        return ForwardPicker.Place.places(of: group, groups: manager.groups, objects: manager.objects)
     }
 
     /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.2): Save to Saved Messages of the menu of a

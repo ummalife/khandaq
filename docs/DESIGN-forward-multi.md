@@ -271,7 +271,8 @@ many chats. Android's share screen (`FriendSelectSingleActivity`) gives way to t
 opens as each client opens it today (iOS sends through that chat's composer, Android puts the text in the field). On
 Android a group with topics asks for its place (§8), and that place opens: with a text in its field (26.12.2026), or
 once files go there as to a group without topics, through the preview of one chat with its caption and Group or
-after the question of a send of more than 15 minutes (27.12.2026).
+after the question of a send of more than 15 minutes (27.12.2026). On iOS (28.12.2026) it asks too, and the share goes
+into that place as to a group without topics, its photos and videos through the preview of the screen of the place.
 Several: the shared text, link or files go to each as in §5, with the comment first. A file opened in Khandaq on iOS
 asks Send to contact or Send to group instead; the groups of Send to group are those of §4, so not one we left (G11).
 
@@ -355,19 +356,24 @@ log of the copy said only that no file of its name was there.
 - **Right to left:** the check stands at the end edge, the bar mirrors, the names are isolated.
 - **Screen readers:** a row says its title, "selected" or not (the system's own trait on the phones,
   `AirAccessible` on the desktop) and, when dimmed, why; Send says "Send to 3 chats".
-- **Topics** (DESIGN-group-topics.md 12.15, decision 6; Android since 26.12.2026): a tap on a group with topics asks
-  for its place, in a sheet under the group's name: General first, then its topics as its list shows them, each with
-  its tile; a topic closed to us is dimmed and says "The topic is closed". The place chosen marks the group, and its
-  row says the place under its title; a tap on the row takes the mark and the place away, and a chat gone takes its
-  place with it. Send writes into that place (12.2): each text, the comment and the line of a file open with the block
-  of a topic, General writing none, and each file carries the topic in its id (12.4), so all of it stands there
-  (rules 33 and 34); a topic closed to us since it was chosen takes nothing, and the toast says so. The one chat
-  chosen opens on its place, the list of topics under it. What is forwarded from a topic of another group never
-  carries that topic: its words are read without the block, and its files take new ids (5.1). The picker of another
-  verb (AUTO-DELETE.md section 10) asks for no place. iOS and the desktop forward into General until they have it.
-  Files shared from another app to one group with topics (section 7) go into the place chosen as to one chat,
-  through its preview or the question of a long send; a topic closed to us since it was chosen takes none of them,
-  and the place opens with "The topic is closed" under its field.
+- **Topics** (DESIGN-group-topics.md 12.15, decision 6; Android since 26.12.2026, iOS since 28.12.2026): a tap on a
+  group with topics asks for its place, in a sheet under the group's name: General first, then its topics as its list
+  shows them, each with its tile; a topic closed to us is dimmed and says "The topic is closed". The place chosen
+  marks the group, and its row says the place under its title; a tap on the row takes the mark and the place away, and
+  a chat gone takes its place with it. Send writes into that place (12.2): each text, the comment and the line of a
+  file open with the block of a topic, General writing none, and each file carries the topic in its id (12.4), so all
+  of it stands there (rules 33 and 34); a topic closed to us since it was chosen takes nothing, and the toast says so.
+  The one chat chosen opens on its place, the list of topics under it, or on the feed alone while the group shows as
+  messages, a view with no list of topics. What is forwarded from a topic of another group never carries that topic:
+  its words are read without the block, and its files take new ids (5.1). The picker of another verb (AUTO-DELETE.md
+  section 10) asks for no place. The desktop forwards into General until it has it.
+  What is shared from another app to a group with topics (section 7) goes into the place chosen for it as to a group
+  without topics, to one chat through its preview or the question of a long send, to several into the place of each;
+  the one chat a share went to opens on its place alone, Show as messages on or not, and on General with none chosen.
+  A topic closed to us since it was chosen takes none of it: to several chats the toast says so, as after a forward;
+  to it alone its files go nowhere, its text is kept as the draft of the place (Android fills its field with it, as
+  with a text shared to an open topic; iOS keeps the comment and the text after the draft the place had), and the
+  place opens with its bar "The topic is closed" in place of its field.
 
 ## 9. Strings, tests, PARITY, order
 

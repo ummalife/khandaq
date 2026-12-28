@@ -967,10 +967,12 @@ enum MessageForwarder {
     /// KHANDAQ (inbox #122, G4): `failed` hears, with why, of a part the core refused after it was handed over.
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): `unprepared` hears of a photo or a video that could not be
     /// cleaned, which did not go; `asFile`, the person's answer to the question that follows: it goes as it is.
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): into `topic` of a group (nil: General), its block
+    /// opening the text, its topic in the id of the file (docs/DESIGN-group-topics.md 12.2 rule 2 and 12.4).
     @discardableResult
     static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
                         failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil,
-                        asFile: Bool = false) -> Bool {
+                        asFile: Bool = false, topic: String? = nil) -> Bool {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept stays
         // where it is, in a selection too.
         if message.messageFile != nil,
@@ -1002,7 +1004,7 @@ enum MessageForwarder {
                 // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text of ours as any other, handed to the group whole,
                 // the header lines in the first part and counted in none (GroupWholeSend).
                 GroupWholeSend.send(forwarded, headUnits: header.utf16.count + 1, to: chat, with: manager.groups,
-                                    refused: { _, _ in
+                                    topic: topic, refused: { _, _ in
                     failed?(String(localized: "group_error_send_failed"))
                 })
             }
@@ -1022,7 +1024,8 @@ enum MessageForwarder {
         if chat.isGroup {
             // KHANDAQ (task 50): weighed before the core takes it, for the words of a refusal for its size.
             let bytes = AirFileLimits.byteCount(atPath: tempURL.path)
-            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: circleTag,
+            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, replyHeader: nil,
+                                    msgIdHex: ForumTopicWriting.fileId(circleTag, in: topic),
                                     offeredBlock: { _ in }, successBlock: { _ in }, failureBlock: { error in
                 failed?(groupFileRefusal(error, name: tempURL.lastPathComponent, bytes: bytes))
             })
@@ -1092,10 +1095,12 @@ enum MessageForwarder {
     /// after it as a text without a header; to a group once the file's offer went (GroupMediaBatch, inbox #77), to a
     /// person marked as the caption of its file. True when the file went. `then` runs once, on the main queue, when the
     /// caption went or will not (in a group the rest of a forward waits for it, so that nothing comes between a picture
-    /// and its caption, as the group sends what comes after a held caption first); at once elsewhere.
+    /// and its caption, as the group sends what comes after a held caption first); at once elsewhere. KHANDAQ (GRP-16,
+    /// docs/DESIGN-forward-multi.md section 8): into `topic` of a group (nil: General), in the id of the file and the
+    /// block of each part of its caption.
     @discardableResult
     static func forward(_ picture: OCTMessageAbstract, caption: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
-                        failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil,
+                        failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil, topic: String? = nil,
                         then: (() -> Void)? = nil) -> Bool {
         var thenOnce = then
         let done = {
@@ -1106,7 +1111,7 @@ enum MessageForwarder {
         guard let words = captionWords(of: caption), !chat.isSavedMessages,
               VideoMessage.circleTag(of: picture) == nil else {
             defer { done() }
-            return forward(picture, to: chat, manager: manager, failed: failed, unprepared: unprepared)
+            return forward(picture, to: chat, manager: manager, failed: failed, unprepared: unprepared, topic: topic)
         }
         if let source = manager.objects.object(withUniqueIdentifier: picture.chatUniqueIdentifier, for: .chat) as? OCTChat,
            KhandaqCommunity.fileHold(of: picture, in: source) != .none {
@@ -1143,7 +1148,8 @@ enum MessageForwarder {
                 }
             }
             var refused = false
-            manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: nil,
+            manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil,
+                                    msgIdHex: ForumTopicWriting.fileId(nil, in: topic),
                                     offeredBlock: { _ in settle() },
                                     successBlock: { _ in settle() },
                                     failureBlock: { error in
@@ -1158,12 +1164,12 @@ enum MessageForwarder {
                 DispatchQueue.main.async(execute: done)
             }
         }, holdCaption: { text in
-            manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text), to: chat)
+            manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text, topic: topic), to: chat)
         }, releaseCaption: { identifiers in
             manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
             done()
         }, sendCaption: { text in
-            sendPlainCaption(text, to: chat, manager: manager)
+            sendPlainCaption(text, to: chat, manager: manager, topic: topic)
             done()
         }, playSent: {})
         GroupMediaBatch(count: 1, caption: words, replyHeader: nil, steps: steps).start()
@@ -1212,10 +1218,12 @@ enum MessageForwarder {
     /// first text of ours after the file's offer (GroupMediaBatch), into Saved Messages as the note after its copy.
     /// `line`: the line it came with here; `caption`: the caption the chat shows under a picture; nil for none. Without a
     /// line to write (ours into Saved Messages), as before. True when the file went; `then` as `forward(_:caption:)`.
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): into `topic` of a group (nil: General).
     @discardableResult
     static func forwardWithLine(_ file: OCTMessageAbstract, line: OCTMessageAbstract?, caption: OCTMessageAbstract?,
                                 to chat: OCTChat, manager: OCTManager, failed: ((String) -> Void)? = nil,
-                                unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
+                                unprepared: Unprepared? = nil, topic: String? = nil,
+                                then: (() -> Void)? = nil) -> Bool {
         var thenOnce = then
         let done = {
             let next = thenOnce
@@ -1229,13 +1237,13 @@ enum MessageForwarder {
               let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) else {
             if let caption = caption, line == nil {
                 return forward(file, caption: caption, to: chat, manager: manager, failed: failed, unprepared: unprepared,
-                               then: then)
+                               topic: topic, then: then)
             }
             defer { done() }
-            return forward(file, to: chat, manager: manager, failed: failed, unprepared: unprepared)
+            return forward(file, to: chat, manager: manager, failed: failed, unprepared: unprepared, topic: topic)
         }
         return forward(file, line: text, forwardId: forwardId, lineTag: lineTag, to: chat, manager: manager,
-                       failed: failed, unprepared: unprepared, then: done)
+                       failed: failed, unprepared: unprepared, topic: topic, then: done)
     }
 
     /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the file `file` with the line `text`, under the
@@ -1243,22 +1251,27 @@ enum MessageForwarder {
     /// to a person as the msgV3 text of that tag, in a group as the first text of ours after the file's offer. True
     /// when the file went; `then` runs once, on the main queue, when the line went or will not, as
     /// `forward(_:caption:)`'s. A photo or a video that cannot be cleaned does not go: `unprepared` hears of it with
-    /// `text`; `asFile`, the person's answer to the question that follows: it goes as it is, with its line.
+    /// `text`; `asFile`, the person's answer to the question that follows: it goes as it is, with its line. KHANDAQ
+    /// (GRP-16, docs/DESIGN-forward-multi.md section 8): into `topic` of a group (nil: General), in the id of the file,
+    /// which keeps its tag, and the block of each part of its line.
     @discardableResult
     static func forward(_ file: OCTMessageAbstract, line text: String, forwardId: [UInt8], lineTag: String,
                         to chat: OCTChat, manager: OCTManager, failed: ((String) -> Void)?,
-                        unprepared: Unprepared?, asFile: Bool = false, then done: @escaping () -> Void) -> Bool {
+                        unprepared: Unprepared?, asFile: Bool = false, topic: String? = nil,
+                        then done: @escaping () -> Void) -> Bool {
         if let source = manager.objects.object(withUniqueIdentifier: file.chatUniqueIdentifier, for: .chat) as? OCTChat,
            KhandaqCommunity.fileHold(of: file, in: source) != .none {
             done()
             return false
         }
         guard let prepared = preparedFile(of: file, asFile: asFile, unprepared: { unprepared?($0, text) }),
-              let fileTag = prepared.circleTag.map({ ForwardLine.forwardedCircle($0, forwardId: forwardId) })
+              let tag = prepared.circleTag.map({ ForwardLine.forwardedCircle($0, forwardId: forwardId) })
                 ?? ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.fileIndex) else {
             done()
             return false
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.4 rule 13): into a topic of a group the id carries it.
+        let fileTag = chat.isGroup ? (ForumTopicWriting.fileId(tag, in: topic) ?? tag) : tag
         // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a line that fits one message goes tied to its file and wakes
         // nobody; the wake of the file says whom it names and its words (fn, fc). KHANDAQ (16.12.2026): a longer one
         // wakes as any text, in a group too, and the wake of its file says nothing of it.
@@ -1309,12 +1322,12 @@ enum MessageForwarder {
                 DispatchQueue.main.async(execute: done)
             }
         }, holdCaption: { words in
-            manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(words), to: chat)
+            manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(words, topic: topic), to: chat)
         }, releaseCaption: { identifiers in
             manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: wakesAsText)
             done()
         }, sendCaption: { words in
-            sendPlainCaption(words, to: chat, manager: manager)
+            sendPlainCaption(words, to: chat, manager: manager, topic: topic)
             done()
         }, playSent: {})
         GroupMediaBatch(count: 1, caption: text, replyHeader: nil, steps: steps).start()

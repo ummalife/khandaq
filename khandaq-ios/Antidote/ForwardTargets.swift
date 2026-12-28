@@ -48,6 +48,11 @@ enum ForwardTargets {
         /// Empty when it takes one; a person offline does, their texts wait.
         let refusal: String
         let gone: Gone
+        /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the place chosen for a group with topics, which
+        /// Send writes into; nil for any other chat, and for a group before its place is chosen. The vectors know none.
+        var place: ForumTopicPlace? = nil
+        /// The title of that place, as the row of the group in the picker says it under its own.
+        var placeTitle: String? = nil
 
         var dimmed: Bool {
             return !refusal.isEmpty
@@ -138,6 +143,9 @@ enum ForwardTargets {
         case full
         /// The row takes no forward now: nothing changed.
         case dimmed
+        /// KHANDAQ (GRP-16, section 8): a group with topics asks for its place first: nothing changed, and the picker
+        /// offers its places. The picker's choice says it, never `tap`; the vectors know none.
+        case place
     }
 
     /// A tap on the row of `chat`: its mark taken away, or given when it may have one (section 5).

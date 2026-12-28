@@ -256,8 +256,8 @@ final class ForumTopicClosedTests: ForumTopicTestCase {
     }
 
     /// A voice note, a circle and a file picked with File read their topic and send nothing into one closed to us,
-    /// saying so; the recording and the circle go. What is shared to the group opens on a screen that writes into
-    /// General, the feed's too.
+    /// saying so; the recording and the circle go. What is shared to the group waits for the screen of the place it
+    /// went into (docs/DESIGN-forward-multi.md section 8): General's, the feed's too, or a topic's.
     func testAVoiceNoteACircleAndAFileSendNothingIntoATopicClosedToUs() throws {
         let source = try ForumTopicWiringTests.source("Antidote/ChatGroupInputViewManager.swift")
         try ForumTopicWiringTests.assertInOrder(
@@ -275,7 +275,8 @@ final class ForumTopicClosedTests: ForumTopicTestCase {
              "let replyHeader = fileReplyHeaderTaker?()"])
         try ForumTopicWiringTests.assertInOrder(
             try Self.body(of: "func presentHandedMedia() {", in: source),
-            ["guard place.topicId == nil,", "SharedMediaHandoff.shared.deliver(toChat: chatId"])
+            ["let key = place.chatKey(chatId)", "SharedMediaHandoff.shared.deliver(toChat: key",
+             "SharedMediaHandoff.shared.deliverNotice(toChat: key"])
         try ForumTopicWiringTests.assertInOrder(
             try Self.body(of: "fileprivate func refusedAsClosed(_ topic: String?) -> Bool {", in: source),
             ["ForumTopicScreens.closedToUs(topic, in: chat, groups: submanagerGroups)",

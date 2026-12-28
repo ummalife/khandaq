@@ -604,7 +604,7 @@ Android follows them first, then iOS and the desktop.
 | 3 | The title of a topic in the feed | over each run of its messages |
 | 4 | A message of General in the row of the group | as today, with no word before its author |
 | 5 | The draft in the row of the group | General's; the draft of a topic shows in the topic's row of the list |
-| 6 | Forward and Share into a group with topics | into the place chosen in the picker, General first (docs/DESIGN-forward-multi.md section 8; Android 26.12.2026); a client without the choice yet: into General |
+| 6 | Forward and Share into a group with topics | into the place chosen in the picker, General first (docs/DESIGN-forward-multi.md section 8; Android 26.12.2026, iOS 28.12.2026); a client without the choice yet: into General |
 | 7 | The pins of the feed | General's; a message pinned from the feed is pinned in the topic it stands in |
 | 8 | Notifications | one for each topic, each with a tag of its own |
 | 9 | The icon of a new topic | one of the app's reactions; one from another client, up to 64 bytes, shows as it came |

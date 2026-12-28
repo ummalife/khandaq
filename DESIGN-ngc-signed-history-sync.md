@@ -639,8 +639,13 @@ This section takes the second way.
      whose `GroupFileRecordServer.ofServe` takes the files of the 130 minutes and `long_part.files`
      (`NgcHistoryCatchUp.longPart`); iOS in the long part's block of `OCTSubmanagerGroupsImpl`, whose
      `OCTGroupFileRecordPlan` takes the files of `OCTNgcHistoryLongPart` (`takesFileAt:`) marked `longCatchUp`.
-   - **The long catch-up of a private group** (NETWORK.md rule 74, 26.12.2026): none yet. Its files are a later
-     step; until then it sends no record and no bytes of a file.
+   - **The long catch-up of a private group** (NETWORK.md rule 74; its files a contract of 28.12.2026 that no
+     client has yet, and until a client has it, it sends no record and no bytes of a file there): a signed record
+     for each such file between `since` and now, in its place among the rows, newest first, only to a member it saw
+     in the group before the file's time (the first sight of that rule), and none for a file that
+     GROUP-MODERATION.md rules 36 and 37 keep out of the history. No bytes of a file go there, not even a `01 03`.
+     Its files go on after its texts stop at 500 or 512 KiB. The cap below is that serve's alone: no serve of 130
+     minutes comes before it. Cases: `private-serve-files` and `private-record-serve-*` (section 9).
    - **A new member's session** (docs/DESIGN-history-new-members.md rule 9): a record that withholds its tail, signed
      or not, for each such file of the session's window that the session does not send whole: a picture it sends as a
      preview `02 62`, a video, a file over 36,701 bytes, a voice note over 1 MiB. It goes right before the preview, or
@@ -658,11 +663,12 @@ This section takes the second way.
    (docs/DESIGN-history-new-members.md rule 23), as a row does.
 
    **The cap.** One serve carries at most **64 records**: the 130 minutes and the long catch-up that follows them are
-   one serve, and a new member's session is one. The records go for the newest 64 such files by `ts`, then by the
-   order the member stored them; older files get none and keep what the history sends of them today. Tails go with
-   the newest records while all the tails of the serve stay within **512 KiB** (524,288 bytes). From the first
-   record whose tail would pass that, every older record withholds its tail. A record of a file without a tail sends
-   none and spends nothing. A new member's session withholds every tail. Cases: `serve-cap-*` (section 9).
+   one serve, a new member's session is one, and so is the long catch-up of a private group (28.12.2026). The records
+   go for the newest 64 such files by `ts`, then by the order the member stored them; older files get none and keep
+   what the history sends of them today. Tails go with the newest records while all the tails of the serve stay within
+   **512 KiB** (524,288 bytes). From the first record whose tail would pass that, every older record withholds its
+   tail. A record of a file without a tail sends none and spends nothing. A new member's session withholds every tail.
+   Cases: `serve-cap-*` (section 9).
 
    Why these numbers:
    - A record without a tail is 499 bytes, so 64 of them are 31 KiB: 6% of the 512 KiB of rows a long catch-up may
@@ -679,7 +685,12 @@ This section takes the second way.
    - **When.** In a public group: at most 200 minutes old, or within the 24 hours and 5 minutes of a long catch-up when
      it is signed and verifies (as a `02 02`, NETWORK.md C6 rule 38). It counts against the budget of a run. From the
      server of a new member's session: within its window and by its rules (docs/DESIGN-history-new-members.md rules 14,
-     27 and 30). In a private group, none from its long catch-up yet (NETWORK.md rule 74).
+     27 and 30). In a private group, from its long catch-up (NETWORK.md rule 74; a contract of 28.12.2026 that no
+     client has yet, and until a client has it, it drops every record there): only one that is signed and verifies
+     with the author's key this device knows, from a member it asked with the long form while that catch-up is open
+     there, its `ts` from `since` to 5 minutes ahead, as a `02 02` there. It counts against the budget of a run, and
+     a record that verifies, stored or naming a row already here, keeps that catch-up open and ends it as a row
+     taken there does. Cases: `private-take-record` and `private-record-take-*` (section 9).
    - **Dropped** is a record whose length is not 499 + n or whose n is over 12,303; one with bit 2 set and an n other
      than 0 or a `tail_sha256` of no bytes; and one with bit 2 clear whose n bytes do not hash to `tail_sha256`.
      Taking it, a record whose `size` is 0 or over 200 MiB (209,715,200 bytes) is dropped too: no file of v1 has it.
@@ -806,6 +817,12 @@ This section takes the second way.
    - the file was sent less than 24 hours ago by its signed `ts`, which is the window in which its author serves it
      (docs/LARGE-FILES.md section 5);
    - the file is not private, not deleted here, and not restored from a backup;
+   - in a group whose privacy reads as private and whose history for new members it does not hold Visible
+     (NETWORK.md rule 74; docs/DESIGN-history-new-members.md rules 3, 4 and 14; a contract of 28.12.2026 that no
+     client has yet): it first saw the member that asks in that group before the file's signed `ts`, by the first
+     sight of that rule, which a removal and a ban forget, and it does not hold that member banned. The first sight
+     decides only for a file whose signed `ts` is after the time this device first ran with this condition, a time
+     it keeps once; for an earlier file it answers as before, and a group it holds Visible it serves as a public one;
    - its row has no auto-delete end, or more than 60 s left of it (docs/AUTO-DELETE.md section 8, rule 1), as for
      every row of the history a member serves. It sends no end with the file: the row of the member that asks came
      with its end, which goes right before the record that made the row (Android `AutoDeleteGroup.beforeServe` before
@@ -821,7 +838,9 @@ This section takes the second way.
    It answers as an author does (docs/LARGE-FILES.md section 5), to that member alone and at the pace of a group's
    files: first a BEGIN with the author's `file_id`, `created`, name, size, chunk payload, chunks and tail, then the
    chunks. It never sends `02 52`: that packet is the author's alone. The author of the file answers a `02 54` that came
-   to it alone as its `01 14`, for a file of v1. Cases: `holder-serve-*` (section 9).
+   to it alone as its `01 14`, for a file of v1. In a group whose privacy reads as private (28.12.2026) the author
+   answers that `02 54`, and a `01 14`, only when the bullet of such a group above holds; the other bullets are not
+   the author's. Cases: `holder-serve-*` (section 9).
 
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;
@@ -842,6 +861,10 @@ This section takes the second way.
    - The desktop sends and takes none of the three packets. Its own files and their records stay unsigned until it signs
      (section 11, rule 6). iOS and the desktop, when they take a file's bytes from members, ask a holder with `02 54`
      and the author with `01 14`, as Android does.
+   - In a private group (NETWORK.md rule 74, 28.12.2026) a client without its files sends no record there and drops
+     each one there: a member it serves gets the texts alone, and a member that asks it gets no file. A holder or an
+     author without them answers a `02 54` or a `01 14` there without the first sight of rule 7, to a member that
+     holds the file's id.
 9. **What it costs.**
    - Sending: one SHA-256 pass over the file before it goes (the sender reads every byte to send it anyway), and 144
      bytes per file to each member online.
@@ -864,8 +887,11 @@ This section takes the second way.
     - It can make up a record of a file with no signature, or of an author who does not sign. Such a row is nobody's
       (section 13), and its bytes come only from the author it names.
     - It learns nothing new. A record goes where the rows go: in the serves of a public group (NETWORK.md C6 rule 40),
-      and in a new member's session of a group whose founder made its history visible. The bytes go only to a member
-      who holds the file's id.
+      in a new member's session of a group whose founder made its history visible, and in the long catch-up of a
+      private group to a member seen there before the file (NETWORK.md rule 74, 28.12.2026). The bytes go only to a
+      member who holds the file's id, and in a private group a holder and the author send them only to a member they
+      saw there before the file, for a file written after they first ran with that condition of rule 7, unless they
+      hold the group's history for new members Visible (rule 7).
 11. **Storage.** Each file row that keeps a signature keeps its `ts`, `sha256`, `sig`, `tail_sha256` and the tail as it
     came, none while a record withheld it and no BEGIN brought the tail with that hash (rule 5): on Android in
     `GroupMessage`, the tail in the table `GroupFileTail` by its row, which goes with the row (schema step 10263;
@@ -881,6 +907,10 @@ This section takes the second way.
       - The `holder-request-*` vectors give every byte of `02 54`; the `holder-read-*` cases what one asks for, the
         `source-*` cases whom a file's bytes are asked of and with which packet, and the `holder-serve-*` cases what a
         member that holds another member's file answers.
+      - The `private-serve-files`, `private-record-serve-*`, `private-take-record` and `private-record-take-*` cases
+        and the `holder-serve-private-group*`, `holder-serve-public-group-unseen` and `holder-serve-own-private-*`
+        cases (28.12.2026) give the records that a private group's long catch-up sends, the records a member takes
+        there, and whom a holder and the author serve there.
     - On each phone:
       - a file that goes out is followed by its `02 52`, after each BEGIN and to the recipients of that BEGIN;
       - a `02 52` is kept only with a BEGIN from the same peer, and only when it verifies;
@@ -891,7 +921,13 @@ This section takes the second way.
       - the bytes come from the member that sent the record, then from the author, then from another member, one at a
         time; when the bytes are wrong, the next source is asked;
       - a holder is asked with `02 54` and the author with `01 14`, to that member alone, never the whole group;
-      - a member answers a `02 54` for another member's file only under rule 7, and a `01 14` for one never.
+      - a member answers a `02 54` for another member's file only under rule 7, and a `01 14` for one never;
+      - in a private group (28.12.2026): the long catch-up sends the signed records of its files under the cap, only
+        of files written after its first sight of the asker; a member takes a record there only from a member it
+        asked while that catch-up is open, signed and verified, from `since` on; a holder there answers a `02 54`,
+        and the author a `02 54` or a `01 14`, only from a member it saw there before the file and does not hold
+        banned, for a file written after it first ran with that condition of rule 7, and as in a public group where
+        it holds the group's history for new members Visible.
 
 ## 13. A row nobody confirmed: what its line says, and its caption (22 Dec 2026)
 
@@ -1075,7 +1111,11 @@ Where a file's bytes come from (section 12, rules 6 and 7) is checked the same w
 writes by hand: what a `02 54` asks of a file of so many chunks, whom the bytes are asked of now and with which packet
 (the first is asked; none: the file stops), and what a member that holds another member's file answers. Unless a case
 says otherwise, a source case is a row the relayer's record made, with the author and one more holder in the group,
-and a serve case asks for the whole file of another member, an hour old, that nothing keeps from going:
+and a serve case asks for the whole file of another member, an hour old, that nothing keeps from going, in a public
+group; one in a private group (since 28 Dec 2026, NETWORK.md rule 74), one whose history for new members the holder
+does not hold Visible, is asked by a member first seen there an hour before the file and not banned, for a file
+written a week after the holder first ran with the condition of section 12 rule 7 for such a group;
+`holder-serve-own-private-*` ask the author:
 
 ```
 case                                outcome
@@ -1124,6 +1164,21 @@ holder-serve-third-whole            none
 holder-serve-chunks                 chunks
 holder-serve-chunks-first           none
 holder-serve-chunks-join            joins
+holder-serve-private-group          whole
+holder-serve-private-group-seen-at  none
+holder-serve-private-group-late     none
+holder-serve-private-group-unseen   none
+holder-serve-private-group-banned   none
+holder-serve-private-group-pre-rule whole
+holder-serve-private-group-rule-at  whole
+holder-serve-private-group-visible  whole
+holder-serve-public-group-unseen    whole
+holder-serve-own-private-seen       author
+holder-serve-own-private-unseen     none
+holder-serve-own-private-seen-at    none
+holder-serve-own-private-banned     none
+holder-serve-own-private-pre-rule   author
+holder-serve-own-private-visible    author
 ```
 
 Since 23 Dec 2026 it also freezes the long request of docs/NETWORK.md C6 (rule 35), the request of 8 bytes with
@@ -1210,13 +1265,16 @@ catchup-take-further-ahead          drop
 ```
 
 Since 26 Dec 2026 it also freezes the cases of the long catch-up of a private group (docs/NETWORK.md rule 74),
-checked the same way: when and from when a client asks there (`private-since`, `private-start`), what a member
-serves there (`private-serve`: its texts, newest first; no file), its first sight of the asker after what it saw
-of that key (`private-sight`), which rows a client takes there (`private-take`) and which row taken ends a
-catch-up (`private-answer`). Their now is that of the catch-up's cases. Unless a case says otherwise, a serve
-answers the long form from a day back, from a member first seen two days before and not banned, with first-hand
-texts it can send signed, 200 bytes each with their `02 02`; a row taken is a `01 02` 3 hours old whose `02 02`
-verified, from a member asked from a day back, 10 s after the request:
+checked the same way: when and from when a client asks there (`private-since`, `private-start`), what a member serves
+there (`private-serve`: its texts, newest first, and since 28 Dec 2026 the files whose signed records it offers to
+the cap of section 12 rule 4, after a `|`), its first sight of the asker after what it saw of that key
+(`private-sight`), which rows and records a client takes there (`private-take`) and which row taken ends a catch-up
+(`private-answer`); the cases added for the records of files on 28 Dec 2026 have names of their own,
+`private-record-serve` and `private-record-take`. Their now is that of the catch-up's cases. Unless a case says
+otherwise, a serve answers the long form from a day back, from a member first seen two days before and not banned,
+with first-hand texts it can send signed, 200 bytes each with their `02 02`, and first-hand files whose records go
+signed; a row taken is a `01 02` 3 hours old whose `02 02` verified, from a member asked from a day back, 10 s after
+the request:
 
 ```
 case                                outcome
@@ -1248,7 +1306,14 @@ private-serve-second-hand           t1
 private-serve-ending                t1
 private-serve-askers-own            t1
 private-serve-kept-out              t1
-private-serve-files                 t1
+private-serve-files                 t1 | f1
+private-record-serve-recent         t1 | f1
+private-record-serve-unsigned       t1 | f2
+private-record-serve-before-seen    t1 | f1
+private-record-serve-kept-out       t1 | f2
+private-record-serve-askers-own     t1
+private-record-serve-ending         t1
+private-record-serve-after-texts    500 texts, r001 to r500 | f1
 private-serve-before-seen           t1
 private-serve-never-seen            none
 private-serve-banned                none
@@ -1271,7 +1336,12 @@ private-take-after-60-s             drop
 private-take-unproved               drop
 private-take-not-asked              drop
 private-take-file                   drop
-private-take-record                 drop
+private-take-record                 take, silent
+private-record-take-fresh           take
+private-record-take-unproved        drop
+private-record-take-not-asked       drop
+private-record-take-after-60-s      drop
+private-record-take-before-since    drop
 private-take-at-since               take, silent
 private-take-before-since           drop
 private-take-ahead                  take

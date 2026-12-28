@@ -748,6 +748,32 @@ public class GroupFileStopToldTest
         {
             return false;
         }
+
+        /** KHANDAQ (GRP-28, docs/NETWORK.md rule 74): a public group, where rule 7 weighs no first sight. */
+        public boolean privateGroup(final long groupNumber)
+        {
+            return false;
+        }
+
+        public boolean visible(final String groupId)
+        {
+            return false;
+        }
+
+        public long firstSeenMs(final String groupId, final String memberKey)
+        {
+            return 0L;
+        }
+
+        public boolean banned(final String groupId, final String memberKey)
+        {
+            return false;
+        }
+
+        public long privateRuleSince()
+        {
+            return 0L;
+        }
     }
 
     /**

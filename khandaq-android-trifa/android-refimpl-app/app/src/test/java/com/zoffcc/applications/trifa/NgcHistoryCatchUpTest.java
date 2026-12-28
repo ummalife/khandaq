@@ -73,8 +73,9 @@ public class NgcHistoryCatchUpTest
     };
 
     /**
-     * private-take: the kind of the row, whether its 02 02 verified, whether its member was asked, the seconds since the
-     * request to that member or the last row taken from it, the row's age and that of since, and what comes of it.
+     * private-take and private-record-take: the kind of the row, whether its 02 02 verified (a record: whether it is
+     * signed and verifies), whether its member was asked, the seconds since the request to that member or the last row
+     * taken from it, the row's age and that of since, and what comes of it.
      */
     private static final Object[][] PRIVATE_TAKE = {
             {"private-take-asked", "text", true, true, 10L, 3L * HOUR, DAY, "take, silent"},
@@ -84,7 +85,12 @@ public class NgcHistoryCatchUpTest
             {"private-take-unproved", "text", false, true, 10L, 3L * HOUR, DAY, "drop"},
             {"private-take-not-asked", "text", true, false, 10L, 3L * HOUR, DAY, "drop"},
             {"private-take-file", "file", true, true, 10L, 3L * HOUR, DAY, "drop"},
-            {"private-take-record", "record", true, true, 10L, 3L * HOUR, DAY, "drop"},
+            {"private-take-record", "record", true, true, 10L, 3L * HOUR, DAY, "take, silent"},
+            {"private-record-take-fresh", "record", true, true, 10L, 10L * MINUTE, DAY, "take"},
+            {"private-record-take-unproved", "record", false, true, 10L, 3L * HOUR, DAY, "drop"},
+            {"private-record-take-not-asked", "record", true, false, 10L, 3L * HOUR, DAY, "drop"},
+            {"private-record-take-after-60-s", "record", true, true, 61L, 3L * HOUR, DAY, "drop"},
+            {"private-record-take-before-since", "record", true, true, 10L, DAY + 1L, DAY, "drop"},
             {"private-take-at-since", "text", true, true, 10L, DAY, DAY, "take, silent"},
             {"private-take-before-since", "text", true, true, 10L, DAY + 1L, DAY, "drop"},
             {"private-take-ahead", "text", true, true, 10L, -5L * MINUTE, DAY, "take"},
@@ -597,7 +603,8 @@ public class NgcHistoryCatchUpTest
         /**
          * A serve in a private group as HelperGroup.serve_private_catch_up makes it: the long form alone
          * (NgcHistoryCatchUp.readRequest), in a group whose privacy reads as private, to a member first seen and not
-         * banned, once in 30 minutes (NgcHistoryRequestPolicy.allowLongPart); then NgcHistoryCatchUp.privatePart.
+         * banned, once in 30 minutes (NgcHistoryRequestPolicy.allowLongPart); then NgcHistoryCatchUp.privatePart, whose
+         * files get their signed records as those of a long part do.
          */
         private String runPrivate()
         {
@@ -613,18 +620,8 @@ public class NgcHistoryCatchUpTest
             {
                 return "none";
             }
-            final NgcHistoryCatchUp.LongPart part = NgcHistoryCatchUp.privatePart(
-                    rows, since, NOW_MS, (NOW - firstSeenAgo) * 1000L, ASKER, this);
-            assertTrue(name, part.files.isEmpty());
-            final List<String> texts = new ArrayList<>();
-            for (final GroupMessage gm : part.rows)
-            {
-                assertEquals(name, TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value, gm.TRIFA_MESSAGE_TYPE);
-                texts.add(nameOf(gm));
-            }
-            final String t = (texts.size() <= 6) ? String.join(", ", texts)
-                             : texts.size() + " texts, " + texts.get(0) + " to " + texts.get(texts.size() - 1);
-            return t.isEmpty() ? "none" : t;
+            return outcome(NgcHistoryCatchUp.privatePart(rows, since, NOW_MS, (NOW - firstSeenAgo) * 1000L, ASKER,
+                                                         this));
         }
 
         String run()
@@ -633,8 +630,14 @@ public class NgcHistoryCatchUpTest
             {
                 return runPrivate();
             }
-            final NgcHistoryCatchUp.LongPart part = NgcHistoryCatchUp.longPart(
-                    rows, NOW - sinceAgo, NOW_MS, (firstSeenAgo < 0L) ? 0L : (NOW - firstSeenAgo) * 1000L, ASKER, this);
+            return outcome(NgcHistoryCatchUp.longPart(rows, NOW - sinceAgo, NOW_MS,
+                                                      (firstSeenAgo < 0L) ? 0L : (NOW - firstSeenAgo) * 1000L, ASKER,
+                                                      this));
+        }
+
+        /** The texts of a part, then its files whose record goes signed, as the cases write them. */
+        private String outcome(final NgcHistoryCatchUp.LongPart part)
+        {
             final List<String> texts = new ArrayList<>();
             final List<String> files = new ArrayList<>();
             for (final GroupMessage gm : part.rows)
@@ -760,7 +763,21 @@ public class NgcHistoryCatchUpTest
                         .text("t1", 3L * HOUR).text("t2", 4L * HOUR).askers(),
                 new ServeCase("private-serve-kept-out", "t1").inPrivate()
                         .text("t1", 3L * HOUR).text("t2", 4L * HOUR).keptOut(),
-                new ServeCase("private-serve-files", "t1").inPrivate().file("f1", 3L * HOUR).text("t1", 5L * HOUR),
+                new ServeCase("private-serve-files", "t1 | f1").inPrivate().file("f1", 3L * HOUR).text("t1", 5L * HOUR),
+                new ServeCase("private-record-serve-recent", "t1 | f1").inPrivate()
+                        .file("f1", 10L * MINUTE).text("t1", 3L * HOUR),
+                new ServeCase("private-record-serve-unsigned", "t1 | f2").inPrivate()
+                        .file("f1", 3L * HOUR).unsigned().file("f2", 4L * HOUR).text("t1", 5L * HOUR),
+                new ServeCase("private-record-serve-before-seen", "t1 | f1").inPrivate().firstSeen(6L * HOUR)
+                        .text("t1", 4L * HOUR).file("f1", 5L * HOUR).file("f2", 7L * HOUR),
+                new ServeCase("private-record-serve-kept-out", "t1 | f2").inPrivate()
+                        .file("f1", 3L * HOUR).keptOut().file("f2", 4L * HOUR).text("t1", 5L * HOUR),
+                new ServeCase("private-record-serve-askers-own", "t1").inPrivate()
+                        .file("f1", 3L * HOUR).askers().text("t1", 5L * HOUR),
+                new ServeCase("private-record-serve-ending", "t1").inPrivate()
+                        .file("f1", 3L * HOUR).ending().text("t1", 5L * HOUR),
+                texts(new ServeCase("private-record-serve-after-texts", "500 texts, r001 to r500 | f1").inPrivate(),
+                      501, 200L).file("f1", 4L * HOUR),
                 new ServeCase("private-serve-before-seen", "t1").inPrivate().firstSeen(6L * HOUR)
                         .text("t1", 5L * HOUR).text("t2", 6L * HOUR).text("t3", 7L * HOUR),
                 new ServeCase("private-serve-never-seen", "none").inPrivate().firstSeen(-1L).text("t1", 3L * HOUR),
@@ -865,15 +882,15 @@ public class NgcHistoryCatchUpTest
     }
 
     /**
-     * As the receive path takes a row in a private group: no file and no record there
-     * (NgcHistoryPrivacy.takesRecent), a 01 02 only with its 02 02 verified and only from a member asked
-     * (HelperGroup), within the 60 s and from since on (NgcHistoryCatchUp.privateTakes); none older than 130 minutes
-     * notifies.
+     * As the receive paths take a row in a private group: no file there (NgcHistoryPrivacy.takesRecent), a 01 02 only
+     * with its 02 02 verified (HelperGroup) and a 02 53 only signed and verified (GroupFileRecordClient.take, whose
+     * cases GroupFileRecordClientTest runs), each only from a member asked, within the 60 s and from since on
+     * (NgcHistoryCatchUp.privateTakes); none older than 130 minutes notifies.
      */
     private static String privateTaken(final String kind, final boolean proved, final boolean asked,
                                        final long waited, final long ago, final long sinceAgo)
     {
-        if (!"text".equals(kind) || !proved || !asked
+        if ("file".equals(kind) || !proved || !asked
             || !NgcHistoryCatchUp.privateTakes(NOW - sinceAgo, waited * 1000L, NOW - ago, NOW))
         {
             return "drop";

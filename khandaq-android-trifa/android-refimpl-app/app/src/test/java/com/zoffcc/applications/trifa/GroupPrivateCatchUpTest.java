@@ -73,6 +73,13 @@ public class GroupPrivateCatchUpTest
     private static final int MISSED = 0x0A000033;
     /** A text whose 02 02 comes from a member asked, and its 01 02 from one not asked. */
     private static final int HALF_ASKED = 0x0A000034;
+    /**
+     * KHANDAQ (GRP-28): the first member's files this device got live, by the first four bytes of their ids: of one
+     * packet, its author's signature kept; of one packet, none kept; in chunks, its author's signature kept.
+     */
+    private static final int ONE_PACKET_FILE = 0x0F000001;
+    private static final int UNSIGNED_FILE = 0x0F000002;
+    private static final int CHUNKED_FILE = 0x0F000003;
 
     private static final AtomicInteger GROUPS = new AtomicInteger();
 
@@ -150,6 +157,40 @@ public class GroupPrivateCatchUpTest
         assertEquals(Arrays.asList("02 02 " + id(RECENT), "01 02 " + id(RECENT),
                                    "02 02 " + id(THREE_HOURS), "01 02 " + id(THREE_HOURS)),
                      served(SECOND, 4));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): each file goes as its signed record alone,
+     * in its place among the texts, newest first, never as its 01 03, a file of one packet too; one whose record would
+     * go unsigned goes not at all.
+     */
+    @Test
+    public void a_member_seen_gets_the_signed_records_of_the_files_in_their_places_and_never_their_bytes()
+            throws Exception
+    {
+        serverRows();
+        db.insertIntoGroupMessage(file(ONE_PACKET_FILE, HOUR_MS, 1_000L, true));
+        db.insertIntoGroupMessage(file(UNSIGNED_FILE, 90L * MINUTE_MS, 1_000L, false));
+        db.insertIntoGroupMessage(file(CHUNKED_FILE, 2L * HOUR_MS, 400_000L, true));
+        seen(SECOND_KEY, now - 2L * DAY_MS);
+        askedBy(SECOND, NgcHistoryCatchUp.longRequest(now / 1000L - DAY_MS / 1000L));
+        assertEquals(Arrays.asList("02 02 " + id(RECENT), "01 02 " + id(RECENT),
+                                   "02 53 " + id(ONE_PACKET_FILE), "02 53 " + id(CHUNKED_FILE),
+                                   "02 02 " + id(THREE_HOURS), "01 02 " + id(THREE_HOURS)),
+                     served(SECOND, 6));
+    }
+
+    /** KHANDAQ (GRP-28, section 12 rule 4): nor a file written before the member that serves first saw the asker. */
+    @Test
+    public void only_the_files_written_after_the_first_sight_of_the_asker_go() throws Exception
+    {
+        serverRows();
+        db.insertIntoGroupMessage(file(ONE_PACKET_FILE, HOUR_MS, 1_000L, true));
+        db.insertIntoGroupMessage(file(CHUNKED_FILE, 2L * HOUR_MS, 400_000L, true));
+        seen(SECOND_KEY, now - 90L * MINUTE_MS);
+        askedBy(SECOND, NgcHistoryCatchUp.longRequest(now / 1000L - DAY_MS / 1000L));
+        assertEquals(Arrays.asList("02 02 " + id(RECENT), "01 02 " + id(RECENT), "02 53 " + id(ONE_PACKET_FILE)),
+                     served(SECOND, 3));
     }
 
     @Test
@@ -533,7 +574,8 @@ public class GroupPrivateCatchUpTest
 
     /**
      * What went to the member of the history, once there is as much as expected and a while longer for any that should
-     * not have gone: a 01 02 and a 02 02 by the message id of their text, a 01 03 or a 02 53 by its two bytes.
+     * not have gone: a 01 02 and a 02 02 by the message id of their text, a 02 53 by the first four bytes of the id of
+     * its file, a 01 03 by its two bytes.
      */
     private static List<String> served(final long member, final int expected) throws InterruptedException
     {
@@ -555,9 +597,13 @@ public class GroupPrivateCatchUpTest
             {
                 out.add(String.format(Locale.ROOT, "%02x 02 %02x%02x%02x%02x", p[6], p[8], p[9], p[10], p[11]));
             }
-            else if (p.length >= 8 && ((p[6] == 0x01 && p[7] == 0x03) || (p[6] == 0x02 && p[7] == 0x53)))
+            else if (p.length >= 12 && p[6] == 0x02 && p[7] == 0x53)
             {
-                out.add(String.format(Locale.ROOT, "%02x %02x", p[6], p[7]));
+                out.add(String.format(Locale.ROOT, "02 53 %02x%02x%02x%02x", p[8], p[9], p[10], p[11]));
+            }
+            else if (p.length >= 8 && p[6] == 0x01 && p[7] == 0x03)
+            {
+                out.add("01 03");
             }
         }
         return out;
@@ -597,6 +643,39 @@ public class GroupPrivateCatchUpTest
         {
             m.author_sig = hex(GOOD_SIGNATURE);
             m.author_sig_ts = m.sent_timestamp / 1000L;
+        }
+        return m;
+    }
+
+    /**
+     * KHANDAQ (GRP-28): a file of the first member's that came to this device live, {@code agoMs} ago, of {@code size}
+     * bytes and no tail, with its author's signature (02 52) kept or none; the first four bytes of its id are
+     * {@code fileId}'s.
+     */
+    private GroupMessage file(final int fileId, final long agoMs, final long size, final boolean signed)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = group;
+        m.tox_group_peer_pubkey = FIRST_KEY;
+        m.tox_group_peername = "Author";
+        m.direction = 0;
+        m.private_message = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+        m.was_synced = false;
+        m.message_id_tox = id(fileId);
+        m.msg_id_hash = (id(fileId) + "6f".repeat(28)).toUpperCase(Locale.ROOT);
+        m.file_name = "report-" + id(fileId) + ".pdf";
+        m.file_name_came = m.file_name;
+        m.filesize = size;
+        m.sent_timestamp = now - agoMs;
+        m.rcvd_timestamp = m.sent_timestamp;
+        if (signed)
+        {
+            m.file_sig_ts = m.sent_timestamp / 1000L;
+            m.file_sha256 = hex(filled(32, 0x3C));
+            m.file_sig = hex(GOOD_SIGNATURE);
+            m.file_tail_sha256 = hex(NgcHistSig.sha256Public(new byte[0]));
         }
         return m;
     }

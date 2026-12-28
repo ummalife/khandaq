@@ -76,6 +76,8 @@ public class GroupFileRecordClientTest
     /** A file of one packet: its 01 03 brings it whole. */
     private static final long ONE_PACKET = 30_000L;
     private static final String GROUP_2 = "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d40228";
+    /** KHANDAQ (GRP-28): a member no catch-up of this device asked. */
+    private static final String NOT_ASKED = "D5".repeat(32);
 
     private KeyPair authorPair;
     private KeyPair otherPair;
@@ -215,6 +217,7 @@ public class GroupFileRecordClientTest
         GroupFileSources.clearForTest();
         GroupFileHolderServe.useForTest(null);
         GroupFileRecordServer.useForTest(null);
+        NgcHistoryCatchUpClient.useForTest(null);
     }
 
     // =============================================================================================
@@ -406,6 +409,110 @@ public class GroupFileRecordClientTest
         assertEquals(GroupFileRecordClient.DROPPED,
                      take(OTHER, signed(AUTHOR, otherPair, "d.jpg", CHUNKED, PHOTO_TAIL, now - 60L).record));
         assertEquals(3, device.proved.size());
+    }
+
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74, DESIGN-ngc-signed-history-sync.md section 12 rule 5): in a private
+     * group a record is taken only signed and verified, from a member its long catch-up asked while that member's 60 s
+     * are open, its ts from since to 5 minutes ahead, against the budget of a run, as the private-record-take cases
+     * say. The catch-up and its windows are the client's own (NgcHistoryCatchUpClient).
+     */
+    @Test
+    public void a_private_group_takes_a_record_as_the_private_record_take_cases_say()
+    {
+        final long now = NOW_MS / 1000L;
+        final long day = 24L * 3_600L;
+        askedPrivately(10L);
+        assertEquals("private-take-record", GroupFileRecordClient.STORED,
+                     take(OTHER, signed(AUTHOR, authorPair, "a.jpg", CHUNKED, PHOTO_TAIL, now - 3L * 3_600L).record));
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, device.rows.get(0).TRIFA_SYNC_TYPE);
+        assertTrue(device.told.isEmpty());
+        askedPrivately(10L);
+        assertEquals("private-record-take-fresh", GroupFileRecordClient.STORED,
+                     take(OTHER, signed(AUTHOR, authorPair, "b.jpg", CHUNKED, PHOTO_TAIL, now - 10L * 60L).record));
+        // Unsigned, whatever its age; signed with another key; signed by an author whose key it has not learned.
+        askedPrivately(10L);
+        assertEquals("private-record-take-unproved", GroupFileRecordClient.DROPPED,
+                     take(OTHER, unsigned(AUTHOR, "c.pdf", 900_000L, now - 3L * 3_600L).record));
+        assertEquals(GroupFileRecordClient.DROPPED, take(OTHER, unsigned(AUTHOR, "d.pdf", 900_000L, now - 60L).record));
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, otherPair, "e.jpg", CHUNKED, PHOTO_TAIL, now - 60L).record));
+        known.remove(AUTHOR);
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, authorPair, "f.jpg", CHUNKED, PHOTO_TAIL, now - 60L).record));
+        known.put(AUTHOR, raw(authorPair));
+        assertEquals("private-record-take-not-asked", GroupFileRecordClient.DROPPED,
+                     take(NOT_ASKED, signed(AUTHOR, authorPair, "g.jpg", CHUNKED, PHOTO_TAIL, now - 3L * 3_600L)
+                             .record));
+        askedPrivately(61L);
+        assertEquals("private-record-take-after-60-s", GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, authorPair, "h.jpg", CHUNKED, PHOTO_TAIL, now - 3L * 3_600L).record));
+        askedPrivately(10L);
+        assertEquals("private-record-take-before-since", GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, authorPair, "i.jpg", CHUNKED, PHOTO_TAIL, now - day - 1L).record));
+        // From since on, to 5 minutes ahead of the clock.
+        assertEquals(GroupFileRecordClient.STORED,
+                     take(OTHER, signed(AUTHOR, authorPair, "j.jpg", CHUNKED, PHOTO_TAIL, now - day).record));
+        assertEquals(GroupFileRecordClient.STORED,
+                     take(OTHER, signed(AUTHOR, authorPair, "k.jpg", CHUNKED, PHOTO_TAIL, now + 5L * 60L).record));
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, authorPair, "l.jpg", CHUNKED, PHOTO_TAIL, now + 5L * 60L + 1L)
+                             .record));
+        // Against the budget of a run, and only as a row of this day (NewMemberHistoryClient.accept).
+        device.fits = false;
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, authorPair, "m.jpg", CHUNKED, PHOTO_TAIL, now - 3L * 3_600L).record));
+        device.fits = true;
+        device.session = NewMemberHistory.ACCEPT_DROP;
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, authorPair, "n.jpg", CHUNKED, PHOTO_TAIL, now - 3L * 3_600L).record));
+        assertEquals(4, device.rows.size());
+    }
+
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): a record of a private group's long catch-up that verifies, stored or
+     * naming a row already here, keeps its member's 60 s open and ends the catch-up that asked it, as a text of it
+     * does; one that does not verify keeps nothing open.
+     */
+    @Test
+    public void a_private_record_that_verifies_stored_or_here_keeps_its_members_60_s_open_and_ends_the_catch_up()
+    {
+        final long now = NOW_MS / 1000L;
+        final NgcHistoryCatchUpTest.Phone phone = askedPrivately(50L);
+        final Made first = signed(AUTHOR, authorPair, "a.jpg", CHUNKED, PHOTO_TAIL, now - 3L * 3_600L);
+        assertEquals(GroupFileRecordClient.STORED, takeAt(phone, OTHER, first.record, NOW_MS));
+        phone.runUntil(NOW_MS);
+        assertEquals(Collections.singletonList("answered"), phone.ended);
+        // 100 s after the request, 50 s after the record taken.
+        assertEquals(GroupFileRecordClient.STORED,
+                     takeAt(phone, OTHER, signed(AUTHOR, authorPair, "b.jpg", CHUNKED, PHOTO_TAIL, now - 7_200L).record,
+                            NOW_MS + 50_000L));
+        // The first again, its row here.
+        assertEquals(GroupFileRecordClient.HELD, takeAt(phone, OTHER, first.record, NOW_MS + 100_000L));
+        assertEquals(GroupFileRecordClient.STORED,
+                     takeAt(phone, OTHER, signed(AUTHOR, authorPair, "c.jpg", CHUNKED, PHOTO_TAIL, now - 3_600L).record,
+                            NOW_MS + 150_000L));
+        assertEquals(Arrays.asList(OTHER, OTHER, OTHER, OTHER), device.privateCame);
+        // An unsigned one 50 s on is dropped and keeps nothing open: 61 s after the last that verified, none comes.
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     takeAt(phone, OTHER, unsigned(AUTHOR, "d.pdf", 900_000L, now - 3_600L).record, NOW_MS + 200_000L));
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     takeAt(phone, OTHER, signed(AUTHOR, authorPair, "e.jpg", CHUNKED, PHOTO_TAIL, now - 3_600L).record,
+                            NOW_MS + 211_000L));
+        assertEquals(4, device.privateCame.size());
+        assertEquals(3, device.rows.size());
+        assertEquals(Collections.singletonList("answered"), phone.ended);
+    }
+
+    /** KHANDAQ (GRP-28, docs/NETWORK.md rule 74): the app's device takes them through the client's own catch-up. */
+    @Test
+    public void a_record_of_a_private_group_is_weighed_by_the_clients_own_catch_up()
+    {
+        final String records = read(JAVA + "GroupFileRecordClient.java");
+        assertEquals("{returnNgcHistoryPrivacy.isPrivate(groupNumber)&&NgcHistoryCatchUpClient.takesPrivate(groupId,"
+                     + "senderKey,tsSeconds);}", bare(body(records, "public boolean takesPrivate(")));
+        assertEquals("{NgcHistoryCatchUpClient.privateRowCame(groupId,senderKey);}",
+                     bare(body(records, "public void privateRowCame(")));
     }
 
     @Test
@@ -1600,6 +1707,41 @@ public class GroupFileRecordClientTest
         return GroupFileRecordClient.take(GROUP_NUMBER, GROUP, sender, r, NOW_MS);
     }
 
+    /** A record that comes at {@code nowMs}, by the clock of the client's catch-up too. */
+    private static int takeAt(final NgcHistoryCatchUpTest.Phone phone, final String sender,
+                              final GroupFileRecord.Record r, final long nowMs)
+    {
+        phone.nowMs = nowMs;
+        return GroupFileRecordClient.take(GROUP_NUMBER, GROUP, sender, r, nowMs);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): the group's privacy reads as private, where no record of the 130
+     * minutes is taken, and a catch-up there asked OTHER with the long form {@code waitedSeconds} before NOW_MS, from a
+     * day back: the newest row here less 5 minutes (NgcHistoryCatchUp.privateSince). The catch-up is the client's own,
+     * on the thread and the clock of {@code Phone}.
+     */
+    private NgcHistoryCatchUpTest.Phone askedPrivately(final long waitedSeconds)
+    {
+        device.privateGroup = true;
+        device.takesRecent = false;
+        final NgcHistoryCatchUpTest.Phone phone = new NgcHistoryCatchUpTest.Phone();
+        phone.isPublic = false;
+        phone.isPrivate = true;
+        phone.online.add(OTHER);
+        phone.known.add(OTHER);
+        phone.newestMs = (NOW_MS / 1000L - 24L * 3_600L + 5L * 60L) * 1000L;
+        final long askedMs = NOW_MS - waitedSeconds * 1000L;
+        phone.nowMs = askedMs - NgcHistoryCatchUpClient.START_DELAY_MS;
+        NgcHistoryCatchUpClient.useForTest(phone);
+        NgcHistoryCatchUpClient.requested(GROUP);
+        phone.runUntil(askedMs);
+        assertEquals(1, phone.asked.size());
+        assertEquals(NOW_MS / 1000L - 24L * 3_600L, (long) phone.asked.get(0)[2]);
+        phone.runUntil(NOW_MS);
+        return phone;
+    }
+
     private static final class Made
     {
         final byte[] fileId;
@@ -1869,6 +2011,32 @@ public class GroupFileRecordClientTest
         {
             return false;
         }
+
+        /** KHANDAQ (GRP-28, docs/NETWORK.md rule 74): a public group, where rule 7 weighs no first sight. */
+        public boolean privateGroup(final long groupNumber)
+        {
+            return false;
+        }
+
+        public boolean visible(final String groupId)
+        {
+            return false;
+        }
+
+        public long firstSeenMs(final String groupId, final String memberKey)
+        {
+            return 0L;
+        }
+
+        public boolean banned(final String groupId, final String memberKey)
+        {
+            return false;
+        }
+
+        public long privateRuleSince()
+        {
+            return 0L;
+        }
     }
 
     /** What this device does and knows, kept in memory. */
@@ -1915,6 +2083,13 @@ public class GroupFileRecordClientTest
         final Set<String> waitingFromRecord = new HashSet<>();
         /** The sender and the age of each record that verified. */
         final List<String> proved = new ArrayList<>();
+        /**
+         * KHANDAQ (GRP-28, docs/NETWORK.md rule 74): the group's privacy reads as private; its catch-ups and their
+         * windows are the client's own (NgcHistoryCatchUpClient), as the app reads them.
+         */
+        boolean privateGroup = false;
+        /** The senders of the records of its long catch-up that verified, in order. */
+        final List<String> privateCame = new ArrayList<>();
 
         @Override
         public String ourKey(final long groupNumber)
@@ -2159,6 +2334,20 @@ public class GroupFileRecordClientTest
         {
             assertEquals(GROUP, groupId);
             proved.add(senderKey + " " + ageSeconds);
+        }
+
+        public boolean takesPrivate(final long groupNumber, final String groupId, final String senderKey,
+                                    final long tsSeconds)
+        {
+            assertEquals(GROUP_NUMBER, groupNumber);
+            return privateGroup && NgcHistoryCatchUpClient.takesPrivate(groupId, senderKey, tsSeconds);
+        }
+
+        public void privateRowCame(final String groupId, final String senderKey)
+        {
+            assertEquals(GROUP, groupId);
+            privateCame.add(senderKey);
+            NgcHistoryCatchUpClient.privateRowCame(groupId, senderKey);
         }
     }
 }

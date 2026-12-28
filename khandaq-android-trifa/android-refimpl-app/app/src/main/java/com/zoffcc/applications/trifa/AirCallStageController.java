@@ -4,7 +4,6 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.app.Activity;
 import android.content.Context;
-import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Outline;
 import android.graphics.Rect;
@@ -32,7 +31,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
@@ -721,15 +719,18 @@ final class AirCallStageController
         return darkContext(activity);
     }
 
-    /** A context of {@code base} drawn by night, in the palette in force. */
+    /**
+     * A context of {@code base} drawn by night, in the palette in force, with the person's dark colours: on the roles
+     * drawn in code, and on Android 11 and later on every role (APP-15). Before, the tile drew the base's dark side,
+     * its accent among them.
+     */
     static Context darkContext(final Context base)
     {
-        final Configuration night = new Configuration(base.getResources().getConfiguration());
-        night.uiMode = (night.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
-        final ContextThemeWrapper dark = new ContextThemeWrapper(base, R.style.AppTheme);
-        dark.applyOverrideConfiguration(night);
+        final KqPalette.Themed dark = new KqPalette.Themed(base, R.style.AppTheme, true,
+                                                           ProfileAppearance.customInForce(true));
+        dark.layInForce();
         dark.getTheme().applyStyle(KqPalette.overlayInForce(true), true);
-        return dark;
+        return dark.everyRole();
     }
 
     // ---- the control row (R7) ----

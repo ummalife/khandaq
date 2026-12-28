@@ -32,7 +32,9 @@ import java.util.Map;
  * plates, the seen mark, the accent and the ground ({@link #CUSTOM_ROLES}). The context that draws them holds them (a
  * {@link Holder}: every KqActivity, the preview of Your colours). On Android 11 and later they reach the rest of a
  * screen too (task 56, APP-15): {@link #apply} lays them over the activity's resources as a table (KqCustomColours)
- * and points every role at it (ThemeOverlay.KQ.Custom). Before, and in the preview, the rest stays the base's.
+ * and points every role at it (ThemeOverlay.KQ.Custom); a context drawn on a side of its own ({@link Themed}: a
+ * preview, a dialog over a media screen, the tile of a call) lays its palette over its own resources the same way.
+ * Before Android 11 the rest stays the base's.
  */
 final class KqPalette
 {
@@ -71,13 +73,20 @@ final class KqPalette
     }
 
     /**
-     * A context in an authored palette's overlay with a person's colours laid over the roles drawn in code: the preview
-     * of Your colours, on the side being edited whatever the side of the screen.
+     * A context drawn on a side of its own whatever the side of the screen, in an overlay with a person's colours, or
+     * none: the preview of Your colours on the side being edited and of an imported look, a dialog, a sheet or a menu
+     * over a media screen (AirUi.appThemed), the tile of a call (AirCallStageController.darkContext). Its palette
+     * reaches the roles drawn in code. On Android 11 and later it reaches every role too (task 56, APP-15): its table
+     * goes over the context's own resources, which the system makes anew for its configuration without the table of
+     * the activity's ({@link #layInForce}, {@link #lay}), before its theme is made, so the theme need not be moved onto
+     * them; once the overlays are on, {@link #everyRole} points every role at it.
      */
     static final class Themed extends ContextThemeWrapper implements Holder
     {
         @Nullable
         private final int[] palette;
+        /** Whether a table of its palette is laid over its resources, which its roles may then point at. */
+        private boolean laid;
 
         Themed(@NonNull final Context base, final int overlay, final boolean night, @Nullable final int[] palette)
         {
@@ -95,12 +104,49 @@ final class KqPalette
         {
             return palette;
         }
+
+        /**
+         * Lays the table of the person's colours in force over its resources, read on its side, before its theme is
+         * made: for a palette that is the one in force on its side (a dialog over a media screen, the tile of a call).
+         * Nothing without a palette, before Android 11, or when the table could not be laid. Returns this context.
+         */
+        @NonNull
+        Themed layInForce()
+        {
+            laid = palette != null && KqCustomColours.lay(this);
+            return this;
+        }
+
+        /**
+         * The same for a palette not in force, a preview's: a table of it, the same on both sides, in the screen's own
+         * loader ({@link KqCustomColours.Preview}).
+         */
+        @NonNull
+        Themed lay(@NonNull final KqCustomColours.Preview table)
+        {
+            laid = palette != null && table.lay(this, palette);
+            return this;
+        }
+
+        /**
+         * Points every role at the table laid (ThemeOverlay.KQ.Custom), after the overlays it is drawn in; without a
+         * table they stay on the overlays. Returns this context.
+         */
+        @NonNull
+        Themed everyRole()
+        {
+            if (laid)
+            {
+                getTheme().applyStyle(KqPaletteTokens.CUSTOM_OVERLAY, true);
+            }
+            return this;
+        }
     }
 
     /**
      * The person's colours a context draws: those of the nearest context that sets a theme, when it holds them. A
-     * context made in another theme on purpose (a theme card, a screen made dark under a light one) holds none, so it
-     * draws its overlay as it is.
+     * context made in another theme on purpose (a theme card) holds none, so it draws its overlay as it is; one drawn
+     * on a side of its own holds the person's colours of that side ({@link Themed}).
      */
     @Nullable
     static int[] customOf(@Nullable final Context context)

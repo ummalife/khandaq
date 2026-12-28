@@ -425,17 +425,19 @@ final class AirUi
     /**
      * KHANDAQ (design/DESIGN.md, "A dialog over a media screen"): a context in the app's theme for a dialog, a sheet, a
      * menu or a field shown over a media screen, whose own theme is dark in both themes (KhandaqMediaTheme): the app's
-     * dialog theme (KhandaqAlertDialog), its menus (KhandaqPopupMenu) and the palette in force on the side the app
-     * draws, with the person's colours of the screen. Its surface and its inks come from that one theme; built on the
-     * media screen itself, the dialog was AppCompat's dark one, and coloured by the app's inks it drew dark ink on a
-     * dark surface.
+     * dialog theme (KhandaqAlertDialog), its menus (KhandaqPopupMenu) and the palette in force on the side the screen
+     * draws, with the person's colours of the screen, on every role on Android 11 and later (APP-15: the table in
+     * force over its own resources). Its surface and its inks come from that one theme; built on the media screen
+     * itself, the dialog was AppCompat's dark one, and coloured by the app's inks it drew dark ink on a dark surface.
+     * The side is the screen's (KqActivity.drawnDark): AppCompat keeps a dialog in its activity's night mode.
      */
     static Context appThemed(final Context base)
     {
         final boolean night = KqPalette.isNight(base.getResources().getConfiguration());
         final KqPalette.Themed themed = new KqPalette.Themed(base, R.style.AppTheme, night, KqPalette.customOf(base));
+        themed.layInForce();
         themed.getTheme().applyStyle(KqPalette.overlayInForce(night), true);
-        return themed;
+        return themed.everyRole();
     }
 
     /**

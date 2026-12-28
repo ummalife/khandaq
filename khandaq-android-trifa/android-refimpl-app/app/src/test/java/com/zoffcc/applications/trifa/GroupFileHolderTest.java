@@ -630,7 +630,9 @@ public class GroupFileHolderTest
                       "if(g.direction!=1){return(version==VERSION_V1)?GroupFileHolderServe.beginOf(g,msgId,fileSize,"
                       + "totalChunks):null;}",
                       "if(version==VERSION_V1){returnwithTail(buildBeginPacket(msgId,g.file_name,");
-        assertEquals("{if(g!=null&&g.direction!=1&&peerId>=0L){enqueueChunkedSend(g,peerId,wanted);}}",
+        // KHANDAQ (MED-16): a member that stopped it and asks for it again takes it up again (askedAgain).
+        assertEquals("{if(g!=null&&g.direction!=1&&peerId>=0L){askedAgain(g,peerId);"
+                     + "enqueueChunkedSend(g,peerId,wanted);}}",
                      bare(body(transfer, "static void serveTheirFile(")));
         assertTrue(bare(body(transfer, "static boolean servesTo(")).contains(
                 "returninflightServes.contains(key)||SERVES.has(key+\":\"+peerId);"));

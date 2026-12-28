@@ -10119,6 +10119,15 @@ public class MainActivity extends KqActivity
             return;
         }
 
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): a member stopped a file it gets from us (STOP,
+        // 01 15 or 02 15, to us alone): our sends of it go to that member no more. One that comes to the whole group
+        // is nobody's: the callback of group packets has no branch for it, and drops it.
+        if (LargeFileRules.stopFileId(data, length) != null)
+        {
+            NgcGroupFileTransfer.handleIncomingStop(group_number, peer_id, data, length);
+            return;
+        }
+
         if (routeNgcChunkedFileTransferPacket(group_number, peer_id, data, length))
         {
             return;
@@ -12430,6 +12439,11 @@ public class MainActivity extends KqActivity
                     catch (Exception ignored)
                     {
                     }
+
+                    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member's file that still comes stops
+                    // coming, as Cancel stops it, and the members that send it are told so alone. It came on to its
+                    // end, and its bytes were thrown away.
+                    HelperMessageDelete.stopTheirFileHere(m_to_delete);
 
                     // KHANDAQ (task 31): its files, as an auto-delete takes them too (delete_files_of_group_message).
                     delete_files_of_group_message(m_to_delete);

@@ -229,6 +229,18 @@ three ids are reserved in section 5.1 of that document. All numbers are big-endi
 - **CHUNK `02 13`** and **REQUEST `02 14`** have the layout of v1:
   `magic | 02 | 13 | msgId | u32 index | u32 len | payload`, and `magic | 02 | 14 | msgId | n | u32 indices`, at most
   256 indices.
+- **STOP `01 15` and `02 15`**, 40 bytes, in the version of the file it names (MED-16):
+
+  ```
+  magic(6) 66 77 88 11 34 35 | 01 or 02 | 15 | msgId(32)
+  ```
+
+  - A member that gets a file and stops it says so to a member that sends it, to that member alone, as a lossless
+    private packet. Section 5 says when it goes and what the sender does.
+  - A STOP is exactly 40 bytes and comes to one member. One that comes to the whole group is dropped.
+  - The vectors `stopPacket` and `stopParse` give every byte, and what is not a STOP.
+  - Clients before it drop a STOP: Android and the desktop by its id, and iOS since #1983. iOS before #1983 takes
+    `01 15` for data of a file (section 5, Not handled).
 
 **Numbers.** `chunks = ceil(size / 36,952)`, which is 58,116 for 2 GiB. A receiver refuses a BEGIN whose size is over
 the cap, or whose `chunks` or `chunkPayload` does not match its size.
@@ -406,7 +418,42 @@ The transfer is offered again with its id.
 
 **Cancel.**
 - Both sides can cancel every kind of transfer, including an incoming group file.
-- The part is deleted, and nothing is sent to say so (as MED-12).
+- The part is deleted. For a person's file nothing is sent to say so (as MED-12).
+- On Android (MED-16, 28.12.2026) a member's file in a group that stops here before all of it came is said stopped to
+  the members that send it, each alone and once, with a STOP (section 3) in the version of the file: its author, and
+  the member its bytes come from when that is another (one that holds a row of the history). Nothing goes to the
+  group. iOS and the desktop send no STOP yet, and drop one.
+  - It goes on Cancel and Decline; when its row is deleted here (Delete for me, its author's delete, the group's
+    moderation, the end of its auto-delete timer); when a file over 200 MiB has no room; and when the file is given
+    up after a minute without a packet of its sender while they are in the group.
+  - None goes when the app stops, for a file here whole, or to a sender not in the group. A BEGIN of a file stopped
+    or deleted here is answered with a STOP, at most once in 5 s for a file and its sender: a sender keeps a STOP in
+    memory only, and one that was away or started again sends the file again.
+  - A sender takes a STOP only when it came to it alone, and only while a send of that file goes from it: its own
+    send of its file, or an answer to a member's request. The file goes to that member no more, from the next packet,
+    until the member asks for it again (a REQUEST, or `02 54` to a member that holds it), and then from its BEGIN.
+    The own send goes on to the members that did not stop it. Once every member it goes to stopped it, it ends as a
+    send that went whole, and the file is said sent: a member that wants it later asks for it.
+  - The STOP stays in memory until that member asks again, after the send ends too: Send again of the file in that
+    run skips that member, and a file given up there for silence comes again by Download again.
+  - Before, a sender was never told, and went on sending the file to that member. Delete for me on Android did not
+    stop the file either: it came to its end, and its bytes were thrown away. So it still does on iOS (by the code).
+- Not handled:
+  - a member that sends no STOP gets the file to its end, as before (iOS, the desktop, an earlier Android, and a
+    member toxcore still confirms that no longer answers), and the own send goes on while one is among those it goes
+    to;
+  - a file that waits for a tap (by the download setting, over 200 MiB, in Khandaq Community, from a member hidden
+    here, after a refusal for room) was not asked for: no STOP goes for it, and the chunks of its sender's own send
+    still come to it and are dropped;
+  - Clear history on Android does not stop a member's file that still comes, nor tell its senders at once (by the
+    code);
+  - a STOP that toxcore does not send is not sent again before the sender's next BEGIN of the file;
+  - a source that gives way to the next (DESIGN-ngc-signed-history-sync.md section 12 rule 6) is not told;
+  - without room on the path of a chunk or of a tap, and for a file an entry of the group's moderation keeps out,
+    only its author is told, and a BEGIN of a file kept out is not answered;
+  - a STOP from a member muted here is dropped, as its other packets are;
+  - iOS before #1983 takes a `01 15` for data of a file and keeps toxcore at the pace of a transfer for 30 s, for
+    each STOP it is sent.
 
 **Retry** keeps the same id and what is there. It never makes a new message. In a group, Download again on a file
 of a member that stopped, was declined or was cancelled asks its sender with REQUEST: the 44 bytes of the whole file,

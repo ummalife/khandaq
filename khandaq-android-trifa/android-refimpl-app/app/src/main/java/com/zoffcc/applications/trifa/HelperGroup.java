@@ -9525,6 +9525,8 @@ public class HelperGroup
                     }
                     HelperGeneric.logI(TAG, "ngc_incoming:silent for a minute, given up msg="
                             + msgIdHash.substring(0, Math.min(8, msgIdHash.length())));
+                    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its sender, in the group, hears it gave up.
+                    NgcGroupFileTransfer.tellSendersStopped(m);
                     mark_ngc_file_transfer_failed(groupId, msgIdHash);
                     return;
                 }
@@ -9740,8 +9742,9 @@ public class HelperGroup
     /**
      * KHANDAQ (inbox #106, task 14): Decline on a file of a member that waits for a tap, or Cancel on one that comes:
      * the tap that wanted it goes, what came of it goes with its part and its map of chunks
-     * (NgcGroupFileTransfer.dropIncoming), and its entry says it stopped, with Download again. Nothing is sent to
-     * the group. A file here whole is not touched.
+     * (NgcGroupFileTransfer.dropIncoming), and its entry says it stopped, with Download again. Nothing goes to the
+     * group: the members that send it are told so alone (MED-16, NgcGroupFileTransfer.tellSendersStopped). A file
+     * here whole is not touched.
      */
     static void stop_ngc_incoming_file(final GroupMessage m)
     {
@@ -9757,6 +9760,8 @@ public class HelperGroup
         ngc_incoming_stopped.put(key, Boolean.TRUE);
         HelperGeneric.set_g_opts(key, "1");
         clear_ngc_manual_download_requested(m.group_identifier, m.msg_id_hash);
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): while who sends its bytes is still known.
+        NgcGroupFileTransfer.tellSendersStopped(m);
         NgcGroupFileTransfer.dropIncoming(m.group_identifier, m.msg_id_hash, m.filename_fullpath);
         // Its entry is drawn again as one that stopped (Download again).
         mark_ngc_file_transfer_failed(m.group_identifier, m.msg_id_hash);

@@ -318,6 +318,35 @@ public class HelperMessageDelete
     }
 
     /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): Delete for me on a member's file that still comes. It stops
+     * coming here, as Cancel stops it: the members that send it are told so alone
+     * (NgcGroupFileTransfer.tellSendersStopped), and its assembly, the chunks kept for it and its part go
+     * (NgcGroupFileTransfer.dropIncoming). Its transfer went on until then, and its bytes were thrown away at its
+     * end. A file here whole, and any other row, is left to the rest of the delete.
+     */
+    static void stopTheirFileHere(final GroupMessage gm)
+    {
+        if ((gm == null) || (gm.direction != 0)
+            || (gm.TRIFA_MESSAGE_TYPE != TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+            || (gm.group_identifier == null) || (gm.msg_id_hash == null))
+        {
+            return;
+        }
+        try
+        {
+            if (!HelperFiletransfer.isGroupMessageMediaReady(gm, null))
+            {
+                NgcGroupFileTransfer.tellSendersStopped(gm);
+                NgcGroupFileTransfer.dropIncoming(gm.group_identifier, gm.msg_id_hash, gm.filename_fullpath);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "stopTheirFileHere:EE:" + e.getMessage());
+        }
+    }
+
+    /**
      * What goes with a message of a group besides its row (task 31; GRP-33, docs/GROUP-MODERATION.md rule 30, Q16): a
      * file of ours still going stops for good, a member's file that still comes stops coming, its files go from this
      * device (a copy that the person saved out of the app stays), and the group's notification is withdrawn while it
@@ -327,6 +356,9 @@ public class HelperMessageDelete
     {
         try
         {
+            // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members that send a member's file that still comes
+            // are told it stopped here, before it goes below.
+            NgcGroupFileTransfer.tellSendersStopped(gm);
             if (gm.direction == 1 && gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value
                 && gm.msg_id_hash != null)
             {
@@ -334,8 +366,8 @@ public class HelperMessageDelete
             }
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7; the audit of MSG-34, 2h): a member's file that still
             // comes stops coming here, as Cancel stops it: its assembly, the chunks kept for it and its part go
-            // (NgcGroupFileTransfer.dropIncoming), and nothing is sent to the group. A file here whole is left to the
-            // deletion of the files below.
+            // (NgcGroupFileTransfer.dropIncoming). Nothing goes to the group: its senders alone were told above. A file
+            // here whole is left to the deletion of the files below.
             else if (gm.direction == 0 && gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value
                      && gm.msg_id_hash != null && !HelperFiletransfer.isGroupMessageMediaReady(gm, null))
             {
@@ -376,7 +408,8 @@ public class HelperMessageDelete
      * (MainActivity.delete_files_of_group_message, as Delete for me takes them), the group's notification is withdrawn
      * while it was unread, and it is kept deleted (GroupMessageTombstones, as Delete for me keeps it) so that a member
      * that serves the history without its end does not bring it back. A reply to it says it was deleted; its marks and
-     * its pin go with its row. No packet goes: every device deletes its own copy.
+     * its pin go with its row. Nothing goes to the group: every device deletes its own copy. The members that send a
+     * member's file that still comes are told alone that it stopped here (MED-16, dropFilesAndNotification).
      */
     static void deleteGroupMessageHere(final GroupMessage gm)
     {

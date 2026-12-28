@@ -6,21 +6,27 @@ import com.google.gson.JsonObject;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 /**
  * KHANDAQ (task 16, stage 2b, part 3, design/DESIGN.md "Your colours"): KqDerive, the port of tools/appearance/derive.py,
  * against the vectors every client shares (tools/appearance/theme_vectors.json, read from the repository): OKLCH and
  * back, the gamut, the 18 authored palettes to the last digit, a person's colours (every colour within the tolerance
- * of the vectors, each warning with its code, seed, token, against and fix) and the swatches of Your colours exactly.
- * The contrast and the automatic ink are KqContrast's (KqContrastTest).
+ * of the vectors, each warning with its code, seed, token, against and fix) and the swatches of Your colours exactly;
+ * and a person's bars and screens (task 56, vectors "app"): their palettes with the roles of a bar, their warnings,
+ * whether each holds Apply, and their swatches. The contrast and the automatic ink are KqContrast's (KqContrastTest).
  */
 public class KqDeriveTest
 {
@@ -303,6 +309,166 @@ public class KqDeriveTest
             }
         }
         throw new AssertionError(seed);
+    }
+
+    // ---- the colours of the whole app (task 56, vectors "app") ----
+
+    /** The seeds of a vector's person, #rrggbb by name. */
+    private static Map<String, String> person(final JsonObject vector)
+    {
+        final Map<String, String> out = new LinkedHashMap<>();
+        for (final Map.Entry<String, JsonElement> seed : vector.getAsJsonObject("custom").entrySet())
+        {
+            out.put(seed.getKey(), seed.getValue().getAsString());
+        }
+        return out;
+    }
+
+    /** Every seed a person's colours may hold: those of the conversation, then bars and screens. */
+    private static final String[] ALL_SEEDS = AppearanceDocument.ALL_SEEDS;
+
+    @Test
+    public void bars_and_screens_derive_as_the_vectors_with_their_warnings_and_fixes() throws IOException
+    {
+        final JsonObject vectors = vectors();
+        final int tolerance = vectors.get("tolerance").getAsInt();
+        int cases = 0;
+        final Set<String> codes = new HashSet<>();
+        final Set<Boolean> blocks = new HashSet<>();
+        for (final JsonElement element : vectors.getAsJsonObject("app").getAsJsonArray("custom"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final String base = vector.get("base").getAsString();
+            final String variant = vector.get("variant").getAsString();
+            final Map<String, String> person = person(vector);
+            final String name = base + "-" + variant + " " + person;
+            final KqDerive.Custom made = KqDerive.customPalette(base, KqDerive.colours(person, ALL_SEEDS), variant,
+                                                                true);
+            final JsonObject palette = vector.getAsJsonObject("palette");
+            // The roles of a bar are there with a person's bars only.
+            assertEquals(name, palette.size(), made.palette.hexes().size());
+            assertEquals(name, person.containsKey("bars"), made.palette.bars != null);
+            for (final Map.Entry<String, JsonElement> role : palette.entrySet())
+            {
+                assertNear(name + " " + role.getKey(), KqDerive.parse(role.getValue().getAsString()),
+                           made.palette.get(role.getKey()), tolerance);
+            }
+            final List<KqDerive.Warning> said = made.warnings;
+            assertEquals(name + " " + said, vector.getAsJsonArray("warnings").size(), said.size());
+            int w = 0;
+            for (final JsonElement expectedElement : vector.getAsJsonArray("warnings"))
+            {
+                final JsonObject expected = expectedElement.getAsJsonObject();
+                final KqDerive.Warning warning = said.get(w++);
+                final String what = name + " " + warning;
+                assertEquals(what, expected.get("code").getAsString(), warning.code);
+                assertEquals(what, expected.get("seed").getAsString(), warning.seed);
+                assertEquals(what, expected.get("token").getAsString(), warning.token);
+                assertEquals(what, expected.get("against").isJsonNull() ? null : expected.get("against").getAsString(),
+                             warning.against);
+                assertEquals(what, expected.get("value").getAsDouble(), warning.value, 0.002);
+                assertEquals(what, expected.get("min").getAsDouble(), warning.minimum, 0);
+                if (expected.get("fix").isJsonNull())
+                {
+                    assertNull(what, warning.fix);
+                }
+                else
+                {
+                    assertNotNull(what, warning.fix);
+                    assertNear(what + " fix", KqDerive.parse(expected.get("fix").getAsString()), warning.fix,
+                               tolerance);
+                }
+                // A warning of bars or screens says whether it holds Apply; one of the conversation holds it when
+                // it cannot be read, as Your colours does.
+                assertEquals(what + " blocks", expected.has("blocks") ? expected.get("blocks").getAsBoolean()
+                                                                      : KqDerive.UNREADABLE.equals(warning.code),
+                             warning.blocks);
+                assertEquals(what, expected.has("blocks"), KqDerive.isApp(warning.seed));
+                if (expected.has("blocks"))
+                {
+                    codes.add(warning.code);
+                    blocks.add(warning.blocks);
+                }
+            }
+            // Without the fixes the same warnings stand, with none.
+            final KqDerive.Custom quick = KqDerive.customPalette(base, KqDerive.colours(person, ALL_SEEDS), variant,
+                                                                 false);
+            assertEquals(name, said.size(), quick.warnings.size());
+            for (int i = 0; i < said.size(); i++)
+            {
+                assertEquals(said.get(i).code, quick.warnings.get(i).code);
+                assertEquals(said.get(i).blocks, quick.warnings.get(i).blocks);
+                assertNull(quick.warnings.get(i).fix);
+            }
+            cases++;
+        }
+        assertEquals(14, cases);
+        assertEquals("the vectors hold every warning of bars and screens",
+                     new HashSet<>(Arrays.asList(KqDerive.UNREADABLE, KqDerive.HARD_TO_READ, "meaning", KqDerive.MARKS)),
+                     codes);
+        assertEquals("some hold Apply and some do not", 2, blocks.size());
+    }
+
+    @Test
+    public void the_swatches_of_bars_and_screens_are_those_of_the_vectors_exactly() throws IOException
+    {
+        final JsonObject swatches = vectors().getAsJsonObject("app").getAsJsonObject("swatches");
+        int checked = 0;
+        for (int s = 0; s < KqDeriveTokens.APP_SEEDS.length; s++)
+        {
+            final String seed = KqDeriveTokens.APP_SEEDS[s];
+            final int[][] made = KqDerive.appSwatches(seed);
+            assertEquals(seed, swatches.getAsJsonArray(seed).size(), made.length);
+            for (int i = 0; i < made.length; i++)
+            {
+                final JsonObject expected = swatches.getAsJsonArray(seed).get(i).getAsJsonObject();
+                assertEquals(seed + " " + expected, expected.get("light").getAsString(), KqDerive.hex(made[i][0]));
+                assertEquals(seed + " " + expected, expected.get("dark").getAsString(), KqDerive.hex(made[i][1]));
+                if (i == 0)
+                {
+                    assertTrue("the neutral pair first", expected.get("hue").isJsonNull());
+                }
+                else
+                {
+                    assertEquals(expected.get("hue").getAsDouble(), KqDeriveTokens.APP_SWATCH_HUES[s][i - 1], 0);
+                }
+                checked++;
+            }
+        }
+        assertEquals(2 * 12, checked);
+    }
+
+    /**
+     * Nothing draws bars and screens yet: the colours of a person that every screen derives from pass them over, so a
+     * palette in force has no role of a bar and is the one it was without them.
+     */
+    @Test
+    public void the_colours_in_force_pass_bars_and_screens_over()
+    {
+        final Map<String, String> person = new LinkedHashMap<>();
+        person.put("accent", "#2a6fdb");
+        person.put("bars", "#e8e0ff");
+        person.put("screens", "#fbfcff");
+        final Map<String, Integer> inForce = KqDerive.colours(person);
+        assertEquals(Arrays.asList("accent"), Arrays.asList(inForce.keySet().toArray()));
+        assertEquals(Arrays.asList("accent", "bars", "screens"),
+                     Arrays.asList(KqDerive.colours(person, ALL_SEEDS).keySet().toArray()));
+        final KqDerive.Custom made = KqDerive.customPalette("air", inForce, "light", false);
+        assertNull(made.palette.bars);
+        assertFalse(made.palette.hexes().containsKey("bar"));
+        final Map<String, String> accentOnly = new LinkedHashMap<>();
+        accentOnly.put("accent", "#2a6fdb");
+        assertEquals(KqDerive.customPalette("air", KqDerive.colours(accentOnly), "light", false).palette.hexes(),
+                     made.palette.hexes());
+        try
+        {
+            made.palette.get("bar");
+            fail("a palette without bars has no role of a bar");
+        }
+        catch (final IllegalArgumentException expected)
+        {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("bar"));
+        }
     }
 
     /** A person's colours over a theme with none of them are the theme's palette. */

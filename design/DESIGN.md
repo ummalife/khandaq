@@ -4416,8 +4416,10 @@ side, so that a person colours the rest of the app too, and a guard of contrast 
 them readable. The reference is `tools/appearance/derive.py` (`Model.APP`, `lay_bars`, `lay_screens`,
 `app_warnings`, `resolve_app`); the constants are `app-colours` in `tokens.json`; the vectors are `app` in
 `theme_vectors.json` and in `exchange_vectors.json`. The reference and its vectors come first (level 0); the clients
-follow: Android (level 1: a person's colours through its resources, the accent on every screen; level 2: bars and
-screens), iOS (level 3), the desktop (level 4). PARITY APP-15.
+follow, each counting its own levels: Android (level 1: a person's colours through its resources, the accent on every
+screen; level 2: the same in a context drawn on a side of its own; level 3: the model of bars and screens; level 4:
+bars and screens drawn; level 5: their two groups in Your colours), iOS (level 1: the model; level 2: drawn; level 3:
+Your colours), the desktop (from level 1). PARITY APP-15.
 
 | Seed | Group | The phones | The desktop |
 | --- | --- | --- | --- |
@@ -4461,8 +4463,8 @@ exist only in a palette with a bars seed.
 - **Rule 7: the chosen tab has a sign besides its colour** (28.12.2026), on every client:
   - Android: the plate under its icon (the active indicator) and its name in semibold (`AirTabBar`); at the largest
     text the whole cell of the chosen tab takes the plate, with no icon.
-  - iOS: its name at weight 600 (`AirTabButton`); its icon is the same chosen or not (`AirTabs.item`), so level 3
-    gives the chosen tab a filled icon. There is no plate on iOS.
+  - iOS: its name at weight 600 (`AirTabButton`); its icon is the same chosen or not (`AirTabs.item`), so iOS level
+    2 gives the chosen tab a filled icon. There is no plate on iOS.
   - The desktop: the filter chosen in the band is a filled pill (its ground in `ink`, its words in `on-ink`,
     `AirPill`), and a toggle that is on stands on a plate (`selected`, `AirIconButton`).
 
@@ -4470,10 +4472,10 @@ exist only in a palette with a bars seed.
   alone: the icon of the chosen tab on Android, and its name where the name stands on the plate. What stands on the
   bar takes `bar-accent`: the name under the plate on Android, the whole chosen tab on iOS. The ring of the focus
   stands on the bar, around the tab and outside its plate (on the desktop the ring is drawn inside the box of a
-  control today, `AirPaint::focusRing`: level 4 draws it outside a plate). Whatever the bar, every role of it reaches
-  4.5:1, or its 3:1 for a plate or a ring, since any colour stands at least 4.5:1 from black or from white, the side
-  `fit` takes: no bar holds Apply, and the most a mid or saturated bar does is leave its titles under their 7:1
-  (`hard-to-read`).
+  control today, `AirPaint::focusRing`: its level 1 draws it outside a plate). Whatever the bar, every role of it
+  reaches 4.5:1, or its 3:1 for a plate or a ring, since any colour stands at least 4.5:1 from black or from white,
+  the side `fit` takes: no bar holds Apply, and the most a mid or saturated bar does is leave its titles under their
+  7:1 (`hard-to-read`).
 
 - **The system bars** beside a bar take `bar`, and their icons its side: dark icons on a light bar, light ones on a
   dark bar, whatever the mode.
@@ -4506,6 +4508,13 @@ exist only in a palette with a bars seed.
   the tile of a call the table in force, read on their dark side; the preview of Your colours and of an imported look a
   table of the palette shown, the same on both sides, one loader per screen that takes each new palette and closes the
   table before (`KqCustomColours.Preview`). Before Android 11 they keep the person's colours on the roles drawn in code.
+  The model (level 3, 29.12.2026): `KqDerive` lays bars and screens and gives their warnings, each with `blocks` and
+  its fix, and their swatches, as `derive.py` does (`KqDeriveTokens` holds `app-colours`; vectors `app.custom` and
+  `app.swatches`); `AppearanceDocument.appSeeds` reads them as `resolve_app` does (vectors `app.documents`);
+  `KqExchange` carries them and writes a file of them alone as version 2 (the `app` vectors of the exchange). Apply
+  of Your colours keeps them on each side as they hold, those at the top of `custom` on both sides, until level 5
+  shows them on the screen. Nothing draws them yet: the palettes in force take the four seeds only
+  (`KqDerive.colours`).
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,

@@ -53,6 +53,12 @@ final class KqExchange
 {
     static final String FORMAT = "khandaq-appearance";
     static final int VERSION = 1;
+    /**
+     * Task 56 (design/DESIGN.md "Colours of the whole app"): a file whose custom holds seeds of the whole app only, and
+     * none of the conversation's, is version 2, so that a client that knows only the conversation's seeds refuses it as
+     * newer (update the app), not as damaged. A file is read up to this version; a link and a document stay at VERSION.
+     */
+    static final int APP_ONLY_VERSION = 2;
     static final String LINK_KIND = "a";
     static final int LINK_VERSION = 1;
     /** The name a file is saved under ends so; the content decides what it is when it is read. */
@@ -383,7 +389,10 @@ final class KqExchange
         return value instanceof String && Arrays.asList(KqPaletteTokens.THEMES).contains(value);
     }
 
-    /** The seeds of a stored side or of the top of `custom`, #rrggbb in lower case, in the order of the seeds. */
+    /**
+     * The seeds of a stored side or of the top of `custom`, #rrggbb in lower case, in the order of the seeds: those of
+     * the conversation, then bars and screens (task 56).
+     */
     @NonNull
     private static Map<String, Object> seedsOut(@Nullable final Object raw)
     {
@@ -392,7 +401,7 @@ final class KqExchange
         {
             return out;
         }
-        for (final String seed : AppearanceDocument.CUSTOM_SEEDS)
+        for (final String seed : AppearanceDocument.ALL_SEEDS)
         {
             final Object value = ((JSONObject) raw).opt(seed);
             if (value instanceof String && HEX.matcher((String) value).matches())
@@ -512,15 +521,54 @@ final class KqExchange
     }
 
     /**
-     * A file (file_bytes): the format, the version, the look and the picture (standard base64, padded) when given.
-     * Readable JSON in ASCII, indented by two; any client's file reads back to the same look, byte for byte or not.
+     * The version of a file of this look (file_version): APP_ONLY_VERSION when its theme is custom and its custom holds
+     * seeds of the whole app only (task 56), at its top or on its sides, and none of the conversation's; else VERSION.
+     * With an authored theme a client that knows only the conversation's seeds reads such a file as it is, passing them
+     * over.
+     */
+    static int fileVersion(@NonNull final Map<String, Object> look)
+    {
+        final Object custom = look.get(KEY_CUSTOM);
+        if (!AppearanceDocument.THEME_CUSTOM.equals(look.get(KEY_THEME)) || !(custom instanceof Map))
+        {
+            return VERSION;
+        }
+        final List<Map<?, ?>> sets = new ArrayList<>();
+        sets.add((Map<?, ?>) custom);
+        for (final String side : new String[]{KEY_LIGHT, KEY_DARK})
+        {
+            final Object found = ((Map<?, ?>) custom).get(side);
+            if (found instanceof Map)
+            {
+                sets.add((Map<?, ?>) found);
+            }
+        }
+        boolean app = false;
+        for (final Map<?, ?> set : sets)
+        {
+            for (final Object key : set.keySet())
+            {
+                if (Arrays.asList(AppearanceDocument.CUSTOM_SEEDS).contains(key))
+                {
+                    return VERSION;
+                }
+                app |= Arrays.asList(KqDeriveTokens.APP_SEEDS).contains(key);
+            }
+        }
+        return app ? APP_ONLY_VERSION : VERSION;
+    }
+
+    /**
+     * A file (file_bytes): the format, the version (fileVersion), the look and the picture (standard base64, padded)
+     * when given. Readable JSON in ASCII, indented by two; any client's file reads back to the same look, byte for
+     * byte or not.
      */
     @NonNull
     static byte[] fileBytes(@NonNull final Map<String, Object> look, @Nullable final byte[] picture)
     {
         final Map<String, Object> object = new LinkedHashMap<>();
         object.put(KEY_FORMAT, FORMAT);
-        object.put(KEY_VERSION, VERSION);
+        object.put(KEY_VERSION, fileVersion(look));
         object.putAll(look);
         if (picture != null)
         {
@@ -1176,7 +1224,7 @@ final class KqExchange
             throw new Refused(DAMAGED, what);
         }
         final Map<String, Object> out = new LinkedHashMap<>();
-        for (final String seed : AppearanceDocument.CUSTOM_SEEDS)
+        for (final String seed : AppearanceDocument.ALL_SEEDS)
         {
             final Object value = ((Map<?, ?>) raw).get(seed);
             if (value != null)
@@ -1501,7 +1549,7 @@ final class KqExchange
             {
                 throw new Refused(DAMAGED, "version");
             }
-            if (whole(version).compareTo(BigInteger.valueOf(VERSION)) > 0)
+            if (whole(version).compareTo(BigInteger.valueOf(APP_ONLY_VERSION)) > 0)
             {
                 throw new Refused(NEWER, "version");
             }

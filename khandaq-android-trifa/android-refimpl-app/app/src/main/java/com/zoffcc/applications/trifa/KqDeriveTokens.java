@@ -5,7 +5,9 @@ package com.zoffcc.applications.trifa;
  * The derivation of a palette from a few seeds (task 16, design/DESIGN.md "Themes on tokens", "Your colours"), as
  * tools/appearance/derive.py reads it from tokens.json: the Air palette of each side by role (KqPaletteTokens.ROLES),
  * the seeds of every authored theme, the constants of derive, the contrast and separation rules, and the swatches
- * of Your colours. KqDerive, the port of derive.py, reads them.
+ * of Your colours; and the seeds of the whole app, bars and screens (task 56, "Colours of the whole app"), with
+ * the steps of the screens, the roles of a bar, their rules and their swatches. KqDerive, the port of derive.py,
+ * reads them.
  */
 final class KqDeriveTokens
 {
@@ -555,6 +557,85 @@ final class KqDeriveTokens
             {70.0, 95.0, 120.0, 145.0, 170.0, 195.0, 220.0, 245.0, 265.0, 290.0, 315.0, 340.0},
             {0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0},
             {0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0},
+    };
+    /** Task 56 (design/DESIGN.md "Colours of the whole app"): the seeds of the whole app, by derive.Model.APP. */
+    static final String[] APP_SEEDS = {"bars", "screens"};
+    /** The grounds of the screens: each of SCREEN_STEPS in the seed's hue and chroma, each of SCREEN_KEPT in its own,
+     * at the difference of lightness the theme has between it and surface; SCREEN_FITTED fitted besides FITTED. */
+    static final String[] SCREEN_STEPS = {"bg", "raised", "sunken", "field-fill", "line"};
+    static final String[] SCREEN_KEPT = {"selected"};
+    static final String[] SCREEN_FITTED = {"line-strong"};
+    /** The separation rules of the screens: the fill, what it stands apart from, how far, how, the code. */
+    static final String[] SCREEN_SEPARATION_FILL = {"surface"};
+    static final String[][] SCREEN_SEPARATION_FROM = {
+            {"live-soft", "transit-soft", "danger-soft", "private-soft"},
+    };
+    static final double[] SCREEN_SEPARATION_MIN = {0.03};
+    static final String[] SCREEN_SEPARATION_MEASURE = {"oklab"};
+    static final String[] SCREEN_SEPARATION_WARNING = {"meaning"};
+    /** The roles of a bar (app-colours.bars.roles): they exist only in a palette with a person's bars. */
+    static final String[] BAR_ROLES = {
+            "bar",
+            "bar-selected",
+            "bar-on-selected",
+            "bar-line",
+            "bar-ink",
+            "bar-ink-2",
+            "bar-accent",
+            "bar-live",
+            "bar-danger",
+            "bar-focus",
+    };
+    /** The roles of a bar that start from a colour of the palette, in the order they are fitted, and that colour. */
+    static final String[] BAR_FROM = {
+            "bar-ink-2",
+            "bar-accent",
+            "bar-on-selected",
+            "bar-live",
+            "bar-danger",
+            "bar-focus",
+    };
+    static final String[] BAR_FROM_SOURCE = {"ink-2", "accent", "accent", "live", "danger", "focus"};
+    /** The plate of the chosen tab and the hairline: the step on a light bar, on a dark one, the chroma factor. */
+    static final double[] BAR_SELECTED = {-0.055, 0.06, 1.25};
+    static final double[] BAR_LINE = {-0.08, 0.12, 1.0};
+    /** The contrast rules of a bar: the ink, its grounds, the least ratio. */
+    static final String[] BAR_RULE_FG = {
+            "bar-ink",
+            "bar-ink-2",
+            "bar-accent",
+            "bar-selected",
+            "bar-on-selected",
+            "bar-live",
+            "bar-danger",
+            "bar-focus",
+    };
+    static final String[][] BAR_RULE_ON = {
+            {"bar"},
+            {"bar"},
+            {"bar"},
+            {"bar"},
+            {"bar-selected"},
+            {"bar"},
+            {"bar"},
+            {"bar"},
+    };
+    static final double[] BAR_RULE_MIN = {7.0, 4.5, 4.5, 3.0, 4.5, 4.5, 4.5, 3.0};
+    /** The codes of the warnings of bars and screens that hold Apply. */
+    static final String[] APP_BLOCKING = {"unreadable", "marks"};
+    /** The swatches of bars and screens by APP_SEEDS: the lightness of the neutral pair on the light and the dark
+     * side; the lightness and chroma of the others on each side; their hues. */
+    static final double[][] APP_SWATCH_NEUTRAL = {
+            {1.0, 0.27},
+            {1.0, 0.22},
+    };
+    static final double[][] APP_SWATCH_SIDES = {
+            {0.955, 0.035, 0.3, 0.045},
+            {0.992, 0.012, 0.22, 0.02},
+    };
+    static final double[][] APP_SWATCH_HUES = {
+            {20.0, 50.0, 80.0, 110.0, 140.0, 170.0, 200.0, 230.0, 260.0, 290.0, 320.0},
+            {20.0, 50.0, 80.0, 110.0, 140.0, 170.0, 200.0, 230.0, 260.0, 290.0, 320.0},
     };
 
     private KqDeriveTokens()

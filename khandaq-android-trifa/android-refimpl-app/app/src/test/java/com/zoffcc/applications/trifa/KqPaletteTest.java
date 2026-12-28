@@ -490,6 +490,95 @@ public class KqPaletteTest
         assertTrue("read " + read, read >= 18);
     }
 
+    /**
+     * Task 56 (design/DESIGN.md "Colours of the whole app"): a person's bars and screens of the side in force read as
+     * derive.resolve_app reads them (vectors "app"): from the side or the top of custom, #rrggbb only, in lower case,
+     * none for an authored theme; the seeds of the conversation read as before, without them.
+     */
+    @Test
+    public void bars_and_screens_of_a_document_read_as_the_vectors() throws Exception
+    {
+        int read = 0;
+        for (final JsonElement element : vectors().getAsJsonObject("app").getAsJsonArray("documents"))
+        {
+            final JsonObject item = element.getAsJsonObject();
+            final JsonObject stored = item.getAsJsonObject("document").deepCopy();
+            stored.addProperty("format", AppearanceDocument.FORMAT);
+            final AppearanceDocument document = AppearanceDocument.read(stored.toString());
+            assertNotNull(item.toString(), document);
+            final boolean systemDark = item.get("system_dark").getAsBoolean();
+            final AppearanceDocument.Theme theme = document.theme(systemDark);
+            assertEquals(item.toString(), item.get("theme").getAsString(), theme.theme);
+            assertEquals(item.toString(), item.get("base").getAsString(), theme.base);
+            assertEquals(item.toString(), item.get("variant").getAsString(), theme.variant);
+            assertEquals(item.toString(), seedsOf(item.get("custom")), theme.custom);
+            assertEquals(item.toString(), seedsOf(item.get("app")), document.appSeeds(systemDark));
+            read++;
+        }
+        assertEquals(7, read);
+    }
+
+    /**
+     * Task 56: Apply of Your colours keeps a person's bars and screens where they hold, as the screen does not show them
+     * yet: each side its own, and those at the top of custom, which hold for both sides, on both; the four seeds as
+     * before, and what a newer version wrote beside them.
+     */
+    @Test
+    public void apply_of_your_colours_keeps_bars_and_screens_where_they_hold()
+    {
+        final Map<String, String> light = new LinkedHashMap<>();
+        light.put("accent", "#2A6FDB");
+        final Map<String, String> none = new LinkedHashMap<>();
+        final AppearanceDocument top = AppearanceDocument.read(
+                "{\"format\":\"" + AppearanceDocument.FORMAT + "\",\"theme\":\"custom\",\"custom\":{\"base\":\"sand\","
+                + "\"accent\":\"#00ff00\",\"bars\":\"#FFFFFF\",\"screens\":\"#fffcf7\",\"later\":1}}");
+        assertNotNull(top);
+        top.setCustom("sand", light, none);
+        final Map<String, String> both = new LinkedHashMap<>();
+        both.put("bars", "#ffffff");
+        both.put("screens", "#fffcf7");
+        assertEquals(both, top.appSeeds(false));
+        assertEquals(both, top.appSeeds(true));
+        final Map<String, String> accent = new LinkedHashMap<>();
+        accent.put("accent", "#2a6fdb");
+        assertEquals(accent, top.customSeeds("light"));
+        assertEquals(none, top.customSeeds("dark"));
+        assertEquals("{\"base\":\"sand\",\"later\":1,\"light\":{\"accent\":\"#2a6fdb\",\"bars\":\"#ffffff\","
+                     + "\"screens\":\"#fffcf7\"},\"dark\":{\"bars\":\"#ffffff\",\"screens\":\"#fffcf7\"}}",
+                     JsonParser.parseString(top.toJson()).getAsJsonObject().get("custom").toString());
+
+        final AppearanceDocument sides = AppearanceDocument.read(
+                "{\"format\":\"" + AppearanceDocument.FORMAT + "\",\"theme\":\"custom\",\"custom\":{\"base\":\"air\","
+                + "\"bars\":\"#808080\",\"light\":{\"screens\":\"#FFFCF7\",\"accent\":\"#00ff00\"},"
+                + "\"dark\":{\"bars\":\"#262626\",\"glow\":\"#ffffff\"}}}");
+        assertNotNull(sides);
+        sides.setCustom("air", none, none);
+        final Map<String, String> screens = new LinkedHashMap<>();
+        screens.put("screens", "#fffcf7");
+        final Map<String, String> bars = new LinkedHashMap<>();
+        bars.put("bars", "#262626");
+        assertEquals("the bars at the top held on no side", screens, sides.appSeeds(false));
+        assertEquals(bars, sides.appSeeds(true));
+        assertEquals("{\"base\":\"air\",\"light\":{\"screens\":\"#fffcf7\"},\"dark\":{\"bars\":\"#262626\","
+                     + "\"glow\":\"#ffffff\"}}",
+                     JsonParser.parseString(sides.toJson()).getAsJsonObject().get("custom").toString());
+    }
+
+    /** The seeds of a vector by name, or null for JSON's null. */
+    private static Map<String, String> seedsOf(final JsonElement element)
+    {
+        if (!element.isJsonObject())
+        {
+            return null;
+        }
+        final Map<String, String> out = new LinkedHashMap<>();
+        for (final Map.Entry<String, JsonElement> seed : element.getAsJsonObject().entrySet())
+        {
+            out.put(seed.getKey(), seed.getValue().getAsString());
+        }
+        return out;
+    }
+
     @Test
     public void black_is_only_true()
     {

@@ -192,33 +192,42 @@ public class KqExchangeTest
     {
         final JsonArray exports = vectors().getAsJsonArray("exports");
         assertEquals(9, exports.size());
-        final byte[] picture = clean();
         for (final JsonElement item : exports)
         {
-            final JsonObject export = item.getAsJsonObject();
-            final String name = export.get("case").getAsString();
-            final boolean include = export.get("include_photo").getAsBoolean();
-            final Map<String, Object> look = KqExchange.lookOf(document(export.get("document")), include);
-            assertSame(name + " look", look(export.get("look")), look);
-            final String link = KqExchange.linkOf(look);
-            assertEquals(name + " link", export.get("link").getAsString(), link);
-            assertEquals(name + " qr", export.get("qr").getAsBoolean(), KqExchange.qrOffered(link));
-            final KqExchange.Read fromLink = KqExchange.readLink(link);
-            assertTrue(name + " link reads", fromLink.ok);
-            assertSame(name + " link look", look(export.get("link_look")), fromLink.look);
-            // This client's own file of that look reads back to the same look, its picture with it.
-            final KqExchange.Read back = KqExchange.readFile(KqExchange.fileBytes(look, include ? picture : null));
-            assertTrue(name + " file reads back: " + back.code, back.ok);
-            assertSame(name + " file look", look, back.look);
-            if (include)
-            {
-                assertArrayEquals(name + " picture", picture, back.picture);
-            }
-            else
-            {
-                assertNull(name + " no picture", back.picture);
-            }
+            export(item.getAsJsonObject());
         }
+    }
+
+    /**
+     * An export vector: the look of its document, the link character for character, whether it is shown as a code,
+     * the look the link gives back, and this client's own file of that look reading back to it; the look.
+     */
+    private static Map<String, Object> export(final JsonObject export) throws Exception
+    {
+        final byte[] picture = clean();
+        final String name = export.get("case").getAsString();
+        final boolean include = export.get("include_photo").getAsBoolean();
+        final Map<String, Object> look = KqExchange.lookOf(document(export.get("document")), include);
+        assertSame(name + " look", look(export.get("look")), look);
+        final String link = KqExchange.linkOf(look);
+        assertEquals(name + " link", export.get("link").getAsString(), link);
+        assertEquals(name + " qr", export.get("qr").getAsBoolean(), KqExchange.qrOffered(link));
+        final KqExchange.Read fromLink = KqExchange.readLink(link);
+        assertTrue(name + " link reads", fromLink.ok);
+        assertSame(name + " link look", look(export.get("link_look")), fromLink.look);
+        // This client's own file of that look reads back to the same look, its picture with it.
+        final KqExchange.Read back = KqExchange.readFile(KqExchange.fileBytes(look, include ? picture : null));
+        assertTrue(name + " file reads back: " + back.code, back.ok);
+        assertSame(name + " file look", look, back.look);
+        if (include)
+        {
+            assertArrayEquals(name + " picture", picture, back.picture);
+        }
+        else
+        {
+            assertNull(name + " no picture", back.picture);
+        }
+        return look;
     }
 
     @Test
@@ -228,19 +237,24 @@ public class KqExchangeTest
         assertTrue(files.size() >= 63);
         for (final JsonElement item : files)
         {
-            final JsonObject file = item.getAsJsonObject();
-            final String name = file.get("case").getAsString();
-            final KqExchange.Read read = KqExchange.readFile(input(file.getAsJsonObject("input")));
-            assertEquals(name + " ok (" + read.code + "/" + read.detail + ")", file.get("ok").getAsBoolean(), read.ok);
-            if (read.ok)
-            {
-                assertSame(name + " look", look(file.get("look")), read.look);
-                assertEquals(name + " picture", file.get("picture").getAsBoolean(), read.picture != null);
-            }
-            else
-            {
-                assertEquals(name + " code", file.get("code").getAsString(), read.code);
-            }
+            file(item.getAsJsonObject());
+        }
+    }
+
+    /** A file vector: its refusal, or its look and whether its picture is read. */
+    private static void file(final JsonObject file) throws IOException
+    {
+        final String name = file.get("case").getAsString();
+        final KqExchange.Read read = KqExchange.readFile(input(file.getAsJsonObject("input")));
+        assertEquals(name + " ok (" + read.code + "/" + read.detail + ")", file.get("ok").getAsBoolean(), read.ok);
+        if (read.ok)
+        {
+            assertSame(name + " look", look(file.get("look")), read.look);
+            assertEquals(name + " picture", file.get("picture").getAsBoolean(), read.picture != null);
+        }
+        else
+        {
+            assertEquals(name + " code", file.get("code").getAsString(), read.code);
         }
     }
 
@@ -274,22 +288,80 @@ public class KqExchangeTest
         assertEquals(6, applies.size());
         for (final JsonElement item : applies)
         {
-            final JsonObject apply = item.getAsJsonObject();
-            final String name = apply.get("case").getAsString();
-            final String photoId = apply.get("photo_id").isJsonNull() ? null : apply.get("photo_id").getAsString();
-            String[] samples = null;
-            if (!apply.get("samples").isJsonNull())
+            apply(item.getAsJsonObject());
+        }
+    }
+
+    /** An apply vector: the document Apply writes, exactly. */
+    private static void apply(final JsonObject apply) throws Exception
+    {
+        final String name = apply.get("case").getAsString();
+        final String photoId = apply.get("photo_id").isJsonNull() ? null : apply.get("photo_id").getAsString();
+        String[] samples = null;
+        if (!apply.get("samples").isJsonNull())
+        {
+            final JsonArray array = apply.getAsJsonArray("samples");
+            samples = new String[array.size()];
+            for (int i = 0; i < samples.length; i++)
             {
-                final JsonArray array = apply.getAsJsonArray("samples");
-                samples = new String[array.size()];
-                for (int i = 0; i < samples.length; i++)
-                {
-                    samples[i] = array.get(i).getAsString();
-                }
+                samples[i] = array.get(i).getAsString();
             }
-            final JSONObject written = KqExchange.applyLook(document(apply.get("document")), look(apply.get("look")),
-                                                            photoId, samples);
-            assertSame(name, plain(apply.get("written")), plain(JsonParser.parseString(written.toString())));
+        }
+        final JSONObject written = KqExchange.applyLook(document(apply.get("document")), look(apply.get("look")),
+                                                        photoId, samples);
+        assertSame(name, plain(apply.get("written")), plain(JsonParser.parseString(written.toString())));
+    }
+
+    // ---- the colours of the whole app (task 56, vectors "app") ----
+
+    /**
+     * A person's bars and screens travel as the seeds of the conversation do; a file whose custom holds them alone is
+     * version 2 (file_version), any other stays at 1, and a link stays at 1 with them.
+     */
+    @Test
+    public void bars_and_screens_travel_and_a_file_of_them_alone_is_version_2() throws Exception
+    {
+        final JsonArray exports = vectors().getAsJsonObject("app").getAsJsonArray("exports");
+        assertEquals(3, exports.size());
+        int two = 0;
+        for (final JsonElement item : exports)
+        {
+            final JsonObject export = item.getAsJsonObject();
+            final String name = export.get("case").getAsString();
+            final Map<String, Object> look = export(export);
+            final int version = export.get("file_version").getAsInt();
+            assertEquals(name + " file version", version, KqExchange.fileVersion(look));
+            final JsonObject file = JsonParser.parseString(
+                    new String(KqExchange.fileBytes(look, null), StandardCharsets.US_ASCII)).getAsJsonObject();
+            assertEquals(name + " the version written", version, file.get("version").getAsInt());
+            assertTrue(name + " a link stays at 1", export.get("link").getAsString().contains("/a#1."));
+            two += version == 2 ? 1 : 0;
+        }
+        assertEquals(1, two);
+    }
+
+    /** A file of version 2 is read; bars and screens are read as the seeds are, a damaged one refused. */
+    @Test
+    public void a_file_of_bars_and_screens_reads_as_the_vectors_say() throws IOException
+    {
+        final JsonArray files = vectors().getAsJsonObject("app").getAsJsonArray("files");
+        assertEquals(6, files.size());
+        for (final JsonElement item : files)
+        {
+            file(item.getAsJsonObject());
+        }
+        assertEquals(2, KqExchange.APP_ONLY_VERSION);
+    }
+
+    /** Apply of a look takes its bars and screens with it, and an authored theme takes the device's away. */
+    @Test
+    public void apply_writes_bars_and_screens_as_the_vectors_write() throws Exception
+    {
+        final JsonArray applies = vectors().getAsJsonObject("app").getAsJsonArray("applies");
+        assertEquals(2, applies.size());
+        for (final JsonElement item : applies)
+        {
+            apply(item.getAsJsonObject());
         }
     }
 

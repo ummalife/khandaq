@@ -751,8 +751,9 @@ public class GroupFileSignatureTest
     {
         // forOurBegin reads the whole file the first time (up to 200 MiB): only PacedSend.begin calls it, PacedSend is
         // private to NgcGroupFileTransfer, and its begin runs only in the two senders, which run only on the workers
-        // of a send (SEND_EXECUTOR or RESEND_EXECUTOR), a resend and the answer to a REQUEST too. A 01 11 is signed
-        // in send_group_image, which runs only on SMALL_SEND_EXECUTOR. Across all sources the text is only stripped of
+        // of a send (SEND_EXECUTOR or RESEND_EXECUTOR), a resend and the answer to a REQUEST too, and on
+        // SMALL_SEND_EXECUTOR for a file of one packet while rule 7 holds for it. A 01 11 is signed in
+        // send_group_image, which runs only on SMALL_SEND_EXECUTOR. Across all sources the text is only stripped of
         // its blanks, comments too: a "/*" in a string of another file would hide what follows it from bare().
         final String all = mainSources().replaceAll("\\s+", "");
         assertEquals(2, count(all, "forOurBegin("));
@@ -774,12 +775,12 @@ public class GroupFileSignatureTest
         assertEquals(1, count(bare(body(source, "private static void sendGroupFileChunkedOnWorker(")),
                               "sendChunkedFrom(g,"));
         assertEquals(2, count(transfer, "sendGroupFileSelectiveOnWorker("));
-        assertEquals(2, count(transfer, "sendGroupFileChunkedOnWorker("));
+        assertEquals(3, count(transfer, "sendGroupFileChunkedOnWorker("));
         assertInOrder(transfer, "finalExecutorServiceexec=isUserSend?SEND_EXECUTOR:RESEND_EXECUTOR;",
                       "exec.execute(()->{try{if(serveKey!=null){sendGroupFileSelectiveOnWorker(g,targetPeerId,"
                       + "memberKey,serveKey);}else{sendGroupFileChunkedOnWorker(g,targetPeerId,memberKey);}}");
         assertInOrder(transfer, "SMALL_SEND_EXECUTOR.execute(()->{try{",
-                      "HelperGroup.send_group_image(g);}finally{");
+                      "{sendGroupFileChunkedOnWorker(g,-1L,null);}else{HelperGroup.send_group_image(g);}}finally{");
     }
 
     // ---- values ----

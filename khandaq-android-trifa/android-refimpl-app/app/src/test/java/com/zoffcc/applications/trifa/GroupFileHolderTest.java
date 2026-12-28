@@ -487,6 +487,39 @@ public class GroupFileHolderTest
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7): whether the rule holds for the file of one send of ours (OwnSend.holds): in
+     * a group whose privacy reads as private and whose history for new members this device does not hold Visible, for
+     * a file newer than the time this device first ran with that condition, which is read once in a send; and when
+     * what it reads cannot be read.
+     */
+    @Test
+    public void rule_7_holds_for_a_file_of_ours_newer_than_the_rule_in_a_private_group_not_held_visible()
+            throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        stub.reset();
+        stub.privateGroup = true;
+        stub.ruleSince = ts - 1L;
+        final Object send = ownSend(ours(ts));
+        assertTrue("a file newer than the rule", holds(send));
+        assertTrue(holds(send));
+        assertEquals("the time of the rule, once in a send", 1, stub.ruleReads);
+        stub.ruleSince = ts;
+        assertFalse("a file of the second of the rule", holds(ownSend(ours(ts))));
+        stub.ruleSince = ts + 60L;
+        assertFalse("a file older than the rule", holds(ownSend(ours(ts))));
+        stub.ruleSince = ts - 1L;
+        stub.visible = true;
+        assertFalse("held Visible", holds(ownSend(ours(ts))));
+        stub.visible = false;
+        stub.privateGroup = false;
+        assertFalse("a public group", holds(ownSend(ours(ts))));
+        stub.privateGroup = true;
+        stub.broken = true;
+        assertTrue("what it reads cannot be read", holds(ownSend(ours(ts))));
+    }
+
+    /**
      * KHANDAQ (GRP-28, section 12 rule 7): the time this device first ran with the condition of rule 7 in a private
      * group is kept once in the profile's rows, in Unix seconds, under the key iOS keeps it under: written when none is
      * kept; 0 without a profile.
@@ -1157,6 +1190,34 @@ public class GroupFileHolderTest
         }
     }
 
+    /** Whether rule 7 holds for the file of that send now (OwnSend.holds). */
+    private static boolean holds(final Object send) throws Exception
+    {
+        final Method holds;
+        try
+        {
+            holds = send.getClass().getDeclaredMethod("holds", long.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no OwnSend.holds", e);
+        }
+        holds.setAccessible(true);
+        try
+        {
+            return (Boolean) holds.invoke(send, GROUP_NUMBER);
+        }
+        catch (InvocationTargetException e)
+        {
+            final Throwable cause = e.getCause();
+            if (cause instanceof Error)
+            {
+                throw (Error) cause;
+            }
+            throw (Exception) cause;
+        }
+    }
+
     /** Of the members of {@code peers}, those a new send of the row goes to. */
     private static long[] sendsTo(final GroupMessage row, final long... peers) throws Exception
     {
@@ -1338,6 +1399,8 @@ public class GroupFileHolderTest
         /** KHANDAQ (GRP-28, docs/NETWORK.md rule 74): what rule 7 weighs in a private group. */
         boolean privateGroup;
         boolean visible;
+        /** The privacy of the group cannot be read: a read of it fails. */
+        boolean broken;
         /** When this device first saw each member there, in ms, by key; none for never. */
         final Map<String, Long> firstSeen = new HashMap<>();
         final Set<String> banned = new HashSet<>();
@@ -1375,6 +1438,7 @@ public class GroupFileHolderTest
             hashing.clear();
             privateGroup = false;
             visible = false;
+            broken = false;
             firstSeen.clear();
             banned.clear();
             ruleSince = 0L;
@@ -1511,6 +1575,10 @@ public class GroupFileHolderTest
         public boolean privateGroup(final long groupNumber)
         {
             assertEquals(GROUP_NUMBER, groupNumber);
+            if (broken)
+            {
+                throw new IllegalStateException("the privacy of the group cannot be read");
+            }
             return privateGroup;
         }
 

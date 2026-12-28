@@ -89,7 +89,13 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
             // and the tapped-index mapping stay consistent.
             // KHANDAQ (names, docs/NAMES.md §8): typed and titled by the display-safe name.
             let name = NameDisplay.text(file.fileName) ?? url.lastPathComponent
-            let isVideo = MediaGalleryViewController.isVideoFile(name)
+            // KHANDAQ (28.12.2026, MED-04): a video is what the log draws as one (inlineMediaSize), by the one rule of
+            // ChatFileMediaLoader.drawnKind: a sound and a voice note none, then a photo, then a video by the type the
+            // file kept or its name's and the log's list of names; the gallery of the chat takes it so too. The
+            // viewer's own eight names took an .mpg, a .qt or a film kept under another name for a file, which then
+            // opened in QuickLook, and an .mp4 kept as MPEG-4 audio for a video.
+            let isVideo = ChatFileMediaLoader.drawnKind(uti: ChatFileMediaLoader.inferredUTI(for: file),
+                                                        fileName: file.fileName, filePath: path) == .video
             // KHANDAQ (MED-29, 27.12.2026, docs/CHAT-GALLERY.md section 10): and a picture named without a known
             // extension, by its bytes once they are here, as the log draws it and the menu takes it; only a file
             // whose name gives no type is read, a sealed one of the second space by its head alone

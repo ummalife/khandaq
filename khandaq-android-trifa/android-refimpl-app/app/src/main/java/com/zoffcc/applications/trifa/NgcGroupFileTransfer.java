@@ -204,6 +204,11 @@ public final class NgcGroupFileTransfer
     {
         /** {@code true} unless this is a FILE_REQUEST resend to a specific peer. */
         final boolean fanOutAllOnline;
+        /**
+         * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): of the own send, the members online it
+         * goes to (GroupFileHolderServe.ownSend); null for a resend.
+         */
+        private final GroupFileHolderServe.OwnSend ownSend;
         long[] peerIds;
         /** KHANDAQ (MED-16): dropStopped left none of the targets: every one of them stopped the file. */
         boolean allStopped;
@@ -212,6 +217,15 @@ public final class NgcGroupFileTransfer
         {
             this.peerIds = peerIds != null ? peerIds : new long[0];
             this.fanOutAllOnline = fanOutAllOnline;
+            this.ownSend = null;
+        }
+
+        /** KHANDAQ (GRP-28, section 12 rule 7): the own send of a file, to the members online it goes to. */
+        PeerSendTargets(final long groupNum, final GroupFileHolderServe.OwnSend ownSend)
+        {
+            this.fanOutAllOnline = true;
+            this.ownSend = ownSend;
+            this.peerIds = ownSend.of(groupNum, HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));
         }
 
         void refreshOnlinePeers(final long groupNum)
@@ -222,7 +236,7 @@ public final class NgcGroupFileTransfer
             }
             if (fanOutAllOnline)
             {
-                peerIds = HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);
+                peerIds = ownSend.of(groupNum, HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));
             }
             else if (peerIds.length > 0 && !isGroupPeer(groupNum, peerIds[0]))
             {
@@ -1138,8 +1152,10 @@ public final class NgcGroupFileTransfer
 
         FileTransferDebug.logGroupConnection(groupNum);
 
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the own send goes to the members
+        // online rule 7 lets the file go to, at its start and before each packet; a resend to the member that asked.
         final PeerSendTargets sendTargets = ownSend
-                ? new PeerSendTargets(HelperGroup.pickChunkedFileUnicastPeerIds(groupNum), true)
+                ? new PeerSendTargets(groupNum, GroupFileHolderServe.ownSend(g))
                 : new PeerSendTargets(new long[]{targetPeerId}, false);
         if (!sendTargets.hasPrivatePeer())
         {
@@ -4817,6 +4833,16 @@ public final class NgcGroupFileTransfer
                 {
                     // The message is gone (deleted): nothing to send.
                     clearOutgoingPending(f.groupId, f.msgIdHash);
+                    continue;
+                }
+                // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a waiting own send starts once
+                // a member online is one it goes to (GroupFileHolderServe.ownSend); until then the file waits on.
+                final long groupNum = tox_group_by_groupid__wrapper(f.groupId);
+                final long[] online = HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);
+                if (shouldUseChunkedTransfer(m.filesize)
+                    && (GroupFileHolderServe.ownSend(m).of(groupNum, online).length == 0))
+                {
+                    WAITS.add(f.groupId, f.msgIdHash);
                     continue;
                 }
                 // The automatic path: it never lifts a user's cancel.

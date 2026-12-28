@@ -8,6 +8,7 @@ import com.zoffcc.applications.sorm.GroupPeerDB;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -491,6 +492,88 @@ final class GroupFileHolderServe
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): one send of our own file {@code row}, its
+     * first send, a send again or its resume (NgcGroupFileTransfer.sendChunkedFrom), and the members it goes to.
+     */
+    static OwnSend ownSend(final GroupMessage row)
+    {
+        return new OwnSend(row.group_identifier.toLowerCase(Locale.ROOT), ownTs(row));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): the members online that one send of our own file goes to, weighed as
+     * {@link #authorServes} weighs a REQUEST of it: in a group whose privacy reads as private and whose history for new
+     * members this device does not hold Visible, a file newer than {@link #keepPrivateRuleSince} goes only to a member
+     * first seen there before it and not banned. The send asks it before each of its packets: the time this device
+     * first ran with that condition and the first sight of each member, which do not change, are read once in it; the
+     * group's privacy, Visible and a ban at each packet. A member whose first sight cannot be read gets nothing, and
+     * it is read again. Asked by one thread, the send's.
+     */
+    static final class OwnSend
+    {
+        private final String groupId;
+        /** The file's time (ownTs), in Unix seconds. */
+        private final long ts;
+        /** The time this device first ran with that condition, once read; -1 before. */
+        private long ruleSince = -1L;
+        /** The first sight of each member read, in ms, by its key. */
+        private final HashMap<String, Long> firstSeenMs = new HashMap<>();
+
+        private OwnSend(final String groupId, final long ts)
+        {
+            this.groupId = groupId;
+            this.ts = ts;
+        }
+
+        /** Of the members of {@code peerIds}, online now, those the send goes to, in their order. */
+        long[] of(final long groupNumber, final long[] peerIds)
+        {
+            final long[] kept = new long[peerIds.length];
+            int n = 0;
+            for (final long peerId : peerIds)
+            {
+                if (goesTo(groupNumber, peerId))
+                {
+                    kept[n++] = peerId;
+                }
+            }
+            return (n == peerIds.length) ? peerIds : Arrays.copyOf(kept, n);
+        }
+
+        private boolean goesTo(final long groupNumber, final long peerId)
+        {
+            try
+            {
+                final Device d = device;
+                final Case c = new Case();
+                c.alone = true;
+                c.own = true;
+                if (weighsMember(d, c, groupNumber, groupId))
+                {
+                    final String key = d.memberKey(groupNumber, peerId);
+                    if (ruleSince < 0L)
+                    {
+                        ruleSince = d.privateRuleSince();
+                    }
+                    Long seen = (key == null) ? Long.valueOf(0L) : firstSeenMs.get(key);
+                    if (seen == null)
+                    {
+                        seen = d.firstSeenMs(groupId, key);
+                        firstSeenMs.put(key, seen);
+                    }
+                    memberFacts(c, ts, ruleSince, seen, key != null && d.banned(groupId, key));
+                }
+                return answer(c) == AUTHOR;
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "ownSend:EE:" + e.getMessage());
+                return false;
+            }
+        }
+    }
+
+    /**
      * KHANDAQ (GRP-28, rule 4): whether all the bytes of the row's file are here, at the path its serve reads them from
      * (Device.whole); for a file of ours, the path its 01 14 sends them from.
      */
@@ -709,11 +792,21 @@ final class GroupFileHolderServe
     private static void memberFacts(final Device d, final Case c, final String groupId,
                                     @Nullable final String memberKey, final long tsSeconds)
     {
-        c.ruleBefore = tsSeconds - d.privateRuleSince();
-        final long firstSeenMs = (memberKey == null) ? 0L : d.firstSeenMs(groupId, memberKey);
+        memberFacts(c, tsSeconds, d.privateRuleSince(), (memberKey == null) ? 0L : d.firstSeenMs(groupId, memberKey),
+                    memberKey != null && d.banned(groupId, memberKey));
+    }
+
+    /**
+     * Those facts as read: the time this device first ran with that condition, in Unix seconds, the first sight of the
+     * member there, in ms (0 or less for never), and whether it holds the member banned.
+     */
+    private static void memberFacts(final Case c, final long tsSeconds, final long ruleSince, final long firstSeenMs,
+                                    final boolean banned)
+    {
+        c.ruleBefore = tsSeconds - ruleSince;
         c.seen = firstSeenMs > 0L;
         c.seenBefore = c.seen ? tsSeconds - firstSeenMs / 1000L : 0L;
-        c.banned = memberKey != null && d.banned(groupId, memberKey);
+        c.banned = banned;
     }
 
     /**

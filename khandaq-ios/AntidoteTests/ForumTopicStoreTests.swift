@@ -155,6 +155,44 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
         XCTAssertEqual(bed.near(Bed.t + 1_500, withinMs: 0), [])
     }
 
+    /// KHANDAQ (docs/DESIGN-group-topics.md rules 33 and 42): a member's file that comes live keeps the key of its author
+    /// from the write that places it (OCTRealmManager addGroupMessageWithFileName:...senderPubkeyHex:), in lower case as
+    /// the freeze after it keeps one (OCTSubmanagerGroupsImpl freezeGroupFileSenderOnMessage:...): where a file of a
+    /// member hidden here stands reads it. The freeze gave the key in a write of its own after that one, and the file of
+    /// a member hidden here stood in the topic of its id and labelled its group. The add with no key keeps none.
+    func testAMembersFileKeepsItsAuthorFromTheWriteThatPlacesIt() throws {
+        let hidden = String(repeating: "AB", count: 32)
+        let shownKey = String(repeating: "cd", count: 32)
+        places.hiddenAuthorKeys = [hidden]
+        let bed = try makeBed("live file")
+        let then = Double(Bed.t) / 1000
+        let theirs = try XCTUnwrap(bed.realmManager.addGroupMessage(withFileName: "sea.jpg", fileSize: 120_000, filePath: "",
+                                                                    fileType: .loading, chat: bed.chat, peerId: 7,
+                                                                    fileUTI: nil, groupMsgIdHashHex: Bed.photoOfQA,
+                                                                    groupTransferProgress: 0, dateInterval: then,
+                                                                    senderPubkeyHex: hidden))
+        XCTAssertEqual(theirs.messageFile?.groupSenderPubkey, hidden.lowercased())
+        XCTAssertNil(theirs.forumTopic, "a file of a member hidden here, in a group without topics")
+        XCTAssertFalse(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier))
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: label))
+
+        let shown = try XCTUnwrap(bed.realmManager.addGroupMessage(withFileName: "sea.jpg", fileSize: 120_000, filePath: "",
+                                                                   fileType: .ready, chat: bed.chat, peerId: 8,
+                                                                   fileUTI: nil, groupMsgIdHashHex: Bed.photoOfQA,
+                                                                   groupTransferProgress: 1, dateInterval: then + 1,
+                                                                   senderPubkeyHex: shownKey))
+        XCTAssertEqual(shown.messageFile?.groupSenderPubkey, shownKey)
+        XCTAssertEqual(shown.forumTopic, Bed.qa)
+        XCTAssertEqual(bed.realmManager.ngcValue(forKey: label), bed.chat.uniqueIdentifier)
+
+        let keyless = try XCTUnwrap(bed.realmManager.addGroupMessage(withFileName: "sea.jpg", fileSize: 120_000, filePath: "",
+                                                                     fileType: .loading, chat: bed.chat, peerId: 9,
+                                                                     fileUTI: nil, groupMsgIdHashHex: Bed.photoOfQA,
+                                                                     groupTransferProgress: 0))
+        XCTAssertNil(keyless.messageFile?.groupSenderPubkey)
+        XCTAssertEqual(keyless.forumTopic, Bed.qa)
+    }
+
     func testTheTimesOfARowGoWithIt() throws {
         let bed = try makeBed("removed")
         try bed.knowTopics()

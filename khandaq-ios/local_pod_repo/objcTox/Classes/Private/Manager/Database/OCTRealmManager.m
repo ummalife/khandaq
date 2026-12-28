@@ -3082,6 +3082,31 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                               groupTransferProgress:(float)groupTransferProgress
                                        dateInterval:(NSTimeInterval)dateInterval
 {
+    return [self addGroupMessageWithFileName:fileName
+                                    fileSize:fileSize
+                                    filePath:filePath
+                                    fileType:fileType
+                                        chat:chat
+                                      peerId:peerId
+                                     fileUTI:fileUTI
+                           groupMsgIdHashHex:groupMsgIdHashHex
+                       groupTransferProgress:groupTransferProgress
+                                dateInterval:dateInterval
+                             senderPubkeyHex:nil];
+}
+
+- (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           filePath:(NSString *)filePath
+                                           fileType:(OCTMessageFileType)fileType
+                                               chat:(OCTChat *)chat
+                                             peerId:(uint32_t)peerId
+                                            fileUTI:(NSString *)fileUTI
+                                 groupMsgIdHashHex:(NSString *)groupMsgIdHashHex
+                              groupTransferProgress:(float)groupTransferProgress
+                                       dateInterval:(NSTimeInterval)dateInterval
+                                    senderPubkeyHex:(NSString *)senderPubkeyHex
+{
     NSParameterAssert(fileName);
     NSParameterAssert(filePath);
     NSParameterAssert(chat);

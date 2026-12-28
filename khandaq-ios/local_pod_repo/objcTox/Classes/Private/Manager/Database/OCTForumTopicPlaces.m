@@ -44,6 +44,8 @@ static const NSUInteger kOCTFTRowsPerWalkPass = 10000;
 @end
 
 static id<OCTForumTopicPlacer> sOCTForumTopicPlacer;
+/// The keys of the members hidden here as the app gave them last, in upper case: never changed, only put in its place.
+static NSSet<NSString *> *sOCTForumTopicHiddenKeys;
 /// The groups this device knows to have topics, by the unique identifier of their chat (task 48).
 static NSMutableSet<NSString *> *sOCTForumTopicKnown;
 /// The groups whose label a write put since the realm manager last looked: the walk of their rows waits for it.
@@ -175,6 +177,27 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
 {
     @synchronized(self) {
         sOCTForumTopicPlacer = placer;
+    }
+}
+
++ (NSSet<NSString *> *)hiddenAuthorKeys
+{
+    @synchronized(self) {
+        return sOCTForumTopicHiddenKeys ?: [NSSet set];
+    }
+}
+
++ (void)setHiddenAuthorKeys:(NSSet<NSString *> *)hiddenAuthorKeys
+{
+    NSMutableSet<NSString *> *keys = [NSMutableSet setWithCapacity:hiddenAuthorKeys.count];
+    for (NSString *key in hiddenAuthorKeys) {
+        if (key.length > 0) {
+            [keys addObject:key.uppercaseString];
+        }
+    }
+    NSSet<NSString *> *snapshot = [keys copy];
+    @synchronized(self) {
+        sOCTForumTopicHiddenKeys = snapshot;
     }
 }
 

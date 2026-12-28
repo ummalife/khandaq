@@ -91,6 +91,12 @@ FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
 /// The app's rules of the chat. nil (a test, a start before the app set it): a text stands by its own block or event.
 @property (class, nonatomic, strong, nullable) id<OCTForumTopicPlacer> placer;
 
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 33 point 3 and rule 42): the keys of the members hidden here
+/// (docs/DESIGN-group-mentions-hidden.md section 3), as the app gave them last: as they change and as a profile opens.
+/// Kept as a copy in upper case that nothing changes, read on the queue of the realm manager as a row is placed. Empty
+/// before the app gives any.
+@property (class, nonatomic, copy) NSSet<NSString *> *hiddenAuthorKeys;
+
 /// The reads of the profile the places made since `resetQueries`: what the place of a row costs.
 @property (class, nonatomic, readonly) NSUInteger queries;
 + (void)resetQueries;

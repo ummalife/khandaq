@@ -456,6 +456,23 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                               groupTransferProgress:(float)groupTransferProgress
                                        dateInterval:(NSTimeInterval)dateInterval;
 
+/**
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 33 point 3 and rule 42): as above, a member's file with the key of
+ * its author, `senderPubkeyHex` (any case, kept in lower case as -freezeGroupFileSenderOnMessage:... keeps it), on its
+ * file in the write that places it: where a file of a member hidden here stands reads it. nil or empty: none, as before.
+ */
+- (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           filePath:(NSString *)filePath
+                                           fileType:(OCTMessageFileType)fileType
+                                               chat:(OCTChat *)chat
+                                             peerId:(uint32_t)peerId
+                                            fileUTI:(nullable NSString *)fileUTI
+                                 groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                              groupTransferProgress:(float)groupTransferProgress
+                                       dateInterval:(NSTimeInterval)dateInterval
+                                    senderPubkeyHex:(nullable NSString *)senderPubkeyHex;
+
 - (nullable OCTMessageAbstract *)groupMessageWithGroupMsgIdHashHex:(NSString *)groupMsgIdHashHex
                                                               chat:(OCTChat *)chat;
 

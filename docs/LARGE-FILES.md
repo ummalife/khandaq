@@ -445,6 +445,13 @@ The transfer is offered again with its id.
     to the group ends there and waits for no member after it, its mark gone with it (one an earlier run of the app
     kept too), and so does a serve here of a file here whole to a member; the group's files go once those sends
     ended (3 s at most). Only the rows of these files are read, not every row of the group.
+  - Leave the group on Android (GROUP-SETTINGS.md section 8 rules 2 and 3) stops its files before the group is left
+    too (28.12.2026): each member's file of it that still comes stops and its senders are told, as at Delete of the
+    group, its row staying while the history stays. A send of ours to the group ends there and is said not sent,
+    with Send again, as its Cancel says it, its mark gone (one an earlier run of the app kept too); a file of ours
+    that went whole stays sent. A serve here of a file here whole to a member ends, and serves again when asked once
+    the group lets us in again in that run. Nothing waits for these sends to end. Leave and delete the history tells
+    the senders so before the group is left, and its delete does not look at the files again.
   - None goes when the app stops, for a file here whole, or to a sender not in the group. A BEGIN of a file stopped
     or deleted here is answered with a STOP, at most once in 5 s for a file and its sender: a sender keeps a STOP in
     memory only, and one that was away or started again sends the file again.
@@ -475,12 +482,16 @@ The transfer is offered again with its id.
     have room (512; those kept before stay): past it, its sender's next BEGIN makes its row again with no STOP, as
     before (by the code); a request for a member's file here whole that comes while the clear goes on, before its
     copy goes, may still be served (by the code);
-  - Leave and delete the history (GROUP-SETTINGS.md section 8 rule 3) leaves the group first on both phones, so its
-    files stop there with no STOP, and Leave and keep the history (rule 2) on Android tells nobody that a file of the
-    group stopped (by the code);
+  - Leave and delete the history (GROUP-SETTINGS.md section 8 rule 3) leaves the group first on iOS, so its files
+    stop there with no STOP, and Leave and keep the history (rule 2) on iOS stops no file of the group and tells
+    nobody (by the code);
+  - on Android a leave the app makes on its own stops no file of the group: we were removed or banned
+    (GROUP-MODERATION.md rules 39 to 41), so no STOP could go, or Khandaq Community is left again after a join
+    that came back (by the code);
   - Delete of a group on Android keeps in the profile the marks of its files stopped here, as it keeps those of a
-    Cancel before it (by the code); on both phones a request of a member that comes after its files stopped, before
-    the group is left and its rows go, may still be served (by the code);
+    Cancel before it, and so does Leave and delete the history, with those of our files it said not sent too (by
+    the code); on both phones a request of a member that comes after its files stopped, before the group is left
+    and its rows go, may still be served (by the code);
   - on iOS Delete leaves the group once the STOPs of its files went to toxcore, 2 s at most: held past that (a busy
     queue of the files), it leaves all the same, and those STOPs are then refused (by the code); there, and at Clear
     history, the group's files go once a serve here of one ended (3 s at most), not a send of ours called off, which

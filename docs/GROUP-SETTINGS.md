@@ -271,17 +271,22 @@ question of leaving, and a history kept stays in sight.
      invitation."**;
    - **Leave and keep the history** and **Leave and delete the history**, in the danger colour, then
      **Cancel**, which Enter, Esc and a tap outside choose.
-2. **Leave and keep the history.** The client leaves as now (the leave notice, then `tox_group_leave`)
-   and the group stays in the chat list as one we left: its history, files included, stays as it was
-   and can be read, searched and forwarded; nothing comes and nothing goes; the field gives way to
-   **"You left this group."**; its row offers what a group we are not a member of offers
-   (docs/MESSAGE-MENU.md, the menu of a chat's row), and its dossier shows its name, its key and the
-   members this device saw last, whose rows open nothing (section 7, rule 1), with **Delete** in place
-   of Leave the group.
-3. **Leave and delete the history.** As 2, then the group goes from this device as Delete (5) takes it.
+2. **Leave and keep the history.** Its files stop first, while its members still hear us
+   (docs/LARGE-FILES.md section 5): each member's file of it that still comes stops as at Delete (5),
+   its row staying, and the members that send it are told; a send of ours ends and is said not sent,
+   with Send again, as its Cancel says it; a serve of a file here to a member ends. Then the client
+   leaves as now (the leave notice, then `tox_group_leave`) and the group stays in the chat list as one
+   we left: its history, files included, stays as it was and can be read, searched and forwarded;
+   nothing comes and nothing goes; the field gives way to **"You left this group."**; its row offers
+   what a group we are not a member of offers (docs/MESSAGE-MENU.md, the menu of a chat's row), and its
+   dossier shows its name, its key and the members this device saw last, whose rows open nothing
+   (section 7, rule 1), with **Delete** in place of Leave the group.
+3. **Leave and delete the history.** As 2, then the group goes from this device as Delete (5) takes it;
+   its files, stopped by 2, are not looked at again.
 4. A group we left with its history that we join again (an invitation taken, a join by its ID) is the
-   same chat: its history stays, what comes is added to it, and we are a member again. A group whose
-   history went comes back as a new chat.
+   same chat: its history stays, what comes is added to it, and we are a member again: a file here is
+   served again to a member that asks for it, and a file of ours said not sent at the leave goes by its
+   Send again. A group whose history went comes back as a new chat.
 5. **Delete** of a group (the menu of its row, the dossier of a group we left) asks once **"Delete
    %1?"** with **"The group, its messages and its files are deleted from this device. If you are still
    in the group, you leave it."** and **Delete** in the danger colour, then Cancel. While we are a

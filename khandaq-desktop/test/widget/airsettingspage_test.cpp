@@ -333,6 +333,7 @@ private slots:
     void notificationsAreInTheOrderOfX7();
     void theCallsSayTheirLinesUnderTheirRows();
     void fullHdStandsOffWhereTheCameraCannotGiveIt();
+    void cameraQualitySaysThePhonesWordsInEveryLanguage();
     void settingsShots();
     void theSecondSpaceShowsOnlyItsOwnLockRows();
     void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
@@ -1506,6 +1507,44 @@ void TestAirSettingsPage::fullHdStandsOffWhereTheCameraCannotGiveIt()
     QTest::mouseClick(quality->choice(0), Qt::LeftButton);
     QCOMPARE(quality->current(), 0);
     QCOMPARE(Air::CameraQuality::key(settings->getCameraQuality()), QStringLiteral("hd"));
+    page.reset();
+}
+
+/**
+ * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): Camera quality says the phones' words
+ * in Russian, Arabic and Chinese, and follows the language of the interface.
+ */
+void TestAirSettingsPage::cameraQualitySaysThePhonesWordsInEveryLanguage()
+{
+    SilentAudio audio;
+    CameraSource camera(*settings);
+    Style style;
+    auto* const form = new AVForm(audio, nullptr, camera, settings.get(), settings.get(), style);
+    page.reset(new AirSettingsPage(*settings, nullptr, info, *local, form, nullptr));
+    auto* const title = form->findChild<QLabel*>(QStringLiteral("cameraQualityLabel"));
+    auto* const choices = form->findChild<AirSegment*>(QStringLiteral("cameraQualitySegment"));
+    auto* const line = form->findChild<QLabel*>(QStringLiteral("cameraQualityNote"));
+    auto* const off = form->findChild<QLabel*>(QStringLiteral("cameraQualityOffNote"));
+    QVERIFY(title && choices && line && off);
+    Translator::translate(QStringLiteral("ru"));
+    QCOMPARE(title->text(), QStringLiteral("Качество камеры"));
+    QCOMPARE(line->text(),
+             QStringLiteral("Для звонков и для видео, которые вы снимаете в "
+                            "Khandaq. Full HD чётче и тратит больше трафика; звонок "
+                            "всё равно передаёт столько, сколько "
+                            "выдерживает сеть. Действует со следующего "
+                            "звонка."));
+    QCOMPARE(off->text(), QStringLiteral("Full HD недоступно на этом устройстве."));
+    Translator::translate(QStringLiteral("ar"));
+    QCOMPARE(title->text(), QStringLiteral("جودة الكاميرا"));
+    QCOMPARE(choices->choice(1)->text(), QStringLiteral("دقة كاملة (Full HD)"));
+    Translator::translate(QStringLiteral("zh_CN"));
+    QCOMPARE(choices->choice(0)->text(), QStringLiteral("HD"));
+    QCOMPARE(choices->choice(1)->text(), QStringLiteral("全高清"));
+    QCOMPARE(off->text(), QStringLiteral("此设备不支持全高清。"));
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(title->text(), QStringLiteral("Camera quality"));
+    QCOMPARE(choices->choice(1)->text(), QStringLiteral("Full HD"));
     page.reset();
 }
 

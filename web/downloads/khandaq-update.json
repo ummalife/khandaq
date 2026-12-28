@@ -51,18 +51,18 @@
           "version": "1.4.45"
         },
         "testflight": {
-          "build": 143051,
+          "build": 143058,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- The chat list stands still while Khandaq connects and as people come online or go: every chat keeps its place in All, and only the dot and the line under a name change. All has no sections Online now and Offline any more; the filter Online shows who is online now.",
-            "ru": "- Список чатов не прыгает, пока Khandaq подключается и пока люди входят в сеть и выходят: каждый чат остаётся на своём месте во «Все», меняются только точка и строка под именем. Разделов «В сети сейчас» и «Не в сети» во «Все» больше нет; кто в сети сейчас, показывает фильтр «В сети»."
+            "en": "- Your camera on the newest phones: on a phone with the newest front camera, your own picture in a Video call now stands upright, and the other side sees you upright: with the front camera and with the back camera, the phone upright or on its side. The same goes for a Video message and for Live video in a group. With the phone upright, the picture of that camera is wider than tall for now; a taller one comes later.",
+            "ru": "- Камера на новых телефонах: на телефоне с самой новой фронтальной камерой ваше изображение в видеозвонке теперь стоит прямо, и собеседник видит вас прямо: и с фронтальной, и с задней камерой, когда телефон стоит вертикально или лежит на боку. То же при записи «Видеосообщение» и в «Живое видео» группы. Когда телефон стоит вертикально, изображение этой камеры пока шире, чем в высоту; более высокое будет позже."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-23",
+          "released": "2026-12-28",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.44"
+          "version": "1.4.46"
         }
       },
       "enabled": true
@@ -154,5 +154,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1798475957
+  "serial": 1798490358
 }

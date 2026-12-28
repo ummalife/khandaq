@@ -2939,6 +2939,7 @@
 "error_details_format" = "Kodi për mbështetjen: %@";
 
 "error_details_copy" = "Kopjo";
+"error_details_copied" = "Kodi u kopjua";
 
 "error_try_again_support_message" = "Provoni sërish. Nëse dështon përsëri, shkruajini mbështetjes dhe bashkëngjitni hollësitë.";
 

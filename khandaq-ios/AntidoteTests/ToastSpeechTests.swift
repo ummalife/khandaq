@@ -107,6 +107,57 @@ final class ToastSpeechTests: XCTestCase {
                        "the toast replaced spoke, or the one that stayed did not say its words once, queued")
     }
 
+    /// KHANDAQ (APP-13 i26, docs/SPOKEN.md section 6, the twins; Android's AirErrorDetails.copy): Copy under Details
+    /// puts the code alone on the pasteboard and says so as the other copies of the app do: the toast "Code copied"
+    /// over the screen the alert went from, said once it has shown. The alert closed at Copy and nothing said the copy.
+    func testCopyUnderDetailsSaysCodeCopiedByItsToastOverTheScreenUnderTheAlert() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let root = UIViewController()
+        window.rootViewController = root
+        window.isHidden = false
+        let pasted = AppPasteboard.current.string
+        defer {
+            root.view.subviews.compactMap { $0 as? AirToast }.forEach { $0.dismiss(animated: false) }
+            root.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+            if let pasted = pasted {
+                AppPasteboard.current.string = pasted
+            }
+            else {
+                AppPasteboard.current.items = []
+            }
+        }
+        func waitFor(_ done: () -> Bool) {
+            let deadline = Date().addingTimeInterval(5)
+            while !done() && Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+            }
+        }
+        settle(0.3)
+
+        UIAlertController.showDetails("E21-4096", over: root)
+        waitFor { (root.presentedViewController as? UIAlertController)?.isBeingPresented == false }
+        let alert = try XCTUnwrap(root.presentedViewController as? UIAlertController, "Details did not show")
+        XCTAssertEqual(alert.message, String(localized: "error_details_format", "E21-4096"))
+        let copy = try XCTUnwrap(alert.actions.first { $0.title == String(localized: "error_details_copy") }, "no Copy")
+        // As a tap on Copy: the alert begins to go, and its action runs.
+        alert.dismiss(animated: true, completion: nil)
+        waitFor { alert.isBeingDismissed || root.presentedViewController == nil }
+        XCTAssertTrue(alert.isBeingDismissed || root.presentedViewController == nil, "the alert did not go")
+        let block = try XCTUnwrap(copy.value(forKey: "handler") as AnyObject?, "Copy does nothing")
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(copy)
+
+        XCTAssertEqual(AppPasteboard.current.string, "E21-4096", "the code alone is not on the pasteboard")
+        XCTAssertEqual(heard, [], "the copy was said before its toast showed")
+        settle(shownIn)
+        XCTAssertEqual(heard, ["said queued: " + String(localized: "error_details_copied")],
+                       "the copy was not said once by its toast, queued")
+        XCTAssertEqual(root.view.subviews.compactMap { $0 as? AirToast }.count, 1,
+                       "no toast over the screen the alert went from")
+    }
+
     // MARK: - Helpers
 
     /// The screen of the test's window, which the toasts show over.

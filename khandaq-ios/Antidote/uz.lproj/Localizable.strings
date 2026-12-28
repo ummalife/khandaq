@@ -2939,6 +2939,7 @@
 "error_details_format" = "Yordam xizmati uchun kod: %@";
 
 "error_details_copy" = "Nusxalash";
+"error_details_copied" = "Kod nusxalandi";
 
 "error_try_again_support_message" = "Qayta urinib ko‘ring. Yana xato bo‘lsa, yordam xizmatiga yozing va tafsilotlarni biriktiring.";
 

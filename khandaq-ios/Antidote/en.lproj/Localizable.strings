@@ -1636,6 +1636,7 @@
 "error_details" = "Details";
 "error_details_format" = "Code for support: %@";
 "error_details_copy" = "Copy";
+"error_details_copied" = "Code copied";
 "error_try_again_support_message" = "Try again. If it fails again, write to support and attach the details.";
 "air_delete_chat_title" = "Delete the chat?";
 "air_delete_chat_message" = "The conversation will be deleted from this device; the contact stays.";

@@ -2939,6 +2939,7 @@
 "error_details_format" = "Code voor ondersteuning: %@";
 
 "error_details_copy" = "Kopiëren";
+"error_details_copied" = "Code gekopieerd";
 
 "error_try_again_support_message" = "Probeer het opnieuw. Mislukt het weer, schrijf dan naar de ondersteuning en voeg de details toe.";
 

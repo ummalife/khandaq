@@ -2939,6 +2939,7 @@
 "error_details_format" = "Goldaw üçin kod: %@";
 
 "error_details_copy" = "Göçür";
+"error_details_copied" = "Kod göçürildi";
 
 "error_try_again_support_message" = "Täzeden synanyşyň. Ýene başartmasa, goldaw gullugyna ýazyň we jikme-jiklikleri goşuň.";
 

@@ -2939,6 +2939,7 @@
 "error_details_format" = "Kode untuk dukungan: %@";
 
 "error_details_copy" = "Salin";
+"error_details_copied" = "Kode disalin";
 
 "error_try_again_support_message" = "Coba lagi. Jika masih gagal, hubungi dukungan dan lampirkan detailnya.";
 

@@ -2939,6 +2939,7 @@
 "error_details_format" = "Қолдау қызметіне арналған код: %@";
 
 "error_details_copy" = "Көшіру";
+"error_details_copied" = "Код көшірілді";
 
 "error_try_again_support_message" = "Қайталап көріңіз. Тағы сәтсіз болса, қолдау қызметіне жазып, мәліметтерді тіркеңіз.";
 

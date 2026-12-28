@@ -2939,6 +2939,7 @@
 "error_details_format" = "سپورٽ لاءِ ڪوڊ: %@";
 
 "error_details_copy" = "ڪاپي ڪريو";
+"error_details_copied" = "ڪوڊ ڪاپي ٿي ويو";
 
 "error_try_again_support_message" = "ٻيهر ڪوشش ڪريو. جيڪڏهن ٻيهر ناڪام ٿئي، ته سپورٽ کي لکو ۽ تفصيل شامل ڪريو.";
 

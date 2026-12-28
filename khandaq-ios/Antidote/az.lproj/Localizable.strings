@@ -2939,6 +2939,7 @@
 "error_details_format" = "Dəstək üçün kod: %@";
 
 "error_details_copy" = "Kopyala";
+"error_details_copied" = "Kod kopyalandı";
 
 "error_try_again_support_message" = "Yenidən cəhd edin. Yenə alınmasa, dəstəyə yazın və təfərrüatları əlavə edin.";
 

@@ -2939,6 +2939,7 @@
 "error_details_format" = "Колдоо кызматы үчүн код: %@";
 
 "error_details_copy" = "Көчүрүү";
+"error_details_copied" = "Код көчүрүлдү";
 
 "error_try_again_support_message" = "Кайра аракет кылыңыз. Дагы ишке ашпаса, колдоо кызматына жазып, маалыматтарды тиркеңиз.";
 

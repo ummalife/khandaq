@@ -2939,6 +2939,7 @@
 "error_details_format" = "সহায়তার জন্য কোড: %@";
 
 "error_details_copy" = "কপি করুন";
+"error_details_copied" = "কোড কপি হয়েছে";
 
 "error_try_again_support_message" = "আবার চেষ্টা করুন। আবারও ব্যর্থ হলে সহায়তায় লিখুন এবং বিবরণ সংযুক্ত করুন।";
 

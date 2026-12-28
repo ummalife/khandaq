@@ -495,6 +495,9 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
             else if (entry.kind == OCTGroupModerationKindBan && [entry.keyHex isEqualToString:selfKey]) {
                 bannedUs = YES;
             }
+            else if (entry.kind == OCTGroupModerationKindBan) {
+                [platform moderationBanHeldKey:entry.keyHex chatId:chatId];
+            }
         }
         if (bannedUs) {
             [self bannedOurselvesChatId:chatId groupNumber:groupNumber senderRole:senderRole];
@@ -816,6 +819,12 @@ static OCTGroupModerationStore *OCTGroupModerationsCopy(OCTGroupModerationStore 
         return OCTGroupModerationActionResultFailed;
     }
     [self publish:working chatId:chatId];
+    // KHANDAQ (docs/NETWORK.md rule 74): each ban made holds here now.
+    for (OCTGroupModerationEntry *entry in made) {
+        if (entry.kind == OCTGroupModerationKindBan) {
+            [platform moderationBanHeldKey:entry.keyHex chatId:chatId];
+        }
+    }
     // Rule 23: to the group with bit 0, 18 to a packet, at once.
     NSUInteger sent = 0;
     NSUInteger packets = 0;

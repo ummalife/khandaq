@@ -8985,6 +8985,16 @@ static OCTNgcHistoryServePacket *OCTNgcHistoryServePacketOfRecord(NSData *packet
 
         [[self.dataSource managerGetRealmManager] setGroupPeerRole:role peerId:targetPeerId chat:chat];
         [self refreshPeersForChat:chat];
+        // KHANDAQ (docs/NETWORK.md rule 74): another member removed is seen anew, its next sight in the group its
+        // first. toxcore tells the event while it still lists the peer, online, so the first sight goes after the
+        // list was read: an exit of the kick that never comes leaves none, and one that comes drops the row. By the
+        // key the peer was listed with, else toxcore's.
+        if (named && event == OCTToxGroupModEventKick && targetPeerId != selfPeerId) {
+            NSString *removedKey = [self listedGroupPeerKeyForChatKey:chat.uniqueIdentifier peerId:targetPeerId]
+                ?: [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:targetPeerId error:nil];
+            [[self.dataSource managerGetRealmManager] forgetGroupMemberFirstSeenWithPublicKeyHex:removedKey
+                                                                                         forChat:chat];
+        }
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 29): one made member, by the role the event says, is told
         // the topics as a peer that joins; an observer it was could not ask.
         if (event == OCTToxGroupModEventUser) {
@@ -12000,6 +12010,115 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }
 
         return keys;
+    };
+
+    // KHANDAQ (docs/NETWORK.md rule 74): the long catch-up in a private group. Whether the group's privacy reads as
+    // private, from a group whose shared state is here, as isPublicGroupBlock reads a public one.
+    self.histSync.isPrivateGroupBlock = ^BOOL (uint32_t groupNumber) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self || [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber] == nil) {
+            return NO;
+        }
+
+        NSError *privacyError = nil;
+        OCTTox *tox = [self.dataSource managerGetTox];
+        const OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
+
+        return privacyError == nil && privacyState == OCTToxGroupPrivacyStatePrivate
+            && [OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:groupNumber];
+    };
+    // Served there: a member this device first saw in the group and does not hold banned.
+    self.histSync.servesPrivateCatchUpBlock = ^BOOL (uint32_t groupNumber, NSString *askerPubHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self) {
+            return NO;
+        }
+
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        OCTChat *chat = [realmManager chatWithGroupNumber:groupNumber];
+
+        if (! chat || chat.isInvalidated) {
+            return NO;
+        }
+
+        return [realmManager groupMemberFirstSeenDateIntervalForChat:chat publicKeyHex:askerPubHex] > 0
+            && ! [self groupModerationBannedMemberWithPublicKey:askerPubHex inChat:chat];
+    };
+    // What it is served: the long part of C6 rule 36 up to now, texts alone, each signed, as the long part above makes
+    // them (OCTNgcHistoryLongPart initPrivateWithAskerPubHex:since:now:firstSeen:).
+    self.histSync.historyPrivatePartPacketsForGroupBlock = ^NSArray<OCTNgcHistoryServePacket *> *(uint32_t groupNumber,
+                                                                                                NSString *askerPubHex,
+                                                                                                uint64_t since,
+                                                                                                NSTimeInterval now) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self || ! self.histSync) {
+            return @[];
+        }
+
+        OCTNgcGroupHistSync *histSync = self.histSync;
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
+        NSTimeInterval firstSeen = servedChat ? [realmManager groupMemberFirstSeenDateIntervalForChat:servedChat
+                                                                                         publicKeyHex:askerPubHex]
+                                              : 0;
+        OCTNgcHistoryLongPart *part = [[OCTNgcHistoryLongPart alloc] initPrivateWithAskerPubHex:askerPubHex
+                                                                                          since:since
+                                                                                            now:now
+                                                                                      firstSeen:firstSeen];
+
+        if (! part.readsRows) {
+            return @[];
+        }
+
+        // Outside the queue of the realm, as for the long part above.
+        [self.signedHistory prepareKeyForGroupNumber:groupNumber];
+        [self writeKeptLiveSignatures];
+        OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+        NSPredicate *notEnding = [OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(now * 1000.0)];
+        __block NSString *selfKey = nil;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+        }];
+        OCTGroupModerationServe *moderation = [self moderationServeOfGroupNumber:groupNumber];
+        NSMutableArray<OCTNgcHistoryServePacket *> *packets = [NSMutableArray new];
+
+        [realmManager groupHistoryLongPartForGroupNumber:groupNumber
+                                                    part:part
+                                          rowFromMessage:^BOOL (OCTMessageAbstract *message) {
+            if (message.messageFile || ! OCTGroupModerationServesRow(moderation, message, selfKey)) {
+                return YES;
+            }
+
+            NSData *signedTwin = nil;
+            NSData *packet = [histSync buildSyncPacketForMessage:message
+                                                     groupNumber:groupNumber
+                                                      signedTwin:&signedTwin];
+            const BOOL served = packet != nil && ! message.restoredFromBackup && [notEnding evaluateWithObject:message];
+
+            if ([part takesTextAt:message.dateInterval
+                     authorPubHex:[OCTNgcHistoryCatchUp authorOfHistoryText:packet]
+                           served:served
+                           edited:message.edited
+                       signedCopy:signedTwin != nil
+                            bytes:packet.length + signedTwin.length]) {
+                NSData *end = [autoDelete groupEndPacketOfMessage:message inChat:servedChat];
+
+                if (end) {
+                    [packets addObject:OCTNgcHistoryServePacketOfRow(end, message, selfKey)];
+                }
+
+                [packets addObject:OCTNgcHistoryServePacketOfRow(signedTwin, message, selfKey)];
+                [packets addObject:OCTNgcHistoryServePacketOfRow(packet, message, selfKey)];
+            }
+
+            // The texts stop at the first that would pass the bounds.
+            return ! part.full;
+        }];
+
+        return packets;
     };
 }
 
@@ -16284,6 +16403,17 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         }
     }
     return served;
+}
+
+/// KHANDAQ (docs/NETWORK.md rule 74): the next sight of a member banned here is its first; an unban gives nothing back.
+- (void)moderationBanHeldKey:(NSString *)key chatId:(NSString *)chatId
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    [realmManager forgetGroupMemberFirstSeenWithPublicKeyHex:key forChat:chat];
 }
 
 /// As Leave and keep the history (rule 41): left in toxcore, kept in the list, never joined again by itself, Khandaq

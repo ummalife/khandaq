@@ -19,7 +19,9 @@ import XCTest
  74); a group whose id is no chat id keeps nothing. What a deletion and a purge take goes from this device with the
  copy of a file and the notifications, at the moment of the action and in an answer up to the purge's time, ours too
  (rules 30, 31, 34 and 35, Q16); while a member is banned nothing they send live is taken but their own 01 42, which
- takes the copy of a file too (rules 32, 33 and 36).
+ takes the copy of a file too (rules 32, 33 and 36). toxcore's removal of a member and a ban of them, ours or taken,
+ forget when this device first saw them, which the long catch-up of a private group serves after (docs/NETWORK.md rule
+ 74); a quit does not, nor does an unban give it back.
  */
 final class GroupModerationStoreTests: XCTestCase {
     private static let selfKey = String(repeating: "5E", count: 32)
@@ -728,6 +730,67 @@ final class GroupModerationStoreTests: XCTestCase {
                        "a file sent after its author's ban is served")
         XCTAssertEqual(device.holderFile(groupNumber: bed.group, fileIdHex: Self.whileFileIdHex, nowMs: nowMs)?.deleted, false,
                        "a file sent before the ban is not served (rule 32)")
+    }
+
+    // MARK: - The first sight of a member (docs/NETWORK.md rule 74, GRP-36)
+
+    /// When this device first saw a member in the group, which the long catch-up of a private group serves after, is
+    /// forgotten so that its next sight is its first: as toxcore says it removed the member (its event of a kick,
+    /// told while toxcore still lists the member, then the exit of its peer), at a ban of ours and at a ban a
+    /// manager's entries bring. Not at an exit that is a quit, and an unban gives nothing back.
+    func testTheFirstSightOfAMemberGoesAtARemovalAndABanButNotAtAQuit() throws {
+        let (bed, tox, groups) = try start(selfRole: .moderator)
+        let members = try XCTUnwrap(self.members)
+        let api = try self.api()
+        let now = Date().timeIntervalSince1970
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        func see(_ key: String, at time: TimeInterval) {
+            bed.realmManager.rememberGroupMembers([["publicKeyHex": key, "name": "Member", "role": role,
+                                                    "online": true]], for: bed.chat, at: time)
+        }
+        func firstSight(_ key: String) -> TimeInterval {
+            return bed.realmManager.groupMemberFirstSeen(chat: bed.chat, key: key)
+        }
+        let seen = now - 8 * 3600
+        for key in [Self.moderatorKey, Self.memberKey, Self.observerKey, Self.founderKey] {
+            see(key, at: seen)
+        }
+        // The keys of the peers as toxcore lists them now.
+        groups.refreshPeers(for: bed.chat)
+        XCTAssertEqual(firstSight(Self.observerKey), seen)
+
+        // A quit: the member comes back with its key.
+        groups.tox(tox, groupPeerExitWithGroupNumber: bed.group, peerId: 3, exitType: .quit, name: "Reader",
+                   partMessage: nil)
+        XCTAssertEqual(firstSight(Self.observerKey), seen, "a quit forgot the first sight")
+
+        // The moderator removes the member. toxcore tells its event while it still lists the peer, online, and drops
+        // the peer with an exit of a kick after: the first sight goes at the event, so that an exit that never comes
+        // leaves no moment of the removal for it.
+        groups.tox(tox, groupModerationWithGroupNumber: bed.group, sourcePeerId: 1, targetPeerId: 2, event: .kick)
+        XCTAssertEqual(firstSight(Self.memberKey), 0, "a removal kept the first sight, or the list set it again")
+        members.peers.removeAll { $0.peerId == 2 }
+        groups.tox(tox, groupPeerExitWithGroupNumber: bed.group, peerId: 2, exitType: .kick, name: "Member",
+                   partMessage: nil)
+        XCTAssertEqual(firstSight(Self.memberKey), 0, "the exit of the removed member gave its first sight back")
+        see(Self.memberKey, at: now - 60)
+        XCTAssertEqual(firstSight(Self.memberKey), now - 60, "the next sight after a removal was not the first")
+
+        // Our ban of the observer, then our unban.
+        XCTAssertEqual(api.groupModerate(try action().ban(author: Self.observerKey), in: bed.chat), .done)
+        XCTAssertEqual(firstSight(Self.observerKey), 0, "a ban of ours kept the first sight")
+        XCTAssertEqual(api.groupModerate(try action().unban(author: Self.observerKey), in: bed.chat), .done)
+        XCTAssertEqual(firstSight(Self.observerKey), 0, "an unban gave the first sight back")
+
+        // The founder's ban of the member, taken.
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 4,
+                   data: change([ModerationClasses.entry.ban(key: key(Self.memberKey), at: UInt64(now) - 30)]))
+        XCTAssertTrue(groups.groupModerations.isBanned(key: Self.memberKey,
+                                                       chatId: try XCTUnwrap(bed.chat.groupChatIdHex)),
+                      "the founder's ban was not taken")
+        XCTAssertEqual(firstSight(Self.memberKey), 0, "a ban taken kept the first sight")
+        XCTAssertEqual(firstSight(Self.moderatorKey), seen)
+        XCTAssertEqual(firstSight(Self.founderKey), seen)
     }
 
     // MARK: - The bed

@@ -332,7 +332,9 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
 
 - (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
 {
-    if (! self.isPublicGroupBlock(groupNumber)) {
+    const BOOL publicGroup = self.isPublicGroupBlock(groupNumber);
+
+    if (! publicGroup && ! [self isPrivateGroupNumber:groupNumber]) {
         return;
     }
 
@@ -345,6 +347,12 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     // KHANDAQ (docs/NETWORK.md C6 rule 35, GRP-32): whether to ask for the rows past the 130 minutes too is looked at
     // 10 s on, from the newest row as it is now: before the request below goes, so before a member can answer.
     [self.catchUp requestedInGroupNumber:groupNumber];
+
+    // KHANDAQ (docs/NETWORK.md rule 74): in a private group that look is all: no 01 01 of 8 bytes goes there, and no
+    // serve of the 130 minutes.
+    if (! publicGroup) {
+        return;
+    }
 
     __weak typeof(self) weakSelf = self;
 
@@ -474,6 +482,7 @@ static uint64_t OCTNgcHistNow(void)
 - (void)handleHistoryRequestWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId data:(NSData *)data
 {
     if (! self.isPublicGroupBlock(groupNumber)) {
+        [self handlePrivateHistoryRequestWithGroupNumber:groupNumber peerId:peerId data:data];
         return;
     }
 
@@ -530,6 +539,104 @@ static uint64_t OCTNgcHistNow(void)
     });
 }
 
+/**
+ * KHANDAQ (docs/NETWORK.md rule 74): a member's request for the history in a private group: only the long form, 16
+ * bytes exactly, gets anything here, never the 8 bytes, which wake a connection. Served to a member this device first
+ * saw in the group and does not hold banned (servesPrivateCatchUpBlock), once in 30 minutes, the times of the long
+ * parts of C6 rule 36 counting (lastLongPartTimes): the signed texts it missed, after since up to now and after that
+ * first sight, newest first, each 02 02 right before its 01 02; no file (historyPrivatePartPacketsForGroupBlock).
+ */
+- (void)handlePrivateHistoryRequestWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId data:(NSData *)data
+{
+    const int64_t since = [OCTNgcHistoryCatchUp sinceOfRequest:data now:OCTNgcHistNow()];
+
+    if (since < 0 || ! [self isPrivateGroupNumber:groupNumber] || ! self.servesPrivateCatchUpBlock) {
+        return;
+    }
+
+    const uint32_t selfPeerId = self.selfPeerIdBlock(groupNumber);
+    NSString *askerPubHex = [self.peerPublicKeyBlock(groupNumber, peerId) uppercaseString];
+
+    if ((selfPeerId > 0 && peerId == selfPeerId) || askerPubHex.length == 0
+        || ! self.servesPrivateCatchUpBlock(groupNumber, askerPubHex)) {
+        OCTLogInfo(@"NGC hist request of a private group from a member not seen here, or banned, group=%u peer=%u",
+                   groupNumber, peerId);
+        return;
+    }
+
+    __weak typeof(self) weakSelf = self;
+
+    dispatch_async(self.syncQueue, ^{
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self) {
+            return;
+        }
+
+        NSString *requestKey = [NSString stringWithFormat:@"%u:%@", groupNumber, askerPubHex];
+
+        if (! [OCTNgcHistoryCatchUp claimLongPartOfMember:requestKey
+                                                      now:[[NSDate date] timeIntervalSince1970]
+                                                longParts:self.lastLongPartTimes]) {
+            OCTLogInfo(@"NGC hist request of a private group throttled group=%u peer=%u", groupNumber, peerId);
+            return;
+        }
+
+        [self syncPrivateHistoryToPeerWithGroupNumber:groupNumber
+                                               peerId:peerId
+                                                since:(uint64_t)since
+                                          askerPubHex:askerPubHex];
+    });
+}
+
+/// KHANDAQ (rule 74): the serve of a private group to the member `peerId`, of the key `askerPubHex`, as a serve of the
+/// 130 minutes goes: made on the main queue, where the group's chat is read, and sent a packet at a time from the
+/// sync's queue, each packet of a row asked of again as it goes (GRP-33).
+- (void)syncPrivateHistoryToPeerWithGroupNumber:(uint32_t)groupNumber
+                                         peerId:(uint32_t)peerId
+                                          since:(uint64_t)since
+                                    askerPubHex:(NSString *)askerPubHex
+{
+    __weak typeof(self) weakSelf = self;
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self || ! [self isPrivateGroupNumber:groupNumber] || ! self.historyPrivatePartPacketsForGroupBlock) {
+            return;
+        }
+
+        NSArray<OCTNgcHistoryServePacket *> *packets =
+            self.historyPrivatePartPacketsForGroupBlock(groupNumber, askerPubHex, since,
+                                                        [[NSDate date] timeIntervalSince1970]);
+        OCTLogInfo(@"NGC hist serve of a private group group=%u peer=%u packets=%lu", groupNumber, peerId,
+                   (unsigned long)packets.count);
+
+        if (packets.count == 0) {
+            return;
+        }
+
+        dispatch_async(self.syncQueue, ^{
+            __strong typeof(weakSelf) self = weakSelf;
+
+            if (! self) {
+                return;
+            }
+
+            for (OCTNgcHistoryServePacket *served in packets) {
+                uint32_t delayMs = 50 + arc4random_uniform(51);
+                usleep(delayMs * 1000);
+
+                if (! [self servesPacket:served groupNumber:groupNumber]) {
+                    continue;
+                }
+
+                self.sendPrivatePacketBlock(groupNumber, peerId, served.packet, NULL);
+            }
+        });
+    });
+}
+
 - (void)sendHistoryRequestToPeerWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
 {
     uint8_t bytes[] = {
@@ -553,6 +660,32 @@ static uint64_t OCTNgcHistNow(void)
 - (BOOL)catchUpIsPublicGroupNumber:(uint32_t)groupNumber
 {
     return self.isPublicGroupBlock(groupNumber);
+}
+
+- (BOOL)catchUpIsPrivateGroupNumber:(uint32_t)groupNumber
+{
+    return [self isPrivateGroupNumber:groupNumber];
+}
+
+/// KHANDAQ (docs/NETWORK.md rule 74): whether the group's privacy reads as private (isPrivateGroupBlock).
+- (BOOL)isPrivateGroupNumber:(uint32_t)groupNumber
+{
+    return self.isPrivateGroupBlock != nil && self.isPrivateGroupBlock(groupNumber);
+}
+
+/// KHANDAQ (rule 74): whether a row dated `timestamp`, a 01 02 or its 02 02, is taken from `peerId` in a private group:
+/// from a member its long catch-up asked, within that member's window (OCTNgcHistoryCatchUpClient). The window first:
+/// only a catch-up of a private group opens one, so a row of a public group never has its group's privacy read here.
+- (BOOL)takesPrivateRowInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId timestamp:(uint64_t)timestamp
+{
+    if (! self.catchUp
+        || ! [self.catchUp takesPrivateRowInGroupNumber:groupNumber
+                                                   from:self.peerPublicKeyBlock(groupNumber, peerId)
+                                                     at:timestamp]) {
+        return NO;
+    }
+
+    return [self isPrivateGroupNumber:groupNumber];
 }
 
 - (NSTimeInterval)catchUpNewestRowOfGroupNumber:(uint32_t)groupNumber
@@ -1098,18 +1231,25 @@ static uint64_t OCTNgcHistNow(void)
     // the session's window in place of the 200 minutes; any other row keeps them.
     const OCTNewMemberHistoryAccept window = [self sessionWindowForGroupNumber:groupNumber peerId:peerId timestamp:timestamp];
     const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
+    // KHANDAQ (docs/NETWORK.md rule 74): in a private group, a row of its long catch-up, from a member it asked while
+    // that is open, from its since on.
+    const BOOL privateRow = ! sessionRow && window != OCTNewMemberHistoryAcceptDrop
+        && [self takesPrivateRowInGroupNumber:groupNumber peerId:peerId timestamp:timestamp];
     // KHANDAQ (docs/NETWORK.md C6 rule 38): a row of the long catch-up, older than 200 minutes, is taken back to 24
     // hours and 5 minutes when its author's signed copy (02 02) verified before it, checked once its text is read.
-    const BOOL catchUpRow = ! sessionRow && [OCTNgcHistoryCatchUp ageOfRowAt:timestamp now:OCTNgcHistNow()]
-        == OCTNgcHistoryCatchUpAgeProved;
+    // KHANDAQ (rule 74): one of a private group only so, whatever its age.
+    const BOOL catchUpRow = privateRow
+        || (! sessionRow && [OCTNgcHistoryCatchUp ageOfRowAt:timestamp now:OCTNgcHistNow()]
+            == OCTNgcHistoryCatchUpAgeProved);
 
     if (window == OCTNewMemberHistoryAcceptDrop
         || (! sessionRow && ! catchUpRow && ! [self isTimestampValid:timestamp])) {
         return;
     }
 
-    // KHANDAQ (rule 38): in a group that is not public only a row of the open session is taken.
-    if (! sessionRow && ! self.isPublicGroupBlock(groupNumber)) {
+    // KHANDAQ (rule 38): in a group that is not public only a row of the open session is taken, and (rule 74) one of
+    // the long catch-up of a private group.
+    if (! sessionRow && ! privateRow && ! self.isPublicGroupBlock(groupNumber)) {
         return;
     }
 
@@ -1189,7 +1329,12 @@ static uint64_t OCTNgcHistNow(void)
                                                              messageId:messageId
                                                                   text:text];
         hasDowngradeDecision = YES;
-        if (decision == OCTNgcDowngradeDecisionAcceptVerified) {
+        if (decision == OCTNgcDowngradeDecisionAcceptVerified && privateRow) {
+            // KHANDAQ (docs/NETWORK.md rule 74): taken, stored or already here, it keeps the member's catch-up open 60
+            // s more, and the first ends the catch-up.
+            [self.catchUp privateRowCameInGroupNumber:groupNumber from:self.peerPublicKeyBlock(groupNumber, peerId)];
+        }
+        else if (decision == OCTNgcDowngradeDecisionAcceptVerified) {
             // KHANDAQ (docs/NETWORK.md C6 rule 35): older than 130 minutes, stored or already here, it answers the
             // catch-up that asked the member who served it.
             [self catchUpRowCameInGroupNumber:groupNumber peerId:peerId timestamp:timestamp];
@@ -1722,10 +1867,15 @@ static BOOL OCTNgcHistRecordInWindow(uint64_t timestamp, uint64_t now)
 }
 
 /// KHANDAQ (rule 38): whether a row of the history sync from `peerId` is taken in the group at all: in a public group,
-/// or from the server of the open session within its window.
+/// or from the server of the open session within its window. KHANDAQ (docs/NETWORK.md rule 74): or, in a private group,
+/// from a member its long catch-up asked, within that member's window (a 02 02; its 01 02 asks the same).
 - (BOOL)takesHistoryRowInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId timestamp:(uint64_t)timestamp
 {
     if (self.isPublicGroupBlock(groupNumber)) {
+        return YES;
+    }
+
+    if ([self takesPrivateRowInGroupNumber:groupNumber peerId:peerId timestamp:timestamp]) {
         return YES;
     }
 

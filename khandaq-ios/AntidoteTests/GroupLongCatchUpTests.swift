@@ -10,7 +10,9 @@ import XCTest
  write it (ngc_histsync_vectors.py, catchup-*), against its rules apart from the packets and the profile
  (OCTNgcHistoryCatchUp, OCTNgcHistoryLongPart). GroupLiveSignatureTests and GroupFileRecordClientTests run the rows of
  the take cases through the history sync of the groups submanager, GroupLiveSignatureTests a long part through it and
- the profile, and GroupFileLiveSignatureTests the records of the files of a long part.
+ the profile, and GroupFileLiveSignatureTests the records of the files of a long part. KHANDAQ (rule 74, GRP-36): and
+ the long catch-up of a private group, case by case as the vectors write it (private-*), which GroupLiveSignatureTests
+ runs through the groups submanager too, and GroupModerationStoreTests the first sight of a member there.
  */
 final class GroupLongCatchUpTests: XCTestCase {
     private static let minute: UInt64 = 60
@@ -65,7 +67,8 @@ final class GroupLongCatchUpTests: XCTestCase {
     ]
 
     /// A row of catchup-serve, `ago` seconds before now: a first-hand text the server can send signed, with 200 bytes
-    /// of 01 02 and 02 02, unless it says.
+    /// of 01 02 and 02 02, unless it says. `keptOut`: a deletion or another entry of the moderation keeps it out of the
+    /// history (private-serve).
     private struct Row {
         let name: String
         let ago: UInt64
@@ -77,6 +80,7 @@ final class GroupLongCatchUpTests: XCTestCase {
         var ends = false
         var asker = false
         var bytes = 200
+        var keptOut = false
     }
 
     /// The rows r001 to r`count`, 3 hours and `n` seconds old each, of `bytes` each.
@@ -187,6 +191,150 @@ final class GroupLongCatchUpTests: XCTestCase {
         return (1 ... count).map { (name: "m\($0)", online: true, known: true) }
     }
 
+    // The cases of a private group (docs/NETWORK.md rule 74, GRP-36, private-*).
+
+    /// private-since: the rows a client holds of a private group, and what it asks with as it reads them now: none, or
+    /// the long form from that far back.
+    private static let privateSinceCases: [(name: String, rows: [Held], want: String)] = [
+        ("private-since-no-rows", [], "none"),
+        ("private-since-60-s", [Held(ago: 60)], "none"),
+        ("private-since-61-s", [Held(ago: 61), Held(ago: 5 * hour)], "since now - 361"),
+        ("private-since-130-minutes", [Held(ago: 130 * minute)], "since now - 8100"),
+        ("private-since-a-day", [Held(ago: 30 * hour)], "since now - 86400"),
+        ("private-since-system", [Held(ago: 30, kind: "system"), Held(ago: 5 * hour)], "since now - 18300"),
+        ("private-since-private", [Held(ago: 30, isPrivate: true), Held(ago: 5 * hour, kind: "file")],
+         "since now - 18300"),
+    ]
+
+    /// private-start: the seconds since the last catch-up of the private group (nil: none, below 0 ahead of the clock);
+    /// whether a client starts one, whatever its since.
+    private static let privateStartCases: [(name: String, lastAgo: Double?, want: Bool)] = [
+        ("private-start-first", nil, true),
+        ("private-start-within-30-min", Double(30 * minute - 1), false),
+        ("private-start-after-30-min", Double(30 * minute), true),
+        ("private-start-same-since", Double(2 * hour), true),
+        ("private-start-clock-back", -30, true),
+    ]
+
+    /// A case of private-serve: the long request from a day back (nil `packet`) of a member first seen two days ago
+    /// (nil: never), in a group whose privacy reads as private, the member not banned and never served, unless it says;
+    /// and the texts the serve holds, newest first.
+    private struct PrivateServe {
+        let name: String
+        let rows: [Row]
+        var sinceAgo: UInt64 = GroupLongCatchUpTests.day
+        var firstSeenAgo: UInt64? = 2 * GroupLongCatchUpTests.day
+        var packet: Data?
+        var privacyRead = true
+        var banned = false
+        /// The seconds since the last serve to the member, below 0 ahead of the clock.
+        var lastServe: Double?
+        let want: [String]
+    }
+
+    /// The plain request, 8 bytes.
+    private static let plainRequest = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x01])
+
+    /// The text t1, 3 hours old.
+    private static let oneText = [Row(name: "t1", ago: 3 * hour)]
+
+    /// t1, and t2 an hour older as `change` makes it.
+    private static func withSecond(_ change: (inout Row) -> Void) -> [Row] {
+        var second = Row(name: "t2", ago: 4 * hour)
+        change(&second)
+        return oneText + [second]
+    }
+
+    /// private-serve: what a member serves to a request in a private group.
+    private static let privateServeCases: [PrivateServe] = [
+        PrivateServe(name: "private-serve-newest-first",
+                     rows: [Row(name: "t1", ago: 3 * hour), Row(name: "t2", ago: 5 * hour),
+                            Row(name: "t3", ago: 4 * hour)],
+                     want: ["t1", "t3", "t2"]),
+        PrivateServe(name: "private-serve-up-to-now",
+                     rows: [Row(name: "t1", ago: 10), Row(name: "t2", ago: 130 * minute - 1),
+                            Row(name: "t3", ago: 3 * hour)],
+                     want: ["t1", "t2", "t3"]),
+        PrivateServe(name: "private-serve-since",
+                     rows: [Row(name: "t1", ago: 10 * hour), Row(name: "t2", ago: 10 * hour - 1)],
+                     sinceAgo: 10 * hour, want: ["t2"]),
+        PrivateServe(name: "private-serve-plain", rows: oneText, packet: plainRequest, want: []),
+        PrivateServe(name: "private-serve-15", rows: oneText,
+                     packet: OCTNgcHistoryCatchUp.longRequest(since: now - day).prefix(15), want: []),
+        PrivateServe(name: "private-serve-future", rows: oneText,
+                     packet: OCTNgcHistoryCatchUp.longRequest(since: now + 1), want: []),
+        PrivateServe(name: "private-serve-past-a-day",
+                     rows: [Row(name: "t1", ago: 23 * hour), Row(name: "t2", ago: day)],
+                     packet: OCTNgcHistoryCatchUp.longRequest(since: now - 30 * hour), want: ["t1"]),
+        PrivateServe(name: "private-serve-unknown-privacy", rows: oneText, privacyRead: false, want: []),
+        PrivateServe(name: "private-serve-unsigned", rows: withSecond { $0.signed = false }, want: ["t1"]),
+        PrivateServe(name: "private-serve-private", rows: withSecond { $0.isPrivate = true }, want: ["t1"]),
+        PrivateServe(name: "private-serve-deleted", rows: withSecond { $0.keptOut = true }, want: ["t1"]),
+        PrivateServe(name: "private-serve-edited", rows: withSecond { $0.edited = true }, want: ["t1"]),
+        PrivateServe(name: "private-serve-second-hand", rows: withSecond { $0.firstHand = false }, want: ["t1"]),
+        PrivateServe(name: "private-serve-ending", rows: withSecond { $0.ends = true }, want: ["t1"]),
+        PrivateServe(name: "private-serve-askers-own", rows: withSecond { $0.asker = true }, want: ["t1"]),
+        PrivateServe(name: "private-serve-kept-out", rows: withSecond { $0.keptOut = true }, want: ["t1"]),
+        PrivateServe(name: "private-serve-files",
+                     rows: [Row(name: "f1", ago: 3 * hour, file: true), Row(name: "t1", ago: 5 * hour)],
+                     want: ["t1"]),
+        PrivateServe(name: "private-serve-before-seen",
+                     rows: [Row(name: "t1", ago: 5 * hour), Row(name: "t2", ago: 6 * hour),
+                            Row(name: "t3", ago: 7 * hour)],
+                     firstSeenAgo: 6 * hour, want: ["t1"]),
+        PrivateServe(name: "private-serve-never-seen", rows: oneText, firstSeenAgo: nil, want: []),
+        PrivateServe(name: "private-serve-banned", rows: oneText, banned: true, want: []),
+        PrivateServe(name: "private-serve-again", rows: oneText, lastServe: Double(30 * minute - 1), want: []),
+        PrivateServe(name: "private-serve-after-30-min", rows: oneText, lastServe: Double(30 * minute), want: ["t1"]),
+        PrivateServe(name: "private-serve-clock-back", rows: oneText, lastServe: -30, want: ["t1"]),
+        PrivateServe(name: "private-serve-500-rows", rows: numbered(1 ... 501), want: names(1 ... 500)),
+        PrivateServe(name: "private-serve-512-kib",
+                     rows: numbered(1 ... 374, bytes: 1_400) + [Row(name: "r375", ago: 3 * hour + 375, bytes: 1_000),
+                                                                Row(name: "r376", ago: 3 * hour + 376, bytes: 100)],
+                     want: names(1 ... 374)),
+    ]
+
+    /// private-sight: what a device met of a member's key in a group, each that many seconds ago (it saw the key
+    /// online, a quit, a kick naming it, a removal by this device, a ban that came to hold, an unban), and its first
+    /// sight of the key then.
+    private static let privateSightCases: [(name: String, events: [(event: String, ago: UInt64)], want: String)] = [
+        ("private-sight-first", [("seen", 2 * day), ("seen", hour)], "seen now - 172800"),
+        ("private-sight-quit", [("seen", 2 * day), ("quit", day), ("seen", day - 60)], "seen now - 172800"),
+        ("private-sight-kick", [("seen", 2 * day), ("kick", day), ("seen", day - 60)], "seen now - 86340"),
+        ("private-sight-removed", [("seen", 2 * day), ("removed", day), ("seen", day - 60)], "seen now - 86340"),
+        ("private-sight-ban", [("seen", 2 * day), ("ban", day), ("unban", day - 60), ("seen", day - 120)],
+         "seen now - 86280"),
+        ("private-sight-banned-since", [("seen", 2 * day), ("ban", day)], "none"),
+        ("private-sight-never", [], "none"),
+    ]
+
+    /// private-take: the kind of a row that comes in a private group, whether its 02 02 verified, whether its member
+    /// was asked, the seconds since the request to that member or the last row taken from it, the row's age (below 0
+    /// ahead of the clock) and that of since; and what comes of it.
+    private static let privateTake: [(name: String, kind: String, proved: Bool, asked: Bool, waited: TimeInterval,
+                                      age: Int64, sinceAgo: UInt64, want: String)] = [
+        ("private-take-asked", "text", true, true, 10, Int64(3 * hour), day, "take, silent"),
+        ("private-take-fresh", "text", true, true, 10, Int64(10 * minute), day, "take"),
+        ("private-take-at-60-s", "text", true, true, 60, Int64(3 * hour), day, "take, silent"),
+        ("private-take-after-60-s", "text", true, true, 61, Int64(3 * hour), day, "drop"),
+        ("private-take-unproved", "text", false, true, 10, Int64(3 * hour), day, "drop"),
+        ("private-take-not-asked", "text", true, false, 10, Int64(3 * hour), day, "drop"),
+        ("private-take-file", "file", true, true, 10, Int64(3 * hour), day, "drop"),
+        ("private-take-record", "record", true, true, 10, Int64(3 * hour), day, "drop"),
+        ("private-take-at-since", "text", true, true, 10, Int64(day), day, "take, silent"),
+        ("private-take-before-since", "text", true, true, 10, Int64(day + 1), day, "drop"),
+        ("private-take-ahead", "text", true, true, 10, -Int64(5 * minute), day, "take"),
+        ("private-take-further-ahead", "text", true, true, 10, -Int64(5 * minute) - 1, day, "drop"),
+    ]
+
+    /// private-answer: in a private group or a public one, the age of a row its author's signature proves that a member
+    /// the catch-up asked serves 10 s on; whether that ends the catch-up before its next look.
+    private static let privateAnswer: [(name: String, isPrivate: Bool, age: UInt64, want: Bool)] = [
+        ("private-answer-fresh", true, 10 * minute, true),
+        ("private-answer-old", true, 3 * hour, true),
+        ("private-answer-public-fresh", false, 10 * minute, false),
+    ]
+
     private static let asker = String(repeating: "A5", count: 32)
     private static let author = String(repeating: "B7", count: 32)
 
@@ -196,9 +344,23 @@ final class GroupLongCatchUpTests: XCTestCase {
         let names = Self.take.map { $0.name } + Self.readCases.map { $0.name } + Self.partCases.map { $0.name }
             + Self.serveCases.map { $0.name } + Self.sinceCases.map { $0.name } + Self.startCases.map { $0.name }
             + Self.askCases.map { $0.name }
-        for name in names {
+        for name in names + Self.privateNames {
             XCTAssertTrue(vectors.contains("\"\(name)\""), "\(name) is not in ngc_histsync_vectors.py")
         }
+        // Each case of a private group the vectors write is one here.
+        let pattern = try NSRegularExpression(pattern: "\"(private-(since|start|serve|sight|take|answer)-[a-z0-9-]+)\"")
+        let written = pattern.matches(in: vectors, range: NSRange(vectors.startIndex..., in: vectors)).compactMap {
+            Range($0.range(at: 1), in: vectors).map { String(vectors[$0]) }
+        }
+        XCTAssertEqual(Set(written), Set(Self.privateNames))
+        XCTAssertEqual(Self.privateNames.count, 59)
+    }
+
+    /// The names of the cases of a private group here.
+    private static var privateNames: [String] {
+        return privateSinceCases.map { $0.name } + privateStartCases.map { $0.name }
+            + privateServeCases.map { $0.name } + privateSightCases.map { $0.name } + privateTake.map { $0.name }
+            + privateAnswer.map { $0.name }
     }
 
     /// A row of the history is taken by its age as the take cases say: up to 200 minutes, and older up to a day and 5
@@ -586,6 +748,242 @@ final class GroupLongCatchUpTests: XCTestCase {
         XCTAssertEqual(phone.ended, ["answered"])
     }
 
+    // MARK: - A private group (docs/NETWORK.md rule 74, GRP-36)
+
+    /// A client starts a catch-up of a private group as the private start cases say: once in 30 minutes for a group,
+    /// whatever its since, where a public group's starts once a run for a since. A last start ahead of the clock holds
+    /// nothing back.
+    func testAClientStartsACatchUpOfAPrivateGroupAsThePrivateStartCasesSay() {
+        let now = Double(Self.now)
+        for c in Self.privateStartCases {
+            let lastStart = c.lastAgo.map { NSNumber(value: now - $0) }
+            XCTAssertEqual(OCTNgcHistoryCatchUp.mayStartPrivateCatchUp(lastStart: lastStart, now: now), c.want, c.name)
+        }
+        XCTAssertFalse(OCTNgcHistoryCatchUp.mayStartCatchUp(from: 100,
+                                                            lastStart: NSNumber(value: now - Double(2 * Self.hour)),
+                                                            now: now, sincesRun: [NSNumber(value: 100)]),
+                       "a public group's catch-up, from the same since in the run")
+    }
+
+    /// A serve in a private group holds the texts the private serve cases say, newest first: to the long form alone, in
+    /// a group whose privacy reads as private, to a member first seen there and not banned, once in 30 minutes with the
+    /// long parts of C6; after since and the first sight up to now, by the rules of the long part, and no file.
+    func testAServeInAPrivateGroupHoldsTheTextsThePrivateServeCasesSay() {
+        for c in Self.privateServeCases {
+            XCTAssertEqual(Self.privateServe(c), c.want, c.name)
+        }
+    }
+
+    /// The long part of a private group reads up to now, the 130 minutes too, and holds no file, while that of a
+    /// public group does; it reads no row for a member never seen, one of no key, or a since of now.
+    func testALongPartOfAPrivateGroupReadsUpToNowAndHoldsNoFile() {
+        let now = Double(Self.now)
+        func part(since: UInt64 = GroupLongCatchUpTests.now - GroupLongCatchUpTests.hour,
+                  firstSeen: Double = Double(GroupLongCatchUpTests.now - 2 * GroupLongCatchUpTests.day),
+                  asker: String? = GroupLongCatchUpTests.asker) -> OCTNgcHistoryLongPart {
+            return OCTNgcHistoryLongPart(privateAskerPubHex: asker, since: since, now: now, firstSeen: firstSeen)
+        }
+        let seen = part()
+        XCTAssertTrue(seen.readsRows, "a since within the 130 minutes")
+        XCTAssertEqual(seen.after, now - Double(Self.hour))
+        XCTAssertEqual(seen.until, now)
+        XCTAssertFalse(seen.holdsFiles)
+        XCTAssertTrue(seen.takesText(at: now, author: Self.author, served: true, edited: false, signedCopy: true,
+                                     bytes: 200), "a text of now")
+        XCTAssertFalse(seen.takesFile(at: now - Double(10 * Self.minute), author: Self.author, served: true,
+                                      edited: false), "a file")
+        XCTAssertFalse(seen.takesFile(at: now - Double(3 * Self.hour), author: Self.author, served: true,
+                                      edited: false), "a file older than 130 minutes")
+        XCTAssertEqual(seen.files, 0)
+        XCTAssertTrue(OCTNgcHistoryLongPart(askerPubHex: Self.asker, since: Self.now - Self.day, now: now,
+                                            firstSeen: now - Double(2 * Self.day)).holdsFiles)
+
+        XCTAssertTrue(part(firstSeen: now - Double(Self.hour)).readsRows, "a member first seen within the 130 minutes")
+        XCTAssertFalse(part(firstSeen: 0).readsRows, "a member never seen")
+        XCTAssertFalse(part(asker: nil).readsRows, "a member of no key")
+        XCTAssertFalse(part(since: Self.now).readsRows, "a since of now")
+    }
+
+    /// A row of a private group is taken as the private take cases say: a 01 02 with its 02 02 verified, from a member
+    /// the catch-up asked, while 60 s did not pass since the request to it or the last row taken from it, from since to
+    /// 5 minutes ahead; no file there, nor a record. None older than 130 minutes notifies, and on iOS no row of the
+    /// history does.
+    func testARowOfAPrivateGroupIsTakenAsThePrivateTakeCasesSay() {
+        for c in Self.privateTake {
+            let at = c.age >= 0 ? Self.now - UInt64(c.age) : Self.now + UInt64(-c.age)
+            let taken = c.kind == "text" && c.proved && c.asked
+                && OCTNgcHistoryCatchUp.privateTakesRow(at: at, since: Self.now - c.sinceAgo, waited: c.waited,
+                                                        now: Self.now)
+            let got = !taken ? "drop" : (c.age > Int64(130 * Self.minute) ? "take, silent" : "take")
+            XCTAssertEqual(got, c.want, c.name)
+        }
+        // A clock set back since the request, and a time of 8 bytes with its top bit set, far ahead.
+        XCTAssertFalse(OCTNgcHistoryCatchUp.privateTakesRow(at: Self.now, since: Self.now - Self.day, waited: -1,
+                                                            now: Self.now))
+        XCTAssertFalse(OCTNgcHistoryCatchUp.privateTakesRow(at: UInt64(1) << 63 | 5, since: 0, waited: 10,
+                                                            now: Self.now))
+        XCTAssertEqual(kOCTNgcHistoryCatchUpPrivateTakeWait, 60)
+        XCTAssertEqual(kOCTNgcHistoryCatchUpPrivateAbsence, 60)
+    }
+
+    /// The first row taken from a member asked ends a catch-up of a private group as the private answer cases say,
+    /// whatever its age; in a public group a row of the 130 minutes does not (C6 rule 35).
+    func testTheFirstRowTakenEndsACatchUpOfAPrivateGroupAsThePrivateAnswerCasesSay() {
+        for c in Self.privateAnswer {
+            let phone = Self.phone(Self.reachable(2))
+            phone.isPublic = !c.isPrivate
+            phone.isPrivate = c.isPrivate
+            phone.newest = phone.now - Double(5 * Self.hour)
+            let started = phone.requestAndRun()
+            XCTAssertEqual(phone.pairs, "m1 m2", c.name)
+            phone.run(until: started + 10)
+            let at = UInt64(phone.now) - c.age
+            if c.isPrivate {
+                XCTAssertTrue(phone.client.takesPrivateRow(groupNumber: phone.groupNumber, from: "m1", at: at), c.name)
+                phone.client.privateRowCame(groupNumber: phone.groupNumber, from: "m1")
+            }
+            else {
+                phone.client.rowCame(groupNumber: phone.groupNumber, from: "m1", at: at)
+            }
+            phone.run(until: started + kOCTNgcHistoryCatchUpAskWait - 0.001)
+            XCTAssertEqual(phone.ended == ["answered"], c.want, c.name)
+            XCTAssertEqual(phone.ended.isEmpty, !c.want, c.name)
+        }
+    }
+
+    /// A catch-up of a private group: asked when its newest row was more than 60 s old as the client read it, though
+    /// 10 s pass before it looks, from that row less 5 minutes; taken only from the members asked, from since on, while
+    /// 60 s did not pass since the request to the member or the last row taken from it. A row that answers a public
+    /// group's catch-up does not end it, the first row taken does, and the members asked go on; once in 30 minutes,
+    /// whatever its since.
+    func testACatchUpOfAPrivateGroupAsksAfter60SAwayAndTakesOnlyFromTheMembersAsked() {
+        let phone = Self.phone(Self.reachable(6))
+        phone.isPublic = false
+        phone.isPrivate = true
+        let group = phone.groupNumber
+        // 60 s old as it was read: no long request, though 10 s pass before the client looks.
+        phone.newest = phone.now - 60
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "")
+        // A second older: the first pair, from that row less 5 minutes.
+        phone.newest = phone.now - 61
+        let since = UInt64(phone.newest) - 5 * Self.minute
+        let started = phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m1 m2")
+        XCTAssertEqual(phone.asked.first?.since, since)
+        XCTAssertTrue(phone.client.takesPrivateRow(groupNumber: group, from: "m1", at: since))
+        XCTAssertTrue(phone.client.takesPrivateRow(groupNumber: group, from: "M1", at: since), "a key in upper case")
+        XCTAssertFalse(phone.client.takesPrivateRow(groupNumber: group, from: "m1", at: since - 1), "before since")
+        XCTAssertFalse(phone.client.takesPrivateRow(groupNumber: group, from: "m3", at: since), "a member not asked")
+        XCTAssertFalse(phone.client.takesPrivateRow(groupNumber: group + 1, from: "m1", at: since), "another group")
+        XCTAssertFalse(phone.client.takesPrivateRow(groupNumber: group, from: nil, at: since), "no member")
+        // A proved row older than 130 minutes answers a public group's catch-up (C6 rule 35), not this one.
+        phone.client.rowCame(groupNumber: group, from: "m1", at: UInt64(phone.now) - 3 * Self.hour)
+        XCTAssertEqual(phone.ended, [])
+        // The first row taken ends it as it comes.
+        phone.run(until: started + 50)
+        phone.client.privateRowCame(groupNumber: group, from: "m1")
+        XCTAssertEqual(phone.ended, ["answered"])
+        phone.run(until: started + kOCTNgcHistoryCatchUpPrivateTakeWait)
+        XCTAssertTrue(phone.client.takesPrivateRow(groupNumber: group, from: "m2", at: since),
+                      "the 60th second with no row from it still counts")
+        phone.run(until: started + kOCTNgcHistoryCatchUpPrivateTakeWait + 0.001)
+        XCTAssertFalse(phone.client.takesPrivateRow(groupNumber: group, from: "m2", at: since))
+        XCTAssertTrue(phone.client.takesPrivateRow(groupNumber: group, from: "m1", at: since),
+                      "its row kept the member's catch-up open")
+        phone.run(until: started + 110.001)
+        XCTAssertFalse(phone.client.takesPrivateRow(groupNumber: group, from: "m1", at: since))
+        phone.run(until: started + Double(5 * Self.minute))
+        XCTAssertEqual(phone.pairs, "m1 m2", "a next pair was asked after the answer")
+        XCTAssertEqual(phone.ended, ["answered"])
+
+        // Not again within 30 minutes, whatever its since; past them, from the same since again.
+        phone.newest -= 1
+        phone.run(until: started + kOCTNgcHistoryCatchUpGap - 0.001 - kOCTNgcHistoryCatchUpStartDelay)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m1 m2")
+        phone.newest += 1
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m1 m2 | m1 m2")
+        XCTAssertEqual(phone.asked.last?.since, since)
+        XCTAssertTrue(phone.client.takesPrivateRow(groupNumber: group, from: "m2", at: since), "asked again")
+    }
+
+    /// A catch-up of a private group asks as the ask cases say, a row 3 hours old being its answer there too once it is
+    /// taken; a row 70 s after the request to its member is not taken, as 60 s passed with no row from it, so it
+    /// answers nothing there.
+    func testACatchUpOfAPrivateGroupAsksAsTheAskCasesSay() {
+        for c in Self.askCases {
+            let phone = Self.phone(c.members)
+            phone.isPublic = false
+            phone.isPrivate = true
+            phone.newest = phone.now - Double(5 * Self.hour)
+            phone.answers = c.answers
+            phone.requestAndRun()
+            phone.run(until: phone.now + Double(10 * Self.minute))
+            XCTAssertEqual(phone.ended.count, 1, c.name)
+            let end = phone.ended.joined(separator: ", ")
+            let want = c.name == "catchup-ask-late-row" ? "m1 m2 | m3 m4, no one left" : c.want
+            XCTAssertEqual(phone.pairs.isEmpty ? end : phone.pairs + ", " + end, want, c.name)
+        }
+    }
+
+    /// A look of a private group that finds nobody to ask keeps the row it read there too: a later look starts from it,
+    /// though a row 10 s old came meanwhile, as rule 73 may bring one.
+    func testALookOfAPrivateGroupThatFoundNobodyToAskKeepsTheRowItRead() {
+        let phone = Self.phone([("m1", true, false), ("m2", false, true)])
+        phone.isPublic = false
+        phone.isPrivate = true
+        phone.newest = phone.now - Double(5 * Self.minute)
+        let first = UInt64(phone.newest)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.ended, ["no one left"])
+        // A member whose key is known comes online a minute on.
+        phone.online.append("m2")
+        phone.run(until: phone.now + 60)
+        phone.newest = phone.now - 10
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m2")
+        XCTAssertEqual(phone.asked.first?.since, first - 5 * Self.minute)
+    }
+
+    /// What a member serves to a request in a private group, as the history sync and the groups submanager make it
+    /// (OCTNgcGroupHistSync handlePrivateHistoryRequestWithGroupNumber:, servesPrivateCatchUpBlock and
+    /// historyPrivatePartPacketsForGroupBlock): the long form alone, in a group whose privacy reads as private, to a
+    /// member first seen there and not banned, once in 30 minutes with the long parts of C6 (claimLongPart); then the
+    /// texts the long part of a private group holds, its files skipped.
+    private static func privateServe(_ c: PrivateServe) -> [String] {
+        let request = c.packet ?? OCTNgcHistoryCatchUp.longRequest(since: Self.now - c.sinceAgo)
+        let since = OCTNgcHistoryCatchUp.since(ofRequest: request, now: Self.now)
+        let member = "0:" + Self.asker
+        let longParts = NSMutableDictionary()
+        if let ago = c.lastServe {
+            XCTAssertTrue(OCTNgcHistoryCatchUp.claimLongPart(of: member, now: Double(Self.now) - ago,
+                                                             longParts: longParts), c.name)
+        }
+        guard since >= 0, c.privacyRead, let firstSeenAgo = c.firstSeenAgo, !c.banned,
+              OCTNgcHistoryCatchUp.claimLongPart(of: member, now: Double(Self.now), longParts: longParts) else {
+            return []
+        }
+        let part = OCTNgcHistoryLongPart(privateAskerPubHex: Self.asker, since: UInt64(since), now: Double(Self.now),
+                                         firstSeen: Double(Self.now - firstSeenAgo))
+        var taken: [String] = []
+        for row in c.rows.sorted(by: { $0.ago < $1.ago }) {
+            let author = row.asker ? Self.asker : Self.author
+            let served = !row.isPrivate && row.firstHand && !row.ends && !row.keptOut
+            if row.file {
+                XCTAssertFalse(part.takesFile(at: Double(Self.now - row.ago), author: author, served: served,
+                                              edited: row.edited), c.name)
+                continue
+            }
+            if part.takesText(at: Double(Self.now - row.ago), author: author, served: served, edited: row.edited,
+                              signedCopy: row.signed, bytes: UInt(row.bytes)) {
+                taken.append(row.name)
+            }
+        }
+        return taken
+    }
+
     /// A phone of these members, the device of a client of its own.
     private static func phone(_ members: [Member]) -> CatchUpPhone {
         let phone = CatchUpPhone(now: Double(Self.now))
@@ -747,6 +1145,113 @@ final class GroupLongCatchUpTests: XCTestCase {
         XCTAssertEqual(realmManager.groupNewestHistoryRow(groupNumber: Self.groupNumber + 30), 0, "a group of no chat")
     }
 
+    /// A client of a private group asks from its newest row as the private since cases say, the profile reading it as
+    /// for a public group: when it was more than 60 s old as the client read it, from its time less 5 minutes, at most
+    /// a day back; the 130 minutes are no bound there. Each case is a group of its own.
+    func testAClientOfAPrivateGroupAsksFromItsNewestRowAsThePrivateSinceCasesSay() throws {
+        let (realmManager, _) = try profile()
+        let now = Double(Self.now)
+        let first = Self.groupNumber + 40
+        var rows: [OCTMessageAbstract] = []
+        for (index, c) in Self.privateSinceCases.enumerated() {
+            let chat = try group(first + UInt32(index), of: realmManager, privacy: .private)
+            for held in c.rows {
+                let at = now - Double(held.ago)
+                if held.kind == "file" {
+                    rows.append(try file("a file", at: at, in: chat))
+                    continue
+                }
+                rows.append(try text(held.kind, at: at, in: chat) {
+                    $0.groupSystemMessage = held.kind == "system"
+                    $0.groupPrivateMessage = held.isPrivate
+                })
+            }
+        }
+        try store(rows, into: realmManager)
+
+        for (index, c) in Self.privateSinceCases.enumerated() {
+            let newest = realmManager.groupNewestHistoryRow(groupNumber: first + UInt32(index))
+            let since = OCTNgcHistoryCatchUp.privateSince(newestRowAt: newest, readAt: now)
+            XCTAssertEqual(since == kOCTNgcHistoryCatchUpPlain ? "none" : "since now - \(Int64(Self.now) - since)",
+                           c.want, c.name)
+        }
+    }
+
+    /// The first sight of a member goes as the private sight cases say, the profile keeping it as objcTox writes it:
+    /// the first time the device saw the key online; not at a quit, which notes the member seen; at a kick naming it
+    /// and at a ban that came to hold, its row kept, and at a removal by this device, which takes its row; an unban
+    /// gives nothing back. GroupModerationStoreTests takes the kick, the bans and the quit through the groups
+    /// submanager.
+    func testTheFirstSightOfAMemberGoesAsThePrivateSightCasesSay() throws {
+        let (realmManager, _) = try profile()
+        let now = Double(Self.now)
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        for (index, c) in Self.privateSightCases.enumerated() {
+            let chat = try group(Self.groupNumber + 50 + UInt32(index), of: realmManager, privacy: .private)
+            for (event, ago) in c.events {
+                let at = now - Double(ago)
+                switch event {
+                case "seen":
+                    realmManager.rememberGroupMembers([["publicKeyHex": Self.asker, "name": "Asker", "role": role,
+                                                        "online": true]], for: chat, at: at)
+                case "quit":
+                    realmManager.noteGroupMemberSeen(key: Self.asker, chat: chat, at: at)
+                case "kick", "ban":
+                    realmManager.forgetGroupMemberFirstSeen(key: Self.asker, chat: chat)
+                case "removed":
+                    realmManager.forgetGroupMember(withPublicKeyHex: Self.asker, for: chat)
+                case "unban":
+                    break
+                default:
+                    XCTFail("\(c.name): \(event)")
+                }
+            }
+            let seen = realmManager.groupMemberFirstSeen(chat: chat, key: Self.asker)
+            XCTAssertEqual(seen > 0 ? "seen now - \(Int64(now - seen))" : "none", c.want, c.name)
+        }
+        // A key of another length, or none, forgets nothing.
+        let chat = try group(Self.groupNumber + 60, of: realmManager, privacy: .private)
+        realmManager.rememberGroupMembers([["publicKeyHex": Self.asker, "name": "Asker", "role": role, "online": true]],
+                                          for: chat, at: now)
+        realmManager.forgetGroupMemberFirstSeen(key: "A5A5", chat: chat)
+        realmManager.forgetGroupMemberFirstSeen(key: nil, chat: chat)
+        XCTAssertEqual(realmManager.groupMemberFirstSeen(chat: chat, key: Self.asker), now)
+        realmManager.forgetGroupMemberFirstSeen(key: Self.asker.lowercased(), chat: chat)
+        XCTAssertEqual(realmManager.groupMemberFirstSeen(chat: chat, key: Self.asker), 0, "a key in lower case")
+    }
+
+    /// The long part of a private group reads its texts alone, so its files take no place of the 2000 rows, and up to
+    /// now; that of a public group reads its files among them, to the 130 minutes.
+    func testALongPartOfAPrivateGroupReadsItsTextsAloneUpToNow() throws {
+        let (realmManager, chat) = try profile()
+        let now = Double(Self.now)
+        var rows = try [text("fresh", at: now - 60, in: chat)]
+        rows += try (1 ... 5).map { try file("f\($0)", at: now - Double(3 * Self.hour + UInt64($0)), in: chat) }
+        rows += try (1 ... 2000).map {
+            try text(String(format: "r%04d", $0), at: now - Double(3 * Self.hour + 10 + UInt64($0)), in: chat)
+        }
+        try store(rows, into: realmManager)
+        let firstSeen = now - Double(2 * Self.day)
+
+        var read: [String] = []
+        let part = OCTNgcHistoryLongPart(privateAskerPubHex: Self.asker, since: Self.now - Self.day, now: now,
+                                         firstSeen: firstSeen)
+        XCTAssertEqual(realmManager.groupHistoryLongPart(groupNumber: Self.groupNumber, part: part) {
+            read.append($0.messageText?.text ?? $0.messageFile?.fileName ?? "?")
+            return true
+        }, 2000)
+        XCTAssertEqual(read, ["fresh"] + (1 ... 1999).map { String(format: "r%04d", $0) })
+
+        var publicRead: [String] = []
+        let publicPart = OCTNgcHistoryLongPart(askerPubHex: Self.asker, since: Self.now - Self.day, now: now,
+                                               firstSeen: firstSeen)
+        XCTAssertEqual(realmManager.groupHistoryLongPart(groupNumber: Self.groupNumber, part: publicPart) {
+            publicRead.append($0.messageText?.text ?? $0.messageFile?.fileName ?? "?")
+            return true
+        }, 2000)
+        XCTAssertEqual(publicRead, (1 ... 5).map { "f\($0)" } + (1 ... 1995).map { String(format: "r%04d", $0) })
+    }
+
     /// A profile of the test's own with a public group.
     private func profile() throws -> (OCTRealmManager, OCTChat) {
         let directory = FileManager.default.temporaryDirectory
@@ -763,11 +1268,12 @@ final class GroupLongCatchUpTests: XCTestCase {
         return (realmManager, chat)
     }
 
-    /// Another public group of the profile, its chat id made of its number.
-    private func group(_ number: UInt32, of realmManager: OCTRealmManager) throws -> OCTChat {
+    /// Another group of the profile, public unless it says, its chat id made of its number.
+    private func group(_ number: UInt32, of realmManager: OCTRealmManager,
+                       privacy: OCTToxGroupPrivacyState = .public) throws -> OCTChat {
         return try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: number,
                                                                chatIdHex: String(format: "%064X", number),
-                                                               groupName: "Group \(number)", privacyState: .public))
+                                                               groupName: "Group \(number)", privacyState: privacy))
     }
 
     /// A text of a group's chat at `moment`: of the member whose key `author` its row froze (lower case), or ours
@@ -841,7 +1347,8 @@ final class GroupLongCatchUpTests: XCTestCase {
  A phone for the client of the long catch-up (OCTNgcHistoryCatchUpClient), kept in memory: its clock, the newest row of
  its group, the members online and whose keys it knows, the long requests it sent and the catch-ups that ended, and the
  client's one queue, which a test runs by hand (run(until:)). The answer a test sets for a member comes that many
- seconds after it was asked, before what the queue has due then, as a row 3 hours old. GroupLiveSignatureTests and
+ seconds after it was asked, before what the queue has due then, as a row 3 hours old; in a private group, as such a row
+ the client takes from the member, if it takes it (docs/NETWORK.md rule 74). GroupLiveSignatureTests and
  GroupFileRecordClientTests put its client in the history sync, which then hands it the rows that came, and
  GroupLiveSignatureTests may have it read its newest row as the history sync reads it of the profile (readNewest).
  */
@@ -849,6 +1356,9 @@ final class CatchUpPhone: NSObject, OCTNgcHistoryCatchUpDevice {
     let groupNumber: UInt32
     var now: TimeInterval
     var isPublic = true
+    /// Whether the group's privacy reads as private (docs/NETWORK.md rule 74): an answer there is a row the client
+    /// takes from the member.
+    var isPrivate = false
     var newest: TimeInterval = 0
     /// Where the newest row is read instead of `newest`, when set.
     var readNewest: (() -> TimeInterval)?
@@ -913,6 +1423,10 @@ final class CatchUpPhone: NSObject, OCTNgcHistoryCatchUpDevice {
         return isPublic
     }
 
+    func catchUpIsPrivate(groupNumber: UInt32) -> Bool {
+        return isPrivate
+    }
+
     func catchUpNewestRow(groupNumber: UInt32) -> TimeInterval {
         newestReads += 1
         return readNewest?() ?? newest
@@ -934,7 +1448,13 @@ final class CatchUpPhone: NSObject, OCTNgcHistoryCatchUpDevice {
                 guard let self = self else {
                     return
                 }
-                self.client.rowCame(groupNumber: groupNumber, from: member, at: UInt64(self.now) - 3 * 3600)
+                let at = UInt64(self.now) - 3 * 3600
+                if !self.isPrivate {
+                    self.client.rowCame(groupNumber: groupNumber, from: member, at: at)
+                }
+                else if self.client.takesPrivateRow(groupNumber: groupNumber, from: member, at: at) {
+                    self.client.privateRowCame(groupNumber: groupNumber, from: member)
+                }
             }
         }
     }

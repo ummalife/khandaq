@@ -46,6 +46,9 @@ NS_ASSUME_NONNULL_BEGIN
     NS_SWIFT_NAME(moderationApply(entry:chatId:moment:));
 /// Our own device leaves the group and keeps it as a group that we left, its line kept already (rule 39).
 - (void)moderationLeaveChatId:(NSString *)chatId NS_SWIFT_NAME(moderationLeave(chatId:));
+/// KHANDAQ (docs/NETWORK.md rule 74): a ban of another member's key came to hold in the group, at our action or by
+/// entries taken (from a manager at a join too): the device forgets when it first saw the key there.
+- (void)moderationBanHeldKey:(NSString *)key chatId:(NSString *)chatId NS_SWIFT_NAME(moderationBanHeld(key:chatId:));
 /// The line kept with the chat of the group (rules 39 and 40); nil for none.
 - (nullable NSString *)moderationLineOfChatId:(NSString *)chatId NS_SWIFT_NAME(moderationLine(chatId:));
 - (BOOL)moderationKeepLine:(NSString *)line chatId:(NSString *)chatId NS_SWIFT_NAME(moderationKeep(line:chatId:));

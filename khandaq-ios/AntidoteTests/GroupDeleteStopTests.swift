@@ -392,7 +392,7 @@ final class GroupDeleteStopTests: XCTestCase {
         let impl = try XCTUnwrap(self.impl)
         _ = impl.perform(NSSelectorFromString("setupFileTransferIfNeeded"))
         let object = try XCTUnwrap(impl.value(forKey: "fileTransfer") as? NSObject, "no transfer")
-        return unsafeBitCast(object, to: OCTNgcGroupFileTransfer.self)
+        return unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
     }
 
     /// The queue of the transfer that the STOPs go through (sendQueue).

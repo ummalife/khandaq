@@ -1483,14 +1483,33 @@ void ChatHistory::removeSystemMessages()
 }
 
 QVector<Air::Attachment> ChatHistory::attachments(const Air::AttachmentPlace& place, int count,
-                                                  bool byTime) const
+                                                  bool byTime, bool* failed) const
 {
-    const auto read = [this, byTime](const Air::AttachmentPlace& from, int most) {
-        return canUseHistory() ? history->getAttachments(chat.getPersistentId(), from, most, byTime)
-                               : sessionChatLog.attachments(from, most, byTime);
+    bool broke = false;
+    const auto read = [this, byTime, &broke](const Air::AttachmentPlace& from, int most) {
+        if (!canUseHistory()) {
+            return sessionChatLog.attachments(from, most, byTime, &broke);
+        }
+        QVector<Air::Attachment> page =
+            history->getAttachments(chat.getPersistentId(), from, most, byTime, &broke);
+        // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 5): a file of theirs under way stands as
+        // its entry shows it: its row says only how it started and how it ended.
+        for (Air::Attachment& file : page) {
+            ToxFile live;
+            if (!file.ours && file.transfer != Air::ChatGallery::Transfer::Done
+                && sessionChatLog.findFileEntry(file.fileId, ToxFile::RECEIVING, &live)) {
+                const QString name = file.authorName;
+                file = Air::attachmentOf(file.order, file.timeMs, file.author, live, name);
+            }
+        }
+        return page;
     };
     if (friendChat || hiddenAuthors.isEmpty() || count <= 0) {
-        return read(place, count);
+        const QVector<Air::Attachment> page = read(place, count);
+        if (broke && failed) {
+            *failed = true;
+        }
+        return broke ? QVector<Air::Attachment>() : page;
     }
     // KHANDAQ (GRP-09, 10.12.2026): the files of a member hidden here are kept and not listed;
     // the page reads on past them, so that a short page still means the end.
@@ -1498,6 +1517,12 @@ QVector<Air::Attachment> ChatHistory::attachments(const Air::AttachmentPlace& pl
     Air::AttachmentPlace from = place;
     for (;;) {
         const QVector<Air::Attachment> page = read(from, count);
+        if (broke) {
+            if (failed) {
+                *failed = true;
+            }
+            return {};
+        }
         for (const Air::Attachment& file : page) {
             if (!Air::LocalStore::isPublicKey(file.author.toUpper())
                 || !hidesAuthor(ToxPk(file.author.toUpper()))) {

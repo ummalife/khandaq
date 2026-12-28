@@ -467,7 +467,7 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     });
     muteEnds.setSingleShot(true);
     connect(&muteEnds, &QTimer::timeout, this, &AirGroupDossier::showMuteState);
-    connect(filesButton, &AirButton::clicked, attachmentsPanel, &AirAttachmentsPanel::openOnFiles);
+    connect(filesButton, &AirButton::clicked, attachmentsPanel, &AirAttachmentsPanel::openOnMedia);
     connect(attachmentsPanel, &AirAttachmentsPanel::fileOpenRequested, this,
             &AirGroupDossier::fileOpenRequested);
     connect(systemButton, &AirButton::clicked, this, [this] {
@@ -699,7 +699,8 @@ void AirGroupDossier::retranslate()
     notifyTitle->setText(AirStrings::text(Text::DossierNotificationsTitle));
     wallpaperTitle->setText(AirStrings::text(Text::WallpaperMenu));
     historyTitle->setText(AirStrings::text(Text::GroupHistory));
-    filesButton->setText(AirStrings::text(Text::DossierFilesTitle));
+    // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 1): the row says what it opens.
+    filesButton->setText(AirStrings::text(Text::AttachmentsTitle));
     clearButton->setText(AirStrings::text(Text::GroupClearHistory));
     historyNote->setText(AirStrings::text(Text::GroupHistoryNote));
     muteButton->setText(AirStrings::text(Text::MuteNotifications));

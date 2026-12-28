@@ -20,7 +20,9 @@
 // KHANDAQ (parity MSG-14, 02.12.2026): Attachments, the files, the audio and the voice messages of
 // one conversation, opened from the dossier of a person and of a group, as on iOS.
 #include "src/widget/air/airattachmentspanel.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airattachments.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airdossier.h"
 #include "src/widget/air/airgroupdossier.h"
@@ -28,22 +30,34 @@
 #include "src/widget/air/airpanels.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airwidgets.h"
+#include "src/widget/tool/imageviewerwidget.h"
 #include "src/widget/translator.h"
 
 #include <QApplication>
+#include <QContextMenuEvent>
 #include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
+#include <QImage>
 #include <QLabel>
 #include <QLayout>
+#include <QMenu>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalSpy>
+#include <QStyle>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QUrl>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+
+using Air::ChatGallery::Tab;
+using Air::ChatGallery::Transfer;
 using AirStrings::Text;
 
 namespace {
@@ -68,18 +82,25 @@ Air::Attachment attachment(qint64 order, const QString& name, const QString& pat
 
 /**
  * The files of a conversation, the newest first, as a log gives them; a file put in front of the
- * others came last. reads counts how often it was asked.
+ * others came last. reads counts how often it was asked; while broken, its store is not read.
  */
 struct Conversation
 {
     QVector<Air::Attachment> files;
     int reads = 0;
+    bool broken = false;
 
     Air::AttachmentList::Read read()
     {
-        return [this](const Air::AttachmentPlace& place, int count) {
+        return [this](const Air::AttachmentPlace& place, int count, bool* failed) {
             ++reads;
             QVector<Air::Attachment> page;
+            if (broken) {
+                if (failed) {
+                    *failed = true;
+                }
+                return page;
+            }
             for (const Air::Attachment& file : files) {
                 if (page.size() < count && Air::standsBefore(file, place, false)) {
                     page.append(file);
@@ -90,7 +111,32 @@ struct Conversation
     }
 };
 
-/** The rows of the tab in the order they stand, top to bottom. */
+/**
+ * KHANDAQ (MED-29): the tiles of a day's block where they stand, top to bottom, from the start
+ * edge; those on their way out left out.
+ */
+QList<QWidget*> tilesOf(const QWidget* block)
+{
+    QList<QWidget*> tiles;
+    for (QWidget* const tile : block->findChildren<QWidget*>(QStringLiteral("attachmentTile"))) {
+        if (!tile->isHidden()) {
+            tiles.append(tile);
+        }
+    }
+    const bool rightToLeft = block->layoutDirection() == Qt::RightToLeft;
+    std::stable_sort(tiles.begin(), tiles.end(), [rightToLeft](QWidget* a, QWidget* b) {
+        if (a->y() != b->y()) {
+            return a->y() < b->y();
+        }
+        return rightToLeft ? a->geometry().right() > b->geometry().right() : a->x() < b->x();
+    });
+    return tiles;
+}
+
+/**
+ * The items of the tab in the order they stand, top to bottom: the rows, or the tiles of each
+ * day; the marks of the days left out (KHANDAQ, MED-29).
+ */
 QList<QWidget*> rowsOf(const AirAttachmentsPanel& panel)
 {
     QList<QWidget*> rows;
@@ -99,7 +145,13 @@ QList<QWidget*> rowsOf(const AirAttachmentsPanel& panel)
         return rows;
     }
     for (int index = 0; index < holder->layout()->count(); ++index) {
-        if (QWidget* const row = holder->layout()->itemAt(index)->widget()) {
+        QWidget* const row = holder->layout()->itemAt(index)->widget();
+        if (!row || row->objectName() == QLatin1String("attachmentsDay")) {
+            continue;
+        }
+        if (row->objectName() == QLatin1String("attachmentsBlock")) {
+            rows << tilesOf(row);
+        } else {
             rows.append(row);
         }
     }
@@ -108,7 +160,7 @@ QList<QWidget*> rowsOf(const AirAttachmentsPanel& panel)
 
 /**
  * The name a row is heard by: of a file, its words up to the first comma after the isolated name;
- * of a note, the name its player says.
+ * of a note, the name its player says; of a voice message, a circle or a tile, its first words.
  */
 QString heardName(QWidget* row)
 {
@@ -116,6 +168,9 @@ QString heardName(QWidget* row)
         const QString spoken = row->accessibleName();
         const int end = spoken.indexOf(QChar(0x2069));
         return spoken.mid(1, end - 1);
+    }
+    if (row->objectName() != QLatin1String("attachmentNote")) {
+        return row->accessibleName().section(QStringLiteral(", "), 0, 0);
     }
     const auto* const note = row->findChild<AirVoiceNote*>();
     return note ? note->spokenText().section(QStringLiteral(", "), 0, 0) : QString();
@@ -145,6 +200,142 @@ AirSegment* tabsOf(const AirAttachmentsPanel& panel)
     return panel.findChild<AirSegment*>(QStringLiteral("attachmentsTabs"));
 }
 
+/** KHANDAQ (MED-29): it opens on Photos and videos; then Files, as a click on its tab. */
+void openOnFiles(AirAttachmentsPanel* panel)
+{
+    panel->openOnMedia();
+    panel->showTab(Tab::Files);
+}
+
+/** Whether a row offers "Show in folder": a file that is here. */
+bool showsFolder(QWidget* row)
+{
+    const auto* const folder = row->findChild<AirButton*>(QStringLiteral("attachmentFolder"));
+    return folder && folder->isVisibleTo(row);
+}
+
+/**
+ * KHANDAQ (MED-29): the marks of the days and the names of the items of the tab, in the order
+ * they stand: "day " and its words for a mark.
+ */
+QStringList standing(const AirAttachmentsPanel& panel)
+{
+    QStringList said;
+    const auto* const holder = panel.findChild<QWidget*>(QStringLiteral("attachmentsRows"));
+    for (int index = 0; holder && holder->layout() && index < holder->layout()->count(); ++index) {
+        QWidget* const row = holder->layout()->itemAt(index)->widget();
+        if (!row) {
+            continue;
+        }
+        if (row->objectName() == QLatin1String("attachmentsDay")) {
+            const auto* const mark = qobject_cast<QLabel*>(row);
+            said << QStringLiteral("day ") + (mark ? mark->text() : QString());
+        } else if (row->objectName() == QLatin1String("attachmentsBlock")) {
+            for (QWidget* const tile : tilesOf(row)) {
+                said << heardName(tile);
+            }
+        } else {
+            said << heardName(row);
+        }
+    }
+    return said;
+}
+
+/** The viewer open now, or null. */
+ImageViewerWidget* openViewer()
+{
+    for (QWidget* const window : QApplication::topLevelWidgets()) {
+        auto* const viewer = qobject_cast<ImageViewerWidget*>(window);
+        if (viewer && viewer->isVisible()) {
+            return viewer;
+        }
+    }
+    return nullptr;
+}
+
+/** KHANDAQ (MED-29): the places of the tiles of block, "x,y wxh", in one order. */
+QStringList tilePlaces(const QWidget* block)
+{
+    QStringList places;
+    for (const QWidget* const tile : tilesOf(block)) {
+        const QRect at = tile->geometry();
+        places << QStringLiteral("%1,%2 %3x%4").arg(at.x()).arg(at.y()).arg(at.width()).arg(
+            at.height());
+    }
+    places.sort();
+    return places;
+}
+
+/** The same of rects laid out from the start edge, as block mirrors them in its direction. */
+QStringList wantedPlaces(const QWidget* block, const QVector<QRect>& logical)
+{
+    QStringList places;
+    for (const QRect& rect : logical) {
+        const QRect at = QStyle::visualRect(block->layoutDirection(), block->rect(), rect);
+        places << QStringLiteral("%1,%2 %3x%4").arg(at.x()).arg(at.y()).arg(at.width()).arg(
+            at.height());
+    }
+    places.sort();
+    return places;
+}
+
+/** Puts the reader of the pictures of the log back when it goes. */
+struct ReaderReset
+{
+    ~ReaderReset()
+    {
+        AirAttachmentsPanel::setPictureReader(AirAttachmentsPanel::PictureReader());
+    }
+};
+
+/** A file of a few bytes at path. */
+bool written(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write("0123456789") == 10;
+}
+
+/**
+ * KHANDAQ (MED-29): the words of the menu of item, opened as a right click opens it; the one that
+ * says trigger is chosen. Empty when no menu opened.
+ */
+QStringList menuOf(QWidget* item, const QString& trigger)
+{
+    QStringList texts;
+    bool seen = false;
+    QTimer poll;
+    poll.setInterval(10);
+    QObject::connect(&poll, &QTimer::timeout, [&texts, &seen, &trigger] {
+        auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!menu || seen) {
+            return;
+        }
+        seen = true;
+        QAction* picked = nullptr;
+        for (QAction* const action : menu->actions()) {
+            texts.append(action->text());
+            if (action->text() == trigger) {
+                picked = action;
+            }
+        }
+        menu->close();
+        if (picked) {
+            picked->trigger();
+        }
+    });
+    poll.start();
+    const QPoint at(4, 4);
+    QContextMenuEvent event(QContextMenuEvent::Mouse, at, item->mapToGlobal(at));
+    QApplication::sendEvent(item, &event);
+    QElapsedTimer waited;
+    waited.start();
+    while (!seen && waited.elapsed() < 2000) {
+        QTest::qWait(10);
+    }
+    poll.stop();
+    return texts;
+}
+
 /** Lets the layouts and the reads of the files take what changed in. */
 void settle()
 {
@@ -169,17 +360,32 @@ public slots:
     }
 };
 
+/** KHANDAQ (MED-29): the files whose message a panel asks for while this lives, in their order. */
+class MessageAsks : public QObject
+{
+    Q_OBJECT
+public:
+    explicit MessageAsks(AirAttachmentsPanel* panel)
+    {
+        connect(panel, &AirAttachmentsPanel::messageRequested, this,
+                [this](const Air::Attachment& file) { files.append(file); });
+    }
+
+    QVector<Air::Attachment> files;
+};
+
 class TestAirAttachmentsPanel : public QObject
 {
     Q_OBJECT
 private slots:
     void initTestCase();
     void init();
+    void cleanup();
     void cleanupTestCase();
 
-    void theDossierOpensItOnFilesTheNewestFirst();
-    void theGroupDossierOpensItFromFiles();
-    void theTabsAreFilesAudioAndVoiceAndArrowsMoveAlong();
+    void theDossierOpensItOnPhotosAndVideosEveryTime();
+    void theGroupDossierRowSaysAttachments();
+    void theTabsArePhotosFilesAndVoiceAndArrowsMoveAlong();
     void anEmptyTabSaysSo();
     void aFileOpensByClickAndEnterAndShowsItsFolder();
     void aFileThatIsNotHereSaysWhy();
@@ -191,6 +397,15 @@ private slots:
     void theLineUnderAFileIsInTheDigitsOfTheLanguage();
     void aNameIsIsolatedInWhatIsSaid();
     void rightToLeftTheRowIsMirrored();
+    void theItemsStandUnderTheirDaysNewestFirst();
+    void theNewestDayIsTheMosaicAndTheOthersTheGrid();
+    void aTileSaysItsKindLengthDayAndPreview();
+    void anItemThatIsNotHereSaysItsStateAndGoesToItsMessage();
+    void aCircleGoesToItsMessageAndAVoiceMessageNamesItsMember();
+    void aPhotoOpensTheViewerOverThePicturesThatAreHere();
+    void showInChatIsTheMenuOfEveryItem();
+    void anItemGoesAtTheEndItsAutoDeleteSet();
+    void aReadThatFailsSaysSoWithRetry();
 
 private:
     DirectOpens directOpens;
@@ -208,17 +423,25 @@ void TestAirAttachmentsPanel::init()
     directOpens.urls.clear();
 }
 
+/** KHANDAQ (MED-29): a case that failed in another language leaves the next ones in English. */
+void TestAirAttachmentsPanel::cleanup()
+{
+    Translator::translate(QStringLiteral("en"));
+}
+
 void TestAirAttachmentsPanel::cleanupTestCase()
 {
     QDesktopServices::unsetUrlHandler(QStringLiteral("file"));
     Translator::translate(QStringLiteral("en"));
+    AirAttachmentsPanel::setPictureReader(AirAttachmentsPanel::PictureReader());
 }
 
 /**
  * The button "Attachments" of the "Files" section opens the panel over the dossier, as iOS pushes
- * its list: on Files, chosen and with the focus, the newest first, neither audio nor voice there.
+ * its list. KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 3): on Photos and videos, chosen and
+ * with the focus, every time it opens; Files holds the files, audio among them, the newest first.
  */
-void TestAirAttachmentsPanel::theDossierOpensItOnFilesTheNewestFirst()
+void TestAirAttachmentsPanel::theDossierOpensItOnPhotosAndVideosEveryTime()
 {
     Conversation chat;
     chat.files = {attachment(6, QStringLiteral("talk.m4a"), QStringLiteral("/nowhere/talk.m4a")),
@@ -247,22 +470,36 @@ void TestAirAttachmentsPanel::theDossierOpensItOnFilesTheNewestFirst()
 
     AirAttachmentsPanel* const panel = dossier.attachments();
     QVERIFY(panel->isOpen());
-    QCOMPARE(panel->kind(), Air::AttachmentKind::File);
+    QCOMPARE(panel->tab(), Tab::Media);
     AirSegment* const tabs = tabsOf(*panel);
     QVERIFY(tabs != nullptr);
     QCOMPARE(tabs->current(), 0);
     QVERIFY(tabs->choice(0)->hasFocus());
+    QCOMPARE(heardNames(*panel), QStringList{QStringLiteral("Photo")});
+    tabs->choice(1)->click();
+    QCOMPARE(panel->tab(), Tab::Files);
     QCOMPARE(heardNames(*panel),
-             (QStringList{QStringLiteral("plan.pdf"), QStringLiteral("photo.jpg"),
+             (QStringList{QStringLiteral("talk.m4a"), QStringLiteral("plan.pdf"),
                           QStringLiteral("notes.txt")}));
     // It stands over the dossier, which stays open under it.
     QVERIFY(dossier.isOpen());
     QCOMPARE(panel->parentWidget(), static_cast<QWidget*>(&dossier));
     QCOMPARE(panel->findChild<QLabel*>()->text(), QStringLiteral("Attachments"));
+
+    // Folded and opened again, it is on Photos and videos again.
+    panel->close();
+    button->click();
+    QVERIFY(panel->isOpen());
+    QCOMPARE(panel->tab(), Tab::Media);
+    QCOMPARE(tabs->current(), 0);
+    QVERIFY(tabs->choice(0)->hasFocus());
 }
 
-/** The group dossier opens the same panel from "Files" in its history, as the iOS row does. */
-void TestAirAttachmentsPanel::theGroupDossierOpensItFromFiles()
+/**
+ * The group dossier opens the same panel from its history, as the iOS row does. KHANDAQ (MED-29,
+ * section 1): the row says Attachments, the word of the person's dossier and of the panel.
+ */
+void TestAirAttachmentsPanel::theGroupDossierRowSaysAttachments()
 {
     Conversation chat;
     chat.files = {attachment(2, QStringLiteral("minutes.pdf"), QString()),
@@ -280,22 +517,25 @@ void TestAirAttachmentsPanel::theGroupDossierOpensItFromFiles()
     auto* const files = dossier->findChild<AirButton*>(QStringLiteral("groupFiles"));
     QVERIFY(files != nullptr);
     QVERIFY(files->isVisibleTo(dossier));
-    QCOMPARE(files->text(), QStringLiteral("Files"));
+    QCOMPARE(files->text(), QStringLiteral("Attachments"));
     QSignalSpy opens(dossier, &AirGroupDossier::fileOpenRequested);
     files->click();
     QVERIFY(dossier->attachments()->isOpen());
-    QCOMPARE(heardNames(*dossier->attachments()), QStringList{QStringLiteral("minutes.pdf")});
+    QCOMPARE(dossier->attachments()->tab(), Tab::Media);
+    QVERIFY(rowsOf(*dossier->attachments()).isEmpty());
     tabsOf(*dossier->attachments())->choice(1)->click();
-    QCOMPARE(dossier->attachments()->kind(), Air::AttachmentKind::Audio);
-    QCOMPARE(heardNames(*dossier->attachments()), QStringList{QStringLiteral("song.mp3")});
+    QCOMPARE(dossier->attachments()->tab(), Tab::Files);
+    QCOMPARE(heardNames(*dossier->attachments()),
+             (QStringList{QStringLiteral("minutes.pdf"), QStringLiteral("song.mp3")}));
     QCOMPARE(opens.count(), 0);
 }
 
 /**
- * Files, Audio and Voice, in the words of iOS and in its order; the arrows go from one to the next
- * the way they stand, and Tab goes on from the tab chosen to the rows.
+ * KHANDAQ (MED-29, section 3): Photos and videos, Files and Voice messages, in the words of the
+ * phones and in their order; the arrows go from one to the next the way they stand, and Tab goes
+ * on from the tab chosen to the rows.
  */
-void TestAirAttachmentsPanel::theTabsAreFilesAudioAndVoiceAndArrowsMoveAlong()
+void TestAirAttachmentsPanel::theTabsArePhotosFilesAndVoiceAndArrowsMoveAlong()
 {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -321,36 +561,37 @@ void TestAirAttachmentsPanel::theTabsAreFilesAudioAndVoiceAndArrowsMoveAlong()
     QVERIFY(QTest::qWaitForWindowActive(&host));
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    panel->openOnMedia();
     AirSegment* const tabs = tabsOf(*panel);
-    QCOMPARE(tabs->choice(0)->text(), QStringLiteral("Files"));
-    QCOMPARE(tabs->choice(1)->text(), QStringLiteral("Audio"));
-    QCOMPARE(tabs->choice(2)->text(), QStringLiteral("Voice"));
+    QCOMPARE(tabs->choice(0)->text(), QStringLiteral("Photos and videos"));
+    QCOMPARE(tabs->choice(1)->text(), QStringLiteral("Files"));
+    QCOMPARE(tabs->choice(2)->text(), QStringLiteral("Voice messages"));
     QCOMPARE(tabs->choice(0)->isChecked(), true);
 
     QTest::keyClick(tabs->choice(0), Qt::Key_Right);
-    QCOMPARE(panel->kind(), Air::AttachmentKind::Audio);
+    QCOMPARE(panel->tab(), Tab::Files);
     QVERIFY(tabs->choice(1)->hasFocus());
     QVERIFY(tabs->choice(1)->isChecked());
-    QCOMPARE(heardNames(*panel),
-             (QStringList{QStringLiteral("song.mp3"), QStringLiteral("talk.flac")}));
+    QCOMPARE(heardNames(*panel), (QStringList{QStringLiteral("song.mp3"),
+                                              QStringLiteral("plan.pdf"),
+                                              QStringLiteral("talk.flac")}));
 
     QTest::keyClick(tabs->choice(1), Qt::Key_Right);
-    QCOMPARE(panel->kind(), Air::AttachmentKind::Voice);
+    QCOMPARE(panel->tab(), Tab::Voice);
     // A voice message is said as one, not by the name of its file.
     QCOMPARE(heardNames(*panel), (QStringList{QStringLiteral("Voice message"),
                                               QStringLiteral("Voice message")}));
     // Past the last, the arrow stays.
     QTest::keyClick(tabs->choice(2), Qt::Key_Right);
-    QCOMPARE(panel->kind(), Air::AttachmentKind::Voice);
+    QCOMPARE(panel->tab(), Tab::Voice);
     QTest::keyClick(tabs->choice(2), Qt::Key_Left);
     QTest::keyClick(tabs->choice(1), Qt::Key_Left);
-    QCOMPARE(panel->kind(), Air::AttachmentKind::File);
+    QCOMPARE(panel->tab(), Tab::Media);
     QVERIFY(tabs->choice(0)->hasFocus());
 
-    // Tab goes from the tabs to the first row, a file that is here.
-    QTest::keyClick(tabs->choice(0), Qt::Key_Tab);
-    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+    // Tab goes from the tabs to the first row of Files, past the tab after it.
+    QTest::keyClick(tabs->choice(0), Qt::Key_Right);
+    QTest::keyClick(tabs->choice(1), Qt::Key_Tab);
     QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
     QWidget* const first = rowsOf(*panel).value(0);
     QVERIFY(first != nullptr);
@@ -370,12 +611,12 @@ void TestAirAttachmentsPanel::anEmptyTabSaysSo()
     host.show();
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    openOnFiles(panel);
     auto* const empty = panel->findChild<QLabel*>(QStringLiteral("attachmentsEmpty"));
     QVERIFY(empty != nullptr);
     QVERIFY(!empty->isVisibleTo(panel));
 
-    panel->showKind(Air::AttachmentKind::Voice);
+    panel->showTab(Tab::Voice);
     QVERIFY(empty->isVisibleTo(panel));
     QCOMPARE(empty->text(), QStringLiteral("Nothing here yet"));
     QVERIFY(rowsOf(*panel).isEmpty());
@@ -383,6 +624,7 @@ void TestAirAttachmentsPanel::anEmptyTabSaysSo()
     // In Russian, as iOS says it.
     Translator::translate(QStringLiteral("ru"));
     QCOMPARE(empty->text(), QStringLiteral("Здесь пока пусто"));
+    QCOMPARE(tabsOf(*panel)->choice(0)->text(), QStringLiteral("Фото и видео"));
     QCOMPARE(tabsOf(*panel)->choice(2)->text(), QStringLiteral("Голосовые"));
     Translator::translate(QStringLiteral("en"));
 }
@@ -413,7 +655,7 @@ void TestAirAttachmentsPanel::aFileOpensByClickAndEnterAndShowsItsFolder()
     QVERIFY(QTest::qWaitForWindowActive(&host));
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    openOnFiles(panel);
     QAbstractButton* const row = rowNamed(*panel, QStringLiteral("plan.pdf"));
     QVERIFY(row != nullptr);
     settle();
@@ -445,7 +687,8 @@ void TestAirAttachmentsPanel::aFileOpensByClickAndEnterAndShowsItsFolder()
 
 /**
  * A file of theirs not whole yet, and one moved away, are listed but cannot be opened: the row
- * says why, in the words of iOS for the first, and offers no folder.
+ * says why, in the words of iOS for the first, and offers no folder. KHANDAQ (MED-29, section 6
+ * item 5): a click on either takes it to its message.
  */
 void TestAirAttachmentsPanel::aFileThatIsNotHereSaysWhy()
 {
@@ -455,6 +698,7 @@ void TestAirAttachmentsPanel::aFileThatIsNotHereSaysWhy()
     chat.files = {
         attachment(2, QStringLiteral("moved.pdf"), dir.filePath(QStringLiteral("moved.pdf"))),
         attachment(1, QStringLiteral("incoming.pdf"), QString())};
+    chat.files[1].transfer = Transfer::Offered;
     QWidget host;
     host.resize(900, 700);
     AirDossier dossier(&host);
@@ -463,17 +707,17 @@ void TestAirAttachmentsPanel::aFileThatIsNotHereSaysWhy()
     host.show();
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    openOnFiles(panel);
     QSignalSpy opens(panel, &AirAttachmentsPanel::fileOpenRequested);
+    MessageAsks asks(panel);
 
     QAbstractButton* const moved = rowNamed(*panel, QStringLiteral("moved.pdf"));
     QAbstractButton* const incoming = rowNamed(*panel, QStringLiteral("incoming.pdf"));
     QVERIFY(moved && incoming);
-    QVERIFY(!incoming->isEnabled());
+    QVERIFY(incoming->isEnabled());
     QVERIFY(incoming->accessibleName().endsWith(
         QStringLiteral(", This file has not been downloaded yet.")));
-    QTRY_VERIFY(!moved->isEnabled());
-    QVERIFY(moved->accessibleName().endsWith(
+    QTRY_VERIFY(moved->accessibleName().endsWith(
         QStringLiteral(", This file is no longer on this computer.")));
     for (QAbstractButton* const row : {moved, incoming}) {
         QVERIFY(!row->findChild<AirButton*>(QStringLiteral("attachmentFolder"))->isVisibleTo(row));
@@ -481,6 +725,9 @@ void TestAirAttachmentsPanel::aFileThatIsNotHereSaysWhy()
     }
     QCOMPARE(opens.count(), 0);
     QVERIFY(directOpens.urls.isEmpty());
+    QCOMPARE(asks.files.size(), 2);
+    QCOMPARE(asks.files.at(0).name, QStringLiteral("moved.pdf"));
+    QCOMPARE(asks.files.at(1).name, QStringLiteral("incoming.pdf"));
 }
 
 /**
@@ -552,7 +799,7 @@ void TestAirAttachmentsPanel::anOpenPanelHoldsItsFocus()
 
     dossier.open();
     QVERIFY(AirFoldPanel::holdsFocus(host.focusWidget()));
-    dossier.attachments()->openOnFiles();
+    dossier.attachments()->openOnMedia();
     QWidget* const inPanel = host.focusWidget();
     QVERIFY(dossier.attachments()->isAncestorOf(inPanel));
     QVERIFY(AirFoldPanel::holdsFocus(inPanel));
@@ -577,7 +824,7 @@ void TestAirAttachmentsPanel::theDossierFoldsItAway()
     dossier.attachments()->setSource(chat.read());
     host.show();
     dossier.open();
-    dossier.attachments()->openOnFiles();
+    dossier.attachments()->openOnMedia();
     QVERIFY(dossier.attachments()->isOpen());
     QVERIFY(!(outside->focusPolicy() & Qt::TabFocus));
     dossier.close();
@@ -608,7 +855,7 @@ void TestAirAttachmentsPanel::aFileThatComesStandsOnTopWithoutOpeningItAgain()
     }
 
     Conversation chat;
-    chat.files = {attachment(2, QStringLiteral("song.mp3"), QString()),
+    chat.files = {attachment(2, QStringLiteral("voice_0a1b2c3d.file.m4a"), QString()),
                   attachment(1, QStringLiteral("plan.pdf"), plan)};
     QWidget host;
     host.resize(900, 700);
@@ -620,7 +867,7 @@ void TestAirAttachmentsPanel::aFileThatComesStandsOnTopWithoutOpeningItAgain()
     QVERIFY(QTest::qWaitForWindowActive(&host));
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    openOnFiles(panel);
     QSignalSpy folds(panel, &AirFoldPanel::openChanged);
     QWidget* const planRow = rowsOf(*panel).value(0);
     QVERIFY(planRow != nullptr);
@@ -628,6 +875,7 @@ void TestAirAttachmentsPanel::aFileThatComesStandsOnTopWithoutOpeningItAgain()
 
     // It is coming: no path yet.
     chat.files.prepend(attachment(3, QStringLiteral("arrived.pdf"), QString()));
+    chat.files[0].transfer = Transfer::Moving;
     panel->filesChanged();
     // Another change at once is read with it.
     panel->filesChanged();
@@ -635,15 +883,16 @@ void TestAirAttachmentsPanel::aFileThatComesStandsOnTopWithoutOpeningItAgain()
                  (QStringList{QStringLiteral("arrived.pdf"), QStringLiteral("plan.pdf")}));
     QCOMPARE(folds.count(), 0);
     QVERIFY(panel->isOpen());
-    QCOMPARE(panel->kind(), Air::AttachmentKind::File);
+    QCOMPARE(panel->tab(), Tab::Files);
     QVERIFY(planRow->hasFocus());
-    QVERIFY(!rowNamed(*panel, QStringLiteral("arrived.pdf"))->isEnabled());
+    QVERIFY(!showsFolder(rowNamed(*panel, QStringLiteral("arrived.pdf"))));
 
     // It came whole.
     chat.files[0].path = arrived;
+    chat.files[0].transfer = Transfer::Done;
     panel->filesChanged();
     QTRY_VERIFY(rowNamed(*panel, QStringLiteral("arrived.pdf"))
-                && rowNamed(*panel, QStringLiteral("arrived.pdf"))->isEnabled());
+                && showsFolder(rowNamed(*panel, QStringLiteral("arrived.pdf"))));
     QCOMPARE(rowsOf(*panel).size(), 2);
     QSignalSpy opens(panel, &AirAttachmentsPanel::fileOpenRequested);
     rowNamed(*panel, QStringLiteral("arrived.pdf"))->click();
@@ -682,7 +931,7 @@ void TestAirAttachmentsPanel::theListReadsOnAtItsEnd()
     host.show();
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    openOnFiles(panel);
     settle();
     QCOMPARE(rowsOf(*panel).size(), Air::AttachmentList::pageSize);
     QCOMPARE(heardName(rowsOf(*panel).first()), QStringLiteral("file 450.pdf"));
@@ -696,9 +945,15 @@ void TestAirAttachmentsPanel::theListReadsOnAtItsEnd()
     const int firstEnd = bar->maximum();
     bar->setValue(firstEnd);
     QTRY_COMPARE(rowsOf(*panel).size(), 2 * Air::AttachmentList::pageSize);
-    QTRY_VERIFY(bar->maximum() > firstEnd);
-    bar->setValue(bar->maximum());
-    QTRY_COMPARE(rowsOf(*panel).size(), 450);
+    // Every end after it reads one page more, up to the first file.
+    int end = firstEnd;
+    for (int read = 2 * Air::AttachmentList::pageSize; read < chat.files.size();) {
+        QTRY_VERIFY(bar->maximum() > end);
+        end = bar->maximum();
+        bar->setValue(end);
+        read = std::min(read + Air::AttachmentList::pageSize, chat.files.size());
+        QTRY_COMPARE(rowsOf(*panel).size(), read);
+    }
     QCOMPARE(heardName(rowsOf(*panel).last()), QStringLiteral("file 1.pdf"));
 }
 
@@ -739,13 +994,13 @@ void TestAirAttachmentsPanel::theLineUnderAFileIsInTheDigitsOfTheLanguage()
     dossier.attachments()->setSource(chat.read());
     host.show();
     dossier.open();
-    dossier.attachments()->openOnFiles();
+    openOnFiles(dossier.attachments());
     QAbstractButton* const row = rowNamed(*dossier.attachments(), QStringLiteral("plan.pdf"));
     QVERIFY(row != nullptr);
     const QString spoken = row->accessibleName();
     QVERIFY2(spoken.contains(QStringLiteral("١٫٣")), qPrintable(spoken));
     QVERIFY2(spoken.contains(QStringLiteral("١٥:٣٢")), qPrintable(spoken));
-    QCOMPARE(tabsOf(*dossier.attachments())->choice(0)->text(), QStringLiteral("الملفات"));
+    QCOMPARE(tabsOf(*dossier.attachments())->choice(1)->text(), QStringLiteral("الملفات"));
     Translator::translate(QStringLiteral("en"));
     // The rows say the new language at once.
     const QString english =
@@ -772,7 +1027,7 @@ void TestAirAttachmentsPanel::aNameIsIsolatedInWhatIsSaid()
     host.show();
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    openOnFiles(panel);
     const QList<QWidget*> rows = rowsOf(*panel);
     QCOMPARE(rows.size(), 2);
     const QString shownTricky = Names::sanitizeDisplayText(tricky);
@@ -807,7 +1062,7 @@ void TestAirAttachmentsPanel::rightToLeftTheRowIsMirrored()
     host.show();
     dossier.open();
     AirAttachmentsPanel* const panel = dossier.attachments();
-    panel->openOnFiles();
+    openOnFiles(panel);
     settle();
     QWidget* const row = rowsOf(*panel).value(0);
     QVERIFY(row != nullptr);
@@ -819,10 +1074,497 @@ void TestAirAttachmentsPanel::rightToLeftTheRowIsMirrored()
     QVERIFY(folder->geometry().right() < row->width() / 2);
     const AirSegment* const tabs = tabsOf(*panel);
     QVERIFY(tabs->choice(0)->geometry().left() > tabs->choice(2)->geometry().left());
-    // The arrow to the left goes on to Audio, the way the tabs stand.
+    // The arrow to the left goes on to Files, the way the tabs stand.
+    panel->showTab(Tab::Media);
     tabs->choice(0)->setFocus(Qt::TabFocusReason);
     QTest::keyClick(tabs->choice(0), Qt::Key_Left);
-    QCOMPARE(panel->kind(), Air::AttachmentKind::Audio);
+    QCOMPARE(panel->tab(), Tab::Files);
+}
+
+/**
+ * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 4): the items stand under their days, the newest
+ * day first and the newest item first in each, every day marked as the conversation marks it.
+ */
+void TestAirAttachmentsPanel::theItemsStandUnderTheirDaysNewestFirst()
+{
+    const QDate today = QDate::currentDate();
+    const QDate yesterday = today.addDays(-1);
+    const QDate older(2026, 11, 12);
+    const auto onDay = [](qint64 order, const QString& name, const QDate& day, const QTime& time) {
+        Air::Attachment file = attachment(order, name, QString());
+        file.timeMs = QDateTime(day, time).toMSecsSinceEpoch();
+        return file;
+    };
+    Conversation chat;
+    chat.files = {onDay(4, QStringLiteral("late.pdf"), today, QTime(0, 0, 20)),
+                  onDay(3, QStringLiteral("early.pdf"), today, QTime(0, 0, 10)),
+                  onDay(2, QStringLiteral("before.pdf"), yesterday, QTime(12, 0)),
+                  onDay(1, QStringLiteral("old.pdf"), older, QTime(15, 32))};
+    QWidget host;
+    host.resize(900, 700);
+    AirDossier dossier(&host);
+    dossier.setInfo(AirDossierInfo());
+    dossier.attachments()->setSource(chat.read());
+    host.show();
+    dossier.open();
+    AirAttachmentsPanel* const panel = dossier.attachments();
+    openOnFiles(panel);
+    const QLocale locale = Translator::locale();
+    const auto mark = [&today, &locale](const QDate& day) {
+        return QStringLiteral("day ") + AirStrings::dayMarkText(day, today, locale);
+    };
+    QCOMPARE(standing(*panel),
+             (QStringList{mark(today), QStringLiteral("late.pdf"), QStringLiteral("early.pdf"),
+                          mark(yesterday), QStringLiteral("before.pdf"), mark(older),
+                          QStringLiteral("old.pdf")}));
+    // An item says its day too; a mark takes no Tab.
+    QAbstractButton* const before = rowNamed(*panel, QStringLiteral("before.pdf"));
+    QVERIFY(before != nullptr);
+    QVERIFY(before->accessibleName().contains(AirStrings::dayMarkText(yesterday, today, locale)));
+    for (QLabel* const label : panel->findChildren<QLabel*>(QStringLiteral("attachmentsDay"))) {
+        QVERIFY(!(label->focusPolicy() & Qt::TabFocus));
+    }
+}
+
+/**
+ * KHANDAQ (MED-29, section 5): the photos and videos of the newest day stand as the mosaic of the
+ * phones, its big tile the newest; those of another day three to a row; all of them three apart.
+ * In a language written from the right it is mirrored.
+ */
+void TestAirAttachmentsPanel::theNewestDayIsTheMosaicAndTheOthersTheGrid()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    ReaderReset reset;
+    // A picture for each, and a length that says which it is: 10 s more than its order.
+    AirAttachmentsPanel::setPictureReader(
+        [](const QString& path, Air::ChatGallery::Kind, int side) {
+            AirAttachmentsPanel::Picture picture;
+            picture.image = QImage(side, side, QImage::Format_RGB32);
+            picture.image.fill(Qt::darkGreen);
+            picture.lengthMs = (10 + QFileInfo(path).completeBaseName().mid(4).toInt()) * 1000;
+            return picture;
+        });
+    const QDate today = QDate::currentDate();
+    Conversation chat;
+    for (int order = 7; order >= 1; --order) {
+        const QString name = QStringLiteral("clip%1.mp4").arg(order);
+        QVERIFY(written(dir.filePath(name)));
+        Air::Attachment file = attachment(order, name, dir.filePath(name));
+        const QDateTime time = order >= 3 ? QDateTime(today, QTime(0, 0, order))
+                                          : QDateTime(QDate(2026, 11, 12), QTime(15, order));
+        file.timeMs = time.toMSecsSinceEpoch();
+        chat.files.append(file);
+    }
+    for (const Qt::LayoutDirection direction : {Qt::LeftToRight, Qt::RightToLeft}) {
+        QWidget host;
+        host.setLayoutDirection(direction);
+        host.resize(900, 700);
+        AirDossier dossier(&host);
+        dossier.setInfo(AirDossierInfo());
+        dossier.attachments()->setSource(chat.read());
+        host.show();
+        dossier.open();
+        AirAttachmentsPanel* const panel = dossier.attachments();
+        panel->openOnMedia();
+        settle();
+        QList<QWidget*> blocks;
+        const auto* const holder = panel->findChild<QWidget*>(QStringLiteral("attachmentsRows"));
+        QVERIFY(holder && holder->layout());
+        for (int index = 0; index < holder->layout()->count(); ++index) {
+            QWidget* const block = holder->layout()->itemAt(index)->widget();
+            if (block && block->objectName() == QLatin1String("attachmentsBlock")) {
+                blocks.append(block);
+            }
+        }
+        QCOMPARE(blocks.size(), 2);
+        QCOMPARE(blocks.at(0)->layoutDirection(), direction);
+        QTRY_VERIFY(blocks.at(0)->width() > 0);
+        const int gap = AirAttachmentsPanel::tileGap;
+        const int cell = (blocks.at(0)->width() - 2 * gap) / 3;
+        const int two = 2 * cell + gap;
+        const QRect big(0, 0, two, two);
+        QCOMPARE(tilePlaces(blocks.at(0)),
+                 wantedPlaces(blocks.at(0), {big, QRect(2 * (cell + gap), 0, cell, cell),
+                                             QRect(2 * (cell + gap), cell + gap, cell, cell),
+                                             QRect(0, 2 * (cell + gap), cell, cell),
+                                             QRect(cell + gap, 2 * (cell + gap), two, cell)}));
+        QCOMPARE(tilePlaces(blocks.at(1)),
+                 wantedPlaces(blocks.at(1), {QRect(0, 0, cell, cell),
+                                             QRect(cell + gap, 0, cell, cell)}));
+        QVERIFY(blocks.at(0)->height() >= 3 * cell + 2 * gap);
+        // The big tile is the newest: its length says so once its file is read.
+        const QRect bigShown = QStyle::visualRect(direction, blocks.at(0)->rect(), big);
+        QWidget* newest = nullptr;
+        for (QWidget* const tile : tilesOf(blocks.at(0))) {
+            if (tile->geometry() == bigShown) {
+                newest = tile;
+            }
+        }
+        QVERIFY(newest != nullptr);
+        QTRY_VERIFY2(newest->accessibleName().contains(AirStrings::durationText(17)),
+                     qPrintable(newest->accessibleName()));
+    }
+}
+
+/**
+ * KHANDAQ (MED-29, section 5): a tile is said by its kind, its length, its day and its time; a
+ * picture a new member got as a preview says so; a photo has no length.
+ */
+void TestAirAttachmentsPanel::aTileSaysItsKindLengthDayAndPreview()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    ReaderReset reset;
+    AirAttachmentsPanel::setPictureReader(
+        [](const QString&, Air::ChatGallery::Kind kind, int side) {
+            AirAttachmentsPanel::Picture picture;
+            picture.image = QImage(side, side, QImage::Format_RGB32);
+            picture.image.fill(Qt::darkGreen);
+            picture.lengthMs = kind == Air::ChatGallery::Kind::Video ? 75000 : -1;
+            return picture;
+        });
+    const QString clip = dir.filePath(QStringLiteral("clip.mp4"));
+    const QString photo = dir.filePath(QStringLiteral("photo.jpg"));
+    QVERIFY(written(clip) && written(photo));
+    Conversation chat;
+    chat.files = {attachment(2, QStringLiteral("clip.mp4"), clip),
+                  attachment(1, QStringLiteral("photo.jpg"), photo)};
+    chat.files[1].fileId = QByteArray(32, '\x31');
+    QWidget host;
+    host.resize(900, 700);
+    AirDossier dossier(&host);
+    dossier.setInfo(AirDossierInfo());
+    dossier.attachments()->setSource(chat.read());
+    dossier.attachments()->setPreviewFiles(
+        [](const QByteArray& fileId) { return fileId == QByteArray(32, '\x31'); });
+    host.show();
+    dossier.open();
+    AirAttachmentsPanel* const panel = dossier.attachments();
+    panel->openOnMedia();
+    settle();
+    const QList<QWidget*> tiles = rowsOf(*panel);
+    QCOMPARE(tiles.size(), 2);
+    const QString day =
+        AirStrings::dayMarkText(QDate(2026, 11, 12), QDate::currentDate(), Translator::locale());
+    QTRY_VERIFY2(tiles.at(0)->accessibleName().contains(AirStrings::durationText(75)),
+                 qPrintable(tiles.at(0)->accessibleName()));
+    const QString video = tiles.at(0)->accessibleName();
+    QVERIFY2(video.startsWith(QStringLiteral("Video, ")), qPrintable(video));
+    QVERIFY2(video.contains(day), qPrintable(video));
+    QVERIFY2(!video.contains(AirStrings::text(Text::HistoryPreviewOnly)), qPrintable(video));
+    const QString picture = tiles.at(1)->accessibleName();
+    QVERIFY2(picture.startsWith(QStringLiteral("Photo, ")), qPrintable(picture));
+    QVERIFY2(picture.endsWith(QStringLiteral(", ") + AirStrings::text(Text::HistoryPreviewOnly)),
+             qPrintable(picture));
+    QVERIFY2(!picture.contains(AirStrings::durationText(75)), qPrintable(picture));
+}
+
+/**
+ * KHANDAQ (MED-29, sections 5 and 6 item 5): a photo or a video that is not here says what keeps
+ * it, as its entry does: not downloaded, on its way with what is left, stopped, or waiting for its
+ * Show. A click takes it to its message, and no viewer opens.
+ */
+void TestAirAttachmentsPanel::anItemThatIsNotHereSaysItsStateAndGoesToItsMessage()
+{
+    Conversation chat;
+    chat.files = {attachment(4, QStringLiteral("offered.mp4"), QString()),
+                  attachment(3, QStringLiteral("coming.mp4"), QString()),
+                  attachment(2, QStringLiteral("stopped.mp4"), QString()),
+                  attachment(1, QStringLiteral("held.jpg"), QStringLiteral("/nowhere/held.jpg"))};
+    chat.files[0].transfer = Transfer::Offered;
+    chat.files[1].transfer = Transfer::Moving;
+    chat.files[1].moved = 200;
+    chat.files[2].transfer = Transfer::Stopped;
+    chat.files[3].held = true;
+    QWidget host;
+    host.resize(900, 700);
+    AirDossier dossier(&host);
+    dossier.setInfo(AirDossierInfo());
+    dossier.attachments()->setSource(chat.read());
+    host.show();
+    dossier.open();
+    AirAttachmentsPanel* const panel = dossier.attachments();
+    MessageAsks asks(panel);
+    panel->openOnMedia();
+    settle();
+    const QList<QWidget*> tiles = rowsOf(*panel);
+    QCOMPARE(tiles.size(), 4);
+    const QLocale locale = Translator::locale();
+    const QStringList states{
+        AirStrings::text(Text::AttachmentsNotDownloaded),
+        AirStrings::text(Text::FileLeft).arg(AirStrings::byteSizeText(1000, locale)),
+        AirStrings::text(Text::FileDownloadStopped), AirStrings::text(Text::FileWaitsTap)};
+    for (int index = 0; index < tiles.size(); ++index) {
+        const QString said = tiles.at(index)->accessibleName();
+        QVERIFY2(said.contains(states.at(index)), qPrintable(said));
+        auto* const tile = qobject_cast<QAbstractButton*>(tiles.at(index));
+        QVERIFY(tile != nullptr);
+        tile->click();
+    }
+    QCOMPARE(asks.files.size(), 4);
+    QCOMPARE(asks.files.at(0).name, QStringLiteral("offered.mp4"));
+    QCOMPARE(asks.files.at(3).name, QStringLiteral("held.jpg"));
+    QVERIFY(!openViewer());
+}
+
+/**
+ * KHANDAQ (MED-29, sections 5 and 6 item 4): in a group a voice message and a circle name the
+ * member who sent them; a circle says its length from its tag, and a click takes it to its
+ * message, here or not.
+ */
+void TestAirAttachmentsPanel::aCircleGoesToItsMessageAndAVoiceMessageNamesItsMember()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    ReaderReset reset;
+    AirAttachmentsPanel::setPictureReader([](const QString&, Air::ChatGallery::Kind, int side) {
+        AirAttachmentsPanel::Picture picture;
+        picture.image = QImage(side, side, QImage::Format_RGB32);
+        picture.image.fill(Qt::darkGreen);
+        return picture;
+    });
+    const QString circlePath = dir.filePath(QStringLiteral("circle_0a1b2c3d.mp4"));
+    QVERIFY(written(circlePath));
+    Air::Attachment circle = attachment(2, QStringLiteral("circle_0a1b2c3d.mp4"), circlePath,
+                                       4000);
+    circle.fileId = Air::VideoMessage::writeTag(12000, 480, QByteArray(20, '\x5a'));
+    QVERIFY(!circle.fileId.isEmpty());
+    circle.authorName = QStringLiteral("member");
+    Air::Attachment voice = attachment(1, QStringLiteral("voice_0a1b2c3d.file.m4a"), QString());
+    voice.transfer = Transfer::Offered;
+    voice.authorName = QStringLiteral("member");
+    Conversation chat;
+    chat.files = {circle, voice};
+    QWidget host;
+    host.resize(900, 700);
+    auto* const dossier = new AirGroupDossier(&host);
+    dossier->setInfo(AirGroupInfo());
+    dossier->attachments()->setSource(chat.read(), true);
+    host.show();
+    dossier->open();
+    AirAttachmentsPanel* const panel = dossier->attachments();
+    MessageAsks asks(panel);
+    panel->openOnMedia();
+    panel->showTab(Tab::Voice);
+    const QList<QWidget*> rows = rowsOf(*panel);
+    QCOMPARE(rows.size(), 2);
+    const QString member = Names::isolate(QStringLiteral("member"));
+    QCOMPARE(rows.at(0)->objectName(), QStringLiteral("attachmentCircle"));
+    const QString circleSaid = rows.at(0)->accessibleName();
+    QVERIFY2(circleSaid.startsWith(QStringLiteral("Video message, ")), qPrintable(circleSaid));
+    QVERIFY2(circleSaid.contains(AirStrings::durationText(12)), qPrintable(circleSaid));
+    QVERIFY2(circleSaid.endsWith(member), qPrintable(circleSaid));
+    QCOMPARE(rows.at(1)->objectName(), QStringLiteral("attachmentVoice"));
+    const QString voiceSaid = rows.at(1)->accessibleName();
+    QVERIFY2(voiceSaid.startsWith(QStringLiteral("Voice message, ")
+                                   + AirStrings::text(Text::AttachmentsNotDownloaded)),
+             qPrintable(voiceSaid));
+    QVERIFY2(voiceSaid.endsWith(member), qPrintable(voiceSaid));
+    for (QWidget* const row : rows) {
+        auto* const button = qobject_cast<QAbstractButton*>(row);
+        QVERIFY(button != nullptr);
+        button->click();
+    }
+    QCOMPARE(asks.files.size(), 2);
+    QCOMPARE(asks.files.at(0).name, QStringLiteral("circle_0a1b2c3d.mp4"));
+    QVERIFY(!openViewer());
+}
+
+/**
+ * KHANDAQ (MED-29, section 6 item 1): a photo opens the viewer over the photos and videos of the
+ * tab that are here, in the order of the gallery. An item of an album says its place among those
+ * of its album that are here, "2 of 2", with the album's caption; one alone says neither.
+ */
+void TestAirAttachmentsPanel::aPhotoOpensTheViewerOverThePicturesThatAreHere()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto picture = [&dir](const QString& name) {
+        const QString path = dir.filePath(name);
+        QImage image(16, 12, QImage::Format_RGB32);
+        image.fill(Qt::darkGreen);
+        return image.save(path, "PNG") ? path : QString();
+    };
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(8, '\x21');
+    tag.count = 3;
+    tag.hasCaption = true;
+    const auto albumItem = [&tag](int index) {
+        Air::Album::Tag item = tag;
+        item.index = index;
+        return Air::Album::makeTag(item, QByteArray(16, '\x02'));
+    };
+    Conversation chat;
+    const QString alone = picture(QStringLiteral("alone.png"));
+    const QString first = picture(QStringLiteral("first.png"));
+    const QString second = picture(QStringLiteral("second.png"));
+    QVERIFY(!alone.isEmpty() && !first.isEmpty() && !second.isEmpty());
+    chat.files = {attachment(4, QStringLiteral("alone.png"), alone),
+                  attachment(3, QStringLiteral("second.png"), second),
+                  attachment(2, QStringLiteral("first.png"), first),
+                  attachment(1, QStringLiteral("third.png"), QString())};
+    chat.files[1].fileId = albumItem(1);
+    chat.files[2].fileId = albumItem(0);
+    chat.files[3].fileId = albumItem(2);
+    chat.files[3].transfer = Transfer::Offered;
+    QWidget host;
+    host.resize(900, 700);
+    AirDossier dossier(&host);
+    dossier.setInfo(AirDossierInfo());
+    dossier.attachments()->setSource(chat.read());
+    dossier.attachments()->setCaptionOf([](const Air::Attachment& file) {
+        return Air::Album::readTag(file.fileId, Air::Album::Where::File)
+                   ? QStringLiteral("Words under the album")
+                   : QString();
+    });
+    host.show();
+    dossier.open();
+    AirAttachmentsPanel* const panel = dossier.attachments();
+    panel->openOnMedia();
+    settle();
+    // The album stands together where its earliest item stands, its items in their order.
+    QCOMPARE(standing(*panel).mid(1), (QStringList{QStringLiteral("Photo"), QStringLiteral("Photo"),
+                                                   QStringLiteral("Photo"),
+                                                   QStringLiteral("Photo")}));
+    const QList<QWidget*> tiles = rowsOf(*panel);
+    QCOMPARE(tiles.size(), 4);
+    auto* const secondTile = qobject_cast<QAbstractButton*>(tiles.at(2));
+    QVERIFY(secondTile != nullptr);
+    secondTile->click();
+    ImageViewerWidget* const viewer = openViewer();
+    QVERIFY(viewer != nullptr);
+    QCOMPARE(viewer->shownPath(), second);
+    QCOMPARE(viewer->shownCount(), QStringLiteral("2 of 2"));
+    QCOMPARE(viewer->shownWords(), QStringLiteral("Words under the album"));
+    QTest::keyClick(viewer, Qt::Key_Left);
+    QCOMPARE(viewer->shownPath(), first);
+    QCOMPARE(viewer->shownCount(), QStringLiteral("1 of 2"));
+    QTest::keyClick(viewer, Qt::Key_Left);
+    QCOMPARE(viewer->shownPath(), alone);
+    QCOMPARE(viewer->shownCount(), QString());
+    QCOMPARE(viewer->shownWords(), QString());
+    // The first of the gallery is the first of the viewer.
+    QTest::keyClick(viewer, Qt::Key_Left);
+    QCOMPARE(viewer->shownPath(), alone);
+    // The one not here is not in it: past the album there is nothing more.
+    QTest::keyClick(viewer, Qt::Key_Right);
+    QTest::keyClick(viewer, Qt::Key_Right);
+    QTest::keyClick(viewer, Qt::Key_Right);
+    QCOMPARE(viewer->shownPath(), second);
+    viewer->close();
+}
+
+/**
+ * KHANDAQ (MED-29, section 6 item 6): the menu of a tile, of a file and of a voice message holds
+ * Show in chat, which asks for the item's message.
+ */
+void TestAirAttachmentsPanel::showInChatIsTheMenuOfEveryItem()
+{
+    Conversation chat;
+    chat.files = {attachment(3, QStringLiteral("voice_0a1b2c3d.file.m4a"), QString()),
+                  attachment(2, QStringLiteral("photo.jpg"), QString()),
+                  attachment(1, QStringLiteral("plan.pdf"), QString())};
+    QWidget host;
+    host.resize(900, 700);
+    AirDossier dossier(&host);
+    dossier.setInfo(AirDossierInfo());
+    dossier.attachments()->setSource(chat.read());
+    host.show();
+    host.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&host));
+    dossier.open();
+    AirAttachmentsPanel* const panel = dossier.attachments();
+    MessageAsks asks(panel);
+    const QString words = QStringLiteral("Show in chat");
+    for (const Tab tab : {Tab::Media, Tab::Files, Tab::Voice}) {
+        if (tab == Tab::Media) {
+            panel->openOnMedia();
+        } else {
+            panel->showTab(tab);
+        }
+        settle();
+        QWidget* const item = rowsOf(*panel).value(0);
+        QVERIFY(item != nullptr);
+        QCOMPARE(menuOf(item, words), QStringList{words});
+    }
+    QCOMPARE(asks.files.size(), 3);
+    QCOMPARE(asks.files.at(0).name, QStringLiteral("photo.jpg"));
+    QCOMPARE(asks.files.at(1).name, QStringLiteral("plan.pdf"));
+    QCOMPARE(asks.files.at(2).name, QStringLiteral("voice_0a1b2c3d.file.m4a"));
+}
+
+/**
+ * KHANDAQ (MED-29, section 2): an item goes at the end its auto-delete set, as its entry does,
+ * without the store being read again; one past its end is not shown.
+ */
+void TestAirAttachmentsPanel::anItemGoesAtTheEndItsAutoDeleteSet()
+{
+    Conversation chat;
+    chat.files = {attachment(3, QStringLiteral("soon.pdf"), QString()),
+                  attachment(2, QStringLiteral("past.pdf"), QString()),
+                  attachment(1, QStringLiteral("stays.pdf"), QString())};
+    chat.files[0].fileId = QByteArray(32, '\x41');
+    chat.files[1].fileId = QByteArray(32, '\x42');
+    chat.files[2].fileId = QByteArray(32, '\x43');
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    QHash<QByteArray, qint64> ends;
+    ends.insert(QByteArray(32, '\x41'), now + 1500);
+    ends.insert(QByteArray(32, '\x42'), now - 1000);
+    QWidget host;
+    host.resize(900, 700);
+    AirDossier dossier(&host);
+    dossier.setInfo(AirDossierInfo());
+    dossier.attachments()->setSource(chat.read());
+    dossier.attachments()->setEndOf(
+        [ends](const QByteArray& fileId) { return ends.value(fileId); });
+    host.show();
+    dossier.open();
+    AirAttachmentsPanel* const panel = dossier.attachments();
+    openOnFiles(panel);
+    settle();
+    QCOMPARE(heardNames(*panel),
+             (QStringList{QStringLiteral("soon.pdf"), QStringLiteral("stays.pdf")}));
+    const int reads = chat.reads;
+    QTRY_COMPARE(heardNames(*panel), QStringList{QStringLiteral("stays.pdf")});
+    QVERIFY(QDateTime::currentMSecsSinceEpoch() >= now + 1500);
+    QCOMPARE(chat.reads, reads);
+}
+
+/**
+ * KHANDAQ (MED-29, section 3): a read of the store that fails says so in place of the tab, with
+ * Retry, which reads the tab again.
+ */
+void TestAirAttachmentsPanel::aReadThatFailsSaysSoWithRetry()
+{
+    Conversation chat;
+    chat.files = {attachment(1, QStringLiteral("plan.pdf"), QString())};
+    chat.broken = true;
+    QWidget host;
+    host.resize(900, 700);
+    AirDossier dossier(&host);
+    dossier.setInfo(AirDossierInfo());
+    dossier.attachments()->setSource(chat.read());
+    host.show();
+    dossier.open();
+    AirAttachmentsPanel* const panel = dossier.attachments();
+    openOnFiles(panel);
+    auto* const failure = panel->findChild<QWidget*>(QStringLiteral("attachmentsFailed"));
+    auto* const said = panel->findChild<QLabel*>(QStringLiteral("attachmentsFailedText"));
+    auto* const retry = panel->findChild<AirButton*>(QStringLiteral("attachmentsRetry"));
+    auto* const empty = panel->findChild<QLabel*>(QStringLiteral("attachmentsEmpty"));
+    QVERIFY(failure && said && retry && empty);
+    QVERIFY(failure->isVisibleTo(panel));
+    QVERIFY(!empty->isVisibleTo(panel));
+    QVERIFY(rowsOf(*panel).isEmpty());
+    QCOMPARE(said->text(), QStringLiteral("The attachments could not be read."));
+    QCOMPARE(retry->text(), QStringLiteral("Retry"));
+
+    chat.broken = false;
+    retry->click();
+    QVERIFY(!failure->isVisibleTo(panel));
+    QCOMPARE(panel->tab(), Tab::Files);
+    QCOMPARE(heardNames(*panel), QStringList{QStringLiteral("plan.pdf")});
 }
 
 int main(int argc, char* argv[])

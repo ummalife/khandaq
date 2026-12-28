@@ -63,7 +63,8 @@ QAbstractButton* fileRow(const AirAttachmentsPanel& panel, const QString& name)
 /** The files given as a conversation gives them, the newest first. */
 Air::AttachmentList::Read sourceOf(const QVector<Air::Attachment>& files)
 {
-    return [files](const Air::AttachmentPlace& place, int count) {
+    // KHANDAQ (MED-29): these reads never fail, so they leave the flag of a failure alone.
+    return [files](const Air::AttachmentPlace& place, int count, bool*) {
         QVector<Air::Attachment> page;
         for (const Air::Attachment& file : files) {
             if (page.size() < count && Air::standsBefore(file, place, false)) {
@@ -192,6 +193,8 @@ void TestAirDossier::receivedFileIsHandedToTheChat()
     QCOMPARE(button->text(), AirStrings::text(AirStrings::Text::AttachmentsTitle));
     button->click();
     QVERIFY(dossier.attachments()->isOpen());
+    // KHANDAQ (MED-29): it opens on Photos and videos; a file stands in Files.
+    dossier.attachments()->showTab(Air::ChatGallery::Tab::Files);
 
     QAbstractButton* const row = fileRow(*dossier.attachments(), QStringLiteral("setup.command"));
     QVERIFY(row != nullptr);
@@ -203,7 +206,10 @@ void TestAirDossier::receivedFileIsHandedToTheChat()
     QVERIFY(directOpens.urls.isEmpty());
 }
 
-/** A file that was not received yet, or was moved away, is listed but cannot be clicked. */
+/**
+ * A file that was not received yet, or was moved away, is listed and opens nothing. KHANDAQ
+ * (MED-29, docs/CHAT-GALLERY.md section 6 item 5): a click on it asks for its message.
+ */
 void TestAirDossier::fileThatIsNotHereCannotBeOpened()
 {
     QTemporaryDir dir;
@@ -211,20 +217,32 @@ void TestAirDossier::fileThatIsNotHereCannotBeOpened()
 
     QWidget host;
     AirDossier dossier(&host);
+    Air::Attachment incoming = attachment(1, QStringLiteral("incoming.pdf"), QString(), 10);
+    incoming.transfer = Air::ChatGallery::Transfer::Offered;
     openWith(host, dossier,
              {attachment(2, QStringLiteral("moved.pdf"), dir.filePath(QStringLiteral("moved.pdf")), 10),
-              attachment(1, QStringLiteral("incoming.pdf"), QString(), 10)});
+              incoming});
     dossier.findChild<AirButton*>(QStringLiteral("dossierAttachments"))->click();
+    dossier.attachments()->showTab(Air::ChatGallery::Tab::Files);
+    int messagesAsked = 0;
+    QObject::connect(dossier.attachments(), &AirAttachmentsPanel::messageRequested, &dossier,
+                     [&messagesAsked](const Air::Attachment&) { ++messagesAsked; });
 
     QSignalSpy requests(&dossier, &AirDossier::fileOpenRequested);
-    for (const QString& name : {QStringLiteral("moved.pdf"), QStringLiteral("incoming.pdf")}) {
-        QAbstractButton* const row = fileRow(*dossier.attachments(), name);
-        QVERIFY2(row != nullptr, qPrintable(name));
+    const QVector<QPair<QString, AirStrings::Text>> rows{
+        {QStringLiteral("moved.pdf"), AirStrings::Text::AttachmentsGone},
+        {QStringLiteral("incoming.pdf"), AirStrings::Text::AttachmentsNotDownloaded}};
+    for (const QPair<QString, AirStrings::Text>& file : rows) {
+        QAbstractButton* const row = fileRow(*dossier.attachments(), file.first);
+        QVERIFY2(row != nullptr, qPrintable(file.first));
         // Whether a file is here is read off the main thread.
-        QTRY_VERIFY2(!row->isEnabled(), qPrintable(name));
+        QTRY_VERIFY2(row->accessibleName().endsWith(QStringLiteral(", ")
+                                                    + AirStrings::text(file.second)),
+                     qPrintable(row->accessibleName()));
         row->click();
     }
     QCOMPARE(requests.count(), 0);
+    QCOMPARE(messagesAsked, 2);
     QVERIFY(directOpens.urls.isEmpty());
 }
 

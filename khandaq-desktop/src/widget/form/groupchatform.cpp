@@ -233,6 +233,28 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     // its transcript, by time, and a file that comes while it is open; one opens as from the
     // transcript, an executable after a question.
     dossier->attachments()->follow(chatLog, true);
+    // KHANDAQ (MED-29, docs/CHAT-GALLERY.md): its items go at the ends their auto-delete set, an
+    // album says the caption the log reads, and Show in chat brings the message up in the log.
+    AirAttachmentsPanel* const gallery = dossier->attachments();
+    gallery->setEndOf([this](const QByteArray& fileId) -> qint64 {
+        // Read once: GCC sees QPointer read twice as a possible null (-Werror=null-dereference).
+        const Air::AutoDelete::People* const people = autoDelete.data();
+        const QString groupId = group->getPersistentId().toString();
+        return people ? people->expiresOf(Air::fileEntryKey(groupId, fileId)) : 0;
+    });
+    const QPointer<ChatWidget> transcript(chatWidget);
+    gallery->setCaptionOf([transcript](const Air::Attachment& file) {
+        const ChatWidget* const shown = transcript.data();
+        return shown ? shown->albumCaptionOf(file.fileId, file.timeMs) : QString();
+    });
+    connect(gallery, &AirAttachmentsPanel::messageRequested, this,
+            [this](const Air::Attachment& file) {
+                dossier->close();
+                if (!chatWidget->showFileEntry(file.fileId, file.ours, file.timeMs)) {
+                    AirToast::post(chatWidget,
+                                   AirStrings::text(AirStrings::Text::MessageNotOnDevice));
+                }
+            });
     IMessageBoxManager* const messageBoxes = &messageBoxManager;
     connect(dossier, &AirGroupDossier::fileOpenRequested, this,
             [messageBoxes](const QString& path) {
@@ -589,6 +611,10 @@ void GroupChatForm::setAir(AirLocal* local, AirSource* source)
     // KHANDAQ (inbox #137, 04.12.2026): the pictures of the group kept as previews say so.
     const QByteArray chatId = group->getPersistentId().getByteArray();
     chatWidget->setPreviewFiles([local, chatId](const QByteArray& fileId) {
+        return local && local->isNewMemberHistoryPreview(chatId, fileId);
+    });
+    // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 5): and so do they in the gallery of the group.
+    dossier->attachments()->setPreviewFiles([local, chatId](const QByteArray& fileId) {
         return local && local->isNewMemberHistoryPreview(chatId, fileId);
     });
     if (airLocal) {

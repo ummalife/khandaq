@@ -285,14 +285,17 @@ public:
 
     /**
      * @brief KHANDAQ (parity MSG-14): the files of the conversation before place, count at most,
-     * the newest first as its transcript stands them (Air::standsBefore); nothing loads for it
+     * the newest first as its transcript stands them (Air::standsBefore); nothing loads for it.
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 3): failed, when given, is set when the store
+     * could not be read, and the gallery says so
      */
     virtual QVector<Air::Attachment> attachments(const Air::AttachmentPlace& place, int count,
-                                                 bool byTime) const
+                                                 bool byTime, bool* failed = nullptr) const
     {
         std::ignore = place;
         std::ignore = count;
         std::ignore = byTime;
+        std::ignore = failed;
         return {};
     }
 

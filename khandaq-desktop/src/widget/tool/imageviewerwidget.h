@@ -13,6 +13,7 @@
 #include <QPixmap>
 #include <QImage>
 #include <QStringList>
+#include <QVector>
 
 #include <functional>
 
@@ -93,6 +94,27 @@ public:
     /** KHANDAQ (inbox #137): what stands under the item shown, caption and note; empty for none. */
     QString shownWords() const;
 
+    /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 1): where an item of the viewer of the
+     * gallery stands among its album's items that are here: its place, from 1, and how many they
+     * are; 0 and 0 for an item that is no album's, which says neither.
+     */
+    struct Place
+    {
+        int number = 0;
+        int count = 0;
+    };
+    /**
+     * KHANDAQ (MED-29): the viewer of the gallery pages through the photos and videos of many
+     * albums and of none: each item says its place, "2 of 5", and its album's caption, which
+     * captionOf gives by the index of the item as it shows; the caption the viewer was made with is
+     * then not said. places holds one place for each path.
+     */
+    void setPlaces(const QVector<Place>& places,
+                   const std::function<QString(int index)>& captionOf);
+    /** KHANDAQ (MED-29): what stands over the item shown, "2 of 5"; empty for nothing. */
+    QString shownCount() const;
+
 protected:
     void wheelEvent(QWheelEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
@@ -121,6 +143,8 @@ private:
     bool isVideo() const;
     /** KHANDAQ (inbox #137): the words under the item shown, and its note to a screen reader. */
     void showWords();
+    /** KHANDAQ (MED-29): "2 of 5" over the item shown, of its album or of the gallery's place. */
+    void showCount();
     /**
      * KHANDAQ (MED-04): the item shown plays here if it is a video this build reads, at once when
      * playing says so; anything else stops the player.
@@ -168,6 +192,9 @@ private:
     /** KHANDAQ (inbox #137): the caption of an album, and the notes by the index of their item. */
     QString albumCaption;
     QHash<int, QString> notes;
+    /** KHANDAQ (MED-29): setPlaces; none in the viewer of an album of the log. */
+    QVector<Place> galleryPlaces;
+    std::function<QString(int index)> galleryCaption;
     /** KHANDAQ (MED-04): where the pictures of a video are drawn, over the label. */
     QWidget* surface = nullptr;
     AirVideoControls* controls = nullptr;

@@ -2741,6 +2741,14 @@ QImage squareOfMedia(const QString& path, int side)
         first.scaled(side, side, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
     return scaled.copy((scaled.width() - side) / 2, (scaled.height() - side) / 2, side, side);
 }
+} // namespace
+
+QImage FileEntryParts::mediaSquare(const QString& path, int side)
+{
+    return squareOfMedia(path, side);
+}
+
+namespace {
 
 /**
  * KHANDAQ (30.11.2026): the control that removes a square of the album before it goes: a white

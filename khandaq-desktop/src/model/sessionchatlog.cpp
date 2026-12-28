@@ -401,8 +401,10 @@ int SessionChatLog::systemMessageCount() const
 }
 
 QVector<Air::Attachment> SessionChatLog::attachments(const Air::AttachmentPlace& place, int count,
-                                                     bool byTime) const
+                                                     bool byTime, bool* failed) const
 {
+    // What this run holds is never unread.
+    std::ignore = failed;
     QVector<Air::Attachment> found;
     for (const auto& item : items) {
         if (item.second.getContentType() != ChatLogItem::ContentType::fileTransfer
@@ -413,7 +415,8 @@ QVector<Air::Attachment> SessionChatLog::attachments(const Air::AttachmentPlace&
             Air::attachmentOf(static_cast<qint64>(item.first.get()),
                               timeMsOf(item.second.getTimestamp()),
                               item.second.getSender().toString(),
-                              item.second.getContentAsFile().file);
+                              item.second.getContentAsFile().file,
+                              item.second.getDisplayName());
         if (Air::standsBefore(one, place, byTime)) {
             found.append(one);
         }

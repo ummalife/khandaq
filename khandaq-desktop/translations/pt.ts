@@ -1206,6 +1206,31 @@
         <translation>Este arquivo não está mais neste computador.</translation>
     </message>
     <message>
+        <source>Photos and videos</source>
+        <comment>Attachments: the tab of the photos and the videos of this conversation, its first</comment>
+        <translation>Fotos e vídeos</translation>
+    </message>
+    <message>
+        <source>Voice messages</source>
+        <comment>Attachments: the tab of the voice messages and the video messages of this conversation</comment>
+        <translation>Mensagens de voz</translation>
+    </message>
+    <message>
+        <source>The attachments could not be read.</source>
+        <comment>Attachments: in place of a tab whose files could not be read; Retry under it reads them again</comment>
+        <translation>Não foi possível ler os anexos.</translation>
+    </message>
+    <message>
+        <source>Show in chat</source>
+        <comment>Attachments: the menu of a photo, a video, a file or a voice message: closes Attachments and brings its message up in the conversation</comment>
+        <translation>Mostrar na conversa</translation>
+    </message>
+    <message>
+        <source>This message is not on this device</source>
+        <comment>toast after Show in chat of Attachments when the conversation no longer holds the message; as chat_reply_target_missing on the phones</comment>
+        <translation>Esta mensagem não está neste dispositivo</translation>
+    </message>
+    <message>
         <source>%1, %2 at %3</source>
         <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
         <translation>%1, %2 às %3</translation>

@@ -225,7 +225,7 @@ AirDossier::AirDossier(QWidget* parent)
         emit renameRequested();
     });
     connect(attachmentsButton, &AirButton::clicked, attachmentsPanel,
-            &AirAttachmentsPanel::openOnFiles);
+            &AirAttachmentsPanel::openOnMedia);
     connect(attachmentsPanel, &AirAttachmentsPanel::fileOpenRequested, this,
             &AirDossier::fileOpenRequested);
     connect(muteButton, &AirButton::clicked, this, [this] {

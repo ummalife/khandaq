@@ -217,5 +217,61 @@ Standing standingOf(Kind kind, bool ours, Transfer transfer, bool unshown)
     return standing;
 }
 
+QVector<Place> placesOf(int count, bool newest)
+{
+    QVector<Place> places;
+    if (count <= 0) {
+        return places;
+    }
+    places.reserve(count);
+    if (!newest || count < mosaicLeast) {
+        const int lastRowStart = ((count - 1) / tileColumns) * tileColumns;
+        for (int i = 0; i < count; ++i) {
+            Place place;
+            place.column = i % tileColumns;
+            place.row = i / tileColumns;
+            place.topStart = i == 0;
+            place.topEnd = i == tileColumns - 1;
+            place.bottomStart = i == lastRowStart;
+            place.bottomEnd = i == count - 1 && count % tileColumns == 0;
+            places.append(place);
+        }
+        return places;
+    }
+    Place big;
+    big.big = true;
+    big.span = 2;
+    big.topStart = true;
+    Place upper;
+    upper.column = 2;
+    upper.topEnd = true;
+    Place lower;
+    lower.column = 2;
+    lower.row = 1;
+    const int rest = count - mosaicLeast;
+    if (rest == 0) {
+        big.bottomStart = true;
+        lower.bottomEnd = true;
+    }
+    places.append(big);
+    places.append(upper);
+    places.append(lower);
+    // Under them three to a row; a last one that would leave a cell of its row empty takes two.
+    const bool widen = rest % tileColumns == 2;
+    const int lastRowStart = rest > 0 ? ((rest - 1) / tileColumns) * tileColumns : 0;
+    for (int j = 0; j < rest; ++j) {
+        const bool last = j == rest - 1;
+        Place place;
+        place.wide = widen && last;
+        place.span = place.wide ? 2 : 1;
+        place.column = j % tileColumns;
+        place.row = 2 + j / tileColumns;
+        place.bottomStart = j == lastRowStart;
+        place.bottomEnd = last && (place.wide || rest % tileColumns == 0);
+        places.append(place);
+    }
+    return places;
+}
+
 } // namespace ChatGallery
 } // namespace Air

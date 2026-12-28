@@ -218,11 +218,13 @@ FileKind fileKindOf(const QString& fileName)
     if (isVoiceNote(fileName)) {
         return FileKind::Voice;
     }
-    // The extensions of the push previews, which the phones name the same way.
+    // The extensions of the push previews, which the phones name the same way. KHANDAQ (MED-29):
+    // and 3gpp, the one the platforms of the phones report as a video type (docs/PUSH_PREVIEWS.md),
+    // as the log reads it before its bytes (LargeFiles::kindBeforeBytes).
     static const QStringList videos{QStringLiteral("mp4"),  QStringLiteral("mov"),
                                     QStringLiteral("m4v"),  QStringLiteral("webm"),
                                     QStringLiteral("mkv"),  QStringLiteral("3gp"),
-                                    QStringLiteral("avi")};
+                                    QStringLiteral("3gpp"), QStringLiteral("avi")};
     static const QStringList photos{QStringLiteral("jpg"),  QStringLiteral("jpeg"),
                                     QStringLiteral("png"),  QStringLiteral("gif"),
                                     QStringLiteral("heic"), QStringLiteral("heif"),

@@ -1206,6 +1206,31 @@
         <translation>Dit bestand staat niet meer op deze computer.</translation>
     </message>
     <message>
+        <source>Photos and videos</source>
+        <comment>Attachments: the tab of the photos and the videos of this conversation, its first</comment>
+        <translation>Foto&apos;s en video&apos;s</translation>
+    </message>
+    <message>
+        <source>Voice messages</source>
+        <comment>Attachments: the tab of the voice messages and the video messages of this conversation</comment>
+        <translation>Spraakberichten</translation>
+    </message>
+    <message>
+        <source>The attachments could not be read.</source>
+        <comment>Attachments: in place of a tab whose files could not be read; Retry under it reads them again</comment>
+        <translation>De bijlagen konden niet worden gelezen.</translation>
+    </message>
+    <message>
+        <source>Show in chat</source>
+        <comment>Attachments: the menu of a photo, a video, a file or a voice message: closes Attachments and brings its message up in the conversation</comment>
+        <translation>Tonen in de chat</translation>
+    </message>
+    <message>
+        <source>This message is not on this device</source>
+        <comment>toast after Show in chat of Attachments when the conversation no longer holds the message; as chat_reply_target_missing on the phones</comment>
+        <translation>Dit bericht staat niet op dit apparaat</translation>
+    </message>
+    <message>
         <source>%1, %2 at %3</source>
         <comment>Attachments: the line under a file; %1 its size, %2 the date it came, %3 the time</comment>
         <translation>%1, %2 om %3</translation>

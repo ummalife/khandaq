@@ -214,5 +214,42 @@ struct Standing
  */
 Standing standingOf(Kind kind, bool ours, Transfer transfer, bool unshown);
 
+// ---- section 5: the tiles of a day ----
+
+/** The columns of the tiles of a day. */
+constexpr int tileColumns = 3;
+/** The fewest tiles of the mosaic: the big one and the two beside it. */
+constexpr int mosaicLeast = 3;
+
+/**
+ * Where a tile stands in the block of its day: its column from the start of the screen and its row
+ * from the top, the columns it takes, and the corners of the block it rounds, the start ones at
+ * the right in a language written right to left.
+ */
+struct Place
+{
+    /** The first tile of the mosaic: two columns wide and two rows high. */
+    bool big = false;
+    int column = 0;
+    int row = 0;
+    /** 2 for the big tile and a wide one, else 1. */
+    int span = 1;
+    /** A last tile that would leave one cell of its row empty: two columns wide, a row high. */
+    bool wide = false;
+    bool topStart = false;
+    bool topEnd = false;
+    bool bottomStart = false;
+    bool bottomEnd = false;
+};
+
+/**
+ * KHANDAQ (MED-29, level 2): the places of count tiles of a day. The newest day of three tiles or
+ * more is the mosaic of the kit: its first tile two columns and two rows, the next two beside it,
+ * then three to a row, and a last one that would leave one cell of its row empty two columns wide;
+ * any other day, and a newest one of fewer, the grid of three to a row. A corner of the block is
+ * rounded where a tile stands at it. A port of Android's ChatGalleryMosaic.places.
+ */
+QVector<Place> placesOf(int count, bool newest);
+
 } // namespace ChatGallery
 } // namespace Air

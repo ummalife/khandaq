@@ -32,6 +32,7 @@
 #include "src/core/toxfile.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airalbum.h"
 #include "src/model/air/airvoicedecoder.h"
 #include "src/model/air/airvoiceencoder.h"
 #include "src/model/friend.h"
@@ -206,17 +207,28 @@ struct PlayerReset
     }
 };
 
-/** The rows of the tab of the panel in the order they stand, top to bottom. */
+/**
+ * The rows of the tab of the panel in the order they stand, top to bottom; KHANDAQ (MED-29): the
+ * marks of the days left out.
+ */
 QList<QWidget*> rowsOf(const AirAttachmentsPanel& panel)
 {
     QList<QWidget*> rows;
     const auto* const holder = panel.findChild<QWidget*>(QStringLiteral("attachmentsRows"));
     for (int index = 0; holder && holder->layout() && index < holder->layout()->count(); ++index) {
-        if (QWidget* const row = holder->layout()->itemAt(index)->widget()) {
+        QWidget* const row = holder->layout()->itemAt(index)->widget();
+        if (row && row->objectName() != QLatin1String("attachmentsDay")) {
             rows.append(row);
         }
     }
     return rows;
+}
+
+/** KHANDAQ (MED-29): whether a row offers "Show in folder": a file that is here. */
+bool showsFolder(const QWidget* row)
+{
+    const auto* const folder = row->findChild<AirButton*>(QStringLiteral("attachmentFolder"));
+    return folder && folder->isVisibleTo(row);
 }
 
 AirPlayButton* playOf(QWidget* holder)
@@ -245,6 +257,7 @@ private slots:
     void theLineOfAFileOfAMemberSaysWhenItWasSent();
     void aFileWithoutANameSaysFileAndItsSize();
     void aHeicThatCameIsAPictureWhereQtReadsIt();
+    void theGalleryFindsTheEntryAndTheCaptionOfAFile();
 
 private:
     /** A chat with a person: words, their two voice messages, words; and its transcript. */
@@ -425,8 +438,8 @@ void TestChatAttachments::aVoiceMessagePlaysFromOnePlayerInThePanelAndTheTranscr
     AirVoicePlayer& player = AirVoicePlayer::instance();
     player.setAudio(&audio);
 
-    panel->openOnFiles();
-    panel->showKind(Air::AttachmentKind::Voice);
+    panel->openOnMedia();
+    panel->showTab(Air::ChatGallery::Tab::Voice);
     const QList<QWidget*> rows = rowsOf(*panel);
     QCOMPARE(rows.size(), 2);
     // The newest first: the second note, then the first.
@@ -480,7 +493,8 @@ void TestChatAttachments::aFileThatComesWhileItIsOpenStandsOnTop()
     planFile.close();
     receive(3, plan, ToxFile::FINISHED);
 
-    panel->openOnFiles();
+    panel->openOnMedia();
+    panel->showTab(Air::ChatGallery::Tab::Files);
     QSignalSpy folds(panel, &AirFoldPanel::openChanged);
     QCOMPARE(rowsOf(*panel).size(), 1);
 
@@ -494,7 +508,7 @@ void TestChatAttachments::aFileThatComesWhileItIsOpenStandsOnTop()
     QTRY_COMPARE(rowsOf(*panel).size(), 2);
     QWidget* const top = rowsOf(*panel).at(0);
     QVERIFY(top->accessibleName().startsWith(QStringLiteral("⁨arrived.pdf⁩, ")));
-    QVERIFY(!top->isEnabled());
+    QVERIFY(!showsFolder(top));
     QCOMPARE(folds.count(), 0);
     QVERIFY(panel->isOpen());
 
@@ -503,7 +517,7 @@ void TestChatAttachments::aFileThatComesWhileItIsOpenStandsOnTop()
     file.resumeFileId = QByteArray(32, static_cast<char>('a' + 4));
     file.status = ToxFile::FINISHED;
     log->onFileUpdated(person, file);
-    QTRY_VERIFY(rowsOf(*panel).size() == 2 && rowsOf(*panel).at(0)->isEnabled()
+    QTRY_VERIFY(rowsOf(*panel).size() == 2 && showsFolder(rowsOf(*panel).at(0))
                 && rowsOf(*panel).at(0)->accessibleName().startsWith(
                     QStringLiteral("⁨arrived.pdf⁩, ")));
     QSignalSpy opens(panel, &AirAttachmentsPanel::fileOpenRequested);
@@ -547,7 +561,8 @@ void TestChatAttachments::theLineOfAFileOfAMemberSaysWhenItWasSent()
     if (QTest::currentTestFailed()) {
         return;
     }
-    panel->openOnFiles();
+    panel->openOnMedia();
+    panel->showTab(Air::ChatGallery::Tab::Files);
     const qsizetype before = rowsOf(*panel).size();
     const QString lesson = notes.filePath(QStringLiteral("lesson.pdf"));
     QFile lessonFile(lesson);
@@ -652,6 +667,71 @@ void TestChatAttachments::aHeicThatCameIsAPictureWhereQtReadsIt()
         const QString spoken = entries.at(before + 1)->accessibleName();
         QVERIFY2(spoken.startsWith(QStringLiteral("photo_7f3a91c0.avif, ")), qPrintable(spoken));
     }
+}
+
+/**
+ * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 items 1 and 7): the gallery reads the caption of
+ * an album as the log does, by the id and the time of an item; Show in chat finds the entry of a
+ * file by its id and its direction near its time, and nothing for a file the log does not hold.
+ */
+void TestChatAttachments::theGalleryFindsTheEntryAndTheCaptionOfAFile()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    Air::Album::Tag shape;
+    shape.albumId = QByteArray::fromHex("0102030405060708");
+    shape.count = 2;
+    shape.hasCaption = true;
+    QVector<QByteArray> ids;
+    for (int index = 0; index < shape.count; ++index) {
+        Air::Album::Tag item = shape;
+        item.index = index;
+        ids.append(Air::Album::makeTag(item, QByteArray(16, '\x7f')));
+        const QString path = notes.filePath(QStringLiteral("album_%1.jpg").arg(index));
+        QFile bytes(path);
+        QVERIFY(bytes.open(QIODevice::WriteOnly));
+        QCOMPARE(bytes.write("123456789"), qint64(9));
+        bytes.close();
+        ToxFile file(static_cast<uint32_t>(40 + index), 0, QFileInfo(path).fileName(), path, 9,
+                     ToxFile::RECEIVING);
+        file.resumeFileId = ids.last();
+        file.status = ToxFile::INITIALIZING;
+        log->onFileUpdated(person, file);
+        file.status = ToxFile::FINISHED;
+        log->onFileUpdated(person, file);
+    }
+    Air::Album::Tag words = shape;
+    words.index = -1;
+    Message caption =
+        textAt(QStringLiteral("Words under the album"), QDateTime::currentMSecsSinceEpoch());
+    caption.wireId = Air::Album::makeTag(words, QByteArray(16, '\x3c'));
+    log->onMessageReceived(person, caption);
+    settle();
+
+    // The time of the second item, as its row in the gallery has it.
+    qint64 timeMs = -1;
+    for (size_t index = log->getFirstIdx().get(); index < log->getNextIdx().get(); ++index) {
+        const ChatLogItem& item = log->at(ChatLogIdx(index));
+        if (item.getContentType() == ChatLogItem::ContentType::fileTransfer
+            && item.getContentAsFile().file.resumeFileId == ids.at(1)) {
+            timeMs = item.getTimestamp().toMSecsSinceEpoch();
+        }
+    }
+    QVERIFY(timeMs > 0);
+    const QString said = view->albumCaptionOf(ids.at(1), timeMs);
+    QVERIFY2(said.contains(QStringLiteral("Words under the album")), qPrintable(said));
+    QCOMPARE(view->albumCaptionOf(QByteArray(32, '\x01'), timeMs), QString());
+
+    QVERIFY(view->showFileEntry(ids.at(1), false, timeMs));
+    // Not as ours, not by an id the log does not hold, not far from its time.
+    QVERIFY(!view->showFileEntry(ids.at(1), true, timeMs));
+    QVERIFY(!view->showFileEntry(QByteArray(32, '\x01'), false, timeMs));
+    QVERIFY(!view->showFileEntry(ids.at(1), false, timeMs + 10 * 60 * 1000));
 }
 
 int main(int argc, char* argv[])

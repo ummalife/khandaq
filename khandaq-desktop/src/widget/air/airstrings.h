@@ -258,6 +258,12 @@ enum class Text
     AttachmentsEmpty,
     AttachmentsNotDownloaded,
     AttachmentsGone,
+    // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 8): the gallery of a chat.
+    AttachmentsMedia,
+    AttachmentsVoiceMessages,
+    AttachmentsReadFailed,
+    ShowInChat,
+    MessageNotOnDevice,
     AttachmentMeta,
     AttachmentShowInFolder,
     DossierClearHistory,

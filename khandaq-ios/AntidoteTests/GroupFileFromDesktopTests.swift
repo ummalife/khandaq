@@ -1409,6 +1409,188 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertFalse(stops.has(file: fileKey, member: Self.desktopKey), "its request did not take back its STOP")
     }
 
+    // MARK: - A ban that comes to hold while a member's file comes (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36)
+
+    /// Another member of the group, at peer 2, and the id of their file; a moderator, at peer 15, whose entries ban
+    /// and unban members.
+    private static let otherMemberKey = String(repeating: "E2", count: 32)
+    private static let otherFileIdHex = String(repeating: "47", count: 32)
+    private static let moderatorKey = String(repeating: "F6", count: 32)
+    private static let moderatorPeer: UInt32 = 15
+
+    /// docs/GROUP-MODERATION.md rule 32: a member's file that comes when a ban of that member comes to hold stops here
+    /// at once, as on Cancel (Android's NgcGroupFileTransfer.stopKeptOut): its row stops, its sender is told once, its
+    /// part goes, and the chunks that come after keep nothing. Its sender wrote it before the ban's time, so it is what
+    /// the member sends live that the ban keeps out. Before, it came into its row. Another member's file that comes
+    /// meanwhile comes whole.
+    func testAMembersFileThatComesStopsWhenABanOfThatMemberComesToHold() throws {
+        let now = UInt64(Date().timeIntervalSince1970)
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 89, offset: 67, modulus: 151)
+        let packets = Self.packets(name: "photo.jpg", data: photo, created: UInt32(now - 600))
+        let other = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 97, offset: 71, modulus: 149)
+        let otherPackets = Self.packets(name: "other.jpg", data: other).map { Self.withFileId(0x47, $0) }
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let told = try toldTransferOfTwoMembers(of: groups, tox: tox)
+        let row = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+        let otherRow = try comingRowOfTheOtherMember(of: otherPackets, bed: bed, tox: tox, groups: groups)
+        try settle(groups)
+
+        try moderate([ModerationClasses.entry.ban(key: try Self.key(Self.desktopKey), at: now - 60)],
+                     bed: bed, tox: tox, groups: groups)
+        let chatId = try XCTUnwrap(bed.chat.groupChatIdHex)
+        XCTAssertTrue(groups.groupModerations.isBanned(key: Self.desktopKey, chatId: chatId), "the ban was not taken")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the file of the member banned goes on coming")
+        XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "its row does not stand as stopped")
+        try fileTransferQueue(of: groups).sync {}
+        XCTAssertEqual(parts(ofFile: Self.fileIdHex), [], "its part stayed")
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
+
+        for packet in packets.dropFirst(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        for packet in otherPackets.dropFirst(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2, data: packet)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { otherRow.messageFile?.fileType == .ready },
+                      "the file of the other member did not come")
+        XCTAssertEqual(FileManager.default.contents(atPath: try XCTUnwrap(otherRow.messageFile?.filePath())), other)
+        try settle(groups)
+        XCTAssertEqual(keptCopies(of: photo), [], "something of the file of the member banned is kept")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the chunks after the ban brought the file into its row")
+    }
+
+    /// Rule 32: a BEGIN the transfer took before a ban of its member came to hold, whose row the main thread had still
+    /// to make, keeps nothing: the ban stops the file at once, though it has no row yet, and the BEGIN, when it reaches
+    /// the main thread, makes no row. Its chunks keep nothing. Another member, banned and unbanned before their file
+    /// (rule 33), has their file come whole meanwhile.
+    func testABeginTakenBeforeABanOfItsMemberCameToHoldMakesNoRowAndKeepsNothing() throws {
+        let now = UInt64(Date().timeIntervalSince1970)
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 101, offset: 73, modulus: 139)
+        let packets = Self.packets(name: "photo.jpg", data: photo, created: UInt32(now - 600))
+        let other = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 103, offset: 79, modulus: 137)
+        let otherPackets = Self.packets(name: "other.jpg", data: other).map { Self.withFileId(0x47, $0) }
+        let (bed, tox, groups) = try submanagerOfMembers()
+        _ = try toldTransferOfTwoMembers(of: groups, tox: tox)
+        let otherKey = try Self.key(Self.otherMemberKey)
+        try moderate([ModerationClasses.entry.ban(key: otherKey, at: now - 300),
+                      ModerationClasses.entry.unban(key: otherKey, at: now - 200)], bed: bed, tox: tox, groups: groups)
+        let chatId = try XCTUnwrap(bed.chat.groupChatIdHex)
+        XCTAssertEqual(groups.groupModerations.held(chatId: chatId).count, 1, "the moderator's entries were not taken")
+        XCTAssertFalse(groups.groupModerations.isBanned(key: Self.otherMemberKey, chatId: chatId))
+        let otherRow = try comingRowOfTheOtherMember(of: otherPackets, bed: bed, tox: tox, groups: groups)
+        let queue = try fileTransferQueue(of: groups)
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        queue.sync {}
+        XCTAssertEqual(parts(ofFile: Self.fileIdHex).count, 1, "the transfer did not take the BEGIN")
+        try moderate([ModerationClasses.entry.ban(key: try Self.key(Self.desktopKey), at: now - 60)],
+                     bed: bed, tox: tox, groups: groups)
+        XCTAssertTrue(groups.groupModerations.isBanned(key: Self.desktopKey, chatId: chatId), "the ban was not taken")
+        queue.sync {}
+        XCTAssertEqual(parts(ofFile: Self.fileIdHex), [], "the file with no row yet goes on coming")
+        try settle(groups)
+        XCTAssertEqual(try fileRows(in: bed).count, 1, "its BEGIN made a row after the ban")
+        XCTAssertFalse(otherRow.isInvalidated)
+
+        for packet in packets.dropFirst() {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        for packet in otherPackets.dropFirst(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2, data: packet)
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { otherRow.messageFile?.fileType == .ready },
+                      "the file of the member unbanned did not come")
+        try settle(groups)
+        XCTAssertEqual(keptCopies(of: photo), [], "something of the file of the member banned is kept")
+        XCTAssertEqual(try fileRows(in: bed).count, 1, "the file of the member banned came into a row")
+    }
+
+    /// Rule 32: a member's file put together before a ban of its member came to hold, whose end the main thread had
+    /// still to take, does not come into its row: the copy goes, the row stops as on Cancel, and its sender is told.
+    func testAFileWholeBeforeABanOfItsMemberCameToHoldDoesNotComeIntoItsRow() throws {
+        let now = UInt64(Date().timeIntervalSince1970)
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 107, offset: 83, modulus: 131)
+        let packets = Self.packets(name: "photo.jpg", data: photo, created: UInt32(now - 600))
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let (_, told) = try toldTransfer(of: groups)
+        let row = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+        let queue = try fileTransferQueue(of: groups)
+
+        for packet in packets.dropFirst(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        queue.sync {}
+        XCTAssertEqual(try filePathsInProgress(of: groups), [], "the file was not put together")
+        try moderate([ModerationClasses.entry.ban(key: try Self.key(Self.desktopKey), at: now - 60)],
+                     bed: bed, tox: tox, groups: groups)
+        try settle(groups)
+        XCTAssertNotEqual(row.messageFile?.fileType, .ready, "the file came into its row after the ban")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled)
+        XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "its row does not stand as stopped")
+        XCTAssertEqual(keptCopies(of: photo), [], "the copy put together stayed")
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
+        XCTAssertEqual(try fileRows(in: bed).count, 1)
+    }
+
+    /// toldTransfer(of:) with the other member in the group too, at peer 2.
+    private func toldTransferOfTwoMembers(of groups: OCTSubmanagerGroupsImpl, tox: MembersTox) throws
+        -> GroupFileAloneLog {
+        tox.peers.append(MembersTox.Peer(peerId: 2, key: Self.otherMemberKey, name: "Other", role: .user, online: true))
+        let (transfer, told) = try toldTransfer(of: groups)
+        transfer.peerIdForPublicKeyBlock = { _, key in
+            if key.caseInsensitiveCompare(Self.desktopKey) == .orderedSame {
+                return 1
+            }
+            return key.caseInsensitiveCompare(Self.otherMemberKey) == .orderedSame ? 2 : 0
+        }
+        return told
+    }
+
+    /// The row of the other member's file of `packets`, which comes: its BEGIN and its first chunk came, from peer 2.
+    private func comingRowOfTheOtherMember(of packets: [Data], bed: GroupTestBed, tox: MembersTox,
+                                           groups: OCTSubmanagerGroupsImpl) throws -> OCTMessageAbstract {
+        for packet in packets.prefix(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2, data: packet)
+        }
+        let id = Self.otherFileIdHex
+        XCTAssertTrue(Self.within(seconds: 10) {
+            (try? self.fileRows(in: bed))?.contains { $0.messageFile?.groupMsgIdHashHex?.uppercased() == id } == true
+        }, "no row for the offer of the other member")
+        let row = try XCTUnwrap(try fileRows(in: bed).first { $0.messageFile?.groupMsgIdHashHex?.uppercased() == id })
+        XCTAssertEqual(row.messageFile?.fileType, .loading)
+        return row
+    }
+
+    /// The moderator's `entries`, sent to the group as they come when the moderator gives them, taken here at once
+    /// (docs/GROUP-MODERATION.md rules 14 and 32); the moderator is in the group from the first.
+    private func moderate(_ entries: [OCTGroupModerationEntry], bed: GroupTestBed, tox: MembersTox,
+                          groups: OCTSubmanagerGroupsImpl) throws {
+        if !tox.peers.contains(where: { $0.peerId == Self.moderatorPeer }) {
+            tox.peers.append(MembersTox.Peer(peerId: Self.moderatorPeer, key: Self.moderatorKey, name: "Moderator",
+                                             role: .moderator, online: true))
+        }
+        let packet = ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: entries)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: Self.moderatorPeer, data: packet)
+    }
+
+    /// The bytes of the key `hex`.
+    private static func key(_ hex: String) throws -> Data {
+        return try XCTUnwrap(OCTNewMemberHistory.data(hex: hex), "no key: \(hex)")
+    }
+
+    /// The hidden part of the file `idHex` in the folder of the groups of the test, each by its path in it.
+    private func parts(ofFile idHex: String) -> [String] {
+        let name = "." + idHex.lowercased() + ".part"
+        let names = FileManager.default.enumerator(atPath: incoming.path)?.allObjects as? [String] ?? []
+        return names.filter { ($0 as NSString).lastPathComponent == name }.sorted()
+    }
+
     /// The transfer of `groups`, set up, of the app's copy of the class
     /// (testTheRowOfAFileWhoseSenderLeftWaitsForThemAndGoesOn); what it sends a member alone goes to the log with it,
     /// not to toxcore, and the desktop, at peer 1, is in the group.
@@ -1418,7 +1600,8 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertTrue(groups.responds(to: setUp), "no transfer to set up")
         _ = groups.perform(setUp)
         let object = try XCTUnwrap(groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
-        let transfer = unsafeBitCast(object, to: OCTNgcGroupFileTransfer.self)
+        // As AnyObject, or Swift warns and offers unsafeDowncast, whose check of the class the app's copy fails.
+        let transfer = unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
         let log = GroupFileAloneLog()
         transfer.sendPrivatePacketBlock = { _, peer, packet, _ in
             log.add(packet, to: peer)
@@ -1438,7 +1621,7 @@ final class GroupFileFromDesktopTests: XCTestCase {
             XCTFail("the transfer keeps no STOPs")
             return nil
         }
-        return unsafeBitCast(object, to: OCTNgcFileStops.self)
+        return unsafeBitCast(object as AnyObject, to: OCTNgcFileStops.self)
     }
 
     /// Waits until what went to the queue of the transfer of `groups` ran, and what it handed the main thread.

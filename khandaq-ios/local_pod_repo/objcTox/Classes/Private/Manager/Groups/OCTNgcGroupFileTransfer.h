@@ -458,6 +458,14 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 - (NSSet<NSString *> *)incomingFilePathsInProgress;
 
 /**
+ * KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rules 32 and 36): the files of members that come into group `groupNumber`
+ * now, each by its id (upper-case hex) with the key its row is looked up by: its author for a file of a row of the
+ * history that keeps its author's signature, else the member that sends it. Those a ban that comes to hold stops
+ * (Android's NgcGroupFileTransfer.stopKeptOut). From any thread.
+ */
+- (NSDictionary<NSString *, NSString *> *)incomingFilesComingInGroupNumber:(uint32_t)groupNumber;
+
+/**
  * KHANDAQ (0.2.57): the hidden file the chunks of the group file `msgIdHex`, to go to `filePath`, are written to until
  * the last one is in: ".<msgIdHex in lower case>.part" in the folder of `filePath`. Nothing is under the file's name
  * before that.

@@ -796,6 +796,90 @@ final class GroupFileRecordClientTests: XCTestCase {
                           "the bytes of the member asked before the ban filled the row of a file written after it")
     }
 
+    /// docs/GROUP-MODERATION.md rule 36 (GRP-33): the bytes of a file of the history that the member that holds it
+    /// sends, under way when a ban of its author comes to hold, stop at once when the author wrote the file after the
+    /// ban's time (Android's NgcGroupFileTransfer.stopKeptOut): its row stops as on Cancel, and nothing of the file is
+    /// kept. The file of before the ban's time comes into its row from that member, as before (rule 32). Before, a
+    /// BEGIN taken before the ban came brought the file into its row.
+    func testTheBytesOfAFileWrittenAfterTheBanStopWhenTheBanComesToHoldWhileTheyCome() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        downloads(true, in: world)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let after = Self.file(0xED, name: "after.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let before = Self.file(0xEE, name: "before.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        let files = [(after, now - 600), (before, now - 1_200)]
+        for (file, ts) in files {
+            serve(try record(of: file, ts: ts, signer: authorSigner, in: world.bed, holds: true), from: Self.relayPeer,
+                  in: world)
+        }
+        let byId = try rowsById(in: world.bed)
+        let afterRow = try XCTUnwrap(byId[after.idHex], "no row of a record")
+        let beforeRow = try XCTUnwrap(byId[before.idHex])
+        XCTAssertTrue(Self.within(seconds: 10) {
+            Set(world.tox.requestedOfHolders.map { $0.id }).isSuperset(of: [after.idHex, before.idHex])
+        }, "the member that holds the files was not asked for them")
+        for (file, ts) in files {
+            for packet in Self.packets(of: file, created: UInt32(ts)).prefix(2) {
+                serve(packet, from: Self.relayPeer, in: world)
+            }
+        }
+        try transferRan(in: world)
+        settle(0)
+        XCTAssertEqual(kept(of: after, in: world).count, 1, "the member that holds the file did not begin to send it")
+
+        try banTheAuthor(at: now - 900, in: world)
+        XCTAssertEqual(afterRow.messageFile?.fileType, .canceled, "the file written after the ban goes on coming")
+        XCTAssertEqual(afterRow.messageFile?.pausedBy, .userCancel, "its row does not stand as stopped")
+        try transferRan(in: world)
+        XCTAssertEqual(kept(of: after, in: world), [], "its part stayed")
+        for (file, ts) in files {
+            for packet in Self.packets(of: file, created: UInt32(ts)).dropFirst(2) {
+                serve(packet, from: Self.relayPeer, in: world)
+            }
+        }
+        XCTAssertTrue(Self.within(seconds: 15) { beforeRow.messageFile?.fileType == .ready },
+                      "the bytes of a file written before the ban did not come (rule 32)")
+        let beforePath = try XCTUnwrap(beforeRow.messageFile?.filePath())
+        XCTAssertEqual(FileManager.default.contents(atPath: beforePath), before.bytes)
+        settle(0.5)
+        XCTAssertEqual(afterRow.messageFile?.fileType, .canceled,
+                       "the bytes that came after the ban filled the row of a file written after it")
+        XCTAssertEqual(kept(of: after, in: world), [], "something of the file written after the ban is kept")
+    }
+
+    /// Rule 32 (GRP-33): a tap on a member's file whose bytes the entries keep out now asks nobody for them: not one
+    /// packet of the file goes, the transfer puts nothing of it together, and its row stops at once, as on Cancel.
+    /// Before, the tap asked the whole group for the file. Once the member is unbanned, a tap asks the group for it
+    /// again (rule 33).
+    func testATapOnAFileTheEntriesKeepOutAsksNobodyAndStopsItsRow() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let file = Self.file(0xEF, name: "live.jpg", count: Self.chunked)
+        deliver(Self.packets(of: file, created: UInt32(now - 600))[0], from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 10) { (try? self.rowsById(in: world.bed))?[file.idHex] != nil },
+                      "no row for the offer")
+        let row = try XCTUnwrap(try rowsById(in: world.bed)[file.idHex])
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "the file does not wait for a tap")
+        try banTheAuthor(at: now - 60, in: world)
+        try transferRan(in: world)
+        let named = world.tox.named.filter { $0 == file.idHex }.count
+
+        try world.api.fetchGroupFile(forMessage: row)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the tap asked for a file the entries keep out")
+        XCTAssertEqual(row.messageFile?.pausedBy, .userCancel, "its row does not stand as stopped")
+        try transferRan(in: world)
+        XCTAssertEqual(try filesInProgress(in: world), [], "the transfer puts the file together")
+        XCTAssertEqual(world.tox.named.filter { $0 == file.idHex }.count, named, "a packet of the file went")
+
+        try unbanTheAuthor(at: now - 30, in: world)
+        try world.api.fetchGroupFile(forMessage: row)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, "a tap after the unban did not ask for the file")
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.requested.contains(file.idHex) },
+                      "a tap after the unban did not ask the group for the file")
+    }
+
     /// A row that keeps its author's signature and that no member said it holds asks its author alone for its bytes,
     /// never the whole group (rule 6): a tap asks the author for the whole file, and then for the chunks it misses,
     /// whether the tap or the author's BEGIN opened its transfer. A row whose author is not in the group asks nobody.
@@ -1851,6 +1935,48 @@ final class GroupFileRecordClientTests: XCTestCase {
                       "the ban was not taken")
     }
 
+    /// The moderator's unban of the author at `at`, sent to the group as it comes, taken here at once (rule 33).
+    private func unbanTheAuthor(at: UInt64, in world: World) throws {
+        let unban = ModerationClasses.entry.unban(key: Data(Self.hexBytes(Self.authorKey)), at: at)
+        deliver(ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [unban]),
+                from: Self.moderatorPeer, in: world)
+        XCTAssertFalse(world.groups.groupModerations.isBanned(key: Self.authorKey,
+                                                              chatId: try XCTUnwrap(world.bed.chat.groupChatIdHex)),
+                       "the unban was not taken")
+    }
+
+    /// Waits until what went to the queue of the transfer of `world` ran (sendQueue): the packets of a file, a fetch
+    /// and a stop.
+    private func transferRan(in world: World) throws {
+        let transfer = try XCTUnwrap(world.groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        let queue = try XCTUnwrap(transfer.value(forKey: "sendQueue") as? DispatchQueue, "no queue of the transfer")
+        queue.sync {}
+    }
+
+    /// The files the transfer of `world` puts together now and their parts (incomingFilePathsInProgress).
+    private func filesInProgress(in world: World) throws -> Set<String> {
+        let transfer = try XCTUnwrap(world.groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        return try XCTUnwrap(transfer.value(forKey: "incomingFilePathsInProgress") as? Set<String>,
+                             "no files of the transfer")
+    }
+
+    /// What the folder of `world` keeps of `file`: each copy of its bytes and its hidden part, by their paths in it.
+    /// The profile's own files are not read: its Realm, and the pipe Realm keeps beside it, which a read would wait on.
+    private func kept(of file: SharedFile, in world: World) -> [String] {
+        let root = world.bed.directory.path
+        let part = "." + file.idHex.lowercased() + ".part"
+        let names = FileManager.default.enumerator(atPath: root)?.allObjects as? [String] ?? []
+        return names.filter { name in
+            guard !name.hasPrefix("profile.realm") else {
+                return false
+            }
+            let path = (root as NSString).appendingPathComponent(name)
+            let type = (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType
+            return (name as NSString).lastPathComponent == part
+                || (type == .typeRegular && FileManager.default.contents(atPath: path) == file.bytes)
+        }.sorted()
+    }
+
     /// The record (02 53) of `file` by `author` at `ts`: signed by `signer` over the pre-image of rule 1 in the bed's
     /// group, or by nobody; saying `size` in place of the size of its bytes; saying that its sender holds the file
     /// (bit 1) when `holds`; with the hash of the file's tail and not the tail (bit 2) when `withheld`.
@@ -2019,6 +2145,7 @@ private final class RecordTox: NSObject {
     private var askedAlone: [(peer: UInt32, id: String, length: Int)] = []
     private var askedOfHolders: [(peer: UInt32, id: String, length: Int)] = []
     private var unconfirmedPeers: [MembersTox.Peer] = []
+    private var namedIds: [String] = []
 
     init(members: MembersTox, real: OCTTox) {
         self.members = members
@@ -2056,6 +2183,14 @@ private final class RecordTox: NSObject {
         return askedOfHolders
     }
 
+    /// What each packet of Khandaq's (66 77 88 11 34 35) that went, to the group or to one member, holds where a packet
+    /// of a file holds the id of its file (bytes 8 to 40), upper case, in order (GRP-33).
+    var named: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return namedIds
+    }
+
     /// Members toxcore lists again while it tries to reach them (MED-16): their keys have peers, and its list of the
     /// members of the group (MembersTox's peers) has them not.
     var unconfirmed: [MembersTox.Peer] {
@@ -2087,6 +2222,7 @@ private final class RecordTox: NSObject {
 
     @objc(groupSendCustomPacket:groupNumber:lossless:error:)
     func groupSendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
+        note(data)
         if let request = Self.requestedFile(in: data) {
             lock.lock()
             asked.insert(request.id)
@@ -2098,6 +2234,7 @@ private final class RecordTox: NSObject {
     @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
     func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
                                       error: NSErrorPointer) -> Bool {
+        note(data)
         guard let request = Self.requestedFile(in: data) else {
             do {
                 try real.groupSendCustomPrivatePacket(data, groupNumber: groupNumber, peerId: peerId, lossless: lossless)
@@ -2116,6 +2253,17 @@ private final class RecordTox: NSObject {
         }
         lock.unlock()
         return true
+    }
+
+    private func note(_ data: Data) {
+        let bytes = [UInt8](data)
+        guard bytes.count >= 40, Array(bytes[0 ..< 6]) == [0x66, 0x77, 0x88, 0x11, 0x34, 0x35] else {
+            return
+        }
+        let id = bytes[8 ..< 40].map { String(format: "%02X", $0) }.joined()
+        lock.lock()
+        namedIds.append(id)
+        lock.unlock()
     }
 
     /// The id of the file a REQUEST (01 14) or a request to a member that holds it (02 54) asks for, upper case, and

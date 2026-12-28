@@ -1265,7 +1265,8 @@ enum ChatFileMediaLoader {
 
     /// KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): whether a file of this type and name is drawn as a picture
     /// once it is here: an image by its type, but an AVIF only where the device decodes it (LargeFileRules.decodesAVIF,
-    /// iOS 16), by the rule and not by whether the system's table of types names AVIF an image on iOS 15.
+    /// iOS 16), by the rule and not by whether the system's table of types names AVIF an image on iOS 15. KHANDAQ
+    /// (28.12.2026): an SVG never, by its name (LargeFileRules.svgNames) or its type.
     static func isDrawnImage(uti: String?, fileName: String?) -> Bool {
         return isDrawnImage(uti: uti, fileName: fileName, decodesAVIF: LargeFileRules.decodesAVIF)
     }
@@ -1276,6 +1277,9 @@ enum ChatFileMediaLoader {
             return false
         }
         let ext = ((NameDisplay.text(fileName) ?? "") as NSString).pathExtension.lowercased()
+        if LargeFileRules.svgNames.contains(ext) || UTType(uti)?.conforms(to: .svg) == true {
+            return false
+        }
         if ext == LargeFileRules.avif || uti == "public.avif" {
             return decodesAVIF
         }

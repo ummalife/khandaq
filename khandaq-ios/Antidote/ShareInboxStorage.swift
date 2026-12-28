@@ -272,7 +272,10 @@ enum ShareInboxStorage {
               let type = UTType(filenameExtension: (name as NSString).pathExtension) else {
             return false
         }
-        return (type.conforms(to: .image) && !type.conforms(to: .gif)) || type.conforms(to: .movie)
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): nor an SVG, a file as the app takes it (isDrawnImage of
+        // ChatFileMediaLoader, which the share extension, which builds this file too, does not have).
+        return (type.conforms(to: .image) && !type.conforms(to: .gif) && !type.conforms(to: .svg))
+            || type.conforms(to: .movie)
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): which of `items` go through the send preview of the chat they are

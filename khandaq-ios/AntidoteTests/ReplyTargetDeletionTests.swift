@@ -303,6 +303,21 @@ final class ReplyTargetDeletionTests: XCTestCase {
         XCTAssertEqual(ReplyHeads.words(of: head, in: headsChat), .pictureName(String(localized: "media_label_photo")))
     }
 
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG near the head of a reply is no picture, as on every
+    /// client: a quote of its caption deleted here names no photo. A photo beside it stays one.
+    func testAnSVGNearTheHeadOfAReplyIsNoPicture() throws {
+        let (chat, realmManager) = try makeChat()
+        let drawing = try theirs(file: "drawing.svg", sentAt: written, in: chat, realmManager)
+        let photo = try theirs(file: "photo.jpg", sentAt: written, in: chat, realmManager)
+        func picture(_ message: OCTMessageAbstract) -> String? {
+            return ReplyHeads.near(message, authors: .group(ownTail: nil), isGroup: true, names: ReplyAuthorNames([]),
+                                   withholds: { _ in false }).picture?.name
+        }
+
+        XCTAssertNil(picture(drawing), "an SVG is a photo")
+        XCTAssertEqual(picture(photo), String(localized: "media_label_photo"))
+    }
+
     func testATextOfAPersonWhoseClockIsAheadIsMarkedByTheSecondItSays() throws {
         // KHANDAQ (MSG-47, version 11): its trailer says a minute after it came; it came live and stands where it came,
         // shown when it came, and the head of a reply written here names it by the second it says (2.4.3). Kept by the

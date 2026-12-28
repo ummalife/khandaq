@@ -71,7 +71,8 @@ enum OutgoingMedia {
         if ChatFileMediaLoader.isVideoFile(uti: uti, fileName: fileName) {
             return true
         }
-        return type?.conforms(to: .image) == true ? false : nil
+        // KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): a photo as the log draws one, so never an SVG, a file.
+        return ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: fileName) ? false : nil
     }
 
     /// Section 1: a file shared into Khandaq from another app goes as media when its name says a photo or a video (a
@@ -83,7 +84,7 @@ enum OutgoingMedia {
         if type.conforms(to: .movie) {
             return true
         }
-        return type.conforms(to: .image) ? false : nil
+        return ChatFileMediaLoader.isDrawnImage(uti: type.identifier, fileName: name) ? false : nil
     }
 
     // MARK: - Pictures this client encodes (section 4)

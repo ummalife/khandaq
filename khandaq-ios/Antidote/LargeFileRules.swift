@@ -383,6 +383,11 @@ extension LargeFileRules {
         return false
     }
 
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG is a file on every client, before and after its bytes:
+    /// the system draws no picture from such a file (UIImage), and a tap opens it in QuickLook. One by these names, in
+    /// any case, or by its type, public.svg-image (ChatFileMediaLoader.isDrawnImage).
+    static let svgNames: Set<String> = ["svg", "svgz"]
+
     /// By the letters after the last dot of the name, in any case; a name without a dot, or of a dot alone before
     /// them, is a file.
     static func kindBeforeBytes(of name: String?) -> TheirFileKind {

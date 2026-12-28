@@ -66,6 +66,19 @@ final class ReplyQuoteLabelTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): a reply to an SVG quotes its name, as Android and the desktop
+    /// do: an SVG is a file on every client, by its name or by the type it kept. The quote said "Photo".
+    func testTheQuoteOfAnSVGIsItsName() {
+        let vectors: [(name: String, uti: String?)] = [
+            ("drawing.svg", nil),
+            ("Plan.SVG", "public.svg-image"),
+            ("map.svgz", "public.svg-image"),
+        ]
+        let quotes = vectors.map { MessageReplyHelper.replyPreviewLabel(fileName: $0.name, filePath: nil, uti: $0.uti) }
+        XCTAssertEqual(quotes, vectors.map { $0.name })
+        XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: "drawing.png", filePath: nil, uti: nil), "Photo")
+    }
+
     func testTheWordsOfTheKindsAreAndroidsInRussian() {
         AppLanguage.set("ru")
 

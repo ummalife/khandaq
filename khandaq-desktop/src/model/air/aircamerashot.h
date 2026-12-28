@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/air/aircameraquality.h"
 #include "src/model/air/aircircleencoder.h"
 
 #include <QSize>
@@ -58,6 +59,34 @@ AirCircleEncoder::Format videoFormat(const QSize& camera);
 
 /** The time a video has run and the most it may, as the camera shows it: "0:05 / 10:00". */
 QString timeText(qint64 elapsedMs);
+
+/**
+ * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): the longest video of quality, in ms.
+ * Ten minutes, the length the phones' cameras record. Full HD takes twice the data: while this
+ * build sends no group file over 200 MiB (groupV2Send, LargeFiles::groupV2Send), five minutes of
+ * it, so that a video stays one every group takes; with that on, ten.
+ */
+constexpr qint64 videoLimitMs(Air::CameraQuality::Choice, bool)
+{
+    // Declared with the behaviour the app had: one length for every video.
+    return maxVideoMs;
+}
+
+/**
+ * The size of the pictures of a video in quality of a camera whose pictures are camera: as
+ * videoSize, in the box of the quality in force (Air::CameraQuality::acting): 1280 by 720 in HD,
+ * 1920 by 1080 in Full HD.
+ */
+QSize videoSize(const QSize& camera, Air::CameraQuality::Choice quality);
+
+/**
+ * What x264 codes a video in quality of that camera as: in HD 2000 kbit/s under 2400, level 3.1,
+ * on one thread; in Full HD 4000 under 4800, level 4, on four threads.
+ */
+AirCircleEncoder::Format videoFormat(const QSize& camera, Air::CameraQuality::Choice quality);
+
+/** The time a video has run and the most it may, limitMs: "0:05 / 5:00". */
+QString timeText(qint64 elapsedMs, qint64 limitMs);
 
 } // namespace CameraShot
 } // namespace Air

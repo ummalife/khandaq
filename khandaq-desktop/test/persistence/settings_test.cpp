@@ -92,6 +92,7 @@ private slots:
     void theCallOnTopIsOnAndItsPlacesAreKeptPerScreen();
     void noiseReductionAndTheLevelAreOnUntilTurnedOff();
     void theAudioQualityIsHighMediumOrLow();
+    void theCameraQualityIsHdUntilFullHdIsChosen();
     void theSoundSetIsDropsUntilChosen();
     void anUnknownSoundSetIsKept();
     void pinnedChatsAreKeptWithTheProfile();
@@ -423,6 +424,35 @@ void TestSettings::theAudioQualityIsHighMediumOrLow()
     QCOMPARE(again.getAudioBitrate(), 16);
     QCOMPARE(Settings::audioQualityOf(20), 16);
     QCOMPARE(Settings::audioQualityOf(48), 64);
+}
+
+void TestSettings::theCameraQualityIsHdUntilFullHdIsChosen()
+{
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): Video/cameraQuality, "hd" or
+    // "fullhd" as the iOS client keeps it; HD until Full HD is chosen, and HD for what this version
+    // does not know.
+    {
+        Settings settings(messages);
+        QCOMPARE(Air::CameraQuality::key(settings.getCameraQuality()), QStringLiteral("hd"));
+        settings.setCameraQuality(Air::CameraQuality::Choice::FullHd);
+        QCOMPARE(Air::CameraQuality::key(settings.getCameraQuality()), QStringLiteral("fullhd"));
+        settings.saveGlobal();
+    }
+    {
+        QSettings ini(iniPath(), QSettings::IniFormat);
+        QCOMPARE(ini.value(QStringLiteral("Video/cameraQuality")).toString(),
+                 QStringLiteral("fullhd"));
+    }
+    {
+        Settings again(messages);
+        QCOMPARE(Air::CameraQuality::key(again.getCameraQuality()), QStringLiteral("fullhd"));
+    }
+    {
+        QSettings ini(iniPath(), QSettings::IniFormat);
+        ini.setValue(QStringLiteral("Video/cameraQuality"), QStringLiteral("standard"));
+    }
+    Settings unknown(messages);
+    QCOMPARE(Air::CameraQuality::key(unknown.getCameraQuality()), QStringLiteral("hd"));
 }
 
 void TestSettings::theSoundSetIsDropsUntilChosen()

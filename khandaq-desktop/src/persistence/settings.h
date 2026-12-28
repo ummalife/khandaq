@@ -500,6 +500,9 @@ public:
     float getCamVideoFPS() const override;
     void setCamVideoFPS(float newValue) override;
 
+    Air::CameraQuality::Choice getCameraQuality() const override;
+    void setCameraQuality(Air::CameraQuality::Choice quality) override;
+
     /**
      * KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md sections 1.2 and 3), in khandaq.ini: Keep
      * the call on top, and where the small window of a call was let go on each screen

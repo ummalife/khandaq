@@ -66,6 +66,8 @@ public:
         std::function<void()> switchCamera;
         /** After the camera closed: the device of Settings again, for the next call. */
         std::function<void()> restore;
+        /** KHANDAQ (task 55): Camera quality of Settings > Calls; null: HD. */
+        std::function<Air::CameraQuality::Choice()> quality;
     };
 
     /** What a video hands over: the coded pictures and the sound, not yet a file. */
@@ -109,6 +111,11 @@ public:
     bool isRecording() const;
     /** The length of the sound taken so far: the time of the video. */
     qint64 elapsedMs() const;
+    /**
+     * KHANDAQ (task 55): the most the video being recorded, or the last one, may last: the
+     * maxVideoMs given, else that of its quality (Air::CameraShot::videoLimitMs).
+     */
+    qint64 videoLimitMs() const;
     /**
      * Ends the video: the microphone closes, the pictures still with x264 are coded, then done gets
      * what was recorded (on the main thread). The camera stays open. False, and done is not

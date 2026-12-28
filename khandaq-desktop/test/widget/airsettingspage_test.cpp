@@ -332,6 +332,7 @@ private slots:
     void theWordsAreTheContractsInEveryLanguage();
     void notificationsAreInTheOrderOfX7();
     void theCallsSayTheirLinesUnderTheirRows();
+    void fullHdStandsOffWhereTheCameraCannotGiveIt();
     void settingsShots();
     void theSecondSpaceShowsOnlyItsOwnLockRows();
     void theLevelOfNotificationsStandsInPlaceOfShowMessageText();
@@ -1359,7 +1360,8 @@ void TestAirSettingsPage::notificationsAreInTheOrderOfX7()
 /**
  * KHANDAQ (K5, X-2; docs/PARITY-settings.md, Calls; DESIGN-call-quality.md section 3): Call sound with Audio quality
  * first (High, Medium, Low, its line under it saying when it applies), then Echo cancellation, Noise reduction and
- * Automatic microphone level, each with its line under it, not in a tooltip; Call video with Camera resolution.
+ * Automatic microphone level, each with its line under it, not in a tooltip; Call video with Camera
+ * quality, HD or Full HD, and its line under it (task 55, DESIGN-call-quality.md section 8).
  */
 void TestAirSettingsPage::theCallsSayTheirLinesUnderTheirRows()
 {
@@ -1375,7 +1377,6 @@ void TestAirSettingsPage::theCallsSayTheirLinesUnderTheirRows()
     QVERIFY(sound && video);
     QCOMPARE(sound->title(), QStringLiteral("Call sound"));
     QCOMPARE(video->title(), QStringLiteral("Call video"));
-    QCOMPARE(form->findChild<QLabel*>(QStringLiteral("resolutionLabel"))->text(), QStringLiteral("Camera resolution"));
     auto* const quality = form->findChild<QComboBox*>(QStringLiteral("audioQualityComboBox"));
     QVERIFY(quality);
     QStringList items;
@@ -1432,6 +1433,79 @@ void TestAirSettingsPage::theCallsSayTheirLinesUnderTheirRows()
     }
     // The devices and their levels after the switches.
     QVERIFY(rowOf(form->findChild<QWidget*>(QStringLiteral("outDevCombobox"))) > last);
+    // Camera quality under the device of the camera, with its line under it; the list of the
+    // screens between them, for a screen alone.
+    auto* const cameraGrid = video->findChild<QGridLayout*>(QStringLiteral("gridLayout_2"));
+    auto* const cameraLabel = form->findChild<QLabel*>(QStringLiteral("cameraQualityLabel"));
+    auto* const choices = form->findChild<AirSegment*>(QStringLiteral("cameraQualitySegment"));
+    auto* const cameraLine = form->findChild<QLabel*>(QStringLiteral("cameraQualityNote"));
+    auto* const device = form->findChild<QWidget*>(QStringLiteral("videoDevCombobox"));
+    auto* const screens = form->findChild<QWidget*>(QStringLiteral("videoModescomboBox"));
+    QVERIFY(cameraGrid && cameraLabel && choices && cameraLine && device && screens);
+    QCOMPARE(cameraLabel->text(), QStringLiteral("Camera quality"));
+    QCOMPARE(cameraLabel->toolTip(), QString());
+    QVERIFY(choices->choice(0) && choices->choice(1) && !choices->choice(2));
+    QCOMPARE(choices->choice(0)->text(), QStringLiteral("HD"));
+    QCOMPARE(choices->choice(1)->text(), QStringLiteral("Full HD"));
+    QCOMPARE(cameraLine->text(),
+             QStringLiteral("For calls and for videos you record in Khandaq. Full HD is sharper "
+                            "and takes more data; a call still sends what the network carries. "
+                            "Applies from the next call."));
+    QVERIFY(cameraLine->property("airNote").toBool());
+    const auto cameraRowOf = [cameraGrid](QWidget* widget) {
+        int row = -1;
+        int column = 0;
+        int rowSpan = 0;
+        int columnSpan = 0;
+        cameraGrid->getItemPosition(cameraGrid->indexOf(widget), &row, &column, &rowSpan,
+                                    &columnSpan);
+        return row;
+    };
+    QCOMPARE(cameraRowOf(device), 0);
+    QCOMPARE(cameraRowOf(screens), 1);
+    QCOMPARE(cameraRowOf(cameraLabel), 2);
+    QCOMPARE(cameraRowOf(choices), 2);
+    QCOMPARE(cameraRowOf(cameraLine), 3);
+    QVERIFY(!screens->isVisibleTo(form));
+    page.reset();
+}
+
+/**
+ * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): where the camera cannot give Full HD
+ * (here no camera at all), Full HD stands off and the line under the row says so; a Full HD kept
+ * there shows as HD, as it acts, and stays kept until HD is taken.
+ */
+void TestAirSettingsPage::fullHdStandsOffWhereTheCameraCannotGiveIt()
+{
+    settings->setCameraQuality(Air::CameraQuality::Choice::FullHd);
+    SilentAudio audio;
+    CameraSource camera(*settings);
+    Style style;
+    auto* const form = new AVForm(audio, nullptr, camera, settings.get(), settings.get(), style);
+    page.reset(new AirSettingsPage(*settings, nullptr, info, *local, form, nullptr));
+    page->resize(960, 720);
+    page->show();
+    auto* const quality = form->findChild<AirSegment*>(QStringLiteral("cameraQualitySegment"));
+    auto* const off = form->findChild<QLabel*>(QStringLiteral("cameraQualityOffNote"));
+    QVERIFY(quality && off);
+    QCOMPARE(quality->current(), 0);
+    QVERIFY(quality->choice(0)->isEnabled());
+    QVERIFY(!quality->choice(1)->isEnabled());
+    QVERIFY(off->isVisibleTo(form));
+    QCOMPARE(off->text(), QStringLiteral("Full HD is not available on this device."));
+    QVERIFY(off->property("airNote").toBool());
+    QCOMPARE(Air::CameraQuality::key(settings->getCameraQuality()), QStringLiteral("fullhd"));
+    // Neither an arrow nor a click takes it.
+    quality->choice(0)->setFocus();
+    QTest::keyClick(quality->choice(0), Qt::Key_Right);
+    QCOMPARE(quality->current(), 0);
+    QTest::mouseClick(quality->choice(1), Qt::LeftButton);
+    QCOMPARE(quality->current(), 0);
+    QCOMPARE(Air::CameraQuality::key(settings->getCameraQuality()), QStringLiteral("fullhd"));
+    // HD taken is kept.
+    QTest::mouseClick(quality->choice(0), Qt::LeftButton);
+    QCOMPARE(quality->current(), 0);
+    QCOMPARE(Air::CameraQuality::key(settings->getCameraQuality()), QStringLiteral("hd"));
     page.reset();
 }
 

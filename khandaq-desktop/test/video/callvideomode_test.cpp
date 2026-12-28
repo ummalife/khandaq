@@ -18,12 +18,16 @@
 */
 
 // KHANDAQ (calls video, 30.11.2026): the size of the camera in a call (CallVideoMode).
+// KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the size of Camera quality, HD or Full
+// HD, as on the phones; no frame is fitted into 1280x720 any more (the ladder's, CallVideoLadder).
 
 #include "src/video/callvideomode.h"
 
 #include <QtTest/QtTest>
 
 namespace {
+using Air::CameraQuality::Choice;
+
 /** The modes of a laptop's camera, as avfoundation lists them: 1080p first. */
 QVector<VideoMode> laptopCamera()
 {
@@ -33,10 +37,27 @@ QVector<VideoMode> laptopCamera()
             VideoMode(320, 240, 0, 0, 30.0f)};
 }
 
+/** The laptop's camera without the modes of height. */
+QVector<VideoMode> laptopCameraWithout(int height)
+{
+    QVector<VideoMode> modes;
+    for (const VideoMode& mode : laptopCamera()) {
+        if (mode.height != height) {
+            modes.append(mode);
+        }
+    }
+    return modes;
+}
+
 QString shown(const VideoMode& mode)
 {
     const double fps = static_cast<double>(mode.FPS);
     return QStringLiteral("%1x%2 at %3").arg(mode.width).arg(mode.height).arg(fps);
+}
+
+QString opens(const QVector<VideoMode>& modes, Choice quality)
+{
+    return shown(CallVideoMode::preferred(modes, quality));
 }
 } // namespace
 
@@ -44,86 +65,110 @@ class TestCallVideoMode : public QObject
 {
     Q_OBJECT
 private slots:
-    void aCameraOpensAt640x480At30();
-    void elseAt720pAt30();
-    void elseTheLargestWithin720pAt24OrMore();
+    void inHdACameraOpensAt720pAt30();
+    void inFullHdAt1080pAt30();
+    void withoutThatSizeTheNextOfItsQuality();
+    void eachSizeAtTheRateNearest30Of24To60();
+    void elseTheLargestWithinTheBoxOfTheQuality();
     void elseTheSmallestThereIs();
-    void theSettingsShowTheModeACallOpens();
     void noModesLeaveItToTheDevice();
-    void aFrameGoesNoLargerThan720p_data();
-    void aFrameGoesNoLargerThan720p();
+    void theIndexIsThatOfTheMode();
+    void fullHdIsOnOfferWhereTheCameraOpensAt1080Lines();
+    void theBoxesOfTheQualities();
 };
 
-void TestCallVideoMode::aCameraOpensAt640x480At30()
+void TestCallVideoMode::inHdACameraOpensAt720pAt30()
 {
-    // Not 1080p, the first the device lists, nor 640x480 at 60.
-    const VideoMode mode = CallVideoMode::preferred(laptopCamera());
-    QCOMPARE(shown(mode), shown(VideoMode(640, 480, 0, 0, 30.0f)));
+    // Not 1080p, the first the device lists, nor 640x480, which a call opened at before.
+    QCOMPARE(opens(laptopCamera(), Choice::Hd), shown(VideoMode(1280, 720, 0, 0, 30.0f)));
 }
 
-void TestCallVideoMode::elseAt720pAt30()
+void TestCallVideoMode::inFullHdAt1080pAt30()
 {
-    QVector<VideoMode> modes = laptopCamera();
-    modes.remove(4, 2);
-    QCOMPARE(shown(CallVideoMode::preferred(modes)), shown(VideoMode(1280, 720, 0, 0, 30.0f)));
+    QCOMPARE(opens(laptopCamera(), Choice::FullHd), shown(VideoMode(1920, 1080, 0, 0, 30.0f)));
 }
 
-void TestCallVideoMode::elseTheLargestWithin720pAt24OrMore()
+void TestCallVideoMode::withoutThatSizeTheNextOfItsQuality()
 {
-    // 1080p goes over, 720p is too slow; of 800x600 the rate nearest 30.
-    const QVector<VideoMode> modes{VideoMode(1920, 1080, 0, 0, 30.0f),
+    QCOMPARE(opens(laptopCameraWithout(720), Choice::Hd), shown(VideoMode(640, 480, 0, 0, 30.0f)));
+    QCOMPARE(opens(laptopCameraWithout(1080), Choice::FullHd),
+             shown(VideoMode(1280, 720, 0, 0, 30.0f)));
+    QCOMPARE(opens(laptopCameraWithout(1080).mid(2), Choice::FullHd),
+             shown(VideoMode(640, 480, 0, 0, 30.0f)));
+}
+
+void TestCallVideoMode::eachSizeAtTheRateNearest30Of24To60()
+{
+    // 1080p at 15 fps is too slow for a call: Full HD opens at 720p.
+    const QVector<VideoMode> slow{VideoMode(1920, 1080, 0, 0, 15.0f),
+                                  VideoMode(1280, 720, 0, 0, 30.0f)};
+    QCOMPARE(opens(slow, Choice::FullHd), shown(VideoMode(1280, 720, 0, 0, 30.0f)));
+    // A camera of 25 and 50 fps opens at 25; one of 60 fps only, at 60.
+    const QVector<VideoMode> pal{VideoMode(1920, 1080, 0, 0, 50.0f),
+                                 VideoMode(1920, 1080, 0, 0, 25.0f),
+                                 VideoMode(1920, 1080, 0, 0, 120.0f)};
+    QCOMPARE(opens(pal, Choice::FullHd), shown(VideoMode(1920, 1080, 0, 0, 25.0f)));
+    const QVector<VideoMode> fast{VideoMode(1280, 720, 0, 0, 60.0f)};
+    QCOMPARE(opens(fast, Choice::Hd), shown(VideoMode(1280, 720, 0, 0, 60.0f)));
+}
+
+void TestCallVideoMode::elseTheLargestWithinTheBoxOfTheQuality()
+{
+    // 1440p goes over either box, 720p is too slow; of the rest the largest within the box.
+    const QVector<VideoMode> modes{VideoMode(2560, 1440, 0, 0, 30.0f),
                                    VideoMode(1280, 720, 0, 0, 10.0f),
+                                   VideoMode(1600, 900, 0, 0, 25.0f),
                                    VideoMode(800, 600, 0, 0, 24.0f),
                                    VideoMode(800, 600, 0, 0, 29.97f),
                                    VideoMode(352, 288, 0, 0, 30.0f),
                                    VideoMode(1024, 576, 0, 0, 120.0f)};
-    QCOMPARE(shown(CallVideoMode::preferred(modes)), shown(VideoMode(800, 600, 0, 0, 29.97f)));
+    QCOMPARE(opens(modes, Choice::FullHd), shown(VideoMode(1600, 900, 0, 0, 25.0f)));
+    // Of 800x600 the rate nearest 30.
+    QCOMPARE(opens(modes, Choice::Hd), shown(VideoMode(800, 600, 0, 0, 29.97f)));
 }
 
 void TestCallVideoMode::elseTheSmallestThereIs()
 {
-    // Nothing fits: the smallest, which the frames are scaled down from.
+    // Nothing fits: the smallest, which the ladder takes down to the lines of the quality.
     const QVector<VideoMode> modes{VideoMode(3840, 2160, 0, 0, 30.0f),
-                                   VideoMode(1920, 1080, 0, 0, 30.0f)};
-    QCOMPARE(shown(CallVideoMode::preferred(modes)), shown(VideoMode(1920, 1080, 0, 0, 30.0f)));
+                                   VideoMode(2560, 1440, 0, 0, 30.0f)};
+    QCOMPARE(opens(modes, Choice::Hd), shown(VideoMode(2560, 1440, 0, 0, 30.0f)));
+    QCOMPARE(opens(modes, Choice::FullHd), shown(VideoMode(2560, 1440, 0, 0, 30.0f)));
 }
 
 void TestCallVideoMode::noModesLeaveItToTheDevice()
 {
-    const VideoMode none = CallVideoMode::preferred(QVector<VideoMode>());
-    QCOMPARE(none.width, 0);
-    QCOMPARE(none.height, 0);
+    for (const Choice quality : {Choice::Hd, Choice::FullHd}) {
+        const VideoMode none = CallVideoMode::preferred(QVector<VideoMode>(), quality);
+        QCOMPARE(none.width, 0);
+        QCOMPARE(none.height, 0);
+        QCOMPARE(CallVideoMode::preferredIndex(QVector<VideoMode>(), quality), -1);
+    }
 }
 
-void TestCallVideoMode::aFrameGoesNoLargerThan720p_data()
+void TestCallVideoMode::theIndexIsThatOfTheMode()
 {
-    QTest::addColumn<QSize>("size");
-    QTest::addColumn<QSize>("sent");
-    QTest::newRow("1080p") << QSize(1920, 1080) << QSize(1280, 720);
-    QTest::newRow("720p") << QSize(1280, 720) << QSize(1280, 720);
-    QTest::newRow("4:3 at 1080") << QSize(1440, 1080) << QSize(960, 720);
-    QTest::newRow("768p") << QSize(1366, 768) << QSize(1280, 718);
-    QTest::newRow("4K") << QSize(4096, 2160) << QSize(1280, 674);
-    QTest::newRow("portrait") << QSize(1080, 1920) << QSize(404, 720);
-    QTest::newRow("VGA") << QSize(640, 480) << QSize(640, 480);
+    QCOMPARE(CallVideoMode::preferredIndex(laptopCamera(), Choice::Hd), 2);
+    QCOMPARE(CallVideoMode::preferredIndex(laptopCamera(), Choice::FullHd), 0);
+    QCOMPARE(CallVideoMode::preferredIndex(laptopCameraWithout(720), Choice::Hd), 3);
 }
 
-void TestCallVideoMode::aFrameGoesNoLargerThan720p()
+void TestCallVideoMode::fullHdIsOnOfferWhereTheCameraOpensAt1080Lines()
 {
-    QFETCH(QSize, size);
-    QFETCH(QSize, sent);
-    QCOMPARE(CallVideoMode::capped(size), sent);
+    QVERIFY(CallVideoMode::givesFullHd(laptopCamera()));
+    QVERIFY(CallVideoMode::givesFullHd({VideoMode(1920, 1080, 0, 0, 60.0f)}));
+    // 4:3 at 1080 lines is Full HD too.
+    QVERIFY(CallVideoMode::givesFullHd({VideoMode(1440, 1080, 0, 0, 30.0f)}));
+    QVERIFY(!CallVideoMode::givesFullHd(laptopCameraWithout(1080)));
+    QVERIFY(!CallVideoMode::givesFullHd({VideoMode(1920, 1080, 0, 0, 15.0f),
+                                         VideoMode(1280, 720, 0, 0, 30.0f)}));
+    QVERIFY(!CallVideoMode::givesFullHd(QVector<VideoMode>()));
 }
 
-void TestCallVideoMode::theSettingsShowTheModeACallOpens()
+void TestCallVideoMode::theBoxesOfTheQualities()
 {
-    // KHANDAQ (calls, VI5 of docs/DESIGN-call-quality.md): with no mode saved, Settings > Calls shows
-    // the mode a call opens, by its index in the list, and saves nothing: it picked the middle of the
-    // list (1280x720 at 15 here) and saved it as the person's choice.
-    QCOMPARE(CallVideoMode::preferredIndex(laptopCamera()), 5);
-    QCOMPARE(shown(laptopCamera()[CallVideoMode::preferredIndex(laptopCamera())]),
-             shown(CallVideoMode::preferred(laptopCamera())));
-    QCOMPARE(CallVideoMode::preferredIndex({}), -1);
+    QCOMPARE(CallVideoMode::box(Choice::Hd), QSize(1280, 720));
+    QCOMPARE(CallVideoMode::box(Choice::FullHd), QSize(1920, 1080));
 }
 
 QTEST_GUILESS_MAIN(TestCallVideoMode)

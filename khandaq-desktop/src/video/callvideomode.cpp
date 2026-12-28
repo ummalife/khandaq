@@ -122,3 +122,25 @@ QSize CallVideoMode::capped(const QSize& size)
     }
     return QSize(static_cast<int>(sentWidth) & ~1, static_cast<int>(sentHeight) & ~1);
 }
+
+// KHANDAQ (task 55): declared with the behaviour the app had: the camera opens as before, never in
+// Full HD.
+VideoMode CallVideoMode::preferred(const QVector<VideoMode>& modes, Air::CameraQuality::Choice)
+{
+    return preferred(modes);
+}
+
+int CallVideoMode::preferredIndex(const QVector<VideoMode>& modes, Air::CameraQuality::Choice)
+{
+    return preferredIndex(modes);
+}
+
+bool CallVideoMode::givesFullHd(const QVector<VideoMode>&)
+{
+    return false;
+}
+
+QSize CallVideoMode::box(Air::CameraQuality::Choice)
+{
+    return QSize(maxWidth, maxHeight);
+}

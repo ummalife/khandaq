@@ -2932,6 +2932,14 @@ void Settings::setCamVideoFPS(float newValue)
     }
 }
 
+// KHANDAQ (task 55): declared with the behaviour the app had: no Camera quality, a camera of HD.
+Air::CameraQuality::Choice Settings::getCameraQuality() const
+{
+    return Air::CameraQuality::Choice::Hd;
+}
+
+void Settings::setCameraQuality(Air::CameraQuality::Choice) {}
+
 bool Settings::getCallOnTop() const
 {
     QMutexLocker locker{&bigLock};

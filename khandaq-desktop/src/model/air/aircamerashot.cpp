@@ -65,5 +65,21 @@ QString timeText(qint64 elapsedMs)
     return clock(std::min(elapsedMs, maxVideoMs)) + QStringLiteral(" / ") + clock(maxVideoMs);
 }
 
+// KHANDAQ (task 55): declared with the behaviour the app had: every video as in HD.
+QSize videoSize(const QSize& camera, Air::CameraQuality::Choice)
+{
+    return videoSize(camera);
+}
+
+AirCircleEncoder::Format videoFormat(const QSize& camera, Air::CameraQuality::Choice)
+{
+    return videoFormat(camera);
+}
+
+QString timeText(qint64 elapsedMs, qint64)
+{
+    return timeText(elapsedMs);
+}
+
 } // namespace CameraShot
 } // namespace Air

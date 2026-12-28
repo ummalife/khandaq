@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/air/aircameraquality.h"
 #include "util/interface.h"
 
 #include <QString>
@@ -47,6 +48,10 @@ public:
 
     virtual float getCamVideoFPS() const = 0;
     virtual void setCamVideoFPS(float newValue) = 0;
+
+    /** KHANDAQ (task 55): Camera quality of Settings > Calls (Video/cameraQuality). */
+    virtual Air::CameraQuality::Choice getCameraQuality() const = 0;
+    virtual void setCameraQuality(Air::CameraQuality::Choice quality) = 0;
 
     DECLARE_SIGNAL(videoDevChanged, const QString& device);
     DECLARE_SIGNAL(screenRegionChanged, const QRect& region);

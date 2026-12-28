@@ -297,6 +297,12 @@ bool AirCameraCapture::isRecording() const
     return coder != nullptr;
 }
 
+qint64 AirCameraCapture::videoLimitMs() const
+{
+    // Declared with the behaviour the app had: one length for every video.
+    return maxVideoMs;
+}
+
 qint64 AirCameraCapture::elapsedMs() const
 {
     QMutexLocker locker(&lock);

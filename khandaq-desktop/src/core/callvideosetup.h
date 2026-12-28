@@ -19,10 +19,14 @@
 
 #pragma once
 
+#include "src/model/air/aircameraquality.h"
+#include "src/video/callvideoladder.h"
+
 #include <QMutex>
 #include <QMutexLocker>
 #include <QReadLocker>
 #include <QReadWriteLock>
+#include <QSize>
 #include <QWriteLocker>
 #include <QtGlobal>
 
@@ -262,10 +266,97 @@ public:
         switched.erase(friendNum);
     }
 
+    /**
+     * KHANDAQ (task 55): whether a switch of friendNum to H.264 waits for a frame to take it: the
+     * 180 kbit/s toxav starts the encoder at until then is not the rate of the call.
+     */
+    bool pending(uint32_t friendNum)
+    {
+        QMutexLocker locker{&lock};
+        return switched.count(friendNum) > 0;
+    }
+
 private:
     QMutex lock;
     std::map<uint32_t, bool> h264s;
     std::set<uint32_t> switched;
 };
+
+/**
+ * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the picture of each call: Camera
+ * quality as it was when the call began, the rate toxav reported last and the ladder of the size
+ * (CallVideoLadder). The thread of the camera asks for the size of each frame (next), tells how
+ * long its encode took (encoded) and reads the most the video climbs to (ceilingKbps); toxav's
+ * call_comm callback tells the rate (told). Under a lock that holds nothing else, taken with
+ * CoreAV::callsLock held or free.
+ */
+class CallVideoQuality
+{
+public:
+    /** A call with friendNum begins in chosen, its video at kbps: its ladder starts afresh. */
+    void begin(uint32_t friendNum, Air::CameraQuality::Choice chosen, qint64 kbps)
+    {
+        QMutexLocker locker{&lock};
+        Call& call = calls[friendNum];
+        call.chosen = chosen;
+        call.kbps = kbps;
+        call.ladder.reset();
+    }
+
+    /** The rate toxav sends the video of friendNum at now, in kbit/s. */
+    void rate(uint32_t friendNum, qint64 kbps)
+    {
+        QMutexLocker locker{&lock};
+        const auto it = calls.find(friendNum);
+        if (it != calls.end()) {
+            it->second.kbps = kbps;
+        }
+    }
+
+    /**
+     * The size a frame of size goes at to friendNum at nowMs, a clock that only goes on: the rung
+     * of the ladder within the lines of the quality, with even sides (as toxav's H.264 needs).
+     * Without a call, at the lines of HD at most.
+     */
+    QSize next(uint32_t, const QSize& size, qint64)
+    {
+        // Declared with the behaviour the app had: no ladder.
+        return QSize(size.width() & ~1, size.height() & ~1);
+    }
+
+    /** How long the encode of the frame just sent to friendNum took, in ms. */
+    void encoded(uint32_t, qint64) {}
+
+    /**
+     * The most the video of friendNum climbs to, in kbit/s, from a camera of lines on its short
+     * side: that of the quality in force (Air::CameraQuality::acting); without a call, of HD.
+     */
+    int ceilingKbps(uint32_t, int) const
+    {
+        return 1200;
+    }
+
+private:
+    struct Call
+    {
+        Air::CameraQuality::Choice chosen = Air::CameraQuality::Choice::Hd;
+        qint64 kbps = 0;
+        CallVideoLadder ladder;
+    };
+
+    mutable QMutex lock;
+    std::map<uint32_t, Call> calls;
+};
+
+/**
+ * KHANDAQ (task 55): toxav's call_comm callback, under toxav's mutexes: the encoder of friendNum
+ * (EncoderSwitches::inUse) and the rate of its video, but for the 180 kbit/s of a switch to H.264
+ * not taken yet (EncoderSwitches::pending).
+ */
+inline void told(EncoderSwitches& switches, CallVideoQuality&, uint32_t friendNum,
+                 TOXAV_CALL_COMM_INFO info, int64_t)
+{
+    switches.inUse(friendNum, info);
+}
 
 } // namespace CallVideoSetup

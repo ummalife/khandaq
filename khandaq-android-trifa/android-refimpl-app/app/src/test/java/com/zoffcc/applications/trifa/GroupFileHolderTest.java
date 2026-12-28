@@ -364,6 +364,32 @@ public class GroupFileHolderTest
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7): a group this device holds Visible and a public one are served as before, so
+     * there it reads nothing rule 7 weighs, neither the first sight of the member that asks, nor a ban, nor the time it
+     * first ran with the rule, for a 02 54 or a REQUEST alike; a private group it does not hold Visible reads them.
+     */
+    @Test
+    public void a_group_held_visible_and_a_public_one_read_nothing_rule_7_weighs() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long rule = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        assertEquals("whole", new Weighed().visible().seenBefore(null).answer());
+        assertEquals("a 02 54 in a group held Visible", 0, stub.weighed);
+        assertEquals("whole", new Weighed().inPublic().seenBefore(null).answer());
+        assertEquals("a 02 54 in a public group", 0, stub.weighed);
+        assertEquals("author", new Weighed().own().visible().seenBefore(null).answer());
+        assertEquals("a 02 54 of ours in a group held Visible", 0, stub.weighed);
+        assertTrue(authorServes(ours(ts), true, true, 0L, false, rule));
+        assertEquals("a REQUEST in a group held Visible", 0, stub.weighed);
+        assertTrue(authorServes(ours(ts), false, false, 0L, false, rule));
+        assertEquals("a REQUEST in a public group", 0, stub.weighed);
+        assertEquals("whole", new Weighed().answer());
+        assertTrue("a 02 54 in a private group", stub.weighed > 0);
+        assertTrue(authorServes(ours(ts), true, false, (ts - 3_600L) * 1000L, false, rule));
+        assertTrue("a REQUEST in a private group", stub.weighed > 0);
+    }
+
+    /**
      * KHANDAQ (GRP-28, section 12 rule 7): the time this device first ran with the condition of rule 7 in a private
      * group is kept once in the profile's rows, in Unix seconds, under the key iOS keeps it under: written when none is
      * kept; 0 without a profile.
@@ -1136,6 +1162,8 @@ public class GroupFileHolderTest
         final Set<String> banned = new HashSet<>();
         /** When this device first ran with the condition of rule 7 in a private group, in Unix seconds. */
         long ruleSince;
+        /** How many times rule 7 read a member's first sight or ban, or the time of the rule, since a reset. */
+        int weighed;
 
         Stub()
         {
@@ -1161,6 +1189,7 @@ public class GroupFileHolderTest
             firstSeen.clear();
             banned.clear();
             ruleSince = 0L;
+            weighed = 0;
         }
 
         @Override
@@ -1297,6 +1326,7 @@ public class GroupFileHolderTest
         @Override
         public long firstSeenMs(final String groupId, final String memberKey)
         {
+            weighed++;
             assertEquals(GROUP, groupId);
             final Long ms = firstSeen.get(memberKey.toUpperCase(Locale.ROOT));
             return (ms == null) ? 0L : ms;
@@ -1305,6 +1335,7 @@ public class GroupFileHolderTest
         @Override
         public boolean banned(final String groupId, final String memberKey)
         {
+            weighed++;
             assertEquals(GROUP, groupId);
             return banned.contains(memberKey.toUpperCase(Locale.ROOT));
         }
@@ -1312,6 +1343,7 @@ public class GroupFileHolderTest
         @Override
         public long privateRuleSince()
         {
+            weighed++;
             return ruleSince;
         }
     }

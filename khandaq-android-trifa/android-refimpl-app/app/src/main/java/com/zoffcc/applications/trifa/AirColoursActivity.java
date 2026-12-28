@@ -67,6 +67,8 @@ public final class AirColoursActivity extends AirScreenActivity
     private AirColours model;
     /** The fixes are worked out here, one change at a time, apart from the screen. */
     private final ExecutorService fixes = Executors.newSingleThreadExecutor();
+    /** KHANDAQ (APP-15): the table of the preview's palette, one for the screen, a new palette written in it. */
+    private final KqCustomColours.Preview previewTable = new KqCustomColours.Preview();
     @Nullable
     private LinearLayout warnings;
     private LinearLayout bar;
@@ -209,7 +211,8 @@ public final class AirColoursActivity extends AirScreenActivity
 
     /**
      * The preview: the conversation of the text settings made in the base's overlay on the side edited, with the
-     * person's colours over the roles drawn in code, on the ground of that palette.
+     * person's colours over the roles drawn in code and, on Android 11 and later, over every role (the screen's table
+     * of the palette edited, APP-15), on the ground of that palette.
      */
     @NonNull
     private View preview()
@@ -217,7 +220,7 @@ public final class AirColoursActivity extends AirScreenActivity
         final Resources res = getResources();
         final int[] palette = model.editedPalette();
         final Context themed = new KqPalette.Themed(this, KqPalette.overlay(model.base, model.editedVariant()),
-                                                    model.editingDark(), palette);
+                                                    model.editingDark(), palette).lay(previewTable).everyRole();
         final FrameLayout ground = new FrameLayout(themed);
         final GradientDrawable fill = new GradientDrawable();
         fill.setCornerRadius(res.getDimension(R.dimen.kq_radius_card));

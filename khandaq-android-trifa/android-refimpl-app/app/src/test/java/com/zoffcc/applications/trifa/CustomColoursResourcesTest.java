@@ -348,6 +348,9 @@ public class CustomColoursResourcesTest
         final String lock = palette.substring(applyDefault, palette.indexOf("\n    }\n", applyDefault));
         assertFalse("the lock shows no colours of a space", lock.contains("KqCustomColours")
                                                              || lock.contains("CUSTOM_OVERLAY"));
-        assertEquals("one place lays the colours", 1, palette.split("KqCustomColours\\.lay\\(", -1).length - 1);
+        // The colours in force are laid in two places: over an activity's resources (above), and over those of a
+        // context drawn on a side of its own (Themed.everyRoleInForce, CustomColoursThemedTest).
+        assertEquals("two places lay the colours in force", 2,
+                     palette.split("KqCustomColours\\.lay\\(", -1).length - 1);
     }
 }

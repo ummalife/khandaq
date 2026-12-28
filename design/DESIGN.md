@@ -349,7 +349,9 @@ screen's own controls; a surface of one side under the inks of the other is neve
 Draw and write (Add text) is on the app's palette, iOS's sheets over the gallery and its menu of Edit in the preview
 keep the app's style, and Android builds its Add text and its menu of Edit (Crop and rotate, Draw and write) on
 `AirUi.appThemed` (until 13.12.2026 they were AppCompat's dark dialog and menu of the media theme, the dialog's buttons
-in the theme's capitals; put in the inks of the app the dialog drew dark on dark). The call screens, dark in both
+in the theme's capitals; put in the inks of the app the dialog drew dark on dark). On Android the theme it is drawn in
+is the theme in force on the screen's side, the dark one, as the media screens are drawn ("Media screens"), with the
+person's colours of that side on every role on Android 11 and later (APP-15, 28.12.2026). The call screens, dark in both
 themes, are no media screen here: what iOS presents over them is in the system's dark style, surface and inks of that
 one side.
 
@@ -4498,7 +4500,12 @@ exist only in a palette with a bars seed.
   the dark side, as the media screens are), the progress and caret of the media screens, the colour of the
   notifications of calls, the current reaction (`selected`, said chosen), the glow past the end of a list, the words
   and links of the old conference screen in the inks of their bubble, and the chosen row of the drawer of its
-  members. The preview of Your colours and a dialog over a media screen keep the roles drawn in code until level 2.
+  members. A context drawn on a side of its own (`KqPalette.Themed`, 28.12.2026) has resources the system makes anew for
+  its side, without the table of its activity's, so it lays a table over them itself before its theme is made and puts
+  `ThemeOverlay.KQ.Custom` over its overlays: a dialog, a sheet or a menu over a media screen (`AirUi.appThemed`) and
+  the tile of a call the table in force, read on their dark side; the preview of Your colours and of an imported look a
+  table of the palette shown, the same on both sides, one loader per screen that takes each new palette and closes the
+  table before (`KqCustomColours.Preview`). Before Android 11 they keep the person's colours on the roles drawn in code.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,

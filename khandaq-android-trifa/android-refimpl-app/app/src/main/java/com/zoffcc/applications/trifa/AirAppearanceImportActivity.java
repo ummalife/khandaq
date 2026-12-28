@@ -59,6 +59,8 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
     @Nullable
     private AirColours colours;
     private final ExecutorService fixes = Executors.newSingleThreadExecutor();
+    /** KHANDAQ (APP-15): the table of the preview's palette, one for the screen, a new palette written in it. */
+    private final KqCustomColours.Preview previewTable = new KqCustomColours.Preview();
     @Nullable
     private LinearLayout warnings;
     private LinearLayout bar;
@@ -293,8 +295,11 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         final int[] palette = theme.custom != null
                               ? ProfileAppearance.customPalette(theme.base, theme.custom, theme.variant)
                               : KqDerive.themePalette(theme.base, theme.variant).colors;
+        // A look with a person's colours draws them on every role of its preview on Android 11 and later (APP-15);
+        // an authored theme's stays on its overlay.
         final Context themed = new KqPalette.Themed(this, KqPalette.overlay(theme.base, theme.variant), night,
-                                                    theme.custom != null ? palette : null);
+                                                    theme.custom != null ? palette : null)
+                .lay(previewTable).everyRole();
         if (colours == null || !AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
         {
             // Made once per look: a Fix changes the model, and the look follows it (fixed()).

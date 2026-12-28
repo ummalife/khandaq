@@ -102,6 +102,11 @@
         <item name="material_drawer_background">?attr/kqSurface</item>
         <item name="material_drawer_primary_text">?attr/kqInk</item>
         <item name="material_drawer_primary_icon">?attr/kqInk2</item>
+        <!-- KHANDAQ (task 56, APP-15): its chosen row in the selected role, the words and the icon in ink. -->
+        <item name="material_drawer_selected">?attr/kqSelected</item>
+        <item name="material_drawer_selected_text">?attr/kqInk</item>
+        <!-- KHANDAQ (task 56, APP-15): a list scrolled past its end glows in the accent (Android 8 to 11). -->
+        <item name="android:colorEdgeEffect">?attr/kqAccent</item>
 
         <item name="android:textColorPrimary">@android:color/black</item>
         <item name="android:textColorSecondary">@color/gray</item>
@@ -144,6 +149,10 @@
     <style name="KhandaqMediaTheme" parent="Theme.AppCompat.NoActionBar">
         <!-- KHANDAQ: media viewer/send-preview; same edge-to-edge opt-out as AppTheme -->
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
+        <!-- KHANDAQ (task 56, APP-15): the progress, a caret and its handles, the chosen tab of the emoji in the
+             accent of the palette in force on the side the screen draws (KqActivity puts it on), not AppCompat's
+             own teal. -->
+        <item name="colorAccent">?attr/kqAccent</item>
     </style>
 
     <!-- KHANDAQ (inbox #92): the windows of the photo viewer (AppTheme) and the video viewer (KhandaqMediaTheme) are

@@ -30,7 +30,9 @@ import java.util.Map;
  * A person's own colours (part 3, "Your colours") cannot be an overlay: they are derived on the device
  * (ProfileAppearance.customInForce, KqDerive) and reach the roles drawn in code, the bubble fills, inks, meta, links,
  * plates, the seen mark, the accent and the ground ({@link #CUSTOM_ROLES}). The context that draws them holds them (a
- * {@link Holder}: every KqActivity, the preview of Your colours); the rest of a screen stays the base's.
+ * {@link Holder}: every KqActivity, the preview of Your colours). On Android 11 and later they reach the rest of a
+ * screen too (task 56, APP-15): {@link #apply} lays them over the activity's resources as a table (KqCustomColours)
+ * and points every role at it (ThemeOverlay.KQ.Custom). Before, and in the preview, the rest stays the base's.
  */
 final class KqPalette
 {
@@ -144,12 +146,18 @@ final class KqPalette
 
     /**
      * Puts the palette in force on an activity's theme, on the side its configuration draws: before super.onCreate,
-     * so its first view, and every fragment it brings back, is made in it. Returns the overlay put on.
+     * so its first view, and every fragment it brings back, is made in it. With a person's own colours in force, on
+     * Android 11 and later, their table goes over the activity's resources and then every role is pointed at it; the
+     * roles stay on the overlay when the table could not be laid. Returns the overlay put on.
      */
     static int apply(@NonNull final Activity activity)
     {
         final int overlay = overlayInForce(isNight(activity.getResources().getConfiguration()));
         activity.getTheme().applyStyle(overlay, true);
+        if (KqCustomColours.lay(activity))
+        {
+            activity.getTheme().applyStyle(KqPaletteTokens.CUSTOM_OVERLAY, true);
+        }
         return overlay;
     }
 

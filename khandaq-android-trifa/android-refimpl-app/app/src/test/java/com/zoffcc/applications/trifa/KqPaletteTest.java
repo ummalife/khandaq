@@ -241,7 +241,10 @@ public class KqPaletteTest
             for (final File file : files == null ? new File[0] : files)
             {
                 final String where = folder.getName() + "/" + file.getName();
-                if (where.endsWith("/kq_colors.xml") || where.equals("values/kq_palettes.xml"))
+                // The generated colours and overlays: kq_custom.xml names the tokens' resources, which a person's
+                // colours replace at run time (KqCustomColours).
+                if (where.endsWith("/kq_colors.xml") || where.equals("values/kq_palettes.xml")
+                    || where.equals("values/kq_custom.xml"))
                 {
                     continue;
                 }

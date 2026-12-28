@@ -9,6 +9,7 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.khandaq.messenger.R;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -1582,7 +1583,10 @@ public class HelperMessageReaction
                 tv.setGravity(android.view.Gravity.CENTER);
                 if (emoji.equals(currentEmoji))
                 {
-                    tv.setBackgroundColor(0x336C9DE0);
+                    // KHANDAQ (task 56, APP-15): the reaction given is marked in the selected role of the palette in
+                    // force, and a screen reader says it is the chosen one, which the colour alone did not tell.
+                    tv.setBackgroundColor(AirUi.color(context, R.color.kq_selected));
+                    tv.setSelected(true);
                 }
                 tv.setOnClickListener(v -> {
                     try

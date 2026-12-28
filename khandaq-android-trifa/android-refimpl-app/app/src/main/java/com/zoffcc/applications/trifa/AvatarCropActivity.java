@@ -2,11 +2,14 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
 
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.RelativeLayout;
+
+import androidx.core.widget.ImageViewCompat;
 
 /**
  * KHANDAQ: the crop of a profile or a group photo: {@link PhotoCropActivity} with a big round confirm button above
@@ -28,9 +31,15 @@ public class AvatarCropActivity extends PhotoCropActivity
 
             final ImageButton confirm = new ImageButton(this);
             confirm.setImageResource(R.drawable.ic_check_white_24);
+            // KHANDAQ (task 56, APP-15): the accent of the palette in force on the dark side the crop is drawn in
+            // (PhotoCropActivity), a person's own colours included, and the check in the ink drawn on it. In every
+            // dark and black palette the accent keeps 4.5:1 on black and the check 4.5:1 on it (KqDeriveTest); the
+            // white check on the old teal kept 3.5:1.
+            ImageViewCompat.setImageTintList(confirm,
+                    ColorStateList.valueOf(AirUi.color(this, R.color.kq_on_accent)));
             final GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(getResources().getColor(R.color.khandaq_teal));
+            bg.setColor(AirUi.color(this, R.color.kq_accent));
             confirm.setBackground(bg);
             confirm.setElevation(8 * d);
             confirm.setContentDescription(getString(R.string.error_ok_button));

@@ -8,6 +8,8 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -513,7 +515,8 @@ final class ChatListUiHelper
     {
         try
         {
-            final String draft = ChatDraftHelper.load_friend_draft(friend_pubkey);
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none.
+            final String draft = ChatDraftHelper.shown_draft(ChatDraftHelper.load_friend_draft(friend_pubkey));
             if (!TextUtils.isEmpty(draft))
             {
                 return ChatDraftHelper.format_draft_preview(context, draft);
@@ -544,7 +547,8 @@ final class ChatListUiHelper
     {
         try
         {
-            final String draft = ChatDraftHelper.load_group_draft(group_identifier);
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none.
+            final String draft = ChatDraftHelper.shown_draft(ChatDraftHelper.load_group_draft(group_identifier));
             if (!TextUtils.isEmpty(draft))
             {
                 return ChatDraftHelper.format_draft_preview(context, draft);
@@ -657,12 +661,48 @@ final class ChatListUiHelper
      */
     static String clip_preview(final String body)
     {
-        final String single = body.replace('\n', ' ').replace('\r', ' ').trim();
+        return cut_preview(body.replace('\n', ' ').replace('\r', ' ').trim());
+    }
+
+    /**
+     * A line of words cut as {@link #clip_preview} cuts it, nothing taken from its ends. KHANDAQ (task 54): the line of
+     * a text and of a draft is its words already (ChatListLine), whose ends keep the marks of direction they hold.
+     */
+    static String cut_preview(final String single)
+    {
         if (single.length() <= PREVIEW_MAX_CHARS)
         {
             return single;
         }
         return single.substring(0, MessageSplitter.wholeCharacterCut(single, PREVIEW_MAX_CHARS - 3)) + "...";
+    }
+
+    /**
+     * KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 3): the words a text shows on the line under a chat's name, as
+     * drawn and with a place named (ChatListLine.words); null when it has none.
+     */
+    @Nullable
+    static String line_words(final Context context, @Nullable final String text)
+    {
+        return ChatListLine.words(shown_body(context, text));
+    }
+
+    /**
+     * KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 1): a text without its wire markup ({@link #sanitize_preview_body}),
+     * its CR LF one line break: the reader of the markup makes each line feed a space, and the CR before one made a
+     * second space.
+     */
+    static String plain_body(@Nullable final String text)
+    {
+        return sanitize_preview_body((text == null) ? null : text.replace("\r\n", "\n"));
+    }
+
+    /** A text as the list draws it: without its wire markup, a place by its name, without the emoji the rules hide. */
+    private static String shown_body(final Context context, @Nullable final String text)
+    {
+        // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:…".
+        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, "Emoji hidden" when nothing is left of them.
+        return HelperLocationMessage.previewText(context, KhandaqEmojiShown.line(context, plain_body(text)));
     }
 
     private static String format_group_message_preview(final Context context, final GroupMessage message)
@@ -764,11 +804,12 @@ final class ChatListUiHelper
             return media != AirModel.PreviewMedia.NONE ? labelled(context, media)
                                                        : new Preview("", truncate_preview(received), media);
         }
-        // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:…".
-        // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, "Emoji hidden" when nothing is left of them.
-        final String sanitized = sanitize_preview_body(text);
-        final String body = HelperLocationMessage.previewText(context, KhandaqEmojiShown.line(context, sanitized));
-        if (TextUtils.isEmpty(body))
+        final String body = shown_body(context, text);
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 3): on one line, without what is no words at its ends; a
+        // text with no words is taken as an empty one and says "Message". A text of a Hangul filler, a blank of Braille
+        // or a zero width space drew nothing, with its time and its unread count beside it.
+        final String words = ChatListLine.words(body);
+        if (words == null)
         {
             if (!TextUtils.isEmpty(filename))
             {
@@ -795,7 +836,7 @@ final class ChatListUiHelper
                 return labelled(context, media);
             }
         }
-        return new Preview("", truncate_preview(body), AirModel.PreviewMedia.NONE);
+        return new Preview("", cut_preview(words), AirModel.PreviewMedia.NONE);
     }
 
     /**

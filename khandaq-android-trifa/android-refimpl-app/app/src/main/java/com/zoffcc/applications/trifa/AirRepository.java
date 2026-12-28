@@ -1099,7 +1099,8 @@ final class AirRepository
         final AirModel.Reach reach = friendReach(friend, publicKey, nowSeconds, selfLinkSettling).known(network);
         final Message last = lastDirectMessage(publicKey);
         final long activity = last == null ? 0L : effectiveTimeMs(last);
-        final String draft = ChatDraftHelper.load_friend_draft(publicKey);
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none, as an empty one.
+        final String draft = ChatDraftHelper.shown_draft(ChatDraftHelper.load_friend_draft(publicKey));
 
         String preview = "";
         AirModel.PreviewStyle style = AirModel.PreviewStyle.MESSAGE;
@@ -1763,7 +1764,8 @@ final class AirRepository
         // read of the cache could meet a delete in between and give another message's time.
         final long activity = last == null ? 0L : ChatListUiHelper.normalize_message_timestamp_ms(
                 GroupMessageLayoutHelper.effectiveSortTimestampMs(last));
-        final String draft = ChatDraftHelper.load_group_draft(groupId);
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none, as an empty one.
+        final String draft = ChatDraftHelper.shown_draft(ChatDraftHelper.load_group_draft(groupId));
         String preview = "";
         AirModel.PreviewStyle style = AirModel.PreviewStyle.MESSAGE;
         ChatListUiHelper.Preview parts = ChatListUiHelper.Preview.EMPTY;
@@ -1780,6 +1782,14 @@ final class AirRepository
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md §5): "Topic › Author" of a message of a topic; General's
             // without a word more (decision 4). A draft shows alone (decision 5).
             parts = parts.by(ForumTopicScreens.previewAuthor(context, groupId, last, parts.author));
+        }
+        else
+        {
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): with no message to show the line says so, as a hint, as
+            // the row of a person nobody has written to does: none came yet, the last went, or every one is past its
+            // end. The row had no line under its name.
+            preview = context.getString(R.string.air_hint_no_messages);
+            style = AirModel.PreviewStyle.HINT;
         }
 
         return new AirModel.Entry(GROUP_PREFIX + groupId, AirModel.EntryKind.GROUP, title, AirModel.Reach.group(online),
@@ -1835,11 +1845,14 @@ final class AirRepository
         final ConferenceMessage last = lastConferenceMessage(conferenceId);
         final long activity = last == null ? 0L : ChatListUiHelper.normalize_message_timestamp_ms(
                 Math.max(last.rcvd_timestamp, last.sent_timestamp));
-        String preview = "";
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): with no message to show the line says so, as a hint.
+        String preview = context.getString(R.string.air_hint_no_messages);
+        AirModel.PreviewStyle style = AirModel.PreviewStyle.HINT;
         String author = "";
         if (last != null)
         {
             preview = ChatListUiHelper.air_message_body(context, last.text, null);
+            style = AirModel.PreviewStyle.MESSAGE;
             // KHANDAQ (docs/NAMES.md §5, §6.2): the sender cleaned, isolated where the row draws it (AirRowPreview).
             final String sender = "-1".equals(last.tox_peername) ? "" : NameRules.sanitizeIncomingName(last.tox_peername);
             author = last.direction == 1 ? "" : sender;
@@ -1847,7 +1860,7 @@ final class AirRepository
 
         final int online = conference.conference_active ? (int) Math.max(0L, conference.peer_count - 1L) : 0;
         return new AirModel.Entry(CONFERENCE_PREFIX + conferenceId, AirModel.EntryKind.GROUP, title,
-                                  AirModel.Reach.group(online), preview, AirModel.PreviewStyle.MESSAGE, null,
+                                  AirModel.Reach.group(online), preview, style, null,
                                   activity > 0L ? ChatListUiHelper.format_chat_list_time(context, activity) : "",
                                   activity, 0, ChatListUiHelper.cached_conference_unread_count(conferenceId),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.conferenceKey(conferenceId)),

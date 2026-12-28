@@ -295,29 +295,32 @@ final class ChatDraftHelper
 
     static boolean has_friend_draft(final String friend_pubkey)
     {
-        return !TextUtils.isEmpty(load_friend_draft(friend_pubkey));
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none to a list.
+        return shown_draft(load_friend_draft(friend_pubkey)) != null;
     }
 
     static boolean has_group_draft(final String group_identifier)
     {
-        return !TextUtils.isEmpty(load_group_draft(group_identifier));
+        return shown_draft(load_group_draft(group_identifier)) != null;
     }
 
     /**
-     * KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): the draft a list of chats shows, null for none; as the lists had
-     * it, an empty draft is none.
+     * KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): the draft a list of chats shows, null for none. A draft with no
+     * words is none, as an empty one is, and the line shows the last message; a draft of a Hangul filler or of a
+     * blank of Braille said "Draft:" and nothing more.
      */
     @Nullable
     static String shown_draft(@Nullable final String draft_text)
     {
-        return TextUtils.isEmpty(draft_text) ? null : draft_text;
+        return (ChatListLine.words(ChatListUiHelper.plain_body(draft_text)) == null) ? null : draft_text;
     }
 
     static String format_draft_preview(final Context context, final String draft_text)
     {
-        String body = ChatListUiHelper.sanitize_preview_body(draft_text);
-        body = ChatListUiHelper.truncate_preview(body);
-        return context.getString(R.string.chat_list_preview_draft, body);
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 4): its words on one line, cut as before.
+        final String words = ChatListLine.words(ChatListUiHelper.plain_body(draft_text));
+        return context.getString(R.string.chat_list_preview_draft,
+                                 (words == null) ? "" : ChatListUiHelper.cut_preview(words));
     }
 
     private static void save_draft(final String key, final String text)

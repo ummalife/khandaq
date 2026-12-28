@@ -786,7 +786,8 @@ final class ForumTopicScreens
             final GroupMessage last = general ? newestOfGeneral(g, hidden) : newestOfTopic(g, id, hidden);
             final long activity = (last == null) ? 0L : ChatListUiHelper.normalize_message_timestamp_ms(
                     GroupMessageLayoutHelper.effectiveSortTimestampMs(last));
-            final String draft = ChatDraftHelper.load_group_draft(place.chatId(g));
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none, as an empty one.
+            final String draft = ChatDraftHelper.shown_draft(ChatDraftHelper.load_group_draft(place.chatId(g)));
             String preview = "";
             AirModel.PreviewStyle style = AirModel.PreviewStyle.MESSAGE;
             ChatListUiHelper.Preview parts = ChatListUiHelper.Preview.EMPTY;
@@ -799,6 +800,12 @@ final class ForumTopicScreens
             {
                 parts = ChatListUiHelper.air_group_preview_parts(context, last);
                 preview = parts.text;
+            }
+            else
+            {
+                // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): a place with no message to show says so, as a hint.
+                preview = context.getString(R.string.air_hint_no_messages);
+                style = AirModel.PreviewStyle.HINT;
             }
             final int tone = AirModel.Tone.index(general ? g : id);
             final Long own = general ? null : mutes.get(id);

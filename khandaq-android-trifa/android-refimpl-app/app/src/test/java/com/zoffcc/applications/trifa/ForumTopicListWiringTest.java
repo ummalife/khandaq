@@ -14,8 +14,8 @@ import static org.junit.Assert.assertTrue;
  * gave the callback, so that a group without topics pays for neither; a join of our own starts the asks again (rule
  * 30); each row of a group takes its event as it is stored, and a row of the history that comes to name its author
  * reads it again (rule 9); an edit that names an event is dropped (rule 11); leaving or deleting a group forgets its
- * topics, and a profile imported over this one every topic (rule 21); and a push preview of ours says the topic it
- * stands in (rule 37).
+ * topics, and a profile imported over this one every topic (rule 21); a push preview of ours says the topic it stands
+ * in (rule 37), and the receiver titles the topic of one by the rule the vectors check (rule 40).
  */
 public class ForumTopicListWiringTest
 {
@@ -122,5 +122,17 @@ public class ForumTopicListWiringTest
             ChatPinsTest.assertInOrder(body, "final PushPreviewPayload payload =", ".inForumTopic(",
                                        "wakeGroupMembers(");
         }
+    }
+
+    @Test
+    public void the_receiver_titles_the_topic_of_a_push_preview_by_the_rule_of_the_vectors()
+    {
+        final String receiver = ChatPinsTest.body(BubbleTokens.read(TRIFA + "PushPreviewReceiver.java"),
+                                                  "private static String placeTitle(final Context context,");
+        assertTrue(receiver.contains("ForumTopicNotify.previewPlaceTitle("));
+        final String notify = ChatPinsTest.body(BubbleTokens.read(TRIFA + "ForumTopicNotify.java"),
+                                                "static String previewPlaceTitle(final Context context,");
+        assertTrue("the title of a topic is ForumTopicListRules.receiverTopic's",
+                   notify.contains("ForumTopicListRules.receiverTopic("));
     }
 }

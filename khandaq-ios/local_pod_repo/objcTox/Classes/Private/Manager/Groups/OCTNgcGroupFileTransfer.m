@@ -2225,6 +2225,28 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     });
 }
 
+// KHANDAQ (MED-16): red before the change that follows: the API the tests name, no behaviour.
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber
+                               msgIdHex:(NSString *)msgIdHex
+                          tellingAuthor:(nullable NSString *)authorPublicKeyHex
+                               fileSize:(uint64_t)fileSize
+{
+    [self stopIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex];
+}
+
+- (void)handleIncomingStopWithGroupNumber:(uint32_t)groupNumber
+                                   peerId:(uint32_t)peerId
+                         peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+                                     data:(NSData *)data
+{
+}
+
+- (void)memberAsksAgainForFileWithGroupNumber:(uint32_t)groupNumber
+                                     msgIdHex:(NSString *)msgIdHex
+                             peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+{
+}
+
 - (void)handleIncomingChunkWithGroupNumber:(uint32_t)groupNumber
                                     peerId:(uint32_t)peerId
                           peerPublicKeyHex:(NSString *)peerPublicKeyHex

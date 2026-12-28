@@ -28,6 +28,9 @@ FOUNDATION_EXPORT const uint64_t kOCTLargeFileNackWindowMs;
 /// cancel of theirs within kOCTLargeFileTheirLimitCancelMs of our offer is that refusal (section 8).
 FOUNDATION_EXPORT const uint64_t kOCTLargeFileEarlierAndroidRefusesFromBytes;
 FOUNDATION_EXPORT const int64_t kOCTLargeFileTheirLimitCancelMs;
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 3): the id of a STOP of a group file, and its length.
+FOUNDATION_EXPORT const uint8_t kOCTLargeFileStopPacketId;
+FOUNDATION_EXPORT const NSUInteger kOCTLargeFileStopLength;
 
 /// What becomes of a member's text that may be the notice for old members of a file of v2 (largeFileNoticeFate).
 typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
@@ -150,6 +153,20 @@ typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
  * sender's.
  */
 + (int64_t)createdSentMsOfPacket:(NSData *)packet NS_SWIFT_NAME(createdSentMs(_:));
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): the STOP of the group file `msgId` (its 32 bytes), in the
+ * version of the file, 1 or 2 (vectors stopPacket): a member that gets the file and stops it says so to a member that
+ * sends it, to that member alone. nil for another version, or for an id of another length.
+ */
++ (nullable NSData *)stopPacketWithVersion:(uint8_t)version msgId:(NSData *)msgId
+    NS_SWIFT_NAME(stopPacket(version:msgId:));
+
+/**
+ * KHANDAQ (MED-16): the id of the file a STOP names, its 32 bytes; nil for any other packet (vectors stopParse):
+ * exactly 40 bytes, the magic, version 1 or 2, id 0x15.
+ */
++ (nullable NSData *)fileIdOfStopPacket:(NSData *)packet NS_SWIFT_NAME(stopFileId(_:));
 
 @end
 

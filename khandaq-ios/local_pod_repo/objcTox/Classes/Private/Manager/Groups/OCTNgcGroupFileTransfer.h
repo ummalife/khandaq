@@ -139,6 +139,13 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// file came. nil keeps nothing out.
 @property (atomic, copy, nullable) BOOL (^incomingKeptOutBlock)
     (uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *msgIdHex);
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether the file `msgIdHex` of the member `senderPublicKeyHex` (the
+/// key of its row: its author's for a row of the history) was stopped or deleted here. A BEGIN of such a file is
+/// answered with a STOP to the member that sent it, alone, at most once in 5 s for the file and that member, and goes
+/// on as before: a sender keeps a STOP in memory only. Asked on the main thread, where the Realm is, after the
+/// moderation and the source of the BEGIN; nil answers no BEGIN.
+@property (atomic, copy, nullable) BOOL (^incomingStoppedHereBlock)
+    (uint32_t groupNumber, NSString *senderPublicKeyHex, NSString *msgIdHex);
 
 /// KHANDAQ (0.2.57): hears every incoming file dropped before it was complete, on the main queue like the
 /// other blocks. Set it before the first packet comes.
@@ -180,6 +187,12 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// reached, after its BEGIN, as Android's waitForMember. Called on the upload queue, never on the main one. Without it
 /// every group has a member.
 @property (atomic, copy, nullable) BOOL (^memberToSendToBlock)(uint32_t groupNumber);
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members a packet of a file of ours to the group goes to, by
+/// their keys in upper case: the peers toxcore confirmed but this device. A send of a file of ours to the group, and a
+/// resend of its chunks, ends as one that went whole once each of them stopped it (STOP) and none asked for it again;
+/// while one did not, it goes on to the group. Asked only once a member stopped the file, on the queues that send,
+/// never on the main one. Without it no send ends so.
+@property (atomic, copy, nullable) NSSet<NSString *> *_Nullable (^memberKeysToSendToBlock)(uint32_t groupNumber);
 /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place the send of a file of ours in chunks reached, kept for a
 /// restart of the app: its last chunk sent, given here once every 32 chunks (about 1.2 MB), on the upload queue, once
 /// that chunk went; never for a file cancelled, nor once cancelSendForMsgIdHex: returned. The app keeps it with the
@@ -404,6 +417,41 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
  * no dropped block comes: the row is the caller's.
  */
 - (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex;
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): as stopIncomingFileWithGroupNumber:msgIdHex:, for a file
+ * stopped here before all of it came (Cancel, Decline, its row deleted here), and the members that send it are told
+ * so, each alone and once, with a STOP in the version of the file: its author, `authorPublicKeyHex`, and the member its
+ * bytes come from when that is another. A member not in the group is not told: its next BEGIN of the file is answered
+ * (incomingStoppedHereBlock). The version is that of the file that comes, else that of `fileSize`.
+ */
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber
+                               msgIdHex:(NSString *)msgIdHex
+                          tellingAuthor:(nullable NSString *)authorPublicKeyHex
+                               fileSize:(uint64_t)fileSize;
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): a STOP that came to this device alone, from the member
+ * `peerId` whose key is `peerPublicKeyHex`. It is kept only while a send of its file goes from here: the send of a file
+ * of ours, a resend of its chunks, the whole of it to a member, or another member's file to a member. A whole file and
+ * another member's file to that member end at their next packet; a send to the group ends once each member it goes to
+ * stopped it (memberKeysToSendToBlock). The member's STOP stays in memory until it asks for the file again
+ * (memberAsksAgainForFileWithGroupNumber:...), after the send ends too. A STOP that comes to the group is dropped by
+ * handleIncomingPacketWithGroupNumber:... Any thread; the app's callback of private packets hands it over.
+ */
+- (void)handleIncomingStopWithGroupNumber:(uint32_t)groupNumber
+                                   peerId:(uint32_t)peerId
+                         peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+                                     data:(NSData *)data;
+
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the member whose key is `peerPublicKeyHex` asks for the file
+ * `msgIdHex` again (02 54 to a member that holds it; a REQUEST does so in handleIncomingPacketWithGroupNumber:...): its
+ * STOP of the file goes. Any thread, before the request is served.
+ */
+- (void)memberAsksAgainForFileWithGroupNumber:(uint32_t)groupNumber
+                                     msgIdHex:(NSString *)msgIdHex
+                             peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex;
 
 /// KHANDAQ (0.2.57): the paths of the incoming files being written now, two per chunked file under way: where it
 /// goes once complete, and its hidden file (partialPathForGroupFilePath:msgIdHex:). From any thread.

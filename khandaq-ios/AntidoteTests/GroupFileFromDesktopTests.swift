@@ -1203,6 +1203,256 @@ final class GroupFileFromDesktopTests: XCTestCase {
         try assertTheFileCame(into: row, of: bed, whole: photo)
     }
 
+    // MARK: - The STOP of a member's file (KHANDAQ MED-16, docs/LARGE-FILES.md sections 3 and 5)
+
+    /// The STOP of the file 00..1F of the desktop, of v1 (01 15), as the vectors write it (stopPacket).
+    private static let stopOfTheFile = GroupFileAloneLog.stop(of: Data((0 ..< 32).map { UInt8($0) }), version: 1)
+
+    /// Cancel on a member's file that comes tells its sender, to it alone and once, with a STOP of v1. Before, the
+    /// sender was never told and went on sending the file here.
+    func testCancelOnAMembersFileTellsItsSenderOnce() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 47, offset: 29, modulus: 197)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let (_, told) = try toldTransfer(of: groups)
+        _ = try stoppedRow(of: packets, bed: bed, tox: tox, groups: groups)
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
+    }
+
+    /// Decline on a member's file whose row waits for a tap tells its sender too, in the version the size of its row
+    /// says: nothing of the file is here.
+    func testDeclineOnAMembersFileThatWaitsForATapTellsItsSender() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 53, offset: 31, modulus: 193)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        submanager.groupFileComesByItself = { _, _, _ in false }
+        let (_, told) = try toldTransfer(of: groups)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        XCTAssertTrue(Self.within(seconds: 10) { (try? self.fileRows(in: bed).count) == 1 }, "no row for the offer")
+        let row = try XCTUnwrap(try fileRows(in: bed).first)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "the row of a file left to a tap does not wait")
+
+        try submanager.stopGroupFile(forMessage: row)
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
+    }
+
+    /// Delete for me on a member's file that still comes stops it here and tells its sender once, as Cancel does; the
+    /// row goes, and the chunks that come after it keep nothing. Before, the file came to its end and its bytes were
+    /// thrown away.
+    func testDeleteForMeOnAMembersFileThatComesStopsItAndTellsItsSenderOnce() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 59, offset: 37, modulus: 191)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        let (_, told) = try toldTransfer(of: groups)
+        let row = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+
+        submanager.removeGroupMessages([row], in: bed.chat)
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
+        XCTAssertEqual(try fileRows(in: bed).count, 0, "the row deleted here stayed")
+
+        for packet in packets.dropFirst(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try settle(groups)
+        XCTAssertEqual(keptCopies(of: photo), [], "something of the file deleted here is kept")
+        XCTAssertEqual(try fileRows(in: bed).count, 0, "the file deleted here came back")
+    }
+
+    /// A member's file that still comes when its end comes (a timer, a deletion of its author) stops here and tells its
+    /// sender once, as Delete for me does; a file that came whole tells nobody.
+    func testAMembersFileThatStillComesAtItsEndTellsItsSenderOnce() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 61, offset: 41, modulus: 181)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let small = Self.content(count: 5000, multiplier: 67, offset: 43, modulus: 179)
+        let smallPackets = Self.packets(name: "small.jpg", data: small).map { Self.withFileId(0x45, $0) }
+        XCTAssertEqual(smallPackets.count, 1)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let (_, told) = try toldTransfer(of: groups)
+        _ = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: smallPackets[0])
+        XCTAssertTrue(Self.within(seconds: 15) {
+            (try? self.fileRows(in: bed))?.contains { $0.messageFile?.fileType == .ready } == true
+        }, "the file of one packet did not come")
+        let rows = try fileRows(in: bed)
+        XCTAssertEqual(rows.count, 2)
+
+        let atTheirEnd = NSSelectorFromString("removeGroupMessagesAtTheirEnd:inChat:")
+        XCTAssertTrue(groups.responds(to: atTheirEnd), "no removal of rows at their end")
+        _ = groups.perform(atTheirEnd, with: rows, with: bed.chat)
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice, or of the other")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
+        XCTAssertEqual(try fileRows(in: bed).count, 0)
+    }
+
+    /// Clear history on a group whose member's file still comes stops it here and tells its sender once.
+    func testClearHistoryStopsAMembersFileThatComesAndTellsItsSenderOnce() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 71, offset: 47, modulus: 173)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        let (_, told) = try toldTransfer(of: groups)
+        _ = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+
+        submanager.removeAllMessages(in: bed.chat, removeChat: false, leaveGroup: false)
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
+        XCTAssertEqual(try fileRows(in: bed).count, 0)
+    }
+
+    /// A BEGIN of a file stopped here (its sender sends it again, for another member or after a restart of its app) is
+    /// answered with a STOP to that member alone, once in 5 s for the file and that member: a sender keeps a STOP in
+    /// memory only. The row stays stopped.
+    func testABeginOfAFileStoppedHereIsAnsweredOnceIn5S() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 73, offset: 53, modulus: 167)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let (transfer, told) = try toldTransfer(of: groups)
+        let shift = GroupFileStopValue<UInt64>(0)
+        let realNow = transfer.nowMsBlock
+        transfer.nowMsBlock = { realNow() + shift.value }
+        let row = try stoppedRow(of: packets, bed: bed, tox: tox, groups: groups)
+        XCTAssertTrue(Self.within(seconds: 10) { told.stops.count == 1 }, "Cancel did not tell its sender")
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        XCTAssertTrue(Self.within(seconds: 10) { told.stops.count == 2 }, "its BEGIN was not answered")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        XCTAssertFalse(Self.within(seconds: 1) { told.stops.count > 2 }, "its BEGIN was answered twice within 5 s")
+        shift.value = kOCTNgcFileStopsAnswerGapMs
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        XCTAssertTrue(Self.within(seconds: 10) { told.stops.count == 3 }, "its BEGIN was not answered after 5 s")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1, 1, 1])
+        XCTAssertEqual(Set(told.stops.map { $0.packet }), [Self.stopOfTheFile])
+        try settle(groups)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "a BEGIN made the stopped row come again")
+        XCTAssertEqual(try fileRows(in: bed).count, 1)
+    }
+
+    /// A BEGIN of a file deleted here is answered with a STOP to its sender alone, and the file does not come back: the
+    /// transfer forgets it again, no row, and nothing of it kept. Before, it came to its end, and its bytes were thrown
+    /// away.
+    func testABeginOfAFileDeletedHereIsAnsweredAndTheFileDoesNotComeBack() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 79, offset: 59, modulus: 163)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        let (_, told) = try toldTransfer(of: groups)
+        let row = try comingRow(of: packets, bed: bed, tox: tox, groups: groups)
+        submanager.removeGroupMessages([row], in: bed.chat)
+        XCTAssertTrue(Self.within(seconds: 10) { told.stops.count == 1 }, "Delete for me did not tell its sender")
+        try settle(groups)
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        XCTAssertTrue(Self.within(seconds: 10) { told.stops.count == 2 }, "its BEGIN was not answered")
+        try settle(groups)
+        XCTAssertEqual(try filePathsInProgress(of: groups), [], "the transfer takes the file deleted here again")
+        for packet in packets.dropFirst() {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try settle(groups)
+        XCTAssertFalse(Self.within(seconds: 2) { (try? self.fileRows(in: bed).count) != 0 },
+                       "the file deleted here came back")
+        try settle(groups)
+        XCTAssertEqual(keptCopies(of: photo), [], "something of the file deleted here is kept")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1, 1])
+    }
+
+    /// A STOP that comes to this device alone, as toxcore hands it over, ends the send of another member's file this
+    /// device holds to the member that stopped it (GRP-28 rule 7), at its next packet; a request of that member for
+    /// the file to this device as its holder (02 54) takes back its STOP, which this device keeps (OCTNgcFileStops).
+    func testAStopThatComesToUsAloneEndsTheServeOfAFileToThatMember() throws {
+        let held = Self.content(count: 3 * Self.chunkPayload + 5, multiplier: 83, offset: 61, modulus: 157)
+        let path = incoming.appendingPathComponent("held.bin")
+        try held.write(to: path)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let (transfer, told) = try toldTransfer(of: groups)
+        let theirId = Data(repeating: 0x6E, count: 32)
+        let theirIdHex = String(repeating: "6E", count: 32)
+        let atChunk = DispatchSemaphore(value: 0)
+        let goOn = DispatchSemaphore(value: 0)
+        told.on("0", to: 1) {
+            atChunk.signal()
+            _ = goOn.wait(timeout: .now() + 10)
+        }
+
+        transfer.serveTheirFile(atPath: path.path, groupNumber: bed.group, peerId: 1, msgIdHex: theirIdHex,
+                                fileSize: UInt64(held.count), signedName: Data("held.bin".utf8),
+                                created: 1_766_400_000, tail: Data(), chunks: nil)
+        XCTAssertEqual(atChunk.wait(timeout: .now() + 10), .success, "the serve did not reach its first chunk")
+        groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: 1,
+                   data: GroupFileAloneLog.stop(of: theirId, version: 1))
+        goOn.signal()
+        XCTAssertTrue(Self.within(seconds: 10) {
+            !transfer.servesTheirFile(withMsgIdHex: theirIdHex, groupNumber: bed.group, toPeerId: 1)
+        }, "the serve did not end")
+        XCTAssertEqual(told.kinds(to: 1), ["begin", "0"])
+
+        let stops = try XCTUnwrap(fileStops(of: transfer))
+        let fileKey = "\(bed.group):\(theirIdHex.lowercased())"
+        XCTAssertTrue(stops.has(file: fileKey, member: Self.desktopKey), "the STOP of the member was not kept")
+        let request = try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: theirId, chunks: []))
+        groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: 1, data: request)
+        XCTAssertFalse(stops.has(file: fileKey, member: Self.desktopKey), "its request did not take back its STOP")
+    }
+
+    /// The transfer of `groups`, set up, of the app's copy of the class
+    /// (testTheRowOfAFileWhoseSenderLeftWaitsForThemAndGoesOn); what it sends a member alone goes to the log with it,
+    /// not to toxcore, and the desktop, at peer 1, is in the group.
+    private func toldTransfer(of groups: OCTSubmanagerGroupsImpl) throws
+        -> (OCTNgcGroupFileTransfer, GroupFileAloneLog) {
+        let setUp = NSSelectorFromString("setupFileTransferIfNeeded")
+        XCTAssertTrue(groups.responds(to: setUp), "no transfer to set up")
+        _ = groups.perform(setUp)
+        let object = try XCTUnwrap(groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        let transfer = unsafeBitCast(object, to: OCTNgcGroupFileTransfer.self)
+        let log = GroupFileAloneLog()
+        transfer.sendPrivatePacketBlock = { _, peer, packet, _ in
+            log.add(packet, to: peer)
+            return true
+        }
+        transfer.peerIdForPublicKeyBlock = { _, key in
+            return key.caseInsensitiveCompare(Self.desktopKey) == .orderedSame ? 1 : 0
+        }
+        return (transfer, log)
+    }
+
+    /// The STOPs `transfer` keeps of its members (OCTNgcFileStops), of the app's copy of the class; nil, and a
+    /// failure, for a transfer that keeps none.
+    private func fileStops(of transfer: OCTNgcGroupFileTransfer) -> OCTNgcFileStops? {
+        guard transfer.responds(to: NSSelectorFromString("stops")),
+              let object = transfer.value(forKey: "stops") as? NSObject else {
+            XCTFail("the transfer keeps no STOPs")
+            return nil
+        }
+        return unsafeBitCast(object, to: OCTNgcFileStops.self)
+    }
+
+    /// Waits until what went to the queue of the transfer of `groups` ran, and what it handed the main thread.
+    private func settle(_ groups: OCTSubmanagerGroupsImpl) throws {
+        let queue = try fileTransferQueue(of: groups)
+        queue.sync {}
+        let ran = expectation(description: "the main thread ran what the transfer handed it")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 10)
+        queue.sync {}
+    }
+
     /// The row of the file of `packets`, which came in part and the person stopped (Cancel).
     private func stoppedRow(of packets: [Data], bed: GroupTestBed, tox: MembersTox,
                             groups: OCTSubmanagerGroupsImpl) throws -> OCTMessageAbstract {

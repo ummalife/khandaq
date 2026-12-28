@@ -21,6 +21,8 @@ const NSUInteger kOCTLargeFileNackRequests = 24;
 const uint64_t kOCTLargeFileNackWindowMs = 600000;
 const uint64_t kOCTLargeFileEarlierAndroidRefusesFromBytes = 209715200ULL;
 const int64_t kOCTLargeFileTheirLimitCancelMs = 10000;
+const uint8_t kOCTLargeFileStopPacketId = 0x15;
+const NSUInteger kOCTLargeFileStopLength = 6 + 1 + 1 + 32;
 // KHANDAQ (MED-16): the least a file needs free over its size (freeSpaceNeededForSize:).
 static const uint64_t kOCTLargeFileSpaceMarginMinBytes = 100000000ULL;
 
@@ -285,6 +287,17 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
         return 0;
     }
     return (int64_t)OCTLargeFileU32(in + kOCTLargeFileCreatedOffset) * 1000;
+}
+
++ (nullable NSData *)stopPacketWithVersion:(uint8_t)version msgId:(NSData *)msgId
+{
+    // KHANDAQ (MED-16): red before the change that follows.
+    return nil;
+}
+
++ (nullable NSData *)fileIdOfStopPacket:(NSData *)packet
+{
+    return nil;
 }
 
 @end

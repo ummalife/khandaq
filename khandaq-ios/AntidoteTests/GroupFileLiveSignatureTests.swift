@@ -19,7 +19,12 @@ import XCTest
  it. A member's file this device holds goes to a member that asks this device alone for it (02 54) as its author's BEGIN
  and chunks, while rule 7 lets it. What the rows keep goes on in the records (02 53) of the serves of the history: the
  130 minutes, the long part of a long catch-up after them, and a new member's session, a member's file this device holds
- saying so. The members' signing keys are CryptoKit's, made for one run.
+ saying so. The members' signing keys are CryptoKit's, made for one run. KHANDAQ (GRP-28, 28.12.2026): the long
+ catch-up of a private group (docs/NETWORK.md rule 74) sends the signed record of each of its files alone, in its place,
+ up to now, under a cap of its own; there a file written after this device first ran with the condition of rule 7 goes,
+ from a holder or from its author, only to a member this device first saw there before the file and does not hold
+ banned, unless it holds the group's history for new members Visible. A file of ours of v2, which no one signs, goes
+ so by the time its row shows.
  */
 final class GroupFileLiveSignatureTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -33,6 +38,16 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     /// A moderator of the group, whose entries its moderation takes (GRP-33).
     private static let moderatorKey = String(repeating: "E5E5", count: 16)
     private static let moderatorPeer: UInt32 = 15
+    /// A member this device first saw in a private group after a file there (GRP-28, 28.12.2026).
+    private static let lateKey = String(repeating: "C3C3", count: 16)
+    private static let latePeer: UInt32 = 17
+    /// A member a moderator banned in a private group.
+    private static let bannedKey = String(repeating: "F6F6", count: 16)
+    private static let bannedPeer: UInt32 = 19
+    /// Where this device keeps the time it first ran with the condition of rule 7 in a private group, in Unix seconds.
+    private static let privateRuleKey = "kqgroupfile_private_rule_since"
+    private static let groupsSource =
+        "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
     /// The bytes of a chunk of a file of v1 (OCTNgcGroupFileTransfer).
     private static let chunkPayload = 37000 - 48
     /// A file in chunks: two whole chunks and a part.
@@ -703,6 +718,403 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         XCTAssertEqual(plan.left, 0)
     }
 
+    // MARK: - The records of the long catch-up of a private group (rule 4, GRP-28, 28.12.2026)
+
+    /// The long catch-up of a private group (docs/NETWORK.md rule 74) sends the signed record of each of its files
+    /// alone, in its place among its texts, newest first, up to now: the author's photo of five minutes ago with its
+    /// tail, the author's note of one packet, which this device holds, with no 01 03, and the author's film with its
+    /// tail. None for a writer's file nobody signed, a file of the member the serve is for, or one from before this
+    /// device first saw that member.
+    func testThePrivatePartSendsTheSignedRecordOfEachOfItsFilesAloneInItsPlaceUpToNow() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.otherKey, signer: otherSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let hour: UInt64 = 3_600
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * hour), in: world.bed)
+        let before = try memberRow("before.mp4", tag: 0xA0, size: Self.chunked, at: TimeInterval(now - 9 * hour),
+                                   signer: authorSigner, in: world.bed)
+        try ourText("Five hours ago", id: 0x0A1B_2861, at: TimeInterval(now - 5 * hour), in: world.bed)
+        let film = try memberRow("film.mp4", tag: 0xA1, size: Self.chunked, tail: GroupFileVectors.videoTail,
+                                 at: TimeInterval(now - 4 * hour - 1_800), signer: authorSigner, in: world.bed)
+        try ourText("Four hours ago", id: 0x0A1B_2862, at: TimeInterval(now - 4 * hour), in: world.bed)
+        let note = try memberRow("note.txt", tag: 0xA2, size: 3_000, onDevice: true,
+                                 at: TimeInterval(now - 3 * hour - 1_800), signer: authorSigner, in: world.bed)
+        let plain = try memberRow("plain.pdf", tag: 0xA3, size: Self.chunked, at: TimeInterval(now - 3 * hour - 1_200),
+                                  author: Self.writerKey, peer: Self.writerPeer, peerName: "Writer", in: world.bed)
+        let mine = try memberRow("mine.jpg", tag: 0xA4, size: Self.chunked, at: TimeInterval(now - 3 * hour - 600),
+                                 author: Self.otherKey, peer: Self.otherPeer, peerName: "Other", signer: otherSigner,
+                                 in: world.bed)
+        try ourText("Three hours ago", id: 0x0A1B_2863, at: TimeInterval(now - 3 * hour), in: world.bed)
+        try ourText("Ten minutes ago", id: 0x0A1B_2864, at: TimeInterval(now - 600), in: world.bed)
+        let fresh = try memberRow("fresh.jpg", tag: 0xA5, size: Self.chunked, tail: GroupFileVectors.photoTail,
+                                  at: TimeInterval(now - 300), signer: authorSigner, in: world.bed)
+        var names: [Data: String] = [:]
+        for row in [before, film, note, plain, mine, fresh] {
+            names[try Self.fileId(of: row)] = row.messageFile?.fileName
+        }
+        let texts = ["Five hours ago", "Four hours ago", "Three hours ago", "Ten minutes ago"]
+        world.groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyPrivatePartPacketsForGroupBlock)
+
+        let packets = serve(world.bed.group, Self.otherKey, now - 24 * hour, TimeInterval(now)).map { $0.packet }
+
+        XCTAssertEqual(packets.compactMap { Self.said($0, texts: texts, names: names) },
+                       ["02 53 fresh.jpg", "01 02 Ten minutes ago", "01 02 Three hours ago", "02 53 note.txt",
+                        "01 02 Four hours ago", "02 53 film.mp4", "01 02 Five hours ago"])
+        let records = packets.compactMap { OCTGroupFileRecord.read($0) }
+        for (name, tail) in [("fresh.jpg", GroupFileVectors.photoTail), ("note.txt", Data()),
+                             ("film.mp4", GroupFileVectors.videoTail)] {
+            let record = try XCTUnwrap(records.first { $0.name == Data(name.utf8) }, "\(name) has no record")
+            XCTAssertEqual(record.flags, kOCTGroupFileRecordFlagSigned, name)
+            XCTAssertEqual(record.tail, tail, name)
+            XCTAssertTrue(try verifies(record, with: authorSigner.publicKey, in: world.bed), name)
+        }
+    }
+
+    /// The records of the long catch-up of a private group take a cap of their own, the newest 64 by their time, the
+    /// files of the 130 minutes among them: of 65 files of the author's an hour old, signed, the oldest gets none.
+    func testTheRecordsOfThePrivatePartTakeACapOfTheirOwn() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        var names: [Data: String] = [:]
+        for index in 1 ... 65 {
+            let row = try memberRow("p\(index).jpg", tag: UInt8(index), size: Self.chunked,
+                                    at: TimeInterval(now - 3_600 - UInt64(index)), signer: authorSigner, in: world.bed)
+            names[try Self.fileId(of: row)] = "p\(index).jpg"
+        }
+        world.groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyPrivatePartPacketsForGroupBlock)
+
+        let records = serve(world.bed.group, Self.otherKey, now - 24 * 3_600, TimeInterval(now))
+            .compactMap { Self.said($0.packet, texts: [], names: names) }
+
+        XCTAssertEqual(records, (1 ... 64).map { "02 53 p\($0).jpg" })
+    }
+
+    /// The files of the long catch-up of a private group go on once its texts are full: of 501 texts of ours a second
+    /// apart, the newest 500 go, and the record of the author's film, older than all of them, still goes after them.
+    func testTheFilesOfThePrivatePartGoOnOnceItsTextsAreFull() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let film = try memberRow("film.mp4", tag: 0xA6, size: Self.chunked, at: TimeInterval(now - 4 * 3_600),
+                                 signer: authorSigner, in: world.bed)
+        let texts = (1 ... 501).map { String(format: "Row %03d.", $0) }
+        for (index, words) in texts.enumerated() {
+            try ourText(words, id: 0x0A1B_3000 + Int32(index), at: TimeInterval(now - 3 * 3_600 - UInt64(index)),
+                        in: world.bed)
+        }
+        let names = [try Self.fileId(of: film): "film.mp4"]
+        world.groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyPrivatePartPacketsForGroupBlock)
+
+        let packets = serve(world.bed.group, Self.otherKey, now - 24 * 3_600, TimeInterval(now)).map { $0.packet }
+
+        XCTAssertEqual(packets.compactMap { Self.said($0, texts: texts, names: names) },
+                       texts.prefix(500).map { "01 02 " + $0 } + ["02 53 film.mp4"])
+    }
+
+    /// The long catch-up of a private group sends no record of a file the entries of its moderation keep out of the
+    /// history (docs/GROUP-MODERATION.md rules 36 and 37), here the author's photo written after a ban of the author,
+    /// nor of one whose row ends by auto-delete in 60 s or less; the author's film from before the ban and a file whose
+    /// row ends later go.
+    func testThePrivatePartSendsNoRecordOfAFileKeptOutOrEndingWithin60Seconds() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let hour: UInt64 = 3_600
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * hour), in: world.bed)
+        let nowMs = Int64(now) * 1_000
+        let rows = [
+            try memberRow("film.mp4", tag: 0xA8, size: Self.chunked, at: TimeInterval(now - 4 * hour - 1_800),
+                          signer: authorSigner, in: world.bed),
+            try memberRow("later.pdf", tag: 0xA9, size: Self.chunked, at: TimeInterval(now - 3 * hour - 1_800),
+                          signer: authorSigner, endsAtMs: nowMs + 2 * 3_600_000, in: world.bed),
+            try memberRow("ending.pdf", tag: 0xAA, size: Self.chunked, at: TimeInterval(now - 3 * hour),
+                          signer: authorSigner, endsAtMs: nowMs + 30_000, in: world.bed),
+            try memberRow("photo.jpg", tag: 0xAB, size: Self.chunked, at: TimeInterval(now - hour),
+                          signer: authorSigner, in: world.bed),
+        ]
+        var names: [Data: String] = [:]
+        for row in rows {
+            names[try Self.fileId(of: row)] = row.messageFile?.fileName
+        }
+        try ban(Self.authorKey, at: now - 2 * hour - 1_800, in: world)
+        world.groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyPrivatePartPacketsForGroupBlock)
+
+        let records = serve(world.bed.group, Self.otherKey, now - 24 * hour, TimeInterval(now))
+            .compactMap { Self.said($0.packet, texts: [], names: names) }
+
+        XCTAssertEqual(records, ["02 53 later.pdf", "02 53 film.mp4"])
+    }
+
+    // MARK: - A file asked of a holder or of its author in a private group (rule 7, GRP-28, 28.12.2026)
+
+    /// In a private group, a member's file written after this device first ran with the condition of rule 7 there goes
+    /// to a member that asks this device alone for it (02 54) only when this device first saw that member there before
+    /// the file's signed time and does not hold it banned: not to a member never seen there, one first seen after the
+    /// file, or one banned there and seen again since, its first sight before the file; then to the member first seen
+    /// before it, as the author's BEGIN and chunks, to it alone.
+    func testAHolderInAPrivateGroupSendsAMembersFileOnlyToAMemberFirstSeenThereBeforeIt() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let api = world.api
+        api.groupFileWouldComeByItself = { _, _, _ in true }
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        let date = TimeInterval(now - 600)
+        let held = Self.file(0xAC, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        _ = try memberRow(held.name, tag: 0xAC, size: Self.chunked, onDevice: true, tail: held.tail, at: date,
+                          signer: authorSigner, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        join(Self.lateKey, peer: Self.latePeer, name: "Late", in: world)
+        firstSee(Self.lateKey, at: date + 5, in: world.bed)
+        join(Self.bannedKey, peer: Self.bannedPeer, name: "Banned", in: world)
+        try ban(Self.bannedKey, at: now - 3_600, in: world)
+        firstSee(Self.bannedKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let request = try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: held.fileId, chunks: []))
+
+        for (peer, who) in [(Self.writerPeer, "a member never seen there"),
+                            (Self.latePeer, "a member first seen there after the file"),
+                            (Self.bannedPeer, "a member banned there")] {
+            serve(request, from: peer, in: world)
+            XCTAssertFalse(Self.within(seconds: 1) { !world.tox.toMembers(ofFile: held.fileId).isEmpty },
+                           "the file went to \(who)")
+        }
+
+        serve(request, from: Self.otherPeer, in: world)
+        let expected = Self.packets(of: held, created: UInt32(date) - 5)
+        XCTAssertTrue(Self.within(seconds: 30) {
+            world.tox.toMember(Self.otherPeer, ofFile: held.fileId).count >= expected.count
+        }, "the file did not go to the member first seen there before it")
+        XCTAssertEqual(world.tox.toMember(Self.otherPeer, ofFile: held.fileId), expected,
+                       "the file did not go as its author's BEGIN and chunks")
+        XCTAssertEqual(world.tox.toMembers(ofFile: held.fileId).count, expected.count,
+                       "the file went to another member")
+    }
+
+    /// In a private group, a member's file written before this device first ran with the condition of rule 7 there,
+    /// or in the second it did, goes as before, to a member never seen there too; and so does a file written after it
+    /// in a group whose history for new members this device holds Visible.
+    func testAHolderInAPrivateGroupSendsAFileFromBeforeTheRuleOrOfAGroupHeldVisibleAsBefore() throws {
+        let cases: [(what: String, ruleAgo: UInt64, visible: Bool)] = [
+            ("a file written before the rule", 60, false),
+            ("a file written in the second of the rule", 605, false),
+            ("a file of a group held Visible", 7 * 86_400, true),
+        ]
+        for c in cases {
+            let world = try start()
+            try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+            let api = world.api
+            api.groupFileWouldComeByItself = { _, _, _ in true }
+            let now = UInt64(Date().timeIntervalSince1970)
+            ranWithThePrivateRule(at: now - c.ruleAgo, in: world.bed)
+            if c.visible {
+                try holdVisible(in: world.bed)
+            }
+            // Signed at date - 5: 605 s ago.
+            let date = TimeInterval(now - 600)
+            let held = Self.file(0xAD, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+            _ = try memberRow(held.name, tag: 0xAD, size: Self.chunked, onDevice: true, tail: held.tail, at: date,
+                              signer: authorSigner, in: world.bed)
+
+            serve(try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: held.fileId, chunks: [])),
+                  from: Self.writerPeer, in: world)
+            let expected = Self.packets(of: held, created: UInt32(date) - 5)
+            XCTAssertTrue(Self.within(seconds: 30) {
+                world.tox.toMember(Self.writerPeer, ofFile: held.fileId).count >= expected.count
+            }, "\(c.what) did not go to a member never seen there")
+        }
+    }
+
+    /// In a private group, a file of ours written after this device first ran with the condition of rule 7 there goes
+    /// to a member that asks for it, by a 02 54 to us alone or by its 01 14 to us or to the group, only when this
+    /// device first saw that member there before the file and does not hold it banned: nothing of it goes for a member
+    /// never seen there, not even the chunk it asks for; then the member first seen before it gets it as its 01 14 of
+    /// the whole file asks, to it alone.
+    func testInAPrivateGroupOurFileGoesOnlyToAMemberFirstSeenThereBeforeIt() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("ours.jpg", bytes: Self.photo(count: 20_000, seed: 0x36),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+        let toGroup = world.tox.toGroup(ofFile: fileId).count
+        let holderRequest = try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: fileId, chunks: []))
+
+        serve(holderRequest, from: Self.writerPeer, in: world)
+        serve(Self.request(of: fileId, chunks: []), from: Self.writerPeer, in: world)
+        deliver(Self.request(of: fileId, chunks: []), from: Self.writerPeer, in: world)
+        deliver(Self.request(of: fileId, chunks: [0]), from: Self.writerPeer, in: world)
+        XCTAssertFalse(Self.within(seconds: 2) {
+            !world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty
+                || world.tox.toGroup(ofFile: fileId).count > toGroup
+        }, "our file went for a member never seen there")
+
+        serve(holderRequest, from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 20) { world.tox.toMember(Self.otherPeer, ofFile: fileId).count >= 3 },
+                      "our file did not go to the member first seen there before it")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)), ["01 12", "02 52", "01 13"],
+                       "our file did not go as its 01 14 of the whole file asks")
+        XCTAssertTrue(world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty, "our file went to another member")
+    }
+
+    /// In a private group, a file of ours written before this device first ran with the condition of rule 7 there goes
+    /// as before to a member never seen there that asks for it alone, and so does one written after it in a group
+    /// whose history for new members this device holds Visible.
+    func testInAPrivateGroupOurFileFromBeforeTheRuleOrOfAGroupHeldVisibleGoesAsBefore() throws {
+        for visible in [false, true] {
+            let world = try start()
+            let now = UInt64(Date().timeIntervalSince1970)
+            if visible {
+                ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+                try holdVisible(in: world.bed)
+            }
+            world.api.sendFile(atPath: try Self.ourFile("ours.jpg", bytes: Self.photo(count: 20_000, seed: 0x37),
+                                                        in: world.bed),
+                               to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+            let row = try ourRowOnceSent(in: world)
+            let fileId = try Self.fileId(of: row)
+            if !visible {
+                XCTAssertTrue(Self.within(seconds: 10) { row.messageFile?.fileSig != nil },
+                              "our file keeps no signature")
+                ranWithThePrivateRule(at: UInt64(try XCTUnwrap(row.messageFile?.fileSigTs)) + 1, in: world.bed)
+            }
+
+            serve(try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: fileId, chunks: [])), from: Self.writerPeer,
+                  in: world)
+            XCTAssertTrue(Self.within(seconds: 20) { world.tox.toMember(Self.writerPeer, ofFile: fileId).count >= 3 },
+                          visible ? "our file of a group held Visible did not go"
+                                  : "our file from before the rule did not go")
+        }
+    }
+
+    /// In a private group, a file of ours of v2, which no one signs, goes by the time its row shows where a file of v1
+    /// goes by its signed time: nothing of it goes for a member this device first saw there after that row, nor for a
+    /// member never seen there, asked by its 02 14 of the whole file or of a chunk, to us or to the group; a member
+    /// first seen there before the row that asks after them gets it.
+    func testInAPrivateGroupOurFileOfV2GoesToNoMemberFirstSeenThereAfterItsRow() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        join(Self.lateKey, peer: Self.latePeer, name: "Late", in: world)
+        firstSee(Self.lateKey, at: TimeInterval(now - 600), in: world.bed)
+        let fileId = try ourFileOfV2(at: TimeInterval(now - 3_600), in: world)
+        defer {
+            stopSending(fileId, in: world)
+        }
+
+        for peer in [Self.latePeer, Self.writerPeer] {
+            serve(Self.request(of: fileId, chunks: [], version: 2), from: peer, in: world)
+            deliver(Self.request(of: fileId, chunks: [], version: 2), from: peer, in: world)
+            deliver(Self.request(of: fileId, chunks: [0], version: 2), from: peer, in: world)
+        }
+        serve(Self.request(of: fileId, chunks: [], version: 2), from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 20) { !world.tox.toMember(Self.otherPeer, ofFile: fileId).isEmpty },
+                      "our file of v2 did not go to the member first seen there before its row")
+        XCTAssertTrue(world.tox.toMember(Self.latePeer, ofFile: fileId).isEmpty,
+                      "our file of v2 went to a member first seen there after its row")
+        XCTAssertTrue(world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty,
+                      "our file of v2 went to a member never seen there")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file of v2 went to the group")
+    }
+
+    /// In a private group, a member this device first saw there before the row of a file of ours of v2 gets it as its
+    /// 02 14 of the whole file asks, to it alone, its BEGIN of v2 first.
+    func testInAPrivateGroupOurFileOfV2GoesToAMemberFirstSeenThereBeforeItsRow() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let fileId = try ourFileOfV2(at: TimeInterval(now - 3_600), in: world)
+        defer {
+            stopSending(fileId, in: world)
+        }
+
+        serve(Self.request(of: fileId, chunks: [], version: 2), from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 20) { !world.tox.toMember(Self.otherPeer, ofFile: fileId).isEmpty },
+                      "our file of v2 did not go to the member first seen there before its row")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)).first, "02 12",
+                       "our file of v2 did not go as its 02 14 of the whole file asks")
+    }
+
+    /// A file of ours of v2 goes as before to a member first seen there after its row that asks for the whole file by
+    /// its 02 14: in a private group whose history for new members this device holds Visible, in a private group
+    /// where its row is from before this device first ran with the condition of rule 7, and in a public group.
+    func testOurFileOfV2OfAGroupHeldVisibleOrFromBeforeTheRuleOrOfAPublicGroupGoesAsBefore() throws {
+        let cases: [(what: String, privacy: OCTToxGroupPrivacyState, visible: Bool, ruleAfterRow: Bool)] = [
+            ("of a private group held Visible", .private, true, false),
+            ("from before the rule", .private, false, true),
+            ("of a public group", .public, false, false),
+        ]
+        for c in cases {
+            let world = try start(privacy: c.privacy)
+            let now = UInt64(Date().timeIntervalSince1970)
+            let rowTime = now - 3_600
+            ranWithThePrivateRule(at: c.ruleAfterRow ? rowTime + 1 : now - 7 * 86_400, in: world.bed)
+            if c.visible {
+                try holdVisible(in: world.bed)
+            }
+            join(Self.lateKey, peer: Self.latePeer, name: "Late", in: world)
+            firstSee(Self.lateKey, at: TimeInterval(now - 600), in: world.bed)
+            let fileId = try ourFileOfV2(at: TimeInterval(rowTime), in: world)
+
+            serve(Self.request(of: fileId, chunks: [], version: 2), from: Self.latePeer, in: world)
+            XCTAssertTrue(Self.within(seconds: 20) { !world.tox.toMember(Self.latePeer, ofFile: fileId).isEmpty },
+                          "our file of v2 \(c.what) did not go to a member first seen there after its row")
+            stopSending(fileId, in: world)
+        }
+    }
+
+    /// The time this device first ran with the condition of rule 7 in a private group is kept once: the first answer
+    /// to a 02 54 there writes it when no start of the app did, the file before it goes as before, and a later answer
+    /// keeps the time.
+    func testTheTimeThisDeviceFirstRanWithThePrivateRuleIsKeptOnce() throws {
+        let world = try start()
+        XCTAssertNil(world.bed.realmManager.ngcValue(forKey: Self.privateRuleKey), "the profile kept the time before")
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let api = world.api
+        api.groupFileWouldComeByItself = { _, _, _ in true }
+        let date = (Date().timeIntervalSince1970 - 600).rounded(.down)
+        let held = Self.file(0xAE, name: "kept.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
+        _ = try memberRow(held.name, tag: 0xAE, size: Self.chunked, onDevice: true, tail: held.tail, at: date,
+                          signer: authorSigner, in: world.bed)
+        let request = try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: held.fileId, chunks: []))
+        let before = UInt64(Date().timeIntervalSince1970)
+
+        serve(request, from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { world.bed.realmManager.ngcValue(forKey: Self.privateRuleKey) != nil },
+                      "the first answer kept no time")
+        let kept = try XCTUnwrap(world.bed.realmManager.ngcValue(forKey: Self.privateRuleKey).flatMap { UInt64($0) },
+                                 "the time kept is no number of seconds")
+        XCTAssertTrue((before ... before + 5).contains(kept), "the time kept is not that of the first answer")
+        XCTAssertTrue(Self.within(seconds: 30) { !world.tox.toMember(Self.otherPeer, ofFile: held.fileId).isEmpty },
+                      "the file from before the time kept did not go as before")
+        _ = Self.within(seconds: 1.1) { false }
+        serve(request, from: Self.writerPeer, in: world)
+        XCTAssertEqual(world.bed.realmManager.ngcValue(forKey: Self.privateRuleKey), String(kept),
+                       "a later answer changed the time kept")
+    }
+
+    /// A start of the app keeps that time before any answer: the groups submanager's configure, which the worlds of
+    /// these tests do not run, asks for it (privateGroupFileRuleSince writes it when none is kept).
+    func testAStartOfTheAppKeepsTheTimeItFirstRanWithThePrivateRule() throws {
+        let methods = ForumTopicWiringTests.methods(of: try ForumTopicWiringTests.source(Self.groupsSource))
+        XCTAssertTrue(try XCTUnwrap(methods["configure"], "no configure").contains("[self privateGroupFileRuleSince];"),
+                      "a start of the app does not keep the time it first ran with the rule")
+        XCTAssertNotNil(methods["privateGroupFileRuleSince"],
+                        "nothing keeps the time this device first ran with the rule")
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another member
@@ -765,6 +1177,82 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     private func downloads(_ comes: Bool, in world: World) {
         let api = world.api
         api.groupFileComesByItself = { _, _, _ in comes }
+    }
+
+    /// This device first ran with the condition of rule 7 in a private group at `time`, in Unix seconds, as the profile
+    /// keeps it (GRP-28, 28.12.2026).
+    private func ranWithThePrivateRule(at time: UInt64, in bed: GroupTestBed) {
+        XCTAssertTrue(bed.realmManager.setNgcValue(String(time), forKey: Self.privateRuleKey))
+    }
+
+    /// This device holds the history of the bed's group for new members Visible, as the founder said
+    /// (docs/DESIGN-history-new-members.md rules 3 and 4).
+    private func holdVisible(in bed: GroupTestBed) throws {
+        let realmManager = bed.realmManager
+        let store = OCTNewMemberHistoryStore(get: { realmManager.ngcValue(forKey: $0) },
+                                             set: { realmManager.setNgcValue($1, forKey: $0) },
+                                             remove: { realmManager.removeNgcValue(forKey: $0) },
+                                             prefix: { realmManager.ngcValues(withKeyPrefix: $0) })
+        store.hold(.visible, chatId: try bed.tox.groupChatIdHex(forGroupNumber: bed.group))
+    }
+
+    /// A file of ours of v2 in the group of `world`, its row at `date`, as a send before a restart of the app left it:
+    /// over 200 MiB, sparse, of zeros, here since that row, and signed by no one (an offer of v2 has no 02 52). The
+    /// groups submanager sends files of v2 and words their notice for old members, as the app has it. Its id.
+    private func ourFileOfV2(at date: TimeInterval, in world: World) throws -> Data {
+        let api = world.api
+        api.largeFileV2Send = true
+        api.largeFileNoticeText = { name, _ in "\(name): update Khandaq to get this file." }
+        let fileId = Data((0 ..< 32).map { UInt8(0xC0 + $0) })
+        let path = world.bed.directory.appendingPathComponent("course.mp4").path
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: nil), "no file of v2 was made")
+        let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+        try handle.truncate(atOffset: UInt64(LargeFileRules.v1GroupCapBytes) + 1)
+        try handle.close()
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: date)],
+                                              ofItemAtPath: path)
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileType = .ready
+        file.fileName = "course.mp4"
+        file.fileSize = LargeFileRules.v1GroupCapBytes + 1
+        file.groupMsgIdHashHex = fileId.map { String(format: "%02X", $0) }.joined()
+        file.internalSetFilePath(path)
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = world.bed.chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.messageFile = file
+        world.bed.realmManager.add(message)
+        return fileId
+    }
+
+    /// The sends of the file `fileId` by the transfer of `world` stop at their next packet, as a cancel of it does.
+    private func stopSending(_ fileId: Data, in world: World) {
+        guard let object = world.groups.value(forKey: "fileTransfer") as? NSObject else {
+            return
+        }
+        // The app's copy of the class, which this bundle's Swift does not take for its own.
+        let transfer = unsafeBitCast(object, to: OCTNgcGroupFileTransfer.self)
+        transfer.cancelSend(forMsgIdHex: fileId.map { String(format: "%02x", $0) }.joined())
+    }
+
+    /// The member of `key` is listed in the group at `peer`, online.
+    private func join(_ key: String, peer: UInt32, name: String, role: OCTToxGroupRole = .user, in world: World) {
+        world.tox.members.peers.append(MembersTox.Peer(peerId: peer, key: key, name: name, role: role, online: true))
+    }
+
+    /// A moderator of the group bans the member of `key` from `at`, in Unix seconds, and this device holds the ban
+    /// (docs/GROUP-MODERATION.md rule 14).
+    private func ban(_ key: String, at: UInt64, in world: World) throws {
+        if !world.tox.members.peers.contains(where: { $0.peerId == Self.moderatorPeer }) {
+            join(Self.moderatorKey, peer: Self.moderatorPeer, name: "Moderator", role: .moderator, in: world)
+        }
+        let entry = ModerationClasses.entry.ban(key: Data(Self.hexBytes(key)), at: at)
+        deliver(ModerationClasses.rules.entriesPacket(flags: kOCTGroupModerationFlagChange, entries: [entry]),
+                from: Self.moderatorPeer, in: world)
+        XCTAssertTrue(world.groups.groupModerations.isBanned(key: key,
+                                                             chatId: try XCTUnwrap(world.bed.chat.groupChatIdHex)),
+                      "the ban was not taken")
     }
 
     /// This device saw `key` announce `signer` as its signing key in the bed's group a moment ago, as the directory of
@@ -893,11 +1381,11 @@ final class GroupFileLiveSignatureTests: XCTestCase {
 
     /// The row of a member's file that came whole at `date`, which its offer said was sent five seconds before: of
     /// `size` bytes, on the device since its row came when `onDevice`; with what the 02 52 `signer` made over what its
-    /// offer said keeps on it (rule 3), when it is given.
+    /// offer said keeps on it (rule 3), when it is given; ending by auto-delete at `endsAtMs`, when it is not 0.
     private func memberRow(_ name: String, tag: UInt8, size: Int, onDevice: Bool = false, tail: Data = Data(),
                            at date: TimeInterval, author: String = GroupFileLiveSignatureTests.authorKey,
                            peer: UInt32 = GroupFileLiveSignatureTests.authorPeer, peerName: String = "Author",
-                           signer: Curve25519.Signing.PrivateKey? = nil,
+                           signer: Curve25519.Signing.PrivateKey? = nil, endsAtMs: Int64 = 0,
                            in bed: GroupTestBed) throws -> OCTMessageAbstract {
         let shared = Self.file(tag, name: name, count: size, tail: tail)
         let created = UInt64(date) - 5
@@ -934,6 +1422,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         message.dateInterval = date
         message.sortTimestamp = date
         message.tssent = TimeInterval(created)
+        message.autoDeleteExpires = endsAtMs
         message.messageFile = file
         bed.realmManager.add(message)
         return message
@@ -1076,6 +1565,18 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         name.append(Data(count: 255 - name.count))
         head.append(name)
         return head
+    }
+
+    /// The author's REQUEST of the file `fileId` (01 14, or 02 14 of a file of v2 with `version` 2): of the whole file
+    /// with no chunk, else of `chunks`.
+    private static func request(of fileId: Data, chunks: [UInt32], version: UInt8 = 0x01) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, version, 0x14])
+        packet.append(fileId)
+        packet.append(Data(GroupFileVectors.bigEndian(UInt32(chunks.count))))
+        for chunk in chunks {
+            packet.append(Data(GroupFileVectors.bigEndian(chunk)))
+        }
+        return packet
     }
 
     /// A time half a minute ago, in whole seconds, as a BEGIN says it.

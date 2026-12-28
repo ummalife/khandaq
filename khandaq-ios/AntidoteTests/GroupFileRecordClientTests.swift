@@ -24,6 +24,8 @@ import XCTest
  says and the tail it brings, the record's word and no proof: the row is drawn only with a tail of that hash, a BEGIN
  with that hash from any member gives it the tail, its author's own BEGIN gives it the tail that BEGIN says (never a
  01 11), and the row is no source of its file, no holder serves it and no record goes of it, after a restart too.
+ KHANDAQ (GRP-28, 28.12.2026): in a private group, a record is a row only from the member its long catch-up asked while
+ that is open (docs/NETWORK.md rule 74), and only signed and verified.
  */
 final class GroupFileRecordClientTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -1653,6 +1655,51 @@ final class GroupFileRecordClientTests: XCTestCase {
         let stored = Set(try rowsById(in: world.bed).keys)
         XCTAssertTrue(stored.isSuperset(of: [files[0].idHex, files[2].idHex, files[3].idHex]),
                       "a record that is signed made no row")
+    }
+
+    /// docs/NETWORK.md rule 74 and DESIGN-ngc-signed-history-sync.md section 12 rule 5 (GRP-28, 28.12.2026): in a
+    /// private group, a record its author's signature proves, from the member the long catch-up asked while that is
+    /// open, from its since on, is the row of its file, whatever its age, one of the 130 minutes too, and the first
+    /// ends the catch-up. An unsigned one, one another member served, one from before since and one that comes 61 s
+    /// after the last row from that member make none.
+    func testARecordInAPrivateGroupIsARowOnlyFromTheMemberTheCatchUpAskedWhileItIsOpen() throws {
+        let world = try start(privacy: .private)
+        downloads(false, in: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        world.groups.setupHistSyncIfNeeded()
+        let phone = CatchUpPhone(now: Date().timeIntervalSince1970, groupNumber: world.bed.group)
+        phone.isPublic = false
+        phone.isPrivate = true
+        phone.newest = phone.now - 6 * 3600
+        phone.online = [Self.relayKey]
+        phone.known = [Self.relayKey]
+        try XCTUnwrap(world.groups.histSync).catchUp = phone.client
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, Self.relayKey.lowercased())
+        let since = try XCTUnwrap(phone.asked.first?.since, "the catch-up asked nobody")
+
+        let now = UInt64(Date().timeIntervalSince1970)
+        let files = (0xE1 ... 0xE6).map { Self.file(UInt8($0), name: "private-\($0).jpg", count: 3_000) }
+        func packet(_ index: Int, ts: UInt64, signed: Bool = true) throws -> Data {
+            return try record(of: files[index], ts: ts, signer: signed ? authorSigner : nil, in: world.bed)
+        }
+        serve(try packet(0, ts: now - 3 * 3600, signed: false), from: Self.relayPeer, in: world)
+        serve(try packet(1, ts: now - 3 * 3600), from: Self.otherPeer, in: world)
+        serve(try packet(2, ts: since - 1), from: Self.relayPeer, in: world)
+        XCTAssertEqual(try fileRows(in: world.bed).count, 0, "a record no row of the catch-up made a row")
+        XCTAssertEqual(phone.ended, [])
+
+        serve(try packet(3, ts: now - 3 * 3600), from: Self.relayPeer, in: world)
+        XCTAssertEqual(phone.ended, ["answered"], "the first record from the member asked did not end the catch-up")
+        serve(try packet(4, ts: now - 600), from: Self.relayPeer, in: world)
+        phone.run(until: phone.now + 61)
+        serve(try packet(5, ts: now - 2 * 3600), from: Self.relayPeer, in: world)
+
+        let rows = try rowsById(in: world.bed)
+        XCTAssertEqual(Set(rows.keys), [files[3].idHex, files[4].idHex])
+        let row = try XCTUnwrap(rows[files[3].idHex], "the record from the member asked made no row")
+        XCTAssertEqual(row.dateInterval, TimeInterval(now - 3 * 3600))
+        XCTAssertEqual(row.messageFile?.fileSigTs, Int64(now - 3 * 3600))
     }
 
     // MARK: - Helpers

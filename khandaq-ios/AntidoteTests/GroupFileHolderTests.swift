@@ -11,7 +11,9 @@ import XCTest
  say, and read as the holder-read-* cases say; what a holder answers, as the holder-serve-* cases say
  (OCTGroupFileHolderServe), which Android's GroupFileHolderTest runs too; and how it answers with what it holds in this
  run: one member's file at a time, the whole file twice a day to one member, chunks only after it, bytes read for the
- signed hash before they go.
+ signed hash before they go. KHANDAQ (GRP-28, 28.12.2026): in a group whose privacy reads as private and whose history
+ for new members it does not hold Visible, of a file written after it first ran with that condition, only for a member
+ it first saw there before the file and does not hold banned, its own file too.
  */
 final class GroupFileHolderTests: XCTestCase {
     private static let group: UInt32 = 2
@@ -113,7 +115,9 @@ final class GroupFileHolderTests: XCTestCase {
 
     // MARK: - The answer
 
-    /// The 21 holder-serve cases, each by its name in the vectors.
+    /// The 36 holder-serve cases, each by its name in the vectors: in a public group, of a member first seen there an
+    /// hour before the file, unless it says. KHANDAQ (GRP-28, 28.12.2026): those of a private group, of a file written
+    /// a week after this device first ran with that condition, by the facts of the member that asks, unless they say.
     func testAHolderAnswersAsTheHolderServeCasesSay() throws {
         let vectors = try GroupFileVectors.vectorsFile()
         let cases: [(String, OCTGroupFileHolderAnswer, (OCTGroupFileHolderCase) -> Void)] = [
@@ -138,8 +142,36 @@ final class GroupFileHolderTests: XCTestCase {
             ("holder-serve-chunks", .chunks, { $0.asksWhole = false; $0.wholeSent = 1 }),
             ("holder-serve-chunks-first", .nothing, { $0.asksWhole = false }),
             ("holder-serve-chunks-join", .joins, { $0.asksWhole = false; $0.serving = .this; $0.wholeSent = 1 }),
+            ("holder-serve-private-group", .whole, { Self.facts($0, privateGroup: true) }),
+            ("holder-serve-private-group-seen-at", .nothing, { Self.facts($0, privateGroup: true, seenBefore: 0) }),
+            ("holder-serve-private-group-late", .nothing, { Self.facts($0, privateGroup: true, seenBefore: -1) }),
+            ("holder-serve-private-group-unseen", .nothing, { Self.facts($0, privateGroup: true, seenBefore: nil) }),
+            ("holder-serve-private-group-banned", .nothing, { Self.facts($0, privateGroup: true, banned: true) }),
+            ("holder-serve-private-group-pre-rule", .whole,
+             { Self.facts($0, privateGroup: true, seenBefore: nil, ruleBefore: -60) }),
+            ("holder-serve-private-group-rule-at", .whole,
+             { Self.facts($0, privateGroup: true, seenBefore: nil, ruleBefore: 0) }),
+            ("holder-serve-private-group-visible", .whole,
+             { Self.facts($0, privateGroup: true, visible: true, seenBefore: nil) }),
+            ("holder-serve-public-group-unseen", .whole, { Self.facts($0, seenBefore: nil) }),
+            ("holder-serve-own-private-seen", .author, { $0.own = true; Self.facts($0, privateGroup: true) }),
+            ("holder-serve-own-private-unseen", .nothing,
+             { $0.own = true; Self.facts($0, privateGroup: true, seenBefore: nil) }),
+            ("holder-serve-own-private-seen-at", .nothing,
+             { $0.own = true; Self.facts($0, privateGroup: true, seenBefore: 0) }),
+            ("holder-serve-own-private-banned", .nothing,
+             { $0.own = true; Self.facts($0, privateGroup: true, banned: true) }),
+            ("holder-serve-own-private-pre-rule", .author,
+             { $0.own = true; Self.facts($0, privateGroup: true, seenBefore: nil, ruleBefore: -60) }),
+            ("holder-serve-own-private-visible", .author,
+             { $0.own = true; Self.facts($0, privateGroup: true, visible: true, seenBefore: nil) }),
         ]
-        XCTAssertEqual(cases.count, 21)
+        XCTAssertEqual(cases.count, 36)
+        // Each holder-serve case the vectors write is one here.
+        let written = try NSRegularExpression(pattern: "serve_case\\(\"(holder-serve-[a-z0-9-]+)\"")
+            .matches(in: vectors, range: NSRange(vectors.startIndex..., in: vectors))
+            .compactMap { Range($0.range(at: 1), in: vectors).map { String(vectors[$0]) } }
+        XCTAssertEqual(Set(written), Set(cases.map { $0.0 }))
         for (name, want, change) in cases {
             XCTAssertTrue(vectors.contains("\"\(name)\""), "\(name) is not in ngc_histsync_vectors.py")
             let c = OCTGroupFileHolderCase()
@@ -160,6 +192,65 @@ final class GroupFileHolderTests: XCTestCase {
     }
 
     // MARK: - What it answers in this run
+
+    /// In a group whose privacy reads as private, of a file written after this device first ran with that condition,
+    /// it answers a 02 54 only for a member it first saw there before the file's signed time and does not hold banned,
+    /// read as the request comes: not a member never seen there, one first seen in the second of the file's time, nor
+    /// one banned; then the member first seen a second before it. Its own file is answered so too, as its 01 14.
+    func testInAPrivateGroupAHolderAnswersOnlyAMemberItFirstSawThereBeforeTheFile() throws {
+        device.privateGroup = true
+        device.ruleSince = Int64(nowMs / 1_000) - 7 * Self.daySeconds
+        checked()
+        let sigTs = try XCTUnwrap(device.file?.sigTs)
+
+        ask(Self.asker, try XCTUnwrap(packet([])))
+        XCTAssertTrue(device.served.isEmpty, "a member never seen there")
+        device.firstSight[Self.askerKey] = TimeInterval(sigTs) + 0.5
+        ask(Self.asker, try XCTUnwrap(packet([])))
+        XCTAssertTrue(device.served.isEmpty, "a member first seen in the second of the file's time")
+        device.firstSight[Self.askerKey] = TimeInterval(sigTs - 1)
+        device.banned.insert(Self.askerKey)
+        ask(Self.asker, try XCTUnwrap(packet([])))
+        XCTAssertTrue(device.served.isEmpty, "a member banned there")
+        device.banned.removeAll()
+        ask(Self.asker, try XCTUnwrap(packet([])))
+        XCTAssertEqual(device.served, ["11 whole"])
+        XCTAssertTrue(device.hashing.isEmpty)
+
+        device.running.removeAll()
+        device.file = ownFile()
+        ask(Self.otherAsker, try XCTUnwrap(packet([])))
+        XCTAssertTrue(device.asAuthor.isEmpty, "its own file for a member never seen there")
+        device.firstSight[Self.otherAskerKey] = TimeInterval(sigTs - 1)
+        ask(Self.otherAsker, try XCTUnwrap(packet([])))
+        XCTAssertEqual(device.asAuthor.count, 1, "its own file for a member first seen before it")
+    }
+
+    /// In a private group, a file written before this device first ran with that condition, or in that second, is
+    /// answered as before, and so is every file in a group whose history for new members it holds Visible, or in a
+    /// group whose privacy does not read as private.
+    func testInAPrivateGroupAFileFromBeforeTheRuleOrOfAGroupHeldVisibleIsAnsweredAsBefore() throws {
+        let cases: [(String, (HolderDevice, Int64) -> Void)] = [
+            ("written before the rule", { device, sigTs in device.privateGroup = true; device.ruleSince = sigTs + 1 }),
+            ("written in the second of the rule", { device, sigTs in
+                device.privateGroup = true
+                device.ruleSince = sigTs
+            }),
+            ("of a group held Visible", { device, sigTs in
+                device.privateGroup = true
+                device.visible = true
+                device.ruleSince = sigTs - Self.daySeconds
+            }),
+            ("of a public group", { device, sigTs in device.ruleSince = sigTs - Self.daySeconds }),
+        ]
+        for (what, change) in cases {
+            start()
+            checked()
+            change(device, try XCTUnwrap(device.file?.sigTs))
+            ask(Self.asker, try XCTUnwrap(packet([])))
+            XCTAssertEqual(device.served, ["11 whole"], what)
+        }
+    }
 
     func testARequestForAFileOfItsOwnIsAnsweredAsIts0114() throws {
         device.file = ownFile()
@@ -409,6 +500,14 @@ final class GroupFileHolderTests: XCTestCase {
         var served: [String] = []
         var running: Set<String> = []
         var asAuthor: [Data] = []
+        /// The facts of rule 7 in a private group (GRP-28, 28.12.2026): the group's privacy reads as private, its
+        /// history for new members is held Visible, when this device first saw each member there by its key (none:
+        /// never), the members it holds banned, and when it first ran with that condition, in Unix seconds.
+        var privateGroup = false
+        var visible = false
+        var firstSight: [String: TimeInterval] = [:]
+        var banned: Set<String> = []
+        var ruleSince: Int64 = 0
 
         func holderMemberKey(groupNumber: UInt32, peerId: UInt32) -> String? {
             return gone.contains(peerId) ? String(repeating: "EE", count: 32) : keys[peerId]
@@ -441,6 +540,55 @@ final class GroupFileHolderTests: XCTestCase {
 
         func holderServes(fileIdHex: String, groupNumber: UInt32, peerId: UInt32) -> Bool {
             return running.contains("\(fileIdHex)|\(peerId)")
+        }
+
+        @objc(holderPrivateGroupOfGroupNumber:)
+        func holderPrivateGroup(groupNumber: UInt32) -> Bool {
+            return privateGroup
+        }
+
+        @objc(holderVisibleOfGroupNumber:)
+        func holderVisible(groupNumber: UInt32) -> Bool {
+            return visible
+        }
+
+        @objc(holderFirstSightOfGroupNumber:memberKey:)
+        func holderFirstSight(groupNumber: UInt32, memberKey: String) -> TimeInterval {
+            return firstSight[memberKey.uppercased()] ?? 0
+        }
+
+        @objc(holderBannedOfGroupNumber:memberKey:)
+        func holderBanned(groupNumber: UInt32, memberKey: String) -> Bool {
+            return banned.contains(memberKey.uppercased())
+        }
+
+        @objc(holderPrivateRuleSince)
+        func holderPrivateRuleSince() -> Int64 {
+            return ruleSince
+        }
+    }
+
+    /// Sets on the case the facts of rule 7 in a group whose privacy reads as private (GRP-28, 28.12.2026), by their
+    /// names, as ngc_histsync_vectors.serve_case says them: a member first seen there `seenBefore` seconds before the
+    /// file's signed time (nil: never), and the time this device first ran with that condition `ruleBefore` seconds
+    /// before it. A case that has none of them fails here, not the run.
+    private static func facts(_ c: OCTGroupFileHolderCase, privateGroup: Bool = false, visible: Bool = false,
+                              seenBefore: Int64? = 3_600, banned: Bool = false, ruleBefore: Int64 = 7 * 86_400) {
+        let values: [(String, Any)] = [("privateGroup", privateGroup), ("visible", visible),
+                                       ("seen", seenBefore != nil), ("seenBeforeSeconds", seenBefore ?? 0),
+                                       ("banned", banned), ("ruleBeforeSeconds", ruleBefore)]
+        var missing: [String] = []
+        for (key, value) in values {
+            let setter = NSSelectorFromString("set\(key.prefix(1).uppercased())\(key.dropFirst()):")
+            if c.responds(to: setter) {
+                c.setValue(value, forKey: key)
+            }
+            else {
+                missing.append(key)
+            }
+        }
+        if !missing.isEmpty {
+            XCTFail("the case has no " + missing.joined(separator: ", "))
         }
     }
 

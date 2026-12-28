@@ -22,14 +22,17 @@ The cap of the records of one serve (section 12, rule 4) is no byte string: its 
 record, with or without the tail of their BEGIN, and each is checked against what is written here by hand. So
 are the cases of where a file's bytes come from (section 12, rules 6 and 7): what a request to a member that
 holds another member's file (02 54) asks for ("holder-read"), the members a file's bytes are asked of and the
-packet that asks each ("source"), and what a member that holds the file answers ("holder-serve"). And so
+packet that asks each ("source"), and what a member that holds the file answers ("holder-serve"), in a private
+group too, and the author there. And so
 are the cases of the long catch-up of docs/NETWORK.md C6 (rules 35, 36 and 38): how a server reads a request
 ("catchup-read"), what a serve sends ("catchup-parts") and what its long part holds ("catchup-serve"), when and
 from when a client asks for it ("catchup-since", "catchup-start"), whom ("catchup-ask"), and which rows it takes
 by their age ("catchup-take"). And the cases of the long catch-up of a private group, docs/NETWORK.md rule 74: when
-and from when a client asks ("private-since", "private-start"), what a member serves there ("private-serve") and
-whom it serves, by its first sight of the asker ("private-sight"), which rows a client takes there ("private-take")
-and which row ends a catch-up ("private-answer").
+and from when a client asks ("private-since", "private-start"), what a member serves there, its texts and the
+files whose signed records it offers to the cap ("private-serve", and "private-record-serve" for the records
+of files), and whom it serves, by its first sight of the asker ("private-sight"), which rows and records a
+client takes there ("private-take", and "private-record-take" for records) and which row ends a catch-up
+("private-answer").
 
 The vectors are deliberately NOT random: each one isolates something a careless implementation gets
 wrong.
@@ -299,8 +302,20 @@ def holder_answer(case: dict):
     setting "takes" the file by itself now; what it is "serving" of another member's file now (None, "this"
     file to this member, or "other"); how many times it sent this file whole to this member in the last
     24 hours ("whole_sent").
+
+    In a "group" whose privacy reads as private (docs/NETWORK.md rule 74, 28 Dec 2026) and whose history for new
+    members it does not hold "visible" (docs/DESIGN-history-new-members.md rules 3, 4 and 14) it answers only a
+    member it first saw there before the file's signed ts ("seen_before": the seconds by which its first sight of
+    that member's key comes before the ts, None when it never saw it or forgot it at a removal or a ban) and does
+    not hold "banned", its own file too, as it answers a 01 14 there. The first sight decides only for a file whose
+    signed ts is after the time this device first ran with that condition ("rule_before": the seconds by which
+    that time comes before the ts); for an earlier file it answers as before, as it does in a group it holds
+    visible.
     """
     if not case["alone"]:
+        return None
+    if case["group"] == "private" and not case["visible"] and case["rule_before"] > 0 \
+            and (case["seen_before"] is None or case["seen_before"] <= 0 or case["banned"]):
         return None
     if case["own"]:
         return "author"
@@ -463,34 +478,40 @@ def may_private_catch_up(last_catch_up) -> bool:
     return last_catch_up is None or not 0 <= last_catch_up < CATCH_UP_GAP_SECONDS
 
 
-def private_serve(case: dict) -> list:
+def private_serve(case: dict):
     """
     What a member serves to a request for the history in a group whose privacy reads as private (rule 74): the
-    texts it sends, newest first, each as its 02 02 and 01 02. Only to a request of exactly 16 bytes, from a member
-    it first saw there (`first_seen`, None: never or forgotten) and does not hold banned, one serve to a member in
-    30 minutes (`last_serve`, seconds since the last, None for none). Its rows are those of the long part of C6
-    rule 36 without its bound of 130 minutes: after since up to now and after the first sight; besides the flags of
-    a long part, never one "deleted" or "kept_out" (GROUP-MODERATION.md rules 36 and 37), and no file.
+    texts it sends, newest first, each as its 02 02 and 01 02, and (28 Dec 2026) the files whose signed records it
+    offers to the cap of the serve (section 12, rule 4), newest first. Only to a request of exactly 16 bytes, from a
+    member it first saw there (`first_seen`, None: never or forgotten) and does not hold banned, one serve to a
+    member in 30 minutes (`last_serve`, seconds since the last, None for none). Its rows are those of the long part
+    of C6 rule 36 without its bound of 130 minutes: after since up to now and after the first sight; besides the
+    flags of a long part, never one "deleted" or "kept_out" (GROUP-MODERATION.md rules 36 and 37). A file goes as
+    its signed record alone, never as a 01 03 (a file is "signed" when its record's signature verifies), and on
+    after the texts stop at 500 or 512 KiB.
     """
     got = read_history_request(case["packet"], case["now"])
     if case["privacy"] != "private" or not isinstance(got, tuple) or case["first_seen"] is None or case["banned"]:
-        return []
+        return [], []
     if case["last_serve"] is not None and 0 <= case["last_serve"] < LONG_PART_GAP_SECONDS:
-        return []
+        return [], []
     since, rows = got[1], case["rows"]
-    texts, size = [], 0
+    texts, files, size, full = [], [], 0, False
     for i in sorted(range(len(rows)), key=lambda n: (rows[n]["ts"], n), reverse=True):
         r = rows[i]
-        if not since < r["ts"] <= case["now"] or not case["first_seen"] < r["ts"] or r["kind"] != "text":
+        if not since < r["ts"] <= case["now"] or not case["first_seen"] < r["ts"] or r["kind"] not in ("text", "file"):
             continue
         if not r["signed"] or r["private"] or r["edited"] or not r["first_hand"] or r["ends"] or r["asker"] \
                 or r["deleted"] or r["kept_out"]:
             continue
-        if len(texts) == LONG_ROWS or size + r["bytes"] > LONG_BYTES:
-            break
-        texts.append(r["name"])
-        size += r["bytes"]
-    return texts
+        if r["kind"] == "file":
+            files.append(r["name"])
+        elif not full and len(texts) < LONG_ROWS and size + r["bytes"] <= LONG_BYTES:
+            texts.append(r["name"])
+            size += r["bytes"]
+        else:
+            full = True
+    return texts, files
 
 
 def first_sight(events: list):
@@ -515,11 +536,12 @@ def private_takes(case: dict) -> str:
     """
     Whether a client takes a row of the history in a private group (rule 74): "drop", "take" or "take, silent", as
     it never notifies one older than 130 minutes. `kind` "text" (a 01 02), "file" (01 03) or "record" (02 53); a
-    text only with its 02 02 verified (`proved`), from a member it asked with the long form (`asked`) while the
-    catch-up is open there (`waited`: seconds since the request to that member or the last row taken from it, at
-    most 60), its time from since on and at most 5 minutes ahead.
+    text only with its 02 02 verified, and (28 Dec 2026) a record only signed and verifying with the author's key
+    this device knows (`proved`), from a member it asked with the long form (`asked`) while the catch-up is open
+    there (`waited`: seconds since the request to that member or the last row taken from it, at most 60), its time
+    (a record's signed ts) from since on and at most 5 minutes ahead. A 01 03 never.
     """
-    if case["kind"] != "text" or not case["proved"] or not case["asked"]:
+    if case["kind"] not in ("text", "record") or not case["proved"] or not case["asked"]:
         return "drop"
     if not 0 <= case["waited"] <= PRIVATE_TAKE_WAIT_SECONDS:
         return "drop"
@@ -844,11 +866,15 @@ SOURCE_VECTORS = [
 def serve_case(name, why, want, **inputs):
     """
     A case of a holder's answer (section 12, rule 7): the whole file asked by a member alone, of a file of
-    another member an hour old, signed and with the signed hash, that nothing keeps from going, unless it says.
+    another member an hour old, signed and with the signed hash, that nothing keeps from going, in a public
+    group, by a member first seen there an hour before the file and not banned, unless it says; in a private
+    group, one whose history for new members it does not hold visible, of a file written a week after the
+    device first ran with the condition of a private group.
     """
     case = {"name": name, "why": why, "alone": True, "asks": "whole", "own": False, "signature": True,
             "hash": True, "age": 3600, "private": False, "deleted": False, "restored": False, "end_left": None,
-            "takes": True, "serving": None, "whole_sent": 0, "want": want}
+            "takes": True, "serving": None, "whole_sent": 0, "group": "public", "seen_before": 3600,
+            "banned": False, "visible": False, "rule_before": 7 * DAY_SECONDS, "want": want}
     case.update(inputs)
     return case
 
@@ -883,6 +909,37 @@ HOLDER_SERVE_VECTORS = [
                asks="chunks"),
     serve_case("holder-serve-chunks-join", "chunks asked while the file goes to that member join its serve",
                "joins", asks="chunks", serving="this", whole_sent=1),
+    serve_case("holder-serve-private-group", "in a private group, to a member it first saw there before the file",
+               "whole", group="private"),
+    serve_case("holder-serve-private-group-seen-at", "not to one first seen in the second of the file's time", None,
+               group="private", seen_before=0),
+    serve_case("holder-serve-private-group-late", "nor to one first seen after it", None, group="private",
+               seen_before=-1),
+    serve_case("holder-serve-private-group-unseen", "nor to one it never saw there, or whose first sight it "
+               "forgot at a removal or a ban", None, group="private", seen_before=None),
+    serve_case("holder-serve-private-group-banned", "nor to a member it holds banned", None, group="private",
+               banned=True),
+    serve_case("holder-serve-private-group-pre-rule", "a file written before it first ran with that condition goes "
+               "as before, to a member it never saw too", "whole", group="private", seen_before=None,
+               rule_before=-60),
+    serve_case("holder-serve-private-group-rule-at", "and so does one written in the second it first ran with it",
+               "whole", group="private", seen_before=None, rule_before=0),
+    serve_case("holder-serve-private-group-visible", "a group whose history for new members it holds visible is "
+               "served as a public one", "whole", group="private", visible=True, seen_before=None),
+    serve_case("holder-serve-public-group-unseen", "in a public group its first sight counts for nothing",
+               "whole", seen_before=None),
+    serve_case("holder-serve-own-private-seen", "its own file in a private group, to a member it first saw there "
+               "before it, as a 01 14 is", "author", group="private", own=True),
+    serve_case("holder-serve-own-private-unseen", "not to one it never saw there", None, group="private", own=True,
+               seen_before=None),
+    serve_case("holder-serve-own-private-seen-at", "nor to one first seen in the second of the file's time", None,
+               group="private", own=True, seen_before=0),
+    serve_case("holder-serve-own-private-banned", "nor to a member it holds banned", None, group="private",
+               own=True, banned=True),
+    serve_case("holder-serve-own-private-pre-rule", "its own file written before it first ran with that condition "
+               "goes as before", "author", group="private", own=True, seen_before=None, rule_before=-60),
+    serve_case("holder-serve-own-private-visible", "and in a group it holds visible as in a public one", "author",
+               group="private", own=True, visible=True, seen_before=None),
 ]
 
 # The long catch-up of docs/NETWORK.md C6, each case with what must come of it, written by hand.
@@ -1165,8 +1222,29 @@ PRIVATE_SERVE_VECTORS = [
                        [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, asker=True)]),
     private_serve_case("private-serve-kept-out", "nor one that the moderation keeps out of the history", "t1",
                        [private_row("t1", 3 * HOUR), private_row("t2", 4 * HOUR, kept_out=True)]),
-    private_serve_case("private-serve-files", "no file: neither its 01 03 nor its record 02 53, a later step", "t1",
+    private_serve_case("private-serve-files", "a file as its signed record alone, in its place, never as its 01 03 "
+                       "(28 Dec 2026)", "t1 | f1",
                        [private_row("f1", 3 * HOUR, kind="file"), private_row("t1", 5 * HOUR)]),
+    private_serve_case("private-record-serve-recent", "one of the last 130 minutes too: no serve of them comes "
+                       "before it", "t1 | f1",
+                       [private_row("f1", 10 * MINUTE, kind="file"), private_row("t1", 3 * HOUR)]),
+    private_serve_case("private-record-serve-unsigned", "only a file whose record goes signed", "t1 | f2",
+                       [private_row("f1", 3 * HOUR, kind="file", signed=False),
+                        private_row("f2", 4 * HOUR, kind="file"), private_row("t1", 5 * HOUR)]),
+    private_serve_case("private-record-serve-before-seen", "only a file written after the server first saw the asker",
+                       "t1 | f1", [private_row("t1", 4 * HOUR), private_row("f1", 5 * HOUR, kind="file"),
+                                   private_row("f2", 7 * HOUR, kind="file")], first_seen_ago=6 * HOUR),
+    private_serve_case("private-record-serve-kept-out", "nor a file that the moderation keeps out of the history",
+                       "t1 | f2", [private_row("f1", 3 * HOUR, kind="file", kept_out=True),
+                                   private_row("f2", 4 * HOUR, kind="file"), private_row("t1", 5 * HOUR)]),
+    private_serve_case("private-record-serve-askers-own", "nor a file of the asker's own", "t1",
+                       [private_row("f1", 3 * HOUR, kind="file", asker=True), private_row("t1", 5 * HOUR)]),
+    private_serve_case("private-record-serve-ending", "nor one whose row ends by auto-delete in 60 s or less", "t1",
+                       [private_row("f1", 3 * HOUR, kind="file", ends=True), private_row("t1", 5 * HOUR)]),
+    private_serve_case("private-record-serve-after-texts", "its files go on after its texts stop",
+                       "500 texts, r001 to r500 | f1",
+                       [private_row(f"r{i:03}", 3 * HOUR + i) for i in range(1, 502)]
+                       + [private_row("f1", 4 * HOUR, kind="file")]),
     private_serve_case("private-serve-before-seen", "only rows written after the server first saw the asker", "t1",
                        [private_row("t1", 5 * HOUR), private_row("t2", 6 * HOUR), private_row("t3", 7 * HOUR)],
                        first_seen_ago=6 * HOUR),
@@ -1217,7 +1295,18 @@ PRIVATE_TAKE_VECTORS = [
     private_take_case("private-take-unproved", "a 01 02 whose 02 02 did not verify", "drop", proved=False),
     private_take_case("private-take-not-asked", "from a member it did not ask", "drop", asked=False),
     private_take_case("private-take-file", "no file: a 01 03", "drop", kind="file"),
-    private_take_case("private-take-record", "nor a record 02 53, though it verifies", "drop", kind="record"),
+    private_take_case("private-take-record", "a record 02 53 signed and verified, as a 01 02 with its 02 02 "
+                      "(28 Dec 2026)", "take, silent", kind="record"),
+    private_take_case("private-record-take-fresh", "one of the last 130 minutes notifies", "take", kind="record",
+                      ago=10 * MINUTE),
+    private_take_case("private-record-take-unproved", "a record unsigned, one that does not verify, or one of an "
+                      "author whose key it does not know", "drop", kind="record", proved=False),
+    private_take_case("private-record-take-not-asked", "a record from a member it did not ask", "drop",
+                      kind="record", asked=False),
+    private_take_case("private-record-take-after-60-s", "nor once the catch-up is closed for that member", "drop",
+                      kind="record", waited=61),
+    private_take_case("private-record-take-before-since", "nor one whose signed time is before since", "drop",
+                      kind="record", ago=DAY_SECONDS + 1),
     private_take_case("private-take-at-since", "from since on: a row at since stands", "take, silent",
                       ago=DAY_SECONDS),
     private_take_case("private-take-before-since", "a second before since does not", "drop", ago=DAY_SECONDS + 1),
@@ -1268,7 +1357,9 @@ def private_catch_up_cases():
         since = private_since(v["rows"], v["now"])
         out.append((v, "none" if since is None else f"since now - {v['now'] - since}"))
     out += [(v, "yes" if may_private_catch_up(v["last_catch_up"]) else "no") for v in PRIVATE_START_VECTORS]
-    out += [(v, compact(private_serve(v)) or "none") for v in PRIVATE_SERVE_VECTORS]
+    for v in PRIVATE_SERVE_VECTORS:
+        texts, files = private_serve(v)
+        out.append((v, " | ".join(part for part in (compact(texts), ", ".join(files)) if part) or "none"))
     for v in PRIVATE_SIGHT_VECTORS:
         sight = first_sight(v["events"])
         out.append((v, "none" if sight is None else f"seen now - {CATCH_UP_NOW - sight}"))

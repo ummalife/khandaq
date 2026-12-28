@@ -42,7 +42,6 @@ import java.util.Set;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -306,7 +305,9 @@ public class MessageListFragment extends Fragment
         listingsView.setLayoutManager(linearLayoutManager);
         // KHANDAQ (redesign, stage 2): a changed row is redrawn in place, not cross-faded with a copy of
         // itself, so a receipt only cross-fades the mark of the entry (AirTranscript) and nothing blinks.
-        final DefaultItemAnimator item_animator = new DefaultItemAnimator();
+        // KHANDAQ (inbox #254, 28.12.2026): the log's own, so the keyboard that comes or goes moves no row. The
+        // arrival below is told of no row that joins, so the rest of the list's motion is as before.
+        final AirArrival.LogAnimator item_animator = new AirArrival.LogAnimator();
         item_animator.setSupportsChangeAnimations(false);
         listingsView.setItemAnimator(item_animator);
         // KHANDAQ (01.12.2026, #102): how what arrives comes in. The whole log is told of a row that joins it.

@@ -59,6 +59,8 @@ public class AirArrivalTest
     /** Frames past the times of the motions: 200 ms and 280 ms. */
     private static final int STATE = 15;
     private static final int LAYOUT = 20;
+    /** The room the keyboard takes from the list. */
+    private static final int KEYBOARD = 160;
 
     /** A message of the log: its key and how high its row is. */
     private static final class Entry
@@ -85,6 +87,8 @@ public class AirArrivalTest
     private AirArrival.LogAnimator animator;
     private Rows rows;
     private AirArrival arrival;
+    /** How high the list stands: the keyboard takes room from it and gives it back. */
+    private int height = HEIGHT;
 
     @Before
     public void setUp()
@@ -161,9 +165,17 @@ public class AirArrivalTest
     private void frame()
     {
         list.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY),
-                     View.MeasureSpec.makeMeasureSpec(HEIGHT, View.MeasureSpec.EXACTLY));
-        list.layout(0, 0, WIDTH, HEIGHT);
+                     View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        list.layout(0, 0, WIDTH, height);
         list.getViewTreeObserver().dispatchOnPreDraw();
+    }
+
+    /** The keyboard comes or goes: the screen gives the list {@code to} of height, and a frame lays it out so. */
+    private void resize(final int to)
+    {
+        height = to;
+        list.getLayoutParams().height = to;
+        frame();
     }
 
     private View rowOf(final long key)
@@ -496,6 +508,121 @@ public class AirArrivalTest
         frames(60);
         assertFalse(list.getItemAnimator().isRunning());
         assertAtRest();
+    }
+
+    // ---- the keyboard ----
+
+    /**
+     * KHANDAQ (inbox #254, 28.12.2026): the keyboard goes as a row of the log changes (a receipt): the log stands
+     * in its new room at once, every row where it is laid out, and the rows that come into sight above it show
+     * whole. Before, the list drew the rows where the keyboard had left them and moved them to their places in
+     * 250 ms, and a change on the way began the move again: on a frame the newest rows of the log lay over older
+     * ones.
+     */
+    @Test
+    public void the_keyboard_that_goes_as_a_row_changes_moves_no_row_and_what_comes_into_sight_shows_whole()
+    {
+        chat(20, ROW, true);
+        animator.setSupportsChangeAnimations(false);
+        final long last = lastKey;
+        // The keyboard comes with nothing on its way: no motion, as before.
+        resize(HEIGHT - KEYBOARD);
+        assertEquals(HEIGHT - KEYBOARD - GAP, bottomOf(rowOf(last)), 0f);
+        assertAtRest();
+        assertFalse(list.getItemAnimator().isRunning());
+        frames(2);
+
+        rows.notifyItemChanged(log.size() - 1);
+        resize(HEIGHT);
+        assertEquals(HEIGHT - GAP, bottomOf(rowOf(last)), 0f);
+        assertAtRest();
+        assertFalse("the list's own motion", list.getItemAnimator().isRunning());
+        frames(LAYOUT);
+        assertAtRest();
+    }
+
+    /** The keyboard comes as a message goes: the others stand in the new room at once, and it goes at once. */
+    @Test
+    public void the_keyboard_that_comes_as_a_message_goes_moves_no_row_and_the_message_goes_at_once()
+    {
+        chat(20, ROW, true);
+        animator.setSupportsChangeAnimations(false);
+        final long last = lastKey;
+        final int at = log.size() - 2;
+        log.remove(at);
+        rows.notifyItemRemoved(at);
+        resize(HEIGHT - KEYBOARD);
+        assertEquals(HEIGHT - KEYBOARD - GAP, bottomOf(rowOf(last)), 0f);
+        assertAtRest();
+        assertFalse("the list's own motion", list.getItemAnimator().isRunning());
+        frames(LAYOUT);
+        assertAtRest();
+    }
+
+    /** The list's own motion on its way when the keyboard comes as a row changes: it ends where the rows stand. */
+    @Test
+    public void the_lists_own_motion_on_its_way_ends_where_the_rows_stand_when_the_keyboard_comes()
+    {
+        chat(20, ROW, true);
+        animator.setSupportsChangeAnimations(false);
+        final long last = lastKey;
+        final int at = log.size() - 2;
+        log.remove(at);
+        rows.notifyItemRemoved(at);
+        frame();
+        frames(15);
+        // The message that went has faded, and the rows above close over its place.
+        assertTrue(list.getItemAnimator().isRunning());
+        assertNotEquals(0f, rowOf(log.get(at - 1).key).getTranslationY(), 0f);
+
+        rows.notifyItemChanged(log.size() - 1);
+        resize(HEIGHT - KEYBOARD);
+        assertEquals(HEIGHT - KEYBOARD - GAP, bottomOf(rowOf(last)), 0f);
+        assertAtRest();
+        assertFalse("the list's own motion", list.getItemAnimator().isRunning());
+        frames(LAYOUT);
+        assertAtRest();
+    }
+
+    /** In its new room the log moves as before: a message that goes fades, and the log closes over it. */
+    @Test
+    public void in_its_new_room_a_message_that_goes_keeps_the_lists_own_motion()
+    {
+        chat(20, ROW, true);
+        animator.setSupportsChangeAnimations(false);
+        rows.notifyItemChanged(log.size() - 1);
+        resize(HEIGHT - KEYBOARD);
+        frames(LAYOUT);
+        final int at = log.size() - 2;
+        log.remove(at);
+        rows.notifyItemRemoved(at);
+        frame();
+        assertTrue("the list's own motion", list.getItemAnimator().isRunning());
+        frames(60);
+        assertFalse(list.getItemAnimator().isRunning());
+        assertAtRest();
+    }
+
+    /** A conversation with one person: its log has the same animator, and its arrival hears of no row that joins. */
+    @Test
+    public void in_a_conversation_with_one_person_the_keyboard_moves_no_row_either()
+    {
+        chat(20, ROW, false);
+        final AirArrival.LogAnimator own = new AirArrival.LogAnimator();
+        own.setSupportsChangeAnimations(false);
+        list.setItemAnimator(own);
+        final long last = lastKey;
+        rows.notifyItemChanged(log.size() - 1);
+        resize(HEIGHT - KEYBOARD);
+        assertEquals(HEIGHT - KEYBOARD - GAP, bottomOf(rowOf(last)), 0f);
+        assertAtRest();
+        assertFalse("the list's own motion", own.isRunning());
+
+        final String direct = bare(code("MessageListFragment.java"));
+        assertTrue(direct.contains("finalAirArrival.LogAnimatoritem_animator=newAirArrival.LogAnimator();"
+                                   + "item_animator.setSupportsChangeAnimations(false);"
+                                   + "listingsView.setItemAnimator(item_animator);"));
+        assertTrue(direct.contains("arrival=newAirArrival(listingsView,linearLayoutManager,null,"));
     }
 
     // ---- reduced motion ----

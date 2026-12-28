@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.view.View;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.animation.AnimationUtils;
 
@@ -67,10 +68,14 @@ final class AirArrival implements ViewTreeObserver.OnPreDrawListener, RecyclerVi
      * The log's layout: while ours comes, what the log moves up from over its top edge is laid out too. KHANDAQ
      * (19.12.2026): and half its height under its bottom edge, so the rows there are laid out and the down button knows
      * exactly how far the end is while it is near (ReplyTargetJump.nearTheEnd), the rows that fold to no height too.
+     * KHANDAQ (inbox #254, 28.12.2026): and it knows how high it was at its last layout, so a layout at another
+     * height, as the keyboard comes or goes, is told apart ({@link #resized}).
      */
     static final class LogLayout extends LinearLayoutManager
     {
         private int roomAbove = 0;
+        /** How high the log was at its last layout, -1 before the first. */
+        private int laidOutHeight = -1;
 
         LogLayout(final Context context)
         {
@@ -85,11 +90,38 @@ final class AirArrival implements ViewTreeObserver.OnPreDrawListener, RecyclerVi
             extraLayoutSpace[0] = Math.max(extraLayoutSpace[0], roomAbove);
             extraLayoutSpace[1] = Math.max(extraLayoutSpace[1], getHeight() / 2);
         }
+
+        @Override
+        public void onLayoutCompleted(final RecyclerView.State state)
+        {
+            super.onLayoutCompleted(state);
+            laidOutHeight = getHeight();
+        }
+
+        /** Whether the log is being laid out at another height than at its last layout. */
+        boolean resized()
+        {
+            return resizedSince(laidOutHeight, getHeight());
+        }
+
+        /** Whether a log {@code before} high at its last layout (-1 before the first) is laid out at {@code now}. */
+        static boolean resizedSince(final int before, final int now)
+        {
+            return (before >= 0) && (before != now);
+        }
     }
 
     /**
-     * The list's own motion of its rows, for a list that hears of a row that joins it: none for that row and for those
-     * it moves, which come in as above. The rest is as before (a row that goes fades, and the log closes over it).
+     * The list's own motion of its rows: for a list that hears of a row that joins it, none for that row and for
+     * those it moves, which come in as above. The rest is as before (a row that goes fades, and the log closes over
+     * it).
+     * <p>
+     * KHANDAQ (inbox #254, 28.12.2026): and none in a layout at another height, as the keyboard comes or goes
+     * (LogLayout.resized), in both kinds of conversation: every row stands at once where it is laid out, whole,
+     * what was on its way for it ends there, and a row that goes goes at once. Before, when a row had changed just
+     * then (a receipt), the list drew the rows where they had stood and moved them to their places in 250 ms, and a
+     * change of a row on the way began its move again from where it was drawn: the newest rows lagged behind, and on
+     * a frame they lay over older ones.
      */
     static final class LogAnimator extends DefaultItemAnimator
     {
@@ -98,7 +130,11 @@ final class AirArrival implements ViewTreeObserver.OnPreDrawListener, RecyclerVi
         @Override
         public boolean animateAdd(final RecyclerView.ViewHolder holder)
         {
-            if (!joining)
+            if (resized(holder))
+            {
+                stand(holder);
+            }
+            else if (!joining)
             {
                 return super.animateAdd(holder);
             }
@@ -110,12 +146,48 @@ final class AirArrival implements ViewTreeObserver.OnPreDrawListener, RecyclerVi
         public boolean animateMove(final RecyclerView.ViewHolder holder, final int fromX, final int fromY,
                                    final int toX, final int toY)
         {
-            if (!joining)
+            if (resized(holder))
+            {
+                stand(holder);
+            }
+            else if (!joining)
             {
                 return super.animateMove(holder, fromX, fromY, toX, toY);
             }
             dispatchMoveFinished(holder);
             return false;
+        }
+
+        @Override
+        public boolean animateRemove(final RecyclerView.ViewHolder holder)
+        {
+            if (!resized(holder))
+            {
+                return super.animateRemove(holder);
+            }
+            stand(holder);
+            dispatchRemoveFinished(holder);
+            return false;
+        }
+
+        /** The row stands where it is laid out, whole, and the list's own motion on its way for it ends. */
+        private void stand(final RecyclerView.ViewHolder holder)
+        {
+            endAnimation(holder);
+            holder.itemView.setTranslationY(0f);
+            holder.itemView.setAlpha(1f);
+        }
+
+        /** Whether the log of {@code holder} is being laid out at another height (LogLayout.resized). */
+        private static boolean resized(final RecyclerView.ViewHolder holder)
+        {
+            final ViewParent parent = holder.itemView.getParent();
+            if (!(parent instanceof RecyclerView))
+            {
+                return false;
+            }
+            final RecyclerView.LayoutManager layout = ((RecyclerView) parent).getLayoutManager();
+            return (layout instanceof LogLayout) && ((LogLayout) layout).resized();
         }
     }
 

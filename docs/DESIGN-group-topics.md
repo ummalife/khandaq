@@ -341,8 +341,11 @@ three things of §3 (decided on 24.12.2026):
 10. **What a reader shows.** An event taken is a service line in the reader's language (§7), with the title that it
     carries (`new`, `edit`) or the title held (`close`, `open`; Unnamed topic with none). An event not taken shows as
     its writer's words: the sentence, as an older client shows it.
-11. An event takes no edit: an `0x41` that names its message is dropped. To delete its message (its writer, or a
-    manager by docs/GROUP-MODERATION.md) takes the line away and leaves what the event did. A purge does the same.
+11. An event takes no edit: an `0x41` that names its message is dropped. No edit makes an event either: an `0x41`
+    whose new words read as an event (rule 7) is dropped, and its message stays as it was. A client offers no edit of
+    a message that reads as an event, taken or not, and sends no edit whose new words read as one. To delete its
+    message (its writer, or a manager by docs/GROUP-MODERATION.md) takes the line away and leaves what the event did.
+    A purge does the same.
 
 ### 12.4 The files
 

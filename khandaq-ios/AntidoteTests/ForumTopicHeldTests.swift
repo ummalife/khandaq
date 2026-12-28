@@ -85,6 +85,32 @@ final class ForumTopicHeldTests: ForumTopicTestCase {
         XCTAssertEqual(closed.openedAt, 1_798_106_300)
     }
 
+    /// Rules 8, 9 and 42: an event of a manager hidden here, in a group without topics, stands in General and labels
+    /// nothing as its row is stored; it is taken by the role of its author all the same, its topic is held, and a topic
+    /// held gives the group topics: the write that takes it labels the group, as a topic of a packet does. Its row stays
+    /// where it stood, and from then on a row of theirs stands where it would.
+    func testAnEventOfAManagerHiddenHereIsTakenAndItsTopicGivesTheGroupTopics() throws {
+        // The moderator of the bed, the opener of the topic of the vectors' record.
+        let manager = String(repeating: "22", count: 32)
+        places.hiddenAuthorKeys = [manager]
+        let (bed, platform) = try start("hidden manager")
+        platform.roles = [manager: .moderator]
+        let event = try bed.store(try bed.text(manager, ForumTopicBed.t, TopicEvents.newLessons()))
+        XCTAssertNil(event.forumTopic, "in General")
+        XCTAssertFalse(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier), "its row labels nothing")
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: "kqftg_" + ForumTopicBed.group))
+
+        XCTAssertTrue(try take(event, in: bed), "taken by the role of its author")
+        XCTAssertTrue(event.forumTopicTaken)
+        XCTAssertEqual(TopicEvents.heldValue(bed.realmManager, ForumTopicBed.group), try TopicEvents.lessonsRecord())
+        XCTAssertTrue(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier), "a topic held gives the group topics")
+        XCTAssertEqual(bed.realmManager.ngcValue(forKey: "kqftg_" + ForumTopicBed.group), bed.chat.uniqueIdentifier)
+        XCTAssertNil(event.forumTopic, "its row stays where it stood")
+        let welcome = try bed.store(try bed.text(manager, ForumTopicBed.t + 1_000,
+                                                 ForumTopicBed.topic(ForumTopicBed.lessons, "Welcome")))
+        XCTAssertEqual(welcome.forumTopic, ForumTopicBed.lessons)
+    }
+
     /// A row of the history is taken only once it names its author (DESIGN-ngc-signed-history-sync.md section 13), with
     /// the role toxcore gives that author at that moment, which needs them online.
     func testAnEventOfTheHistoryIsTakenOnceItsRowNamesItsAuthorWhileTheyAreOnline() throws {

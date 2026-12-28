@@ -155,6 +155,19 @@
                                             fileUTI:(nullable NSString *)fileUTI
                                  groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
                               groupTransferProgress:(float)groupTransferProgress;
+// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and 42): as above, a member's file with the key of its author
+// in the write that places it, as OCTSubmanagerGroupsImpl adds one; nil or empty: none.
+- (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           filePath:(NSString *)filePath
+                                           fileType:(OCTMessageFileType)fileType
+                                               chat:(OCTChat *)chat
+                                             peerId:(uint32_t)peerId
+                                            fileUTI:(nullable NSString *)fileUTI
+                                 groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                              groupTransferProgress:(float)groupTransferProgress
+                                       dateInterval:(NSTimeInterval)dateInterval
+                                    senderPubkeyHex:(nullable NSString *)senderPubkeyHex;
 // Task 30 (docs/VIDEO-MESSAGES.md section 4): a file of Saved Messages, and one kept under an id (a circle's tag).
 - (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
                                            fileName:(NSString *)fileName

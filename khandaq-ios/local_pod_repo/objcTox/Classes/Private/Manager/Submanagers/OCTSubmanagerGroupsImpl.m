@@ -12886,6 +12886,11 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
     }
 
     NSString *fileUTI = [self fileUTIFromFileName:fileName];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and 42): its author's key, in the write that places it.
+    NSString *authorKey = [self groupFileSenderPubkeyToStore:senderPublicKeyHex
+                                                 groupNumber:groupNumber
+                                                      peerId:peerId
+                                                        chat:chat];
 
     OCTMessageAbstract *beginMessage = [realmManager addGroupMessageWithFileName:fileName
                                      fileSize:fileSize
@@ -12895,7 +12900,9 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
                                        peerId:peerId
                                      fileUTI:fileUTI
                           groupMsgIdHashHex:msgIdHex
-                       groupTransferProgress:0.0f];
+                       groupTransferProgress:0.0f
+                                dateInterval:[[NSDate date] timeIntervalSince1970]
+                             senderPubkeyHex:authorKey];
     [self dateIncomingGroupFileMessage:beginMessage offeredAt:offeredAt sentAt:sentAt];
     [self freezeGroupFileSenderOnMessage:beginMessage
                              groupNumber:groupNumber
@@ -13320,6 +13327,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     }
 
     NSString *fileUTI = [self fileUTIFromFileName:fileName];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and 42): its author's key, in the write that places it.
+    NSString *authorKey = [self groupFileSenderPubkeyToStore:senderPublicKeyHex
+                                                 groupNumber:groupNumber
+                                                      peerId:peerId
+                                                        chat:chat];
 
     OCTMessageAbstract *completeMessage = [realmManager addGroupMessageWithFileName:fileName
                                      fileSize:fileSize
@@ -13329,7 +13341,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                        peerId:peerId
                                      fileUTI:fileUTI
                           groupMsgIdHashHex:msgIdHex
-                       groupTransferProgress:1.0f];
+                       groupTransferProgress:1.0f
+                                dateInterval:[[NSDate date] timeIntervalSince1970]
+                             senderPubkeyHex:authorKey];
     [self dateIncomingGroupFileMessage:completeMessage offeredAt:offeredAt sentAt:sentAt];
     [self freezeGroupFileSenderOnMessage:completeMessage
                              groupNumber:groupNumber
@@ -14969,6 +14983,24 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             file.groupSenderPubkey = pubkey;
         }
     }];
+}
+
+// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and 42): the key of the author of a member's file that comes
+// live, found as freezeGroupFileSenderOnMessage: above finds it (the packet's, else toxcore's, else the roster's), in
+// lower case, before its row is stored: it goes into the write that places the row, where a file of a member hidden here
+// stands reads it. nil when no source knows the peer; the freeze after the add logs that case.
+- (nullable NSString *)groupFileSenderPubkeyToStore:(nullable NSString *)senderPublicKeyHex
+                                        groupNumber:(OCTToxGroupNumber)groupNumber
+                                             peerId:(uint32_t)peerId
+                                               chat:(OCTChat *)chat
+{
+    NSString *pubkey = [senderPublicKeyHex lowercaseString];
+
+    if (pubkey.length == 0) {
+        pubkey = [[self groupStableSenderPubkeyHexForGroupNumber:groupNumber peerId:peerId chat:chat] lowercaseString];
+    }
+
+    return pubkey.length > 0 ? pubkey : nil;
 }
 
 // KHANDAQ (audit, round 5): freeze the TEXT sender's stable pubkey onto an incoming group row, the

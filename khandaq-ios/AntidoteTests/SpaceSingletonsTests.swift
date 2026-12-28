@@ -278,6 +278,22 @@ final class SpaceSingletonsTests: XCTestCase {
         XCTAssertNil(SpaceObjcToxHeld.forwardWakeName(of: forwarded), "the line of a forward of the closed space")
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and 42): the members the closed space hid, by whom objcTox
+    /// placed its rows, go with its marks: the app's own copy of objcTox keeps none.
+    func testObjcToxForgetsTheMembersTheClosedSpaceHid() throws {
+        let places = try GroupTestBed.appClass("OCTForumTopicPlaces", as: OCTForumTopicPlaces.Type.self)
+        let before = places.hiddenAuthorKeys
+        defer {
+            places.hiddenAuthorKeys = before
+        }
+        places.hiddenAuthorKeys = [String(repeating: "AB", count: 32)]
+        XCTAssertFalse(places.hiddenAuthorKeys.isEmpty)
+
+        SpaceSingletons.reset()
+
+        XCTAssertEqual(places.hiddenAuthorKeys, [])
+    }
+
     // MARK: - Helpers
 
     private func makeFolder() throws -> URL {

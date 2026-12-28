@@ -151,5 +151,16 @@ final class ForumTopicListWiringTests: XCTestCase {
                                                          "[OCTForumTopicPlaces labelChat:chat realm:self.realm];",
                                                          "[self.realm commitWriteTransaction:&error]",
                                                          "[self walkTopicTimesIfWantedOfChat:chatId];"])
+        // And so does the write that takes the topic of an event (rule 9): the row of an event of a member hidden here
+        // labels nothing as it is stored (rules 8, 33 and 42), and a topic held gives the group topics all the same.
+        let one = try XCTUnwrap(realm["offerForumTopic:topicId:groupId:markingRow:"])
+        try ForumTopicWiringTests.assertInOrder(one, ["OCTChat *chat = [self chatWithGroupChatIdHex:groupId];",
+                                                      "dispatch_sync(self.queue, ^{",
+                                                      "[self.realm beginWriteTransaction];",
+                                                      "[OCTForumTopicBook offerTopic:topic",
+                                                      "[self.realm cancelWriteTransaction];",
+                                                      "[OCTForumTopicPlaces labelChat:chat realm:self.realm];",
+                                                      "[self.realm commitWriteTransaction:&error]",
+                                                      "[self walkTopicTimesIfWantedOfChat:chatId];"])
     }
 }

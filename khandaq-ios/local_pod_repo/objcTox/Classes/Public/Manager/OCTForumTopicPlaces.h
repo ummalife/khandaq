@@ -32,7 +32,8 @@ NS_ASSUME_NONNULL_BEGIN
  * profile's values (OCTNgcKeyValue kOCTForumTopicLabelPrefix and its chat id), put there by the first row of it that
  * carries a topic of its own (a block, an event, the id of a file of a topic) and read as a profile opens. A row of any
  * other group that carries none stands in General with nothing of the profile read: the message it quotes and the file
- * of its caption are rows of its group, which stand in General.
+ * of its caption are rows of its group, which stand in General. So does a row of a member hidden here (hiddenAuthorKeys),
+ * whatever it carries, and it puts no label (rules 8, 33 and 42).
  *
  * The rows near the time a reply's head names are read by the second of each time of a row (OCTForumTopicDated, indexed):
  * those of a group with topics are kept in the write of each row, and those of the rows stored before its label by a
@@ -90,6 +91,12 @@ FOUNDATION_EXPORT const NSUInteger kOCTForumTopicRowsPerWalk;
 
 /// The app's rules of the chat. nil (a test, a start before the app set it): a text stands by its own block or event.
 @property (class, nonatomic, strong, nullable) id<OCTForumTopicPlacer> placer;
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 33 point 3 and rule 42): the keys of the members hidden here
+/// (docs/DESIGN-group-mentions-hidden.md section 3), as the app gave them last: as they change and as a profile opens.
+/// Kept as a copy in upper case that nothing changes, read on the queue of the realm manager as a row is placed. Empty
+/// before the app gives any.
+@property (class, nonatomic, copy) NSSet<NSString *> *hiddenAuthorKeys;
 
 /// The reads of the profile the places made since `resetQueries`: what the place of a row costs.
 @property (class, nonatomic, readonly) NSUInteger queries;

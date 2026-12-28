@@ -3082,6 +3082,31 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                               groupTransferProgress:(float)groupTransferProgress
                                        dateInterval:(NSTimeInterval)dateInterval
 {
+    return [self addGroupMessageWithFileName:fileName
+                                    fileSize:fileSize
+                                    filePath:filePath
+                                    fileType:fileType
+                                        chat:chat
+                                      peerId:peerId
+                                     fileUTI:fileUTI
+                           groupMsgIdHashHex:groupMsgIdHashHex
+                       groupTransferProgress:groupTransferProgress
+                                dateInterval:dateInterval
+                             senderPubkeyHex:nil];
+}
+
+- (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           filePath:(NSString *)filePath
+                                           fileType:(OCTMessageFileType)fileType
+                                               chat:(OCTChat *)chat
+                                             peerId:(uint32_t)peerId
+                                            fileUTI:(NSString *)fileUTI
+                                 groupMsgIdHashHex:(NSString *)groupMsgIdHashHex
+                              groupTransferProgress:(float)groupTransferProgress
+                                       dateInterval:(NSTimeInterval)dateInterval
+                                    senderPubkeyHex:(NSString *)senderPubkeyHex
+{
     NSParameterAssert(fileName);
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
@@ -3098,6 +3123,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     messageFile.fileUTI = fileUTI;
     messageFile.groupMsgIdHashHex = groupMsgIdHashHex.length > 0 ? groupMsgIdHashHex : nil;
     messageFile.groupTransferProgress = groupTransferProgress;
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and 42): the key of a member's file goes into the write that
+    // places it, as a member's text's does: where a file of a member hidden here stands reads it.
+    if (senderPubkeyHex.length > 0) {
+        messageFile.groupSenderPubkey = senderPubkeyHex.lowercaseString;
+    }
 
     OCTMessageAbstract *messageAbstract = [OCTMessageAbstract new];
     messageAbstract.dateInterval = dateInterval;
@@ -5814,6 +5844,12 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
         return [[OCTForumTopicOffer alloc] initWithOutcome:kOCTForumTopicOutcomeUnchanged gone:nil];
     }
 
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and 42): the chat of the group, read before the write that
+    // labels it once it takes the topic: the row of an event of a member hidden here labels nothing as it is stored, and
+    // a topic held gives the group topics all the same. The walk its label asks for comes after the write.
+    OCTChat *chat = [self chatWithGroupChatIdHex:groupId];
+    NSString *chatId = (chat == nil || chat.isInvalidated) ? nil : chat.uniqueIdentifier;
+
     __block OCTForumTopicOffer *offer = nil;
 
     dispatch_sync(self.queue, ^{
@@ -5826,10 +5862,15 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
         if (marks) {
             row.forumTopicTaken = YES;
         }
-        if (! marks && ! [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken]) {
+        const BOOL taken = [offer.outcome isEqualToString:kOCTForumTopicOutcomeTaken];
+        if (! marks && ! taken) {
             // Nothing changed: no write, and nobody is told of one.
             [self.realm cancelWriteTransaction];
             return;
+        }
+        // A topic taken labels its group, as a row of a topic and the topics of packets do.
+        if (taken && chatId != nil && ! chat.isInvalidated) {
+            [OCTForumTopicPlaces labelChat:chat realm:self.realm];
         }
 
         NSError *error = nil;
@@ -5839,7 +5880,9 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
                 [self.realm cancelWriteTransaction];
             }
             offer = nil;
+            return;
         }
+        [self walkTopicTimesIfWantedOfChat:chatId];
     });
 
     return offer;

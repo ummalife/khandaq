@@ -44,6 +44,8 @@ static const NSUInteger kOCTFTRowsPerWalkPass = 10000;
 @end
 
 static id<OCTForumTopicPlacer> sOCTForumTopicPlacer;
+/// The keys of the members hidden here as the app gave them last, in upper case: never changed, only put in its place.
+static NSSet<NSString *> *sOCTForumTopicHiddenKeys;
 /// The groups this device knows to have topics, by the unique identifier of their chat (task 48).
 static NSMutableSet<NSString *> *sOCTForumTopicKnown;
 /// The groups whose label a write put since the realm manager last looked: the walk of their rows waits for it.
@@ -175,6 +177,27 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
 {
     @synchronized(self) {
         sOCTForumTopicPlacer = placer;
+    }
+}
+
++ (NSSet<NSString *> *)hiddenAuthorKeys
+{
+    @synchronized(self) {
+        return sOCTForumTopicHiddenKeys ?: [NSSet set];
+    }
+}
+
++ (void)setHiddenAuthorKeys:(NSSet<NSString *> *)hiddenAuthorKeys
+{
+    NSMutableSet<NSString *> *keys = [NSMutableSet setWithCapacity:hiddenAuthorKeys.count];
+    for (NSString *key in hiddenAuthorKeys) {
+        if (key.length > 0) {
+            [keys addObject:key.uppercaseString];
+        }
+    }
+    NSSet<NSString *> *snapshot = [keys copy];
+    @synchronized(self) {
+        sOCTForumTopicHiddenKeys = snapshot;
     }
 }
 
@@ -593,6 +616,12 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
             // it quotes and the file of its caption are rows of its group, which stand in General.
             return nil;
         }
+        if ([self hidesAuthorOfRow:row]) {
+            // Rules 8, 33 and 42: a row of a member hidden here gives no group topics. It stands in General, out of
+            // sight, whatever it carries; an event of theirs is still taken by the role of its author (rule 9), and a
+            // topic taken labels the group (OCTRealmManager offerForumTopic:topicId:groupId:markingRow:).
+            return nil;
+        }
         [self labelChat:chat realm:realm];
     }
     // A private message too: the quote over a reply finds it first, and that reply stands as a text.
@@ -634,6 +663,26 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
     }
     NSString *standsIn = [OCTForumTopicRules standsIn:message];
     return [OCTForumTopicRules isTopicId:standsIn] ? standsIn : nil;
+}
+
+/// Whether `row` is a row of a member hidden here, by the keys the app gave last (hiddenAuthorKeys), as the chat hides one
+/// (AirHiddenMembers.hides): the key the row keeps of its author, matched in any case, which is a text's of the history
+/// on its text, a file's on its file, and a live text's on the row itself (groupPrivatePeerPubkey names the author of a
+/// row of someone else). Never a row of ours, nor one that keeps no key.
++ (BOOL)hidesAuthorOfRow:(OCTMessageAbstract *)row
+{
+    NSSet<NSString *> *keys = self.hiddenAuthorKeys;
+    if (keys.count == 0 || [row isOutgoing]) {
+        return NO;
+    }
+    NSString *key = row.messageText.groupSenderPubkey;
+    if (key.length == 0) {
+        key = row.messageFile.groupSenderPubkey;
+    }
+    if (key.length == 0) {
+        key = row.groupPrivatePeerPubkey;
+    }
+    return key.length > 0 && [keys containsObject:key.uppercaseString];
 }
 
 /// The topic `row` carries of its own: a file's by its id, a text's by its block or its event; nil for none.

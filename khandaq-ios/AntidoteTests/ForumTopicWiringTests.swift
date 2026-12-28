@@ -15,6 +15,7 @@ import XCTest
 final class ForumTopicWiringTests: XCTestCase {
     private static let realmManager = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTRealmManager.m"
     private static let places = "local_pod_repo/objcTox/Classes/Private/Manager/Database/OCTForumTopicPlaces.m"
+    private static let groups = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
 
     /// The adds of a row that go through the write of the realm manager that places a row (addPlacedMessage:inChat:).
     private static let placedAdds = [
@@ -23,7 +24,7 @@ final class ForumTopicWiringTests: XCTestCase {
         "addAutoDeleteLineWithText:payload:inChat:",
         "addGroupPrivateMessageWithText:type:chat:peerId:peerName:counterpartyId:counterpartyPubkey:messageId:isOutgoing:",
         "addGroupMessageWithFileName:fileSize:filePath:fileType:chat:peerId:fileUTI:groupMsgIdHashHex:"
-            + "groupTransferProgress:dateInterval:",
+            + "groupTransferProgress:dateInterval:senderPubkeyHex:",
         "addGroupSyncedMessageWithText:type:chat:peerId:peerName:senderPubkeyHex:messageId:dateInterval:relayerPubkeyHex:",
         "addGroupOwnRelayedMessageWithText:type:chat:authorPubkeyHex:messageId:dateInterval:",
         "addGroupSyncedMessageWithFileName:fileSize:filePath:fileType:chat:peerId:peerName:senderPubkeyHex:fileUTI:"
@@ -169,9 +170,10 @@ final class ForumTopicWiringTests: XCTestCase {
     }
 
     /// Task 48: the rows of a group stored before its label are walked away from the write that labels it, in the
-    /// background. Each write that places a row of a group asks for the walk after it, and so does the write that
-    /// offers the topics of packets (OCTRealmManager offerForumTopics:topicIds:groupId:, ForumTopicListWiringTests),
-    /// which labels the group once it takes one; a profile opened goes on with a walk it left. The walk waits for
+    /// background. Each write that places a row of a group asks for the walk after it, and so do the writes that offer
+    /// the topics of packets and the topic of an event (OCTRealmManager offerForumTopics:topicIds:groupId: and
+    /// offerForumTopic:topicId:groupId:markingRow:, ForumTopicListWiringTests), which label the group once they take one;
+    /// a profile opened goes on with a walk it left. The walk waits for
     /// nothing of the main thread: it runs on a queue of its own, in a realm opened for each of its writes and let go
     /// of after it, given the configuration of the profile and the mark of its stop alone, no object of the profile's
     /// realm and no realm manager; and the realm manager going marks it stopped before it waits for its write to end,
@@ -193,7 +195,7 @@ final class ForumTopicWiringTests: XCTestCase {
                                                 "[self walkTopicTimesIfWantedOfChat:chatId];"], in: write),
                          "\(selector) asks for the walk after its write")
         }
-        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 6,
+        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 7,
                        "after each write that places a row or labels a group")
         let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
         try Self.assertInOrder(open, ["_topicWalkQueue = dispatch_queue_create(\"OCTRealmManager topic walk\"",
@@ -246,6 +248,52 @@ final class ForumTopicWiringTests: XCTestCase {
         let install = try XCTUnwrap(placer.components(separatedBy: "static func install() {").dropFirst().first?
             .components(separatedBy: "\n    }\n").first)
         XCTAssertTrue(install.contains("OCTForumTopicPlaces.placer = shared"), install)
+    }
+
+    /// KHANDAQ (docs/DESIGN-group-topics.md rules 33 and 42): the members hidden here go to objcTox as one set of their
+    /// keys (OCTForumTopicPlaces hiddenAuthorKeys), as the app starts and each time the marks of the profile change: as
+    /// they are read when a profile opens (AirLocalStore attach) and as a member is hidden or shown again, on the main
+    /// thread, where they change. Log out and a switch of spaces let go of them with the marks of the profile closed.
+    /// ForumTopicPlacesTests holds what each gives.
+    func testTheAppGivesTheMembersHiddenHereAsTheMarksOfTheProfileChange() throws {
+        let placer = try Self.source("Antidote/ForumTopicPlaces.swift")
+        let install = try XCTUnwrap(placer.components(separatedBy: "static func install() {").dropFirst().first?
+            .components(separatedBy: "\n    }\n").first)
+        try Self.assertInOrder(install, ["OCTForumTopicPlaces.placer = shared", "shared.giveHiddenMembers()",
+                                         "addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared,",
+                                         "queue: .main)", "shared.giveHiddenMembers()"])
+        for file in ["Antidote/ActiveSessionCoordinator.swift", "Antidote/SpaceSingletons.swift"] {
+            let source = try Self.source(file)
+            XCTAssertEqual(Self.count("AirLocalStore.shared.detach()", in: source), 1, file)
+            XCTAssertEqual(Self.count("AirLocalStore.shared.detach()\n        ForumTopicPlacer.shared.giveHiddenMembers()",
+                                      in: source), 1, file)
+        }
+    }
+
+    /// KHANDAQ (docs/DESIGN-group-topics.md rules 33 and 42): a member's file that comes live is stored with the key of
+    /// its author, found before the add as the freeze after it finds one (the packet's, else toxcore's, else the
+    /// roster's), in the write that places the row: its BEGIN and a file whole that has no row. The freeze stamps no key
+    /// a row has, and a file of ours keeps none.
+    func testAMembersFileComesWithItsAuthorIntoTheWriteThatPlacesIt() throws {
+        let groups = try Self.source(Self.groups)
+        let methods = Self.methods(of: groups)
+        let ends = ["handleIncomingGroupFileBeginWithGroupNumber:": "beginMessage",
+                    "handleIncomingGroupFileCompleteWithGroupNumber:": "completeMessage"]
+        for (start, row) in ends {
+            let selector = start + "peerId:senderPublicKeyHex:fileName:filePath:fileSize:msgIdHex:offeredAt:sentAt:"
+            let body = try XCTUnwrap(methods[selector], selector)
+            try Self.assertInOrder(body, ["NSString *authorKey = [self groupFileSenderPubkeyToStore:senderPublicKeyHex",
+                                          "OCTMessageAbstract *\(row) = [realmManager addGroupMessageWithFileName:fileName",
+                                          "dateInterval:[[NSDate date] timeIntervalSince1970]",
+                                          "senderPubkeyHex:authorKey];",
+                                          "[self freezeGroupFileSenderOnMessage:\(row)"])
+        }
+        let find = try XCTUnwrap(methods["groupFileSenderPubkeyToStore:groupNumber:peerId:chat:"])
+        try Self.assertInOrder(find, ["[senderPublicKeyHex lowercaseString]",
+                                      "[[self groupStableSenderPubkeyHexForGroupNumber:groupNumber peerId:peerId chat:chat]"
+                                          + " lowercaseString]"])
+        XCTAssertEqual(Self.count("addGroupMessageWithFileName:", in: groups), 3, "ours, a BEGIN and a file whole")
+        XCTAssertEqual(Self.count("senderPubkeyHex:authorKey];", in: groups), 2)
     }
 
     /// The rules of the chat ask the groups of the session whether the author of a row of the history is proved here:

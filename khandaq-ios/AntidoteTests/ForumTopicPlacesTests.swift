@@ -6,10 +6,11 @@ import XCTest
 @testable import Antidote
 
 /// The tests of where a row of a group stands and of what is kept of it: the rules of the chat the app gives, and for
-/// each test a clean slate of the groups known to have topics and of the reads counted.
+/// each test a clean slate of the groups known to have topics, of the members hidden here and of the reads counted.
 class ForumTopicTestCase: XCTestCase {
     var places: OCTForumTopicPlaces.Type!
     private var placerBefore: OCTForumTopicPlacer?
+    private var hiddenBefore: Set<String> = []
     private var beds: [ForumTopicBed] = []
 
     override func setUpWithError() throws {
@@ -17,12 +18,15 @@ class ForumTopicTestCase: XCTestCase {
         places = try GroupTestBed.appClass("OCTForumTopicPlaces", as: OCTForumTopicPlaces.Type.self)
         placerBefore = places.placer
         places.placer = ForumTopicPlacer.shared
+        hiddenBefore = places.hiddenAuthorKeys
+        places.hiddenAuthorKeys = []
         places.forgetGroupsForTest()
         places.resetQueries()
     }
 
     override func tearDown() {
         places?.placer = placerBefore
+        places?.hiddenAuthorKeys = hiddenBefore
         places?.forgetGroupsForTest()
         // The realm managers go before their files: each stops the walk it runs and waits for its write to end.
         let directories = beds.map { $0.directory }
@@ -345,6 +349,9 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
     private typealias Bed = ForumTopicBed
     private let amina = ForumTopicBed.amina
     private let omar = ForumTopicBed.omar
+    /// A member the tests hide here, a key with letters to read it in either case, and one they do not.
+    private let hidden = String(repeating: "ab", count: 32)
+    private let shown = String(repeating: "cd", count: 32)
     private let t = ForumTopicBed.t
 
     func testAFileStandsInTheTopicOfItsId() throws {
@@ -589,6 +596,87 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
                        Bed.lessons)
     }
 
+    /// KHANDAQ (docs/DESIGN-group-topics.md rules 8, 33 and 42): a row of a member hidden here in a group not known to
+    /// have topics stands in General, whatever it carries (a block, an event, the id of a file of a topic): it puts no
+    /// label, asks for no walk, reads nothing and keeps no time, as every row of a group without topics. Its author is
+    /// read where the chat reads it (AirHiddenMembers.hides), in any case: a live text on its row, a text of the history
+    /// on its text, a file on its file. Another member's row of a topic labels the group as before, and from then on the
+    /// rows of the member hidden here stand where they would, out of sight as every row of theirs.
+    func testARowOfAMemberHiddenHereInAGroupWithoutTopicsStandsInGeneralAndLabelsNothing() throws {
+        places.hiddenAuthorKeys = [hidden]
+        let bed = try makeBed()
+        // A live text keeps its author's key on its row (OCTRealmManager addGroupMessageWithText:...authorKeyHex:).
+        let live = try bed.text(hidden, t, Bed.topic(Bed.lessons, "Hello"))
+        live.messageText?.groupSenderPubkey = nil
+        live.groupPrivatePeerPubkey = hidden
+        XCTAssertNil(try bed.store(live).forumTopic, "a block")
+        let closed = "[KQ|tc|5e36ec6f20716a9c|close|1798106400||]\nTopic closed: \u{00AB}News\u{00BB}"
+        XCTAssertNil(try bed.store(bed.text(hidden.uppercased(), t + 1_000, closed)).forumTopic, "an event")
+        XCTAssertNil(try bed.store(bed.file(hidden, t + 2_000, Bed.photoOfQA, "sea.jpg")).forumTopic,
+                     "the id of a file of a topic")
+        // A text of the history keeps its author's key on its text, in upper case.
+        let synced = try bed.text(hidden.uppercased(), t + 3_000, Bed.topic(Bed.qa, "From the history"))
+        synced.groupHistorySync = true
+        synced.groupSenderPeerId = 0
+        XCTAssertNil(try bed.store(synced).forumTopic, "a text of the history")
+        XCTAssertEqual(places.queries, 0)
+        XCTAssertEqual(try bed.dated(), 0, "no time kept")
+        XCTAssertFalse(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier))
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: "kqftg_" + Bed.group), "no label")
+        XCTAssertFalse(places.walksWait(in: bed.realm), "no walk")
+
+        XCTAssertEqual(try bed.store(bed.text(shown, t + 4_000, Bed.topic(Bed.lessons, "Hi"))).forumTopic, Bed.lessons)
+        XCTAssertTrue(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier))
+        XCTAssertEqual(try bed.store(bed.text(hidden, t + 5_000, Bed.topic(Bed.lessons, "Hello"))).forumTopic,
+                       Bed.lessons)
+        XCTAssertEqual(try bed.store(bed.text(hidden, t + 6_000, closed)).forumTopic, Bed.news)
+        XCTAssertEqual(try bed.store(bed.file(hidden, t + 7_000, Bed.photoOfQA, "sea.jpg")).forumTopic, Bed.qa)
+    }
+
+    /// What the places take for a row of a member hidden here is what the chat hides (AirHiddenMembers.hides): never a
+    /// row of ours, whatever key it keeps, nor a row that keeps no key. The keys the app gives are kept in upper case, an
+    /// empty one left out.
+    func testARowOfOursOrOfNoKeyIsNoHiddenMembersAndTheKeysAreKeptInUpperCase() throws {
+        places.hiddenAuthorKeys = [hidden, ""]
+        XCTAssertEqual(places.hiddenAuthorKeys, [hidden.uppercased()])
+        // Ours: no number of a sender and not of the history, though its text keeps the key.
+        let oursBed = try makeBed("ours")
+        let ours = try oursBed.text(hidden, t, Bed.topic(Bed.lessons, "Mine"))
+        ours.groupSenderPeerId = 0
+        XCTAssertTrue(ours.isOutgoing())
+        XCTAssertEqual(try oursBed.store(ours).forumTopic, Bed.lessons)
+        XCTAssertTrue(places.knowsTopics(ofChat: oursBed.chat.uniqueIdentifier))
+        // A member's live text whose author's key nobody knew: it keeps none.
+        let keylessBed = try makeBed("keyless")
+        let keyless = try keylessBed.text(hidden, t, Bed.topic(Bed.lessons, "Hello"))
+        keyless.messageText?.groupSenderPubkey = nil
+        XCTAssertFalse(keyless.isOutgoing())
+        XCTAssertEqual(try keylessBed.store(keyless).forumTopic, Bed.lessons)
+        XCTAssertTrue(places.knowsTopics(ofChat: keylessBed.chat.uniqueIdentifier))
+    }
+
+    /// What the app gives (ForumTopicPlacer, ForumTopicWiringTests): each change of the marks of the profile gives the
+    /// keys hidden then, as the chat reads them (AirHiddenMembers.keys); a change of the marks of another profile (those
+    /// a restore writes) gives nothing.
+    func testEachChangeOfTheMarksOfTheProfileGivesTheMembersHiddenThen() throws {
+        let keys = AirHiddenMembers.keys
+        defer {
+            AirHiddenMembers.keys = keys
+        }
+        let hidden = self.hidden
+        AirHiddenMembers.keys = { [hidden] }
+        NotificationCenter.default.post(name: .airLocalStoreDidChange, object: AirLocalStore.shared)
+        settle()
+        XCTAssertEqual(places.hiddenAuthorKeys, [hidden.uppercased()])
+        AirHiddenMembers.keys = { [] }
+        NotificationCenter.default.post(name: .airLocalStoreDidChange, object: AirLocalStore())
+        settle()
+        XCTAssertEqual(places.hiddenAuthorKeys, [hidden.uppercased()], "the marks of another profile")
+        NotificationCenter.default.post(name: .airLocalStoreDidChange, object: AirLocalStore.shared)
+        settle()
+        XCTAssertEqual(places.hiddenAuthorKeys, [])
+    }
+
     /// Without the app's rules (a start before the app gave them) a message stands by itself: a text by its block, an
     /// event in its topic, a file by its id; a caption and a reply as texts.
     func testWithoutTheRulesOfTheChatAMessageStandsByItself() throws {
@@ -600,6 +688,15 @@ final class ForumTopicPlacesTests: ForumTopicTestCase {
         XCTAssertEqual(try bed.store(bed.text(amina, t + 60_000, Bed.topic(Bed.lessons,
                                                                            Bed.reply(amina, t + 3_000, "Hello", "Hi")))).forumTopic,
                        Bed.lessons)
+    }
+
+    /// Lets the main queue run what waits on it: an observer of the main queue takes what was posted.
+    private func settle() {
+        let settled = expectation(description: "the main queue ran")
+        DispatchQueue.main.async {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: 30)
     }
 }
 

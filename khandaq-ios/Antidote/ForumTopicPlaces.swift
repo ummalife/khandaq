@@ -22,9 +22,28 @@ final class ForumTopicPlacer: NSObject, OCTForumTopicPlacer {
     /// of a row of the history is proved here. nil before a profile is open.
     weak var groups: OCTSubmanagerGroups?
 
-    /// Set once as the app starts, before a row is stored.
+    /// What tells it that the marks of the profile changed.
+    private static var marksObserver: NSObjectProtocol?
+
+    /// Set once as the app starts, before a row is stored. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 33 and
+    /// 42): the members hidden here go with it, and again each time the marks of the profile change, on the main thread
+    /// where they change: as they are read when a profile opens (AirLocalStore attach) and as a member is hidden or shown
+    /// again. Log out and a switch of spaces give them again once the marks are let go of (giveHiddenMembers).
     static func install() {
         OCTForumTopicPlaces.placer = shared
+        shared.giveHiddenMembers()
+        let center = NotificationCenter.default
+        marksObserver = center.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared,
+                                           queue: .main) { _ in
+            shared.giveHiddenMembers()
+        }
+    }
+
+    /// The keys of the members hidden here now (AirHiddenMembers.keys), given to objcTox as one set it keeps, which
+    /// nothing changes after: a row of a group is placed by them on the queue of the realm manager, where the marks of
+    /// the profile are not read (OCTForumTopicPlaces hiddenAuthorKeys).
+    func giveHiddenMembers() {
+        OCTForumTopicPlaces.hiddenAuthorKeys = Set(AirHiddenMembers.keys())
     }
 
     func file(ofText text: OCTMessageAbstract, amongLatest latest: [OCTMessageAbstract],

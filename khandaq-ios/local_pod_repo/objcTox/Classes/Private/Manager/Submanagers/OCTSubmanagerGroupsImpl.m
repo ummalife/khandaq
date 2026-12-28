@@ -136,6 +136,16 @@ static const NSTimeInterval kOCTGroupResendSettleLimitSec = 15.0;
 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a member's row of the history drawn is looked
 // at again this long after (groupFileRowDrawn:), as Android's GROUP_FILE_AUTO_RETRY_COOLDOWN_MS; a test shortens it.
 static const NSUInteger kOCTGroupFileRowDrawnPauseMs = 15000;
+// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): Delete of a group leaves it once the STOPs of its files
+// went to toxcore, or after this long all the same, so that a busy queue of the files holds no Delete in sight.
+static const NSTimeInterval kOCTGroupDeleteStopsWaitSec = 2.0;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the copies of the files of a group cleared or deleted wait this long
+// at most for a serve here of one of them to another member to end, as on Android (CLEARED_SERVES_WAIT_MS).
+static const NSTimeInterval kOCTGroupClearedServesWaitSec = 3.0;
+// KHANDAQ (tester 21.11, 8256/8261; MED-16): the rows of a history cleared or deleted that the members could serve
+// again (they serve their last 130 minutes at every join, the sync takes records up to 200 minutes old): those are
+// remembered as deleted, and a member's file among them that waits for a tap is told stopped (CLEARED_WINDOW_MS).
+static const NSTimeInterval kOCTGroupClearedWindowSec = 210.0 * 60.0;
 
 /**
  * KHANDAQ (group connection): whether a message sent to the group now reaches somebody, for the status
@@ -321,6 +331,9 @@ NSString *const kOCTGroupForumTopicsChangedGroupIdKey = @"groupId";
 // KHANDAQ (wave 1, 30.11.2026): the unique identifiers of our waiting texts that no flush sends until they are let go:
 // the caption of several files, held for the offer of its file (-addHeldGroupCaptionWithParts:toChat:). In memory only.
 @property (nonatomic, strong, readonly) NSMutableSet<NSString *> *heldGroupMessageIds;
+// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the unique identifiers of the chats of the groups whose
+// Delete stopped their files and waits for their STOPs to go before it leaves (-deleteGroupInChat:). Main queue.
+@property (nonatomic, strong, readonly) NSMutableSet<NSString *> *groupChatsBeingDeleted;
 // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): the time in ms of the row of the file of ours handed over last in
 // each group, by the unique identifier of its chat: the caption held after it is dated after it. In memory only.
 @property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *ownGroupFileMs;
@@ -525,6 +538,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     _pendingGroupLeaveDrains = [NSCountedSet set];
     _groupFileSendsInFlight = [NSMutableSet set];
     _heldGroupMessageIds = [NSMutableSet set];
+    _groupChatsBeingDeleted = [NSMutableSet set];
     _ownGroupFileMs = [NSMutableDictionary dictionary];
     _groupsAwaitingFirstSave = [NSMutableSet set];
     _groupFileWakesSent = [NSMutableSet set];
@@ -2966,6 +2980,17 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     NSParameterAssert(chat);
     NSAssert(chat.isGroup, @"Chat must be a group chat.");
 
+    // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): Delete of a group we are a member of stops its files
+    // and tells their senders before it leaves (-deleteGroupInChat:), and comes back here without leaveGroup for the
+    // rest; a second Delete while the first waits does nothing more.
+    const BOOL filesStoppedBefore = [self.groupChatsBeingDeleted containsObject:chat.uniqueIdentifier];
+    if (leaveGroup && removeChat && chat.groupNumber >= 0) {
+        if (! filesStoppedBefore) {
+            [self deleteGroupInChat:chat];
+        }
+        return;
+    }
+
     if (leaveGroup && chat.groupNumber >= 0) {
         [self leaveGroupWithNumber:(OCTToxGroupNumber)chat.groupNumber partMessage:nil error:nil];
     }
@@ -2974,7 +2999,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         // KHANDAQ (tester 21.11, 8256/8261): a cleared history stays cleared. The members serve their last 130 minutes
         // at every join and the sync takes records up to 200 minutes old: those messages are remembered as deleted.
         NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND dateInterval > %@",
-                                  chat.uniqueIdentifier, @([[NSDate date] timeIntervalSince1970] - 210.0 * 60.0)];
+                                  chat.uniqueIdentifier,
+                                  @([[NSDate date] timeIntervalSince1970] - kOCTGroupClearedWindowSec)];
         RLMResults *recent = [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
                                                                                predicate:predicate]
                               sortedResultsUsingKeyPath:@"dateInterval" ascending:YES];
@@ -2995,13 +3021,22 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     NSPredicate *withFile = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile != nil",
                              chat.uniqueIdentifier];
     NSMutableArray<NSString *> *paths = [NSMutableArray array];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     for (OCTMessageAbstract *message in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:withFile]) {
-        [self stopGroupFileOfMessage:message inChat:chat];
+        // KHANDAQ (MED-16): their senders were told already when Delete stopped the files (-deleteGroupInChat:).
+        [self stopGroupFileOfClearedMessage:message inChat:chat now:now tells:! filesStoppedBefore];
         NSString *path = [message.messageFile filePath];
         if (path.length > 0) {
             [paths addObject:path];
         }
     }
+
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a serve here of a member's file of the group to another member
+    // ends, and the copies go once it ended, kOCTGroupClearedServesWaitSec at most, so that nothing of a file is read
+    // after its copy goes; at once when none went.
+    const NSUInteger servesEnded = chat.groupNumber >= 0
+        ? [self.fileTransfer endTheirServesInGroupNumber:(uint32_t)chat.groupNumber]
+        : 0;
 
     // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 30): a group deleted, or left with its history deleted, takes its photo:
     // the state and the JPEG go with the chat's row, its asks, waits and counts here. A cleared history keeps it.
@@ -3009,7 +3044,20 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     [realmManager removeAllMessagesInChat:chat removeChat:removeChat];
 
-    [self removeGroupFilesAtPaths:paths folder:folder];
+    if (servesEnded == 0) {
+        [self removeGroupFilesAtPaths:paths folder:folder];
+    }
+    else {
+        NSArray<NSString *> *copies = [paths copy];
+        __weak typeof(self) weakSelf = self;
+        [self.fileTransfer afterTheirServesEndWithin:kOCTGroupClearedServesWaitSec run:^(BOOL ended) {
+            if (! ended) {
+                OCTLogWarn(@"NGC group files: a serve of one did not end within %.0f s; the copies go all the same",
+                           kOCTGroupClearedServesWaitSec);
+            }
+            [weakSelf removeGroupFilesAtPaths:copies folder:folder];
+        }];
+    }
 
     if ([OCTGroupPhoto isChatId:photoChatId]) {
         [self.groupPhotos forgetChatId:photoChatId];
@@ -3022,6 +3070,105 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): and the founder's word for it.
         [self.groupFounderWord groupGoneChatId:photoChatId];
     }
+}
+
+/// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5, docs/LARGE-FILES.md section 5): Delete of a group we are a
+/// member of. First, while a member alone can still be told: the files of the group stop as Clear history stops them
+/// (-stopGroupFileOfClearedMessage:...), their senders told (STOP); a serve here of a member's file to another member
+/// ends. Then the group is left and goes from this device with its rows and its files, once those STOPs went to
+/// toxcore, or after kOCTGroupDeleteStopsWaitSec all the same: a leave that waits for its notice refuses every packet
+/// to a member alone. At once when no STOP is to go. Main queue.
+- (void)deleteGroupInChat:(OCTChat *)chat
+{
+    NSString *chatId = chat.uniqueIdentifier;
+    const OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
+    [self.groupChatsBeingDeleted addObject:chatId];
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSPredicate *withFile = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile != nil",
+                             chatId];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    NSUInteger stops = 0;
+    for (OCTMessageAbstract *message in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:withFile]) {
+        if ([self stopGroupFileOfClearedMessage:message inChat:chat now:now tells:YES]) {
+            stops++;
+        }
+    }
+    [self.fileTransfer endTheirServesInGroupNumber:groupNumber];
+
+    if (stops == 0 || ! self.fileTransfer) {
+        [self leaveAndRemoveGroupOfChatId:chatId groupNumber:groupNumber];
+        return;
+    }
+
+    __weak typeof(self) weakSelf = self;
+    [self.fileTransfer afterStopsGoWithin:kOCTGroupDeleteStopsWaitSec run:^(BOOL went) {
+        if (! went) {
+            OCTLogWarn(@"NGC delete group=%u: its STOPs did not go within %.0f s; it leaves all the same", groupNumber,
+                       kOCTGroupDeleteStopsWaitSec);
+        }
+        [weakSelf leaveAndRemoveGroupOfChatId:chatId groupNumber:groupNumber];
+    }];
+}
+
+/// KHANDAQ (MED-16): the rest of a Delete (-deleteGroupInChat:): the group is left while toxcore has it, and its chat
+/// goes with its rows and its files, their senders not told again. A chat gone meanwhile leaves nothing. Main queue.
+- (void)leaveAndRemoveGroupOfChatId:(NSString *)chatId groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:chatId class:[OCTChat class]];
+
+    if (chat && ! chat.isInvalidated) {
+        if (chat.groupNumber >= 0) {
+            [self leaveGroupWithNumber:(OCTToxGroupNumber)chat.groupNumber partMessage:nil error:nil];
+        }
+        [self removeAllMessagesInChat:chat removeChat:YES leaveGroup:NO];
+    }
+    else {
+        OCTLogInfo(@"NGC delete group=%u: its chat went meanwhile", groupNumber);
+    }
+
+    [self.groupChatsBeingDeleted removeObject:chatId];
+}
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of a history cleared or deleted here, by Android's rule
+/// (#2475). A file of ours is called off, and the place its send kept goes, as Cancel takes it. A member's file that
+/// still comes stops whatever its age, and one that waits for a tap stops when it was sent within
+/// kOCTGroupClearedWindowSec, the rows the members could serve again: with `tells`, the members that send it are told
+/// (STOP). An older one tells nobody, as a group may hold thousands. Whether a STOP was asked. Main queue.
+- (BOOL)stopGroupFileOfClearedMessage:(OCTMessageAbstract *)message
+                               inChat:(OCTChat *)chat
+                                  now:(NSTimeInterval)now
+                                tells:(BOOL)tells
+{
+    OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
+    NSString *msgIdHex = file.groupMsgIdHashHex;
+    if (msgIdHex.length == 0 || ! chat || chat.isInvalidated) {
+        return NO;
+    }
+
+    [self setupFileTransferIfNeeded];
+    if ([message isOutgoing]) {
+        [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
+        [self dropOwnSendPlaceOfGroupFile:message chat:chat];
+        return NO;
+    }
+
+    const BOOL comes = file.fileType == OCTMessageFileTypeLoading;
+    const BOOL waitsWithinWindow = file.fileType == OCTMessageFileTypeWaitingConfirmation
+                                   && message.dateInterval > now - kOCTGroupClearedWindowSec;
+    if (! comes && ! waitsWithinWindow) {
+        return NO;
+    }
+    if (! tells) {
+        [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:msgIdHex];
+        return NO;
+    }
+
+    [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber
+                                              msgIdHex:msgIdHex
+                                         tellingAuthor:file.groupSenderPubkey
+                                              fileSize:(uint64_t)MAX(file.fileSize, (OCTToxFileSize)0)];
+    return YES;
 }
 
 /// KHANDAQ (16.12.2026): the files of the rows of a group that are gone, and the folder of a group that is gone with

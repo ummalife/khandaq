@@ -398,6 +398,22 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// runs (serveTheirFileAtPath:...). Any thread.
 - (BOOL)servesTheirFileWithMsgIdHex:(NSString *)msgIdHex groupNumber:(uint32_t)groupNumber toPeerId:(uint32_t)peerId;
 
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the sends of other members' files to members of the group
+/// `groupNumber` (serveTheirFileAtPath:...) end, as a STOP of their member ends one: none takes a chunk more, and each
+/// ends at the packet it holds. Their number, those queued among them. Any thread.
+- (NSUInteger)endTheirServesInGroupNumber:(uint32_t)groupNumber;
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): `block` runs once on the main thread: with YES once the sends of
+/// other members' files queued or running now have ended, or with NO after `seconds`, whichever comes first. Any
+/// thread.
+- (void)afterTheirServesEndWithin:(NSTimeInterval)seconds run:(void (^)(BOOL ended))block;
+
+/// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): `block` runs once on the main thread: with YES once the
+/// stops of files of members asked now have run, their STOPs handed to toxcore
+/// (stopIncomingFileWithGroupNumber:msgIdHex:tellingAuthor:fileSize:), or with NO after `seconds`, whichever comes
+/// first. Any thread.
+- (void)afterStopsGoWithin:(NSTimeInterval)seconds run:(void (^)(BOOL went))block;
+
 /// KHANDAQ (GRP-28, rule 7): the chunks a BEGIN of v1 says for a file of `fileSize` bytes.
 + (NSUInteger)chunksOfFileSize:(uint64_t)fileSize;
 

@@ -2326,6 +2326,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     });
 }
 
+- (void)afterStopsGoWithin:(NSTimeInterval)seconds run:(void (^)(BOOL went))block
+{
+    // The stops run on sendQueue in their order (stopIncomingFileWithGroupNumber:...), their STOPs handed to toxcore.
+    [self runOnMainAfterQueue:self.sendQueue within:seconds block:block];
+}
+
 - (void)handleIncomingChunkWithGroupNumber:(uint32_t)groupNumber
                                     peerId:(uint32_t)peerId
                           peerPublicKeyHex:(NSString *)peerPublicKeyHex
@@ -4508,6 +4514,59 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     @synchronized (self.theirServes) {
         return self.theirServes[key] != nil;
     }
+}
+
+- (NSUInteger)endTheirServesInGroupNumber:(uint32_t)groupNumber
+{
+    // The keys are "group|MSGID|peer" (theirServeKeyOfGroupNumber:msgIdHex:peerId:).
+    NSString *prefix = [NSString stringWithFormat:@"%u|", groupNumber];
+    NSUInteger ended = 0;
+
+    @synchronized (self.theirServes) {
+        for (NSString *key in self.theirServes) {
+            if ([key hasPrefix:prefix]) {
+                // As a STOP of its member ends it (handleIncomingStopWithGroupNumber:...): no chunk more is taken.
+                [self.theirServes[key].pending removeAllIndexes];
+                ended++;
+            }
+        }
+    }
+
+    return ended;
+}
+
+- (void)afterTheirServesEndWithin:(NSTimeInterval)seconds run:(void (^)(BOOL ended))block
+{
+    // One serve after another on theirFileQueue: what is queued after them runs once they ended.
+    [self runOnMainAfterQueue:self.theirFileQueue within:seconds block:block];
+}
+
+/// `block` runs once on the main thread: with YES once what `queue` holds now has run, or with NO after `seconds`,
+/// whichever comes first.
+- (void)runOnMainAfterQueue:(dispatch_queue_t)queue within:(NSTimeInterval)seconds block:(void (^)(BOOL inTime))block
+{
+    if (! block) {
+        return;
+    }
+
+    // Read and set on the main thread alone.
+    __block BOOL ran = NO;
+    void (^once)(BOOL) = ^(BOOL inTime) {
+        if (ran) {
+            return;
+        }
+        ran = YES;
+        block(inTime);
+    };
+
+    dispatch_async(queue, ^{
+        dispatch_async(dispatch_get_main_queue(), ^{
+            once(YES);
+        });
+    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        once(NO);
+    });
 }
 
 /// The BEGIN of v1 of another member's file, as its author's: its id, the time its author signed as `created`, the

@@ -46,6 +46,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// toxav's suggestion after the other side reported loss. Returns YES when the rate changed.
 - (BOOL)takeLossSuggestion:(OCTToxAVVideoBitRate)suggestedBitRate at:(NSTimeInterval)now;
 
+/// KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the highest rate from now on (never under the floor), the
+/// lower of Camera quality's and the network's: a rate over it goes down to it at once, and the video climbs to it.
+/// Returns YES when the rate changed.
+- (BOOL)takeCeiling:(OCTToxAVVideoBitRate)ceilingBitRate at:(NSTimeInterval)now;
+
 /// Called about once a second while the video is sent. Returns YES when the rate changed.
 - (BOOL)tickAt:(NSTimeInterval)now;
 

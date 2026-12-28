@@ -88,6 +88,12 @@ static const OCTToxAVVideoBitRate kMinimumClimb = 20;
     return YES;
 }
 
+- (BOOL)takeCeiling:(OCTToxAVVideoBitRate)ceilingBitRate at:(NSTimeInterval)now
+{
+    // KHANDAQ (task 55): not written yet; the ceiling stays as it was.
+    return NO;
+}
+
 - (BOOL)tickAt:(NSTimeInterval)now
 {
     if (self.bitRate >= self.ceilingBitRate) {

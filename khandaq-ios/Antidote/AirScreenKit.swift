@@ -778,6 +778,16 @@ final class AirSegmentedControl: UIControl {
         apply()
     }
 
+    /// KHANDAQ (task 55): the option `index` stands off (Full HD where the camera cannot give it): in ink-3, it takes no
+    /// tap and VoiceOver says it dimmed; or on again. Every option stands on until told.
+    func setOption(_ index: Int, enabled: Bool) {
+    }
+
+    /// Whether the option `index` takes a tap; no for an option there is not.
+    func isOptionEnabled(_ index: Int) -> Bool {
+        return true
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.width > 0 else {

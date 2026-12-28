@@ -1128,15 +1128,23 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 + (nonnull instancetype)adapterForCalls NS_SWIFT_NAME(forCalls());
 - (void)restartAt:(NSTimeInterval)now;
 - (BOOL)takeLossSuggestion:(OCTToxAVVideoBitRate)suggestedBitRate at:(NSTimeInterval)now;
+// KHANDAQ (task 55): the ceiling of Camera quality and of the network.
+- (BOOL)takeCeiling:(OCTToxAVVideoBitRate)ceilingBitRate at:(NSTimeInterval)now;
 - (BOOL)tickAt:(NSTimeInterval)now;
 @end
 
-// KHANDAQ (calls, 27.11): the sizes a call's camera is asked for, declared here so a test can read them.
+// KHANDAQ (task 55): Camera quality, HD or Full HD, and the ladder of a call's video, the scale of its frames and the
+// ceiling of the network (private to objcTox), imported so the tests can run them.
+#import <objcTox/OCTCameraQuality.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTCallVideoLadder.h"
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTYuvScale.h"
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTCallNetwork.h"
+
+// KHANDAQ (calls, 27.11): the sizes a call's camera is asked for, declared here so a test can read them; since task 55
+// those of Camera quality (OCTCameraQuality).
 @class AVCaptureConnection;
 @interface OCTVideoEngine : NSObject
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
-// KHANDAQ (calls, CALL-05): the sizes of Camera resolution, Standard or HD.
-+ (nonnull NSArray<NSString *> *)capturePresetsInOrderForHD:(BOOL)hd NS_SWIFT_NAME(capturePresetsInOrder(forHD:));
 // KHANDAQ (task 23, task 55): the turn the frames we send are to have, by the camera's level where there is one, the
 // turn a buffer still needs after its connection's, that connection's turn, and a turn applied, declared here so the
 // tests can run them on made-up buffers.

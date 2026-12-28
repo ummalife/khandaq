@@ -796,6 +796,9 @@ final class AirCallsController: AirScrollController {
     ]
 
     var defaults = UserDefaults.standard
+    /// KHANDAQ (task 55): whether the camera of calls gives Full HD, asked of objcTox as the screen loads (no question
+    /// to the person); the tests tell their own.
+    var fullHdAvailable: () -> Bool = { OCTCameraQuality.fullHdAvailable() }
     private(set) var qualityRows: [(kbps: Int, row: AirChoiceRow)] = []
     /// Camera resolution, Standard then HD (redesign v2, C11 `audioPrefs`): a segment under its heading where check
     /// rows stood, the same setting with the same writes.

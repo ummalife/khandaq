@@ -10,6 +10,8 @@
 // KHANDAQ (task 18, I8): the second space's files under its key, and its store for what objcTox keeps.
 #import <objcTox/OCTSpaceFiles.h>
 #import <objcTox/OCTProfileDefaults.h>
+// KHANDAQ (task 55): Camera quality of Settings > Calls, HD or Full HD, for the screen and for a video recorded here.
+#import <objcTox/OCTCameraQuality.h>
 #import <objcTox/OCTGroupPeer.h>
 #import <objcTox/OCTGroupMember.h>
 #import <objcTox/OCTChatBadge.h>

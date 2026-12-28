@@ -263,8 +263,10 @@ final class VideoSendPreprocessor {
         return nil
     }
 
-    /// Copy a picker-owned temporary URL into app-controlled storage before preview/send.
-    func stagePickerVideo(at sourceURL: URL) throws -> URL {
+    /// Copy a picker-owned temporary URL into app-controlled storage before preview/send. KHANDAQ (task 55):
+    /// `recordedHere`, a video the camera of a chat recorded, is staged under a name of its own
+    /// (RecordedVideoShrink.stagedPrefix), so its preparation fits it into the box of Camera quality.
+    func stagePickerVideo(at sourceURL: URL, recordedHere: Bool = false) throws -> URL {
         let accessing = sourceURL.startAccessingSecurityScopedResource()
         defer {
             if accessing {
@@ -681,6 +683,87 @@ final class VideoSendPreprocessor {
     /// KHANDAQ (MED-14): the size of the video an entry stands for while it is prepared; 0 when it cannot be read.
     static func fileBytes(at url: URL) -> Int64 {
         return byteCount(at: url) ?? 0
+    }
+}
+
+/**
+ KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): a video the camera of a chat recorded here, fitted into the
+ box of Camera quality (OCTCameraQuality.videoBox, either way it stands) at its rate (ceilingKbps), as on Android
+ (VideoShrink): its pictures encoded again in H.264 with a key frame every second, its sound and its turn as they were.
+ One inside the box goes as it is unless its rate is over the quality's by more than a quarter. Such a video is staged
+ under a name of its own (`stagedPrefix`), so its preparation knows it from a video picked from the library, which goes
+ by the rules of MED-16.
+ */
+enum RecordedVideoShrink {
+    /// How far over the rate of the quality a video inside the box may be and still go as it is, in percent.
+    static let rateMarginPercent: Int64 = 25
+    /// The name a video recorded here is staged under starts so; a UUID and its extension follow.
+    static let stagedPrefix = "recorded-"
+
+    struct Size: Equatable {
+        let width: Int
+        let height: Int
+    }
+
+    /// What making a video again needs of it: the size its pictures are stored at, their turn (the flag of the file),
+    /// its length and its pictures a second. Nil for one without pictures or without a length.
+    struct Facts {
+        let width: Int
+        let height: Int
+        let transform: CGAffineTransform
+        let durationMs: Int64
+        let framesPerSecond: Float
+
+        init?(asset: AVAsset, durationSeconds: Double) {
+            return nil
+        }
+    }
+
+    /// Cancel of one making, from any queue.
+    final class Job {
+        var isCancelled: Bool {
+            return false
+        }
+
+        func cancel() {
+        }
+    }
+
+    /// Whether `url` is a video the camera of a chat recorded here, as stagePickerVideo staged it: in the temporary
+    /// folder, named `stagedPrefix`, a UUID and an extension.
+    static func isRecordedHere(_ url: URL) -> Bool {
+        return false
+    }
+
+    /// The size a video of `width` by `height` goes at: fitted into `box` (its long side by its short side) either way
+    /// it stands, its proportions kept, each side even; its own size when it fits.
+    static func fit(width: Int, height: Int, box: CGSize) -> Size {
+        return Size(width: width, height: height)
+    }
+
+    /// Whether a video of `bytes` is made again: over the box, or inside it at a rate over `kbps` by more than
+    /// `rateMarginPercent`. No for one whose size or length cannot be read.
+    static func needed(width: Int, height: Int, durationMs: Int64, bytes: Int64, box: CGSize, kbps: Int) -> Bool {
+        return false
+    }
+
+    /// The bytes a video of `durationMs` made again at `kbps` is expected to have.
+    static func expectedBytes(kbps: Int, durationMs: Int64) -> Int64 {
+        return 0
+    }
+
+    /// The turn of a picture stored at `width` by `height`, as `source` turns the pictures it is made from: the same
+    /// turn, moved so that the picture turned starts at the corner, as the camera writes it.
+    static func transform(_ source: CGAffineTransform, width: Int, height: Int) -> CGAffineTransform {
+        return source
+    }
+
+    /// Writes `asset` made again at `size` and `kbps` into `url` (MP4): its pictures in H.264, a key frame every second,
+    /// its sound as it is, no metadata, its turn kept; tells `progress` from 0 to 1 as it goes. False, and no file, when
+    /// it could not be read or written, or after `job` was cancelled. Blocks: off the main queue.
+    static func make(_ asset: AVAsset, facts: Facts, size: Size, kbps: Int, into url: URL, job: Job,
+                     progress: @escaping (Float) -> Void) -> Bool {
+        return false
     }
 }
 

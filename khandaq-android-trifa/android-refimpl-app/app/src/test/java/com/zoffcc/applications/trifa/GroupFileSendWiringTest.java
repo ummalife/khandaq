@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
+import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -56,6 +58,32 @@ public class GroupFileSendWiringTest
         assertTrue(begin > 0);
         assertTrue(begin < send.indexOf("if (startChunk > 0)"));
         assertTrue(begin < send.indexOf("send.chunk("));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a send of our own file, its first send, a
+     * send again or its resume, goes to the members online that rule 7 lets it go to (GroupFileHolderServe.ownSend,
+     * tested in GroupFileHolderTest), asked at its start and before each packet: its BEGIN, the BEGIN to a member that
+     * came, its chunks and what follows a BEGIN to a member. A resend goes to the member that asked, as before.
+     */
+    @Test
+    public void our_own_send_goes_to_the_members_rule_7_admits_from_its_begin_to_its_last_chunk() throws Exception
+    {
+        final String ngc = code("NgcGroupFileTransfer.java");
+        final String send = bare(body(ngc, "private static void sendChunkedFrom("));
+        assertTrue("the own send at its start", send.contains("=ownSend?newPeerSendTargets(groupNum,"
+                                                              + "GroupFileHolderServe.ownSend(g)):"));
+        assertTrue("a resend", send.contains(":newPeerSendTargets(newlong[]{targetPeerId},false);"));
+        final String targets = bare(body(ngc, "private static final class PeerSendTargets"));
+        assertTrue("before each packet", targets.contains("if(fanOutAllOnline){peerIds=ownSend.of(groupNum,"
+                                                          + "HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));}"));
+        assertEquals("at its start and before each packet", 2,
+                     count(targets, "ownSend.of(groupNum,HelperGroup.pickChunkedFileUnicastPeerIds(groupNum))"));
+        assertEquals("no other members", 2, count(targets, "pickChunkedFileUnicastPeerIds("));
+        final String paced = bare(body(ngc, "private static final class PacedSend"));
+        assertFalse(paced.contains("pickChunkedFileUnicastPeerIds("));
+        assertEquals("its packets, the BEGIN to a member that came", 3,
+                     count(paced, "for(finallongpeerId:targets.peerIds)"));
     }
 
     @Test
@@ -168,6 +196,22 @@ public class GroupFileSendWiringTest
         final String resume = body(code("NgcGroupFileTransfer.java"), "static void resumeWaitingSends()");
         assertTrue(resume.contains("WAITS.due("));
         assertTrue(resume.contains("ensurePendingSendsLoaded()"));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a waiting own send starts once a member
+     * online is one it goes to (GroupFileHolderServe.ownSend); until then the file waits on.
+     */
+    @Test
+    public void a_waiting_file_goes_once_a_member_it_goes_to_is_online() throws Exception
+    {
+        assertInOrder(bare(body(code("NgcGroupFileTransfer.java"), "private static void resumeDue(")),
+                      "if(m==null||m.direction!=1)",
+                      "finallonggroupNum=tox_group_by_groupid__wrapper(f.groupId);",
+                      "finallong[]online=HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);",
+                      "if(shouldUseChunkedTransfer(m.filesize)&&(GroupFileHolderServe.ownSend(m).of(groupNum,online)"
+                      + ".length==0)){WAITS.add(f.groupId,f.msgIdHash);continue;}",
+                      "HelperGroup.resume_group_file_send(m);");
     }
 
     @Test

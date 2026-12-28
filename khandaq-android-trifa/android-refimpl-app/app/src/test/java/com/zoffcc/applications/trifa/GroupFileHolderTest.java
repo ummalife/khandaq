@@ -390,6 +390,103 @@ public class GroupFileHolderTest
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): a send of our own file, its first send, a
+     * send again or its resume, goes to the members online as the author answers a REQUEST of it: in a group whose
+     * privacy reads as private and whose history for new members this device does not hold Visible, a file newer than
+     * the rule goes only to a member first seen there before it and not banned. The file's time is its signed ts; for a
+     * file of v2, which no one signs, the time its row was sent.
+     */
+    @Test
+    public void our_own_send_goes_only_to_the_members_rule_7_admits() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long rule = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        final long[] peers = {21L, 22L, 23L, 24L, 25L, 26L, 27L, 28L};
+        // Its row was sent two minutes after the time it signed.
+        final GroupMessage v1 = ours(ts);
+        v1.sent_timestamp = (ts + 120L) * 1000L;
+        weighsMembers(true, false, rule, ts);
+        assertArrayEquals("first seen before it, not banned", new long[]{21L, 28L}, sendsTo(v1, peers));
+        weighsMembers(true, true, rule, ts);
+        assertArrayEquals("held Visible", peers, sendsTo(v1, peers));
+        weighsMembers(false, false, rule, ts);
+        assertArrayEquals("a public group", peers, sendsTo(v1, peers));
+        weighsMembers(true, false, ts + 60L, ts);
+        assertArrayEquals("before the rule", peers, sendsTo(v1, peers));
+        // A file of v2.
+        final GroupMessage v2 = ours(0L);
+        v2.filesize = 300L * 1024L * 1024L;
+        v2.file_sig = null;
+        v2.file_sha256 = null;
+        v2.file_tail_sha256 = null;
+        v2.sent_timestamp = ts * 1000L + 500L;
+        weighsMembers(true, false, rule, ts);
+        assertArrayEquals("v2", new long[]{21L, 28L}, sendsTo(v2, peers));
+        assertArrayEquals("nobody online", new long[0], sendsTo(v1));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): the members a send goes to are asked before each of its packets: the time
+     * this device first ran with the rule and the first sight of each member, which do not change, are read once in a
+     * send; a ban, Visible and the group's privacy count from the next packet. A group held Visible and a public one
+     * read nothing rule 7 weighs.
+     */
+    @Test
+    public void our_own_send_reads_the_rule_and_each_first_sight_once_and_the_rest_at_each_packet() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long[] two = {21L, 22L};
+        stub.reset();
+        stub.privateGroup = true;
+        stub.ruleSince = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        member(21L, "B1", (ts - 3_600L) * 1000L);
+        member(22L, "B2", (ts - 60L) * 1000L);
+        final Object send = ownSend(ours(ts));
+        for (int packet = 0; packet < 3; packet++)
+        {
+            assertArrayEquals(two, of(send, two));
+        }
+        assertEquals("the time of the rule", 1, stub.ruleReads);
+        assertEquals("each first sight", 2, stub.seenReads);
+        assertEquals("a ban at each packet", 6, stub.banReads);
+        stub.banned.add("B2".repeat(32));
+        assertArrayEquals("banned", new long[]{21L}, of(send, two));
+        stub.visible = true;
+        assertArrayEquals("held Visible", two, of(send, two));
+        stub.visible = false;
+        stub.privateGroup = false;
+        assertArrayEquals("a public group", two, of(send, two));
+        assertEquals(1, stub.ruleReads);
+        assertEquals(2, stub.seenReads);
+        assertEquals("nothing read in a group held Visible or a public one", 8, stub.banReads);
+        final int read = stub.weighed;
+        stub.privateGroup = true;
+        stub.visible = true;
+        assertArrayEquals(two, of(ownSend(ours(ts)), two));
+        stub.privateGroup = false;
+        assertArrayEquals(two, of(ownSend(ours(ts)), two));
+        assertEquals("a new send in a group held Visible or a public one", read, stub.weighed);
+    }
+
+    /** KHANDAQ (GRP-28, section 12 rule 7): a first sight that cannot be read sends nothing, and is read again. */
+    @Test
+    public void a_first_sight_that_cannot_be_read_sends_nothing_and_is_read_again() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long[] one = {21L};
+        stub.reset();
+        stub.privateGroup = true;
+        stub.ruleSince = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        member(21L, "B1", (ts - 3_600L) * 1000L);
+        stub.unreadable.add("B1".repeat(32));
+        final Object send = ownSend(ours(ts));
+        assertArrayEquals("not read", new long[0], of(send, one));
+        assertArrayEquals("read again", one, of(send, one));
+        assertArrayEquals(one, of(send, one));
+        assertEquals("kept once it was read", 2, stub.seenReads);
+    }
+
+    /**
      * KHANDAQ (GRP-28, section 12 rule 7): the time this device first ran with the condition of rule 7 in a private
      * group is kept once in the profile's rows, in Unix seconds, under the key iOS keeps it under: written when none is
      * kept; 0 without a profile.
@@ -982,6 +1079,90 @@ public class GroupFileHolderTest
         return (Boolean) invoke(authorServes, GROUP_NUMBER, ASKER_PEER, GROUP, row);
     }
 
+    /**
+     * The members of peers 21 to 28 for a file of {@code ts}, in a group whose privacy reads as said, held Visible or
+     * not, where this device first ran with the rule at {@code ruleSince}: first seen there an hour before the file
+     * (21), never (22), in its second (23 and 24), a minute after it (25), an hour before it and banned (26), with a
+     * key that cannot be read (27), a millisecond before its second (28).
+     */
+    private void weighsMembers(final boolean privateGroup, final boolean visible, final long ruleSince, final long ts)
+    {
+        stub.reset();
+        stub.privateGroup = privateGroup;
+        stub.visible = visible;
+        stub.ruleSince = ruleSince;
+        member(21L, "B1", (ts - 3_600L) * 1000L);
+        member(22L, "B2", 0L);
+        member(23L, "B3", ts * 1000L);
+        member(24L, "B4", ts * 1000L + 999L);
+        member(25L, "B5", (ts + 60L) * 1000L);
+        member(26L, "B6", (ts - 3_600L) * 1000L);
+        stub.banned.add("B6".repeat(32));
+        stub.keys.put(27L, null);
+        member(28L, "B8", ts * 1000L - 1L);
+    }
+
+    /** The member of {@code peerId}, its key {@code hexByte} 32 times, first seen at {@code firstSeenMs}, 0: never. */
+    private void member(final long peerId, final String hexByte, final long firstSeenMs)
+    {
+        final String key = hexByte.repeat(32);
+        stub.keys.put(peerId, key);
+        if (firstSeenMs > 0L)
+        {
+            stub.firstSeen.put(key, firstSeenMs);
+        }
+    }
+
+    /** GroupFileHolderServe.ownSend of the row: one send of our file. */
+    private static Object ownSend(final GroupMessage row) throws Exception
+    {
+        final Method ownSend;
+        try
+        {
+            ownSend = GroupFileHolderServe.class.getDeclaredMethod("ownSend", GroupMessage.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no GroupFileHolderServe.ownSend", e);
+        }
+        ownSend.setAccessible(true);
+        return invoke(ownSend, row);
+    }
+
+    /** Of the members of {@code peers}, online now, those the send goes to, in their order (OwnSend.of). */
+    private static long[] of(final Object send, final long... peers) throws Exception
+    {
+        final Method of;
+        try
+        {
+            of = send.getClass().getDeclaredMethod("of", long.class, long[].class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError("no OwnSend.of", e);
+        }
+        of.setAccessible(true);
+        try
+        {
+            return (long[]) of.invoke(send, GROUP_NUMBER, peers);
+        }
+        catch (InvocationTargetException e)
+        {
+            final Throwable cause = e.getCause();
+            if (cause instanceof Error)
+            {
+                throw (Error) cause;
+            }
+            throw (Exception) cause;
+        }
+    }
+
+    /** Of the members of {@code peers}, those a new send of the row goes to. */
+    private static long[] sendsTo(final GroupMessage row, final long... peers) throws Exception
+    {
+        return of(ownSend(row), peers);
+    }
+
     /** GroupFileHolderServe.privateRuleSince of those rows, now. */
     private static long ruleSince(final GroupMessageTombstones.Rows rows, final long nowSeconds) throws Exception
     {
@@ -1164,6 +1345,14 @@ public class GroupFileHolderTest
         long ruleSince;
         /** How many times rule 7 read a member's first sight or ban, or the time of the rule, since a reset. */
         int weighed;
+        /** KHANDAQ (GRP-28, rule 7): the keys of more members by peer number, null for a key that cannot be read. */
+        final Map<Long, String> keys = new HashMap<>();
+        /** The members whose first sight cannot be read once: a read of it fails, and the next one reads it. */
+        final Set<String> unreadable = new HashSet<>();
+        /** How many times rule 7 read the time of the rule, a first sight and a ban, since a reset. */
+        int ruleReads;
+        int seenReads;
+        int banReads;
 
         Stub()
         {
@@ -1190,6 +1379,11 @@ public class GroupFileHolderTest
             banned.clear();
             ruleSince = 0L;
             weighed = 0;
+            keys.clear();
+            unreadable.clear();
+            ruleReads = 0;
+            seenReads = 0;
+            banReads = 0;
         }
 
         @Override
@@ -1204,6 +1398,10 @@ public class GroupFileHolderTest
             if (gone.contains(peerId))
             {
                 return "E5".repeat(32);
+            }
+            if (keys.containsKey(peerId))
+            {
+                return keys.get(peerId);
             }
             if (peerId == ASKER_PEER)
             {
@@ -1327,7 +1525,12 @@ public class GroupFileHolderTest
         public long firstSeenMs(final String groupId, final String memberKey)
         {
             weighed++;
+            seenReads++;
             assertEquals(GROUP, groupId);
+            if (unreadable.remove(memberKey.toUpperCase(Locale.ROOT)))
+            {
+                throw new IllegalStateException("the members of the group cannot be read now");
+            }
             final Long ms = firstSeen.get(memberKey.toUpperCase(Locale.ROOT));
             return (ms == null) ? 0L : ms;
         }
@@ -1336,6 +1539,7 @@ public class GroupFileHolderTest
         public boolean banned(final String groupId, final String memberKey)
         {
             weighed++;
+            banReads++;
             assertEquals(GROUP, groupId);
             return banned.contains(memberKey.toUpperCase(Locale.ROOT));
         }
@@ -1344,6 +1548,7 @@ public class GroupFileHolderTest
         public long privateRuleSince()
         {
             weighed++;
+            ruleReads++;
             return ruleSince;
         }
     }

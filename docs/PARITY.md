@@ -841,8 +841,19 @@ release. Nothing is listed as tested without a run.
   at a second of a timer under its focus, the time as it stands when the focus comes; Connected said once, the words
   of a call not up and Call ended read by the focus as before; the hint read once as it comes back, nothing at a key
   while it stands). The circle and the four screens are not built on the JVM: their way to the time and to the
-  notes is held by the reading of their sources (CircleWiringTest, NoteHintBackTest). Not run on an emulator, and
-  TalkBack was not heard.
+  notes is held by the reading of their sources (CircleWiringTest, NoteHintBackTest). The timers ran on an emulator
+  with Android 11 (28.12.2026, APP-13 m3), the test's own UiAutomation as TalkBack, its touch exploration asked as
+  TalkBack asks it and the events read as TalkBack takes them (TimersReadOnceDeviceTest, 3 tests, all green): the
+  circle and the bar of a voice note locked, the circle's time set ten times a second and the bar's each 200 ms, as
+  the chat sets it, the focus on the time from 0:00, read 0:00 and 0:07 as the focus came to it and nothing at a
+  second; the line of a call read Calling as the focus came to it, Connected once through its live region, 0:06 as
+  the focus came back and Call ended as a change of it. On its red head, the three runs taken out, as expected before
+  the run, the three red: the circle's time read at each second under the focus, the voice note's at each time it was
+  set, 30 times, as before Android 13 the same text set again is a change of it, and the call's at each tick from
+  0:02. The device tests of the code a3b changed stay green (CircleOverlayFocusDeviceTest, VoiceRecordingDeviceTest
+  and CallStateSpeechDeviceTest, 14 tests). Nothing records and no call is made: the overlay and the bar are shown by
+  the calls the recorder and the chat make, and the call's line is the test's own with the call screen's words. The
+  notes were not run on an emulator, nor the timers on another Android, and TalkBack was not heard.
 - APP-13 on iOS, the answers to a touch, a toast, what changed with no word, a message of theirs that comes into the
   conversation in front, Show the whole ID and Retry (24 and 25.12.2026, APP-13 i12, i7, i13, i14, i16 and i17,
   SPOKEN.md sections 4 to 6): by their unit tests on the simulator only (ContactIdTests, OwnNodesTests, ChatMuteTests,

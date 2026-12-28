@@ -7,6 +7,7 @@
 #import "OCTPixelBufferPool.h"
 #import "OCTManagerConstants.h"
 #import "OCTLogging.h"
+#import "OCTCaptureLevel.h"
 
 @import AVFoundation;
 @import CoreImage;
@@ -37,6 +38,8 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 @property (nonatomic, assign) UIDeviceOrientation lastHeldOrientation;
 // Whether this engine asked UIDevice for orientation notifications; main thread.
 @property (nonatomic, assign) BOOL generatesOrientationNotifications;
+// KHANDAQ (task 55): the level of the camera in use, followed while video is sent (iOS 17 and later); main thread.
+@property (nonatomic, strong, nullable) OCTCaptureLevel *captureLevel;
 #endif
 #if DEBUG
 // KHANDAQ (task 33): the drawn camera of a walk (qaCallMediaOn): its timer, set and cleared on the processing queue and
@@ -112,6 +115,13 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
             [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
         });
     }
+    // KHANDAQ (task 55): the level stops on the main thread, where its coordinator tells its changes.
+    OCTCaptureLevel *level = _captureLevel;
+    if (level) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [level stop];
+        });
+    }
 #endif
 }
 
@@ -154,7 +164,7 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     self.captureFromFrontCamera = (videoCaptureDevice.position != AVCaptureDevicePositionBack);
 #endif
     [self registerOrientationNotification];
-    [self orientationChanged];
+    [self followLevelOfCamera:videoCaptureDevice];
 
     return YES;
 }
@@ -223,8 +233,9 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 #if TARGET_OS_IPHONE
     self.captureFromFrontCamera = (dev.position != AVCaptureDevicePositionBack);
 #endif
-    // A new input comes with a new connection to the data output, at the camera's own turn.
-    [self orientationChanged];
+    // A new input comes with a new connection to the data output, at the camera's own turn; task 55: and with a level
+    // of its own.
+    [self followLevelOfCamera:dev];
 
     return YES;
 }
@@ -524,12 +535,16 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
     // turn asked for (a landscape buffer for an upright turn), by the turn and the camera; it turned every
     // landscape buffer to portrait, so a phone held on its side sent itself sideways, and the back camera
     // upside down. A buffer the connection did turn is sent as it is, so there is never a double turn.
+    // KHANDAQ (task 55): not by its shape any more: what is left is the turn asked less the one this buffer's
+    // connection gives, Apple's way. A shape says nothing of a connection that keeps a turn of its own, nor of a
+    // camera whose pictures stand level at 0 on an upright phone (the Center Stage front camera's).
     CVPixelBufferRef rotatedBuffer = NULL;
 #if TARGET_OS_IPHONE
-    CGImagePropertyOrientation turn = [OCTVideoEngine softwareTurnForBufferWidth:CVPixelBufferGetWidth(imageBuffer)
-                                                                           height:CVPixelBufferGetHeight(imageBuffer)
-                                                                    rotationAngle:self.captureRotationAngle
-                                                                      frontCamera:self.captureFromFrontCamera];
+    const CGFloat asked = self.captureRotationAngle;
+    const CGFloat given = [OCTVideoEngine rotationAngleOfConnection:connection asked:asked];
+    CGImagePropertyOrientation turn = [OCTVideoEngine softwareTurnForRotationAngle:asked
+                                                                   connectionAngle:given
+                                                                       frontCamera:self.captureFromFrontCamera];
     if (turn != kCGImagePropertyOrientationUp) {
         rotatedBuffer = [OCTVideoEngine copyPixelBuffer:imageBuffer turnedBy:turn];
     }
@@ -783,24 +798,24 @@ static const int64_t kOCTQAFramesPerSecond = 30;
 
 #if TARGET_OS_IPHONE
 
-// KHANDAQ (task 23): the turn a captured buffer still needs before it is sent, for the turn the frames are to have
-// (`angle`, clockwise in degrees) and the camera; Up for none. Only a buffer the connection left at the sensor's own
-// landscape is turned, for an upright or upside-down turn: a buffer in the shape the turn asks for is sent as it is.
-// The front camera's buffer turns the other way from the back camera's: `Left` for upright was verified live on a
-// real call (`Right` sent the front camera upside down); the back camera's sensor needs `Right`, as the EXIF
-// orientation of an upright iPhone photo says.
-+ (CGImagePropertyOrientation)softwareTurnForBufferWidth:(size_t)width
-                                                  height:(size_t)height
-                                           rotationAngle:(CGFloat)angle
-                                             frontCamera:(BOOL)front
+// KHANDAQ (task 23, task 55): the turn a captured buffer still needs before it is sent: the turn the frames are to have
+// (`angle`) less the turn its connection gave it (`connectionAngle`), both clockwise in degrees, by the camera; Up for
+// none. Apple's way, which the circles take too (VideoMessageUpright.turn): a connection may take no angle, or keep a
+// turn of its own, and the turn that stands a camera's pictures level depends on how its sensor is mounted, so neither
+// the buffer's shape nor a fixed quarter says what is left (task 23 turned only a landscape buffer, for an upright or
+// upside-down turn). A quarter: the front camera's buffer turns `Left`, as verified live on a real call (`Right` sent
+// the front camera upside down), the back camera's `Right`, as the EXIF orientation of an upright iPhone photo says;
+// three quarters the other way round; a half turn is the same for both.
++ (CGImagePropertyOrientation)softwareTurnForRotationAngle:(CGFloat)angle
+                                           connectionAngle:(CGFloat)connectionAngle
+                                               frontCamera:(BOOL)front
 {
-    if (width <= height) {
-        return kCGImagePropertyOrientationUp;
-    }
-    NSInteger quarter = ((((NSInteger)lround(angle / 90.0)) % 4) + 4) % 4;
+    NSInteger quarter = ((((NSInteger)lround((angle - connectionAngle) / 90.0)) % 4) + 4) % 4;
     switch (quarter) {
         case 1:
             return front ? kCGImagePropertyOrientationLeft : kCGImagePropertyOrientationRight;
+        case 2:
+            return kCGImagePropertyOrientationDown;
         case 3:
             return front ? kCGImagePropertyOrientationRight : kCGImagePropertyOrientationLeft;
         default:
@@ -808,9 +823,36 @@ static const int64_t kOCTQAFramesPerSecond = 30;
     }
 }
 
+// KHANDAQ (task 55): the turn `connection` gives the buffers it hands over, clockwise in degrees: its
+// videoRotationAngle on iOS 17 and later, its videoOrientation's turn before, the sensor's own (0) where it takes none.
+// A buffer that comes with no connection (the drawn camera of a walk, already as a connection turns it) has the turn
+// `asked`. On the processing queue.
++ (CGFloat)rotationAngleOfConnection:(nullable AVCaptureConnection *)connection asked:(CGFloat)asked
+{
+    if (! connection) {
+        return asked;
+    }
+    if (@available(iOS 17.0, *)) {
+        return connection.videoRotationAngle;
+    }
+    if (! connection.supportsVideoOrientation) {
+        return 0.0;
+    }
+    switch (connection.videoOrientation) {
+        case AVCaptureVideoOrientationLandscapeRight:
+            return 0.0;
+        case AVCaptureVideoOrientationLandscapeLeft:
+            return 180.0;
+        case AVCaptureVideoOrientationPortraitUpsideDown:
+            return 270.0;
+        default:
+            return 90.0;
+    }
+}
+
 // KHANDAQ (#203, task 23): a NEW buffer (the caller releases it) holding `src` turned by `orientation`, its sides
-// swapped for a quarter turn; NULL when it cannot be made. Used to turn outgoing camera frames the connection left
-// at the sensor's landscape.
+// swapped for a quarter turn; NULL when it cannot be made. Used to turn outgoing camera frames by what their
+// connection did not turn (task 55).
 + (CVPixelBufferRef)copyPixelBuffer:(CVPixelBufferRef)src turnedBy:(CGImagePropertyOrientation)orientation
 {
     size_t w = CVPixelBufferGetWidth(src);
@@ -880,7 +922,64 @@ static const int64_t kOCTQAFramesPerSecond = 30;
     }
 }
 
+// KHANDAQ (task 55, 28.12.2026): the turn the frames we send are to have: the level of the camera in use where the
+// system gives one (`levelAngle`, OCTCaptureLevel, iOS 17 and later), else by how the phone is held (task 23). The
+// mapping of task 23 holds for a camera whose sensor lies as every front camera did before the iPhone 17 line: the
+// Center Stage front camera's stands upright, its pictures level at 0 on an upright phone, and the 90 of the mapping
+// sent us on our side.
++ (CGFloat)captureRotationAngleForLevelAngle:(nullable NSNumber *)levelAngle
+                           deviceOrientation:(UIDeviceOrientation)deviceOrientation
+                         lastHeldOrientation:(UIDeviceOrientation)lastHeld
+                        interfaceOrientation:(UIInterfaceOrientation)interfaceOrientation
+{
+    if (levelAngle) {
+        return levelAngle.doubleValue;
+    }
+    return [self captureRotationAngleForDeviceOrientation:deviceOrientation
+                                      lastHeldOrientation:lastHeld
+                                     interfaceOrientation:interfaceOrientation];
+}
+
+// KHANDAQ (task 55): the camera the session takes its pictures from; nil while none is attached.
+- (nullable AVCaptureDevice *)cameraInUse
+{
+    for (AVCaptureInput *input in self.captureSession.inputs) {
+        if (! [input isKindOfClass:[AVCaptureDeviceInput class]]) {
+            continue;
+        }
+        AVCaptureDevice *device = ((AVCaptureDeviceInput *)input).device;
+        if ([device hasMediaType:AVMediaTypeVideo]) {
+            return device;
+        }
+    }
+    return nil;
+}
+
 #endif
+
+// KHANDAQ (task 55): follows the level of `camera`, the camera now in use, in place of the one before, while video is
+// sent, and turns the frames we send again. No level is followed while no video is sent, as the orientation of UIDevice
+// is not, and none before iOS 17. Any thread; the work is done on the main thread.
+- (void)followLevelOfCamera:(nullable AVCaptureDevice *)camera
+{
+#if TARGET_OS_IPHONE
+    if (! [NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self followLevelOfCamera:camera];
+        });
+        return;
+    }
+    [self.captureLevel stop];
+    self.captureLevel = nil;
+    if (self.generatesOrientationNotifications) {
+        __weak OCTVideoEngine *weakSelf = self;
+        self.captureLevel = [OCTCaptureLevel levelOfCamera:camera changed:^(CGFloat angle) {
+            [weakSelf orientationChanged];
+        }];
+    }
+#endif
+    [self orientationChanged];
+}
 
 - (AVCaptureDevice *)getDeviceForPosition:(AVCaptureDevicePosition)position
 {
@@ -923,10 +1022,13 @@ static const int64_t kOCTQAFramesPerSecond = 30;
     }
     // KHANDAQ: the device orientation is .unknown / .faceUp at call start. The old `default: return` left the capture
     // connection at its sensor-native LANDSCAPE default, so the remote always saw a sideways video. Task 23: such an
-    // orientation takes how the phone was last held, else how the screen stands.
-    CGFloat angle = [OCTVideoEngine captureRotationAngleForDeviceOrientation:deviceOrientation
-                                                         lastHeldOrientation:self.lastHeldOrientation
-                                                        interfaceOrientation:[self screenOrientation]];
+    // orientation takes how the phone was last held, else how the screen stands. Task 55: the level of the camera,
+    // where the system gives one, before all of that.
+    OCTCaptureLevel *level = self.captureLevel;
+    CGFloat angle = [OCTVideoEngine captureRotationAngleForLevelAngle:(level ? @(level.angle) : nil)
+                                                    deviceOrientation:deviceOrientation
+                                                  lastHeldOrientation:self.lastHeldOrientation
+                                                 interfaceOrientation:[self screenOrientation]];
     self.captureRotationAngle = angle;
 
     AVCaptureConnection *conn = [self.dataOutput connectionWithMediaType:AVMediaTypeVideo];
@@ -959,6 +1061,7 @@ static const int64_t kOCTQAFramesPerSecond = 30;
 }
 
 // While video is sent the phone's orientation is followed: UIDevice reports it only between a begin and an end.
+// KHANDAQ (task 55): and the level of the camera in use, where the system gives one.
 - (void)setGeneratesOrientationNotifications:(BOOL)generates
 {
     if (! [NSThread isMainThread]) {
@@ -973,10 +1076,12 @@ static const int64_t kOCTQAFramesPerSecond = 30;
     _generatesOrientationNotifications = generates;
     if (generates) {
         [[UIDevice currentDevice] beginGeneratingDeviceOrientationNotifications];
-        [self orientationChanged];
+        [self followLevelOfCamera:[self cameraInUse]];
     }
     else {
         [[UIDevice currentDevice] endGeneratingDeviceOrientationNotifications];
+        [self.captureLevel stop];
+        self.captureLevel = nil;
     }
 }
 

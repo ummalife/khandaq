@@ -1119,21 +1119,29 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 @end
 
 // KHANDAQ (calls, 27.11): the sizes a call's camera is asked for, declared here so a test can read them.
+@class AVCaptureConnection;
 @interface OCTVideoEngine : NSObject
 + (nonnull NSArray<NSString *> *)capturePresetsInOrder;
 // KHANDAQ (calls, CALL-05): the sizes of Camera resolution, Standard or HD.
 + (nonnull NSArray<NSString *> *)capturePresetsInOrderForHD:(BOOL)hd NS_SWIFT_NAME(capturePresetsInOrder(forHD:));
-// KHANDAQ (task 23): the turn the frames we send are to have, the turn a buffer the connection left at the sensor's
-// landscape still needs, and that turn applied, declared here so the tests can run them on made-up buffers.
+// KHANDAQ (task 23, task 55): the turn the frames we send are to have, by the camera's level where there is one, the
+// turn a buffer still needs after its connection's, that connection's turn, and a turn applied, declared here so the
+// tests can run them on made-up buffers.
 + (CGFloat)captureRotationAngleForDeviceOrientation:(UIDeviceOrientation)deviceOrientation
                                 lastHeldOrientation:(UIDeviceOrientation)lastHeld
                                interfaceOrientation:(UIInterfaceOrientation)interfaceOrientation
     NS_SWIFT_NAME(captureRotationAngle(device:lastHeld:interface:));
-+ (CGImagePropertyOrientation)softwareTurnForBufferWidth:(size_t)width
-                                                  height:(size_t)height
-                                           rotationAngle:(CGFloat)angle
-                                             frontCamera:(BOOL)front
-    NS_SWIFT_NAME(softwareTurn(bufferWidth:height:rotationAngle:frontCamera:));
++ (CGFloat)captureRotationAngleForLevelAngle:(nullable NSNumber *)levelAngle
+                           deviceOrientation:(UIDeviceOrientation)deviceOrientation
+                         lastHeldOrientation:(UIDeviceOrientation)lastHeld
+                        interfaceOrientation:(UIInterfaceOrientation)interfaceOrientation
+    NS_SWIFT_NAME(captureRotationAngle(level:device:lastHeld:interface:));
++ (CGImagePropertyOrientation)softwareTurnForRotationAngle:(CGFloat)angle
+                                           connectionAngle:(CGFloat)connectionAngle
+                                               frontCamera:(BOOL)front
+    NS_SWIFT_NAME(softwareTurn(rotationAngle:connectionAngle:frontCamera:));
++ (CGFloat)rotationAngleOfConnection:(nullable AVCaptureConnection *)connection asked:(CGFloat)asked
+    NS_SWIFT_NAME(rotationAngle(of:asked:));
 + (nullable CVPixelBufferRef)copyPixelBuffer:(nonnull CVPixelBufferRef)src
                                     turnedBy:(CGImagePropertyOrientation)orientation
     CF_RETURNS_RETAINED NS_SWIFT_NAME(copyPixelBuffer(_:turnedBy:));

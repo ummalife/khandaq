@@ -5,6 +5,7 @@
 #import "OCTNgcGroupLiveVideo.h"
 #import "OCTLogging.h"
 #import "OCTNgcLiveMedia.h"
+#import "OCTCaptureLevel.h"
 
 #include <string.h>
 
@@ -59,6 +60,9 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 @property (atomic, assign) BOOL cameraOn;
 /// The sender Next chose, shown from their next frame; nil when the first to come is shown.
 @property (atomic, copy, nullable) NSString *preferredPeerPublicKeyHex;
+/// KHANDAQ (task 55): the level of the camera in use while our camera captures (iOS 17 and later); made and stopped on
+/// the main thread, let go from any.
+@property (atomic, strong, nullable) OCTCaptureLevel *captureLevel;
 @end
 
 @implementation OCTNgcGroupLiveVideo
@@ -765,6 +769,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 
     self.captureSession = session;
     self.videoOutput = output;
+    // KHANDAQ (task 55): upright (Portrait) above is the turn before iOS 17; from iOS 17 the camera's level turns it.
+    [self followLevelOfCamera:device];
     [session startRunning];
     [self startSendTimer];
     return YES;
@@ -981,6 +987,8 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         }
 
         [session commitConfiguration];
+        // KHANDAQ (task 55): the camera now in use has a level of its own.
+        [self followLevelOfCamera:[OCTNgcGroupLiveVideo cameraOfSession:session]];
     });
 }
 
@@ -999,12 +1007,84 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     [self setHighQualityEnabled:NO];
     [self stopSendTimer];
 
+    // KHANDAQ (task 55): the level stops on the main thread, where its coordinator tells its changes; the block holds
+    // the level only, as this runs in dealloc too.
+    OCTCaptureLevel *level = self.captureLevel;
+    self.captureLevel = nil;
+    if (level) {
+        if ([NSThread isMainThread]) {
+            [level stop];
+        }
+        else {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [level stop];
+            });
+        }
+    }
+
     if (self.captureSession.isRunning) {
         [self.captureSession stopRunning];
     }
 
     self.captureSession = nil;
     self.videoOutput = nil;
+}
+
+/// KHANDAQ (task 55, 28.12.2026): follows the level of `camera`, the camera now in use, in place of the one before,
+/// while our camera captures, and turns our pictures by it as it changes (OCTCaptureLevel, iOS 17 and later): the group
+/// sees us level with the horizon, from a camera mounted either way. The connection's fixed upright turn (Portrait)
+/// sent the Center Stage front camera of the iPhone 17 line on its side, as its sensor stands upright; it stays the
+/// turn before iOS 17. Any thread; the work is done on the main thread.
+- (void)followLevelOfCamera:(nullable AVCaptureDevice *)camera
+{
+    if (! [NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self followLevelOfCamera:camera];
+        });
+        return;
+    }
+    [self.captureLevel stop];
+    self.captureLevel = nil;
+    if (! self.captureActive) {
+        return;
+    }
+    __weak OCTNgcGroupLiveVideo *weakSelf = self;
+    OCTCaptureLevel *level = [OCTCaptureLevel levelOfCamera:camera changed:^(CGFloat angle) {
+        [weakSelf turnPicturesToLevelAngle:angle];
+    }];
+    self.captureLevel = level;
+    if (level) {
+        [self turnPicturesToLevelAngle:level.angle];
+    }
+}
+
+/// KHANDAQ (task 55): our pictures turned by `angle`, the level of the camera, where the connection takes that angle;
+/// the work is done on the capture queue.
+- (void)turnPicturesToLevelAngle:(CGFloat)angle
+{
+    dispatch_async(self.videoQueue, ^{
+        AVCaptureConnection *connection = [self.videoOutput connectionWithMediaType:AVMediaTypeVideo];
+        if (@available(iOS 17.0, *)) {
+            if (connection && [connection isVideoRotationAngleSupported:angle]) {
+                connection.videoRotationAngle = angle;
+            }
+        }
+    });
+}
+
+/// KHANDAQ (task 55): the camera `session` takes its pictures from; nil while none is attached.
++ (nullable AVCaptureDevice *)cameraOfSession:(AVCaptureSession *)session
+{
+    for (AVCaptureInput *input in session.inputs) {
+        if (! [input isKindOfClass:[AVCaptureDeviceInput class]]) {
+            continue;
+        }
+        AVCaptureDevice *device = ((AVCaptureDeviceInput *)input).device;
+        if ([device hasMediaType:AVMediaTypeVideo]) {
+            return device;
+        }
+    }
+    return nil;
 }
 
 - (void)setHighQualityEnabled:(BOOL)enabled

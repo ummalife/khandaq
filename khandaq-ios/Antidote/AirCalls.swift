@@ -309,14 +309,52 @@ enum AirCallStage {
 /// the call screen stays upright, and the box read its shape from that turn. The screen turns the preview now, by the
 /// orientation of the screen, and the box takes its shape from the same turn.
 protocol AirCallCameraPreview: AnyObject {
-    /// The camera's frames as its sensor gives them, unturned (landscape on every iPhone and iPad camera); nil while
-    /// no camera is attached.
+    /// The camera's frames as its active format gives them, unturned; nil while no camera is attached.
     var sensorFrame: CGSize? { get }
     /// The turn the preview gives its frames now, clockwise in degrees; nil while it has no connection to a camera.
     var shownRotationAngle: CGFloat? { get }
     /// Turns the preview's frames by `angle` (clockwise, in degrees): by its connection where that takes it, else by the
     /// preview's own layer (task 33, AirCallCamera.turn).
     func turnPreview(to angle: CGFloat)
+    /// Task 55: the unique ID of the camera the preview shows; nil while no camera is attached.
+    var cameraID: String? { get }
+    /// Task 55: the level of the preview's camera (AirCallPreviewLevel), `changed` told on the main queue each time its
+    /// turn changes; nil before iOS 17 and while no camera is attached.
+    func makeLevel(changed: @escaping () -> Void) -> AirCallPreviewLevel?
+}
+
+/// KHANDAQ (task 55, 28.12.2026): the turn that shows a camera's preview level with the horizon on the screen as it
+/// stands, as the system gives it for that camera (AVCaptureDevice.RotationCoordinator, iOS 17 and later). The sensor
+/// of the Center Stage front camera of the iPhone 17 line is mounted upright, where every front camera before it lay
+/// on its side (Apple, WWDC26 session 341): its preview stands level at 0 on an upright screen, and the fixed 90 of
+/// task 23 showed the picture a quarter turned, on its side, in a box of the wrong shape.
+protocol AirCallPreviewLevel: AnyObject {
+    /// The turn, clockwise in degrees, as videoRotationAngle takes it.
+    var previewAngle: CGFloat { get }
+}
+
+/// Task 55: the level of a camera's preview by AVCaptureDevice.RotationCoordinator: its angle for a preview level with
+/// the horizon, told on the main queue as it changes, until this is let go. Held by the call screen, not by the layer.
+@available(iOS 17.0, *)
+final class AirCallRotationLevel: AirCallPreviewLevel {
+    private let coordinator: AVCaptureDevice.RotationCoordinator
+    private var observation: NSKeyValueObservation?
+
+    init(camera: AVCaptureDevice, previewLayer: CALayer, changed: @escaping () -> Void) {
+        coordinator = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: previewLayer)
+        // The coordinator tells its changes on the main queue.
+        observation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { _, _ in
+            changed()
+        }
+    }
+
+    deinit {
+        observation?.invalidate()
+    }
+
+    var previewAngle: CGFloat {
+        return coordinator.videoRotationAngleForHorizonLevelPreview
+    }
 }
 
 /// KHANDAQ (task 33, 15.12.2026): what the call screen asks of the connection of a camera's preview, so that a test can
@@ -380,9 +418,14 @@ extension CALayer {
 }
 
 extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {
-    var sensorFrame: CGSize? {
+    /// The camera the preview's session takes its pictures from.
+    private var airShownCamera: AVCaptureDevice? {
         let devices = (session?.inputs ?? []).compactMap { ($0 as? AVCaptureDeviceInput)?.device }
-        guard let camera = devices.first(where: { $0.hasMediaType(.video) }) else {
+        return devices.first(where: { $0.hasMediaType(.video) })
+    }
+
+    var sensorFrame: CGSize? {
+        guard let camera = airShownCamera else {
             return nil
         }
         let dimensions = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription)
@@ -404,6 +447,17 @@ extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {
             return
         }
         AirCallCamera.turn(connection, layer: self, to: angle)
+    }
+
+    var cameraID: String? {
+        return airShownCamera?.uniqueID
+    }
+
+    func makeLevel(changed: @escaping () -> Void) -> AirCallPreviewLevel? {
+        guard #available(iOS 17.0, *), let camera = airShownCamera else {
+            return nil
+        }
+        return AirCallRotationLevel(camera: camera, previewLayer: self, changed: changed)
     }
 }
 

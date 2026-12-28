@@ -1890,6 +1890,16 @@ release. Nothing is listed as tested without a run.
   picture that does not decode and offered as a file. JVM unit tests (SvgAsFileTest). Not used by hand. By hand
   first: an .svg and an .svgz from iOS and the desktop to Android, to a person and to a group, each opened from the
   log and from the gallery of the chat; an .svg sent from the attach sheet and shared from another app.
+- MED-03 on iOS, a photo copied with an SVG pastes as the photo (28.12.2026, docs/LARGE-FILES.md 11.1): the field
+  of a chat took a copy of a photo and an SVG for words and left Paste to the text view, so the photo did not go to
+  the chat: the pasteboard says it holds strings for an SVG item, whose type counts as text (by the run of the
+  tests). The field now counts words by the types of the items copied, without reading them
+  (ChatInputTextView.holdsWords): a copy whose types of text are all an SVG's holds none, and the photo is pasted
+  alone, as a photo; when no type is text, the pasteboard's own answer stands. An SVG copied alone stays no photo to
+  paste, and words copied with a photo and an SVG stay text. Unit tests on the simulator (ChatInputPasteTests,
+  AppPasteboardTests), each on a pasteboard of its own, Paste called only once the field takes the pictures as
+  photos. Not used by hand. By hand first: an .svg copied in Files and in a browser, alone and with a photo, pasted
+  into a chat with a person and into a group.
 - MED-03 on iOS, an SVG is a file (28.12.2026, docs/LARGE-FILES.md 11.1): the log, the gallery of the chat, the
   viewer, a quote, the picture near the head of a reply, Copy Photo and Save to phone take an SVG (.svg, .svgz, or
   the type public.svg-image) for a file, by one rule (ChatFileMediaLoader.isDrawnImage); a share and a forward send

@@ -1274,7 +1274,7 @@ void TestAirAttachmentsPanel::anItemThatIsNotHereSaysItsStateAndGoesToItsMessage
                   attachment(1, QStringLiteral("held.jpg"), QStringLiteral("/nowhere/held.jpg"))};
     chat.files[0].transfer = Transfer::Offered;
     chat.files[1].transfer = Transfer::Moving;
-    chat.files[1].moved = 200;
+    chat.files[1].moved = 1000; // 200 B left, not the whole 1 KB (1000 B reads 1 KB too)
     chat.files[2].transfer = Transfer::Stopped;
     chat.files[3].held = true;
     QWidget host;
@@ -1293,7 +1293,7 @@ void TestAirAttachmentsPanel::anItemThatIsNotHereSaysItsStateAndGoesToItsMessage
     const QLocale locale = Translator::locale();
     const QStringList states{
         AirStrings::text(Text::AttachmentsNotDownloaded),
-        AirStrings::text(Text::FileLeft).arg(AirStrings::byteSizeText(1000, locale)),
+        AirStrings::text(Text::FileLeft).arg(AirStrings::byteSizeText(200, locale)),
         AirStrings::text(Text::FileDownloadStopped), AirStrings::text(Text::FileWaitsTap)};
     for (int index = 0; index < tiles.size(); ++index) {
         const QString said = tiles.at(index)->accessibleName();

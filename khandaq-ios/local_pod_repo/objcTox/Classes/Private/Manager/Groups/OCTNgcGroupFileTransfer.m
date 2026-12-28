@@ -242,6 +242,17 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @implementation OCTNgcTheirServe
 @end
 
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): what a member asked for again of a file of ours, which goes to it
+// alone: the key its peer id named as it asked (empty without groupChatIdHexBlock), and the chunks still to go to it.
+// Guarded by the file it is of (OCTNgcSentChunkedFile).
+@interface OCTNgcMemberResend : NSObject
+@property (nonatomic, copy) NSString *peerKeyHex;
+@property (nonatomic, strong) NSMutableIndexSet *pending;
+@end
+
+@implementation OCTNgcMemberResend
+@end
+
 // KHANDAQ (#15): kept by the sender so it can re-send chunks the receiver asks for via NACK.
 @interface OCTNgcSentChunkedFile : NSObject
 @property (nonatomic, copy) NSString *filePath;
@@ -255,8 +266,12 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, copy, nullable) NSString *chatIdHex;
 // KHANDAQ (0.2.57): the chunks members asked for again that have not gone again yet, and whether they are going
 // (resendQueue). A request that comes meanwhile adds to them, so a chunk asked for twice goes once more, not twice:
-// at the pace a resend takes seconds, and members ask again every few. Guarded by the object.
-@property (nonatomic, strong) NSMutableIndexSet *pendingResends;
+// at the pace a resend takes seconds, and members ask again every few. Guarded by the object. KHANDAQ (MED-16,
+// docs/LARGE-FILES.md section 5): each member's, to it alone, by its peer id (memberResends), and the members in turn
+// (memberResendTurns: each member with chunks to go once, in the order it asked), as Android and the desktop send
+// them; they were one set for every member, sent to the whole group.
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, OCTNgcMemberResend *> *memberResends;
+@property (nonatomic, strong) NSMutableArray<NSNumber *> *memberResendTurns;
 @property (nonatomic, assign) BOOL resendUnderWay;
 // KHANDAQ (0.2.57): whether this device still sends the file, and how many of its chunks it has handed over so far.
 // The chunks it has not are not sent again for a request: they come all the same. At the pace a chunk to a big group
@@ -294,7 +309,116 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @end
 
 @implementation OCTNgcSentChunkedFile
+
+- (instancetype)init
+{
+    self = [super init];
+
+    if (self) {
+        _memberResends = [NSMutableDictionary new];
+        _memberResendTurns = [NSMutableArray new];
+    }
+
+    return self;
+}
+
 @end
+
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether two keys of members name the same member: both none (no
+// key was read: without groupChatIdHexBlock), or the same id in hex, whatever case toxcore gave each in.
+static BOOL OCTNgcSameMemberKey(NSString *_Nullable one, NSString *_Nullable other)
+{
+    return (one.length == 0 && other.length == 0) || OCTNgcSameHex(one, other);
+}
+
+// KHANDAQ (MED-16): nothing more goes again to the member `peer` alone of the file of `context`. Under its lock.
+static void OCTNgcDropMemberResend(OCTNgcSentChunkedFile *context, NSNumber *peer)
+{
+    [context.memberResends removeObjectForKey:peer];
+    [context.memberResendTurns removeObject:peer];
+}
+
+// KHANDAQ (MED-16): nothing more of the file of `context` goes again to any member. Under its lock.
+static void OCTNgcDropMemberResends(OCTNgcSentChunkedFile *context)
+{
+    [context.memberResends removeAllObjects];
+    [context.memberResendTurns removeAllObjects];
+}
+
+// KHANDAQ (MED-16): the chunks of the file of `context` from `firstChunk` on go to no member again: its upload has not
+// handed them over yet, and they come with it. A member left with none loses its turn. Under its lock.
+static void OCTNgcTrimMemberResends(OCTNgcSentChunkedFile *context, NSUInteger firstChunk)
+{
+    for (NSNumber *peer in context.memberResends.allKeys) {
+        OCTNgcMemberResend *member = context.memberResends[peer];
+        [member.pending removeIndexesInRange:NSMakeRange(firstChunk, NSUIntegerMax - firstChunk)];
+        if (member.pending.count == 0) {
+            OCTNgcDropMemberResend(context, peer);
+        }
+    }
+}
+
+// KHANDAQ (MED-16): adds `chunks` to what goes again to the member `peerId` of `peerKeyHex` alone of the file of
+// `context`, at the end of the turns when it has none to go yet; what a member of another key at that peer id asked for
+// does not go. YES when the resend of the file is to start. Under its lock.
+static BOOL OCTNgcAddMemberResend(OCTNgcSentChunkedFile *context,
+                                  uint32_t peerId,
+                                  NSString *_Nullable peerKeyHex,
+                                  NSIndexSet *chunks)
+{
+    NSNumber *peer = @(peerId);
+    OCTNgcMemberResend *member = context.memberResends[peer];
+
+    if (! member || ! OCTNgcSameMemberKey(member.peerKeyHex, peerKeyHex)) {
+        if (! member) {
+            [context.memberResendTurns addObject:peer];
+        }
+        member = [OCTNgcMemberResend new];
+        member.peerKeyHex = peerKeyHex ?: @"";
+        member.pending = [NSMutableIndexSet indexSet];
+        context.memberResends[peer] = member;
+    }
+    [member.pending addIndexes:chunks];
+
+    if (context.resendUnderWay) {
+        return NO;
+    }
+    context.resendUnderWay = YES;
+    return YES;
+}
+
+// KHANDAQ (MED-16): the member whose turn it is, with its lowest chunk still to go (`chunk`) and its peer id
+// (`peerId`); its turn goes to the end of the turns while it has more to go, else it goes. nil once none is left.
+// Under the lock of `context`.
+static OCTNgcMemberResend *_Nullable OCTNgcTakeMemberResend(OCTNgcSentChunkedFile *context,
+                                                           NSUInteger *chunk,
+                                                           uint32_t *peerId)
+{
+    while (context.memberResendTurns.count > 0) {
+        NSNumber *peer = context.memberResendTurns.firstObject;
+        [context.memberResendTurns removeObjectAtIndex:0];
+        OCTNgcMemberResend *member = context.memberResends[peer];
+
+        if (! member || member.pending.count == 0) {
+            [context.memberResends removeObjectForKey:peer];
+            continue;
+        }
+
+        *chunk = member.pending.firstIndex;
+        *peerId = peer.unsignedIntValue;
+        [member.pending removeIndex:*chunk];
+
+        if (member.pending.count > 0) {
+            [context.memberResendTurns addObject:peer];
+        }
+        else {
+            [context.memberResends removeObjectForKey:peer];
+        }
+        return member;
+    }
+
+    return nil;
+}
 
 // KHANDAQ (0.2.60): the requests for files of ours this transfer no longer holds, while the app looks them up
 // (sentFileLookupBlock); the desktop's Air::SentFileLookups, with its numbers. A request for such a file asks the app
@@ -1448,7 +1572,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
  * the others with the send itself; the resend of `keptAgain` ends with the chunk it is sending. That resend went on
  * beside the send, which does not trim what a file kept again has to send, so each chunk of it still to go after the
  * place went twice. Another file under the same id (by its path, size, version or group) and a send of ours keep their
- * own. On the upload queue.
+ * own. On the upload queue. KHANDAQ (MED-16): each chunk goes to the member that asked for it alone, the members in the
+ * turns they had; a member whose requests came to the send already gets them with its own, and what a member of
+ * another key at that peer id asked for of the file kept again does not go.
  */
 - (void)takeResendsOfFileKeptAgain:(OCTNgcSentChunkedFile *)keptAgain
                        intoContext:(OCTNgcSentChunkedFile *)context
@@ -1458,39 +1584,50 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
-    NSMutableIndexSet *taken = nil;
+    // Each member's, in its turn: its peer id, its key and its chunks.
+    NSMutableArray<NSArray *> *asked = [NSMutableArray new];
     @synchronized (keptAgain) {
         const BOOL same = keptAgain.groupNumber == context.groupNumber && keptAgain.fileSize == context.fileSize &&
                           keptAgain.version == context.version && [keptAgain.filePath isEqualToString:context.filePath];
-        if (keptAgain.ownSend || ! same || keptAgain.pendingResends.count == 0) {
+        if (keptAgain.ownSend || ! same || keptAgain.memberResends.count == 0) {
             return;
         }
-        taken = [keptAgain.pendingResends mutableCopy];
-        [keptAgain.pendingResends removeAllIndexes];
-    }
-
-    [taken removeIndexesInRange:NSMakeRange(firstChunk, NSUIntegerMax - firstChunk)];
-    if (taken.count == 0) {
-        return;
+        for (NSNumber *peer in keptAgain.memberResendTurns) {
+            OCTNgcMemberResend *member = keptAgain.memberResends[peer];
+            NSMutableIndexSet *chunks = [member.pending mutableCopy];
+            [chunks removeIndexesInRange:NSMakeRange(firstChunk, NSUIntegerMax - firstChunk)];
+            if (member && chunks.count > 0) {
+                [asked addObject:@[peer, member.peerKeyHex ?: @"", chunks]];
+            }
+        }
+        OCTNgcDropMemberResends(keptAgain);
     }
 
     // As a request adds to what the send has to send again: one may have come to it since it took the place.
+    NSUInteger taken = 0;
     BOOL startResend = NO;
     @synchronized (context) {
-        if (! context.pendingResends) {
-            context.pendingResends = [NSMutableIndexSet indexSet];
+        for (NSArray *member in asked) {
+            NSNumber *peer = member[0];
+            OCTNgcMemberResend *now = context.memberResends[peer];
+            if (now && ! OCTNgcSameMemberKey(now.peerKeyHex, member[1])) {
+                continue;
+            }
+            NSIndexSet *chunks = member[2];
+            taken += chunks.count;
+            if (OCTNgcAddMemberResend(context, peer.unsignedIntValue, member[1], chunks)) {
+                startResend = YES;
+            }
         }
-        [context.pendingResends addIndexes:taken];
+    }
 
-        if (! context.resendUnderWay) {
-            context.resendUnderWay = YES;
-            startResend = YES;
-        }
+    if (taken == 0) {
+        return;
     }
 
     NSString *msgIdHex = [[OCTTox binToHexString:context.msgId.bytes length:context.msgId.length] lowercaseString];
     OCTLogInfo(@"NGC group file %@: %lu chunks members asked for before chunk %lu go with its send",
-               OCTNgcShortMsgId(msgIdHex), (unsigned long)taken.count, (unsigned long)firstChunk);
+               OCTNgcShortMsgId(msgIdHex), (unsigned long)taken, (unsigned long)firstChunk);
 
     if (startResend) {
         dispatch_async(self.resendQueue, ^{
@@ -3703,11 +3840,25 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the chunks go to the member that asks alone, by its key, as
+    // Android and the desktop send them; they went to the whole group. A peer id that names no member as the request is
+    // taken gets nothing, as on Android ("no key of the member"), and nothing goes to one member without
+    // sendPrivatePacketBlock.
+    if (! self.sendPrivatePacketBlock || (chatIdAt && peerKeyHex.length == 0)) {
+        OCTLogInfo(@"NGC group file %@: peer %u asks for %lu of its chunks, %@: dropped", OCTNgcShortMsgId(msgIdHex),
+                   peerId, (unsigned long)wanted.count,
+                   self.sendPrivatePacketBlock ? @"its peer id names no member" : @"nothing here sends to one member");
+        return;
+    }
+
     // KHANDAQ (0.2.57): the chunks the member the whole file goes to now asks for go with it, to it alone, lowest first.
     // The chunks the resend has not reached are in it already, and one it sent and the member still lacks goes again.
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): only while its peer id names the member the whole file goes to:
+    // another member at that peer id asks for its own.
     BOOL joinedWholeFile = NO;
     @synchronized (context) {
-        if (context.wholeFileUnderWay && context.wholeFilePeerId == peerId) {
+        if (context.wholeFileUnderWay && context.wholeFilePeerId == peerId
+            && (! chatIdAt || OCTNgcSameHex(context.wholeFilePeerKeyHex, peerKeyHex))) {
             [context.wholeFilePending addIndexes:wanted];
             joinedWholeFile = YES;
         }
@@ -3724,20 +3875,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // No request is dropped for coming soon after another one. The audit of 2026-08-20 allowed one request per member
     // and file in 2 s, when each request had its chunks broadcast again at once. That limit also dropped all packets but
     // the first of a request for more than 256 chunks, which Android 0.2.57 sends together; Android dropped its own
-    // limit for that reason. The load stays bounded without it: the requests for a file merge into one set, one resend
-    // of a file runs at a time, on one queue for all files, and the pace caps what this device sends. One request could
-    // already name 256 chunks, more than the pace sends in 2 s.
+    // limit for that reason. The load stays bounded without it: the requests of a member for a file merge into one set
+    // (KHANDAQ, MED-16: of that member, at most the count of chunks of the file), one resend of a file runs at a time,
+    // on one queue for all files, and the pace caps what this device sends. One request could already name 256 chunks,
+    // more than the pace sends in 2 s.
     BOOL startResend = NO;
     @synchronized (context) {
-        if (! context.pendingResends) {
-            context.pendingResends = [NSMutableIndexSet indexSet];
-        }
-        [context.pendingResends addIndexes:wanted];
-
-        if (! context.resendUnderWay) {
-            context.resendUnderWay = YES;
-            startResend = YES;
-        }
+        startResend = OCTNgcAddMemberResend(context, peerId, peerKeyHex, wanted);
     }
 
     if (startResend) {
@@ -4197,7 +4341,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 /**
  * KHANDAQ (0.2.57): the chunks of `context` members asked for again, lowest first, at the pace, until none is left.
- * On resendQueue.
+ * On resendQueue. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): each to the member that asked for it alone, by its
+ * key (memberResends), the members in turn, a chunk each. What goes to a member ends at its STOP
+ * (handleIncomingStopWithGroupNumber:...) and at the first packet that does not go to it: its peer id names another
+ * member or none, or toxcore did not take the packet (it asks again while it lacks them). They went to the whole group,
+ * and ended once each member they went to stopped the file.
  */
 - (void)resendPendingChunksOfContext:(OCTNgcSentChunkedFile *)context
 {
@@ -4208,26 +4356,22 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSFileHandle *handle = nil;
 
     while (YES) {
-        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the chunks go to the group, so they stop once each member
-        // they go to stopped the file (STOP), as its send does. A member that asks for it again takes back its STOP.
-        const BOOL stoppedByAll = [self everyMemberStoppedFileWithGroupNumber:context.groupNumber msgIdHex:msgIdHex];
         NSUInteger chunkIndex = NSNotFound;
+        uint32_t peerId = 0;
+        OCTNgcMemberResend *member = nil;
         @synchronized (context) {
             if (context.uploadUnderWay) {
-                const NSUInteger handedOver = context.chunksHandedOver;
-                [context.pendingResends removeIndexesInRange:NSMakeRange(handedOver, NSUIntegerMax - handedOver)];
+                OCTNgcTrimMemberResends(context, context.chunksHandedOver);
             }
-            if (! stoppedByAll && ! [self isSendCancelledForMsgIdHex:msgIdHex]) {
-                chunkIndex = context.pendingResends.firstIndex;
+            if (! [self isSendCancelledForMsgIdHex:msgIdHex]) {
+                member = OCTNgcTakeMemberResend(context, &chunkIndex, &peerId);
             }
 
-            if (chunkIndex == NSNotFound) {
-                [context.pendingResends removeAllIndexes];
+            if (! member) {
+                OCTNgcDropMemberResends(context);
                 context.resendUnderWay = NO;
                 break;
             }
-
-            [context.pendingResends removeIndex:chunkIndex];
         }
 
         if (! handle) {
@@ -4236,7 +4380,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         if (! handle) {
             // The file is gone: nothing of it can go again.
             @synchronized (context) {
-                [context.pendingResends removeAllIndexes];
+                OCTNgcDropMemberResends(context);
                 context.resendUnderWay = NO;
             }
             break;
@@ -4247,18 +4391,33 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             continue;
         }
 
+        if ([self sendPacedPacket:chunkPacket
+                      groupNumber:context.groupNumber
+                        chatIdHex:context.chatIdHex
+                         toPeerId:peerId
+                       peerKeyHex:member.peerKeyHex
+                         msgIdHex:msgIdHex]) {
+            continue;
+        }
+
+        // The packet did not go to that member: nothing more goes to it alone until it asks again. What a member of
+        // another key at its peer id asked for meanwhile is its own, and goes on.
+        @synchronized (context) {
+            if (context.memberResends[@(peerId)] == member) {
+                OCTNgcDropMemberResend(context, @(peerId));
+            }
+        }
+
         // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): once its number no longer names the group of the file,
         // nothing of what was asked goes: a member that asks under the number the group has then finds it again.
-        NSError *sendError = nil;
-        if (! [self sendPacedPacket:chunkPacket
-                        groupNumber:context.groupNumber
-                          chatIdHex:context.chatIdHex
-                           msgIdHex:msgIdHex
-                              error:&sendError]
-            && [sendError.domain isEqualToString:kOCTNgcGroupFileTransferErrorDomain]
-            && sendError.code == OCTNgcGroupFileTransferErrorNoMember) {
+        const BOOL atItsNumber = [self groupNumber:context.groupNumber
+                                    namesChatIdHex:context.chatIdHex
+                                            peerId:0
+                                        peerKeyHex:nil
+                                             alone:NO];
+        if (! atItsNumber) {
             @synchronized (context) {
-                [context.pendingResends removeAllIndexes];
+                OCTNgcDropMemberResends(context);
                 context.resendUnderWay = NO;
             }
             OCTLogInfo(@"NGC group file %@: group %u is not at its number: what was asked of it again does not go",
@@ -4804,7 +4963,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             }
             // As their serves end (endTheirServesInGroupNumber:): no chunk more is taken, and nothing is marked, so a
             // member that asks for the file later is served as before.
-            [context.pendingResends removeAllIndexes];
+            OCTNgcDropMemberResends(context);
             [context.wholeFilePending removeAllIndexes];
             ended++;
         }
@@ -4989,19 +5148,26 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSString *msgIdHex = [[OCTTox binToHexString:(uint8_t *)msgId.bytes length:32] lowercaseString];
 
     // The send of the file of ours to the group, a resend of its chunks, or its whole to a member: the whole to the
-    // member that stopped it ends at its next packet.
+    // member that stopped it ends at its next packet. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): and so do the
+    // chunks it asked for again, which go to it alone; those of the other members go on.
     OCTNgcSentChunkedFile *context = nil;
     @synchronized (self.sentChunkedFiles) {
         context = self.sentChunkedFiles[msgIdHex];
     }
     BOOL sends = NO;
     BOOL endsWholeFile = NO;
+    BOOL endsResend = NO;
     if (context && context.groupNumber == groupNumber) {
         @synchronized (context) {
             sends = context.uploadUnderWay || context.resendUnderWay || context.wholeFileUnderWay;
             if (context.wholeFileUnderWay && context.wholeFilePeerId == peerId) {
                 [context.wholeFilePending removeAllIndexes];
                 endsWholeFile = YES;
+            }
+            OCTNgcMemberResend *member = context.memberResends[@(peerId)];
+            if (member && (member.peerKeyHex.length == 0 || OCTNgcSameHex(member.peerKeyHex, peerPublicKeyHex))) {
+                OCTNgcDropMemberResend(context, @(peerId));
+                endsResend = YES;
             }
         }
     }
@@ -5036,8 +5202,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     const BOOL kept = [self.stops stopFile:[self stopFileKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex]
                                     member:peerPublicKeyHex];
-    OCTLogInfo(@"NGC group file %@: peer %u stopped it%@%@%@", OCTNgcShortMsgId(msgIdHex), peerId,
+    OCTLogInfo(@"NGC group file %@: peer %u stopped it%@%@%@%@", OCTNgcShortMsgId(msgIdHex), peerId,
                kept ? @"" : @" (kept already)", endsWholeFile ? @", its whole to that peer ends" : @"",
+               endsResend ? @", the chunks that peer asked for again end" : @"",
                endsServe ? @", its serve to that peer ends" : @"");
 }
 

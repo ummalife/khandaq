@@ -643,6 +643,7 @@ final class GroupFileSendAfterRestartTests: XCTestCase {
                                           peerPublicKeyHex: String(repeating: "D4", count: 32),
                                           data: Self.request(msgIdHex: Self.msgIdHex, chunks: [5]))
         XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.sent == ["5"] }, "the member got \(bed.sent)")
+        XCTAssertEqual(bed.sentAlone, ["4:5"], "the chunk did not go to the member alone")
 
         bed.forgetSent()
         XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
@@ -671,6 +672,37 @@ final class GroupFileSendAfterRestartTests: XCTestCase {
         // What else would go, goes meanwhile.
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         XCTAssertEqual(bed.sent.sorted(), expected, "a chunk went twice or not at all")
+        XCTAssertEqual(bed.sentAlone.sorted(), ["4:5", "4:6"], "the chunks did not go to the member alone")
+    }
+
+    /// Two members asked for chunks of it after the start, and its send began while they went: those before the place
+    /// go once, each to the member that asked for it, alone; those after it go once, with the send.
+    func testTheChunksTwoMembersAskedForGoEachToItsMemberWhenTheSendOfTheirFileBegins() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        guard bed.keepsPlaces(kept: 31) else {
+            return
+        }
+        bed.holdFirstChunkUntilBegin()
+        bed.transfer.sentFileLookupBlock = { _, _, reply in reply(path) }
+        bed.transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 4,
+                                          peerPublicKeyHex: String(repeating: "D4", count: 32),
+                                          data: Self.request(msgIdHex: Self.msgIdHex, chunks: [5, 40]))
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.chunkHeld }, "the member's chunks did not go")
+        bed.transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 5,
+                                          peerPublicKeyHex: String(repeating: "E5", count: 32),
+                                          data: Self.request(msgIdHex: Self.msgIdHex, chunks: [6, 7, 41]))
+        // The request of the second member is taken before the send begins.
+        let requests = try XCTUnwrap(bed.transfer.value(forKey: "sendQueue") as? DispatchQueue, "no sendQueue")
+        requests.sync {}
+
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+        let expected = (["begin", "5", "6", "7"] + (32 ..< 70).map { "\($0)" }).sorted()
+        _ = GroupFileTransferBed.within(seconds: 5) { bed.sent.count >= expected.count }
+        // What else would go, goes meanwhile.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(bed.sent.sorted(), expected, "a chunk went twice or not at all")
+        XCTAssertEqual(bed.sentAlone.sorted(), ["4:5", "5:6", "5:7"], "a chunk went to a member that did not ask")
     }
 
     /// The file kept again for a member's request is another file under the same id than the one sent: the resend of
@@ -695,6 +727,8 @@ final class GroupFileSendAfterRestartTests: XCTestCase {
         // What else would go, goes meanwhile.
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         XCTAssertEqual(bed.sent.sorted(), expected, "the send took the chunks of another file")
+        XCTAssertEqual(bed.sentAlone.sorted(), ["4:40", "4:41", "4:5", "4:6"],
+                       "the chunks did not go to the member alone")
     }
 
     /// The place is kept under "kqngcresume_", then the group's id and the file's in lower case with "|" between them,
@@ -747,11 +781,13 @@ final class GroupFileSendAfterRestartTests: XCTestCase {
 /// index, "single"); whether the group has a member to send to; and its clock, which moves by its sleeps alone. The
 /// members may leave once a chunk went, be back after some time away, and a cancel may come while they are away or as a
 /// chunk goes. KHANDAQ (MED-16): the places of its sends kept for a restart, and the place an earlier run kept; the
-/// first chunk may wait until a BEGIN went.
+/// first chunk may wait until a BEGIN went; what it sends a member alone (the chunks a member asks for), among what it
+/// sends and apart.
 private final class SendWaitBed {
     private let lock = NSLock()
     private var inGroup = true
     private var log: [String] = []
+    private var aloneLog: [String] = []
     private var nobodyLog: [String] = []
     private var clock: UInt64 = 1_000_000
     private var away: UInt64 = 0
@@ -784,6 +820,12 @@ private final class SendWaitBed {
         transfer.nowMsBlock = { [weak self] in self?.now ?? 0 }
         transfer.sleepMsBlock = { [weak self] ms in self?.slept(ms) }
         transfer.memberToSendToBlock = { [weak self] _ in self?.members ?? false }
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the chunks a member asks for go to it alone.
+        transfer.sendPrivatePacketBlock = { [weak self] _, peer, packet, _ in
+            self?.holdIfAsked(packet)
+            self?.record(packet, alone: peer)
+            return true
+        }
         self.transfer = transfer
     }
 
@@ -796,9 +838,14 @@ private final class SendWaitBed {
         return locked { clock }
     }
 
-    /// What went to the group: BEGINs, chunks and files of one packet.
+    /// What went: BEGINs, chunks and files of one packet, to the group or to a member alone.
     var sent: [String] {
         return locked { log }
+    }
+
+    /// What of it went to a member alone, each as its peer id, ":" and its kind.
+    var sentAlone: [String] {
+        return locked { aloneLog }
     }
 
     /// What of it went while its group had nobody.
@@ -834,6 +881,7 @@ private final class SendWaitBed {
     func forgetSent() {
         locked {
             log = []
+            aloneLog = []
             nobodyLog = []
             places = []
             asked = []
@@ -904,9 +952,10 @@ private final class SendWaitBed {
         return result
     }
 
-    /// A packet the transfer sent the group, by its kind, and among what went to nobody while its group had nobody; the
-    /// members leave once the chunk named went (once), and a cancel named for a chunk comes as it goes (once).
-    private func record(_ packet: Data) {
+    /// A packet the transfer sent the group, or the member `peer` alone, by its kind, and among what went to nobody
+    /// while its group had nobody; the members leave once the chunk named went (once), and a cancel named for a chunk
+    /// comes as it goes (once).
+    private func record(_ packet: Data, alone peer: UInt32? = nil) {
         guard packet.count >= 44 else {
             return
         }
@@ -930,6 +979,9 @@ private final class SendWaitBed {
                 return nil
             }
             log.append(what)
+            if let peer = peer {
+                aloneLog.append("\(peer):\(what)")
+            }
             if what == "begin" {
                 beginWent.signal()
             }

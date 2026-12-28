@@ -1809,11 +1809,14 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
 // then a bit a chunk, set when it is missing (seen: 55 bytes for a file of 86 chunks). iOS read only its own form, a
 // list of indices, took the bitmap for a list too short for its count, and dropped it: an Android member never got
 // from an iPhone the chunks it missed.
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): they go to that member alone, as on Android and the desktop; they
+// went to the whole group.
 
 - (void)testAnAndroidRequestForMissingChunksGetsThem
 {
     NSMutableArray<NSData *> *packets = [NSMutableArray new];
     OCTNgcGroupFileTransfer *sender = [self stallTestTransferCollectingPackets:packets];
+    NSMutableArray<NSArray *> *alone = [self groupTestPacketsAloneOf:sender];
     NSString *msgIdHex = [OCTNgcGroupFileTransfer generateMsgIdHex];
     [self groupTestSendContent:[self groupTestContentOfLength:4 * kGroupTestChunkPayload + 10] named:@"clip.mp4" msgIdHex:msgIdHex by:sender];
     XCTAssertEqual(packets.count, 6u, @"a BEGIN and five chunks");
@@ -1826,15 +1829,22 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
     [sender handleIncomingPacketWithGroupNumber:5 peerId:7 peerPublicKeyHex:nil data:request];
     [self groupTestDrainQueueOf:sender];
 
-    XCTAssertEqualObjects([self groupTestChunkIndicesOf:packets], (@[@1, @4]));
-    XCTAssertEqual(packets[0].length, 48u + kGroupTestChunkPayload);
-    XCTAssertEqual(packets[1].length, 48u + 10u, @"the last chunk is short");
+    XCTAssertEqual(packets.count, 0u, @"a chunk went to the whole group");
+    NSArray<NSData *> *chunks = [self groupTestPacketsIn:alone];
+    XCTAssertEqualObjects([self groupTestChunkIndicesOf:chunks], (@[@1, @4]));
+    XCTAssertEqualObjects([self wholeFileTestPeersOf:alone], [NSSet setWithObject:@7]);
+    if (chunks.count < 2) {
+        return;  // the failure is told above; there are no two chunks to read
+    }
+    XCTAssertEqual(chunks[0].length, 48u + kGroupTestChunkPayload);
+    XCTAssertEqual(chunks[1].length, 48u + 10u, @"the last chunk is short");
 }
 
 - (void)testAnAndroidRequestForTheChunksOfAFileOfManyGetsThem
 {
     NSMutableArray<NSData *> *packets = [NSMutableArray new];
     OCTNgcGroupFileTransfer *sender = [self stallTestTransferCollectingPackets:packets];
+    NSMutableArray<NSArray *> *alone = [self groupTestPacketsAloneOf:sender];
     NSString *msgIdHex = [OCTNgcGroupFileTransfer generateMsgIdHex];
     [self groupTestSendContent:[self groupTestContentOfLength:11 * kGroupTestChunkPayload] named:@"clip.mp4" msgIdHex:msgIdHex by:sender];
     XCTAssertEqual(packets.count, 12u);
@@ -1846,13 +1856,15 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
                                            data:[self groupTestRequestFor:msgIdHex count:11 then:[NSData dataWithBytes:bitmap length:sizeof(bitmap)]]];
     [self groupTestDrainQueueOf:sender];
 
-    XCTAssertEqualObjects([self groupTestChunkIndicesOf:packets], (@[@0, @8, @10]));
+    XCTAssertEqual(packets.count, 0u, @"a chunk went to the whole group");
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:alone toPeer:7], (@[@0, @8, @10]));
 }
 
 - (void)testARequestListingTheMissingChunksStillGetsThem
 {
     NSMutableArray<NSData *> *packets = [NSMutableArray new];
     OCTNgcGroupFileTransfer *sender = [self stallTestTransferCollectingPackets:packets];
+    NSMutableArray<NSArray *> *alone = [self groupTestPacketsAloneOf:sender];
     NSString *msgIdHex = [OCTNgcGroupFileTransfer generateMsgIdHex];
     [self groupTestSendContent:[self groupTestContentOfLength:4 * kGroupTestChunkPayload + 10] named:@"clip.mp4" msgIdHex:msgIdHex by:sender];
     [packets removeAllObjects];
@@ -1865,7 +1877,9 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
     [sender handleIncomingPacketWithGroupNumber:5 peerId:7 peerPublicKeyHex:nil data:[self groupTestRequestFor:msgIdHex count:4 then:list]];
     [self groupTestDrainQueueOf:sender];
 
-    XCTAssertEqualObjects([self groupTestChunkIndicesOf:packets], (@[@0, @3]), @"once each, none past the file");
+    XCTAssertEqual(packets.count, 0u, @"a chunk went to the whole group");
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:alone toPeer:7], (@[@0, @3]), @"once each, none past the file");
+    XCTAssertEqualObjects([self wholeFileTestPeersOf:alone], [NSSet setWithObject:@7]);
 }
 
 - (void)testARequestOfNoKnownFormGetsNothing
@@ -1932,7 +1946,11 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
     OCTGroupTestClock *clock = [OCTGroupTestClock new];
     clock.nowMs = kPaceTestsT0;
     NSMutableArray<NSData *> *packets = [NSMutableArray new];
-    OCTNgcGroupFileTransfer *sender = [self wholeFileTestSenderWithClock:clock members:1 packets:packets privatePackets:[NSMutableArray new]];
+    NSMutableArray<NSArray *> *alone = [NSMutableArray new];
+    OCTNgcGroupFileTransfer *sender = [self wholeFileTestSenderWithClock:clock
+                                                                 members:1
+                                                                 packets:packets
+                                                          privatePackets:alone];
     NSString *msgIdHex = [OCTNgcGroupFileTransfer generateMsgIdHex];
     [self groupTestSendContent:[self groupTestContentOfLength:260 * kGroupTestChunkPayload] named:@"clip.mp4" msgIdHex:msgIdHex by:sender];
     XCTAssertEqual(packets.count, 261u, @"a BEGIN and 260 chunks");
@@ -1949,7 +1967,10 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
     [sender handleIncomingPacketWithGroupNumber:5 peerId:7 peerPublicKeyHex:nil data:second];
     [self groupTestDrainQueueOf:sender];
 
-    XCTAssertEqualObjects([self groupTestChunkIndicesOf:packets], all);
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): to that member alone.
+    XCTAssertEqual(packets.count, 0u, @"a chunk went to the whole group");
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:alone toPeer:7], all);
+    XCTAssertEqualObjects([self wholeFileTestPeersOf:alone], [NSSet setWithObject:@7]);
 }
 
 #pragma mark - The pace of what this device sends to a group
@@ -2144,18 +2165,24 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
     [[NSFileManager defaultManager] removeItemAtPath:outbox error:nil];
 }
 
+// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): to the member that asks, alone; two members that ask get each what
+// they asked for (GroupFileResendToMemberTests). It was one set for every member, sent to the whole group.
 - (void)testChunksAskedForAgainGoAtThePaceOnceEachHoweverOftenTheyAreAskedFor
 {
-    NSMutableArray<NSNumber *> *sentAt = [NSMutableArray new];
+    OCTGroupTestClock *clock = [OCTGroupTestClock new];
+    clock.nowMs = kPaceTestsT0;
     NSMutableArray<NSData *> *packets = [NSMutableArray new];
-    OCTNgcGroupFileTransfer *sender = [self paceTestsSenderRecording:sentAt packets:packets members:1 sleep:nil];
+    NSMutableArray<NSArray *> *alone = [NSMutableArray new];
+    OCTNgcGroupFileTransfer *sender = [self wholeFileTestSenderWithClock:clock
+                                                                 members:1
+                                                                 packets:packets
+                                                          privatePackets:alone];
     NSString *msgIdHex = [OCTNgcGroupFileTransfer generateMsgIdHex];
     [self groupTestSendContent:[self groupTestContentOfLength:4 * kGroupTestChunkPayload + 10] named:@"clip.mp4" msgIdHex:msgIdHex by:sender];
     XCTAssertEqual(packets.count, 6u);
     [packets removeAllObjects];
-    [sentAt removeAllObjects];
 
-    // Two members ask while the resend has not started: chunks 1 and 4, then 1 and 2.
+    // The member asks twice while the resend has not started: chunks 1 and 4, then 1 and 2.
     dispatch_semaphore_t held = dispatch_semaphore_create(0);
     dispatch_async([sender valueForKey:@"resendQueue"], ^{
         dispatch_semaphore_wait(held, DISPATCH_TIME_FOREVER);
@@ -2163,17 +2190,26 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
     const uint8_t first[] = {0x12};
     const uint8_t second[] = {0x06};
     [sender handleIncomingPacketWithGroupNumber:5 peerId:7 peerPublicKeyHex:nil data:[self groupTestRequestFor:msgIdHex count:5 then:[NSData dataWithBytes:first length:1]]];
-    [sender handleIncomingPacketWithGroupNumber:5 peerId:8 peerPublicKeyHex:nil data:[self groupTestRequestFor:msgIdHex count:5 then:[NSData dataWithBytes:second length:1]]];
+    [sender handleIncomingPacketWithGroupNumber:5
+                                         peerId:7
+                               peerPublicKeyHex:nil
+                                           data:[self groupTestRequestFor:msgIdHex
+                                                                    count:5
+                                                                     then:[NSData dataWithBytes:second length:1]]];
     dispatch_sync([sender valueForKey:@"sendQueue"], ^{});
     dispatch_semaphore_signal(held);
     [self groupTestDrainQueueOf:sender];
 
-    XCTAssertEqualObjects([self groupTestChunkIndicesOf:packets], (@[@1, @2, @4]));
-    XCTAssertGreaterThan(sentAt.lastObject.unsignedLongLongValue, sentAt.firstObject.unsignedLongLongValue, @"at the pace");
+    XCTAssertEqual(packets.count, 0u, @"a chunk went to the whole group");
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:alone toPeer:7], (@[@1, @2, @4]));
+    XCTAssertEqualObjects([self wholeFileTestPeersOf:alone], [NSSet setWithObject:@7]);
+    XCTAssertGreaterThan([alone.lastObject[2] unsignedLongLongValue], [alone.firstObject[2] unsignedLongLongValue],
+                         @"at the pace");
 }
 
 // At the pace a chunk to a big group takes seconds, and a member that hears nothing for a round asks for every chunk it
-// lacks: the ones still to come are not sent twice.
+// lacks: the ones still to come are not sent twice. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the one that went
+// goes to that member alone.
 - (void)testChunksTheUploadHasNotReachedAreNotSentAgainForARequest
 {
     NSMutableArray<NSNumber *> *sentAt = [NSMutableArray new];
@@ -2189,6 +2225,7 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
             dispatch_semaphore_wait(held, DISPATCH_TIME_FOREVER);
         }
     }];
+    NSMutableArray<NSArray *> *alone = [self groupTestPacketsAloneOf:sender];
 
     NSString *outbox = [self nameTestDirectory];
     NSString *path = [outbox stringByAppendingPathComponent:@"clip.mp4"];
@@ -2209,12 +2246,15 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
                                            data:[self groupTestRequestFor:msgIdHex count:8 then:[NSData dataWithBytes:bitmap length:1]]];
     dispatch_sync([sender valueForKey:@"sendQueue"], ^{});
     dispatch_sync([sender valueForKey:@"resendQueue"], ^{});
-    XCTAssertEqualObjects([self groupTestChunkIndicesOf:[packets subarrayWithRange:NSMakeRange(5, packets.count - 5)]], (@[@1]));
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:alone toPeer:7], (@[@1]));
+    XCTAssertEqual(packets.count, 5u, @"a chunk went to the whole group while the file waited");
 
     dispatch_semaphore_signal(held);
     [self waitForExpectations:@[sent] timeout:5.0];
     XCTAssertEqualObjects([self groupTestChunkIndicesOf:[packets subarrayWithRange:NSMakeRange(5, packets.count - 5)]],
-                          (@[@1, @4, @5, @6, @7]), @"chunk 6 once, with the file");
+                          (@[@4, @5, @6, @7]), @"chunk 6 once, with the file");
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:alone toPeer:7], (@[@1]), @"chunk 6 went to the member too");
+    XCTAssertEqualObjects([self wholeFileTestPeersOf:alone], [NSSet setWithObject:@7]);
     [[NSFileManager defaultManager] removeItemAtPath:outbox error:nil];
 }
 
@@ -2468,7 +2508,8 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
 }
 
 // The chunks the member asks for while the whole file goes to it are not lost to the resend that runs: they go with the
-// whole file, to it alone, lowest first. Another member's request goes to the group as before.
+// whole file, to it alone, lowest first. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): another member's request goes
+// to that member alone; it went to the group.
 - (void)testChunksTheMemberAsksForWhileTheWholeFileGoesToItGoWithIt
 {
     OCTGroupTestClock *clock = [OCTGroupTestClock new];
@@ -2511,9 +2552,12 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
     dispatch_semaphore_signal(held);
     [self groupTestDrainQueueOf:sender];
 
-    XCTAssertEqualObjects([self wholeFileTestContentsOf:privatePackets], (@[@"BEGIN", @0, @1, @2, @0, @1, @3, @4]));
-    XCTAssertEqualObjects([self wholeFileTestPeersOf:privatePackets], ([NSSet setWithObject:@7]));
-    XCTAssertEqualObjects([self groupTestChunkIndicesOf:packets], (@[@4]), @"the other member's request");
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:privatePackets toPeer:7],
+                          (@[@"BEGIN", @0, @1, @2, @0, @1, @3, @4]));
+    XCTAssertEqualObjects([self wholeFileTestContentsOf:privatePackets toPeer:8], (@[@4]),
+                          @"the other member's request");
+    XCTAssertEqualObjects([self wholeFileTestPeersOf:privatePackets], ([NSSet setWithObjects:@7, @8, nil]));
+    XCTAssertEqual(packets.count, 0u, @"a chunk went to the whole group");
 }
 
 // While the file's own upload goes, the whole file is its BEGIN and the chunks the upload handed over already: the
@@ -2835,6 +2879,47 @@ static NSString *const kGroupTestTopicBlock = @"[KQ|t|0123456789abcdef]\n";
         [peers addObject:sent[0]];
     }
     return peers;
+}
+
+/// What `privatePackets` carry to the member `peerId` alone, in their order, named as wholeFileTestContentsOf: names
+/// them.
+- (NSArray *)wholeFileTestContentsOf:(NSArray<NSArray *> *)privatePackets toPeer:(uint32_t)peerId
+{
+    NSMutableArray<NSArray *> *toPeer = [NSMutableArray new];
+    @synchronized (privatePackets) {
+        for (NSArray *sent in privatePackets) {
+            if ([sent[0] unsignedIntValue] == peerId) {
+                [toPeer addObject:sent];
+            }
+        }
+    }
+    return [self wholeFileTestContentsOf:toPeer];
+}
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): what `sender` sends one member alone from now on, each as
+/// @[peer id, packet]: the chunks a member asks for again go to it alone.
+- (NSMutableArray<NSArray *> *)groupTestPacketsAloneOf:(OCTNgcGroupFileTransfer *)sender
+{
+    NSMutableArray<NSArray *> *alone = [NSMutableArray new];
+    sender.sendPrivatePacketBlock = ^BOOL (uint32_t groupNumber, uint32_t peerId, NSData *packet, NSError **error) {
+        @synchronized (alone) {
+            [alone addObject:@[@(peerId), packet]];
+        }
+        return YES;
+    };
+    return alone;
+}
+
+/// The packets of `privatePackets` (groupTestPacketsAloneOf:), in their order.
+- (NSArray<NSData *> *)groupTestPacketsIn:(NSArray<NSArray *> *)privatePackets
+{
+    NSMutableArray<NSData *> *packets = [NSMutableArray new];
+    @synchronized (privatePackets) {
+        for (NSArray *sent in privatePackets) {
+            [packets addObject:sent[1]];
+        }
+    }
+    return packets;
 }
 
 /// A request for the chunks `chunks` of the file `msgIdHex`, as a list.

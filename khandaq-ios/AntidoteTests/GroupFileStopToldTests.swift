@@ -125,10 +125,10 @@ final class NgcFileStopsTests: XCTestCase {
  was never told that a member gave the file up or cancelled it, and went on sending it to that member.
 
  A send of a file of ours goes to the group, to every member at once: it ends once each member it goes to stopped the
- file, as a send that went whole. The whole of a file to one member, and another member's file to one member, end at
- that member's STOP. The transfer of objcTox as the app wires it: a sender on a bed of its own (StopBed), whose clock
- moves by its own sleeps, with the members A and B; a receiver on the bed of the files of members
- (GroupFileTransferBed).
+ file, as a send that went whole. The whole of a file to one member, the chunks a member asked for, which go to it
+ alone, and another member's file to one member, end at that member's STOP. The transfer of objcTox as the app wires
+ it: a sender on a bed of its own (StopBed), whose clock moves by its own sleeps, with the members A and B; a receiver
+ on the bed of the files of members (GroupFileTransferBed).
  */
 final class GroupFileStopToldTests: XCTestCase {
     /// Five chunks, the last of 100 bytes.
@@ -186,7 +186,7 @@ final class GroupFileStopToldTests: XCTestCase {
 
     /// The STOPs stay after the send: sent again in this run (Send again), nothing of the file goes and the send ends
     /// as sent. Once a member asks for a chunk of it (a REQUEST), that member takes its STOP back: the chunk goes to
-    /// the group, and so does the next send of the file, whole.
+    /// that member alone, and the next send of the file goes to the group, whole.
     func testASendAgainOfAFileEachMemberStoppedSendsNothingUntilOneAsksForIt() throws {
         let path = try written("talk.m4a")
         let bed = StopBed()
@@ -202,7 +202,9 @@ final class GroupFileStopToldTests: XCTestCase {
         XCTAssertEqual(bed.toGroup, [], "a packet went to members that all stopped the file")
 
         bed.ask(from: StopBed.a, msgIdHex: Self.msgIdHex, chunks: [2])
-        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.toGroup == ["2"] }, "\(bed.toGroup)")
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.alone.kinds(to: 1) == ["2"] },
+                      "\(bed.alone.kinds(to: 1))")
+        XCTAssertEqual(bed.toGroup, [], "the chunk went to the group")
         bed.forgetSent()
         XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
         XCTAssertEqual(bed.toGroup, ["begin", "0", "1", "2", "3", "4"])
@@ -230,22 +232,28 @@ final class GroupFileStopToldTests: XCTestCase {
         XCTAssertEqual(bed.toGroup, ["begin", "0", "1", "2", "3"])
     }
 
-    /// The chunks a member asks for go to the group again, so their resend ends once each member they go to stopped the
-    /// file, as the send does. Before, it went on to the last chunk asked for.
-    func testAResendOfTheChunksAMemberAskedForEndsOnceEachMemberStoppedTheFile() throws {
+    /// The chunks a member asks for go to that member alone, so their resend ends at its next packet once that member
+    /// stops the file, and a STOP of another member does not end it. They went to the group, and their resend ended
+    /// once each member stopped the file.
+    func testAResendOfTheChunksAMemberAskedForEndsAtItsStopAlone() throws {
         let path = try written("talk.m4a")
         let bed = StopBed()
         XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
         bed.forgetSent()
-        bed.onGroup("1") { [weak bed] in
-            bed?.stop(from: StopBed.a, msgIdHex: Self.msgIdHex)
+        bed.alone.on("0", to: 1) { [weak bed] in
             bed?.stop(from: StopBed.b, msgIdHex: Self.msgIdHex)
         }
+        bed.alone.on("1", to: 1) { [weak bed] in
+            bed?.stop(from: StopBed.a, msgIdHex: Self.msgIdHex)
+        }
         bed.ask(from: StopBed.a, msgIdHex: Self.msgIdHex, chunks: [0, 1, 2, 3])
-        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.toGroup.count >= 2 }, "\(bed.toGroup)")
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.alone.kinds(to: 1).count >= 2 },
+                      "\(bed.alone.kinds(to: 1))")
         // What else would go, goes meanwhile.
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-        XCTAssertEqual(bed.toGroup, ["0", "1"])
+        XCTAssertEqual(bed.alone.kinds(to: 1), ["0", "1"])
+        XCTAssertEqual(bed.alone.kinds(to: 2), [], "a chunk went to the member that did not ask")
+        XCTAssertEqual(bed.toGroup, [], "a chunk went to the group")
     }
 
     /// The whole file a member asks for (a REQUEST of no chunk) goes to that member alone, so it ends at its next

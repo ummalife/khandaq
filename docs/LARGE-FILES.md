@@ -496,9 +496,14 @@ The transfer is offered again with its id.
     until the member asks for it again (a REQUEST, or `02 54` to a member that holds it), and then from its BEGIN.
     The own send goes on to the members that did not stop it. Once every member it goes to stopped it, it ends as a
     send that went whole, and the file is said sent: a member that wants it later asks for it.
-  - On iOS the own send to the group, and a resend of the chunks members asked for, go to every member in one
-    packet: they go on to all while one member they go to did not stop the file, and end as above once every member
-    did. The whole of a file to a member, and a member's file served to a member, end at that member's STOP.
+  - On iOS the own send to the group goes to every member in one packet: it goes on to all while one member it goes
+    to did not stop the file, and ends as above once every member did. The whole of a file to a member, the chunks a
+    member asked for again, and a member's file served to a member, end at that member's STOP.
+  - The chunks a member asks for again (a REQUEST that names them) go to that member alone, by its key, on Android,
+    the desktop and iOS (28.12.2026; on iOS they went to every member in one packet, as its own send): the members
+    that asked take turns, a chunk each, and a chunk asked for twice goes once more. What goes to a member ends at
+    its STOP, at a packet toxcore does not take for it (it asks again while it lacks them), and once its peer id
+    names another member; a peer id that names no member gets nothing.
   - The STOP stays in memory until that member asks again, after the send ends too: Send again of the file in that
     run skips that member (on iOS it sends nothing, and the file is said sent, while every member it goes to
     stopped it), and a file given up there for silence comes again by Download again.
@@ -509,8 +514,8 @@ The transfer is offered again with its id.
   - a member that sends no STOP gets the file to its end, as before (the desktop, an earlier Android or iOS, and a
     member toxcore still confirms that no longer answers), and the own send goes on while one is among those it goes
     to;
-  - on iOS the own send to the group, and a resend of its chunks, still go to a member that stopped the file while
-    another did not: each packet goes to every member;
+  - on iOS the own send to the group still goes to a member that stopped the file while another did not: each
+    packet goes to every member;
   - a file that waits for a tap (by the download setting, over 200 MiB, in Khandaq Community, from a member hidden
     here, after a refusal for room) was not asked for: no STOP goes for it, and the chunks of its sender's own send
     still come to it and are dropped;

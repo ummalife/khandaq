@@ -90,6 +90,10 @@ public class GroupLookupByIdTest
         // KHANDAQ (task 50): the first text of an author under an id that a map of the history names
         // (GroupWholeRelayed); its plan takes the index of the id.
         LOOKUPS_WITH_ID.put("GroupWholeRelayed.java", 1);
+        // KHANDAQ (GRP-28, rule 7): one more in HelperGroup.java, the rows of ours that wait for a group, read to
+        // learn whether each is the caption of a file of ours that waits for its offer
+        // (HelperGroup.group_waits_for_files); its plan takes the index of the id.
+        LOOKUPS_WITH_ID.merge("HelperGroup.java", 1, Integer::sum);
     }
 
     @Rule

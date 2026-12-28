@@ -1839,6 +1839,27 @@ def android_overlays(roles, palettes):
     return android_resources(lines)
 
 
+# A person's own colours through the resources (task 56, APP-15; Android 11 and later). Each role has a colour of its
+# own, Air's until a person's colours are in force; then KqCustomColours gives these colours their values in a table of
+# resources loaded at run time, the light palette by day and the night one by night, and ThemeOverlay.KQ.Custom points
+# every role at them, over the overlay of the palette in force, whose side (kqPaletteNight) it keeps. They are in values
+# alone: the table's colours of a side are then the closer match, whatever order the system gives a loader.
+ANDROID_CUSTOM_OVERLAY = "ThemeOverlay.KQ.Custom"
+
+
+def android_custom_name(role):
+    """kq_custom_<role>: the colour a person's own colours give the role at run time."""
+    return android_name("custom", role)
+
+
+def android_custom(roles):
+    lines = [f'    <color name="{android_custom_name(role)}">@color/{android_name(role)}</color>' for role in roles]
+    lines.append(f'    <style name="{ANDROID_CUSTOM_OVERLAY}" parent="">')
+    lines += [f'        <item name="{android_attr(role)}">@color/{android_custom_name(role)}</item>' for role in roles]
+    lines.append("    </style>")
+    return android_resources(lines)
+
+
 def android_palette_java(roles, palettes):
     themes = list(dict.fromkeys(theme_id for theme_id, _, _ in palettes))
     sides = list(dict.fromkeys(side for _, side, _ in palettes))
@@ -1876,7 +1897,18 @@ def android_palette_java(roles, palettes):
         out.append("            {")
         out += [f"                    R.style.{android_overlay(theme_id, side).replace('.', '_')}," for side in sides]
         out.append("            },")
-    out += ["    };", "    /** The name of each theme (THEMES), in the language of the interface (kq_theme_names.xml). */",
+    out += ["    };",
+            "    /** The colour each role takes from a person's own colours at run time (kq_custom.xml, "
+            "KqCustomColours). */",
+            "    static final int[] CUSTOM_COLORS = {"]
+    out += [f"            R.color.{android_custom_name(name)}," for name in roles]
+    out += ["    };", "    /** The name of each of them: the key of its entry in the table of a person's colours. */",
+            "    static final String[] CUSTOM_KEYS = {"]
+    out += [f'            "{android_custom_name(name)}",' for name in roles]
+    out += ["    };",
+            "    /** The overlay that points every role at its colour of CUSTOM_COLORS, the side left as it is. */",
+            f"    static final int CUSTOM_OVERLAY = R.style.{ANDROID_CUSTOM_OVERLAY.replace('.', '_')};"]
+    out += ["    /** The name of each theme (THEMES), in the language of the interface (kq_theme_names.xml). */",
             "    static final int[] NAMES = {"]
     out += [f"            R.string.{android_theme_name(theme_id)}," for theme_id in themes]
     out += ["    };", "", "    private KqPaletteTokens()", "    {", "    }", "}", ""]
@@ -2376,6 +2408,7 @@ def android_files(tokens, faces):
         ANDROID_RES / "values-night" / "kq_colors.xml": android_colors(tokens, "dark"),
         ANDROID_RES / "values" / "kq_attrs.xml": android_attrs(roles),
         ANDROID_RES / "values" / "kq_palettes.xml": android_overlays(roles, palettes),
+        ANDROID_RES / "values" / "kq_custom.xml": android_custom(roles),
         ANDROID_JAVA / "KqPaletteTokens.java": android_palette_java(roles, palettes),
         ANDROID_JAVA / "KqDeriveTokens.java": android_derive_java(tokens),
         **android_theme_names(tokens),

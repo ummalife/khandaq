@@ -84,9 +84,10 @@ public class ConferenceBubbleTest
         assertTrue(theirs.contains("textView_container.setBackgroundResource("
                                    + "is_system_message?R.drawable.conference_service_line:"
                                    + "R.drawable.conference_bubble_other);"));
-        assertTrue(theirs.contains("finalintbubble_fill=AirUi.color(context,is_system_message?R.color.kq_service_plate:"
-                                   + "R.color.kq_bubble_other);"));
-        assertTrue(theirs.contains("if(isColorDarkBrightness(bubble_fill))"));
+        // Its words in the inks of that fill (task 56, APP-15), no longer black or white by the fill's brightness.
+        assertTrue(theirs.contains("AirTranscript.inkWords(textView,is_system_message?AirBubbleFill.SERVICE:"
+                                   + "AirBubbleFill.OTHER);"));
+        assertFalse(theirs.contains("isColorDarkBrightness"));
         assertTrue(theirs.contains("backgroundColor(peer_color_bg)"));
         assertFalse(theirs.contains("GradientDrawable"));
     }

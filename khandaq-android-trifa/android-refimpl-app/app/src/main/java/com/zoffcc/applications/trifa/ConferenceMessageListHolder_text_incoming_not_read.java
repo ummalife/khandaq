@@ -22,7 +22,6 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.util.TypedValue;
@@ -49,11 +48,8 @@ import static com.zoffcc.applications.trifa.ConferenceMessageListActivity.add_qu
 import static com.zoffcc.applications.trifa.ConferenceMessageListFragment.conf_search_messages_text;
 import static com.zoffcc.applications.trifa.HelperConference.tox_conference_peer_get_name__wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.StringSignature2;
-import static com.zoffcc.applications.trifa.HelperGeneric.darkenColor;
 import static com.zoffcc.applications.trifa.HelperGeneric.dp2px;
 import static com.zoffcc.applications.trifa.HelperGeneric.hash_to_bucket;
-import static com.zoffcc.applications.trifa.HelperGeneric.isColorDarkBrightness;
-import static com.zoffcc.applications.trifa.HelperGeneric.lightenColor;
 import static com.zoffcc.applications.trifa.HelperGeneric.long_date_time_format;
 import static com.zoffcc.applications.trifa.Identicon.bytesToHex;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__compact_chatlist;
@@ -332,19 +328,10 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
         // int peer_color_bg_with_alpha = (peer_color_bg & 0x00FFFFFF) | (alpha_value << 24);
         // KHANDAQ (01.12.2026, #102): the old screen takes the fills of the bubbles and their radius, nothing else; its
         // inks follow the fill as they followed the peer's colour, which the face keeps.
-        final int bubble_fill = AirUi.color(context, is_system_message ? R.color.kq_service_plate
-                                                                       : R.color.kq_bubble_other);
-
-        final int linkcolor = lightenColor(Color.BLUE, 0.3f);
-        textView.setMentionModeColor(linkcolor);
-        textView.setHashtagModeColor(linkcolor);
-        textView.setUrlModeColor(linkcolor);
-        textView.setPhoneModeColor(linkcolor);
-        textView.setEmailModeColor(linkcolor);
-        textView.setCustomModeColor(linkcolor);
-        textView.setLinkTextColor(linkcolor);
-        //
-        textView.setTextColor(Color.BLACK);
+        // KHANDAQ (task 56, APP-15): the words, their links and mentions in the inks of that fill, as the transcript
+        // draws them (AirTranscript.inkWords), theirs or a service line's: a palette's and a person's own inks keep
+        // their contrast on it. Black or white by the fill's brightness, with blue or yellow links, did not.
+        AirTranscript.inkWords(textView, is_system_message ? AirBubbleFill.SERVICE : AirBubbleFill.OTHER);
 
         try
         {
@@ -352,21 +339,6 @@ public class ConferenceMessageListHolder_text_incoming_not_read extends Recycler
                     ChatColors.PeerAvatarColors[hash_to_bucket(message__tox_peerpubkey, ChatColors.get_size())],
                     message__tox_peerpubkey);
             // peer_color_bg_with_alpha = (peer_color_bg & 0x00FFFFFF) | (alpha_value << 24);
-            textView.setTextColor(Color.BLACK);
-
-            if (isColorDarkBrightness(bubble_fill))
-            {
-                textView.setTextColor(darkenColor(Color.WHITE, 0.1f));
-                //
-                final int linkcolor_for_other_bg = darkenColor(Color.YELLOW, 0.1f);
-                textView.setMentionModeColor(linkcolor_for_other_bg);
-                textView.setHashtagModeColor(linkcolor_for_other_bg);
-                textView.setUrlModeColor(linkcolor_for_other_bg);
-                textView.setPhoneModeColor(linkcolor_for_other_bg);
-                textView.setEmailModeColor(linkcolor_for_other_bg);
-                textView.setCustomModeColor(linkcolor_for_other_bg);
-                textView.setLinkTextColor(linkcolor_for_other_bg);
-            }
         }
         catch (Exception e)
         {

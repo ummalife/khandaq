@@ -38,6 +38,11 @@
         <item name="material_drawer_background">?attr/kqSurface</item>
         <item name="material_drawer_primary_text">?attr/kqInk</item>
         <item name="material_drawer_primary_icon">?attr/kqInk2</item>
+        <!-- KHANDAQ (task 56, APP-15): its chosen row in the selected role, the words and the icon in ink. -->
+        <item name="material_drawer_selected">?attr/kqSelected</item>
+        <item name="material_drawer_selected_text">?attr/kqInk</item>
+        <!-- KHANDAQ (task 56, APP-15): a list scrolled past its end glows in the accent (Android 8 to 11). -->
+        <item name="android:colorEdgeEffect">?attr/kqAccent</item>
 
         <!--<item name="android:textColorPrimary">@android:color/white</item>-->
         <item name="android:textColorPrimary">@color/md_grey_50</item>

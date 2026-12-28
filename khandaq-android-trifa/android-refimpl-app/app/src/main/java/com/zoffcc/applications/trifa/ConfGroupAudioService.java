@@ -498,7 +498,8 @@ public class ConfGroupAudioService extends Service
         b.setContentTitle("...");
         b.setShowWhen(false);
         b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle());
-        b.setColor(getResources().getColor(R.color.colorPrimary));
+        // KHANDAQ (task 56, APP-15): the app's mark in the accent, as a message's notification (HelperMsgNotification).
+        b.setColor(AirUi.color(this, R.color.kq_accent));
         b.setSmallIcon(R.drawable.ic_stat_khandaq); // KHANDAQ: monochrome silhouette, not the square launcher icon
         b.setLargeIcon((Bitmap) null);
         b.setContentText("Tox:" + "GroupAudio playing ...");

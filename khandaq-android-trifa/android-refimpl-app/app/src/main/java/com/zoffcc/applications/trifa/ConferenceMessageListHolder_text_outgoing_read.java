@@ -129,6 +129,10 @@ public class ConferenceMessageListHolder_text_outgoing_read extends RecyclerView
 
         textView.setCustomRegex(TOXURL_PATTERN);
         textView.addAutoLinkMode(ChatLinkModes.words());
+        // KHANDAQ (task 56, APP-15): our words, their links and mentions in the inks of our bubble, as the transcript
+        // draws them (AirTranscript.inkWords): they were in the inks of theirs (the layout it shares) and the links in
+        // the default red, before the links are made.
+        AirTranscript.inkWords(textView, AirBubbleFill.OWN);
 
         if (com.vanniktech.emoji.EmojiUtils.isOnlyEmojis(m.text))
         {

@@ -3381,8 +3381,9 @@ Air, System, no background and the default type, after a question.
 - Android: resources cannot change at run time, so `build.py` writes theme attributes (`?attr/kqBg` and so on) and
   one `ThemeOverlay.KQ.<theme>.<side>` per authored palette; `@color/kq_*` in XML becomes `?attr/kq*`, and code
   keeps asking `AirUi.color` for a token, which resolves its attribute ("Themes on the clients" below). A person's
-  own colours touch only roles drawn in code (bubble fills, inks, meta, plates, the seen mark, the accent, the
-  ground), read from `KqPalette`. The old `@color` names map to tokens as the iOS roles do, screen by screen, a conversation first.
+  own colours touch the roles drawn in code (bubble fills, inks, meta, plates, the seen mark, the accent, the
+  ground), read from `KqPalette`, and on Android 11 and later every role of the resources too ("Colours of the whole
+  app", Android). The old `@color` names map to tokens as the iOS roles do, screen by screen, a conversation first.
 - Desktop: the two `constexpr` arrays become generated palettes plus a run-time palette in `AirStyle`; `color()`
   reads the active one and `changed()` repaints, as today; `palette.ini` follows the active palette.
 
@@ -3435,7 +3436,9 @@ calls) stay those of the side in every theme.
   `AirUi.color(context, R.color.kq_*)` resolves the role's attribute from the context's theme, so the code that asks
   for a token keeps its call; the `@color/kq_*` of layouts and drawables become `?attr/kq*` (a generated list, one
   commit, checked by `scripts/check-appearance-literals.py`). A person's colours reach the roles drawn in code
-  (`KqPalette`: bubble fills, inks, meta, links, plates, the seen mark, the accent, the ground). The old `@color`
+  (`KqPalette`: bubble fills, inks, meta, links, plates, the seen mark, the accent, the ground), and on Android 11 and
+  later every role: `KqPalette.apply` lays them over the activity's resources and points the roles at them
+  (`KqCustomColours`, "Colours of the whole app", Android). The old `@color`
   names of the screens before Air keep Air's values until those screens move (listed in PARITY APP-01). A choice
   makes the activity again under the cross-fade, as a mode does.
 - **Android, the system bars (21.12.2026).** A screen that paints no bars of its own has both on the surface of the
@@ -3558,7 +3561,8 @@ The rules of the screen:
   with only the seeds chosen and both sides always present (no seeds at the top), and remakes the app under the
   cross-fade. Cancel, Back, leaving the screen and the app going to the background leave the document as it was.
 - The palette in force while `theme` is `custom` is the base's palette with the derived roles laid over it; on Android
-  they reach the roles drawn in code (`KqPalette`), the rest of a screen stays the base's.
+  8 to 10 they reach the roles drawn in code (`KqPalette`) and the rest of a screen stays the base's, on Android 11 and
+  later they reach every role of a screen ("Colours of the whole app", Android).
 - In Appearance, while `theme` is `custom`, no card has the ring; a card previews and applies its theme as in part 2,
   and `custom` stays, so the screen finds the colours again. The card of the base is no exception: it previews the
   authored theme without the person's colours, and Apply writes its id.
@@ -4479,7 +4483,22 @@ exist only in a palette with a bars seed.
   drawn in code: a resources loader (`ResourcesLoader`) over a table of the app's own, built on the device, gives each
   colour role of the theme the person's colour, the accent on every screen among them. On Android 8 to 10 the main
   elements are coloured in code (the tabs, the headers, the grounds of the lists and the pages); PARITY APP-15 says
-  so.
+  so. The loader (level 1, 28.12.2026): each role has a colour of its own, `kq_custom_<role>` (`kq_custom.xml`,
+  written by build.py, in `values` alone), Air's in the app; `KqPalette.apply` writes the person's palettes of both
+  sides into a table of those colours, the light one by day and the one of the night side by night (`KqColourTable`,
+  the format of `resources.arsc`), in memory and never to storage, once per choice, lays it over the activity's
+  resources (`KqCustomColours`) and then puts `ThemeOverlay.KQ.Custom` over the palette's overlay, which points every
+  role at its `kq_custom_` colour and leaves the side as it is. A colour of a side in the table is a closer match
+  than the app's of no side, whatever order the system gives the packages. Once laid, the resources are asked every
+  colour of the table on their side; a table that cannot be written or laid, or whose colours do not come back, is
+  taken off and leaves the screen in its theme with the roles drawn in code, and the log says a code, never a colour
+  or a name.
+  The lock (`applyDefault`) gets no table. Places that drew an accent of their own take it from the palette in force:
+  the round confirm of the photo crop with its check in `on-accent` (the crop, black around the photo, is drawn on
+  the dark side, as the media screens are), the progress and caret of the media screens, the colour of the
+  notifications of calls, the current reaction (`selected`, said chosen), the glow past the end of a list, the words
+  and links of the old conference screen in the inks of their bubble, and the chosen row of the drawer of its
+  members. The preview of Your colours and a dialog over a media screen keep the roles drawn in code until level 2.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,

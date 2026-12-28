@@ -6,6 +6,7 @@ import android.view.View;
 
 import com.yalantis.ucrop.UCropActivity;
 
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -19,10 +20,17 @@ import androidx.core.view.WindowInsetsCompat;
  */
 public class PhotoCropActivity extends UCropActivity
 {
-    /** KHANDAQ (task 16, stage 4): made in the interface size of the open profile (KqInterfaceSize). */
+    /**
+     * KHANDAQ (task 16, stage 4): made in the interface size of the open profile (KqInterfaceSize). KHANDAQ (task 56,
+     * APP-15): drawn dark whatever the app's mode, as uCrop draws it (black around the photo, dark bars) and as the
+     * media screens are (KqActivity.drawnDark): the night resources are taken before AppCompat makes the base context,
+     * so KqPalette.apply puts on the dark side of the palette in force, black with the black background, and the
+     * person's dark colours. uCrop has no resources of the night, so its own colours stay as they are.
+     */
     @Override
     protected void attachBaseContext(final Context newBase)
     {
+        getDelegate().setLocalNightMode(AppCompatDelegate.MODE_NIGHT_YES);
         super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));
     }
 

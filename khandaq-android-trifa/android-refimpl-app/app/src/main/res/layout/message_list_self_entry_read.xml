@@ -84,7 +84,7 @@
                 android:padding="0dp"
                 android:text="2017-06-20 14:00:12"
                 android:textAlignment="gravity"
-                android:textColor="#EFEFEF"
+                android:textColor="?attr/kqInk3"
                 android:textSize="13sp"/>
 
 

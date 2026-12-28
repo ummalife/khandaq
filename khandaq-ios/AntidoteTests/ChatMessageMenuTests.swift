@@ -318,9 +318,9 @@ final class ChatMessageMenuTests: XCTestCase {
 
     /// KHANDAQ (28.12.2026, docs/MESSAGE-MENU.md "Save to phone"): a picture is a file the log draws as one, by the
     /// type the file kept or its name's (ChatFileMediaLoader isDrawnImage and isVideoFile), past the lists of names
-    /// a push reads: a .3gpp, a .3g2, an .mpg and a .qt the log draws as a video, and a .tiff and a .bmp it draws as
-    /// a photo, had no Save at all, their bubble carrying none of its own. Audio, a voice note and a document are
-    /// none.
+    /// of VideoMessage.kindOfName: a .3gpp, a .3g2, an .mpg and a .qt the log draws as a video, and a .tiff and a
+    /// .bmp it draws as a photo, had no Save at all, their bubble carrying none of its own. Audio, a voice note and a
+    /// document are none.
     func testAPictureIsOneTheLogDrawsSoPastTheListsOfNames() throws {
         for name in ["clip.3gpp", "clip.3g2", "film.mpg", "old.qt", "scan.tiff", "a.bmp"] {
             XCTAssertTrue(ChatMessageMenu.isPicture(try fileMessage(path: "/tmp/" + name, name: name)), name)

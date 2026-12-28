@@ -1788,6 +1788,14 @@ release. Nothing is listed as tested without a run.
   person and of a group comes by itself; a sound of 1 MB that is not a voice note, and a file named as a voice note of
   5 MB, wait for a tap; in Khandaq Community a voice note of another member waits for a tap. Under Always: a group
   file of 150 MB comes by itself.
+- MED-04 on iOS, the files the viewer plays as a video (28.12.2026): a tap in the log opens as a video what the log
+  draws as one, by ChatFileMediaLoader.drawnKind (a sound and a voice note none, then a photo, then a video by the
+  type the file kept or its name's and the log's list of names), as the gallery of the chat does; the viewer's own
+  eight names opened an .mpg, a .qt, a .wmv or a film kept under another name in QuickLook, and an .mp4 kept as
+  MPEG-4 audio as a video. An .m2ts and an .mts are files on iOS, in the log as in their push (docs/PUSH_PREVIEWS.md
+  "Kinds from a file"). Unit tests on the simulator (MediaAlbumViewerTests). Not used by hand. By hand first: an
+  .mpg, a .wmv and an .m2ts from Android to an iPhone, to a person and to a group, each opened from the log and from
+  the gallery of the chat.
 - MSG-18: written for Android and the desktop, seen on no screen yet. By hand first: from each client, a reply to a
   member, to us, to a member without a name and to a message whose author nobody confirmed, read on the others; a
   reply kept by 0.2.98 with "Unknown"; a contact with an alias; a member who calls themselves "You".

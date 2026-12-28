@@ -581,11 +581,6 @@ final class MediaGalleryViewController: UIViewController {
         updateOverlayForCurrentItem()
     }
 
-    static func isVideoFile(_ name: String) -> Bool {
-        let ext = (name as NSString).pathExtension.lowercased()
-        return ["mp4", "mov", "m4v", "3gp", "3gpp", "mkv", "webm", "avi"].contains(ext)
-    }
-
     /// The side Forward's glyph is drawn at: the side of the menu's glyph in the catalog (msg-action-forward, 24).
     static let forwardGlyphSide: CGFloat = 24
 

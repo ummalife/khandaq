@@ -2024,6 +2024,139 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertNotNil(SpaceMedia.image(paths[0]), "the viewer draws no picture of the whole one")
     }
 
+    // MARK: - A video as the log draws it
+
+    /// KHANDAQ (28.12.2026): a tap in the log on a file the log draws as a video by the type of its name opens it in
+    /// the viewer as a video, as a tap on its tile in the gallery of the chat does: an .mpg, a .qt and a .wmv. The
+    /// viewer took a video by eight names of its own, so such a file opened in QuickLook.
+    func testATapInTheLogOpensAVideoOfATypeInTheViewerAsTheLogDrawsIt() throws {
+        let chat = try FileChat(for: self)
+        let messages = try ["film.mpg", "old.qt", "talk.wmv"].map { name in
+            try chat.add(path: chat.kept(Data("frames".utf8), as: name), name: name, type: nil, theirs: true)
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.video, .video, .video], "the log draws no video")
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [true, true, true], "not videos in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026): a file with the type of a film kept is a video in the log whatever its name, and so in
+    /// the viewer: ours named without an extension, theirs named .bin.
+    func testATapInTheLogOpensAVideoByTheTypeItKeptInTheViewer() throws {
+        let chat = try FileChat(for: self)
+        let rows: [(name: String, type: String, theirs: Bool)] = [
+            ("IMG_4417", "com.apple.quicktime-movie", false),
+            ("clip.bin", "public.mpeg-4", true),
+        ]
+        let messages = try rows.map { row in
+            try chat.add(path: chat.kept(Data("frames".utf8), as: row.name), name: row.name, type: row.type,
+                         theirs: row.theirs)
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.video, .video], "the log draws no video")
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [true, true], "not videos in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026): an .m2ts and an .mts are files on this phone, as their push and the list of chats name
+    /// them: iOS knows no type for either (docs/PUSH_PREVIEWS.md "Kinds from a file"), and the log took them for a
+    /// video by a list of names of its own. The gallery puts them with the files, and a tap opens QuickLook.
+    func testAnM2tsAndAnMtsAreFilesInTheLogAsInTheirPushAndTheList() throws {
+        let chat = try FileChat(for: self)
+        var messages: [OCTMessageAbstract] = []
+        for name in ["clip.m2ts", "CLIP.MTS"] {
+            let type = try madeUpType(of: name)
+            XCTAssertEqual(OCTPushPreview.kind(forFileName: name), kOCTPushPreviewKindFile, name)
+            let line = ChatListContent.fileLine(fileName: name, outgoing: false)
+            XCTAssertTrue(line.contains(name), "\(name): the list of chats does not name it: \(line)")
+            XCTAssertFalse(ChatFileMediaLoader.isVideoFile(uti: type, fileName: name), "\(name): a video in the log")
+            messages.append(try chat.add(path: chat.kept(Data("frames".utf8), as: name), name: name, type: type,
+                                         theirs: true))
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.file, .file], "videos in the gallery")
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [nil, nil], "in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026): a voice note and a sound are no video in the viewer, as the log draws neither as one: an
+    /// .mp4 kept with the type of MPEG-4 audio, which the log's list of names alone takes for a video, among them.
+    /// The viewer took it for one by its name.
+    func testAVoiceNoteAndASoundAreNoVideoInTheViewer() throws {
+        XCTAssertTrue(ChatFileMediaLoader.isVideoFile(uti: "public.mpeg-4-audio", fileName: "talk.mp4"),
+                      "the log's list of names takes no .mp4 for a video: talk.mp4 below proves nothing")
+        let chat = try FileChat(for: self)
+        let rows: [(name: String, type: String?)] = [
+            ("talk.mp4", "public.mpeg-4-audio"),
+            ("voice_1A2B3C4D.file.m4a", nil),
+            ("song.m4a", "public.mpeg-4-audio"),
+            ("song.mp3", nil),
+        ]
+        let messages = try rows.map { row in
+            try chat.add(path: chat.kept(Data("sound".utf8), as: row.name), name: row.name, type: row.type,
+                         theirs: true)
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.file, .voice, .file, .file])
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [nil, nil, nil, nil], "a sound in the viewer")
+    }
+
+    /// KHANDAQ (28.12.2026): what the viewer took before stays: a photo by its name, and a video of the eight names
+    /// it knew, a .3gpp, an .mkv and a .webm among them, which the log draws as videos by its list of names.
+    func testAPhotoAndAVideoOfTheEightNamesStayWhatTheyWereInTheViewer() throws {
+        let chat = try FileChat(for: self)
+        var messages = [try chat.add(path: chat.kept(try pictureBytes(jpeg: true), as: "IMG_0001.jpg"),
+                                     name: "IMG_0001.jpg", type: nil, theirs: true)]
+        for name in ["clip.mp4", "clip.mov", "clip.m4v", "clip.3gp", "clip.3gpp", "clip.mkv", "clip.webm", "clip.avi"] {
+            messages.append(try chat.add(path: chat.kept(Data("frames".utf8), as: name), name: name, type: nil,
+                                         theirs: true))
+        }
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) },
+                       [.photo, .video, .video, .video, .video, .video, .video, .video, .video])
+
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) },
+                       [false, true, true, true, true, true, true, true, true])
+    }
+
+    /// KHANDAQ (28.12.2026): one rule of a video for the log, the gallery of the chat and the viewer: a tap in the log
+    /// opens as a video in the viewer exactly the files the log draws and the gallery shows as videos, by the type of
+    /// their name or the log's list of names. A photo, a document, a sound, a voice note, an .m2ts and an .mts are
+    /// none.
+    func testTheViewerTakesForAVideoWhatTheLogAndTheGalleryTakeForOne() throws {
+        let chat = try FileChat(for: self)
+        let videos = ["clip.mp4", "clip.mov", "clip.m4v", "clip.3gp", "clip.3gpp", "clip.mkv", "clip.webm",
+                      "clip.avi", "clip.mpg", "clip.mpeg", "clip.mpe", "clip.wmv", "clip.flv", "clip.ts", "clip.qt"]
+        let others = ["clip.m2ts", "clip.mts", "IMG_0001.jpg", "scan.png", "report.pdf", "song.mp3", "talk.m4a",
+                      "voice_1A2B3C4D.file.m4a"]
+        let messages = try (videos + others).map { name in
+            try chat.add(path: chat.kept(Data("bytes".utf8), as: name), name: name, type: nil, theirs: true)
+        }
+        let expected = Array(repeating: true, count: videos.count) + Array(repeating: false, count: others.count)
+
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) == .video }, expected, "the log and the gallery")
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) == true }, expected, "the viewer")
+    }
+
+    /// The kind the gallery of the chat gives the file of `message`: as the log draws its entry
+    /// (ChatGalleryReading.kind).
+    private func gridKind(of message: OCTMessageAbstract) throws -> ChatGallery.Kind {
+        let row = try XCTUnwrap(ChatGalleryReading.row(message, isGroup: false, hold: .none))
+        return ChatGalleryReading.kind(of: row, path: row.path, decodesAVIF: LargeFileRules.decodesAVIF).kind
+    }
+
+    /// Whether a tap in the log on `message` opens it in the viewer as a video (true) or as a picture (false); nil
+    /// where it opens in QuickLook.
+    private func viewerTakes(_ message: OCTMessageAbstract, in list: FilePreviewControllerDataSource) -> Bool? {
+        guard let start = list.indexOfMessage(message).flatMap(list.galleryStartIndex(forMessageIndex:)) else {
+            return nil
+        }
+        let items = list.galleryItems(myName: "Self")
+        return items.indices.contains(start) ? items[start].isVideo : nil
+    }
+
     /// KHANDAQ (MED-29): a chat with a person as the store keeps it, whose files the viewer's list reads, in a
     /// folder of the test's own that goes after it.
     private final class FileChat {

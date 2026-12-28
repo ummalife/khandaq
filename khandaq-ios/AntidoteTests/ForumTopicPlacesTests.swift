@@ -816,3 +816,136 @@ private final class Flag {
         return raised
     }
 }
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): the caption of a photo or a video stands where its file
+/// stands, and a picture is a file the log draws as one by its name and type (ChatFileMediaLoader.drawnKind), as
+/// Android's place takes one by the type its name gives (ChatCaptionHelper.draws_as_group_caption): a .3gpp or an .mpg
+/// drawn as a video and a .tiff or a .bmp drawn as a photo too, which the lists of names of a push leave out, so the
+/// words under them stood by their own block, apart from their file. The place is put on the queue of the realm
+/// manager, in the write that stores a row: by the name and the type alone, with no byte of the file and nothing of the
+/// main thread. Save to phone takes a picture by the same rule.
+final class ForumTopicCaptionTypeTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+
+    /// Words with no block under a picture of QA the log draws by its type stand in QA, and words of Lessons under one
+    /// of General stand in General; an AVIF too, where the device decodes it.
+    func testTheCaptionOfAPictureTheLogDrawsByItsTypeStandsWhereThePictureStands() throws {
+        for name in ["clip.3gpp", "film.mpg", "scan.tiff", "scan.bmp", "sea.avif"] {
+            let topic = try makeBed("topic")
+            try topic.store(topic.file(Bed.memberA, Bed.t, Bed.photoOfQA, name))
+            XCTAssertEqual(try topic.store(topic.text(Bed.memberA, Bed.t + 2_000, "Under the picture")).forumTopic,
+                           Bed.qa, name)
+
+            let general = try makeBed("general")
+            try general.store(general.file(Bed.memberA, Bed.t, Bed.photoOfGeneral, name))
+            XCTAssertNil(try general.store(general.text(Bed.memberA, Bed.t + 2_000,
+                                                        Bed.topic(Bed.lessons, "Under the picture"))).forumTopic, name)
+        }
+    }
+
+    /// A .bmp of QA from the history and words of Lessons right after it through the same member, both of an author
+    /// nobody proved here who claim one key (DESIGN-ngc-signed-history-sync.md section 13 rule 6): the words are its
+    /// caption and stand where it stands, placed in the write that stores them, on the queue of the realm manager.
+    func testTheCaptionOfAPictureOfTheHistoryStandsWithItInTheWriteThatStoresIt() throws {
+        let bed = try GroupTestBed(peerName: "This phone")
+        defer { bed.remove() }
+        bed.impl.setupSignedHistoryIfNeeded()
+        let groups = bed.groups
+        let groupsBefore = ForumTopicPlacer.shared.groups
+        ForumTopicPlacer.shared.groups = groups
+        defer { ForumTopicPlacer.shared.groups = groupsBefore }
+        let relayer = String(repeating: "44", count: 32)
+        let at = Double(Bed.t) / 1000
+        let picture = bed.realmManager.addGroupSyncedMessage(
+            withFileName: "scan.bmp", fileSize: 120_000, filePath: "", fileType: .ready, chat: bed.chat, peerId: 7,
+            peerName: "Neighbour", senderPubkeyHex: Bed.memberA, fileUTI: nil, groupMsgIdHashHex: Bed.photoOfQA,
+            dateInterval: at, relayerPubkeyHex: relayer)
+        let words = bed.realmManager.addGroupSyncedMessage(
+            withText: Bed.topic(Bed.lessons, "The scan of the page"), type: .normal, chat: bed.chat, peerId: 7,
+            peerName: "Neighbour", senderPubkeyHex: Bed.memberA, messageId: 41, dateInterval: at + 0.3,
+            relayerPubkeyHex: relayer)
+        XCTAssertEqual(picture.forumTopic, Bed.qa)
+        XCTAssertEqual(words.forumTopic, Bed.qa, "the caption of a picture of the history")
+        withExtendedLifetime(groups) {}
+    }
+
+    /// ChatFileMediaLoader.drawnKind by the type a name gives, as the place of a caption asks it: a video or a photo as
+    /// the log draws it; none for audio and a voice note, before the type of an .m4a can take it for a video, nor for a
+    /// document, an archive or a file named without an extension. An AVIF is a photo where the device decodes it alone,
+    /// and a voice note with no name is told by the last part of its path.
+    func testTheKindOfAFileIsTheOneTheLogDrawsItAsByItsNameAndType() throws {
+        let drawn: [(String, ChatFileMediaLoader.DrawnKind)] = [
+            ("clip.3gpp", .video), ("film.mpg", .video), ("old.qt", .video), ("clip.mp4", .video),
+            ("scan.bmp", .photo), ("scan.tiff", .photo), ("sea.jpg", .photo),
+        ]
+        for (name, want) in drawn {
+            XCTAssertEqual(try kind(of: name), want, name)
+        }
+        for name in ["track.m4a", "song.mp3", "voice_1A2B3C4D.file.m4a", "notes.pdf", "pack.zip", "readme"] {
+            XCTAssertNil(try kind(of: name), name)
+        }
+        XCTAssertNil(ChatFileMediaLoader.drawnKind(uti: "public.avif", fileName: "sea.avif", filePath: nil,
+                                                   decodesAVIF: false))
+        XCTAssertEqual(ChatFileMediaLoader.drawnKind(uti: "public.avif", fileName: "sea.avif", filePath: nil,
+                                                     decodesAVIF: true), .photo)
+        XCTAssertNil(ChatFileMediaLoader.drawnKind(uti: "public.mpeg-4", fileName: nil,
+                                                   filePath: "/files/voice_1A2B3C4D.file.m4a"))
+        XCTAssertEqual(ChatFileMediaLoader.drawnKind(uti: "public.mpeg-4", fileName: nil, filePath: nil), .video)
+    }
+
+    /// Words after audio, a voice note, a document, an archive or a file named without an extension are no caption: the
+    /// log draws none of them as a picture by its name and type. With no block, they stand in General.
+    func testTheWordsAfterAudioAVoiceNoteOrADocumentAreNoCaption() throws {
+        for name in ["track.m4a", "song.mp3", "voice_1A2B3C4D.file.m4a", "notes.pdf", "pack.zip", "readme"] {
+            let bed = try makeBed("none")
+            try bed.store(bed.file(Bed.memberA, Bed.t, Bed.photoOfQA, name))
+            XCTAssertNil(try bed.store(bed.text(Bed.memberA, Bed.t + 2_000, "Under the file")).forumTopic, name)
+        }
+    }
+
+    /// The place of a caption is put in the write that stores a row, on the queue of the realm manager: it takes a
+    /// picture by its name and type alone (drawnKind, with no path), and neither the placer nor that rule reads a file,
+    /// a pixel size or the second space, nor asks the main thread.
+    func testThePlaceOfACaptionReadsTheNameAndTheTypeAloneOfItsPicture() throws {
+        let placer = try ForumTopicWiringTests.source("Antidote/ForumTopicPlaces.swift")
+        let loader = try ForumTopicWiringTests.source("Antidote/VideoSendPreprocessor.swift")
+        let rule = (GroupWholeReactReplyWiringTests.body(of: "static func drawnKind(uti: String?", in: loader) ?? "")
+            + (GroupWholeReactReplyWiringTests.body(of: "static func isAudioOrVoice(uti: String?", in: loader) ?? "")
+        XCTAssertFalse(rule.isEmpty, "the rule of drawnKind")
+        for word in ["filePath(", "inlineMediaSize", "mediaPixelSize", "imagePixelSize", "CGImageSource", "AVURLAsset",
+                     "SpaceMedia", "UIImage", "DispatchQueue.main", "KhandaqCommunity"] {
+            XCTAssertFalse(placer.contains(word), "the placer: \(word)")
+            XCTAssertFalse(rule.contains(word), "drawnKind: \(word)")
+        }
+        let caption = try XCTUnwrap(GroupWholeReactReplyWiringTests.body(
+            of: "private func isCaption(_ textAt: Int, ofFileAt fileAt: Int) -> Bool", in: placer))
+        try ForumTopicWiringTests.assertInOrder(caption, [
+            "ChatFileMediaLoader.drawnKind(uti: ChatFileMediaLoader.inferredUTI(for: messageFile), fileName: name,",
+            "filePath: nil) != nil,",
+            "!VideoMessage.isCircle(file, isGroup: true),",
+        ])
+        XCTAssertFalse(caption.contains("kindOfName"), caption)
+    }
+
+    /// Save to phone takes a picture by the same rule (ChatMessageMenu.isPicture): audio and a voice note none, then
+    /// drawnKind, then the bytes of a file whose type says nothing, with no isDrawnImage or isVideoFile of its own.
+    func testSaveToPhoneTakesAPictureByTheSameRule() throws {
+        let menu = try ForumTopicWiringTests.source("Antidote/ChatMessageMenu.swift")
+        let picture = try XCTUnwrap(GroupWholeReactReplyWiringTests.body(
+            of: "static func isPicture(_ message: OCTMessageAbstract) -> Bool", in: menu))
+        XCTAssertFalse(picture.contains("isDrawnImage(") || picture.contains("isVideoFile("), picture)
+        try ForumTopicWiringTests.assertInOrder(picture, [
+            "ChatFileMediaLoader.isAudioOrVoice(uti: type, fileName: name, filePath: nil)",
+            "ChatFileMediaLoader.drawnKind(uti: type, fileName: name, filePath: nil) != nil",
+            "isPictureByItsBytes(message, type: type)",
+        ])
+    }
+
+    /// What drawnKind takes the file named `name` for, of the type its name gives (inferredUTI), as the placer asks it.
+    private func kind(of name: String) throws -> ChatFileMediaLoader.DrawnKind? {
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        return ChatFileMediaLoader.drawnKind(uti: ChatFileMediaLoader.inferredUTI(for: file), fileName: name,
+                                             filePath: nil)
+    }
+}

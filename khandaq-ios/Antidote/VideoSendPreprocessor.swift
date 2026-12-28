@@ -1508,6 +1508,32 @@ enum ChatFileMediaLoader {
         generator.requestedTimeToleranceAfter = kCMTimePositiveInfinity
         return (try? generator.copyCGImage(at: kCMTimeZero, actualTime: nil)) ?? cover
     }
+
+    /// What the chat draws a file as (drawnKind).
+    enum DrawnKind {
+        case photo
+        case video
+    }
+
+    /// KHANDAQ (28.12.2026, GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): what the chat draws a file as, by its
+    /// name and its type alone (the type it kept or its name's, inferredUTI), as the log takes a picture
+    /// (inlineMediaSize): audio and a voice note never, first (isAudioOrVoice); then a photo by isDrawnImage, an AVIF
+    /// where the device decodes it (`decodesAVIF`); then a video by isVideoFile; nil for any other file, and for one
+    /// whose type says nothing, which the log reads by its bytes and this never does. `filePath` tells a voice note
+    /// that has no name, by the last part of its path. The one rule of the place of a caption in a group with topics
+    /// (ForumTopicPlacer, with no path) and of Save to phone (ChatMessageMenu.isPicture). It reads no file and asks
+    /// nothing of the main thread: the placer asks it on the queue of the realm manager, in the write of a row.
+    static func drawnKind(uti: String?, fileName: String?, filePath: String?,
+                          decodesAVIF: Bool = LargeFileRules.decodesAVIF) -> DrawnKind? {
+        switch VideoMessage.kindOfName(fileName ?? "") {
+            case .photo:
+                return .photo
+            case .video:
+                return .video
+            default:
+                return nil
+        }
+    }
 }
 
 /// Alerts when an active file transfer stops reporting progress.

@@ -96,9 +96,10 @@ sent (the wake goes without one).
 **Kinds from a file** (sender side): `voice`: the file name is a voice note's by the one rule of every
 client (`.file.m4a` at the end, design/DESIGN.md "Files, voice and calls on the phone"); `video`: the
 extension is one of `mp4 mov m4v webm mkv 3gp avi` or the platform reports a video type: on Android a
-`video/*` MIME type it guesses from the name, on iOS (since 28.12.2026) a type of the extension that
-conforms to `public.movie` and not to `public.audio`; `photo`: one of `jpg jpeg png gif heic heif webp avif`
-(avif since 12.12.2026, LARGE-FILES.md 11.1), by its extension alone; otherwise `file`.
+`video/*` MIME type the phone's table gives the name (asked by `URLConnection`, then by `MimeTypeMap`), on
+iOS (since 28.12.2026) a type of the extension that conforms to `public.movie` and not to `public.audio`;
+`photo`: one of `jpg jpeg png gif heic heif webp avif` (avif since 12.12.2026, LARGE-FILES.md 11.1), by its
+extension alone; otherwise `file`.
 
 What the two platforms report differs (28.12.2026: iOS 26.5 by a probe of 196 extensions on a simulator,
 Android by the MIME tables of its framework, API 34 and API 28). Past the list, a video on both:

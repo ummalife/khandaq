@@ -863,6 +863,12 @@ final class ChatListUiHelper
      * A photo, a video or a voice note; NONE for any other file, an audio file that is no voice note included: the
      * list names it by its name, as every other file (docs/PARITY.md MSG-26; KHANDAQ, 15.12.2026: an mp3 was named
      * "Voice message" here, as iOS and the desktop never did).
+     *
+     * KHANDAQ (28.12.2026): a photo and a video by the kind the push of the file gives it, as a notification names it
+     * (docs/PUSH_PREVIEWS.md "Kinds from a file", FileKindAsPushTest): a video by the video names or a video type from
+     * the phone, a photo by the photo names alone, and only where this phone draws it, which the type of a picture
+     * from the phone says (docs/LARGE-FILES.md 11.1). Any picture the phone had a type for was a photo here, a BMP or
+     * an SVG too, and a video only a file the phone gave a video type.
      */
     static AirModel.PreviewMedia media_kind(final String filename, final String text)
     {
@@ -872,13 +878,14 @@ final class ChatListUiHelper
             return AirModel.PreviewMedia.VOICE;
         }
 
-        final String mime = guess_mime_type_from_filename(
-                !TextUtils.isEmpty(filename) ? filename : display_name_from_message_text(text));
-        if (mime != null && mime.startsWith("image/"))
+        final String name = !TextUtils.isEmpty(filename) ? filename : display_name_from_message_text(text);
+        final String mime = guess_mime_type_from_filename(name);
+        final String kind = PushPreviewPayload.fileKind(name, mime);
+        if (PushPreviewPayload.KIND_PHOTO.equals(kind) && mime != null && mime.startsWith("image/"))
         {
             return AirModel.PreviewMedia.PHOTO;
         }
-        if (mime != null && mime.startsWith("video/"))
+        if (PushPreviewPayload.KIND_VIDEO.equals(kind))
         {
             return AirModel.PreviewMedia.VIDEO;
         }

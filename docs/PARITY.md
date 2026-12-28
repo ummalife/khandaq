@@ -1754,6 +1754,12 @@ release. Nothing is listed as tested without a run.
 - MSG-26 on iOS (#141): the list of chats and the preview of a long press name a voice note, a photo and a video by
   what they are, in unit tests on a simulator; no screen yet. By hand first: a voice note from Android, iOS and the
   desktop, to a person and in a group, as the last message of the list, in each language.
+- MSG-26 on Android (28.12.2026): the list of chats and a notification over Tox name a file by the kind its push
+  gives it (docs/PUSH_PREVIEWS.md "Kinds from a file"): a picture of a type outside the photo names (a BMP, a TIFF,
+  an SVG) by its name, a file of the video names a video whatever type the phone gives it, a file the phone calls a
+  video (a .3gpp) a video in a notification too; a photo the phone does not draw keeps its name in the list
+  (docs/LARGE-FILES.md 11.1). JVM unit tests (FileKindAsPushTest). By hand first: a .bmp, an .mkv and a .3gpp to a
+  person and to a group, as the last message of the list and in a notification over Tox.
 - MSG-27 on iOS (task 24): unit tests on simulator 24E578AA (Edit in the menu of a photo and of an album of ours in a
   group and with a person, none on someone else's, on a caption still waiting for its id or past 48 hours; the field
   takes the caption and Save sends its edit; saved empty it goes for everyone; "edited" by the time of the photo) and

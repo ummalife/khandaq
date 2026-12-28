@@ -53,8 +53,9 @@
     <string name="air_pref_picture_format_summary">Ako je vaš video izobličen ili prugast, pokušajte drugi format.</string>
     <string name="air_pref_video_chip_title">Koristi video čip telefona</string>
     <string name="air_pref_video_chip_summary">Video pozive kodira vlastiti video čip telefona umjesto Khandaqa. To štedi bateriju, ali se na nekim telefonima slika raspada.</string>
-    <string name="air_pref_resolution_title">Rezolucija kamere</string>
-    <string name="air_pref_resolution_summary">Koliko je oštra vaša slika u video pozivima. Za oštriju sliku potrebna je brža veza.</string>
+    <string name="air_pref_resolution_title">Kvalitet kamere</string>
+    <string name="air_pref_resolution_summary">Za pozive i za videozapise koje snimate u Khandaqu. Full HD je oštriji i troši više podataka; poziv i dalje šalje samo onoliko koliko mreža može prenijeti. Važi od sljedećeg poziva.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD nije dostupan na ovom uređaju.</string>
     <string name="air_pref_gradual_refresh_title">Postepeno osvježavanje slike</string>
     <string name="air_pref_gradual_refresh_summary">Uz video čip telefona slika se obnavlja dio po dio umjesto odjednom, što održava video stabilnijim na slaboj vezi.</string>
     <string name="air_pref_fewer_frames_title">Manje sličica videa</string>
@@ -130,8 +131,8 @@
         <item>Alternativni</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Standardno</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Šalji potvrde o čitanju</string>
     <string name="air_privacy_read_receipts_note">Kad je isključeno, drugi ne vide da ste pročitali njihove poruke.</string>

@@ -56,8 +56,9 @@
     <string name="air_pref_picture_format_summary">Если ваше видео выходит искажённым или в полосах, попробуйте другой формат.</string>
     <string name="air_pref_video_chip_title">Видеочип телефона</string>
     <string name="air_pref_video_chip_summary">В видеозвонках картинку сжимает видеочип телефона, а не Khandaq. Это бережёт батарею, но на некоторых телефонах картинка рассыпается.</string>
-    <string name="air_pref_resolution_title">Разрешение камеры</string>
-    <string name="air_pref_resolution_summary">Насколько чёткая ваша картинка в видеозвонках. Для более чёткой нужно более быстрое соединение.</string>
+    <string name="air_pref_resolution_title">Качество камеры</string>
+    <string name="air_pref_resolution_summary">Для звонков и для видео, которые вы снимаете в Khandaq. Full HD чётче и тратит больше трафика; звонок всё равно передаёт столько, сколько выдерживает сеть. Действует со следующего звонка.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD недоступно на этом устройстве.</string>
     <string name="air_pref_gradual_refresh_title">Постепенное обновление</string>
     <string name="air_pref_gradual_refresh_summary">С видеочипом телефона картинка обновляется по частям, а не целиком, и при слабой связи видео идёт ровнее.</string>
     <string name="air_pref_fewer_frames_title">Меньше кадров</string>
@@ -137,8 +138,8 @@
         <item>Другой</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Обычное</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <!-- Testers' ideas (0.2.67): Settings > Privacy, what this phone tells others; the desktop's words for typing -->
     <string name="air_privacy_read_receipts">Отправлять отчёты о прочтении</string>

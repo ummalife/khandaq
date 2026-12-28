@@ -53,7 +53,8 @@
     <string name="air_pref_video_chip_title">የስልኩን የቪዲዮ ቺፕ ተጠቀም</string>
     <string name="air_pref_video_chip_summary">የቪዲዮ ጥሪዎች በKhandaq ፋንታ በስልኩ የራሱ የቪዲዮ ቺፕ ይቀየራሉ። ይህ ባትሪ ይቆጥባል፣ ነገር ግን በአንዳንድ ስልኮች ላይ ምስሉ ይበታተናል።</string>
     <string name="air_pref_resolution_title">የካሜራ ጥራት</string>
-    <string name="air_pref_resolution_summary">በቪዲዮ ጥሪዎች ውስጥ ምስልዎ ምን ያህል ጥርት እንደሆነ። ጥርት ያለ ምስል ፈጣን ግንኙነት ይፈልጋል።</string>
+    <string name="air_pref_resolution_summary">ለጥሪዎች እና በKhandaq ውስጥ ለሚቀርጿቸው ቪዲዮዎች። Full HD የበለጠ ጥርት ያለ ነው፣ ብዙ ውሂብም ይጠቀማል፤ ጥሪ ግን አሁንም አውታረ መረቡ የሚሸከመውን ያህል ብቻ ይልካል። ከሚቀጥለው ጥሪ ጀምሮ ይተገበራል።</string>
+    <string name="air_pref_resolution_full_hd_unavailable">በዚህ መሣሪያ ላይ Full HD አይገኝም።</string>
     <string name="air_pref_gradual_refresh_title">ቀስ በቀስ የምስል ማደስ</string>
     <string name="air_pref_gradual_refresh_summary">በስልኩ የቪዲዮ ቺፕ ምስሉ በአንድ ጊዜ ሳይሆን በትንሽ በትንሹ ይታደሳል፤ ይህም በደካማ ግንኙነት ላይ ቪዲዮውን የበለጠ የተረጋጋ ያደርገዋል።</string>
     <string name="air_pref_fewer_frames_title">ያነሱ የቪዲዮ ፍሬሞች</string>
@@ -129,8 +130,8 @@
         <item>ተለዋጭ</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>መደበኛ</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">የንባብ ማረጋገጫዎችን ላክ</string>
     <string name="air_privacy_read_receipts_note">ሲጠፋ ሌሎች መልእክቶቻቸውን እንዳነበቡ አያዩም።</string>

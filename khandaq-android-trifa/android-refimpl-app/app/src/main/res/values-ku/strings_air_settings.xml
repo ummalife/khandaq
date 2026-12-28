@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Heke vîdyoya we tevlihev an xêzxêzî derkeve, formata din biceribînin.</string>
     <string name="air_pref_video_chip_title">Çîpa vîdyoyê ya telefonê bi kar bînin</string>
     <string name="air_pref_video_chip_summary">Bangên vîdyoyî ji aliyê çîpa vîdyoyê ya telefonê bi xwe ve tên kodkirin, ne ji aliyê Khandaq ve. Ev pîlê diparêze, lê li ser hin telefonan wêne xera dibe.</string>
-    <string name="air_pref_resolution_title">Rezolûsyona kamerayê</string>
-    <string name="air_pref_resolution_summary">Wêneyê we di bangên vîdyoyî de çiqas zelal e. Wêneyekî zelaltir pêwendiyeke bileztir dixwaze.</string>
+    <string name="air_pref_resolution_title">Qalîteya kamerayê</string>
+    <string name="air_pref_resolution_summary">Ji bo bangan û ji bo vîdyoyên ku hûn di Khandaq de tomar dikin. Full HD zelaltir e û bêtir dane bi kar tîne; dîsa jî bang tenê bi qasî ku tor dikare hilgire dişîne. Ji banga din ve derbasdar e.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD li ser vê amûrê tune.</string>
     <string name="air_pref_gradual_refresh_title">Nûkirina wêneyê ya gav bi gav</string>
     <string name="air_pref_gradual_refresh_summary">Bi çîpa vîdyoyê ya telefonê, wêne gav bi gav tê nûkirin, ne hemû bi carekê, ku vîdyoyê li ser pêwendiyeke qels aramtir dihêle.</string>
     <string name="air_pref_fewer_frames_title">Çarçoveyên vîdyoyê yên kêmtir</string>
@@ -129,8 +130,8 @@
         <item>Ya din</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Asayî</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Agahiya xwendinê bişînin</string>
     <string name="air_privacy_read_receipts_note">Gava girtî be, yên din nabînin ku we peyamên wan xwendine.</string>

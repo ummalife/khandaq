@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">আপনার ভিডিও এলোমেলো বা ডোরাকাটা এলে অন্য ফরম্যাটটি চেষ্টা করুন।</string>
     <string name="air_pref_video_chip_title">ফোনের ভিডিও চিপ ব্যবহার করুন</string>
     <string name="air_pref_video_chip_summary">ভিডিও কল Khandaq-এর বদলে ফোনের নিজস্ব ভিডিও চিপ দিয়ে এনকোড হয়। এতে ব্যাটারি বাঁচে, তবে কিছু ফোনে ছবি ভেঙে যায়।</string>
-    <string name="air_pref_resolution_title">ক্যামেরার রেজোলিউশন</string>
-    <string name="air_pref_resolution_summary">ভিডিও কলে আপনার ছবি কতটা স্পষ্ট হবে। বেশি স্পষ্ট ছবির জন্য দ্রুততর সংযোগ দরকার।</string>
+    <string name="air_pref_resolution_title">ক্যামেরার মান</string>
+    <string name="air_pref_resolution_summary">কল এবং Khandaq-এ আপনার রেকর্ড করা ভিডিওর জন্য। Full HD বেশি স্পষ্ট, তবে ডেটা বেশি খরচ হয়; তবু কল ততটুকুই পাঠায় যতটুকু নেটওয়ার্ক বহন করতে পারে। পরের কল থেকে কার্যকর হবে।</string>
+    <string name="air_pref_resolution_full_hd_unavailable">এই ডিভাইসে Full HD পাওয়া যায় না।</string>
     <string name="air_pref_gradual_refresh_title">ধাপে ধাপে ছবি রিফ্রেশ</string>
     <string name="air_pref_gradual_refresh_summary">ফোনের ভিডিও চিপ ব্যবহার করলে ছবি একবারে না বদলে একটু একটু করে নতুন হয়, এতে দুর্বল সংযোগে ভিডিও আরও স্থির থাকে।</string>
     <string name="air_pref_fewer_frames_title">কম ভিডিও ফ্রেম</string>
@@ -129,8 +130,8 @@
         <item>বিকল্প</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>স্ট্যান্ডার্ড</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">পড়ার রসিদ পাঠান</string>
     <string name="air_privacy_read_receipts_note">বন্ধ থাকলে অন্যরা দেখতে পাবেন না যে আপনি তাঁদের মেসেজ পড়েছেন।</string>

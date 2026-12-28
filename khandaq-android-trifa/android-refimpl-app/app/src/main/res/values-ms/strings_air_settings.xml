@@ -51,8 +51,9 @@
     <string name="air_pref_picture_format_summary">Jika video anda keluar bercelaru atau berjalur, cuba format yang lain.</string>
     <string name="air_pref_video_chip_title">Gunakan cip video telefon</string>
     <string name="air_pref_video_chip_summary">Panggilan video dikodkan oleh cip video telefon sendiri dan bukan oleh Khandaq. Ini menjimatkan bateri, tetapi pada sesetengah telefon gambar menjadi pecah.</string>
-    <string name="air_pref_resolution_title">Resolusi kamera</string>
-    <string name="air_pref_resolution_summary">Ketajaman gambar anda dalam panggilan video. Gambar yang lebih tajam memerlukan sambungan yang lebih laju.</string>
+    <string name="air_pref_resolution_title">Kualiti kamera</string>
+    <string name="air_pref_resolution_summary">Untuk panggilan dan untuk video yang anda rakam dalam Khandaq. Full HD lebih tajam dan menggunakan lebih banyak data; namun panggilan hanya menghantar sebanyak yang mampu dibawa oleh rangkaian. Berkuat kuasa mulai panggilan seterusnya.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD tidak tersedia pada peranti ini.</string>
     <string name="air_pref_gradual_refresh_title">Penyegaran gambar beransur-ansur</string>
     <string name="air_pref_gradual_refresh_summary">Dengan cip video telefon, gambar diperbaharui sedikit demi sedikit dan bukan sekali gus, yang memastikan video lebih stabil pada sambungan yang lemah.</string>
     <string name="air_pref_fewer_frames_title">Kurangkan bingkai video</string>
@@ -128,8 +129,8 @@
         <item>Alternatif</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Biasa</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Hantar resit baca</string>
     <string name="air_privacy_read_receipts_note">Jika dimatikan, orang lain tidak dapat melihat bahawa anda telah membaca mesej mereka.</string>

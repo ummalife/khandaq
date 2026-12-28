@@ -53,7 +53,8 @@
     <string name="air_pref_video_chip_title">Tumia chipu ya video ya simu</string>
     <string name="air_pref_video_chip_summary">Simu za video husimbwa na chipu ya video ya simu yenyewe badala ya Khandaq. Hilo huokoa betri, lakini kwenye baadhi ya simu picha huvunjika.</string>
     <string name="air_pref_resolution_title">Ubora wa kamera</string>
-    <string name="air_pref_resolution_summary">Jinsi picha yako inavyoonekana wazi kwenye simu za video. Picha iliyo wazi zaidi inahitaji muunganisho wa kasi zaidi.</string>
+    <string name="air_pref_resolution_summary">Kwa simu na kwa video unazorekodi kwenye Khandaq. Full HD ni wazi zaidi na hutumia data zaidi; hata hivyo simu hutuma tu kiasi ambacho mtandao unaweza kubeba. Hutumika kuanzia simu inayofuata.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD haipatikani kwenye kifaa hiki.</string>
     <string name="air_pref_gradual_refresh_title">Kusasisha picha polepole</string>
     <string name="air_pref_gradual_refresh_summary">Ukitumia chipu ya video ya simu, picha husasishwa kidogo kidogo badala ya yote mara moja, jambo linaloifanya video iwe thabiti zaidi kwenye muunganisho dhaifu.</string>
     <string name="air_pref_fewer_frames_title">Fremu chache za video</string>
@@ -129,8 +130,8 @@
         <item>Mbadala</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Kawaida</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Tuma risiti za kusoma</string>
     <string name="air_privacy_read_receipts_note">Ikizimwa, wengine hawaoni kwamba umesoma jumbe zao.</string>

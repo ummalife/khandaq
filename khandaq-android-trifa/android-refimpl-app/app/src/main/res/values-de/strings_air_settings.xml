@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Wenn Ihr Video verzerrt oder gestreift ist, versuchen Sie das andere Format.</string>
     <string name="air_pref_video_chip_title">Video-Chip des Smartphones verwenden</string>
     <string name="air_pref_video_chip_summary">Videoanrufe werden vom eigenen Video-Chip des Smartphones statt von Khandaq kodiert. Das spart Akku, aber auf manchen Smartphones zerfällt das Bild.</string>
-    <string name="air_pref_resolution_title">Kameraauflösung</string>
-    <string name="air_pref_resolution_summary">Wie scharf Ihr Bild in Videoanrufen ist. Ein schärferes Bild braucht eine schnellere Verbindung.</string>
+    <string name="air_pref_resolution_title">Kameraqualität</string>
+    <string name="air_pref_resolution_summary">Für Anrufe und für Videos, die Sie in Khandaq aufnehmen. Full HD ist schärfer und verbraucht mehr Daten; ein Anruf sendet trotzdem nur so viel, wie das Netz hergibt. Gilt ab dem nächsten Anruf.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD ist auf diesem Gerät nicht verfügbar.</string>
     <string name="air_pref_gradual_refresh_title">Schrittweise Bildaktualisierung</string>
     <string name="air_pref_gradual_refresh_summary">Mit dem Video-Chip des Smartphones wird das Bild Stück für Stück statt auf einmal erneuert, was das Video bei schwacher Verbindung stabiler hält.</string>
     <string name="air_pref_fewer_frames_title">Weniger Videobilder</string>
@@ -129,8 +130,8 @@
         <item>Alternativ</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Normal</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Lesebestätigungen senden</string>
     <string name="air_privacy_read_receipts_note">Wenn ausgeschaltet, sehen andere nicht, dass Sie ihre Nachrichten gelesen haben.</string>

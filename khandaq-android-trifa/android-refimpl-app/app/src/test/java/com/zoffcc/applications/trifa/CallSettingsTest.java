@@ -125,49 +125,130 @@ public class CallSettingsTest
                           .replaceAll("\\s+", "").contains("<item>High</item><item>Medium</item><item>Low</item>"));
     }
 
-    /** VI1 and F3: the video starts at 600 kbit/s and the encoder climbs to 1200 at most, as on iOS and the desktop. */
+    /**
+     * VI1, F3 and task 55 (docs/DESIGN-call-quality.md section 8): the video starts at 600 kbit/s and the encoder
+     * climbs to the ceiling of Camera quality, 2000 for HD and 4000 for Full HD; a mobile link keeps its lower
+     * ceilings.
+     */
     @Test
-    public void videoStartsAt600AndTopsOutAt1200()
+    public void videoStartsAt600AndClimbsToTheCeilingOfCameraQuality()
     {
         assertEquals(600, TRIFAGlobals.VIDEO_CALL_START_BITRATE);
-        assertEquals(1200, TRIFAGlobals.VIDEO_CALL_MAX_BITRATE);
-        // A mobile link keeps its lower ceilings.
-        assertTrue(TRIFAGlobals.VIDEO_BITRATE_CELLULAR_CEILING <= TRIFAGlobals.VIDEO_CALL_MAX_BITRATE);
+        assertTrue(TRIFAGlobals.VIDEO_BITRATE_CELLULAR_CEILING < CameraQuality.HD_KBPS);
         final String helper = java("HelperGeneric.java");
         assertTrue(body(helper, "public static int videoStartBitrate(Context ctx)")
                            .contains("applyNetworkVideoBitrateCap(ctx, VIDEO_CALL_START_BITRATE)"));
-        assertTrue(body(helper, "public static int videoMaxBitrate(Context ctx)")
-                           .contains("applyNetworkVideoBitrateCap(ctx, VIDEO_CALL_MAX_BITRATE)"));
+        final String max = body(helper, "public static int videoMaxBitrate(Context ctx)");
+        assertTrue(max.contains("final int ceiling = CameraQuality.ceilingKbps(ctx);"));
+        assertTrue(max.contains("applyNetworkVideoBitrateCap(ctx, ceiling)"));
         assertTrue(body(helper, "public static void applyGlobalVideoBitrateFromPrefs(Context ctx)")
                            .contains("GLOBAL_VIDEO_BITRATE = videoStartBitrate(ctx);"));
         assertTrue(body(helper, "public static void adaptVideoBitrateFromSuggestion(long suggestedVideoBitrate)")
                            .contains("int qualityMax = videoMaxBitrate(context_s);"));
         final String bounds = body(java("CallingActivity.java"), "public static void set_min_and_max_video_bitrate()");
-        assertTrue(bounds.contains("int value1 = VIDEO_CALL_MAX_BITRATE;"));
+        assertTrue(bounds.contains("int value1 = CameraQuality.ceilingKbps(context_s);"));
         assertFalse(bounds.contains("value1 * 2"));
         assertFalse(bounds.contains("value1 * 1.5"));
         assertTrue(bounds.contains("applyNetworkVideoBitrateCap(context_s, value1)"));
+        // The one ceiling of 1200 kbit/s went.
+        assertFalse(java("TRIFAGlobals.java").contains("VIDEO_CALL_MAX_BITRATE"));
+        final String quality = java("CameraQuality.java");
+        assertTrue(body(quality, "static int ceilingKbps(@Nullable final Context context)").contains(
+                "return ceilingKbps(MainActivity.PREF__video_cam_resolution, fullHdAvailable(context));"));
     }
 
-    /** VI2 and F4: Standard is 640x480 and the default, HD 1280x720; Full HD went, a saved one reads as HD. */
+    /**
+     * Task 55: a mobile link keeps its ceilings, 1000 kbit/s and 400 on a slow one; Wi-Fi, a cable and a network the
+     * phone does not name take those of Camera quality (it took the mobile one).
+     */
     @Test
-    public void theCameraIsStandard640x480OrHd1280x720()
+    public void aNetworkThePhoneDoesNotNameTakesTheCeilingsOfWifi()
     {
-        assertTrue(java("CameraWrapper.java").contains(
-                "int IMAGE_WIDTH = 640; int IMAGE_HEIGHT = 480; if (PREF__video_cam_resolution >= 1) "
-                + "{ IMAGE_WIDTH = 1280; IMAGE_HEIGHT = 720; }"));
-        assertEquals("0", defaultOf(read(RES + "xml/pref_general.xml"), "video_cam_resolution"));
+        final String cap = body(java("HelperGeneric.java"),
+                                "public static int applyNetworkVideoBitrateCap(Context ctx, int bitrate)");
+        assertEquals(1, count(cap, "VIDEO_BITRATE_CELLULAR_CEILING"));
+        assertEquals(1, count(cap, "VIDEO_BITRATE_3G_CEILING"));
+        assertEquals(5, count(cap, "return Math.min(bitrate, VIDEO_BITRATE_WIFI_CEILING);"));
+        assertTrue(cap.indexOf("VIDEO_BITRATE_CELLULAR_CEILING")
+                   > cap.indexOf("if (nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR))"));
+        assertTrue(cap.trim().endsWith("return Math.min(bitrate, VIDEO_BITRATE_WIFI_CEILING);"));
+    }
+
+    /** Task 55: HD by default, Full HD by choice; Standard went, a kept one reads as HD and is written so. */
+    @Test
+    public void theCameraIsHdByDefaultOrFullHd()
+    {
+        final String camera = java("CameraWrapper.java");
+        assertTrue(camera.contains("final int[] size = CameraQuality.previewSize(PREF__video_cam_resolution, "
+                                   + "sizesOf(CameraSurfacePreview.mSupportedPreviewSizes));"));
+        assertTrue(camera.contains("mCameraParamters.setPreviewSize(size[0], size[1]);"));
+        assertFalse(camera.contains("int IMAGE_WIDTH = 640;"));
+        assertEquals("1", defaultOf(read(RES + "xml/pref_general.xml"), "video_cam_resolution"));
+        assertTrue(java("MainActivity.java").contains("static int PREF__video_cam_resolution = 1;"));
         final String reads = settingsRead();
-        assertEquals(1, count(reads, "PREF__video_cam_resolution = "
-                                     + "Integer.parseInt(settings.getString(\"video_cam_resolution\", \"\" + 0));"));
-        assertEquals(1, count(reads, "settings.edit().putString(\"video_cam_resolution\", \"1\").apply();"));
+        assertEquals(1, count(reads, "final String camera = settings.getString(\"video_cam_resolution\", "
+                                     + "String.valueOf(CameraQuality.HD));"));
+        assertEquals(1, count(reads, "PREF__video_cam_resolution = CameraQuality.choice(camera);"));
+        assertEquals(1, count(reads, "settings.edit().putString(\"video_cam_resolution\", "
+                                     + "String.valueOf(PREF__video_cam_resolution)).apply();"));
         for (final String language : LANGUAGES)
         {
             assertEquals(language, 2, items(read(RES + language + "/strings_air_settings.xml"),
                                              "air_pref_resolution_entries"));
+            assertNotNull(language, string(language, "air_pref_resolution_full_hd_unavailable"));
         }
-        // The stored values are English only (StoredValuesTest).
-        assertEquals(2, items(read(RES + "values/strings.xml"), "pref_video_cam_resolution_values"));
+        // The stored values are English only (StoredValuesTest): HD is 1, Full HD 2, as before VI2.
+        assertEquals("<item>1</item><item>2</item>",
+                     itemsText(read(RES + "values/strings.xml"), "pref_video_cam_resolution_values"));
+        assertEquals("<item>HD</item><item>Full HD</item>",
+                     itemsText(read(RES + "values/strings_air_settings.xml"), "air_pref_resolution_entries"));
+        assertEquals("Camera quality", string("values", "air_pref_resolution_title"));
+        assertEquals("For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call "
+                     + "still sends what the network carries. Applies from the next call.",
+                     string("values", "air_pref_resolution_summary"));
+        assertEquals("Full HD is not available on this device.",
+                     string("values", "air_pref_resolution_full_hd_unavailable"));
+    }
+
+    /**
+     * Task 55: every frame of the camera goes out through one place, where the ladder of the call (CallVideoLadder)
+     * gives its size and the encode is timed; a new call starts the ladder afresh.
+     */
+    @Test
+    public void everyFrameOfTheCameraGoesOutThroughTheLadder()
+    {
+        final String camera = java("CameraWrapper.java");
+        assertEquals(1, count(camera, "HelperGeneric.toxav_video_send_frame_uv_reversed_wrapper("));
+        assertEquals(1, count(camera, "HelperGeneric.toxav_video_send_frame_wrapper("));
+        assertEquals(1, count(camera, "MainActivity.video_buffer_2.put("));
+        assertEquals("the four turns of the camera and the method", 5, count(camera, "send_frame("));
+        final String send = body(camera,
+                                 "private void send_frame(final byte[] frame, final int width, final int height)");
+        assertTrue(send.contains("final int side = Callstate.video_ladder.shortSide(Math.min(width, height), "
+                                 + "Callstate.video_bitrate, SystemClock.elapsedRealtime());"));
+        assertTrue(send.contains("final int[] size = CallVideoLadder.size(width, height, side);"));
+        assertTrue(send.contains("SCALE.scale(frame, width, height, data_small, size[0], size[1], "
+                                 + "!\"YV12\".equals(PREF__camera_get_preview_format));"));
+        assertTrue(send.contains("Callstate.video_ladder.encoded((System.nanoTime() - start) / 1_000_000L);"));
+        assertTrue(send.indexOf("if (!hardware)") < send.indexOf("Callstate.video_ladder.encoded("));
+        assertTrue(body(java("Callstate.java"), "static void reset_values()").contains("video_ladder.reset();"));
+    }
+
+    /**
+     * Task 55: the frame that brings a new size is not drawn. Its buffer is new and empty (allocate_video_buffer_1),
+     * drawn green; the picture before it stays until the next frame.
+     */
+    @Test
+    public void theFrameThatBringsANewSizeIsNotDrawn()
+    {
+        final String receive = body(java("MainActivity.java"),
+                                    "static void android_toxav_callback_video_receive_frame_cb_method(");
+        final int allocate = receive.indexOf("allocate_video_buffer_1((int) frame_width_px, (int) frame_height_px, "
+                                             + "ystride, ustride, vstride);");
+        final int back = receive.indexOf("Callstate.vstride = vstride; return; }");
+        assertTrue(allocate > 0);
+        assertTrue(back > allocate);
+        assertTrue(back < receive.indexOf("semaphore_videoout_bitmap.tryAcquire()"));
     }
 
     private static int items(final String resources, final String array)
@@ -175,6 +256,16 @@ public class CallSettingsTest
         final int at = resources.indexOf("<string-array name=\"" + array + "\"");
         assertTrue(array, at >= 0);
         return count(resources.substring(at, resources.indexOf("</string-array>", at)), "<item>");
+    }
+
+    /** The items of a string array as written, spaces between them removed. */
+    private static String itemsText(final String resources, final String array)
+    {
+        final int at = resources.indexOf("<string-array name=\"" + array + "\"");
+        assertTrue(array, at >= 0);
+        final String inside = resources.substring(resources.indexOf('>', at) + 1,
+                                                  resources.indexOf("</string-array>", at));
+        return inside.replaceAll(">\\s+<", "><").trim();
     }
 
     @Test
@@ -196,9 +287,10 @@ public class CallSettingsTest
 
     /**
      * KHANDAQ (redesign v2, C11 Calls; DIFFS.md X4, main's decisions 17.12.2026): Audio quality is chosen in place, the
-     * kit's check rows under its name with its line as the footnote, and Camera resolution is the kit's segment of
-     * Standard and HD under its name; each writes what the choice of its dialog wrote. Echo and noise stay two
-     * switches with their lines; the headings Call sound and Call video give way to the names of the lists, as on iOS.
+     * kit's check rows under its name with its line as the footnote, and Camera quality is the kit's segment of HD and
+     * Full HD under its name; each writes what the choice of its dialog wrote. Echo and noise stay two switches with
+     * their lines; the headings Call sound and Call video give way to the names of the lists, as on iOS. Task 55: Full
+     * HD where the camera of calls cannot give it takes no tap and a line under it says so; a kept one shows as HD.
      */
     @Test
     public void theListsOfCallsStandInPlaceUnderTheirNames()
@@ -220,15 +312,33 @@ public class CallSettingsTest
         final String place = body(settings, "private void addInPlace(final LinearLayout column,");
         assertTrue(place.contains("rows[i] = new AirSettingRow(context, entries[i], false).asChoice();"));
         assertTrue(place.contains("rows[i].setChosen(i == chosen);"));
-        assertTrue(place.contains("AirScreenKit.segment( context, preference.getTitle(), Arrays.copyOf(entries, count),"));
-        assertTrue(place.contains("AirScreenKit.showSegment(segment, preference.findIndexOfValue(preference.getValue()));"));
+        assertTrue(place.contains("AirScreenKit.segment( context, preference.getTitle(), "
+                                  + "Arrays.copyOf(entries, count), shownIndex(preference, unavailable),"));
+        assertTrue(place.contains("AirScreenKit.showSegment(segment, shownIndex(preference, unavailable)); "
+                                  + "showEnabled(segment, preference.isEnabled()); "
+                                  + "AirScreenKit.segmentOptionOff(segment, unavailable);"));
+        assertTrue(place.contains("final int unavailable = \"video_cam_resolution\".equals(preference.getKey()) "
+                                  + "&& !CameraQuality.fullHdAvailable(context) "
+                                  + "? preference.findIndexOfValue(String.valueOf(CameraQuality.FULL_HD)) : -1;"));
+        assertTrue(place.contains("AirScreenKit.note(context, "
+                                  + "getString(R.string.air_pref_resolution_full_hd_unavailable))"));
         assertTrue(place.contains("AirScreenKit.addSection(column, preference.getTitle(), preference.getSummary(), "
-                                  + "choices);"));
+                                  + "choices, line);"));
+        assertTrue(body(settings,
+                        "private static int shownIndex(final ListPreference preference, final int unavailable)")
+                           .contains("return (index >= 0 && index == unavailable) "
+                                     + "? preference.findIndexOfValue(String.valueOf(CameraQuality.HD)) : index;"));
+        // An option that is off takes no tap, in the well and as a radio row.
+        final String kit = java("AirScreenKit.java");
+        assertTrue(body(kit, "static void segmentOptionOff(final View segment, final int index)")
+                           .contains("((SegmentChoice) segment).off(index);"));
+        assertTrue(body(kit, "private void pick(final int index, final SegmentListener listener)")
+                           .contains("if (options[index].isSelected() || !options[index].isEnabled())"));
         // The same writes and guards as the dialog's choice (pick).
         assertTrue(body(settings, "private void choose(final ListPreference preference, final String value)").contains(
                 "if (takesTaps(preference) && !value.equals(preference.getValue()) && accepts(preference, value)) "
                 + "{ preference.setValue(value); } refreshAirRows();"));
-        // Two entries make the segment: Standard and HD.
+        // Two entries make the segment: HD and Full HD.
         assertEquals(2, items(read(RES + "values/strings_air_settings.xml"), "air_pref_resolution_entries"));
     }
 }

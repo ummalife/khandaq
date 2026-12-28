@@ -128,7 +128,7 @@
             android:title="@string/air_pref_own_proxy_port_title" />
 
         <ListPreference
-            android:defaultValue="0"
+            android:defaultValue="1"
             android:entries="@array/air_pref_resolution_entries"
             android:entryValues="@array/pref_video_cam_resolution_values"
             android:key="video_cam_resolution"

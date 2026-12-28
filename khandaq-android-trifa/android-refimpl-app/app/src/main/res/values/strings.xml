@@ -191,8 +191,8 @@
 
 
     <string-array name="pref_video_cam_resolution_values" translatable="false">
-        <item>0</item>
         <item>1</item>
+        <item>2</item>
     </string-array>
 
     <string-array name="pref_camera_get_preview_format_values" translatable="false">

@@ -66,8 +66,8 @@
     <string name="air_own_nodes_bad_address">‏IP پته یا نوم ولیکئ، لکه 203.0.113.5 یا node.example.org.</string>
     <string name="air_pref_background_work_off">‏Android کېدای شي د بیټرۍ د سپمولو لپاره Khandaq ودروي، او بیا نوي پیغامونه وروسته راځي.</string>
     <string-array name="air_pref_resolution_entries">
-        <item>معیاري</item>
         <item>‏HD</item>
+        <item>‏Full HD</item>
     </string-array>
     <string name="air_id_card_title">‏ID</string>
     <string name="abc_menu_alt_shortcut_label">‏Alt+</string>

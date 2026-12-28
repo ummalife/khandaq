@@ -163,6 +163,32 @@ final class OutgoingMedia
         {
             return null;
         }
+        // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): a video the camera recorded for a chat here is
+        // fitted into the box of Camera quality first (VideoShrink); a picked one goes as it is.
+        if (!keepName && VideoShrink.recordedHere(address))
+        {
+            final boolean fullHd = CameraQuality.fullHdAvailable(context);
+            final int[] box = CameraQuality.videoBox(MainActivity.PREF__video_cam_resolution, fullHd);
+            final int kbps = CameraQuality.ceilingKbps(MainActivity.PREF__video_cam_resolution, fullHd);
+            return new OutgoingFilePreparation.Finish()
+            {
+                @Override
+                public OutgoingFilePreparation.Finished apply(final File part) throws IOException
+                {
+                    return apply(part, null, null);
+                }
+
+                @Override
+                public OutgoingFilePreparation.Finished apply(final File part,
+                                                              @Nullable final OutgoingFilePreparation.Job job,
+                                                              @Nullable final OutgoingFilePreparation.ProgressListener
+                                                                      progress) throws IOException
+                {
+                    VideoShrink.fitInPlace(part, box, kbps, job, progress);
+                    return prepare(part, hintOf(context, address, name), false);
+                }
+            };
+        }
         return part -> prepare(part, hintOf(context, address, name), keepName);
     }
 

@@ -51,8 +51,9 @@
     <string name="air_pref_picture_format_summary">映像が乱れたり縞模様になったりする場合は、別の形式を試してください。</string>
     <string name="air_pref_video_chip_title">スマートフォンのビデオチップを使用</string>
     <string name="air_pref_video_chip_summary">ビデオ通話の映像を、Khandaqではなくスマートフォンのビデオチップでエンコードします。バッテリーを節約できますが、一部のスマートフォンでは映像が乱れます。</string>
-    <string name="air_pref_resolution_title">カメラの解像度</string>
-    <string name="air_pref_resolution_summary">ビデオ通話での映像の鮮明さです。より鮮明な映像には、より高速な接続が必要です。</string>
+    <string name="air_pref_resolution_title">カメラの画質</string>
+    <string name="air_pref_resolution_summary">通話と、Khandaqで録画する動画に使われます。Full HDはより鮮明ですが、データ使用量が増えます。通話では、ネットワークが運べる分だけが送信されます。次の通話から適用されます。</string>
+    <string name="air_pref_resolution_full_hd_unavailable">この端末ではFull HDを利用できません。</string>
     <string name="air_pref_gradual_refresh_title">映像を段階的に更新</string>
     <string name="air_pref_gradual_refresh_summary">スマートフォンのビデオチップを使う場合、映像を一度にではなく少しずつ更新し、弱い接続でも映像を安定させます。</string>
     <string name="air_pref_fewer_frames_title">映像のフレーム数を減らす</string>
@@ -128,8 +129,8 @@
         <item>代替</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>標準</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">既読を送信</string>
     <string name="air_privacy_read_receipts_note">オフにすると、あなたがメッセージを読んだことは相手に表示されません。</string>

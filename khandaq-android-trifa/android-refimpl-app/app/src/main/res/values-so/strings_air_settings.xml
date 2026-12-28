@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Haddii muuqaalkaagu ku soo baxo mid qasan ama xarriiqan, isku day qaabka kale.</string>
     <string name="air_pref_video_chip_title">Isticmaal chip-ka muuqaalka ee taleefanka</string>
     <string name="air_pref_video_chip_summary">Wicitaannada muuqaalka waxaa habeeya chip-ka muuqaalka ee taleefanka halkii Khandaq. Taasi waxay badbaadisaa batteriga, laakiin taleefannada qaarkood sawirku wuu kala jajabaa.</string>
-    <string name="air_pref_resolution_title">Tayada sawirka kamarada</string>
-    <string name="air_pref_resolution_summary">Sida uu sawirkaagu u cad yahay wicitaannada muuqaalka. Sawir ka cad wuxuu u baahan yahay xiriir ka dheereeya.</string>
+    <string name="air_pref_resolution_title">Tayada kamarada</string>
+    <string name="air_pref_resolution_summary">Waxaa loogu talagalay wicitaannada iyo fiidiyowyada aad ku duubto Khandaq. Full HD wuu ka cad yahay, xog badanna wuu isticmaalaa; hase yeeshee wicitaanku wuxuu diraa oo keliya inta shabakaddu qaadi karto. Waxay dhaqan gelaysaa wicitaanka xiga.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD lagama heli karo qalabkan.</string>
     <string name="air_pref_gradual_refresh_title">Cusboonaysiinta sawirka oo tartiib ah</string>
     <string name="air_pref_gradual_refresh_summary">Marka chip-ka muuqaalka ee taleefanka la isticmaalo, sawirka waxaa la cusboonaysiiyaa qayb qayb halkii mar keliya, taas oo muuqaalka ka dhigta mid deggan marka xiriirku daciif yahay.</string>
     <string name="air_pref_fewer_frames_title">Sawirro muuqaal oo ka yar</string>
@@ -129,8 +130,8 @@
         <item>Kale</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Caadi</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Dir calaamadaha akhriska</string>
     <string name="air_privacy_read_receipts_note">Marka uu dansan yahay, kuwa kale ma arkaan inaad akhriday fariimahooda.</string>

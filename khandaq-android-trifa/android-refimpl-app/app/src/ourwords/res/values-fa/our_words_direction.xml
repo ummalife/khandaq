@@ -53,6 +53,7 @@
     <string name="air_lock_forgot_pin">‏PIN را فراموش کرده‌اید؟</string>
     <string name="air_lock_section_note">‏Khandaq هنگام باز شدن، وقتی آن را قفل می‌کنید و پس از مدت زمان زیر، PIN یا رمز عبور می‌خواهد.</string>
     <string name="air_lock_erase_failed">‏Khandaq نتوانست پاک کردن را شروع کند. دوباره تلاش کنید.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">‏Full HD در این دستگاه در دسترس نیست.</string>
     <string name="air_pref_direct_only_summary">‏Khandaq فقط به‌صورت مستقیم وصل می‌شود و هرگز از رله استفاده نمی‌کند، پس به مخاطبانی که شبکه‌شان مسیر مستقیم را می‌بندد دسترسی نخواهید داشت. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
     <string name="air_pref_own_proxy_summary">‏Khandaq از طریق یک پروکسی که خودتان اجرا می‌کنید وصل می‌شود، مثلاً پورت محلی v2rayNG، NekoBox یا Hiddify، و آن هم فقط از طریق رله‌ها. پروکسی نباید رمز عبور بخواهد. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor روشن است. Khandaq هر بار فقط از طریق یک پروکسی وصل می‌شود: اول Tor را خاموش کنید.</string>
@@ -61,8 +62,8 @@
     <string name="air_own_nodes_only_mine_line">‏Khandaq فقط از طریق گره‌های شما وارد شبکه می‌شود و هرگز از گره‌های داخلی استفاده نمی‌کند. اگر هیچ‌کدام از گره‌های شما پاسخ ندهد، Khandaq آفلاین می‌ماند. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
     <string name="air_own_nodes_address_hint">‏IPv4، IPv6 یا نام دامنه</string>
     <string-array name="air_pref_resolution_entries">
-        <item>استاندارد</item>
         <item>‏HD</item>
+        <item>‏Full HD</item>
     </string-array>
     <string name="air_first_id_title">‏ID شما آماده است</string>
     <string name="air_first_id_body">‏ID خود را برای کسانی که می‌خواهید با آن‌ها گفت‌وگو کنید بفرستید، یا کد QR را به آن‌ها نشان دهید.</string>

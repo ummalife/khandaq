@@ -51,8 +51,9 @@
     <string name="air_pref_picture_format_summary">Tí fídíò yín bá jáde ní dídàrú tàbí ní ìlà-ìlà, ẹ gbìyànjú ìgbékalẹ̀ kejì.</string>
     <string name="air_pref_video_chip_title">Lo ẹ̀rọ fídíò inú fóònù</string>
     <string name="air_pref_video_chip_summary">Ẹ̀rọ fídíò inú fóònù ni yóò ṣe kóòdù ìpè fídíò dípò Khandaq. Èyí ń fi bátírì pamọ́, ṣùgbọ́n lórí àwọn fóònù kan àwòrán yóò fọ́.</string>
-    <string name="air_pref_resolution_title">Ìpele àwòrán kámẹ́rà</string>
-    <string name="air_pref_resolution_summary">Bí àwòrán yín ṣe hàn kedere tó nínú ìpè fídíò. Àwòrán tí ó kedere jù nílò ìsopọ̀ tí ó yára jù.</string>
+    <string name="air_pref_resolution_title">Dídára kámẹ́rà</string>
+    <string name="air_pref_resolution_summary">Fún àwọn ìpè àti fún àwọn fídíò tí ẹ ń gbà sílẹ̀ nínú Khandaq. Full HD mọ́ kedere jù, ó sì ń lo dátà púpọ̀ sí i; síbẹ̀, ìpè kan ń fi ohun tí nẹ́tíwọ̀ọ̀kì lè gbé nìkan ránṣẹ́. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD kò sí lórí ẹ̀rọ yìí.</string>
     <string name="air_pref_gradual_refresh_title">Ìtúnṣe àwòrán díẹ̀díẹ̀</string>
     <string name="air_pref_gradual_refresh_summary">Pẹ̀lú ẹ̀rọ fídíò inú fóònù, a ń sọ àwòrán di tuntun díẹ̀díẹ̀ dípò gbogbo rẹ̀ lẹ́ẹ̀kan, èyí tí ó ń jẹ́ kí fídíò dúró dáadáa lórí ìsopọ̀ aláìlágbára.</string>
     <string name="air_pref_fewer_frames_title">Férémù fídíò díẹ̀</string>
@@ -128,8 +129,8 @@
         <item>Òmíràn</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Déédéé</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Fi àmì kíkà ránṣẹ́</string>
     <string name="air_privacy_read_receipts_note">Tí ẹ bá pa á, àwọn mìíràn kò ní rí i pé ẹ ti ka ìfiránṣẹ́ wọn.</string>

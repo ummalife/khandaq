@@ -55,8 +55,9 @@
     <string name="air_pref_picture_format_summary">If your video comes out garbled or striped, try the other format.</string>
     <string name="air_pref_video_chip_title">Use the phone\'s video chip</string>
     <string name="air_pref_video_chip_summary">Video calls are encoded by the phone\'s own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.</string>
-    <string name="air_pref_resolution_title">Camera resolution</string>
-    <string name="air_pref_resolution_summary">How sharp your picture is in video calls. A sharper picture needs a faster connection.</string>
+    <string name="air_pref_resolution_title">Camera quality</string>
+    <string name="air_pref_resolution_summary">For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD is not available on this device.</string>
     <string name="air_pref_gradual_refresh_title">Gradual picture refresh</string>
     <string name="air_pref_gradual_refresh_summary">With the phone\'s video chip, the picture is renewed bit by bit instead of all at once, which keeps video steadier on a weak connection.</string>
     <string name="air_pref_fewer_frames_title">Fewer video frames</string>
@@ -137,8 +138,8 @@
         <item>Alternative</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Standard</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <!-- Testers' ideas (0.2.67): Settings > Privacy, what this phone tells others; the desktop's words for typing -->
     <string name="air_privacy_read_receipts">Send read receipts</string>

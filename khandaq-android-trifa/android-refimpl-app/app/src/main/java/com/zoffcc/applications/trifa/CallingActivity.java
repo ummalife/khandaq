@@ -133,7 +133,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_INIT_PLAY_DELAY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_PLAY_DELAY_SETTING_NAME;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_VIDEO_BITRATE;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_CALL_MAX_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MAX_BITRATE_HIGH;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MAX_BITRATE_LOW;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.VIDEO_ENCODER_MAX_BITRATE_MED;
@@ -2501,9 +2500,10 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     {
         try
         {
-            // KHANDAQ (calls, F3 of docs/DESIGN-call-quality.md): the encoder climbs to 1200 kbit/s at most, as on
-            // iOS and the desktop, whatever the resolution; it reached the quality's top times 1.5 or 2.
-            int value1 = VIDEO_CALL_MAX_BITRATE;
+            // KHANDAQ (calls, F3 and task 55 of docs/DESIGN-call-quality.md): the encoder climbs to the ceiling of
+            // Camera quality at most, 2000 kbit/s for HD and 4000 for Full HD, as on iOS; it reached the quality's top
+            // times 1.5 or 2 before F3, then 1200 whatever the camera.
+            int value1 = CameraQuality.ceilingKbps(context_s);
             int value2 = VIDEO_ENCODER_MIN_BITRATE_LOW;
 
             if (PREF__video_call_quality == 1)

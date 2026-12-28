@@ -105,6 +105,15 @@ final class OutgoingFilePreparation
     interface Finish
     {
         Finished apply(File part) throws IOException;
+
+        /**
+         * KHANDAQ (task 55): as above, given the copy's job and its progress, for a finish that takes long (a video
+         * recorded here made smaller, VideoShrink): its bar goes on, and Cancel stops it.
+         */
+        default Finished apply(final File part, final Job job, final ProgressListener progress) throws IOException
+        {
+            return apply(part);
+        }
     }
 
     /** KHANDAQ (MED-25): what a {@link Finish} made of a part. */
@@ -231,7 +240,7 @@ final class OutgoingFilePreparation
             {
                 return new Result(Outcome.FAILED, copied);
             }
-            final Finished finished = (finish == null) ? null : finish.apply(part);
+            final Finished finished = (finish == null) ? null : finish.apply(part, job, progress);
             if ((finished != null) && finished.refused)
             {
                 return new Result(Outcome.REFUSED, copied);

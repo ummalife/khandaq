@@ -58,8 +58,9 @@
     <string name="air_pref_picture_format_summary">إذا ظهر الفيديو منك مشوّهًا أو مخططًا، جرّب التنسيق الآخر.</string>
     <string name="air_pref_video_chip_title">شريحة الفيديو في الهاتف</string>
     <string name="air_pref_video_chip_summary">في مكالمات الفيديو تضغط شريحة الفيديو في الهاتف الصورة بدلًا من Khandaq. هذا يوفر البطارية، لكن الصورة تتقطع في بعض الهواتف.</string>
-    <string name="air_pref_resolution_title">دقة الكاميرا</string>
-    <string name="air_pref_resolution_summary">مدى وضوح صورتك في مكالمات الفيديو. الصورة الأوضح تحتاج إلى اتصال أسرع.</string>
+    <string name="air_pref_resolution_title">جودة الكاميرا</string>
+    <string name="air_pref_resolution_summary">للمكالمات ولمقاطع الفيديو التي تصوّرها في Khandaq. دقة Full HD أوضح وتستهلك بيانات أكثر؛ ومع ذلك ترسل المكالمة ما تتحمله الشبكة. تسري من المكالمة التالية.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">دقة Full HD غير متاحة على هذا الجهاز.</string>
     <string name="air_pref_gradual_refresh_title">تحديث الصورة تدريجيًا</string>
     <string name="air_pref_gradual_refresh_summary">مع شريحة الفيديو في الهاتف تتجدد الصورة جزءًا بعد جزء لا دفعة واحدة، فيبقى الفيديو أثبت عند ضعف الاتصال.</string>
     <string name="air_pref_fewer_frames_title">إطارات فيديو أقل</string>
@@ -139,8 +140,8 @@
         <item>البديل</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>عادية</item>
         <item>عالية الدقة (HD)</item>
+        <item>دقة كاملة (Full HD)</item>
     </string-array>
     <!-- Testers' ideas (0.2.67): Settings > Privacy, what this phone tells others; the desktop's words for typing -->
     <string name="air_privacy_read_receipts">إرسال إشعارات القراءة</string>

@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Videonuz pozulmuş və ya zolaqlı çıxırsa, digər formatı yoxlayın.</string>
     <string name="air_pref_video_chip_title">Telefonun video çipindən istifadə et</string>
     <string name="air_pref_video_chip_summary">Video zənglər Khandaq əvəzinə telefonun öz video çipi ilə kodlaşdırılır. Bu, batareyaya qənaət edir, amma bəzi telefonlarda görüntü dağılır.</string>
-    <string name="air_pref_resolution_title">Kameranın ayırdetməsi</string>
-    <string name="air_pref_resolution_summary">Video zənglərdə görüntünüzün nə qədər aydın olduğu. Daha aydın görüntü daha sürətli bağlantı tələb edir.</string>
+    <string name="air_pref_resolution_title">Kameranın keyfiyyəti</string>
+    <string name="air_pref_resolution_summary">Zənglər və Khandaq-da çəkdiyiniz videolar üçün. Full HD daha aydındır və daha çox trafik sərf edir; zəng yenə də yalnız şəbəkənin daşıya bildiyi qədər göndərir. Növbəti zəngdən tətbiq olunur.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Bu cihazda Full HD mövcud deyil.</string>
     <string name="air_pref_gradual_refresh_title">Görüntünün tədricən yenilənməsi</string>
     <string name="air_pref_gradual_refresh_summary">Telefonun video çipi ilə görüntü birdən deyil, hissə-hissə yenilənir, bu da zəif bağlantıda videonu daha sabit saxlayır.</string>
     <string name="air_pref_fewer_frames_title">Daha az video kadrı</string>
@@ -129,8 +130,8 @@
         <item>Alternativ</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Standart</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Oxunma təsdiqlərini göndər</string>
     <string name="air_privacy_read_receipts_note">Söndürüləndə başqaları onların mesajlarını oxuduğunuzu görmür.</string>

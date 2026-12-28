@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">Videonuz bozuk ya da çizgili çıkıyorsa diğer biçimi deneyin.</string>
     <string name="air_pref_video_chip_title">Telefonun video yongasını kullan</string>
     <string name="air_pref_video_chip_summary">Görüntülü aramalar Khandaq yerine telefonun kendi video yongasıyla kodlanır. Bu pil tasarrufu sağlar, ancak bazı telefonlarda görüntü bozulur.</string>
-    <string name="air_pref_resolution_title">Kamera çözünürlüğü</string>
-    <string name="air_pref_resolution_summary">Görüntülü aramalarda görüntünüzün ne kadar net olduğu. Daha net görüntü daha hızlı bir bağlantı gerektirir.</string>
+    <string name="air_pref_resolution_title">Kamera kalitesi</string>
+    <string name="air_pref_resolution_summary">Aramalar ve Khandaq’ta çektiğiniz videolar için. Full HD daha nettir ve daha fazla veri kullanır; yine de arama yalnızca ağın taşıyabildiği kadarını gönderir. Bir sonraki aramadan itibaren geçerli olur.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Bu cihazda Full HD kullanılamıyor.</string>
     <string name="air_pref_gradual_refresh_title">Kademeli görüntü yenileme</string>
     <string name="air_pref_gradual_refresh_summary">Telefonun video yongasıyla görüntü bir kerede değil, parça parça yenilenir; bu da zayıf bağlantıda videoyu daha kararlı tutar.</string>
     <string name="air_pref_fewer_frames_title">Daha az video karesi</string>
@@ -129,8 +130,8 @@
         <item>Alternatif</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Standart</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Okundu bilgisi gönder</string>
     <string name="air_privacy_read_receipts_note">Kapalıyken başkaları mesajlarını okuduğunuzu görmez.</string>

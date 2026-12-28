@@ -92,8 +92,8 @@
     <string name="air_own_nodes_state_udp">‏UDP ئۈچۈن ئىشلىتىلىۋاتىدۇ</string>
     <string name="air_pref_background_work_off">‏Android باتارېيە تېجەش ئۈچۈن Khandaq نى توختىتىپ قويۇشى مۇمكىن، بۇ چاغدا يېڭى ئۇچۇرلار كېيىنرەك كېلىدۇ.</string>
     <string-array name="air_pref_resolution_entries">
-        <item>ئۆلچەملىك</item>
         <item>‏HD</item>
+        <item>‏Full HD</item>
     </string-array>
     <string name="air_first_id_title">‏ID ڭىز تەييار</string>
     <string name="air_first_id_body">‏ID ڭىزنى سىز يازماقچى بولغان كىشىلەرگە يوللاڭ ياكى ئۇلارغا QR كودنى كۆرسىتىڭ.</string>

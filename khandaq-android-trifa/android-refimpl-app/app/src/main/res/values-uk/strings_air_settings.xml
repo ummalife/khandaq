@@ -54,8 +54,9 @@
     <string name="air_pref_picture_format_summary">Якщо ваше відео спотворене або смугасте, спробуйте інший формат.</string>
     <string name="air_pref_video_chip_title">Використовувати відеочип телефона</string>
     <string name="air_pref_video_chip_summary">Відеодзвінки кодує власний відеочип телефона, а не Khandaq. Це заощаджує заряд, але на деяких телефонах зображення розсипається.</string>
-    <string name="air_pref_resolution_title">Роздільна здатність камери</string>
-    <string name="air_pref_resolution_summary">Наскільки чітке ваше зображення у відеодзвінках. Для чіткішого зображення потрібне швидше з’єднання.</string>
+    <string name="air_pref_resolution_title">Якість камери</string>
+    <string name="air_pref_resolution_summary">Для дзвінків і для відео, які ви знімаєте в Khandaq. Full HD чіткіше й витрачає більше трафіку; та все одно дзвінок передає стільки, скільки витримує мережа. Діє з наступного дзвінка.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD недоступне на цьому пристрої.</string>
     <string name="air_pref_gradual_refresh_title">Поступове оновлення зображення</string>
     <string name="air_pref_gradual_refresh_summary">З відеочипом телефона зображення оновлюється частинами, а не все одразу, тож відео стабільніше на слабкому з’єднанні.</string>
     <string name="air_pref_fewer_frames_title">Менше кадрів відео</string>
@@ -131,8 +132,8 @@
         <item>Альтернативний</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>Стандартна</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">Надсилати звіти про прочитання</string>
     <string name="air_privacy_read_receipts_note">Якщо вимкнено, інші не бачать, що ви прочитали їхні повідомлення.</string>

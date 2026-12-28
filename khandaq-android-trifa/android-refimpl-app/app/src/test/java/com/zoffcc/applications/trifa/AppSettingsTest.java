@@ -92,7 +92,7 @@ public class AppSettingsTest
             {"X_battery_saving_timeout", "PREF__X_battery_saving_timeout", 15, "30", 30},
             {"video_call_quality", "PREF__video_call_quality", 2, "1", 1},
             {"higher_audio_quality", "PREF__higher_audio_quality", 2, "0", 0},
-            {"video_cam_resolution", "PREF__video_cam_resolution", 0, "1", 1},
+            {"video_cam_resolution", "PREF__video_cam_resolution", 1, "2", 2},
     };
 
     /** What else both blocks set with nothing kept: static, value. */
@@ -281,7 +281,7 @@ public class AppSettingsTest
         assertEquals(TRIFAGlobals.HIGHER_GLOBAL_AUDIO_BITRATE, TRIFAGlobals.GLOBAL_AUDIO_BITRATE);
         assertEquals(MainActivity.SAMPLE_RATE_FIXED, get("PREF__min_audio_samplingrate_out"));
         assertEquals(MainActivity.FRAME_SIZE_FIXED, get("PREF__X_audio_recording_frame_size"));
-        assertEquals(0, get("PREF__video_cam_resolution"));
+        assertEquals(1, get("PREF__video_cam_resolution"));
         assertEquals(2, get("PREF__attachment_download_mode"));
         assertEquals(true, get("PREF__allow_screen_off_in_audio_call"));
         assertEquals(false, get("PREF__X_zoom_incoming_video"));
@@ -303,7 +303,7 @@ public class AppSettingsTest
     public void the_limits_and_the_fixed_values_hold() throws Exception
     {
         settings.edit()
-                .putString("video_cam_resolution", "2")
+                .putString("video_cam_resolution", "0")
                 .putString("higher_audio_quality", "1")
                 .putString("min_audio_samplingrate_out", "Auto")
                 .putString("X_audio_recording_frame_size", "40")
@@ -312,7 +312,7 @@ public class AppSettingsTest
                 .commit();
         AppSettings.load(RuntimeEnvironment.getApplication(), settings);
         AppSettings.loadOnResume(settings);
-        assertEquals("Full HD went, a saved one is HD", 1, get("PREF__video_cam_resolution"));
+        assertEquals("Standard went (task 55), a kept one is HD", 1, get("PREF__video_cam_resolution"));
         assertEquals("1", settings.getString("video_cam_resolution", null));
         assertEquals(TRIFAGlobals.NORMAL_GLOBAL_AUDIO_BITRATE, TRIFAGlobals.GLOBAL_AUDIO_BITRATE);
         assertEquals(MainActivity.SAMPLE_RATE_FIXED, get("PREF__min_audio_samplingrate_out"));

@@ -52,8 +52,9 @@
     <string name="air_pref_picture_format_summary">اگر ویدیوی شما به‌هم‌ریخته یا راه‌راه است، قالب دیگر را امتحان کنید.</string>
     <string name="air_pref_video_chip_title">استفاده از تراشهٔ ویدیوی گوشی</string>
     <string name="air_pref_video_chip_summary">تماس‌های تصویری به‌جای Khandaq با تراشهٔ ویدیوی خود گوشی کدگذاری می‌شوند. این کار در مصرف باتری صرفه‌جویی می‌کند، اما در برخی گوشی‌ها تصویر به‌هم می‌ریزد.</string>
-    <string name="air_pref_resolution_title">وضوح دوربین</string>
-    <string name="air_pref_resolution_summary">میزان وضوح تصویر شما در تماس‌های تصویری. تصویر واضح‌تر به اتصال سریع‌تری نیاز دارد.</string>
+    <string name="air_pref_resolution_title">کیفیت دوربین</string>
+    <string name="air_pref_resolution_summary">برای تماس‌ها و ویدیوهایی که در Khandaq ضبط می‌کنید. Full HD واضح‌تر است و دادهٔ بیشتری مصرف می‌کند؛ با این حال تماس فقط به اندازه‌ای می‌فرستد که شبکه تاب بیاورد. از تماس بعدی اعمال می‌شود.</string>
+    <string name="air_pref_resolution_full_hd_unavailable">Full HD در این دستگاه در دسترس نیست.</string>
     <string name="air_pref_gradual_refresh_title">تازه‌سازی تدریجی تصویر</string>
     <string name="air_pref_gradual_refresh_summary">با تراشهٔ ویدیوی گوشی، تصویر به‌جای یک‌باره، تکه‌تکه تازه می‌شود که ویدیو را در اتصال ضعیف پایدارتر نگه می‌دارد.</string>
     <string name="air_pref_fewer_frames_title">فریم‌های کمتر</string>
@@ -129,8 +130,8 @@
         <item>جایگزین</item>
     </string-array>
     <string-array name="air_pref_resolution_entries">
-        <item>استاندارد</item>
         <item>HD</item>
+        <item>Full HD</item>
     </string-array>
     <string name="air_privacy_read_receipts">ارسال رسید خواندن</string>
     <string name="air_privacy_read_receipts_note">وقتی خاموش باشد، دیگران نمی‌بینند که پیام‌هایشان را خوانده‌اید.</string>

@@ -395,6 +395,7 @@ def validate_appearance(tokens):
                 raise TokenError(f"separation rule names an unknown colour: {name}")
         if rule.get("measure", "oklab") not in ("oklab", "colour"):
             raise TokenError(f"separation rule for {rule['fill']}: measure is oklab or colour")
+    validate_app_colours(tokens, known)
     seeds_known = {"neutral", "accent", "bubble-own", "bubble-other", "ground"}
     for theme_id, theme in tokens["themes"].items():
         if theme_id.startswith("$"):
@@ -460,6 +461,54 @@ def validate_appearance(tokens):
             raise TokenError(f"cascade latin-system/{choice}: faces must start with ui, be families and end with system")
 
 
+def validate_app_colours(tokens, known):
+    """Task 56 (DESIGN.md "Colours of the whole app"): the colours of the whole app name only colours that exist,
+    make every role of a bar, and their seeds are those of derive.py."""
+    app = tokens.get("app-colours")
+    if app is None:
+        return
+    derive, _ = appearance_model(tokens)
+    if tuple(app["seeds"]) != derive.Model.APP:
+        raise TokenError(f"app-colours seeds must be those of derive.py: {', '.join(derive.Model.APP)}")
+    screens = app["screens"]
+    for name in screens["steps"] + screens["kept"] + screens["fitted"]:
+        if name not in known:
+            raise TokenError(f"app-colours screens names an unknown colour: {name}")
+        if name == "surface":
+            raise TokenError("app-colours screens: surface is the seed, never a step of it")
+    for rule in screens["separation"]:
+        for name in [rule["fill"], *rule["from"]]:
+            if name not in known:
+                raise TokenError(f"app-colours screens separation names an unknown colour: {name}")
+        if rule.get("measure", "oklab") not in ("oklab", "colour") or rule["warning"] != "meaning":
+            raise TokenError(f"app-colours screens separation for {rule['fill']}: oklab or colour, warning meaning")
+    bars = app["bars"]
+    roles = set(bars["roles"])
+    if roles & known:
+        raise TokenError(f"a role of a bar is also a colour: {', '.join(sorted(roles & known))}")
+    if roles != {"bar", "bar-selected", "bar-line", "bar-ink"} | set(bars["from"]):
+        raise TokenError("every role of a bar is bar, bar-selected, bar-line, bar-ink or one of bars.from")
+    for name, source in bars["from"].items():
+        if source not in known:
+            raise TokenError(f"app-colours bars: {name} comes from an unknown colour: {source}")
+    for rule in bars["contrast"]:
+        if rule["fg"] not in roles or not set(rule["on"]) <= roles:
+            raise TokenError(f"app-colours bars: the rule of {rule['fg']} names a colour that is not a bar's")
+    for step in (bars["selected"], bars["line"]):
+        if set(step) != {"on-light", "on-dark", "chroma"}:
+            raise TokenError("app-colours bars: a step gives on-light, on-dark and chroma")
+    if not set(app["blocking"]) <= {"unreadable", "hard-to-read", "meaning", "marks"}:
+        raise TokenError("app-colours blocking names a warning bars and screens never give")
+    for seed in derive.Model.APP:
+        spec = app["swatches"][seed]
+        for side in SCHEMES:
+            if not (0.0 <= spec["neutral"][side] <= 1.0 and 0.0 <= spec[side]["lightness"] <= 1.0
+                    and 0.0 <= spec[side]["chroma"] <= 0.37):
+                raise TokenError(f"app-colours swatches {seed} {side}: a lightness in 0 to 1, a chroma in 0 to 0.37")
+        if not all(0 <= hue < 360 for hue in spec["hues"]):
+            raise TokenError(f"app-colours swatches {seed}: hues in 0 to 360")
+
+
 def theme_failures(tokens):
     """Every authored theme derived on each side; a broken rule fails the build, as a token pair does."""
     derive, model = appearance_model(tokens)
@@ -476,6 +525,10 @@ def theme_failures(tokens):
     # Task 16, part 3: a swatch of Your colours never warns over an authored theme on its side.
     out += [f"swatch {seed} {hue}: warns over {theme_id}-{variant}"
             for seed, hue, theme_id, variant in model.swatch_failures()]
+    # Task 56: nor does a swatch of bars or screens.
+    if model.app is not None:
+        out += [f"swatch {seed} {hue}: warns over {theme_id}-{variant}"
+                for seed, hue, theme_id, variant in model.app_swatch_failures()]
     return out
 
 
@@ -1626,6 +1679,25 @@ def appearance_tables(tokens):
     out += table(["Colour", "From", "At least", "Measure", "Warning"],
                  [(f"`{rule['fill']}`", ", ".join(f"`{name}`" for name in rule["from"]), rule["min"], rule.get("measure", "oklab"), rule["warning"])
                   for rule in tokens["separation"]])
+    app = tokens.get("app-colours")
+    if app is not None:
+        out += ["", "Swatches of the whole app (task 56, `app-colours.swatches`): the neutral pair first, then a pair at "
+                "each hue; each derives with no warning of its own over every theme above on its side.", ""]
+        rows = []
+        for seed, swatches in model.app_swatches().items():
+            spec = app["swatches"][seed]
+            for side in SCHEMES:
+                rows.append((f"`{seed}`", side,
+                             f"{number(spec['neutral'][side])}; {number(spec[side]['lightness'])}, {number(spec[side]['chroma'])}",
+                             " ".join(f"`{swatch[side]}`" for swatch in swatches)))
+        out += table(["Seed", "Side", "Neutral; lightness, chroma", "Swatches, the neutral one, then by hue"], rows)
+        out += ["", "The rules of a bar (`app-colours.bars.contrast`), on a person's bars only; the screens keep the rules "
+                "above, and their `surface` stands apart from the grounds of the meanings:", ""]
+        out += table(["Colour", "On", "At least"],
+                     [(f"`{rule['fg']}`", ", ".join(f"`{name}`" for name in rule["on"]), rule["min"])
+                      for rule in app["bars"]["contrast"]]
+                     + [(f"`{rule['fill']}`", ", ".join(f"`{name}`" for name in rule["from"]), f"{rule['min']} (OKLab)")
+                        for rule in app["screens"]["separation"]])
     out += ["", "### Type uses", ""]
     rows = []
     for use, spec in tokens["use-role"].items():

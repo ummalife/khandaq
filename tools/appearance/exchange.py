@@ -9,7 +9,10 @@ base64url, as kind "a" of the link envelope; never a picture. The per-chat map i
 Everything read here is untrusted input: a size cap before anything is decoded, a nesting cap before anything is
 parsed, known keys only, every value of its type and in its range (design/system/tokens.json), an unknown future
 version or an unknown name refused with words that say so. Derived colours are never read: a person's colours are
-seeds, and the receiving client derives them (derive.py), with their warnings.
+seeds, and the receiving client derives them (derive.py), with their warnings. The seeds of the whole app (task 56:
+bars and screens, derive.Model.APP) travel beside the four of the conversation; a client that does not know them
+passes them over, as any unknown key, and a file of the theme custom whose custom holds only them is version 2
+(file_version), which such a client refuses as newer.
 
     python3 -I tools/appearance/exchange.py --show <file or link>   reads one and prints what it gives
 """
@@ -31,6 +34,10 @@ import link_vectors_check as links  # noqa: E402
 
 FORMAT = "khandaq-appearance"
 VERSION = 1
+# Task 56: a file whose custom holds seeds of the whole app only, and none of the conversation's, is version 2, so
+# that a client that knows only the conversation's seeds refuses it as newer (update the app), not as damaged. A file
+# reader takes every version up to this one.
+APP_ONLY_VERSION = 2
 LINK_KIND = "a"
 LINK_VERSION = 1
 SCHEMES = ("light", "dark")
@@ -93,7 +100,7 @@ def compact_json(value):
 def _seeds(raw):
     if not isinstance(raw, dict):
         return {}
-    return {seed: raw[seed].lower() for seed in derive.Model.CUSTOM
+    return {seed: raw[seed].lower() for seed in derive.Model.SEEDS
             if isinstance(raw.get(seed), str) and HEX.fullmatch(raw[seed])}
 
 
@@ -163,10 +170,24 @@ def look_of(model, document, include_photo=False):
     return out
 
 
+def file_version(look):
+    """The version of a file of this look: APP_ONLY_VERSION when its theme is custom and its custom holds seeds of
+    the whole app only (task 56), at its top or on its sides, and none of the conversation's; else VERSION. With an
+    authored theme a client that knows only the conversation's seeds reads such a file as it is, passing them over."""
+    custom = look.get("custom")
+    if look.get("theme") != "custom" or not isinstance(custom, dict):
+        return VERSION
+    sets = [custom] + [custom[side] for side in SCHEMES if isinstance(custom.get(side), dict)]
+    seeds = {key for found in sets for key in found if key in derive.Model.SEEDS}
+    if seeds and not seeds & set(derive.Model.CUSTOM):
+        return APP_ONLY_VERSION
+    return VERSION
+
+
 def file_bytes(look, picture=None):
-    """A file: the format, the version, the look, and the picture (standard base64, padded) when given. Readable
-    JSON; any client's file reads back to the same look, byte for byte or not."""
-    obj = {"format": FORMAT, "version": VERSION, **look}
+    """A file: the format, the version (file_version), the look, and the picture (standard base64, padded) when given.
+    Readable JSON; any client's file reads back to the same look, byte for byte or not."""
+    obj = {"format": FORMAT, "version": file_version(look), **look}
     if picture is not None:
         obj["picture"] = base64.b64encode(picture).decode("ascii")
     return (json.dumps(obj, indent=2, ensure_ascii=True) + "\n").encode("ascii")
@@ -289,7 +310,7 @@ def _custom_in(model, raw):
         if not isinstance(obj, dict):
             raise Refused("damaged", what)
         out = {}
-        for seed in derive.Model.CUSTOM:
+        for seed in derive.Model.SEEDS:
             if obj.get(seed) is not None:
                 out[seed] = _colour(obj[seed], f"{what}.{seed}")
         return out
@@ -450,7 +471,7 @@ def read_file(model, data):
         version = obj.get("version")
         if isinstance(version, bool) or not isinstance(version, int) or version < 1:
             raise Refused("damaged", "version")
-        if version > VERSION:
+        if version > APP_ONLY_VERSION:
             raise Refused("newer", "version")
         picture = _picture(model, obj["picture"]) if "picture" in obj else None
         look = look_in(model, obj, picture is not None)

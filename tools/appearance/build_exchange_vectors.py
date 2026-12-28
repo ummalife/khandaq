@@ -17,6 +17,10 @@ What a client's port must give, exactly:
 - "qr": whether a link of that many characters is shown as a QR code.
 - "jpeg_sizes": the width and height a JPEG's frame header gives, or null.
 - "jpegs": the pictures the cases use, base64.
+- "app": the seeds of the whole app (task 56, bars and screens) in "exports", "files" and "applies", read as above;
+  an export gives "file_version" too, the version of its file (exchange.file_version: 2 when its theme is custom and
+  its custom holds bars and screens only). A client reads them once it knows those seeds; before, it passes them over as any unknown key,
+  and refuses a file of version 2 as newer.
 """
 
 import base64
@@ -174,7 +178,7 @@ FILES = [
     ("an empty file", {"utf8": ""}),
     ("a version that is not a whole number", _file(_with(version="1"))),
     ("version 0", _file(_with(version=0))),
-    ("a version from the future", _file(_with(version=2))),
+    ("a version from the future", _file(_with(version=3))),
     ("a mode that is not a string", _file(_with(mode=5))),
     ("black that is not true or false", _file(_with(black="yes"))),
     ("a colour that is not #rrggbb", _file(_with(theme="custom", custom={"accent": "blue"}))),
@@ -264,6 +268,41 @@ def apply_cases(model):
     ]
 
 
+# Task 56: the seeds of the whole app (bars and screens) travel beside the four of the conversation.
+APP_SIDES = {"theme": "custom",
+             "custom": {"base": "air",
+                        "light": {"accent": "#2A6FDB", "bars": "#FFFFFF", "screens": "#fffcf7"},
+                        "dark": {"bars": "#262626", "screens": "#1B1B1B", "glow": "#ffffff"}}}
+APP_ONE = {"theme": "custom", "custom": {"base": "sand", "bars": "#ffffff", "later": 1}}
+APP_EXPORTS = [
+    ("bars and screens per side beside an accent; an unknown key of a side stays home", APP_SIDES, False),
+    ("bars alone, one set for both sides", APP_ONE, False),
+    ("an authored theme: the person's bars travel beside it, in a file of version 1", dict(APP_ONE, theme="sand"),
+     False),
+]
+APP_FILES = [
+    ("bars and screens per side", _file(_with(theme="custom", custom=APP_SIDES["custom"]))),
+    ("bars alone in a file of version 2, as an exporter writes them",
+     _file(_with(version=2, theme="custom", custom={"base": "rose", "bars": "#E8E0FF"}))),
+    ("version 2 beside a seed of the conversation, which no exporter writes: read all the same",
+     _file(_with(version=2, theme="custom", custom={"base": "rose", "accent": "#2a6fdb", "bars": "#E8E0FF"}))),
+    ("bars alone in a file of version 1, which no exporter writes: read all the same",
+     _file(_with(theme="custom", custom={"base": "rose", "bars": "#E8E0FF"}))),
+    ("bars that are not #rrggbb", _file(_with(theme="custom", custom={"base": "rose", "bars": "white"}))),
+    ("screens that are not a string", _file(_with(theme="custom", custom={"light": {"screens": 7}}))),
+]
+
+
+def app_apply_cases(model):
+    sides = exchange.read_file(model, json.dumps(_with(theme="custom", custom=APP_SIDES["custom"])).encode())
+    full = exchange.read_file(model, json.dumps(GOOD_FILE).encode())["look"]
+    held = {"theme": "custom", "custom": {"base": "rose", "accent": "#00ff00", "bars": "#ffffff"}}
+    return [
+        ("bars and screens come in with the look, the device's own go", held, sides["look"], None, None),
+        ("an authored theme takes the person's bars and screens away with the rest", held, full, None, None),
+    ]
+
+
 def jpeg_size_cases():
     sof = b"\xff\xd8\xff\xc0\x00\x11\x08" + (20000).to_bytes(2, "big") + (15000).to_bytes(2, "big") + b"\x03" + \
         b"\x01\x22\x00\x02\x11\x01\x03\x11\x01" + b"\xff\xd9"
@@ -318,6 +357,24 @@ def build(model):
                 "written": exchange.apply_look(model, document, look, photo_id, samples)}
                for name, document, look, photo_id, samples in apply_cases(model)]
     limit = model.tokens["exchange"]["link-qr-max-chars"]
+    app = {"exports": [], "files": [], "applies": []}
+    for name, document, include in APP_EXPORTS:
+        look = exchange.look_of(model, document, include)
+        link = exchange.link_of(model, look)
+        back = exchange.read_file(model, exchange.file_bytes(look))
+        assert back["ok"] and back["look"] == look, (name, back)
+        from_link = exchange.read_link(model, link)
+        assert from_link["ok"], (name, from_link)
+        app["exports"].append({"case": name, "document": document, "include_photo": include, "look": look,
+                               "file_version": exchange.file_version(look),
+                               "link": link, "link_look": from_link["look"],
+                               "qr": exchange.qr_offered(model, link)})
+    for name, spec in APP_FILES:
+        app["files"].append({"case": name, "input": spec,
+                             **_result(exchange.read_file(model, _input_bytes(model, spec)))})
+    app["applies"] = [{"case": name, "document": document, "look": look, "photo_id": photo_id, "samples": samples,
+                       "written": exchange.apply_look(model, document, look, photo_id, samples)}
+                      for name, document, look, photo_id, samples in app_apply_cases(model)]
     return {
         "how_to_read": __doc__,
         "limits": model.tokens["exchange"],
@@ -332,6 +389,7 @@ def build(model):
                         "size": (lambda s: list(s) if s else None)(exchange.jpeg_size(base64.b64decode(data)))}
                        for name, data in jpeg_size_cases()],
         "jpegs": {"clean": CLEAN, "exif": EXIF},
+        "app": app,
     }
 
 

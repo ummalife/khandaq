@@ -1,5 +1,5 @@
 {
- "how_to_read": "Writes tools/appearance/exchange_vectors.json, the vectors of export and import of the appearance (task 16, stage\n5; design/DESIGN.md \"Export and import, in detail\"; tools/appearance/exchange.py the reference). --check compares\nwithout writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"numbers\": number_text of each value (the numbers of a compact look).\n- \"exports\": from a stored document (and whether the person includes the photo), the look of the file and of the\n  link, the link itself (character for character: the compact JSON in its order, base64url, the check of\n  docs/LINKS.md) and whether it is shown as a QR code. A client's own file of that look must read back to the same\n  look (its bytes need not match).\n- \"files\": what reading a file gives: the look and whether a picture came with it, or the refusal's code. An input\n  is \"utf8\" text or \"base64\" bytes; \"pad_spaces\" appends that many spaces; \"picture_bytes\" puts into the key\n  \"picture\" the base64 of the clean JPEG of \"jpegs\" followed by zero bytes up to that many bytes.\n- \"links\": what reading a link gives: the look, or the code of docs/LINKS.md or of the look.\n- \"applies\": what Apply writes into the device's document.\n- \"qr\": whether a link of that many characters is shown as a QR code.\n- \"jpeg_sizes\": the width and height a JPEG's frame header gives, or null.\n- \"jpegs\": the pictures the cases use, base64.\n",
+ "how_to_read": "Writes tools/appearance/exchange_vectors.json, the vectors of export and import of the appearance (task 16, stage\n5; design/DESIGN.md \"Export and import, in detail\"; tools/appearance/exchange.py the reference). --check compares\nwithout writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"numbers\": number_text of each value (the numbers of a compact look).\n- \"exports\": from a stored document (and whether the person includes the photo), the look of the file and of the\n  link, the link itself (character for character: the compact JSON in its order, base64url, the check of\n  docs/LINKS.md) and whether it is shown as a QR code. A client's own file of that look must read back to the same\n  look (its bytes need not match).\n- \"files\": what reading a file gives: the look and whether a picture came with it, or the refusal's code. An input\n  is \"utf8\" text or \"base64\" bytes; \"pad_spaces\" appends that many spaces; \"picture_bytes\" puts into the key\n  \"picture\" the base64 of the clean JPEG of \"jpegs\" followed by zero bytes up to that many bytes.\n- \"links\": what reading a link gives: the look, or the code of docs/LINKS.md or of the look.\n- \"applies\": what Apply writes into the device's document.\n- \"qr\": whether a link of that many characters is shown as a QR code.\n- \"jpeg_sizes\": the width and height a JPEG's frame header gives, or null.\n- \"jpegs\": the pictures the cases use, base64.\n- \"app\": the seeds of the whole app (task 56, bars and screens) in \"exports\", \"files\" and \"applies\", read as above;\n  an export gives \"file_version\" too, the version of its file (exchange.file_version: 2 when its theme is custom and\n  its custom holds bars and screens only). A client reads them once it knows those seeds; before, it passes them over as any unknown key,\n  and refuses a file of version 2 as newer.\n",
  "limits": {
   "$comment": "Export and import of the appearance (task 16, stage 5, DESIGN.md \"Export and import, in detail\"; tools/appearance/exchange.py): a file is refused above file-max-bytes before it is decoded (the largest photo of stage 3 in base64 and a look); nesting deeper than depth-max is refused before any parser runs; a link's payload above link-payload-max-bytes is refused (the link of docs/LINKS.md holds at most 2048 characters); a link is shown as a QR code only up to link-qr-max-chars (version 20 at error correction M holds 666 bytes), else the file and Copy link are offered.",
   "file-max-bytes": 2162688,
@@ -1433,7 +1433,7 @@
   {
    "case": "a version from the future",
    "input": {
-    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 2,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+    "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 3,\n  \"mode\": \"light\",\n  \"theme\": \"ink\",\n  \"black\": false,\n  \"custom\": null,\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
    },
    "ok": false,
    "code": "newer"
@@ -2289,5 +2289,504 @@
  "jpegs": {
   "clean": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwC3RRRX5UfpZ//Z",
   "exif": "/9j/4AAQSkZJRgABAQAAAQABAAD/4QBWRXhpZgAATU0AKgAAAAgAAwEPAAIAAAAHAAAAMgESAAMAAAABAAYAAJADAAIAAAAUAAAAOgAAAABDYW1lcmEAADIwMjY6MTI6MDYgMDg6MDA6MDAA/+IAkElDQ19QUk9GSUxFAAEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gADeP/bAEMABQMEBAQDBQQEBAUFBQYHDAgHBwcHDwsLCQwRDxISEQ8RERMWHBcTFBoVEREYIRgaHR0fHx8TFyIkIh4kHB4fHv/bAEMBBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIAAgACAMBIgACEQEDEQH/xAAfAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgv/xAC1EAACAQMDAgQDBQUEBAAAAX0BAgMABBEFEiExQQYTUWEHInEUMoGRoQgjQrHBFVLR8CQzYnKCCQoWFxgZGiUmJygpKjQ1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4eLj5OXm5+jp6vHy8/T19vf4+fr/xAAfAQADAQEBAQEBAQEBAAAAAAAAAQIDBAUGBwgJCgv/xAC1EQACAQIEBAMEBwUEBAABAncAAQIDEQQFITEGEkFRB2FxEyIygQgUQpGhscEJIzNS8BVictEKFiQ04SXxFxgZGiYnKCkqNTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqCg4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2dri4+Tl5ufo6ery8/T19vf4+fr/2gAMAwEAAhEDEQA/ALdFFFflR+ln/9k="
+ },
+ "app": {
+  "exports": [
+   {
+    "case": "bars and screens per side beside an accent; an unknown key of a side stays home",
+    "document": {
+     "theme": "custom",
+     "custom": {
+      "base": "air",
+      "light": {
+       "accent": "#2A6FDB",
+       "bars": "#FFFFFF",
+       "screens": "#fffcf7"
+      },
+      "dark": {
+       "bars": "#262626",
+       "screens": "#1B1B1B",
+       "glow": "#ffffff"
+      }
+     }
+    },
+    "include_photo": false,
+    "look": {
+     "mode": "system",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "air",
+      "light": {
+       "accent": "#2a6fdb",
+       "bars": "#ffffff",
+       "screens": "#fffcf7"
+      },
+      "dark": {
+       "bars": "#262626",
+       "screens": "#1b1b1b"
+      }
+     },
+     "background": {
+      "kind": "none"
+     },
+     "type": {
+      "message": 1.0,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "plex"
+      }
+     }
+    },
+    "file_version": 1,
+    "link": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImN1c3RvbSIsImN1c3RvbSI6eyJiYXNlIjoiYWlyIiwibGlnaHQiOnsiYWNjZW50IjoiIzJhNmZkYiIsImJhcnMiOiIjZmZmZmZmIiwic2NyZWVucyI6IiNmZmZjZjcifSwiZGFyayI6eyJiYXJzIjoiIzI2MjYyNiIsInNjcmVlbnMiOiIjMWIxYjFiIn19fQ.3B207D",
+    "link_look": {
+     "mode": "system",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "air",
+      "light": {
+       "accent": "#2a6fdb",
+       "bars": "#ffffff",
+       "screens": "#fffcf7"
+      },
+      "dark": {
+       "bars": "#262626",
+       "screens": "#1b1b1b"
+      }
+     },
+     "background": {
+      "kind": "none"
+     },
+     "type": {
+      "message": 1.0,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "plex"
+      }
+     }
+    },
+    "qr": true
+   },
+   {
+    "case": "bars alone, one set for both sides",
+    "document": {
+     "theme": "custom",
+     "custom": {
+      "base": "sand",
+      "bars": "#ffffff",
+      "later": 1
+     }
+    },
+    "include_photo": false,
+    "look": {
+     "mode": "system",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "sand",
+      "bars": "#ffffff"
+     },
+     "background": {
+      "kind": "none"
+     },
+     "type": {
+      "message": 1.0,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "plex"
+      }
+     }
+    },
+    "file_version": 2,
+    "link": "https://khandaq.org/a#1.eyJ0aGVtZSI6ImN1c3RvbSIsImN1c3RvbSI6eyJiYXNlIjoic2FuZCIsImJhcnMiOiIjZmZmZmZmIn19.92F68B",
+    "link_look": {
+     "mode": "system",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "sand",
+      "bars": "#ffffff"
+     },
+     "background": {
+      "kind": "none"
+     },
+     "type": {
+      "message": 1.0,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "plex"
+      }
+     }
+    },
+    "qr": true
+   },
+   {
+    "case": "an authored theme: the person's bars travel beside it, in a file of version 1",
+    "document": {
+     "theme": "sand",
+     "custom": {
+      "base": "sand",
+      "bars": "#ffffff",
+      "later": 1
+     }
+    },
+    "include_photo": false,
+    "look": {
+     "mode": "system",
+     "theme": "sand",
+     "black": false,
+     "custom": {
+      "base": "sand",
+      "bars": "#ffffff"
+     },
+     "background": {
+      "kind": "none"
+     },
+     "type": {
+      "message": 1.0,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "plex"
+      }
+     }
+    },
+    "file_version": 1,
+    "link": "https://khandaq.org/a#1.eyJ0aGVtZSI6InNhbmQiLCJjdXN0b20iOnsiYmFzZSI6InNhbmQiLCJiYXJzIjoiI2ZmZmZmZiJ9fQ.EF6D86",
+    "link_look": {
+     "mode": "system",
+     "theme": "sand",
+     "black": false,
+     "custom": {
+      "base": "sand",
+      "bars": "#ffffff"
+     },
+     "background": {
+      "kind": "none"
+     },
+     "type": {
+      "message": 1.0,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "plex"
+      }
+     }
+    },
+    "qr": true
+   }
+  ],
+  "files": [
+   {
+    "case": "bars and screens per side",
+    "input": {
+     "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"base\": \"air\",\n    \"light\": {\n      \"accent\": \"#2A6FDB\",\n      \"bars\": \"#FFFFFF\",\n      \"screens\": \"#fffcf7\"\n    },\n    \"dark\": {\n      \"bars\": \"#262626\",\n      \"screens\": \"#1B1B1B\",\n      \"glow\": \"#ffffff\"\n    }\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+    },
+    "ok": true,
+    "look": {
+     "mode": "light",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "air",
+      "light": {
+       "accent": "#2a6fdb",
+       "bars": "#ffffff",
+       "screens": "#fffcf7"
+      },
+      "dark": {
+       "bars": "#262626",
+       "screens": "#1b1b1b"
+      }
+     },
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    },
+    "picture": false
+   },
+   {
+    "case": "bars alone in a file of version 2, as an exporter writes them",
+    "input": {
+     "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 2,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"base\": \"rose\",\n    \"bars\": \"#E8E0FF\"\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+    },
+    "ok": true,
+    "look": {
+     "mode": "light",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "rose",
+      "bars": "#e8e0ff"
+     },
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    },
+    "picture": false
+   },
+   {
+    "case": "version 2 beside a seed of the conversation, which no exporter writes: read all the same",
+    "input": {
+     "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 2,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"base\": \"rose\",\n    \"accent\": \"#2a6fdb\",\n    \"bars\": \"#E8E0FF\"\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+    },
+    "ok": true,
+    "look": {
+     "mode": "light",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "rose",
+      "accent": "#2a6fdb",
+      "bars": "#e8e0ff"
+     },
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    },
+    "picture": false
+   },
+   {
+    "case": "bars alone in a file of version 1, which no exporter writes: read all the same",
+    "input": {
+     "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"base\": \"rose\",\n    \"bars\": \"#E8E0FF\"\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+    },
+    "ok": true,
+    "look": {
+     "mode": "light",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "rose",
+      "bars": "#e8e0ff"
+     },
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    },
+    "picture": false
+   },
+   {
+    "case": "bars that are not #rrggbb",
+    "input": {
+     "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"base\": \"rose\",\n    \"bars\": \"white\"\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+    },
+    "ok": false,
+    "code": "damaged"
+   },
+   {
+    "case": "screens that are not a string",
+    "input": {
+     "utf8": "{\n  \"format\": \"khandaq-appearance\",\n  \"version\": 1,\n  \"mode\": \"light\",\n  \"theme\": \"custom\",\n  \"black\": false,\n  \"custom\": {\n    \"light\": {\n      \"screens\": 7\n    }\n  },\n  \"background\": {\n    \"kind\": \"gradient\",\n    \"gradient\": \"linear\",\n    \"brightness\": -0.02\n  },\n  \"density\": \"regular\",\n  \"type\": {\n    \"message\": 1.25,\n    \"interface\": 1.1,\n    \"weight\": \"regular\",\n    \"spacing\": \"normal\",\n    \"families\": {\n      \"latin\": \"plex\",\n      \"arabic\": \"naskh\"\n    }\n  }\n}"
+    },
+    "ok": false,
+    "code": "damaged"
+   }
+  ],
+  "applies": [
+   {
+    "case": "bars and screens come in with the look, the device's own go",
+    "document": {
+     "theme": "custom",
+     "custom": {
+      "base": "rose",
+      "accent": "#00ff00",
+      "bars": "#ffffff"
+     }
+    },
+    "look": {
+     "mode": "light",
+     "theme": "custom",
+     "black": false,
+     "custom": {
+      "base": "air",
+      "light": {
+       "accent": "#2a6fdb",
+       "bars": "#ffffff",
+       "screens": "#fffcf7"
+      },
+      "dark": {
+       "bars": "#262626",
+       "screens": "#1b1b1b"
+      }
+     },
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    },
+    "photo_id": null,
+    "samples": null,
+    "written": {
+     "theme": "custom",
+     "custom": {
+      "base": "air",
+      "light": {
+       "accent": "#2a6fdb",
+       "bars": "#ffffff",
+       "screens": "#fffcf7"
+      },
+      "dark": {
+       "bars": "#262626",
+       "screens": "#1b1b1b"
+      }
+     },
+     "format": "khandaq-appearance",
+     "version": 1,
+     "mode": "light",
+     "black": false,
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    }
+   },
+   {
+    "case": "an authored theme takes the person's bars and screens away with the rest",
+    "document": {
+     "theme": "custom",
+     "custom": {
+      "base": "rose",
+      "accent": "#00ff00",
+      "bars": "#ffffff"
+     }
+    },
+    "look": {
+     "mode": "light",
+     "theme": "ink",
+     "black": false,
+     "custom": null,
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    },
+    "photo_id": null,
+    "samples": null,
+    "written": {
+     "theme": "ink",
+     "format": "khandaq-appearance",
+     "version": 1,
+     "mode": "light",
+     "black": false,
+     "background": {
+      "kind": "gradient",
+      "gradient": "linear",
+      "brightness": -0.02
+     },
+     "density": "regular",
+     "type": {
+      "message": 1.25,
+      "interface": 1.1,
+      "weight": "regular",
+      "spacing": "normal",
+      "families": {
+       "latin": "plex",
+       "arabic": "naskh"
+      }
+     }
+    }
+   }
+  ]
  }
 }

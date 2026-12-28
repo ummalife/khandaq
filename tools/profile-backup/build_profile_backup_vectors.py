@@ -819,7 +819,7 @@ def build(slow: bool) -> dict:
             backup_case("an optional section of a newer version is skipped", unknown_optional, x),
             backup_case("the look of a newer version is not restored, the rest is",
                         full_content(mutate=lambda parts: parts.update(
-                            look=look_file(False).replace(b'"version": 1', b'"version": 2'))), x),
+                            look=look_file(False).replace(b'"version": 1', b'"version": 3'))), x),
             backup_case("no files: the history names them, they are not here",
                         full_content(mutate=lambda parts: parts.update(
                             files={}, meta=meta(ref.counts_of([l for _, l in parts["chats"]], {}), "ios",

@@ -4274,9 +4274,10 @@ colour. A photo wallpaper travels as `{"kind": "photo", "dim", "blur"}` with its
 "Include my photo"; else as `{"kind": "photo"}`, which tells the receiver to keep its own wallpaper.
 
 **The file**, `appearance-YYYY-MM-DD.khandaq-appearance` (the date of the export; nothing of the person in the name):
-JSON with `"format": "khandaq-appearance"`, `"version": 1` and the look, readable, any key order
-(`exchange.file_bytes`). "Include my photo (N KB)" is a switch under Export, off each time the screen opens, shown
-only while the wallpaper of every chat is a photo whose file is on the device; N is the size of the stored JPEG,
+JSON with `"format": "khandaq-appearance"`, `"version": 1` (2 when the theme is `custom` and `custom` holds only the
+seeds of the whole app, "Colours of the whole app") and the look, readable, any key order (`exchange.file_bytes`).
+"Include my photo (N KB)" is a switch under Export, off each time the screen opens, shown only while the wallpaper of
+every chat is a photo whose file is on the device; N is the size of the stored JPEG,
 which goes into the key `picture` in standard base64. The stage 3 limits hold: the stored picture is already at most
 1.5 MB and clean, and the receiver treats it as a picture from the picker. A whole file is at most
 `exchange.file-max-bytes` (2 MiB and 64 KiB: the largest photo in base64 and a look); without a photo it is about
@@ -4310,8 +4311,8 @@ decides:
    by the type of its NSNumber (macOS 27, 09.12.2026), so iOS reads with its own. `org.json`, which refuses two equal
    keys, is not used for this.
 3. A file is an object with `"format": "khandaq-appearance"` (else `not_appearance`) and a whole `version` from 1
-   (else `damaged`); a version above 1 is refused as `newer`. A link's version is that of the envelope
-   (`unsupported_version` above 1).
+   (else `damaged`); a version above 2 is refused as `newer` (above 1 before task 56). A link's version is that
+   of the envelope (`unsupported_version` above 1).
 4. Known keys only: every other key, `chats` and any colour other than the seeds of `custom` among them, is passed
    over and never stored. Each known value is of its type (`damaged` if not) and in its range of `tokens.json`
    (`backgrounds.ranges`, `type-scale`; `damaged` if not, never clamped, since no exporter writes it); a name this
@@ -4400,6 +4401,128 @@ The words of stage 5 (the Arabic and Chinese ones wait for proof-reading):
 | The preview | Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay. | «Применить» заменит тему, цвета, обои и настройки текста. Обои отдельных чатов останутся. | يستبدل «تطبيق» السمة والألوان والخلفية وإعدادات النص. تبقى خلفيات الدردشات المنفردة. | “应用”将替换你的主题、颜色、壁纸和文字设置。单个聊天的壁纸保持不变。 |
 | | The photo is not included: your wallpaper stays as it is. | Фото не включено: ваши обои останутся прежними. | الصورة غير مضمّنة: تبقى خلفيتك كما هي. | 未包含照片：你的壁纸保持不变。 |
 
+### Colours of the whole app (task 56, 28.12.2026)
+
+Your colours reached the conversation only: the accent, the two bubbles and its ground. Task 56 adds two seeds per
+side, so that a person colours the rest of the app too, and a guard of contrast that keeps every text and mark on
+them readable. The reference is `tools/appearance/derive.py` (`Model.APP`, `lay_bars`, `lay_screens`,
+`app_warnings`, `resolve_app`); the constants are `app-colours` in `tokens.json`; the vectors are `app` in
+`theme_vectors.json` and in `exchange_vectors.json`. The reference and its vectors come first (level 0); the clients
+follow: Android (level 1: a person's colours through its resources, the accent on every screen; level 2: bars and
+screens), iOS (level 3), the desktop (level 4). PARITY APP-15.
+
+| Seed | Group | The phones | The desktop |
+| --- | --- | --- | --- |
+| `bars` | Menu and headers | the main menu (the tabs at the bottom), the header of every screen, and the system bars beside them: the status bar over a header, the navigation bar under the tabs | the top of the left column and the header of the window |
+| `screens` | Screen background | the grounds of the lists and the pages; popup menus, sheets and dialogs take a step of it (`raised`) | the same: the lists, the pages, Settings, menus and dialogs |
+
+- **Where they are kept.** `custom.light.bars`, `custom.light.screens` and the same in `custom.dark`, or at the top of
+  `custom` for both sides, beside the four seeds of the conversation and read as they are (`derive.resolve_app`,
+  vectors `app.documents`): a `#rrggbb`, else left out. They hold while `theme` is `custom`, as the other seeds; an
+  element without its seed draws as it did. Apply writes them as it writes the other seeds; Reset colours takes them
+  out with the rest; an authored theme leaves them in `custom` for Your colours to find again.
+- **The screen.** Your colours gets two groups after Chat background: **Menu and headers** and **Screen background**.
+  Each starts with "Theme's", then the neutral pair (white on the light side; a dark grey on the dark side), then a
+  pair at each of eleven hues, then "Other colour": the swatches of `app-colours.swatches` (vectors `app.swatches`,
+  the table "Themes" under Tokens), each with no warning of its own over every authored theme on its side, or the
+  build fails. The preview draws the header of its conversation on `bar` and a row of the chat list on `surface`, so
+  both groups show what they change.
+
+**Screens.** `surface` is the seed. Each other ground of `app-colours.screens.steps` (`bg`, `raised`, `sunken`,
+`field-fill`, `line`) keeps the difference of lightness the theme has between it and `surface` on that side, in the
+seed's hue and chroma; `selected` keeps its own hue and chroma at its difference. Every colour of `derive.fitted`, and
+`line-strong`, then moves in lightness to its rules on the new grounds, as in any palette. The conversation keeps its
+own ground: `chat-ground` is the theme's, or the seed of Chat background, under any wallpaper.
+
+- **Black.** The seed is stronger than black (28.12.2026): with black on, a person's screens keep their colour,
+  and their steps are measured on the dark side before black. Without the seed the screens are black, as before.
+- **One side.** The screens keep the inks of their side: there is no automatic ink here, since every text, mark and
+  bubble of a screen would have to change with it. A screens colour from the other side (a dark one on the light side)
+  breaks the rules of the inks, and the warnings say so; Fix brings it back to its side.
+
+**Bars.** `bar` is the seed. `bar-line` (the hairline between a bar and the screen) is a step of it: on a light bar
+(OKLCH lightness 0.5 or more) 0.08 darker, on a dark one 0.12 lighter. `bar-selected` (the plate of the chosen tab,
+where a client draws one) starts as a step too (0.055 darker or 0.06 lighter, at 1.25 times the chroma) and moves on
+in lightness until it stands 3:1 from the bar. `bar-ink` is the theme's dark or light ink (`ink` and `on-ink` of the
+side), whichever stands further from `bar` (rule 6 of the derivation), fitted to 7:1 on it. `bar-ink-2`,
+`bar-accent`, `bar-on-selected`, `bar-live`, `bar-danger` and `bar-focus` start from `ink-2`, `accent`, `accent`,
+`live`, `danger` and `focus` of the palette in force and move in lightness to their rules (the table under Tokens), in
+that order: `bar-on-selected`, what stands on the plate, on the plate alone, the others on the bar. The roles of a bar
+exist only in a palette with a bars seed.
+
+- **Rule 7: the chosen tab has a sign besides its colour** (28.12.2026), on every client:
+  - Android: the plate under its icon (the active indicator) and its name in semibold (`AirTabBar`); at the largest
+    text the whole cell of the chosen tab takes the plate, with no icon.
+  - iOS: its name at weight 600 (`AirTabButton`); its icon is the same chosen or not (`AirTabs.item`), so level 3
+    gives the chosen tab a filled icon. There is no plate on iOS.
+  - The desktop: the filter chosen in the band is a filled pill (its ground in `ink`, its words in `on-ink`,
+    `AirPill`), and a toggle that is on stands on a plate (`selected`, `AirIconButton`).
+
+  Where a plate stands, it is 3:1 from the bar, and what stands on it takes `bar-on-selected`, fitted on the plate
+  alone: the icon of the chosen tab on Android, and its name where the name stands on the plate. What stands on the
+  bar takes `bar-accent`: the name under the plate on Android, the whole chosen tab on iOS. The ring of the focus
+  stands on the bar, around the tab and outside its plate (on the desktop the ring is drawn inside the box of a
+  control today, `AirPaint::focusRing`: level 4 draws it outside a plate). Whatever the bar, every role of it reaches
+  4.5:1, or its 3:1 for a plate or a ring, since any colour stands at least 4.5:1 from black or from white, the side
+  `fit` takes: no bar holds Apply, and the most a mid or saturated bar does is leave its titles under their 7:1
+  (`hard-to-read`).
+
+- **The system bars** beside a bar take `bar`, and their icons its side: dark icons on a light bar, light ones on a
+  dark bar, whatever the mode.
+- **iOS** draws its own bar of the tabs on every version (`AirTabBar`; the system's bar stays hidden, since iOS 27
+  draws it as floating glass): `bar` colours it as on Android, `bar-accent` the chosen tab. From iOS 26 the buttons of
+  a header stand in the system's glass capsules, which keep their glass (28.12.2026): `bar` colours the header around
+  them. A difference that stays.
+- **Android.** On Android 11 and later a person's colours reach every colour of the resources, not only the roles
+  drawn in code: a resources loader (`ResourcesLoader`) over a table of the app's own, built on the device, gives each
+  colour role of the theme the person's colour, the accent on every screen among them. On Android 8 to 10 the main
+  elements are coloured in code (the tabs, the headers, the grounds of the lists and the pages); PARITY APP-15 says
+  so.
+
+**The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
+bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,
+dark: ..."). The warnings of the conversation's seeds stay as they were: what breaks without bars and screens too
+stays theirs. One warning per group and code, after those of the conversation, in this order:
+
+| Code | When | Holds Apply |
+| --- | --- | --- |
+| `unreadable` | text of a rule of 4.5:1 or more falls under 4.5:1 | yes |
+| `hard-to-read` | text holds 4.5:1 but not its 7:1 | no |
+| `meaning` | `surface` closer than 0.03 (OKLab) to `live-soft`, `transit-soft`, `danger-soft` or `private-soft` | no |
+| `marks` | a mark, a line or a ring falls under its 3:1 | yes |
+
+`marks` holds Apply in these two groups (`app-colours.blocking`, 28.12.2026): a ring or a mark that cannot be seen
+is a control or a state that cannot be found. A bar gives neither of the two that hold Apply (rule 7 above). A
+warning that holds Apply has Fix only, as `unreadable` everywhere. Fix is the nearest lightness that clears every
+warning of that group on that side, darker first at each step, as for a fill; when there is none (`fix` null), the
+person picks another colour or "Theme's". Each warning of the vectors carries `blocks`.
+
+- **Export and import.** `bars` and `screens` travel in `custom` beside the four seeds (`exchange.py` reads
+  `Model.SEEDS`; vectors `app`). A client before its level passes them over, as it passes over any key it does not
+  know, and keeps the rest. A file of the theme `custom` whose `custom` holds bars and screens only, and none of the
+  four, is version 2 (`exchange.file_version`; every other file stays version 1): such a client refuses it as
+  `newer`, whose words say to update the app, where version 1 would read as `damaged`, no seed it knows being
+  there. A reader takes versions 1 and 2. A link keeps version 1 of the kind `a`: a version 2 would need the site's
+  `link.js` to take it first, so an older client still refuses such a link as damaged.
+
+The words (the Arabic and Chinese ones wait for proof-reading, as those of part 3); the other words of a warning are
+those of part 3:
+
+| | en | ru | ar | zh |
+| --- | --- | --- | --- | --- |
+| Groups | Menu and headers | Меню и шапки | القائمة ورؤوس الشاشات | 菜单和标题栏 |
+| | Screen background | Фон экранов | خلفية الشاشات | 屏幕背景 |
+| `meaning` of the screens, `live-soft` | Looks like the background of online | Похоже на фон «в сети» | يشبه خلفية «متصل» | 看起来像“在线”的背景 |
+| `transit-soft` | Looks like the background of a message on its way | Похоже на фон сообщения в пути | يشبه خلفية رسالة في الطريق | 看起来像发送中消息的背景 |
+| `danger-soft` | Looks like the background of an error | Похоже на фон ошибки | يشبه خلفية الخطأ | 看起来像错误的背景 |
+| `private-soft` | Looks like the background of a private message | Похоже на фон личного сообщения | يشبه خلفية رسالة خاصة | 看起来像私密消息的背景 |
+
+**Tests per client.** The port against `app.custom` (every colour within `tolerance`, each warning with its code,
+seed, token, against, fix and `blocks`), `app.documents` and `app.swatches` (exactly), and the `app` vectors of the
+exchange; Apply waiting on a warning that holds it; snapshots or grabs of a list, a header and the main menu in
+bars and screens, light, dark and black, in English and Arabic. A person's colours are derived once per choice and
+per side, as in part 3, never per draw.
+
 ### One token system
 
 - `tokens.json` holds the seeds of the themes (`themes`), the constants of the derivation (`derive`) with the roles
@@ -4459,7 +4582,7 @@ rest of stage 2; stage 3; stage 5. Stage 4 comes before the themes because it cl
 
 Parity rows APP-01 to APP-07 (`docs/PARITY.md`): themes and black, your own colours, chat backgrounds, a
 background per chat, the face chosen by the script of the text, font settings, export and import of the
-appearance. SET-01 and SET-02 point to them.
+appearance. SET-01 and SET-02 point to them. The colours of the whole app (task 56): APP-15.
 
 ### Visual tests
 
@@ -4727,6 +4850,29 @@ Separation (OKLab distance; `colour` leaves lightness out):
 | `bubble-own` | `private-soft`, `transit-tray`, `danger-soft` | 0.03 | oklab | meaning |
 | `accent` | `live`, `transit`, `danger`, `private`, `focus` | 0.04 | colour | accent-meaning |
 | `mark-seen` | `live`, `transit`, `danger`, `private`, `focus` | 0.04 | colour | accent-meaning |
+
+Swatches of the whole app (task 56, `app-colours.swatches`): the neutral pair first, then a pair at each hue; each derives with no warning of its own over every theme above on its side.
+
+| Seed | Side | Neutral; lightness, chroma | Swatches, the neutral one, then by hue |
+| --- | --- | --- | --- |
+| `bars` | light | 1; 0.955, 0.035 | `#ffffff` `#ffebea` `#ffece2` `#fdeed6` `#f1f3d8` `#e4f6e0` `#daf8ec` `#d6f8f9` `#dff4ff` `#e8f1ff` `#efeeff` `#fbe9ff` |
+| `bars` | dark | 0.27; 0.3, 0.045 | `#262626` `#422424` `#402719` `#3a2b11` `#2f3014` `#21331d` `#12352a` `#0a3537` `#123240` `#202e44` `#2d2a43` `#38263c` |
+| `screens` | light | 1; 0.992, 0.012 | `#ffffff` `#fffbfb` `#fffcfa` `#fffcf7` `#fdfdf4` `#f8fff7` `#f6fffb` `#f5ffff` `#f9fdff` `#fbfcff` `#fcfcff` `#fefbff` |
+| `screens` | dark | 0.22; 0.22, 0.02 | `#1b1b1b` `#231717` `#221812` `#201a10` `#1b1b11` `#161d14` `#111e19` `#0f1d1e` `#111c22` `#151b24` `#1a1923` `#1f1820` |
+
+The rules of a bar (`app-colours.bars.contrast`), on a person's bars only; the screens keep the rules above, and their `surface` stands apart from the grounds of the meanings:
+
+| Colour | On | At least |
+| --- | --- | --- |
+| `bar-ink` | `bar` | 7.0 |
+| `bar-ink-2` | `bar` | 4.5 |
+| `bar-accent` | `bar` | 4.5 |
+| `bar-selected` | `bar` | 3.0 |
+| `bar-on-selected` | `bar-selected` | 4.5 |
+| `bar-live` | `bar` | 4.5 |
+| `bar-danger` | `bar` | 4.5 |
+| `bar-focus` | `bar` | 3.0 |
+| `surface` | `live-soft`, `transit-soft`, `danger-soft`, `private-soft` | 0.03 (OKLab) |
 
 ### Type uses
 

@@ -26,6 +26,11 @@ exactly but "samples" and "blurs" within "tolerance"): "sizes" the upright and k
 two samples from its pixels, "stored" the samples an entry keeps (null: take them again), "drawn" what a conversation
 draws when a photo's file is or is not in the folder, "sweeps" the names the sweep deletes, "entries" the entry a newly
 chosen photo starts as, "jpegs" the markers of a written file and whether it is clean. The geometry of the patterns is tools/appearance/patterns.json, written by patterns.py.
+"app" (task 56, the colours of the whole app): "custom" as above for a person's bars and screens, each of their
+warnings with "blocks" (whether it holds Apply), the roles of a bar in the palette only where bars are given;
+"documents" what resolve_app reads (exactly: "app" the bars and screens of the side in force, null for an authored
+theme); "swatches" the swatches of bars and screens, the neutral pair first with "hue" null (exactly). A client reads
+"app" once its level of task 56 is in.
 """
 
 import json
@@ -199,6 +204,57 @@ DOCUMENTS = [
     ({"theme": "custom"}, False),
 ]
 
+# Task 56: a person's bars and screens, alone and beside the other seeds: quiet cases; a mid-grey bar on each side
+# and a saturated one, whose titles cannot reach 7:1 (hard to read, which holds nothing: the plate of the chosen tab
+# and what stands on it are fitted, so no bar holds Apply); each warning of the screens, a colour from the other
+# side on each side; black; the high contrast theme.
+APP_CUSTOM = [
+    ("air", "light", {"bars": "#ffffff"}),
+    ("air", "dark", {"bars": "#ffffff"}),
+    ("air", "dark", {"bars": "#808080"}),
+    ("air", "light", {"bars": "#808080"}),
+    ("air", "light", {"bars": "#00675a"}),
+    ("sand", "light", {"screens": "#fffcf7"}),
+    ("air", "light", {"screens": "#fff4e0"}),
+    ("air", "light", {"screens": "#1c252f"}),
+    ("air", "dark", {"screens": "#ffffff"}),
+    ("rose", "black", {"screens": "#1f1820", "bars": "#ffffff"}),
+    ("contrast", "light", {"screens": "#fbfcff", "bars": "#e8e0ff", "accent": "#2a6fdb"}),
+    ("emerald", "dark", {"bars": "#0a3537", "bubble-own": "#244963"}),
+]
+# What a client reads of bars and screens in a stored document (resolve_app), with the system light or dark.
+APP_DOCUMENTS = [
+    ({"theme": "custom", "custom": {"base": "sand", "bars": "#FFFFFF"}}, False),
+    ({"theme": "custom", "custom": {"base": "air", "light": {"screens": "#fffcf7", "accent": "#2a6fdb"},
+                                    "dark": {"bars": "#262626"}}}, True),
+    ({"theme": "custom", "custom": {"base": "air", "light": {"screens": "#fffcf7", "accent": "#2a6fdb"},
+                                    "dark": {"bars": "#262626"}}}, False),
+    ({"theme": "sand", "custom": {"base": "rose", "bars": "#ffffff"}}, False),
+    ({"theme": "custom", "black": True, "custom": {"base": "rose", "dark": {"screens": "#1f1820", "bars": "white"}}},
+     True),
+    ({"theme": "custom", "custom": {"base": "ink", "light": {"bars": "#12345", "screens": 7}}}, False),
+    ({"theme": "custom", "custom": {"bars": "#ffffff"}}, True),
+]
+
+
+def app_vectors(model):
+    """Task 56: what derive.py makes of a person's bars and screens ("custom", each warning saying whether it holds
+    Apply), what a client reads of them in a document ("documents") and their swatches, none warning ("swatches")."""
+    failures = model.app_swatch_failures()
+    if failures:
+        raise SystemExit(f"swatches of bars and screens warn: {failures[:4]}; derive.py tells why")
+    custom = []
+    for base, variant, colours in APP_CUSTOM:
+        palette, warnings = model.custom_palette(base, colours, variant)
+        custom.append({"base": base, "variant": variant, "custom": colours,
+                       "palette": dict(sorted(palette.items())), "warnings": warnings})
+    return {
+        "custom": custom,
+        "documents": [{"document": document, "system_dark": dark, **derive.resolve_app(model, document, dark)}
+                      for document, dark in APP_DOCUMENTS],
+        "swatches": model.app_swatches(),
+    }
+
 
 def build():
     model = derive.Model.load()
@@ -242,6 +298,7 @@ def build():
         "type": type_vectors(model),
         "swatches": swatch_vectors(model),
         "backgrounds": background_vectors(model),
+        "app": app_vectors(model),
     }
 
 

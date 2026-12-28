@@ -824,6 +824,39 @@ public final class NgcGroupFileTransfer
         return ids;
     }
 
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): the transfer ids, in lower case, of our files of the
+     * group {@code groupId} that have not gone whole, as this run knows them: those pending, their send queued or
+     * going, or waiting for a member. A send of ours is pending before it goes (HelperGroup.send_group_file), and no
+     * more once its file went whole, before the send ends (outgoingSent). Memory only.
+     */
+    static java.util.Set<String> ownSendsOf(final String groupId)
+    {
+        final java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        if (groupId != null)
+        {
+            idsAfter(pendingSends, stateKey(groupId, ""), ids);
+        }
+        return ids;
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rules 2 and 5): the transfer ids, in lower case, of the files
+     * of the group {@code groupId} with a serve to a member queued or going, of the whole file or of the chunks it
+     * asked for. Memory only.
+     */
+    static java.util.Set<String> servesOf(final String groupId)
+    {
+        final java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        if (groupId != null)
+        {
+            final String prefix = beginResendKey(groupId, "");
+            idsAfter(inflightServes, prefix, ids);
+            idsAfter(SERVES.keysWith(prefix), prefix, ids);
+        }
+        return ids;
+    }
+
     /** KHANDAQ (MED-16): whether a send of ours or a serve of a file of the group {@code groupId} is queued or goes. */
     static boolean sendsGoIn(final String groupId)
     {
@@ -838,10 +871,8 @@ public final class NgcGroupFileTransfer
         {
             return ids;
         }
-        final String prefix = beginResendKey(groupId, "");
-        idsAfter(inflightOwnSends, prefix, ids);
-        idsAfter(inflightServes, prefix, ids);
-        idsAfter(SERVES.keysWith(prefix), prefix, ids);
+        idsAfter(inflightOwnSends, beginResendKey(groupId, ""), ids);
+        ids.addAll(servesOf(groupId));
         return ids;
     }
 
@@ -4536,6 +4567,29 @@ public final class NgcGroupFileTransfer
             for (final String msgIdHash : sendsOf(groupId))
             {
                 forgetOutgoing(groupId, msgIdHash);
+            }
+        });
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): the group {@code groupId} is left here: each file of
+     * ours it sends or keeps to send is cancelled as its Cancel cancels it (HelperGroup.cancel_ngc_file_send_by_user):
+     * said not sent, with Send again, its mark gone, one an earlier run left that this run has not read yet too (the
+     * marks are read first, once in a run). Off the calling thread, after the state work queued before it: the user's
+     * cancel writes to the database.
+     */
+    static void cancelOwnSendsOfGroup(final String groupId)
+    {
+        if (groupId == null)
+        {
+            return;
+        }
+        ensurePendingSendsLoaded();
+        runState(() ->
+        {
+            for (final String msgIdHash : ownSendsOf(groupId))
+            {
+                HelperGroup.cancel_ngc_file_send_by_user(groupId, msgIdHash);
             }
         });
     }

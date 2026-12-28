@@ -8810,6 +8810,10 @@ public class HelperGroup
     // Session-only cancels ("a newer send superseded this one"). Values are always TRUE; an entry is
     // dropped again by any resume/retry, so a superseded send still resumes on its own.
     private static final ConcurrentHashMap<String, Boolean> ngc_cancelled_sends = new ConcurrentHashMap<>();
+    // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rules 2 and 4): per group, in lower case, the files whose
+    // serves stopped as the group was left (stop_ngc_serves_at_leave), until it lets us in again (on_group_let_us_in).
+    private static final ConcurrentHashMap<String, java.util.Set<String>> ngc_serves_stopped_at_leave =
+            new ConcurrentHashMap<>();
     // KHANDAQ (audit2 #5): in-memory mirror of the persisted USER cancels. This set is one-way:
     // cancel_ngc_file_send_by_user() adds, and only retry_group_file_send() (the user "retry" button)
     // removes. Nothing on the automatic-retry path may touch it.
@@ -9044,6 +9048,25 @@ public class HelperGroup
         clear_ngc_outgoing_send_complete(groupId, msgIdHash);
         clear_ngc_file_transfer_progress(groupId, msgIdHash);
         post_group_file_progress_refresh(groupId, msgIdHash);
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rules 2 and 4): the group {@code groupId} is left here: the
+     * serves of the files {@code msgIdHashes} to its members stop now, as a session cancel stops them, and go again,
+     * when asked, once the group lets us in again in this run (on_group_let_us_in).
+     */
+    static void stop_ngc_serves_at_leave(final String groupId, final java.util.Set<String> msgIdHashes)
+    {
+        if (groupId == null || msgIdHashes == null || msgIdHashes.isEmpty())
+        {
+            return;
+        }
+        ngc_serves_stopped_at_leave.computeIfAbsent(groupId.toLowerCase(Locale.ROOT),
+                                                    k -> ConcurrentHashMap.newKeySet()).addAll(msgIdHashes);
+        for (final String msgIdHash : msgIdHashes)
+        {
+            cancel_ngc_file_send(groupId, msgIdHash);
+        }
     }
 
     /**
@@ -14188,6 +14211,17 @@ public class HelperGroup
         {
             GroupRefusals.connected(group_identifier);
             GroupInfoActivity.refusalChanged(group_identifier);
+        }
+        // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 4): in again, the serves that stopped as the group was
+        // left go again when asked (stop_ngc_serves_at_leave).
+        final java.util.Set<String> stopped = (group_identifier == null) ? null
+                : ngc_serves_stopped_at_leave.remove(group_identifier.toLowerCase(Locale.ROOT));
+        if (stopped != null)
+        {
+            for (final String msg_id_hash : stopped)
+            {
+                ngc_cancelled_sends.remove(ngc_file_progress_key(group_identifier, msg_id_hash));
+            }
         }
     }
 

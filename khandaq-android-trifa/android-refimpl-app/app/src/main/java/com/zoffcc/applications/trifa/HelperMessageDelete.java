@@ -1165,6 +1165,44 @@ public class HelperMessageDelete
             return;
         }
         final String id = groupId.toLowerCase(Locale.ROOT);
+        stopMembersFilesOfGroup(id);
+        for (final String msgIdHash : NgcGroupFileTransfer.sendsOf(id))
+        {
+            HelperGroup.cancel_ngc_file_send(id, msgIdHash);
+            NgcGroupFileTransfer.forgetOutgoing(id, msgIdHash);
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-16, MED-18, docs/GROUP-SETTINGS.md section 8 rules 2 to 4): Leave the group {@code groupId}, before
+     * the group is left (GroupListHolder.take_leave_step), its history kept or deleted: a member's file not here whole
+     * stops as at Delete of the group (stopFilesOfDeletedGroup), its row kept. A serve of a file here whole to a member
+     * stops, and goes again once the group lets us in again in this run (HelperGroup.stop_ngc_serves_at_leave). A send
+     * of ours stops now, and is cancelled as its Cancel cancels it: said not sent, with Send again, its mark gone, one
+     * an earlier run left too (NgcGroupFileTransfer.cancelOwnSendsOfGroup). Nothing waits for them to end.
+     */
+    static void stopFilesOfLeftGroup(final String groupId)
+    {
+        if (groupId == null)
+        {
+            return;
+        }
+        final String id = groupId.toLowerCase(Locale.ROOT);
+        stopMembersFilesOfGroup(id);
+        HelperGroup.stop_ngc_serves_at_leave(id, NgcGroupFileTransfer.servesOf(id));
+        for (final String msgIdHash : NgcGroupFileTransfer.ownSendsOf(id))
+        {
+            HelperGroup.cancel_ngc_file_send(id, msgIdHash);
+        }
+        NgcGroupFileTransfer.cancelOwnSendsOfGroup(id);
+    }
+
+    /**
+     * The members' files of the group {@code id} (in lower case) not here whole stop by the rule of Clear history
+     * (stopsAsItsHistoryGoes), their rows read as stopFilesOfDeletedGroup says, on the calling thread.
+     */
+    private static void stopMembersFilesOfGroup(final String id)
+    {
         final long now = System.currentTimeMillis();
         final java.util.Set<String> askedHere = HelperGroup.ngc_asked_here_in_group(id);
         // By their ids: in the order of the history.
@@ -1192,7 +1230,7 @@ public class HelperMessageDelete
         }
         catch (Throwable e)
         {
-            Log.i(TAG, "stopFilesOfDeletedGroup:rows:EE:" + e.getMessage());
+            Log.i(TAG, "stopMembersFilesOfGroup:rows:EE:" + e.getMessage());
         }
         for (final GroupMessage m : rows.values())
         {
@@ -1207,13 +1245,8 @@ public class HelperMessageDelete
             }
             catch (Throwable e)
             {
-                Log.i(TAG, "stopFilesOfDeletedGroup:EE:" + e.getMessage());
+                Log.i(TAG, "stopMembersFilesOfGroup:EE:" + e.getMessage());
             }
-        }
-        for (final String msgIdHash : NgcGroupFileTransfer.sendsOf(id))
-        {
-            HelperGroup.cancel_ngc_file_send(id, msgIdHash);
-            NgcGroupFileTransfer.forgetOutgoing(id, msgIdHash);
         }
     }
 

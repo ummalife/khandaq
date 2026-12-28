@@ -1113,7 +1113,8 @@ public class KhandaqCommunityTest
         assertTrue(left > 0);
         assertTrue(left < leave.indexOf("HelperGroup.leave_group_with_notice(group_num, \"left\");"));
         assertTrue(left < leave.indexOf("set_group_group_we_left(group_identifier);"));
-        final String delete = method(list, "static void delete_group_now(final GroupDB f2)");
+        final String delete = method(list,
+                                     "static void delete_group_now(final GroupDB f2, final boolean files_stopped)");
         final int deleted = delete.indexOf("CommunityAutoJoin.noteGroupDeleted(f2.group_identifier);");
         assertTrue(deleted > 0);
         assertTrue(deleted < delete.indexOf("HelperGroup.leave_group_with_notice(group_num, \"bye\");"));

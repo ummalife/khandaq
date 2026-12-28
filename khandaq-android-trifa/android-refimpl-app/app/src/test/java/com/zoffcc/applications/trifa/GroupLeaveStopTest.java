@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -213,9 +214,20 @@ public class GroupLeaveStopTest
         NgcGroupFileTransfer.markOutgoingPending(group, ours.msg_id_hash);
         NgcGroupFileTransfer.sendGroupFileChunked(ours);
         assertTrue("the send did not come to chunk 3", atChunk3.await(WAIT_MS, TimeUnit.MILLISECONDS));
-        leave(GroupLeaveSteps.Choice.KEEP);
-        goOn.countDown();
-        awaitSendsOf(ours);
+        // The thread of the send states busy meanwhile (the database work of the sends): the send stops at the leave
+        // all the same, not once that thread comes to it.
+        final CountDownLatch stateGoesOn = new CountDownLatch(1);
+        ((ExecutorService) field("STATE_EXECUTOR").get(null)).execute(() -> await(stateGoesOn));
+        try
+        {
+            leave(GroupLeaveSteps.Choice.KEEP);
+            goOn.countDown();
+            awaitSendsOf(ours);
+        }
+        finally
+        {
+            stateGoesOn.countDown();
+        }
         settle();
         assertEquals("went to A after the leave", upTo(3), wentTo(Tox.A, ours));
         assertEquals("went to B after the leave", upTo(3), wentTo(Tox.B, ours));
@@ -352,6 +364,61 @@ public class GroupLeaveStopTest
                 "delete_group_now(row,files_stopped);"));
         assertTrue("the delete of rule 3 looks at the files again", ChatPinsTest.bare(holder).contains(
                 "if(!files_stopped){HelperMessageDelete.stopFilesOfDeletedGroup(f2.group_identifier);}"));
+    }
+
+    // ---- a serve of the chunks a member asked for ----
+
+    @Test
+    public void a_serve_of_the_chunks_a_member_asked_for_stops_at_the_leave_too() throws Exception
+    {
+        final GroupMessage held = heldFile(6);
+        GroupFileHolderServe.useForTest(
+                new GroupFileStopToldTest.SignedName("report.pdf".getBytes(StandardCharsets.UTF_8)));
+        final CountDownLatch atChunk2 = new CountDownLatch(1);
+        final CountDownLatch goOn = new CountDownLatch(1);
+        Tox.hook = (peer, data) -> {
+            if (peer == Tox.A && Integer.valueOf(2).equals(chunkOf(data, held)))
+            {
+                atChunk2.countDown();
+                await(goOn);
+            }
+        };
+        // A's request for what it misses: every chunk but the first.
+        NgcGroupFileTransfer.serveTheirFile(held, Tox.A, new boolean[]{false, true, true, true, true, true});
+        assertTrue("the serve did not come to chunk 2", atChunk2.await(WAIT_MS, TimeUnit.MILLISECONDS));
+        leave(GroupLeaveSteps.Choice.KEEP);
+        goOn.countDown();
+        awaitServe(held, Tox.A);
+        assertEquals("went after the leave", Arrays.asList(BEGIN, 1, 2), wentTo(Tox.A, held));
+    }
+
+    // ---- a send of ours at its end ----
+
+    @Test
+    public void our_file_that_went_whole_as_the_group_is_left_stays_sent_while_its_send_ends() throws Exception
+    {
+        final GroupMessage ours = ours(3);
+        // Where the end of its send leaves it (NgcGroupFileTransfer.sendChunkedFrom): it went whole, so it is no more
+        // pending (outgoingSent), and its send is still among those that go until that send ends.
+        @SuppressWarnings("unchecked")
+        final Set<String> going = (Set<String>) field("inflightOwnSends").get(null);
+        final String key = group.toLowerCase(Locale.ROOT) + ":" + ours.msg_id_hash.toLowerCase(Locale.ROOT);
+        NgcGroupFileTransfer.markOutgoingPending(group, ours.msg_id_hash);
+        going.add(key);
+        try
+        {
+            NgcGroupFileTransfer.outgoingSent(ours);
+            settle();
+            leave(GroupLeaveSteps.Choice.KEEP);
+            settle();
+        }
+        finally
+        {
+            going.remove(key);
+        }
+        assertFalse("it is said not sent", HelperGroup.is_ngc_send_cancelled_by_user(group, ours.msg_id_hash));
+        assertEquals(ChatTransferProgressHelper.Phase.COMPLETE,
+                     ChatTransferProgressHelper.outgoingGroupPhase(group, ours.msg_id_hash));
     }
 
     // ---- helpers ----

@@ -538,18 +538,25 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     /** KHANDAQ (GRP-19, section 8): what a step of GroupLeaveSteps does here: leave the group, then delete it. */
     static void take_leave_step(final String group_identifier, final GroupLeaveSteps.Step step)
     {
+        // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rules 2 and 3): its files stop first, while its members can
+        // still hear us: once the group is left, the app finds it no more (GroupPendingLeaves). Deleted right after
+        // (3), the group goes without its files looked at again.
         if (step.leaves)
         {
+            HelperMessageDelete.stopFilesOfLeftGroup(group_identifier);
             leave_group(group_identifier);
         }
         if (step.deletes)
         {
-            delete_group_by_id(group_identifier);
+            delete_group_by_id(group_identifier, step.leaves);
         }
     }
 
-    /** KHANDAQ (X-3, section 8, rules 3 and 5): the group goes from this device, left first while we are in it. */
-    static void delete_group_by_id(final String group_identifier)
+    /**
+     * KHANDAQ (X-3, section 8, rules 3 and 5): the group goes from this device, left first while we are in it.
+     * {@code files_stopped}: its files stopped as it was left right before (rule 3, take_leave_step).
+     */
+    static void delete_group_by_id(final String group_identifier, final boolean files_stopped)
     {
         if (group_identifier == null)
         {
@@ -557,7 +564,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         }
         final GroupDB row = new GroupDB();
         row.group_identifier = group_identifier;
-        delete_group_now(row);
+        delete_group_now(row, files_stopped);
     }
 
     /**
@@ -670,8 +677,11 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
                         true, () -> delete_group_now(f2));
     }
 
-    /** Leaves the group in toxcore and deletes it with its messages and files from this device. */
-    static void delete_group_now(final GroupDB f2)
+    /**
+     * Leaves the group in toxcore and deletes it with its messages and files from this device. {@code files_stopped}:
+     * its files stopped as it was left right before (rule 3, take_leave_step), and are not looked at again.
+     */
+    static void delete_group_now(final GroupDB f2, final boolean files_stopped)
     {
         if (f2.group_identifier != null)
         {
@@ -680,7 +690,10 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
             CommunityAutoJoin.noteGroupDeleted(f2.group_identifier);
             // KHANDAQ (MED-16, MED-18, docs/GROUP-SETTINGS.md section 8 rule 5): its files stop first, while its
             // members can still hear it: once the group is left, the app finds it no more (GroupPendingLeaves).
-            HelperMessageDelete.stopFilesOfDeletedGroup(f2.group_identifier);
+            if (!files_stopped)
+            {
+                HelperMessageDelete.stopFilesOfDeletedGroup(f2.group_identifier);
+            }
             final long group_num = tox_group_by_groupid__wrapper(f2.group_identifier);
             HelperGroup.leave_group_with_notice(group_num, "bye");
             GroupInviteAcceptPolicy.forget(f2.group_identifier);
@@ -726,6 +739,12 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         {
             main_handler_s.post(myRunnable2);
         }
+    }
+
+    /** Delete of the group alone (rule 5): its files stop here first. */
+    static void delete_group_now(final GroupDB f2)
+    {
+        delete_group_now(f2, false);
     }
 
 }

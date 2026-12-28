@@ -285,8 +285,11 @@ question of leaving, and a history kept stays in sight.
 5. **Delete** of a group (the menu of its row, the dossier of a group we left) asks once **"Delete
    %1?"** with **"The group, its messages and its files are deleted from this device. If you are still
    in the group, you leave it."** and **Delete** in the danger colour, then Cancel. While we are a
-   member the group is left first, as 2 does; then its chat, its history and its files go from this
-   device. Several chats deleted at once (CNT-07) go so under their one question.
+   member its files stop first, while its members still hear us (docs/LARGE-FILES.md section 5): each
+   member's file of it that still comes stops and the members that send it are told; a send of ours,
+   or a serve of a file here to a member, ends. Then the group is left, as 2 does, and its chat,
+   its history and its files go from this device once those sends ended (3 s at most). Several chats
+   deleted at once (CNT-07) go so under their one question.
 6. Under Leave the group in the dossier: **"Its messages stop coming. You choose whether its history
    stays on this device."**
 7. What else a group takes with it when it is left (its mute, its wallpaper, our invitations to it

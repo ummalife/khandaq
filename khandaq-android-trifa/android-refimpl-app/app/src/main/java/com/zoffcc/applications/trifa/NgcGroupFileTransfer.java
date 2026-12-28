@@ -540,6 +540,31 @@ public final class NgcGroupFileTransfer
     }
 
     /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the transfer ids, in lower case, of the members' files
+     * of the group {@code groupId} whose bytes come here as this run knows them: an assembly receives the file, or it
+     * was given up after a silence of its sender. Memory only: Delete of the group reads the rows of these, not every
+     * row of the group.
+     */
+    static java.util.Set<String> incomingFilesOf(final String groupId)
+    {
+        final java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        if (groupId == null)
+        {
+            return ids;
+        }
+        for (final IncomingAssembly asm : assemblies.values())
+        {
+            if ((asm.groupId != null) && (asm.msgId != null) && asm.groupId.equalsIgnoreCase(groupId))
+            {
+                ids.add(bytebuffer_to_hexstring(ByteBuffer.wrap(asm.msgId), false));
+            }
+        }
+        final String prefix = receiveDoneKey(groupId, "");
+        idsAfter(NACKS.gaveUpWith(prefix), prefix, ids);
+        return ids;
+    }
+
+    /**
      * KHANDAQ (inbox #106, task 14): Decline or Cancel on a file of a member (HelperGroup.stop_ngc_incoming_file): its
      * assembly goes, with the chunks kept for it and the tap that wanted a v2 file, and so do its part
      * ({@code partPath} when no assembly holds it in this run) and its map of chunks. Its next chunks find no
@@ -781,6 +806,56 @@ public final class NgcGroupFileTransfer
     {
         final String key = beginResendKey(g.group_identifier, g.msg_id_hash);
         return inflightServes.contains(key) || SERVES.hasFile(key);
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the transfer ids, in lower case, of the files of the
+     * group {@code groupId} that this device sends or keeps to send, as this run knows them: a send of ours queued or
+     * going, a file of ours pending (one that waits for a member among them), and a serve to a member of a file here
+     * whole, of the whole file or of the chunks it asked for. Memory only.
+     */
+    static java.util.Set<String> sendsOf(final String groupId)
+    {
+        final java.util.Set<String> ids = goingSendsOf(groupId);
+        if (groupId != null)
+        {
+            idsAfter(pendingSends, stateKey(groupId, ""), ids);
+        }
+        return ids;
+    }
+
+    /** KHANDAQ (MED-16): whether a send of ours or a serve of a file of the group {@code groupId} is queued or goes. */
+    static boolean sendsGoIn(final String groupId)
+    {
+        return !goingSendsOf(groupId).isEmpty();
+    }
+
+    /** The transfer ids, in lower case, of the files of the group with a send of ours or a serve queued or going. */
+    private static java.util.Set<String> goingSendsOf(final String groupId)
+    {
+        final java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        if (groupId == null)
+        {
+            return ids;
+        }
+        final String prefix = beginResendKey(groupId, "");
+        idsAfter(inflightOwnSends, prefix, ids);
+        idsAfter(inflightServes, prefix, ids);
+        idsAfter(SERVES.keysWith(prefix), prefix, ids);
+        return ids;
+    }
+
+    /** Adds to {@code ids} what follows {@code prefix} in each key of {@code keys} that starts with it, up to a ":". */
+    private static void idsAfter(final Iterable<String> keys, final String prefix, final java.util.Set<String> ids)
+    {
+        for (final String key : keys)
+        {
+            if (key.startsWith(prefix))
+            {
+                final int end = key.indexOf(':', prefix.length());
+                ids.add(key.substring(prefix.length(), (end < 0) ? key.length() : end));
+            }
+        }
     }
 
     /**
@@ -4440,6 +4515,29 @@ public final class NgcGroupFileTransfer
         }
         WAITS.remove(groupId, msgIdHash);
         clearOutgoingPending(groupId, msgIdHash);
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5): the group {@code groupId} is deleted here and its
+     * sends ended: no file of ours waits for its members any more, nor keeps its mark, one an earlier run left that
+     * this run has not read yet too (the marks are read first, once in a run, as at the first look of
+     * isOutgoingPending). Off the calling thread, after the state work queued before it: the marks a send wrote, the
+     * reading of the marks.
+     */
+    static void forgetOutgoingOfGroup(final String groupId)
+    {
+        if (groupId == null)
+        {
+            return;
+        }
+        ensurePendingSendsLoaded();
+        runState(() ->
+        {
+            for (final String msgIdHash : sendsOf(groupId))
+            {
+                forgetOutgoing(groupId, msgIdHash);
+            }
+        });
     }
 
     /**

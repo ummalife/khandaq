@@ -678,6 +678,9 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
             // KHANDAQ (0.2.57, SPEC-community item 3): deleting Khandaq Community leaves it for good, as Leave does;
             // marked first, as Leave marks it. Its notification switch goes with its row (review).
             CommunityAutoJoin.noteGroupDeleted(f2.group_identifier);
+            // KHANDAQ (MED-16, MED-18, docs/GROUP-SETTINGS.md section 8 rule 5): its files stop first, while its
+            // members can still hear it: once the group is left, the app finds it no more (GroupPendingLeaves).
+            HelperMessageDelete.stopFilesOfDeletedGroup(f2.group_identifier);
             final long group_num = tox_group_by_groupid__wrapper(f2.group_identifier);
             HelperGroup.leave_group_with_notice(group_num, "bye");
             GroupInviteAcceptPolicy.forget(f2.group_identifier);

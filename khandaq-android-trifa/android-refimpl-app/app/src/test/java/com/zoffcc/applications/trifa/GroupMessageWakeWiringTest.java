@@ -125,6 +125,32 @@ public class GroupMessageWakeWiringTest
         assertTrue(members.contains("HelperGroup.is_group_peer_departed(groupIdentifier,member)"));
     }
 
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a file of ours that rule 7 holds for, and
+     * its caption, wake only the contacts of the members its send goes to (GroupFileHolderServe.OwnSend.admits): the
+     * members it may not wake for are out before their contacts are found. Every other text wakes as before.
+     */
+    @Test
+    public void a_file_of_ours_under_rule_7_wakes_only_the_contacts_of_the_members_it_goes_to() throws Exception
+    {
+        final String sender = code("PushPreviewSender.java");
+        assertTrue("the wake of the file weighs each member as its send does",
+                   bare(body(sender, "static void wakeForGroupFile(")).contains(
+                           "finalGroupFileHolderServe.OwnSendsend=GroupFileHolderServe.ownSend(g);"
+                           + "wakeGroupMembers(g.group_identifier,ownPeerKey,payload,payload.eventKey,null,"
+                           + "member->send.admits(groupNumber,member));"));
+        final String members = bare(body(sender, "private static void wakeGroupMembers("));
+        final int out = members.indexOf("if(admits!=null){members.removeIf(member->!admits.test(member));}");
+        assertTrue("the members it may not wake for go out", out > members.indexOf("orma.selectFromGroupPeerDB()."));
+        assertTrue("before their contacts are found", out < members.indexOf("GroupMessageWakes.contactsToWake("));
+        assertTrue("a text wakes for the members its thread may wake for", bare(sender).contains(
+                "wakeGroupMembers(groupIdentifier,ownPeerKey,message,pidSource,mentioned,WAKING_ONLY.get());"));
+        assertTrue("the caption of such a file wakes as its file", bare(body(
+                code("HelperGroup.java"), "private static void flush_pending_group_messages_pass(")).contains(
+                "PushPreviewSender.wakingOnly(OutgoingAttachmentQueue.captionWakes(group_num,captioned),"
+                + "()->GroupWholeSend.send(group_identifier,group_num,parts,"));
+    }
+
     @Test
     public void packet_190_03_goes_with_190_02_and_is_kept_when_it_comes() throws Exception
     {

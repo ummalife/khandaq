@@ -7,6 +7,7 @@ import ImageIO
 import MobileCoreServices
 import PhotosUI
 import QuickLook
+import UniformTypeIdentifiers
 import UserNotifications
 import XCTest
 @testable import Antidote
@@ -2240,22 +2241,31 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertEqual(messages.map { viewerTakes($0, in: list) == false }, expected, "the viewer")
     }
 
-    /// KHANDAQ (28.12.2026, MED-03): an SVG is a picture in the log by its type, but the system draws none from a
-    /// file, while QuickLook shows it: a tap in the log opens it in QuickLook, as it did, not in the viewer as a page
-    /// with no picture.
-    func testATapInTheLogOpensAnSVGInQuickLook() throws {
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG is a file in the log, the gallery of the chat and the
+    /// viewer, by its name or by the type it kept: the system draws no picture from such a file, and QuickLook shows
+    /// it. The log drew it as a picture with none and the gallery stood it among the photos; the viewer alone opened
+    /// it in QuickLook, by a rule of its own.
+    func testAnSVGIsAFileInTheLogTheGalleryAndTheViewer() throws {
         let chat = try FileChat(for: self)
         let svg = Data(("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"30\">"
                         + "<rect width=\"40\" height=\"30\" fill=\"#c00\"/></svg>").utf8)
-        let path = try chat.kept(svg, as: "drawing.svg")
-        XCTAssertEqual(ChatFileMediaLoader.drawnKind(uti: typeOfName("drawing.svg"), fileName: "drawing.svg",
-                                                     filePath: path),
-                       .photo, "the log draws no SVG as a picture, so the test proves nothing")
-        XCTAssertNil(UIImage(contentsOfFile: path), "the system draws an SVG from a file: the viewer can show it")
-        XCTAssertTrue(QLPreviewController.canPreview(URL(fileURLWithPath: path) as NSURL), "QuickLook shows no SVG")
-        let message = try chat.add(path: path, name: "drawing.svg", type: nil, theirs: true)
+        let rows: [(name: String, type: String?)] = [
+            ("drawing.svg", nil),
+            ("Plan.SVG", nil),
+            ("map.svgz", nil),
+            ("drawing", "public.svg-image"),
+        ]
+        let paths = try rows.map { try chat.kept(svg, as: $0.name) }
+        XCTAssertNil(UIImage(contentsOfFile: paths[0]), "the system draws an SVG from a file")
+        XCTAssertTrue(QLPreviewController.canPreview(URL(fileURLWithPath: paths[0]) as NSURL), "QuickLook shows no SVG")
+        let messages = try zip(rows, paths).map { row, path in
+            try chat.add(path: path, name: row.name, type: row.type, theirs: true)
+        }
 
-        XCTAssertNil(viewerTakes(message, in: chat.viewerList()), "the viewer takes an SVG")
+        XCTAssertEqual(try messages.map { try gridKind(of: $0) }, [.file, .file, .file, .file],
+                       "the log and the gallery")
+        let list = chat.viewerList()
+        XCTAssertEqual(messages.map { viewerTakes($0, in: list) }, [nil, nil, nil, nil], "the viewer")
     }
 
     /// The type the system gives the extension of `name`, as the log infers the type of a file from its name
@@ -2265,8 +2275,7 @@ final class MediaAlbumViewerTests: XCTestCase {
         guard !ext.isEmpty else {
             return nil
         }
-        return UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext as CFString, nil)?
-            .takeRetainedValue() as String?
+        return UTType(tag: ext, tagClass: .filenameExtension, conformingTo: nil)?.identifier
     }
 
     /// The kind the gallery of the chat gives the file of `message`: as the log draws its entry
@@ -2371,7 +2380,8 @@ final class MediaAlbumViewerTests: XCTestCase {
         return try XCTUnwrap(UIImageJPEGRepresentation(UIImage(cgImage: try XCTUnwrap(image)), 0.9))
     }
 
-    /// The type the system makes up for the extension of `name`, which objcTox keeps for a person's file ("dyn.").
+    /// The type the system makes up for the extension of `name`, which objcTox keeps for a person's file ("dyn."), by
+    /// the call objcTox makes (OCTSubmanagerFilesImpl): UTType makes up none for a name without an extension.
     private func madeUpType(of name: String) throws -> String {
         let ext = (name as NSString).pathExtension as CFString
         let type = try XCTUnwrap(UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext, nil)?

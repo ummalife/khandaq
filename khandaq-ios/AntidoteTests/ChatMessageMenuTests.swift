@@ -374,6 +374,30 @@ final class ChatMessageMenuTests: XCTestCase {
                        [.reply, .pin, .forward, .saveToSaved, .delete, .select], "bytes that are no picture")
     }
 
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): the menu of an SVG, its bytes here, is the menu of a file, by
+    /// its name or by the type it kept: no Copy Photo and no Save to phone, as on every client. The system draws no
+    /// picture from such a file, and the menu offered both.
+    func testTheMenuOfAnSVGIsTheMenuOfAFile() throws {
+        let svg = Data("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"/>".utf8)
+        let items = { (message: OCTMessageAbstract) -> [ChatMessageMenuItem] in
+            let inferred = message.messageFile.flatMap { ChatFileMediaLoader.inferredUTI(for: $0) }
+            var facts = ChatMessageMenuFacts()
+            facts.copied = ChatMessageCopy.of(message, caption: nil, fileUTI: inferred)
+            facts.isFile = message.messageFile != nil
+            facts.isHere = ChatMessageMenu.isHere(message)
+            facts.isPicture = ChatMessageMenu.isPicture(message)
+            return ChatMessageMenu.items(for: facts)
+        }
+        let rows: [(name: String, type: String?)] = [("drawing.svg", nil), ("Plan.SVG", nil),
+                                                     ("drawing", "public.svg-image")]
+        let file: [ChatMessageMenuItem] = [.reply, .pin, .forward, .saveToSaved, .delete, .select]
+        XCTAssertEqual(try rows.map { row in
+                           items(try fileMessage(path: kept(svg, as: row.name), name: row.name, type: row.type,
+                                                 theirs: .ready))
+                       },
+                       Array(repeating: file, count: rows.count))
+    }
+
     /// KHANDAQ (MED-29): Save to phone names such a picture by its own name with the extension of its bytes, as the
     /// system writes it (a JPEG's is .jpeg, where Android writes .jpg); a name of its type, and bytes that are no
     /// picture, keep their names.

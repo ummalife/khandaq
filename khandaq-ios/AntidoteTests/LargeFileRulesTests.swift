@@ -649,4 +649,31 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertEqual(OCTPushPreview.kind(forFileName: "photo_7f3a91c0.avif"), kOCTPushPreviewKindPhoto)
     }
 
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG is a file on every client, before and after its bytes:
+    /// by its type (public.svg-image) whatever its name, and by its name (.svg, .svgz, in any case) whatever type it
+    /// kept, where AVIF is decoded and where it is not. The system draws no picture from such a file (UIImage), and
+    /// the log took it for a picture by its type.
+    func testAnSVGIsAFileByItsTypeOrItsName() {
+        let svgs: [(uti: String, name: String?)] = [
+            ("public.svg-image", "drawing.svg"),
+            ("public.svg-image", "drawing"),
+            ("public.svg-image", nil),
+            ("public.image", "Plan.SVG"),
+            ("public.png", "map.svgz"),
+        ]
+        for decodesAVIF in [true, false] {
+            XCTAssertEqual(svgs.map { ChatFileMediaLoader.isDrawnImage(uti: $0.uti, fileName: $0.name,
+                                                                       decodesAVIF: decodesAVIF) },
+                           Array(repeating: false, count: svgs.count), "pictures, AVIF decoded: \(decodesAVIF)")
+        }
+        XCTAssertNil(ChatFileMediaLoader.drawnKind(uti: "public.svg-image", fileName: "drawing.svg", filePath: nil))
+        // A picture whose name only holds the letters stays one.
+        XCTAssertTrue(ChatFileMediaLoader.isDrawnImage(uti: "public.png", fileName: "drawing.svg.png",
+                                                       decodesAVIF: false))
+        XCTAssertTrue(ChatFileMediaLoader.isDrawnImage(uti: "public.jpeg", fileName: "svg", decodesAVIF: false))
+        // Before its bytes it was a file, and stays one.
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "drawing.svg"), .file)
+        XCTAssertEqual(LargeFileRules.kindBeforeBytes(of: "map.svgz"), .file)
+    }
+
 }

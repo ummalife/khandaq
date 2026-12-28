@@ -441,6 +441,20 @@ final class OutgoingMediaTests: XCTestCase {
         XCTAssertNil(OutgoingMedia.forwardedMediaIsVideo(uti: "com.adobe.pdf", fileName: "a.pdf"))
     }
 
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG shared into Khandaq or forwarded goes as a file, as it
+    /// is, by its name or by the type it kept, as a document does. It was taken for a photo, which the encoder of
+    /// photos then refused.
+    func testASharedOrForwardedSVGGoesAsAFile() {
+        XCTAssertEqual([OutgoingMedia.sharedMediaIsVideo(fileName: "drawing.svg"),
+                        OutgoingMedia.sharedMediaIsVideo(fileName: "Plan.SVG"),
+                        OutgoingMedia.sharedMediaIsVideo(fileName: "map.svgz"),
+                        OutgoingMedia.forwardedMediaIsVideo(uti: "public.svg-image", fileName: "drawing.svg"),
+                        OutgoingMedia.forwardedMediaIsVideo(uti: "public.svg-image", fileName: "drawing")],
+                       [Bool?](repeating: nil, count: 5))
+        XCTAssertEqual(OutgoingMedia.sharedMediaIsVideo(fileName: "drawing.png"), false)
+        XCTAssertEqual(OutgoingMedia.forwardedMediaIsVideo(uti: "public.png", fileName: "drawing.png"), false)
+    }
+
     func testEveryKindOfTheVectorsIsCopiedCleanUnderTheNameOfItsKind() throws {
         let cases: [(group: String, what: String, isVideo: Bool, role: String, ext: String)] = [
             ("png", "a screenshot", false, "photo", "png"),

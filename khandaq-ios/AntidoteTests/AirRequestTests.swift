@@ -952,6 +952,17 @@ class ShareInboxTests: XCTestCase {
                                                                        relativePath: nil)))
     }
 
+    /// KHANDAQ (28.12.2026, docs/LARGE-FILES.md 11.1): an SVG of a share goes as a file, without the preview of the
+    /// chat, as a document does; it went through the preview as a photo.
+    func testAnSVGOfAShareGoesAsAFile() {
+        func file(_ name: String) -> ShareInboxItem {
+            return ShareInboxItem(type: .file, text: nil, fileName: name, relativePath: "inbox/" + name)
+        }
+        XCTAssertEqual(["drawing.svg", "Plan.SVG", "map.svgz"].map { ShareInboxStorage.isPhotoOrVideo(file($0)) },
+                       [false, false, false])
+        XCTAssertTrue(ShareInboxStorage.isPhotoOrVideo(file("drawing.png")))
+    }
+
     /// Saved Messages keeps every file as it came; a photo or a video that is not in the inbox goes as before.
     func testOnlyThePhotosAndVideosInTheInboxGoThroughThePreviewOfAChat() {
         let items = ["IMG_1.jpg", "paper.pdf", "clip.mov"].map {

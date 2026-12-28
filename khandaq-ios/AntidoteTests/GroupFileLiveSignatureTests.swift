@@ -967,6 +967,30 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         XCTAssertTrue(world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty, "our file went to another member")
     }
 
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): in a private group, the chunk of our file a member first seen
+    /// there before it asks for again, by its 01 14 to the group, goes to that member alone: to the group it would
+    /// reach a member never seen there too. It went to the group.
+    func testInAPrivateGroupTheChunkAMemberFirstSeenThereBeforeOurFileAsksForGoesToItAlone() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("ours.jpg", bytes: Self.photo(count: 20_000, seed: 0x38),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+        let toGroup = world.tox.toGroup(ofFile: fileId).count
+
+        deliver(Self.request(of: fileId, chunks: [0]), from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 20) { !world.tox.toMember(Self.otherPeer, ofFile: fileId).isEmpty },
+                      "the chunk did not go to the member that asked for it")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)), ["01 13"])
+        XCTAssertFalse(Self.within(seconds: 1) { world.tox.toGroup(ofFile: fileId).count > toGroup },
+                       "the chunk went to the group, to a member never seen there too")
+        XCTAssertTrue(world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty, "the chunk went to another member")
+    }
+
     /// In a private group, a file of ours written before this device first ran with the condition of rule 7 there goes
     /// as before to a member never seen there that asks for it alone, and so does one written after it in a group
     /// whose history for new members this device holds Visible.

@@ -127,8 +127,9 @@ final class GroupFileChatIdTests: XCTestCase {
         XCTAssertEqual(tox.chunks(of: 0xC4), before, "a chunk went once its number named no group")
     }
 
-    /// The chunks a member asked for again go to the group at the pace: once their number names no group, the resend
-    /// stops at its next packet, and nothing of what was asked is left to go. Before, it went on to its end.
+    /// The chunks a member asked for again go to that member alone at the pace: once their number names no group, the
+    /// resend stops at its next packet, and nothing of what was asked is left to go. Before, it went on to its end.
+    /// The chunks went to the group then.
     func testAResendOfChunksStopsAtItsNextPacketOnceItsNumberNamesNoGroup() throws {
         let (bed, tox, _, transfer) = try start()
         let path = try ourFile(0xC5, chunks: 10)
@@ -137,14 +138,19 @@ final class GroupFileChatIdTests: XCTestCase {
 
         ask(Array(0 ..< 10), of: 0xC5, under: bed.group, on: transfer)
         XCTAssertTrue(Self.within(seconds: 10) { pace.sleeping.value }, "the resend did not reach the pace")
-        let before = tox.groupChunks(of: 0xC5)
+        let before = tox.chunks(of: 0xC5)
+        XCTAssertGreaterThan(before, 0, "no chunk went to the member that asked")
         tox.name(bed.group, nil)
         pace.open()
 
         try drain()
-        XCTAssertEqual(tox.groupChunks(of: 0xC5), before, "a chunk went once its number named no group")
+        XCTAssertEqual(tox.chunks(of: 0xC5), before, "a chunk went once its number named no group")
+        XCTAssertEqual(tox.groupChunks(of: 0xC5), 0, "a chunk went to the group")
         let file = try XCTUnwrap(keptFile(0xC5, on: transfer), "the file is not kept")
-        XCTAssertEqual((file.value(forKey: "pendingResends") as? NSIndexSet)?.count, 0, "chunks are left to go")
+        // What each member asked for (memberResends): a file kept without it fails here, not at an unknown key.
+        let resends = file.responds(to: NSSelectorFromString("memberResends"))
+            ? file.value(forKey: "memberResends") as? NSDictionary : nil
+        XCTAssertEqual(resends?.count, 0, "chunks are left to go")
         XCTAssertEqual(file.value(forKey: "resendUnderWay") as? Bool, false, "the resend did not end")
     }
 

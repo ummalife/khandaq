@@ -1348,7 +1348,8 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
 
 // KHANDAQ (0.2.60): a member that missed a chunk of a file this device sent asks for it after a restart of the app,
 // when the transfer holds nothing of the file. It went unanswered, and the member gave the file up a minute later; the
-// file of our own row of the group's chat goes again now, read on the main thread, where the Realm lives.
+// file of our own row of the group's chat goes again now, read on the main thread, where the Realm lives. KHANDAQ
+// (MED-16, docs/LARGE-FILES.md section 5): to that member alone.
 - (void)testAFileOfOursFromTheRealmAnswersAMemberAfterARestart
 {
     OCTChat *chat = [self groupChat];
@@ -1365,13 +1366,14 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
 
     __block NSArray<NSData *> *chunks = nil;
     [self waitUntil:^BOOL {
-        chunks = [self chunksSentByRig:rig];
+        chunks = [self chunksSentByRig:rig toPeer:kGroupRealmTestsPeerId];
         return chunks.count > 0;
     }];
 
     XCTAssertEqualObjects(rig[@"offMain"], @[], @"the Realm was read off the main thread");
     XCTAssertEqualObjects(rig[@"lookups"], @[[OCTTox binToHexString:(uint8_t *)msgId.bytes length:msgId.length].lowercaseString]);
-    XCTAssertEqual(chunks.count, 1u, @"the chunk the member asked for did not go again");
+    XCTAssertEqual(chunks.count, 1u, @"the chunk the member asked for did not go again to it");
+    XCTAssertEqualObjects([self chunksSentByRig:rig], @[], @"a chunk went to the whole group");
 
     NSData *chunk = chunks.firstObject;
     const NSUInteger chunkPayload = 37000 - 48;
@@ -1417,6 +1419,8 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
     [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]];
     XCTAssertEqual([rig[@"lookups"] count], 2u, @"%@", rig[@"lookups"]);
     XCTAssertEqualObjects([self chunksSentByRig:rig], @[], @"a file not ours, or changed since it went, went again");
+    XCTAssertEqualObjects([self chunksSentByRig:rig toPeer:kGroupRealmTestsPeerId], @[],
+                          @"a file not ours, or changed since it went, went again to the member");
 }
 
 #pragma mark - A file of ours with nobody to send to
@@ -1742,8 +1746,9 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
 
 /**
  * A file transfer as the app makes it after a restart: it holds no file of ours, and asks the submanager for them as
- * the app does (sentGroupFilePathForGroupNumber:msgIdHex:). "sent" keeps what goes to the group, "lookups" the files
- * asked for, "offMain" a lookup off the main thread, "submanager" and "dataSource" what must live as long as it.
+ * the app does (sentGroupFilePathForGroupNumber:msgIdHex:). "sent" keeps what goes to the group, "sentAlone" what goes
+ * to one member alone as @[peer id, packet], "lookups" the files asked for, "offMain" a lookup off the main thread,
+ * "submanager" and "dataSource" what must live as long as it.
  */
 - (NSDictionary *)restartedSenderRig
 {
@@ -1753,6 +1758,7 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
     submanager.dataSource = dataSource;
 
     NSMutableArray<NSData *> *sent = [NSMutableArray new];
+    NSMutableArray<NSArray *> *sentAlone = [NSMutableArray new];
     NSMutableArray<NSString *> *lookups = [NSMutableArray new];
     NSMutableArray<NSString *> *offMain = [NSMutableArray new];
 
@@ -1768,6 +1774,12 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
                               NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
                               NSTimeInterval offeredAt, NSTimeInterval sentAt) {
     } transferProgressBlock:nil];
+    transfer.sendPrivatePacketBlock = ^BOOL (uint32_t groupNumber, uint32_t peerId, NSData *packet, NSError **error) {
+        @synchronized (sentAlone) {
+            [sentAlone addObject:@[@(peerId), packet]];
+        }
+        return YES;
+    };
 
     transfer.sentFileLookupBlock = ^(uint32_t groupNumber, NSString *msgIdHex, void (^reply)(NSString *)) {
         @synchronized (lookups) {
@@ -1782,6 +1794,7 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
     return @{
         @"transfer": transfer,
         @"sent": sent,
+        @"sentAlone": sentAlone,
         @"lookups": lookups,
         @"offMain": offMain,
         @"submanager": submanager,
@@ -1806,6 +1819,23 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
     @synchronized (sent) {
         for (NSData *packet in sent) {
             if (packet.length > 48 && ((const uint8_t *)packet.bytes)[7] == 0x13) {
+                [chunks addObject:packet];
+            }
+        }
+    }
+    return chunks;
+}
+
+/** The chunks (0x13) the rig sent the member `peerId` alone so far. */
+- (NSArray<NSData *> *)chunksSentByRig:(NSDictionary *)rig toPeer:(uint32_t)peerId
+{
+    NSMutableArray<NSArray *> *sentAlone = rig[@"sentAlone"];
+    NSMutableArray<NSData *> *chunks = [NSMutableArray new];
+    @synchronized (sentAlone) {
+        for (NSArray *sent in sentAlone) {
+            NSData *packet = sent[1];
+            const BOOL toPeer = [sent[0] unsignedIntValue] == peerId;
+            if (toPeer && packet.length > 48 && ((const uint8_t *)packet.bytes)[7] == 0x13) {
                 [chunks addObject:packet];
             }
         }

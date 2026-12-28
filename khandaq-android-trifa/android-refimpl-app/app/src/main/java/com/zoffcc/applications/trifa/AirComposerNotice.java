@@ -14,11 +14,16 @@ import androidx.annotation.Nullable;
  * the field instead of in a toast (design/DESIGN.md, "Errors and questions on the phone"). A failure is
  * in the danger colour; a rule, such as a size limit, in the second ink with what to do. The words come
  * in with a fade and a 4 dp rise, are spoken, and give the line back to the conversation when the field
- * changes or after {@link #stayMs}.
+ * changes or after {@link #stayMs}. They are spoken by the line that shows them, once it shows them (APP-13 a14,
+ * docs/SPOKEN.md section 4): the row under the field reads the line and keeps TalkBack's focus, and the line, out of
+ * a screen reader's reach otherwise, is in it for plain words while they stand. Words with Details make the row a
+ * button that reads them, and are announced (section 6): the line in reach would be a second button.
  */
 final class AirComposerNotice
 {
     static final long SHOW_MS = 6000L;
+    /** {@link #reachBefore} while no notice has put the line in a screen reader's reach. */
+    private static final int UNCHANGED = -1;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -29,6 +34,8 @@ final class AirComposerNotice
     private final Runnable timeout = this::end;
     @Nullable
     private CharSequence words = null;
+    /** Whether the line was in a screen reader's reach before the notice (its importance), put back as it ends. */
+    private int reachBefore = UNCHANGED;
 
     /**
      * {@code line} is the panel's hint under the field and {@code dot} the dot before it; {@code restore}
@@ -65,9 +72,23 @@ final class AirComposerNotice
             return;
         }
         final String details = failed ? code : null;
+        if (reachBefore == UNCHANGED)
+        {
+            reachBefore = line.getImportantForAccessibility();
+        }
         words = text;
         MAIN.removeCallbacks(timeout);
         dot.setVisibility(View.GONE);
+        // In reach for plain words, which the line says itself (AirUi.sayOnLine), held from before it comes in reach
+        // (AirUi.comesInReach); with Details out of it, as before.
+        if (details == null)
+        {
+            AirUi.comesInReach(line);
+        }
+        else
+        {
+            line.setImportantForAccessibility(reachBefore);
+        }
         AirUi.sayOnLine(line, text, failed, details);
         final View row = row();
         if (row != null)
@@ -101,6 +122,7 @@ final class AirComposerNotice
         }
         words = null;
         endDetails();
+        endWords();
         line.animate().cancel();
         line.setAlpha(1f);
         line.setTranslationY(0f);
@@ -114,6 +136,7 @@ final class AirComposerNotice
         MAIN.removeCallbacks(timeout);
         words = null;
         endDetails();
+        endWords();
         line.animate().cancel();
     }
 
@@ -122,6 +145,17 @@ final class AirComposerNotice
     private View row()
     {
         return line.getParent() instanceof View ? (View) line.getParent() : null;
+    }
+
+    /** The words end, said or not, and the line is out of a screen reader's reach again, as before the notice. */
+    private void endWords()
+    {
+        AirUi.endSaying(line);
+        if (reachBefore != UNCHANGED)
+        {
+            line.setImportantForAccessibility(reachBefore);
+            reachBefore = UNCHANGED;
+        }
     }
 
     private void endDetails()

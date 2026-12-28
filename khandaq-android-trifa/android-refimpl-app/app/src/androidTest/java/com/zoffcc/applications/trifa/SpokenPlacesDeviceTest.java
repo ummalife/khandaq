@@ -33,6 +33,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -87,9 +88,11 @@ import static org.junit.Assert.assertTrue;
  * to Open chat in its place and says "Request sent" by its line after it (APP-13 a2), the focus on Show the whole ID
  * going to Hide the ID; the line of the verdict of New contact says a change of its kind once, and not each key
  * (APP-13 a3); the link of New contact that offers a member of a group a request gives the focus on it, TalkBack's or
- * a keyboard's, to the line of the verdict as the offer waits and the link goes (APP-13 a7); and the message a quote
+ * a keyboard's, to the line of the verdict as the offer waits and the link goes (APP-13 a7); the message a quote
  * brings up, near it or far off, takes TalkBack's focus that stood on the quote as it glows, which a focus elsewhere
- * and a keyboard's do not follow (APP-13 a11). No profile is made, so Tox never starts and a request never goes: UDP
+ * and a keyboard's do not follow (APP-13 a11); and the line under the field of a chat, as its panels make it, says
+ * plain words once by itself as it shows them, nothing of words that end on their way, and words with Details by an
+ * announcement (APP-13 a14). No profile is made, so Tox never starts and a request never goes: UDP
  * and the local network are off before the app's first start, and the card's actions are the test's, which only write
  * down what was asked. No call is made and no camera opens: the call's own layout stands over the app's first screen.
  */
@@ -909,6 +912,74 @@ public class SpokenPlacesDeviceTest
         }
     }
 
+    /**
+     * The line under the field of a chat says plain words once, by itself, as it shows them: a change of its own live
+     * region once their fade is over, and no announcement (APP-13 a14).
+     */
+    @Test
+    public void the_line_under_the_field_of_a_chat_says_plain_words_once_by_itself_as_it_shows_them()
+    {
+        final Composer composer = composerOver(firstScreen());
+        final Predicate<Seen> place = composer.place(Composer.WORDS);
+        for (final boolean motion : new boolean[]{true, false})
+        {
+            motion(motion);
+            final long shows = motion ? onMain(() -> AirUi.duration(app, R.integer.kq_dur_state)) : 0L;
+            final List<Seen> came = during(() -> composer.say(Composer.WORDS, null), composer::state,
+                                           shows + AFTER_MS);
+            log("the line under the field of a chat says plain words, animations " + onOff(motion), came);
+            final List<Seen> told = told(came, place);
+            assertEquals("said once: " + came, 1, told.size());
+            final Seen said = told.get(0);
+            assertTrue("by the line, a live region: " + came, said.byLiveRegion());
+            assertEquals("once it shows them: " + came, "shown", said.state);
+            assertTrue("not before " + shows + " ms: " + came, said.at >= shows);
+            assertTrue("seen as it is said: " + came, said.visible);
+            instr.runOnMainSync(composer.notice::end);
+            assertEquals("out of a screen reader's reach again as the notice ends", View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                         (int) onMain(composer.line::getImportantForAccessibility));
+            settle();
+        }
+    }
+
+    /** Plain words whose notice ends while they come into sight are not said, by the line or otherwise (APP-13 a14). */
+    @Test
+    public void the_line_under_the_field_of_a_chat_says_nothing_of_plain_words_that_end_on_their_way()
+    {
+        final Composer composer = composerOver(firstScreen());
+        motion(true);
+        final List<Seen> seen = listen(composer::state);
+        instr.runOnMainSync(() -> composer.say(Composer.WORDS, null));
+        // Ended while they come into sight: their fade under way, a third of it.
+        SystemClock.sleep(onMain(() -> AirUi.duration(app, R.integer.kq_dur_state)) / 3);
+        instr.runOnMainSync(composer.notice::end);
+        SystemClock.sleep(AFTER_MS);
+        final List<Seen> away = stop(seen);
+        log("the line under the field of a chat ends plain words on their way", away);
+        assertEquals("the panel's words back", 1, composer.restored.get());
+        assertTrue("nothing said: " + away, told(away, composer.place(Composer.WORDS)).isEmpty());
+    }
+
+    /**
+     * Words with Details, which make the row under the field a button that opens the code, stay announced, once, and
+     * the line stays out of a screen reader's reach (docs/SPOKEN.md section 6).
+     */
+    @Test
+    public void the_line_under_the_field_of_a_chat_announces_words_with_details_once()
+    {
+        final Composer composer = composerOver(firstScreen());
+        motion(true);
+        final long shows = onMain(() -> AirUi.duration(app, R.integer.kq_dur_state));
+        final List<Seen> came = during(() -> composer.say(Composer.FAILED, Composer.CODE), composer::state,
+                                       shows + AFTER_MS);
+        log("the line under the field of a chat says words with Details", came);
+        final List<Seen> told = told(came, composer.place(Composer.FAILED));
+        assertEquals("said once: " + came, 1, told.size());
+        assertTrue("by an announcement: " + came, told.get(0).announcement());
+        assertFalse("the line out of a screen reader's reach", onMain(composer.line::isImportantForAccessibility));
+        instr.runOnMainSync(composer.notice::end);
+    }
+
     /** TalkBack's focus on the quote of a log whose quote names the message at {@code target}, and its double tap. */
     private void jumpWithTalkBacksFocus(final int target)
     {
@@ -934,6 +1005,81 @@ public class SpokenPlacesDeviceTest
     }
 
     // ---- the places ----
+
+    /**
+     * The row under the field of a chat and its line, as activity_message_list.xml and AirChatPanel make them (the
+     * notice made first, then the line out of a screen reader's reach and no live region, the row one stop that reads
+     * it), over the app's first screen.
+     */
+    private Composer composerOver(final Activity screen)
+    {
+        final Composer composer = onMain(() -> new Composer(screen));
+        instr.runOnMainSync(() -> {
+            takeAway(put);
+            put = composer.row;
+            screen.addContentView(composer.row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                             ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                             Gravity.BOTTOM));
+        });
+        settle();
+        return composer;
+    }
+
+    /** The row under the field of a chat, its line and its notice (AirComposerNotice), with the panel's words. */
+    private static final class Composer
+    {
+        static final String HINT = "Messages here disappear after 1 day";
+        static final String WORDS = "Not sent: no room on the phone";
+        static final String FAILED = "The file was not sent";
+        static final String CODE = "E21-4096";
+        final LinearLayout row;
+        final TextView line;
+        final AirComposerNotice notice;
+        /** How many times the panel drew its own words again, once a notice was over. */
+        final AtomicInteger restored = new AtomicInteger();
+
+        Composer(final Context context)
+        {
+            row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            final View dot = new View(context);
+            dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            line = new TextView(context);
+            line.setId(R.id.air_compose_hint);
+            line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            row.addView(dot, new LinearLayout.LayoutParams(8, 8));
+            row.addView(line, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            notice = new AirComposerNotice(line, dot, () -> {
+                restored.incrementAndGet();
+                line.setText(HINT);
+                row.setContentDescription(HINT);
+            });
+            line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            line.setAccessibilityLiveRegion(NONE);
+            ViewCompat.setScreenReaderFocusable(row, true);
+            line.setText(HINT);
+            row.setContentDescription(HINT);
+        }
+
+        /** As AirChatPanel.sayAtComposer: the notice, then the row's words drawn from the line (updateHintRow). */
+        void say(final String text, @Nullable final String code)
+        {
+            notice.show(text, true, code);
+            row.setContentDescription(line.getText().toString());
+        }
+
+        /** Shown: the words at rest, their fade over; on the main thread, as the service's events come. */
+        String state()
+        {
+            return ((line.getAlpha() == 1f) && (line.getTranslationY() == 0f)) ? "shown" : "coming";
+        }
+
+        /** The words, with Details after them or not, said by any view or announced. */
+        Predicate<Seen> place(final String words)
+        {
+            return s -> s.words.startsWith(words) || s.described.startsWith(words);
+        }
+    }
 
     /**
      * An entry of ours as the log draws it (air_entry_text, AirTranscript.prepare and bindText, its holder's

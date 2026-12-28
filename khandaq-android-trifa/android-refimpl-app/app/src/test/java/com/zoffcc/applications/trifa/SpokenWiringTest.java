@@ -220,11 +220,22 @@ public class SpokenWiringTest
         assertInOrder(body(ui, "staticSpokenOnceheldForWords(finalTextViewline,@NullablefinalStringdetails)"),
                       "{endSaying(line);if(!saysItself(line,details)){AirErrorDetails.attach(line,null);"
                       + "AirErrorDetails.attach(line,details);returnnull;}",
+                      "finalSpokenOncespoken=held(line);AirErrorDetails.attach(line,details);returnspoken;}");
+        assertInOrder(body(ui, "privatestaticSpokenOnceheld(finalTextViewline)"),
                       "if(taginstanceofSpokenOnce){spoken=(SpokenOnce)tag;spoken.hold();"
                       + "AirErrorDetails.attach(line,null);}",
                       "else{AirErrorDetails.attach(line,null);spoken=newSpokenOnce(line);"
                       + "line.setTag(R.id.air_line_spoken,spoken);spoken.hold();}",
-                      "AirErrorDetails.attach(line,details);returnspoken;}");
+                      "returnspoken;}");
+        // The composer's line held before it comes into reach, the change of its reach held back with its way into
+        // sight (APP-13 a14, ComposerNoticeSpeechTest); its words after.
+        assertEquals("{held(line);line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);}",
+                     body(ui, "staticvoidcomesInReach(finalTextViewline)"));
+        assertInOrder(body(source("AirComposerNotice.java"),
+                           "voidshow(finalCharSequencetext,finalbooleanfailed,@NullablefinalStringcode)"),
+                      "if(details==null){AirUi.comesInReach(line);}"
+                      + "else{line.setImportantForAccessibility(reachBefore);}",
+                      "AirUi.sayOnLine(line,text,failed,details);");
         assertTrue("the words end with the line", body(ui, "staticvoidendLine(finalTextViewline)").startsWith(
                 "{endSaying(line);"));
         assertTrue("and with the hint of a field note", body(source("AirStepKit.java"),

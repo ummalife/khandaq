@@ -161,9 +161,10 @@ final class AirUi
         }
         if (spoken == null)
         {
-            // Kept (section 6): a line a screen reader does not reach, which its row reads (the composer's), and a
-            // plain line that opens a code for support, a button, which a live region would read with its role. It
-            // waits for a lock to go, as what a screen says by itself (SEC-01), but on a lock's own page.
+            // Kept (section 6): a line a screen reader does not reach, which its row reads (the composer's with
+            // Details, AirComposerNotice), and a plain line that opens a code for support, a button, which a live
+            // region would read with its role. It waits for a lock to go, as what a screen says by itself (SEC-01),
+            // but on a lock's own page.
             ToastGate.say(line, text);
         }
     }
@@ -199,6 +200,27 @@ final class AirUi
             AirErrorDetails.attach(line, details);
             return null;
         }
+        final SpokenOnce spoken = held(line);
+        AirErrorDetails.attach(line, details);
+        return spoken;
+    }
+
+    /**
+     * {@code line}, out of a screen reader's reach, comes into it for words it says itself (the composer's line,
+     * AirComposerNotice, APP-13 a14): held first, as {@link #heldForWords} holds a line, so that the change of its
+     * reach is held back with the rest of its way into sight. Told, that change goes out at once when nothing was told
+     * for 100 ms, with the line as its source, and a screen reader reads it a moment later from the line as it is
+     * then: with animations off, a live region that describes the words already, and they are heard a second time.
+     */
+    static void comesInReach(final TextView line)
+    {
+        held(line);
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+    }
+
+    /** The line's SpokenOnce, holding, and its Details gone; made the first time once they have gone. */
+    private static SpokenOnce held(final TextView line)
+    {
         final Object tag = line.getTag(R.id.air_line_spoken);
         final SpokenOnce spoken;
         if (tag instanceof SpokenOnce)
@@ -214,7 +236,6 @@ final class AirUi
             line.setTag(R.id.air_line_spoken, spoken);
             spoken.hold();
         }
-        AirErrorDetails.attach(line, details);
         return spoken;
     }
 

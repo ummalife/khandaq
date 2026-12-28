@@ -48,8 +48,9 @@ public class LockHoldsWordsSitesTest
                                         + "said then while still to the point";
     private static final String SPOKEN = "SpokenOnce's own gate: nothing of it is told while a lock holds words, and "
                                          + "its words come once the lock goes, if still to the point";
-    private static final String OFF = "no live region where it shows: its screen takes it off, a line a screen reader "
-                                      + "does not reach, whose words come through ToastGate.later";
+    private static final String OFF = "no live region where it shows: its screen takes it off; the line says a "
+                                      + "notice's plain words through SpokenOnce, and words with Details are "
+                                      + "announced, both through the lock's gate (ToastGate.later)";
 
     /** Each announcement kept (SpokenAnnounceTest.KEPT), by its key: what it does under a lock. */
     private static final Map<String, String> UNDER_LOCK = new TreeMap<>();

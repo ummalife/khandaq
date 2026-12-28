@@ -834,6 +834,18 @@ private extension ChatListTableManager {
     }
 }
 
+// MARK: - The time a row says
+
+/// The declaration the tests of task 54 read, with the behaviour the list had: the time of the chat's last activity.
+extension ChatListTableManager {
+    func dateText(for chat: OCTChat) -> String {
+        guard let date = chat.lastActivityDate() else {
+            return ""
+        }
+        return dateTextFromDate(date)
+    }
+}
+
 // MARK: - The menu of a row
 
 /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): what this list gives the menu of its rows (ChatRowMenu).

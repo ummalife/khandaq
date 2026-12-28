@@ -13,6 +13,8 @@ enum ChatListContent {
             case message
             case draft
             case typing
+            /// KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): no message to show, "no messages yet".
+            case hint
         }
 
         let text: String
@@ -802,5 +804,20 @@ extension AirUnreadBand {
         }
         let index = messages.indexOfObject(first)
         return index >= 0 ? index : nil
+    }
+}
+
+// MARK: - The words of the line under the name (task 54, docs/CHATLIST-LINE.md)
+
+/// The declarations the tests of task 54 read, with the behaviour the list had: no sets, and a text's line as the row
+/// drew it, its line breaks spaces, nil for an empty text.
+extension ChatListContent {
+    static let lineBreaks: Set<UInt32> = []
+    static let noWordRanges: [ClosedRange<UInt32>] = []
+    static let joiningRanges: [ClosedRange<UInt32>] = []
+    static let directionRanges: [ClosedRange<UInt32>] = []
+
+    static func lineWords(of text: String) -> String? {
+        return text.isEmpty ? nil : text.replacingOccurrences(of: "\n", with: " ")
     }
 }

@@ -259,6 +259,9 @@ docs/**
 # 08, the same on every client and on the founder of Khandaq Community, with tools/groups/ (the reference and the
 # vectors); it travels with the code, like the other contracts.
 !docs/GROUP-MODERATION.md
+# KHANDAQ (task 54, 28.12.2026): the line under the name of a chat in the list, never empty, the same on every client,
+# with tools/chatlist-line/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/CHATLIST-LINE.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

@@ -1043,6 +1043,8 @@ private extension AirListDataSource {
                 return (text, .draft)
             case .typing:
                 return (text, .typing)
+            case .hint:
+                return (text, .hint)
         }
     }
 

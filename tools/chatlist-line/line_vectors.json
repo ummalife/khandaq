@@ -1,0 +1,374 @@
+{
+ "contract": "docs/CHATLIST-LINE.md",
+ "version": 1,
+ "unicode": "15.1.0",
+ "lineBreaks": [
+  10,
+  13,
+  133,
+  8232,
+  8233
+ ],
+ "noWords": [
+  [
+   9,
+   13
+  ],
+  [
+   32,
+   32
+  ],
+  [
+   133,
+   133
+  ],
+  [
+   160,
+   160
+  ],
+  [
+   173,
+   173
+  ],
+  [
+   847,
+   847
+  ],
+  [
+   1564,
+   1564
+  ],
+  [
+   4447,
+   4448
+  ],
+  [
+   5760,
+   5760
+  ],
+  [
+   6068,
+   6069
+  ],
+  [
+   6155,
+   6159
+  ],
+  [
+   8192,
+   8207
+  ],
+  [
+   8232,
+   8239
+  ],
+  [
+   8287,
+   8303
+  ],
+  [
+   10240,
+   10240
+  ],
+  [
+   12288,
+   12288
+  ],
+  [
+   12644,
+   12644
+  ],
+  [
+   65024,
+   65039
+  ],
+  [
+   65279,
+   65279
+  ],
+  [
+   65440,
+   65440
+  ],
+  [
+   65520,
+   65528
+  ],
+  [
+   113824,
+   113827
+  ],
+  [
+   119155,
+   119162
+  ],
+  [
+   917504,
+   921599
+  ]
+ ],
+ "joining": [
+  [
+   847,
+   847
+  ],
+  [
+   6068,
+   6069
+  ],
+  [
+   6155,
+   6157
+  ],
+  [
+   6159,
+   6159
+  ],
+  [
+   8204,
+   8205
+  ],
+  [
+   65024,
+   65039
+  ],
+  [
+   917536,
+   917631
+  ],
+  [
+   917760,
+   917999
+  ]
+ ],
+ "direction": [
+  [
+   1564,
+   1564
+  ],
+  [
+   8206,
+   8207
+  ],
+  [
+   8234,
+   8238
+  ],
+  [
+   8294,
+   8297
+  ]
+ ],
+ "line": [
+  {
+   "name": "words",
+   "text": "See you at one",
+   "line": "See you at one"
+  },
+  {
+   "name": "nothing",
+   "text": "",
+   "line": null
+  },
+  {
+   "name": "spaces",
+   "text": "   ",
+   "line": null
+  },
+  {
+   "name": "the Hangul filler",
+   "text": "\u3164",
+   "line": null
+  },
+  {
+   "name": "the blank of Braille",
+   "text": "\u2800",
+   "line": null
+  },
+  {
+   "name": "the other fillers of Hangul",
+   "text": "\u115f\u1160\uffa0",
+   "line": null
+  },
+  {
+   "name": "the zero width ones, the word joiner, the no-break spaces",
+   "text": "\u200b\u200c\u200d\u2060\ufeff\u00a0\u202f\u2007",
+   "line": null
+  },
+  {
+   "name": "the soft hyphen, the joiner of graphemes, the Arabic letter mark, the Mongolian vowel separator",
+   "text": "\u00ad\u034f\u061c\u180e",
+   "line": null
+  },
+  {
+   "name": "the marks and the embeddings of direction",
+   "text": "\u200e\u200f\u202a\u202e\u2066\u2069",
+   "line": null
+  },
+  {
+   "name": "a variation selector alone",
+   "text": "\ufe0f",
+   "line": null
+  },
+  {
+   "name": "tags alone",
+   "text": "\udb40\udc41\udb40\udc7f",
+   "line": null
+  },
+  {
+   "name": "line breaks alone",
+   "text": "\r\n\u2028\u2029\u0085\n",
+   "line": null
+  },
+  {
+   "name": "tabs, the ideographic space and the Ogham one",
+   "text": "\t\u3000\u1680",
+   "line": null
+  },
+  {
+   "name": "fillers around the words go",
+   "text": "\u3164See you\u3164",
+   "line": "See you"
+  },
+  {
+   "name": "blanks of Braille before the words go",
+   "text": "\u2800\u2800 Hi",
+   "line": "Hi"
+  },
+  {
+   "name": "a line break is a space",
+   "text": "See you\nat one",
+   "line": "See you at one"
+  },
+  {
+   "name": "CR LF is one line break",
+   "text": "See you\r\nat one",
+   "line": "See you at one"
+  },
+  {
+   "name": "CR alone is a line break",
+   "text": "See you\rat one",
+   "line": "See you at one"
+  },
+  {
+   "name": "the separators of lines and paragraphs and the next line",
+   "text": "one\u2028two\u2029three\u0085four",
+   "line": "one two three four"
+  },
+  {
+   "name": "line breaks before the words go",
+   "text": "\n\nSalam",
+   "line": "Salam"
+  },
+  {
+   "name": "line breaks after the words go",
+   "text": "Salam\n\n",
+   "line": "Salam"
+  },
+  {
+   "name": "two line breaks between words are two spaces",
+   "text": "one\n\ntwo",
+   "line": "one  two"
+  },
+  {
+   "name": "what stands between the words stays",
+   "text": "a\u3164b\u00a0\u00a0c\u200bd",
+   "line": "a\u3164b\u00a0\u00a0c\u200bd"
+  },
+  {
+   "name": "a tab between the words stays",
+   "text": "a\tb",
+   "line": "a\tb"
+  },
+  {
+   "name": "the selector of an emoji at the end stays",
+   "text": "I \u2764\ufe0f",
+   "line": "I \u2764\ufe0f"
+  },
+  {
+   "name": "a space after it goes, its selector stays",
+   "text": "I \u2764\ufe0f\u200b ",
+   "line": "I \u2764\ufe0f"
+  },
+  {
+   "name": "a mark of direction after the selector stays, the space after it goes",
+   "text": "I \u2764\ufe0f\u200f ",
+   "line": "I \u2764\ufe0f\u200f"
+  },
+  {
+   "name": "the tags of a flag at the end stay",
+   "text": "Go \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f",
+   "line": "Go \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f"
+  },
+  {
+   "name": "a family joined by ZWJ stays whole",
+   "text": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67",
+   "line": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+  },
+  {
+   "name": "a keycap stays whole",
+   "text": "1\ufe0f\u20e3",
+   "line": "1\ufe0f\u20e3"
+  },
+  {
+   "name": "a selector before the first word goes",
+   "text": "\ufe0fSalam",
+   "line": "Salam"
+  },
+  {
+   "name": "a joiner right after the last word stays, as it joins it",
+   "text": "\u200dSalam\u200d",
+   "line": "Salam\u200d"
+  },
+  {
+   "name": "a joiner after a zero width space joins nothing",
+   "text": "Salam\u200b\u200d",
+   "line": "Salam"
+  },
+  {
+   "name": "a mark of direction after a joiner of the last word stays after it",
+   "text": "Salam\u200d\u200f",
+   "line": "Salam\u200d\u200f"
+  },
+  {
+   "name": "a free variation selector of Mongolian joins its letter",
+   "text": "\u182d\u180b",
+   "line": "\u182d\u180b"
+  },
+  {
+   "name": "the mark of direction after Arabic stays",
+   "text": "\u0645\u0631\u062d\u0628\u0627\u200f",
+   "line": "\u0645\u0631\u062d\u0628\u0627\u200f"
+  },
+  {
+   "name": "the embedding around Hebrew stays",
+   "text": "\u202b\u05e9\u05dc\u05d5\u05dd\u202c",
+   "line": "\u202b\u05e9\u05dc\u05d5\u05dd\u202c"
+  },
+  {
+   "name": "a mark of direction stays and the filler after it goes",
+   "text": "\u200f\u3164Salam",
+   "line": "\u200fSalam"
+  },
+  {
+   "name": "an isolate opened at the start and closed further on stays whole, the space before it goes",
+   "text": "\u3000\u2068\u0645\u0631\u062d\u0628\u0627\u2069 to all",
+   "line": "\u2068\u0645\u0631\u062d\u0628\u0627\u2069 to all"
+  },
+  {
+   "name": "marks of direction at both ends stay in their order, what is between them and the words goes",
+   "text": "\u200f\u2800\u202b Salam\u3164\u202c\u200e\n",
+   "line": "\u200f\u202bSalam\u202c\u200e"
+  },
+  {
+   "name": "a filler of Hangul between two words stays",
+   "text": "See\u3164you",
+   "line": "See\u3164you"
+  },
+  {
+   "name": "emoji alone are words",
+   "text": "\ud83d\udc4d\ud83c\udffd",
+   "line": "\ud83d\udc4d\ud83c\udffd"
+  }
+ ]
+}

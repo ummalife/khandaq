@@ -111,7 +111,9 @@ final class ForumTopicListTests: ForumTopicTestCase {
         XCTAssertEqual(rows.entries[news].preview, "Of News")
         XCTAssertEqual(rows.entries[news].previewStyle, .message)
         XCTAssertEqual(rows.places.first, .general)
-        XCTAssertEqual(rows.entries.first?.previewStyle, .message, "General's row took the draft of a topic")
+        // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 7): General has no message, and says so.
+        XCTAssertEqual(rows.entries.first?.previewStyle, .hint, "General's row took the draft of a topic")
+        XCTAssertEqual(rows.entries.first?.preview, String(localized: "air_hint_no_messages"))
     }
 
     /// Rule 10: an event taken is the service line of its op in the row of its topic, under no author.
@@ -223,8 +225,9 @@ final class ForumTopicListTests: ForumTopicTestCase {
 
     /// j18 of the reference: a whole whose parts each open with the block of Lessons comes through a receiver of
     /// objcTox and is bound as the profile binds one. The row of Lessons shows it once, at its first part, in the words
-    /// of the whole without the block and at the time of that part; General shows nothing; the group's row in the list
-    /// of chats shows the whole so too; and it counts once, the places adding up to the group.
+    /// of the whole without the block and at the time of that part; General has no message to show and says so
+    /// (docs/CHATLIST-LINE.md rule 7); the group's row in the list of chats shows the whole so too; and it counts once,
+    /// the places adding up to the group.
     func testAWholeOfATopicIsTheNewestOfItsTopicAtItsFirstPartInTheWordsOfTheWhole() throws {
         let (bed, groups, objects) = try listBed("whole-j18")
         try hold(in: bed.chat, groups)
@@ -239,7 +242,8 @@ final class ForumTopicListTests: ForumTopicTestCase {
         XCTAssertEqual(lessons.activity, parts[0].dateInterval, "the row is not at the time of the first part")
         XCTAssertEqual(lessons.unreadCount, 1)
         let general = try entry(.general, of: rows)
-        XCTAssertEqual(general.preview, "")
+        XCTAssertEqual(general.preview, String(localized: "air_hint_no_messages"))
+        XCTAssertEqual(general.previewStyle, .hint)
         XCTAssertEqual(general.unreadCount, 0)
         let group = ChatListContent.unreadCount(for: bed.chat, submanagerGroups: groups, submanagerObjects: objects)
         XCTAssertEqual(group, 1)
@@ -303,7 +307,7 @@ final class ForumTopicListTests: ForumTopicTestCase {
     /// The place of a whole is that of its first part: a whole whose first part answers a message of General stands in
     /// General with it (rule 33: a reply stands where the message it quotes stands), though each part opens with the
     /// block of Lessons, where its later parts are stored. General's row and the group's show the whole in its words;
-    /// Lessons shows nothing of it and counts none of it.
+    /// Lessons shows nothing of it, says it has no messages yet (docs/CHATLIST-LINE.md rule 7) and counts none of it.
     func testAWholeWhoseFirstPartAnswersAMessageOfGeneralStandsInGeneral() throws {
         let (bed, groups, objects) = try listBed("whole-reply")
         try hold(in: bed.chat, groups)
@@ -328,7 +332,8 @@ final class ForumTopicListTests: ForumTopicTestCase {
         XCTAssertEqual(general.preview, "Peace be upon you all")
         XCTAssertEqual(general.unreadCount, 2)
         let lessons = try entry(.topic(Bed.lessons), of: rows)
-        XCTAssertEqual(lessons.preview, "")
+        XCTAssertEqual(lessons.preview, String(localized: "air_hint_no_messages"))
+        XCTAssertEqual(lessons.previewStyle, .hint)
         XCTAssertEqual(lessons.timeText, "")
         XCTAssertEqual(lessons.unreadCount, 0)
         let group = ChatListContent.unreadCount(for: bed.chat, submanagerGroups: groups, submanagerObjects: objects)

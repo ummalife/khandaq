@@ -434,6 +434,14 @@ The transfer is offered again with its id.
     then: it is kept as deleted here, so its sender's next BEGIN is answered with a STOP and makes no row. A file
     stopped here before is not told again. A serve here of a member's file here whole stops, and the clear waits for
     its end (3 s at most), so nothing of the file is read after its copy goes.
+  - Delete of a group while we are a member (GROUP-SETTINGS.md section 8 rule 5) stops its files before the group is
+    left, while its members still hear us (28.12.2026). Each member's file of it that still comes stops, and its
+    senders are told: one whose bytes come here, whatever its age (its part is open, a tap or its row of the history
+    asked for it, it was given up after a minute of silence), and one that waits for a tap, sent within 210 minutes;
+    an older one that waits for a tap tells nobody, and nothing is kept as deleted, as the group goes. A send of ours
+    to the group ends there and waits for no member after it, its mark gone with it (one an earlier run of the app
+    kept too), and so does a serve here of a file here whole to a member; the group's files go once those sends
+    ended (3 s at most). Only the rows of these files are read, not every row of the group.
   - None goes when the app stops, for a file here whole, or to a sender not in the group. A BEGIN of a file stopped
     or deleted here is answered with a STOP, at most once in 5 s for a file and its sender: a sender keeps a STOP in
     memory only, and one that was away or started again sends the file again.
@@ -464,7 +472,13 @@ The transfer is offered again with its id.
     have room (512; those kept before stay): past it, its sender's next BEGIN makes its row again with no STOP, as
     before (by the code); a request for a member's file here whole that comes while the clear goes on, before its
     copy goes, may still be served (by the code);
-  - Delete of a group on Android stops none of its files, and what came of one stays in memory (by the code);
+  - Delete of a group on iOS tells no member: it leaves the group first, and a packet to a member of a group it
+    leaves is refused (by the code); Leave and delete the history (GROUP-SETTINGS.md section 8 rule 3) leaves the
+    group first on Android too, so its files stop there with no STOP, and Leave and keep the history (rule 2) on
+    Android tells nobody that a file of the group stopped (by the code);
+  - Delete of a group keeps in the profile the marks of its files stopped here, as it keeps those of a Cancel before
+    it (by the code); a request of a member that comes after its files stopped, before the group is left and its
+    rows go, may still be served (by the code);
   - a STOP that toxcore does not send is not sent again before the sender's next BEGIN of the file;
   - a source that gives way to the next (DESIGN-ngc-signed-history-sync.md section 12 rule 6) is not told;
   - on Android, without room on the path of a chunk or of a tap, and for a file an entry of the group's moderation

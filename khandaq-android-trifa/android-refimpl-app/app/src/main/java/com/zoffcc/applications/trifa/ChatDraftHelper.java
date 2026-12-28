@@ -303,6 +303,16 @@ final class ChatDraftHelper
         return !TextUtils.isEmpty(load_group_draft(group_identifier));
     }
 
+    /**
+     * KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): the draft a list of chats shows, null for none; as the lists had
+     * it, an empty draft is none.
+     */
+    @Nullable
+    static String shown_draft(@Nullable final String draft_text)
+    {
+        return TextUtils.isEmpty(draft_text) ? null : draft_text;
+    }
+
     static String format_draft_preview(final Context context, final String draft_text)
     {
         String body = ChatListUiHelper.sanitize_preview_body(draft_text);

@@ -24,6 +24,54 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
+namespace {
+/**
+ * KHANDAQ (29.12.2026): the rows of each plane of a frame of this width and pixel format with
+ * nothing between them, 0 for a plane it does not have; false for a format FFmpeg does not know.
+ */
+bool tightRows(int (&rows)[4], int width, int pixFmt)
+{
+    return av_image_fill_linesizes(rows, static_cast<AVPixelFormat>(pixFmt), width) >= 0;
+}
+
+/**
+ * KHANDAQ (29.12.2026): whether every plane of a frame has nothing between its rows, as toxav
+ * reads the planes of a call (ToxYUVFrame). The rows of the luma plane alone do not tell: at
+ * 480 wide they are 480 bytes when those of the chroma planes are padded from 240 to 256.
+ */
+bool nothingBetweenRows(const AVFrame& frame, int width, int pixFmt)
+{
+    int rows[4];
+    if (!tightRows(rows, width, pixFmt)) {
+        return false;
+    }
+    for (int plane = 0; plane < 4; ++plane) {
+        if (rows[plane] != 0 && frame.linesize[plane] != rows[plane]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * KHANDAQ (29.12.2026): whether the rows of every plane of a frame of this width and pixel
+ * format are a multiple of alignment bytes, so that rows aligned to it have nothing between them.
+ */
+bool rowsFitAlignment(int alignment, int width, int pixFmt)
+{
+    int rows[4];
+    if (!tightRows(rows, width, pixFmt)) {
+        return false;
+    }
+    for (const int row : rows) {
+        if (row % alignment != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+} // namespace
+
 /**
  * @struct ToxYUVFrame
  * @brief A simple structure to represent a ToxYUV video frame (corresponds to a frame encoded
@@ -95,7 +143,7 @@ VideoFrame::VideoFrame(IDType sourceID_, AVFrame* sourceFrame, QRect dimensions,
     : frameID(frameIDs++)
     , sourceID(sourceID_)
     , sourceDimensions(dimensions)
-    , sourceFrameKey(getFrameKey(dimensions.size(), pixFmt, sourceFrame->linesize[0]))
+    , sourceFrameKey(getFrameKey(dimensions.size(), pixFmt, *sourceFrame))
     , freeSourceFrame(freeSourceFrame_)
 {
 
@@ -480,15 +528,18 @@ size_t VideoFrame::FrameBufferKey::hash(const FrameBufferKey& key)
 /**
  * @brief Generates a key object based on given parameters.
  *
+ * KHANDAQ (29.12.2026): the frame is frame aligned when every plane has nothing between its
+ * rows, not only the luma plane.
+ *
  * @param frameSize the given size of the frame.
  * @param pixFmt the pixel format of the frame.
- * @param linesize the maximum linesize of the frame, may be larger than the width.
+ * @param frame the frame, whose linesizes may be larger than the rows of its planes.
  * @return a FrameBufferKey object representing the key for the frameBuffer map.
  */
 VideoFrame::FrameBufferKey VideoFrame::getFrameKey(const QSize& frameSize, const int pixFmt,
-                                                   const int linesize)
+                                                   const AVFrame& frame)
 {
-    return getFrameKey(frameSize, pixFmt, frameSize.width() == linesize);
+    return getFrameKey(frameSize, pixFmt, nothingBetweenRows(frame, frameSize.width(), pixFmt));
 }
 
 /**
@@ -575,7 +626,11 @@ AVFrame* VideoFrame::generateAVFrame(const QSize& dimensions, const int pixelFor
 
     int bufSize;
 
-    const bool alreadyAligned = dimensions.width() % dataAlignment == 0 && dimensions.height() % dataAlignment == 0;
+    // KHANDAQ (29.12.2026): they allow it when the rows of every plane are a multiple of the
+    // alignment: at 480 wide the chroma rows of 4:2:0 are 240 bytes, which it pads to 256.
+    const bool alreadyAligned = dimensions.width() % dataAlignment == 0
+                                && dimensions.height() % dataAlignment == 0
+                                && rowsFitAlignment(dataAlignment, dimensions.width(), pixelFormat);
 
     if (!requireAligned || alreadyAligned) {
         bufSize = av_image_alloc(ret->data, ret->linesize, dimensions.width(), dimensions.height(),
@@ -641,7 +696,7 @@ AVFrame* VideoFrame::generateAVFrame(const QSize& dimensions, const int pixelFor
  */
 AVFrame* VideoFrame::storeAVFrame(AVFrame* frame, const QSize& dimensions, const int pixelFormat)
 {
-    FrameBufferKey frameKey = getFrameKey(dimensions, pixelFormat, frame->linesize[0]);
+    FrameBufferKey frameKey = getFrameKey(dimensions, pixelFormat, *frame);
 
     // We check the prescence of the frame in case of double-computation
     if (frameBuffer.count(frameKey) > 0) {

@@ -243,6 +243,16 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// silence, and such a row asked a source that could not answer. Called on the queues that send, never on the main
 /// one. Without it a peer peerIdForPublicKeyBlock finds counts as there.
 @property (atomic, copy, nullable) BOOL (^peerConfirmedBlock)(uint32_t groupNumber, uint32_t peerId);
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the chat id of the group the number `groupNumber` names now, as
+/// toxcore has it; nil for none, and for a group this device leaves or deletes. With `peerKeyHex`, also the key of the
+/// member its peer `peerId` names there now, nil for none, in the same step. A request for a file of ours is answered,
+/// and each packet of a file goes, only while the number still names the group of the file, and a packet to one member
+/// alone only while its peer id still names the member it went to first: a file ends at its next packet otherwise. A
+/// file of ours is kept for the group its number named when it was found, and found again under the number the group
+/// has when a member asks there. Called on the main thread and on the queues that send. Without it every number names
+/// the group of the file, and every peer id its member.
+@property (atomic, copy, nullable) NSString *_Nullable (^groupChatIdHexBlock)
+    (uint32_t groupNumber, uint32_t peerId, NSString *_Nullable *_Nullable peerKeyHex);
 /// KHANDAQ (0.2.60): where a file this device sent the group with `msgIdHex` is on the device, while it may go again;
 /// reply nil when the app keeps no such file. A member that missed chunks of a file of ours asks for them; after a
 /// restart, or once the file left what this transfer keeps (24 files), the request went unanswered and the member

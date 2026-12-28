@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
+
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.InMemoryOrma;
 
@@ -7,16 +9,20 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implements;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -36,8 +42,9 @@ import static org.junit.Assert.assertTrue;
  * it until then, after a restart of the app too, when no hold of the run keeps it (GroupCaptionHold), and the offer
  * sends it (OutgoingAttachmentQueue.groupFileOffered). Outside the rule, for a file that went whole and for a text of
  * ours that is no caption, the flush sends as before. Such a caption is no work for the outbox gate: the offer sends
- * it. Tox below is GroupObserverQueueTest.Tox: one group of ours, connected, with two members besides us. What rule 7
- * reads of the group, its privacy, Visible and the time this device first ran with the rule, is the test's
+ * it. One whose rows its batch could not write goes only once they are written, at an offer of the file. Tox below
+ * is GroupObserverQueueTest.Tox: one group of ours, connected, with two members besides us. What rule 7 reads of the
+ * group, its privacy, Visible and the time this device first ran with the rule, is the test's
  * (GroupFileHolderServe.useForTest); the rest is the app's.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
@@ -53,7 +60,7 @@ public class GroupCaptionWithItsFileTest
     /** toxcore gives a group a new number at every join. */
     private static final AtomicLong GROUP_NUMBERS = new AtomicLong(1900L);
 
-    private InMemoryOrma db;
+    private Db db;
     private Wire wire;
     private int appSelfConnection;
     private boolean appStarted;
@@ -78,7 +85,7 @@ public class GroupCaptionWithItsFileTest
     @Before
     public void setUp() throws Exception
     {
-        db = new InMemoryOrma();
+        db = new Db();
         TrifaToxService.orma = db;
         appWriter = OwnSentLedger.writer;
         OwnSentLedger.writer = Runnable::run;
@@ -247,7 +254,60 @@ public class GroupCaptionWithItsFileTest
         assertTrue("a text of ours that waits with it", HelperGroup.outbox_group_work_pending());
     }
 
+    /**
+     * A caption whose rows its batch could not write, the database refusing them, goes while rule 7 holds for its file
+     * only as those rows, which the group's flush sends with the wakes of the file: they are written at the file's
+     * offer, and while they cannot be, it goes nowhere and waits for the file's next offer (its Send again, a resume).
+     * Outside the rule it is written and sent at the offer, as before.
+     */
+    @Test(timeout = 30_000L)
+    public void under_rule_7_a_caption_whose_rows_were_not_written_goes_only_once_they_are() throws Exception
+    {
+        final GroupMessage file = ourFile(start);
+        NgcGroupFileTransfer.markOutgoingPending(group, file.msg_id_hash);
+        final AtomicInteger released = new AtomicInteger();
+        db.refusesTexts = true;
+        captionWithNoRows(file, "Salam", released::incrementAndGet);
+        OutgoingAttachmentQueue.groupFileOffered(group, file.msg_id_hash);
+        assertEquals("its rows not written", Collections.emptyList(), Tox.texts());
+        assertEquals("its rows not written", Collections.emptyList(), wire.events);
+        assertEquals("what waits for it goes on", 1, released.get());
+        db.refusesTexts = false;
+        OutgoingAttachmentQueue.groupFileOffered(group, file.msg_id_hash);
+        assertEquals("written at the file's next offer", Collections.emptyList(), Tox.texts());
+        assertEquals("written at the file's next offer", Collections.singletonList("Salam (wakes)"), wire.events);
+
+        privateGroup = false;
+        final GroupMessage other = ourFile(start + 10_000L);
+        NgcGroupFileTransfer.markOutgoingPending(group, other.msg_id_hash);
+        captionWithNoRows(other, "Later", released::incrementAndGet);
+        OutgoingAttachmentQueue.groupFileOffered(group, other.msg_id_hash);
+        assertEquals("outside the rule, as before", Collections.singletonList("Later"), Tox.texts());
+    }
+
     // ---- helpers ----
+
+    /**
+     * The caption {@code words} of a batch whose last file is {@code file}, waiting for the file's offer, with no rows:
+     * its batch could not write them (OutgoingAttachmentQueue.GroupCaption, as stageGroupBatch registers it).
+     */
+    @SuppressWarnings("unchecked")
+    private static void captionWithNoRows(final GroupMessage file, final String words, final Runnable released)
+            throws Exception
+    {
+        final Constructor<?> caption = Class.forName(OutgoingAttachmentQueue.class.getName() + "$GroupCaption")
+                .getDeclaredConstructor(Context.class, String.class, String.class, String.class, List.class,
+                                        Runnable.class);
+        caption.setAccessible(true);
+        final Method key = OutgoingAttachmentQueue.class.getDeclaredMethod("captionKey", String.class, String.class);
+        key.setAccessible(true);
+        final Field captions = OutgoingAttachmentQueue.class.getDeclaredField("groupCaptions");
+        captions.setAccessible(true);
+        ((Map<String, Object>) captions.get(null)).put(
+                (String) key.invoke(null, file.group_identifier, file.msg_id_hash),
+                caption.newInstance(RuntimeEnvironment.getApplication(), file.group_identifier, file.msg_id_hash,
+                                    words, new ArrayList<Long>(), released));
+    }
 
     /** Our file at {@code sentTimestamp}, ours to send still, and its caption {@code words}, 1 ms after it. */
     private void captionOfAFileToSend(final String words, final long sentTimestamp)
@@ -415,6 +475,22 @@ public class GroupCaptionWithItsFileTest
             out.append(hexByte);
         }
         return out.toString();
+    }
+
+    /** The app's database in memory, which refuses to write a row of text while refusesTexts says so. */
+    private static final class Db extends InMemoryOrma
+    {
+        volatile boolean refusesTexts;
+
+        @Override
+        public long insertIntoGroupMessage(final GroupMessage obj)
+        {
+            if (refusesTexts && (obj.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value))
+            {
+                throw new IllegalStateException("the database refuses the row");
+            }
+            return super.insertIntoGroupMessage(obj);
+        }
     }
 
     /** toxcore's side of the sender: the words of each text of ours it took, marked when it woke the members away. */

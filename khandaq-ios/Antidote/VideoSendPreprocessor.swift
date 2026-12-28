@@ -7,6 +7,7 @@ import ImageIO
 import MobileCoreServices
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
 
 enum VideoSendError: LocalizedError, Equatable {
     /// KHANDAQ (task 14): a video over `VideoSendPreprocessor.maxInputBytes`, with its name and size for
@@ -1507,6 +1508,39 @@ enum ChatFileMediaLoader {
         generator.requestedTimeToleranceBefore = kCMTimePositiveInfinity
         generator.requestedTimeToleranceAfter = kCMTimePositiveInfinity
         return (try? generator.copyCGImage(at: kCMTimeZero, actualTime: nil)) ?? cover
+    }
+
+    /// What the chat draws a file as (drawnKind).
+    enum DrawnKind {
+        case photo
+        case video
+    }
+
+    /// KHANDAQ (28.12.2026, GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): what the chat draws a file as, by its
+    /// name and its type alone (the type it kept or its name's, inferredUTI), as the log takes a picture
+    /// (inlineMediaSize): audio and a voice note never, first (isAudioOrVoice); then a photo by isDrawnImage, an AVIF
+    /// where the device decodes it (`decodesAVIF`); then a video by isVideoFile; nil for any other file, and for one
+    /// whose type says nothing, which the log reads by its bytes and this never does. `filePath` tells a voice note
+    /// that has no name, by the last part of its path. The one rule of the place of a caption in a group with topics
+    /// (ForumTopicPlacer, with no path) and of Save to phone (ChatMessageMenu.isPicture). It reads no file and asks
+    /// nothing of the main thread: the placer asks it on the queue of the realm manager, in the write of a row.
+    static func drawnKind(uti: String?, fileName: String?, filePath: String?,
+                          decodesAVIF: Bool = LargeFileRules.decodesAVIF) -> DrawnKind? {
+        if isAudioOrVoice(uti: uti, fileName: fileName, filePath: filePath) {
+            return nil
+        }
+        if isDrawnImage(uti: uti, fileName: fileName, decodesAVIF: decodesAVIF) {
+            return .photo
+        }
+        return isVideoFile(uti: uti, fileName: fileName) ? .video : nil
+    }
+
+    /// KHANDAQ (28.12.2026, GRP-16): whether a file is audio by its type or a voice note by its name, by the last part
+    /// of `filePath` when it has none (VoiceMessageHelper.isVoiceMessage): the chat draws it as no picture, by its
+    /// bytes neither, so drawnKind asks it first, as inlineMediaSize does.
+    static func isAudioOrVoice(uti: String?, fileName: String?, filePath: String?) -> Bool {
+        return uti.flatMap { UTType($0) }?.conforms(to: .audio) == true
+            || VoiceMessageHelper.isVoiceMessage(fileName: fileName, filePath: filePath)
     }
 }
 

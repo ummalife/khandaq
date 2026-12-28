@@ -1821,6 +1821,14 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
                                          at:(NSTimeInterval)dateInterval
     NS_SWIFT_NAME(noteGroupMemberSeen(key:chat:at:));
 @end
+// 28.12.2026 (task 50, MSG-44, docs/NETWORK.md rule 74): the private part of the long catch-up of a private group, as
+// the sync makes it for the member of the key `askerPubHex`, each packet with its row (GroupWholeServeTests). objcTox
+// is unchanged by these declarations.
+@interface OCTNgcGroupHistSync (PrivatePart)
+@property (nonatomic, copy, nullable) NSArray<OCTNgcHistoryServePacket *> *_Nonnull
+    (^historyPrivatePartPacketsForGroupBlock)(uint32_t groupNumber, NSString *_Nonnull askerPubHex, uint64_t since,
+                                              NSTimeInterval now);
+@end
 
 // 25.12.2026 (task 50, MSG-44, docs/LONG-TEXTS.md 7.3): the map of a whole (OCTGroupWholeMap.h), which
 // LongTextVectorsTests holds against the reference and GroupTextWholesTests reads off the wire, and the signature of a

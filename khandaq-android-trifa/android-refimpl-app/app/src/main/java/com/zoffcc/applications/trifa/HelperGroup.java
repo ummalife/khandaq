@@ -42,6 +42,7 @@ import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.GroupPeerDB;
+import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 
 import java.io.File;
 import java.nio.ByteBuffer;
@@ -9914,6 +9915,39 @@ public class HelperGroup
                 ngc_asked_here.clear();
             }
             ngc_asked_here.put(key, asked);
+        }
+        return asked;
+    }
+
+    /**
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the rows of the history of the group that asked for their bytes
+     * here (mark_ngc_asked_here), by their transfer ids in lower case, as g_opts keeps them: one read for the group,
+     * where is_ngc_asked_here reads once a file it has not seen (Clear history of a group of thousands of files).
+     */
+    static java.util.Set<String> ngc_asked_here_in_group(final String groupId)
+    {
+        final java.util.Set<String> asked = new java.util.HashSet<>();
+        if ((groupId == null) || (orma == null))
+        {
+            return asked;
+        }
+        final String prefix = ngc_asked_here_key(groupId, "");
+        try
+        {
+            // In a LIKE "_" and "%" stand for any character and "\" escapes (ESCAPE '\'): each is taken as itself. A
+            // LIKE takes a letter in either case as well: the start of each key is checked as it is written.
+            final String like = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            for (final TRIFADatabaseGlobalsNew row : orma.selectFromTRIFADatabaseGlobalsNew().keyLike(like).toList())
+            {
+                if ((row.key != null) && row.key.startsWith(prefix))
+                {
+                    asked.add(row.key.substring(prefix.length()));
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "ngc_asked_here_in_group:EE:" + e.getMessage());
         }
         return asked;
     }

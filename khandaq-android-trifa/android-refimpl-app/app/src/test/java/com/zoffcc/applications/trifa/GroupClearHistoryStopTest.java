@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -352,6 +353,34 @@ public class GroupClearHistoryStopTest
         assertFalse("its serve still goes after the clear", NgcGroupFileTransfer.servesTo(held, Tox.A));
         awaitServe(held, Tox.A);
         assertEquals("went after the clear", Arrays.asList(BEGIN, 0, 1, 2), wentTo(Tox.A, held));
+    }
+
+    // ---- the marks of the rows asked here ----
+
+    @Test
+    public void an_older_file_with_a_key_that_only_looks_like_the_mark_of_its_row_tells_nobody() throws Exception
+    {
+        // A LIKE takes "_" for any character: a key that differs from the mark of a row asked here only there is not
+        // that mark, and the file is not asked here.
+        final GroupMessage near = olderFile();
+        HelperGeneric.set_g_opts("kqngcaskedX" + group + "|" + near.msg_id_hash.toLowerCase(Locale.ROOT), "1");
+        AirGroupDossierActivity.clearHistoryHere(group);
+        assertTrue("told: " + Tox.SENT.size(), Tox.SENT.isEmpty());
+    }
+
+    @Test
+    public void the_marks_of_the_rows_asked_here_are_read_as_their_keys_are_written()
+    {
+        // A LIKE takes "_" and "%" for any character, and a letter in either case: a key that differs from a mark of
+        // the group only there is not one, nor in an ID with "_" or "%" in it.
+        final String odd = "c1_a%";
+        HelperGroup.mark_ngc_asked_here(group, "aa11");
+        HelperGeneric.set_g_opts("kqngcaskedX" + group + "|bb22", "1");
+        HelperGeneric.set_g_opts("KQNGCASKED_" + group.toUpperCase(Locale.ROOT) + "|cc33", "1");
+        HelperGroup.mark_ngc_asked_here(odd, "dd44");
+        HelperGeneric.set_g_opts("kqngcasked_c1xaz|ee55", "1");
+        assertEquals(Collections.singleton("aa11"), HelperGroup.ngc_asked_here_in_group(group));
+        assertEquals(Collections.singleton("dd44"), HelperGroup.ngc_asked_here_in_group(odd));
     }
 
     // ---- helpers ----

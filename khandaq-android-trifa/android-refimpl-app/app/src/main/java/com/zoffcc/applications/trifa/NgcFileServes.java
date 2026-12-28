@@ -88,6 +88,23 @@ final class NgcFileServes
     }
 
     /**
+     * KHANDAQ (MED-16): whether a resend of the file of {@code fileKey} is queued or running for any member: the keys
+     * of its resends are {@code fileKey + ":" + member}.
+     */
+    synchronized boolean hasFile(final String fileKey)
+    {
+        final String prefix = fileKey + ":";
+        for (final String key : asked.keySet())
+        {
+            if (key.startsWith(prefix))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * KHANDAQ (0.2.57): the chunks of a member's request ({@code wanted[i]}: chunk i) that the file's own send has
      * passed while it runs: those below {@code passed}, the first chunk it has not sent yet. Null when there are none.
      * The own send counts a chunk as sent once any member took it, and does not come back for a member that toxcore

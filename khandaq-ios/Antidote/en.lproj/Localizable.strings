@@ -218,10 +218,11 @@
 "settings_call_quality_medium" = "Medium";
 "settings_call_quality_low" = "Low";
 "settings_call_quality_note" = "Higher quality sounds clearer and uses more data. Applies from the next call.";
-"settings_call_camera" = "Camera resolution";
-"settings_call_camera_standard" = "Standard";
+"settings_call_camera" = "Camera quality";
 "settings_call_camera_hd" = "HD";
-"settings_call_camera_note" = "How sharp your picture is in video calls. HD needs a faster connection.";
+"settings_call_camera_full_hd" = "Full HD";
+"settings_call_camera_full_hd_off" = "Full HD is not available on this device.";
+"settings_call_camera_note" = "For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.";
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Restart Required";
 "settings_udp_restart_enable_message" = "UDP is experimental on iOS and may cause crashes. The app will restart to apply this setting. Stay in Khandaq until restart completes.";

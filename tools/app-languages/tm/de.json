@@ -72,7 +72,6 @@
   "ios:Localizable:chat_notify_mute": "Mitteilungen stummschalten",
   "ios:Localizable:chat_notify_row": "Mitteilungen",
   "ios:Localizable:media_album_group_switch": "Gruppieren",
-  "ios:Localizable:settings_call_camera_standard": "Normal",
   "ios:Localizable:settings_wallpaper_none": "Ohne",
   "ios:Localizable:voice_recording_lock": "Fixieren"
  },
@@ -979,7 +978,6 @@
   "Hold to record, or tap to record hands-free": "Zum Aufnehmen halten oder tippen, um freihändig aufzunehmen",
   "Hold to record. Click to switch between voice and video messages.": "Zum Aufnehmen gedrückt halten. Klicken, um zwischen Sprach- und Videonachrichten zu wechseln.",
   "Honeycomb": "Waben",
-  "How sharp your picture is in video calls. HD needs a faster connection.": "Wie scharf Ihr Bild in Videoanrufen ist. HD braucht eine schnellere Verbindung.",
   "Hue": "Farbton",
   "I accepted your request from our group": "Ich habe Ihre Anfrage aus unserer Gruppe angenommen",
   "I accepted your request from the group {1}": "Ich habe Ihre Anfrage aus der Gruppe {1} angenommen",

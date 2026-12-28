@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "لوړ کیفیت روښانه اورېدل کېږي او ډېر ډیټا مصرفوي. له راتلونکي زنګ څخه پلي کېږي.";
 
-"settings_call_camera" = "د کمرې وضاحت";
-
-"settings_call_camera_standard" = "معیاري";
+"settings_call_camera" = "د کمرې کیفیت";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "په ویډیويي زنګونو کې ستاسو انځور څومره روښانه وي. HD ګړندي نښلون ته اړتیا لري.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "په دې وسیله کې Full HD شتون نه لري.";
+
+"settings_call_camera_note" = "د زنګونو او هغو ویډیوګانو لپاره چې تاسو یې په Khandaq کې ثبتوئ. Full HD روښانه دی او ډېر ډیټا مصرفوي؛ خو زنګ بیا هم یوازې هومره لېږي چې شبکه یې وړلای شي. له راتلونکي زنګ څخه پلي کېږي.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "بیا پیلول اړین دي";

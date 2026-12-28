@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Жоғары сапада дыбыс анығырақ естіледі, бірақ көбірек трафик жұмсалады. Келесі қоңыраудан бастап қолданылады.";
 
-"settings_call_camera" = "Камера ажыратымдылығы";
-
-"settings_call_camera_standard" = "Стандартты";
+"settings_call_camera" = "Камера сапасы";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Бейне қоңыраулардағы суретіңіздің анықтығы. HD үшін жылдамырақ байланыс керек.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Бұл құрылғыда Full HD қолжетімсіз.";
+
+"settings_call_camera_note" = "Қоңыраулар мен Khandaq-та жазатын бейнелеріңіз үшін. Full HD анығырақ, бірақ көбірек трафик жұмсайды; қоңырау бәрібір желі көтере алатынын ғана жібереді. Келесі қоңыраудан бастап қолданылады.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Қайта іске қосу керек";

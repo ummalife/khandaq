@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Has ýokary hil has düşnükli eşidilýär we has köp maglumat sarp edýär. Indiki jaňdan güýje girýär.";
 
-"settings_call_camera" = "Kameranyň çözgüdi";
-
-"settings_call_camera_standard" = "Adaty";
+"settings_call_camera" = "Kameranyň hili";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Wideo jaňlarda şekiliňiziň näçe aýdyňdygy. HD üçin has çalt baglanyşyk gerek.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Bu enjamda Full HD elýeterli däl.";
+
+"settings_call_camera_note" = "Jaňlar we Khandaq-da ýazga alýan wideolaryňyz üçin. Full HD has aýdyň we has köp maglumat sarp edýär; emma jaň barybir diňe toruň göterip bilýän mukdaryny iberýär. Indiki jaňdan güýje girýär.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Täzeden başlatmak gerek";

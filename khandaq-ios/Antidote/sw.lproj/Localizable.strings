@@ -324,11 +324,13 @@
 
 "settings_call_camera" = "Ubora wa kamera";
 
-"settings_call_camera_standard" = "Kawaida";
-
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Jinsi picha yako inavyoonekana wazi kwenye simu za video. HD inahitaji muunganisho wa kasi zaidi.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Full HD haipatikani kwenye kifaa hiki.";
+
+"settings_call_camera_note" = "Kwa simu na kwa video unazorekodi kwenye Khandaq. Full HD ni wazi zaidi na hutumia data zaidi; hata hivyo simu hutuma tu kiasi ambacho mtandao unaweza kubeba. Hutumika kuanzia simu inayofuata.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Inahitaji kuanzishwa upya";

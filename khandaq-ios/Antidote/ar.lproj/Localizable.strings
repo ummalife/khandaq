@@ -374,10 +374,11 @@
 "settings_call_quality_medium" = "متوسطة";
 "settings_call_quality_low" = "منخفضة";
 "settings_call_quality_note" = "كلما ارتفعت الجودة كان الصوت أوضح واستهلك بيانات أكثر. يسري من المكالمة التالية.";
-"settings_call_camera" = "دقة الكاميرا";
-"settings_call_camera_standard" = "قياسية";
+"settings_call_camera" = "جودة الكاميرا";
 "settings_call_camera_hd" = "HD";
-"settings_call_camera_note" = "مدى وضوح صورتك في مكالمات الفيديو. تحتاج HD إلى اتصال أسرع.";
+"settings_call_camera_full_hd" = "دقة كاملة (Full HD)";
+"settings_call_camera_full_hd_off" = "دقة Full HD غير متاحة على هذا الجهاز.";
+"settings_call_camera_note" = "للمكالمات ولمقاطع الفيديو التي تصوّرها في Khandaq. دقة Full HD أوضح وتستهلك بيانات أكثر؛ ومع ذلك ترسل المكالمة ما تتحمله الشبكة. تسري من المكالمة التالية.";
 "settings_udp_restart_title" = "يلزم إعادة التشغيل";
 "settings_udp_restart_enable_message" = "UDP تجريبي على iOS وقد يسبب أعطالا. سيعيد التطبيق تشغيل نفسه لتطبيق هذا الإعداد. ابق في Khandaq حتى تكتمل إعادة التشغيل.";
 "settings_udp_restart_disable_message" = "سيعيد التطبيق تشغيل نفسه لتطبيق إعدادات الشبكة. ابق في Khandaq حتى تكتمل إعادة التشغيل.";

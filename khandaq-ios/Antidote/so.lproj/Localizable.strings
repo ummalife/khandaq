@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "Tayada sare codku wuu ka cad yahay, xog badanna wuu isticmaalaa. Waxay dhaqan gelaysaa wicitaanka xiga.";
 
-"settings_call_camera" = "Tayada sawirka kamarada";
-
-"settings_call_camera_standard" = "Caadi";
+"settings_call_camera" = "Tayada kamarada";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Sida uu sawirkaagu u cad yahay wicitaannada muuqaalka. HD wuxuu u baahan yahay xiriir ka dheereeya.";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "Full HD lagama heli karo qalabkan.";
+
+"settings_call_camera_note" = "Waxaa loogu talagalay wicitaannada iyo fiidiyowyada aad ku duubto Khandaq. Full HD wuu ka cad yahay, xog badanna wuu isticmaalaa; hase yeeshee wicitaanku wuxuu diraa oo keliya inta shabakaddu qaadi karto. Waxay dhaqan gelaysaa wicitaanka xiga.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Dib u kicin ayaa loo baahan yahay";

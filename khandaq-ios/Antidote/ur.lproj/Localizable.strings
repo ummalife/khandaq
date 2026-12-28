@@ -322,13 +322,15 @@
 
 "settings_call_quality_note" = "زیادہ معیار کی آواز صاف ہوتی ہے اور زیادہ ڈیٹا استعمال کرتی ہے۔ اگلی کال سے لاگو ہوگا۔";
 
-"settings_call_camera" = "کیمرے کی ریزولوشن";
-
-"settings_call_camera_standard" = "معیاری";
+"settings_call_camera" = "کیمرے کا معیار";
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "ویڈیو کالز میں آپ کی تصویر کتنی واضح ہے۔ HD کے لیے تیز کنکشن درکار ہے۔";
+"settings_call_camera_full_hd" = "Full HD";
+
+"settings_call_camera_full_hd_off" = "اس ڈیوائس پر Full HD دستیاب نہیں۔";
+
+"settings_call_camera_note" = "کالز اور Khandaq میں آپ کی ریکارڈ کی گئی ویڈیوز کے لیے۔ Full HD زیادہ واضح ہے اور زیادہ ڈیٹا استعمال کرتا ہے؛ پھر بھی کال اتنا ہی بھیجتی ہے جتنا نیٹ ورک اٹھا سکے۔ اگلی کال سے لاگو ہوگا۔";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "ری اسٹارٹ ضروری ہے";

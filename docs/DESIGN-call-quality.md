@@ -72,7 +72,7 @@ One section, Settings > Calls, with these rows in this order. "System" marks wha
 | Noise reduction | made real: RNNoise | in the row above (system) | **new**: the SpeexDSP denoiser, also with echo cancellation off | on (Android's was off and calls ignored it) |
 | Automatic microphone level | made real: the own AGC | **new**: `kAUVoiceIOProperty_VoiceProcessingEnableAGC` | **new**: the SpeexDSP AGC | on |
 | Microphone level, voice threshold | removed: the boost rows never worked (F2) | system | as today (-30 to +30 dB, 0 to 0.4) | 0 dB, 0 |
-| Camera resolution | Standard, HD | Standard, HD | the camera's list | Standard 640x480 |
+| Camera quality (section 8; Camera resolution before it) | HD, Full HD (28.12.2026) | Standard, HD until its step of section 8 | the camera's list until its step of section 8 | HD; Standard 640x480 before section 8 |
 | Microphone, speaker, camera | system (CALL-06) | system | as today | |
 
 Each switch is read when a call starts; changing it in a call takes effect at the next call, and the row says so
@@ -121,8 +121,8 @@ PARITY-settings.md: CALL-05 `yes` per client in its commit; Android's note says 
 - **F1**: High 64 kbit/s by default, with High 64, Medium 32, Low 16 on every client.
 - **F2**: Android's microphone boost rows go; they never worked. A manual microphone level stays on the desktop only,
   where microphones differ widely; PARITY says so.
-- **F3**: a video cap of 1200 kbit/s on every client.
-- **F4**: Standard 640x480 by default, HD selectable.
+- **F3**: a video cap of 1200 kbit/s on every client (Camera quality's ceilings since task 55, section 8).
+- **F4**: Standard 640x480 by default, HD selectable (HD by default and Full HD since task 55, section 8).
 - **F5**: lowering the audio bitrate under sustained loss is the second round.
 - **AU2** ships only once `scripts/check-call-opus.py` shows the gain at 5 and 15 % random loss and in bursts. The
   bench (5 December) does not show it, so zoff's toxav keeps 2 %. At 2 % the synthetic speech goes out at 64 and 32
@@ -143,3 +143,80 @@ PARITY-settings.md: CALL-05 `yes` per client in its commit; Android's note says 
   32 kbit/s almost all CELT-only, with no FEC copy, at 10 % it is SILK or hybrid with the copy, and segmental SNR and
   log-spectral distance disagree on which plays more speech. Changing either side without a listener measure would
   be a blind change. Needs PESQ or ViSQOL in `scripts/check-call-opus.py`, or a listening test, first.
+
+## 8. Camera quality, HD or Full HD (task 55, 28.12.2026)
+
+HD by default and Full HD (1920x1080) by choice, kept and applied; where the device cannot give Full HD, the choice
+says so. It covers the camera of the app (the videos recorded in it; circles keep 480 lines, 8.3) and the picture a
+video call sends, which still sends no more than the network carries (the adaptation of section 1). Android first,
+28.12.2026; iOS next; the desktop after the phones, with its call, its video (MED-07) and its circle, and without its
+fit into 1280x720 and its crop of the frames of a call. On a client that has it, it takes the place of the camera row
+of section 3 and of F3 and F4 (section 6).
+
+**The row.** Settings > Calls > Camera quality, a segment of HD and Full HD, with the line "For calls and for videos
+you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies
+from the next call." Android keeps the key `video_cam_resolution`: "2" reads as Full HD, any other value (the "0" of
+Standard, "1", one that cannot be read) as HD, written back as "1".
+
+**Where Full HD is not available.** The camera of calls is the front one, else the first at the back, as a call opens
+it. Where its sizes for a preview hold no 1920x1080 (camera2 gives them without opening the camera or asking for a
+permission), Full HD stands greyed in the segment and takes no tap, the line "Full HD is not available on this
+device." stands under the segment, and a Full HD kept from before acts as HD.
+
+| | HD | Full HD |
+|---|---|---|
+| The camera of a call opens at | 1280x720, else 640x480 | 1920x1080, else 1280x720, else 640x480 |
+| A call's video climbs to, on Wi-Fi and on a network the phone does not name | 2000 kbit/s | 4000 kbit/s |
+| A call's video climbs to on a mobile network | 1000 kbit/s, 400 on a link under 1500 (as before) | the same |
+| A video recorded in the app | into 1280x720, at 2000 kbit/s | into 1920x1080, at 4000 kbit/s |
+
+A call's video starts at 600 kbit/s as before (VI1). A network the phone does not name took the mobile ceiling; it
+takes the ceiling of Wi-Fi now, as on iOS and the desktop. iOS takes the same ceilings as Android, a cellular path by
+its path monitor (`NWPathMonitor`).
+
+### 8.1 The ladder of a call's picture
+
+The same numbers on every client (`CallVideoLadder` on Android). The rate the encoder reported last (zoff's toxav on
+Android, about every 500 ms) picks the short side of the frames sent, never more than the camera's:
+
+| Rate | Lines |
+|---|---|
+| 1500 kbit/s and more | 1080 |
+| 600 to 1499 kbit/s | 720 |
+| under 600 kbit/s | 480 |
+
+- **Down** at once, as many rungs as the rate says.
+- **Up** one rung at a time, only once the rate has stood at the next rung's threshold and a fifth more (1800 for
+  1080, 720 for 720) for 10 s, counted from the last step either way; a dip under it starts the 10 s again. Each
+  step is a new size at the receiver, so a rate that wavers about a threshold does not change the size each time.
+- **The time of an encode:** when the last 30 encodes of the app's own encoder took more than 40 ms on average, the
+  ladder goes one rung down and stays under it for the rest of the call. The phone's video chip is not timed.
+- A camera of fewer lines than the lowest rung gives way to a larger one at once (a switch of camera).
+- A frame keeps its proportions and its turn, its long side on a multiple of 16: 1920x1080 is 1280x720 at 720 lines
+  and 848x480 at 480. Android takes the mean of each square of 2 by 2 of the camera's picture, as YV12 or NV21.
+
+### 8.2 The receiver of a new size
+
+A new size starts a new encoder at the sender, and libvpx makes the first frame of an encoder a keyframe (by the code
+of zoff's toxav and of the toxav of iOS). Android, iOS and the desktop take a picture of another size in a call as
+they do when the other side turns its phone, the versions in the field too (Android 0.2.119, iOS 1.4.45, the desktop
+0.2.116; by the code). Android since this change does not draw the frame on which it makes room for a new size: the
+picture before it stays until the next frame. A receiver on Android 0.2.119 shows one green picture at each step of
+the size, as it does when the other side turns its phone; the 10 s before a step up keep such steps few.
+
+### 8.3 Videos recorded in the app
+
+A video recorded from the attach menu (Video: the phone's camera writes it into a file of the app) that is larger than
+the box of the choice in force, or whose rate is more than a quarter over the choice's, is made again before it goes:
+H.264 by the phone's encoder, inside the box with its proportions, its turn and its sound as they were, at the rate of
+the choice. One inside both goes as recorded, byte for byte. Cancel while it is made keeps the file as it was; a video
+that cannot be made again goes as recorded. A video picked from the gallery or as a file is not touched.
+
+Circles keep 480 lines in this task: at 720 lines, at a rate to match, a circle of 60 s passes the cap of 10 MiB. Their
+next version (contract v2) is a later item: first received by the three clients, then sent.
+
+### 8.4 Not handled here
+
+- The live video of a group (CALL-03) keeps its own 640x480.
+- The second space (DESIGN-spaces.md): on Android Camera quality is the space's own, as its other settings; on iOS the
+  call settings are the device's, one for both spaces. Both spaces stay behind the switch of the build.

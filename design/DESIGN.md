@@ -2058,7 +2058,8 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   the pictures stay with the desktop (PARITY).
 - **The segment** is a sunken track with the chosen option raised and outlined by a hairline. When the
   options no longer fit on one line (a long translation, the accessibility text sizes) they stand one
-  under another at full width.
+  under another at full width. An option the device cannot give stands greyed in `ink-3` and takes
+  no tap, and a line under the segment says why (Full HD of Camera quality, task 55).
 - **Notifications:** Notify about new messages, then Notification content (Off, No text, No sender
   name, Normal: the four levels of DESIGN-spaces.md 9.2, which took the place of Show message text on
   every client in task 18), then Sound and Sound while Busy, then Groups with Only when someone mentions
@@ -2075,8 +2076,9 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   Save files to (task 19, 04.12.2026: they stood under Network).
 - **Calls:** the call settings of each platform in the order of DESIGN-call-quality.md section 3, under
   Call sound and Call video where a client groups them: Audio quality, High, Medium or Low, Echo
-  cancellation, Noise reduction, Automatic microphone level, Camera resolution; on iOS the call audio
-  engine, which stood under Network.
+  cancellation, Noise reduction, Automatic microphone level, Camera quality (HD or Full HD, task 55,
+  DESIGN-call-quality.md section 8; Camera resolution on iOS and the desktop until their steps); on iOS
+  the call audio engine, which stood under Network.
 - **Network:** Connection, the state of the network, opening its screen (10.12.2026); Use UDP (the network
   restarts after a question, as before); Connect through your own proxy, at an IP address and a port (task
   19C on iOS, as on Android and the desktop), with Proxy type, SOCKS5 or HTTP, the address and the port

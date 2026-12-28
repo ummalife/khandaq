@@ -1,6 +1,6 @@
 # Design — authenticated authorship for NGC history sync
 
-**Status:** частично реализовано; точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 дана на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27), rules 1 to 7 and 11 of section 12 (GRP-28; rules 4 and 5 in the long catch-up of NETWORK.md C6 too, from 23 Dec 2026) and section 13 (GRP-29). iOS builds section 11, rules 1 to 7 and 11 of section 12 (rules 6 and 7 from 24 Dec 2026), and section 13 in part. The desktop builds none of them. PARITY.md says how far each goes.
+**Status:** частично реализовано; точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 дана на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27), rules 1 to 7 and 11 of section 12 (GRP-28; rules 4 and 5 in the long catch-up of NETWORK.md C6 too, from 23 Dec 2026, and rules 4, 5 and 7 in the long catch-up of a private group, NETWORK.md rule 74, from 28 Dec 2026) and section 13 (GRP-29). iOS builds section 11, rules 1 to 7 and 11 of section 12 (rules 6 and 7 from 24 Dec 2026, and rules 4, 5 and 7 in the long catch-up of a private group from 28 Dec 2026), and section 13 in part. The desktop builds none of them. PARITY.md says how far each goes.
 **Closes:** external audit #2, finding 1 (the half that needs a protocol version).
 **Author:** written 11 Aug 2026 as the follow-up promised in `SECURITY-REVIEW2-RESPONSE.md`. Lives at the repo root, not under `docs/`, because `docs/**` is gitignored here.
 
@@ -640,12 +640,14 @@ This section takes the second way.
      (`NgcHistoryCatchUp.longPart`); iOS in the long part's block of `OCTSubmanagerGroupsImpl`, whose
      `OCTGroupFileRecordPlan` takes the files of `OCTNgcHistoryLongPart` (`takesFileAt:`) marked `longCatchUp`.
    - **The long catch-up of a private group** (NETWORK.md rule 74; its files a contract of 28.12.2026 that iOS
-     has, and a client without it sends no record and no bytes of a file there): a signed record
+     and Android have, and a client without it sends no record and no bytes of a file there): a signed record
      for each such file between `since` and now, in its place among the rows, newest first, only to a member it saw
      in the group before the file's time (the first sight of that rule), and none for a file that
      GROUP-MODERATION.md rules 36 and 37 keep out of the history. No bytes of a file go there, not even a `01 03`.
      Its files go on after its texts stop at 500 or 512 KiB. The cap below is that serve's alone: no serve of 130
-     minutes comes before it. Cases: `private-serve-files` and `private-record-serve-*` (section 9).
+     minutes comes before it. Cases: `private-serve-files` and `private-record-serve-*` (section 9). Android in
+     `HelperGroup.serve_private_catch_up`, whose `GroupFileRecordServer.ofServe` takes the files of
+     `NgcHistoryCatchUp.privatePart`, signed ones only, each alone in its file's place.
    - **A new member's session** (docs/DESIGN-history-new-members.md rule 9): a record that withholds its tail, signed
      or not, for each such file of the session's window that the session does not send whole: a picture it sends as a
      preview `02 62`, a video, a file over 36,701 bytes, a voice note over 1 MiB. It goes right before the preview, or
@@ -686,11 +688,12 @@ This section takes the second way.
      it is signed and verifies (as a `02 02`, NETWORK.md C6 rule 38). It counts against the budget of a run. From the
      server of a new member's session: within its window and by its rules (docs/DESIGN-history-new-members.md rules 14,
      27 and 30). In a private group, from its long catch-up (NETWORK.md rule 74; a contract of 28.12.2026 that iOS
-     has, and a client without it drops every record there): only one that is signed and verifies
+     and Android have, and a client without it drops every record there): only one that is signed and verifies
      with the author's key this device knows, from a member it asked with the long form while that catch-up is open
      there, its `ts` from `since` to 5 minutes ahead, as a `02 02` there. It counts against the budget of a run, and
      a record that verifies, stored or naming a row already here, keeps that catch-up open and ends it as a row
-     taken there does. Cases: `private-take-record` and `private-record-take-*` (section 9).
+     taken there does. Cases: `private-take-record` and `private-record-take-*` (section 9). Android in
+     `GroupFileRecordClient.take`, which asks `NgcHistoryCatchUpClient.takesPrivate` and `privateRowCame`.
    - **Dropped** is a record whose length is not 499 + n or whose n is over 12,303; one with bit 2 set and an n other
      than 0 or a `tail_sha256` of no bytes; and one with bit 2 clear whose n bytes do not hash to `tail_sha256`.
      Taking it, a record whose `size` is 0 or over 200 MiB (209,715,200 bytes) is dropped too: no file of v1 has it.
@@ -819,7 +822,7 @@ This section takes the second way.
    - the file is not private, not deleted here, and not restored from a backup;
    - in a group whose privacy reads as private and whose history for new members it does not hold Visible
      (NETWORK.md rule 74; docs/DESIGN-history-new-members.md rules 3, 4 and 14; a contract of 28.12.2026 that iOS
-     has): it first saw the member that asks in that group before the file's signed `ts`, by the first
+     and Android have): it first saw the member that asks in that group before the file's signed `ts`, by the first
      sight of that rule, which a removal and a ban forget, and it does not hold that member banned. The first sight
      decides only for a file whose signed `ts` is after the time this device first ran with this condition, a time
      it keeps once; for an earlier file it answers as before, and a group it holds Visible it serves as a public one;

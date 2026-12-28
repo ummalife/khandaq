@@ -47,6 +47,8 @@ private slots:
     void aReactionCarriesItsFieldsAndRoundTrips();
     void aFileSaysItsKindAndOnlyAPlainFileItsName();
     void aLongTextIsShortenedToFitAWholeCharacterAtATime();
+    void aLongGroupTextCutsItsTextAndKeepsTheNamesWhole();
+    void theSendersNameIsNeverCutAndWhatStillDoesNotFitIsNotMade();
     void quotesBackslashesAndControlsAreEscapedAsPythonDoes();
     void aPreviewTooLongForTheRelayIsNotMade();
     void aGroupReactionCarriesTheGroup();
@@ -278,6 +280,49 @@ void TestAirPushPreview::aLongTextIsShortenedToFitAWholeCharacterAtATime()
     QCOMPARE(Payload::text(wave.repeated(200), QString(), QString(), 1).body, wave.repeated(textCharacters));
     QCOMPARE(firstCharacters(heavy + QStringLiteral("ab"), 2), heavy + QStringLiteral("a"));
     QVERIFY(firstCharacters(QString(), 3).isNull());
+}
+
+void TestAirPushPreview::aLongGroupTextCutsItsTextAndKeepsTheNamesWhole()
+{
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md "Test vectors", a group's text): 1155 bytes; b cut to
+    // 76 characters: 899 bytes; n and g whole. Android (PushPreviewPayloadTest) and iOS
+    // (PushPreviewTests) build it too.
+    const QString a = QStringLiteral("\U0001D49C");
+    Payload group = Payload::groupText(a.repeated(140), 0xABCD, QStringLiteral("A1").repeated(32),
+                                       a.repeated(48), QString::fromLatin1(chatId.toHex()),
+                                       a.repeated(48), 1763571600);
+    QCOMPARE(group.serialize().size(), 1155);
+    const QByteArray json = group.toJson();
+    QCOMPARE(json.size(), 899);
+    QCOMPARE(group.body, a.repeated(76));
+    QCOMPARE(group.senderName, a.repeated(48));
+    QCOMPARE(group.groupName, a.repeated(48));
+}
+
+void TestAirPushPreview::theSendersNameIsNeverCutAndWhatStillDoesNotFitIsNotMade()
+{
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md "Over 900 bytes"): b is cut, then g; n is never cut,
+    // and a preview that still does not fit is not made. An e with seven accents is one character
+    // of 15 bytes.
+    const QString heavy = QStringLiteral("e") + QString(7, QChar(0x0301));
+    const QString a = QStringLiteral("\U0001D49C");
+    const QString words = QStringLiteral("x").repeated(140);
+    const QString peer = QStringLiteral("A1").repeated(32);
+    const QString chat = QString::fromLatin1(chatId.toHex());
+    // The text goes and the group's name is cut; the sender's name stays whole.
+    Payload fits =
+        Payload::groupText(words, 0xABCD, peer, a.repeated(48), chat, heavy.repeated(44), 1763571600);
+    QCOMPARE(fits.serialize().size(), 1203);
+    QCOMPARE(fits.toJson().size(), 900);
+    QVERIFY(fits.body.isNull());
+    QCOMPARE(fits.groupName, a.repeated(9));
+    QCOMPARE(fits.senderName, heavy.repeated(44));
+    // Without the text and the group's name it is still 917 bytes: no preview, the name whole.
+    Payload big = Payload::groupText(words, 0xABCD, peer, QStringLiteral("Team"), chat,
+                                     heavy.repeated(48), 1763571600);
+    QCOMPARE(big.serialize().size(), 1075);
+    QCOMPARE(big.toJson(), QByteArray());
+    QCOMPARE(big.senderName, heavy.repeated(48));
 }
 
 void TestAirPushPreview::quotesBackslashesAndControlsAreEscapedAsPythonDoes()

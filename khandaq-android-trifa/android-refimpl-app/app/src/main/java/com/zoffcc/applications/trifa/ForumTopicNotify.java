@@ -101,11 +101,12 @@ final class ForumTopicNotify
     }
 
     /**
-     * Rule 68: the title of the place of a push preview (rule 40). Of the topic {@code topic}: the title this device
-     * holds for it ({@code held}, null for none), else the one the preview carries ({@code carried}, tt), shown as rule
-     * 34 says, Unnamed topic for none and for one that comes out empty; of none, General's word or null as
-     * {@link #placeTitle} says for the group. A process the push started, with no profile open, holds no topic and
-     * knows no group to have topics.
+     * Rule 68: the title of the place of a push preview (rule 40). Of the topic {@code topic}: the receiver's topic of
+     * the rule the vectors check (ForumTopicListRules.receiverTopic), the title this device holds for it ({@code held},
+     * null for none), else the one the preview carries ({@code carried}, tt), else Unnamed topic, shown as rule 34
+     * says, Unnamed topic for one that comes out empty; of none, General's word or null as {@link #placeTitle} says
+     * for the group. A process the push started, with no profile open, holds no topic and knows no group to have
+     * topics.
      */
     @Nullable
     static String previewPlaceTitle(final Context context, @Nullable final String groupId,
@@ -116,9 +117,10 @@ final class ForumTopicNotify
         {
             return placeTitle(context, groupId);
         }
-        final String text = (held != null) ? held : carried;
-        final String shown = (text == null) ? "" : HelperGroup.group_display_text(text);
-        return shown.isEmpty() ? context.getString(R.string.forum_topic_unnamed) : shown;
+        final String unnamed = context.getString(R.string.forum_topic_unnamed);
+        final String shown = HelperGroup.group_display_text(
+                ForumTopicListRules.receiverTopic(topic, carried, held, unnamed));
+        return shown.isEmpty() ? unnamed : shown;
     }
 
     /** The group, GROUP_AND_PLACE, the place (rule 63), each isolated; {@code chat} itself without a place or chat. */

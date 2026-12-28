@@ -37,9 +37,9 @@ import static org.junit.Assert.assertTrue;
  * against tools/topics/topic_vectors.json, the vectors its reference writes: "packets" read and written, "reads" that
  * drop a packet, what is taken ("take"), the parts merged in either order ("merge"), the at of a writer ("writeAt"),
  * the "digest", the limit of 100 ("limits"), what goes to a peer that joins ("join"), the asks of a joiner ("ask"),
- * the answers of a manager ("answer") and their pace ("rate"), the rows of the list ("rows") and a push preview of a
- * topic, sent and received ("push"). Every group of the vectors is read by a test, this one's or
- * ForumTopicRulesVectorsTest's and ForumTopicOldViewTest's.
+ * the answers of a manager ("answer") and their pace ("rate"), the rows of the list ("rows"), what an event sets (the
+ * "sets" of "events") and a push preview of a topic, sent and received ("push"). Every group of the vectors is read by
+ * a test, this one's or ForumTopicRulesVectorsTest's and ForumTopicOldViewTest's.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -318,6 +318,38 @@ public class ForumTopicListVectorsTest
             assertEquals(id, expect.get("outcome").getAsString(), taking.outcome);
             assertEquals(id, stringOrNull(expect, "reason"), taking.reason);
         }
+    }
+
+    /**
+     * Rule 17: what an event sets, with its at and the key of its author (eventAuthor), is the record the reference
+     * writes, a part it does not set written as zeros: new all three parts, edit the name, close and open the state. A
+     * case that sets nothing reads as no event.
+     */
+    @Test
+    public void what_an_event_sets_is_the_reference_s_record()
+    {
+        final byte[] author = unhex(constants.get("eventAuthor").getAsString());
+        int sets = 0;
+        int none = 0;
+        for (final JsonElement e : family("events"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final String id = c.get("id").getAsString();
+            final String expected = stringOrNull(c.getAsJsonObject("expect"), "sets");
+            final ForumTopicRules.EventRead read = ForumTopicRules.readEvent(c.get("text").getAsString());
+            if (expected == null)
+            {
+                assertNull(id + ": no event, so nothing set", read.event);
+                none++;
+                continue;
+            }
+            assertNotNull(id + ": an event, not " + read.reason, read.event);
+            final ForumTopicListRules.Topic set = ForumTopicListRules.ofEvent(read.event, author);
+            assertEquals(id, expected.toUpperCase(Locale.ROOT), hex(ForumTopicListRules.record(read.event.topic, set)));
+            sets++;
+        }
+        assertTrue("a case sets something", sets > 0);
+        assertEquals(family("events").size(), sets + none);
     }
 
     @Test

@@ -14,6 +14,9 @@ import android.service.notification.StatusBarNotification;
 
 import androidx.preference.PreferenceManager;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
@@ -30,11 +33,13 @@ import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -53,7 +58,8 @@ import static org.robolectric.Shadows.shadowOf;
  * this device knows to have topics, the group alone in one it does not. The mute of a topic holds back a preview of the
  * topic, a mention too; the group's mute every preview of the group; the group on screen a preview of every place of
  * it. A topic's preview sounds and posts on its group's own sound and channel. The database is the SQLite of Android:
- * open, as in the app while it runs; none, as in a process the push started.
+ * open, as in the app while it runs; none, as in a process the push started. The receiver's cases of the vectors
+ * (tools/topics/topic_vectors.json, "push") take the same path.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -68,6 +74,7 @@ public class ForumTopicPushTest
     private static final String CIRCLE = "Circle";
     private static final String STUDY = "Study";
     private static final long NOW_S = 1_798_106_400L;
+    private static final String VECTORS = "../../../tools/topics/topic_vectors.json";
     /** Each preview tells of an event of its own: what was shown is remembered beyond a test. */
     private static final AtomicLong EVENTS = new AtomicLong(7_000L);
 
@@ -200,6 +207,47 @@ public class ForumTopicPushTest
         assertEquals(PushPreviewReceiver.Outcome.SHOWN, wake(saidIn(OTHER, STUDY, "Salam", null, null)));
         assertEquals(STUDY, title(notification(OTHER)));
         assertEquals(tags(GROUP, OTHER), posted());
+    }
+
+    /**
+     * Rule 40 on the receiver's cases of the vectors, on the app's path from the preview to its title: the topic of tid
+     * is the title this device holds for it (heldHere), else the one the preview carries (tt), else Unnamed topic; a
+     * preview without tid is General's, the group alone in a group this device knows no topics of. Each case in a
+     * group of its own.
+     */
+    @Test
+    public void the_receiver_titles_a_topic_as_the_push_vectors_say() throws Exception
+    {
+        final File file = new File(VECTORS);
+        assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());
+        final JsonObject vectors = JsonParser.parseString(
+                new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
+        int cases = 0;
+        for (final JsonElement e : vectors.getAsJsonArray("push"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            if (c.has("message"))
+            {
+                // A case of the sender (ForumTopicListVectorsTest).
+                continue;
+            }
+            cases++;
+            final String id = c.get("id").getAsString();
+            final JsonObject fields = c.getAsJsonObject("fields");
+            final String tid = stringOrNull(fields, "tid");
+            final String held = stringOrNull(c, "heldHere");
+            final String expected = stringOrNull(c.getAsJsonObject("expect"), "topicTitle");
+            final String group = GROUP.substring(0, 62) + String.format(Locale.ROOT, "%02x", cases);
+            if (held != null)
+            {
+                ForumTopicBook.offer(group, tid, topic(held));
+            }
+            assertEquals(id, PushPreviewReceiver.Outcome.SHOWN,
+                         wake(saidIn(group, CIRCLE, "Salam", tid, stringOrNull(fields, "tt"))));
+            final String place = (tid == null) ? group : group + "#" + tid;
+            assertEquals(id, (expected == null) ? CIRCLE : titled(CIRCLE, expected), title(notification(place)));
+        }
+        assertTrue("the receiver's cases", cases > 0);
     }
 
     /**
@@ -445,6 +493,13 @@ public class ForumTopicPushTest
     private static String titled(final String group, final String place)
     {
         return NameRules.isolate(group) + " \u203A " + NameRules.isolate(place);
+    }
+
+    /** A string of the vectors, null for none. */
+    private static String stringOrNull(final JsonObject o, final String key)
+    {
+        final JsonElement e = o.get(key);
+        return ((e == null) || e.isJsonNull()) ? null : e.getAsString();
     }
 
     private static List<String> tags(final String... keys)

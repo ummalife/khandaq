@@ -7672,6 +7672,21 @@ static NSData *_Nullable OCTGroupWholeServedMapOfRow(OCTMessageAbstract *message
 
 - (void)removeGroupMessages:(NSArray<OCTMessageAbstract *> *)messages inChat:(OCTChat *)chat
 {
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): Delete for me on a member's file that still comes stops it here
+    // and tells the members that send it (STOP), as Cancel does. It came to its end before, and its bytes were thrown
+    // away. A file of ours goes on as before.
+    for (OCTMessageAbstract *message in messages) {
+        if (! message.isInvalidated && ! [message isOutgoing]) {
+            [self stopGroupFileOfMessage:message inChat:chat];
+        }
+    }
+    [self removeStoppedGroupMessages:messages inChat:chat];
+}
+
+/// removeGroupMessages:inChat: once the files of its rows are stopped here (stopGroupFileOfMessage:inChat:); rows at
+/// their end come here too (removeGroupMessagesAtTheirEnd:inChat:), stopped there, so that a STOP goes once.
+- (void)removeStoppedGroupMessages:(NSArray<OCTMessageAbstract *> *)messages inChat:(OCTChat *)chat
+{
     // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 3): Delete for me and the end of a timer take the whole
     // of a group a row is a part of, all its parts; a row deleted meanwhile is left out.
     messages = [[self.dataSource managerGetRealmManager] messagesWithTheirGroupWholes:messages];
@@ -8910,6 +8925,18 @@ static NSData *_Nullable OCTGroupWholeServedMapOfRow(OCTMessageAbstract *message
         return;
     }
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): a member stopped a file it gets from us (STOP, to us
+    // alone): our sends of it go to that member no more until it asks for it again. One to the group is dropped there.
+    if ([OCTLargeFileRules fileIdOfStopPacket:data]) {
+        NSString *peerPublicKeyHex = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+        [self setupFileTransferIfNeeded];
+        [self.fileTransfer handleIncomingStopWithGroupNumber:groupNumber
+                                                      peerId:peerId
+                                            peerPublicKeyHex:peerPublicKeyHex
+                                                        data:data];
+        return;
+    }
+
     // KHANDAQ (PRS-02, 12.2 and 12.3): whether the member asks not to be shown online, to us alone as they saw us join.
     NSNumber *memberAsksOnline = [OCTOnlineSeen memberAsksFromData:data];
     if (memberAsksOnline != nil) {
@@ -8934,6 +8961,15 @@ static NSData *_Nullable OCTGroupWholeServedMapOfRow(OCTMessageAbstract *message
     // its author would send it, while rule 7 lets it; ours as its 01 14 asks.
     if ([OCTGroupFileHolderRequest isHolderRequestPacket:data]) {
         [self setupFileTransferIfNeeded];
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the member that asks takes back its STOP of the file.
+        NSData *fileId = [OCTGroupFileHolderRequest fileIdOfPacket:data];
+        if (fileId.length == 32) {
+            NSString *askerKeyHex = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+            [self.fileTransfer memberAsksAgainForFileWithGroupNumber:groupNumber
+                                                            msgIdHex:[OCTTox binToHexString:(uint8_t *)fileId.bytes
+                                                                                     length:32]
+                                                    peerPublicKeyHex:askerKeyHex];
+        }
         [self.holderServe takeRequest:data groupNumber:groupNumber peerId:peerId];
         return;
     }
@@ -10265,6 +10301,39 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             count = [tox groupPeerCountForGroupNumber:groupNumber error:nil];
         }];
         return count > 1;
+    };
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members a packet of a file of ours to the group goes to, by
+    // their keys in upper case: the confirmed peers but this one, as the count above. Asked once a member stopped the
+    // file (STOP): its send ends once each did. On the tox queue.
+    self.fileTransfer.memberKeysToSendToBlock = ^NSSet<NSString *> *(uint32_t groupNumber) {
+        __strong typeof(weakSelf) self = weakSelf;
+        if (! self) {
+            return nil;
+        }
+        NSMutableSet<NSString *> *keys = [NSMutableSet set];
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            const uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:nil];
+            for (NSNumber *peer in [tox groupPeerIdsForGroupNumber:groupNumber error:nil]) {
+                if (peer.unsignedIntValue == selfPeerId) {
+                    continue;
+                }
+                NSString *key = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber
+                                                                  peerId:peer.unsignedIntValue
+                                                                   error:nil];
+                if (key.length > 0) {
+                    [keys addObject:key.uppercaseString];
+                }
+            }
+        }];
+        return keys;
+    };
+    // KHANDAQ (MED-16): a BEGIN of a member's file stopped or deleted here is answered with a STOP. On the main thread.
+    self.fileTransfer.incomingStoppedHereBlock = ^BOOL (uint32_t groupNumber, NSString *senderPublicKeyHex,
+                                                        NSString *msgIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        return self && [self isGroupFileStoppedHereWithGroupNumber:groupNumber
+                                                senderPublicKeyHex:senderPublicKeyHex
+                                                          msgIdHex:msgIdHex];
     };
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the place the send of a file of ours reached, kept for a
     // restart of the app: given on the upload queue once every 32 chunks and written on the main thread, where the
@@ -12291,6 +12360,27 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
            && (file.pausedBy & OCTMessageFilePausedByUserCancel) != 0;
 }
 
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): whether the file `msgIdHex` of the member `senderPublicKeyHex` was
+/// deleted here (isDeletedGroupFileInChat:msgIdHashHex:) or its row stopped here (OCTGroupFileRowStoppedHere): a BEGIN
+/// of it is answered with a STOP. Main thread, as the Realm.
+- (BOOL)isGroupFileStoppedHereWithGroupNumber:(uint32_t)groupNumber
+                           senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                     msgIdHex:(NSString *)msgIdHex
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupNumber:groupNumber];
+
+    if (! chat || msgIdHex.length == 0) {
+        return NO;
+    }
+    if ([self isDeletedGroupFileInChat:chat msgIdHashHex:msgIdHex]) {
+        return YES;
+    }
+    return OCTGroupFileRowStoppedHere([realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
+                                                                        senderPubkey:senderPublicKeyHex
+                                                                                chat:chat]);
+}
+
 - (void)handleIncomingGroupFileBeginWithGroupNumber:(uint32_t)groupNumber
                                              peerId:(uint32_t)peerId
                                  senderPublicKeyHex:(NSString *)senderPublicKeyHex
@@ -12312,6 +12402,10 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
     if ([self isDeletedGroupFileInChat:chat msgIdHashHex:msgIdHex]) {
         OCTLogInfo(@"NGC group file %@ of group %u: BEGIN of a file deleted here, no row",
                    [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString], groupNumber);
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): nor does it come: the transfer forgets it again. The BEGIN
+        // was answered with a STOP (incomingStoppedHereBlock). It came to its end before, and its bytes were thrown
+        // away.
+        [self.fileTransfer stopIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex];
         return;
     }
 
@@ -12690,7 +12784,11 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
     }
 
     [self setupFileTransferIfNeeded];
-    [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:file.groupMsgIdHashHex];
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members that send it are told (STOP).
+    [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber
+                                              msgIdHex:file.groupMsgIdHashHex
+                                         tellingAuthor:file.groupSenderPubkey
+                                              fileSize:(uint64_t)MAX(file.fileSize, (OCTToxFileSize)0)];
     [[self.dataSource managerGetRealmManager] updateObject:file withBlock:^(OCTMessageFile *f) {
         f.fileType = OCTMessageFileTypeCanceled;
         f.pausedBy = OCTMessageFilePausedByUserCancel;
@@ -18922,7 +19020,8 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
 
 /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7; the audit of MSG-34, 2h): a file still going stops at its end, as
 /// the desktop and Android stop it: one of ours, sent or waiting in the queue, is called off; one of a member that
-/// still comes stops coming here, as Cancel stops it. Nothing is sent to the group.
+/// still comes stops coming here, as Cancel stops it, and the members that send it are told, each alone (STOP,
+/// MED-16). Nothing is sent to the group.
 - (void)stopGroupFileOfMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
 {
     OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
@@ -18933,7 +19032,11 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
             [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
         }
         else if (file.fileType == OCTMessageFileTypeWaitingConfirmation || file.fileType == OCTMessageFileTypeLoading) {
-            [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:msgIdHex];
+            // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the members that send it are told (STOP).
+            [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber
+                                                      msgIdHex:msgIdHex
+                                                 tellingAuthor:file.groupSenderPubkey
+                                                      fileSize:(uint64_t)MAX(file.fileSize, (OCTToxFileSize)0)];
         }
     }
 }
@@ -19006,7 +19109,7 @@ static BOOL OCTGroupFileRowComesByItself(OCTMessageAbstract *_Nullable row)
             [[NSFileManager defaultManager] removeItemAtPath:[path stringByResolvingSymlinksInPath] error:nil];
         }
     }
-    [self removeGroupMessages:messages inChat:chat];
+    [self removeStoppedGroupMessages:messages inChat:chat];
 }
 
 #pragma mark - KHANDAQ (task 50, MSG-44) the wholes of a group (docs/LONG-TEXTS.md 7.4)

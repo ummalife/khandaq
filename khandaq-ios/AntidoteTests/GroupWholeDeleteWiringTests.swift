@@ -11,8 +11,8 @@ import XCTest
  messagesWithTheirGroupWholes), a row gone meanwhile left out: a 0x42 of a member, as a deletion or a purge of a
  moderator, takes them where rows go here as at their end, which tells of each of them with its event
  (removeGroupMessagesGoneHere); Delete for me and the end of a timer take them as the groups submanager removes rows
- (removeGroupMessages), each recorded before it goes, and the sweep of the timers tells of each of them with its
- event; Delete for everyone takes each part as a message of its own goes, with its 0x42. objcTox edits no row of a
+ (removeStoppedGroupMessages), each recorded before it goes, and the sweep of the timers tells of each of them with
+ its event; Delete for everyone takes each part as a message of its own goes, with its 0x42. objcTox edits no row of a
  whole, by 0x41 nor where it waits; the rule of an edit in a group asks the record of the row, and the menu, the
  editor and its Save ask that rule. Delete of the rows picked reads no row a retraction before it took.
  */
@@ -45,15 +45,18 @@ final class GroupWholeDeleteWiringTests: XCTestCase {
             "postNotificationName:kOCTAutoDeleteDidRemoveMessagesNotification\n",
         ])
 
+        // Delete for me stops a member's file that still comes first (MED-16); its rows go as those at their end do.
         let forMe = try XCTUnwrap(groups["removeGroupMessages:inChat:"])
-        try ForumTopicWiringTests.assertInOrder(forMe, [
+        XCTAssertTrue(forMe.hasSuffix("    [self removeStoppedGroupMessages:messages inChat:chat];"), "Delete for me")
+        let removed = try XCTUnwrap(groups["removeStoppedGroupMessages:inChat:"])
+        try ForumTopicWiringTests.assertInOrder(removed, [
             "    messages = [[self.dataSource managerGetRealmManager] messagesWithTheirGroupWholes:messages];\n",
             "    if (messages.count == 0) {\n        return;\n    }\n",
             "    [self recordDeletedGroupMessages:messages inChat:chat];\n",
             "    [[self.dataSource managerGetRealmManager] removeMessages:messages];\n",
         ])
         let atTheirEnd = try XCTUnwrap(groups["removeGroupMessagesAtTheirEnd:inChat:"])
-        XCTAssertTrue(atTheirEnd.hasSuffix("    [self removeGroupMessages:messages inChat:chat];"),
+        XCTAssertTrue(atTheirEnd.hasSuffix("    [self removeStoppedGroupMessages:messages inChat:chat];"),
                       "the end of a timer")
 
         let forEveryone = try XCTUnwrap(groups["deleteGroupMessageForBoth:inChat:"])

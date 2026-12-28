@@ -5,6 +5,7 @@
 #import "OCTNgcGroupFileTransfer.h"
 #import "OCTGroupFileHolderRequest.h"
 #import "OCTGroupFileSources.h"
+#import "OCTNgcFileStops.h"
 #import "OCTSpaceFiles.h"
 #import "OCTLargeFileRules.h"
 #import "OCTTox+Private.h"
@@ -468,6 +469,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 // "group|FILE ID|peer"; and the queue they go on, one at a time, at the pace. Guarded by the object.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, OCTNgcTheirServe *> *theirServes;
 @property (nonatomic, strong) dispatch_queue_t theirFileQueue;
+// KHANDAQ (MED-16, docs/LARGE-FILES.md sections 3 and 5): the STOPs of the members our sends of a file go to, and when
+// a BEGIN of a file stopped or deleted here was answered last, by "group:file" (stopFileKeyOfGroupNumber:msgIdHex:).
+@property (nonatomic, strong) OCTNgcFileStops *stops;
 @end
 
 @implementation OCTNgcGroupFileTransfer
@@ -509,6 +513,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     _sources = [OCTGroupFileSources new];
     _theirServes = [NSMutableDictionary new];
     _theirFileQueue = dispatch_queue_create("ngc-group-file-theirs", DISPATCH_QUEUE_SERIAL);
+    _stops = [OCTNgcFileStops new];
     _uploadPace = [[OCTNgcUploadPace alloc] initWithBytesPerSecond:kOCTNgcUploadBytesPerSecond burstMs:kOCTNgcUploadBurstMs];
     _relayPace = [[OCTNgcUploadPace alloc] initWithBytesPerSecond:kOCTNgcRelayedUploadBytesPerSecond
                                                           burstMs:kOCTNgcUploadBurstMs];
@@ -703,6 +708,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (bytes[6] != kOCTLargeFileVersionV1 && ! v2) {
         return;
     }
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a member that asks for a file takes back its STOP of it, before
+    // the request is served: our sends of it go to that member again.
+    if (pkt == kOCTNgcPktFileRequest && data.length >= kOCTNgcFileRequestHeader) {
+        [self memberAsksAgainForFileWithGroupNumber:groupNumber
+                                           msgIdHex:[OCTTox binToHexString:(uint8_t *)data.bytes + 8 length:32]
+                                   peerPublicKeyHex:peerPublicKeyHex];
+    }
     // The notice for old members a BEGIN of v2 names is told here, on the main thread, whether its file is taken or
     // not: the text is hidden where the BEGIN came (docs/LARGE-FILES.md section 3).
     if (v2 && pkt == kOCTNgcPktFileBegin) {
@@ -753,6 +765,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         if (sourced) {
             rowPublicKeyHex = sourced.authorKeyHex;
         }
+    }
+
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a BEGIN of a file stopped or deleted here is answered with a
+    // STOP to the member that sent it, alone, at most once in 5 s, and goes on as before.
+    if (pkt == kOCTNgcPktFileBegin) {
+        [self answerBeginData:data
+                  groupNumber:groupNumber
+                       peerId:peerId
+             peerPublicKeyHex:peerPublicKeyHex
+              rowPublicKeyHex:rowPublicKeyHex];
     }
 
     // KHANDAQ (inbox #106, task 14): a chunked file of a member that the downloads rule does not take keeps nothing:
@@ -1149,6 +1171,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
         return endWithoutMember(noMember);
     }
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): sent again in this run once each member it goes to stopped it
+    // (STOP), and none asked for it again: nothing of it goes, and it ends as a send that went whole.
+    if ([self everyMemberStoppedFileWithGroupNumber:groupNumber msgIdHex:msgIdHex]) {
+        OCTLogInfo(@"NGC group file %@: each member it goes to stopped it: nothing of it goes",
+                   OCTNgcShortMsgId(msgIdHex));
+        return endUpload(YES);
+    }
     if (! [self sendPacedPacket:beginPacket groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
         return endUpload(NO);
     }
@@ -1220,6 +1249,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
             [handle closeFile];
             return endWithoutMember(noMember);
+        }
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a packet to the group goes to each member, so it goes on
+        // while one member it goes to did not stop it (STOP), and ends as a send that went whole once each did: a
+        // member that wants it later asks for it.
+        if ([self everyMemberStoppedFileWithGroupNumber:groupNumber msgIdHex:msgIdHex]) {
+            [handle closeFile];
+            OCTLogInfo(@"NGC group file %@: each member it goes to stopped it at chunk %d of %d: it ends as sent",
+                       OCTNgcShortMsgId(msgIdHex), chunkIndex, totalChunks);
+            return endUpload(YES);
         }
         // KHANDAQ (0.2.57): at the pace, so a member's send array never fills.
         if (! [self sendPacedPacket:chunkPacket groupNumber:groupNumber msgIdHex:msgIdHex error:error]) {
@@ -2193,6 +2231,29 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 - (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
 {
+    [self stopIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex tells:NO authorPublicKeyHex:nil fileSize:0];
+}
+
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber
+                               msgIdHex:(NSString *)msgIdHex
+                          tellingAuthor:(nullable NSString *)authorPublicKeyHex
+                               fileSize:(uint64_t)fileSize
+{
+    [self stopIncomingFileWithGroupNumber:groupNumber
+                                 msgIdHex:msgIdHex
+                                    tells:YES
+                       authorPublicKeyHex:authorPublicKeyHex
+                                 fileSize:fileSize];
+}
+
+/// The stop of the file `msgIdHex` of a member here; with `tells`, its author and the member its bytes come from are
+/// told (MED-16): in the version of the file that comes, else in that of `fileSize`.
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber
+                               msgIdHex:(NSString *)msgIdHex
+                                  tells:(BOOL)tells
+                     authorPublicKeyHex:(nullable NSString *)authorPublicKeyHex
+                               fileSize:(uint64_t)fileSize
+{
     NSData *msgId = msgIdHex.length == 64 ? [self msgIdDataFromHex:msgIdHex] : nil;
 
     if (msgId.length != 32) {
@@ -2208,6 +2269,23 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             [self.assemblies removeObjectForKey:assemblyKey];
         }
         [self markUntakenAssemblyKey:assemblyKey];
+
+        if (tells) {
+            uint8_t version = fileSize > kOCTLargeFileV1GroupCapBytes ? kOCTLargeFileVersionV2 : kOCTLargeFileVersionV1;
+            NSString *originPublicKeyHex = nil;
+            if (assembly) {
+                @synchronized (assembly) {
+                    if (assembly.version == kOCTLargeFileVersionV1 || assembly.version == kOCTLargeFileVersionV2) {
+                        version = assembly.version;
+                    }
+                    originPublicKeyHex = assembly.originPublicKeyHex;
+                }
+            }
+            [self tellStopOfMsgId:msgId
+                          version:version
+                      groupNumber:groupNumber
+                             keys:@[authorPublicKeyHex ?: @"", originPublicKeyHex ?: @""]];
+        }
 
         if (! assembly) {
             return;
@@ -3054,14 +3132,21 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 /// block or without a key; without the second, a peer the first finds is there. On sendQueue.
 - (BOOL)isMemberWithKeyHex:(NSString *)keyHex inGroupNumber:(uint32_t)groupNumber
 {
+    return [self peerIdOfMemberWithKeyHex:keyHex inGroupNumber:groupNumber] != 0;
+}
+
+/// KHANDAQ (MED-16): the peer of the member of `keyHex` in group `groupNumber` now, as
+/// isMemberWithKeyHex:inGroupNumber: says it is there; 0 for none. On sendQueue.
+- (uint32_t)peerIdOfMemberWithKeyHex:(NSString *)keyHex inGroupNumber:(uint32_t)groupNumber
+{
     uint32_t (^peerIdBlock)(uint32_t, NSString *) = self.peerIdForPublicKeyBlock;
     BOOL (^confirmedBlock)(uint32_t, uint32_t) = self.peerConfirmedBlock;
 
     if (! peerIdBlock || keyHex.length == 0) {
-        return NO;
+        return 0;
     }
     const uint32_t peerId = peerIdBlock(groupNumber, keyHex);
-    return peerId != 0 && (! confirmedBlock || confirmedBlock(groupNumber, peerId));
+    return (peerId != 0 && (! confirmedBlock || confirmedBlock(groupNumber, peerId))) ? peerId : 0;
 }
 
 /// Whether the member that sends the file of `assembly` is in its group now (isMemberWithKeyHex:inGroupNumber:): one
@@ -3177,6 +3262,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     @synchronized (assembly) {
         assembly.askedByTap = NO;
     }
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its sender is told, when it is in the group.
+    [self tellStopOfAssembly:assembly];
     [self discardIncomingAssembly:assembly forKey:assemblyKey];
 }
 
@@ -3321,6 +3408,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             return;
         }
         [self stopNackTimerForAssembly:assembly];
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): given up after a minute without a packet of its sender while
+        // they are in the group: the members that send it are told (STOP), so that they send it here no more.
+        [self tellStopOfAssembly:assembly];
         // KHANDAQ (audit #13): evict the stalled state + partial file. Without this the assembly (its
         // received[] array) and the truncated on-disk file leak for the process lifetime, AND because
         // BEGIN dedups on assemblyKey a later re-broadcast of the same msgId returns early — so the
@@ -3892,13 +3982,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSFileHandle *handle = nil;
 
     while (YES) {
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the chunks go to the group, so they stop once each member
+        // they go to stopped the file (STOP), as its send does. A member that asks for it again takes back its STOP.
+        const BOOL stoppedByAll = [self everyMemberStoppedFileWithGroupNumber:context.groupNumber msgIdHex:msgIdHex];
         NSUInteger chunkIndex = NSNotFound;
         @synchronized (context) {
             if (context.uploadUnderWay) {
                 const NSUInteger handedOver = context.chunksHandedOver;
                 [context.pendingResends removeIndexesInRange:NSMakeRange(handedOver, NSUIntegerMax - handedOver)];
             }
-            if (! [self isSendCancelledForMsgIdHex:msgIdHex]) {
+            if (! stoppedByAll && ! [self isSendCancelledForMsgIdHex:msgIdHex]) {
                 chunkIndex = context.pendingResends.firstIndex;
             }
 
@@ -4474,6 +4567,226 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     OCTLogInfo(@"NGC group file %@ of another member to peer %u %@, %@%lu chunks", OCTNgcShortMsgId(msgIdHex),
                serve.peerId, stopped ? @"stopped" : @"went", serve.beginPacket ? @"its BEGIN and " : @"",
                (unsigned long)chunksSent);
+}
+
+#pragma mark - KHANDAQ (MED-16) the STOP of a group file (docs/LARGE-FILES.md sections 3 and 5)
+
+/// The key of the file `msgIdHex` of group `groupNumber` among the STOPs: "group:file".
+- (NSString *)stopFileKeyOfGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+{
+    return [NSString stringWithFormat:@"%u:%@", groupNumber, msgIdHex.lowercaseString];
+}
+
+- (void)handleIncomingStopWithGroupNumber:(uint32_t)groupNumber
+                                   peerId:(uint32_t)peerId
+                         peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+                                     data:(NSData *)data
+{
+    NSData *msgId = [OCTLargeFileRules fileIdOfStopPacket:data];
+
+    if (msgId.length != 32 || peerPublicKeyHex.length == 0) {
+        return;
+    }
+
+    NSString *msgIdHex = [[OCTTox binToHexString:(uint8_t *)msgId.bytes length:32] lowercaseString];
+
+    // The send of the file of ours to the group, a resend of its chunks, or its whole to a member: the whole to the
+    // member that stopped it ends at its next packet.
+    OCTNgcSentChunkedFile *context = nil;
+    @synchronized (self.sentChunkedFiles) {
+        context = self.sentChunkedFiles[msgIdHex];
+    }
+    BOOL sends = NO;
+    BOOL endsWholeFile = NO;
+    if (context && context.groupNumber == groupNumber) {
+        @synchronized (context) {
+            sends = context.uploadUnderWay || context.resendUnderWay || context.wholeFileUnderWay;
+            if (context.wholeFileUnderWay && context.wholeFilePeerId == peerId) {
+                [context.wholeFilePending removeAllIndexes];
+                endsWholeFile = YES;
+            }
+        }
+    }
+
+    // Another member's file to a member (theirServeKeyOfGroupNumber:msgIdHex:peerId:): the one to the member that
+    // stopped it ends at its next packet.
+    NSString *serveKey = [self theirServeKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex peerId:peerId];
+    NSString *servesOfFile = [NSString stringWithFormat:@"%u|%@|", groupNumber, msgIdHex.uppercaseString];
+    BOOL endsServe = NO;
+    @synchronized (self.theirServes) {
+        OCTNgcTheirServe *serve = self.theirServes[serveKey];
+        if (serve) {
+            [serve.pending removeAllIndexes];
+            endsServe = YES;
+        }
+        if (! sends) {
+            for (NSString *key in self.theirServes) {
+                if ([key hasPrefix:servesOfFile]) {
+                    sends = YES;
+                    break;
+                }
+            }
+        }
+    }
+
+    // Any member can name any file: a STOP of a file no send of ours sends is not kept.
+    if (! sends) {
+        OCTLogInfo(@"NGC group file %@: STOP from peer %u, no send of it here: dropped", OCTNgcShortMsgId(msgIdHex),
+                   peerId);
+        return;
+    }
+
+    const BOOL kept = [self.stops stopFile:[self stopFileKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex]
+                                    member:peerPublicKeyHex];
+    OCTLogInfo(@"NGC group file %@: peer %u stopped it%@%@%@", OCTNgcShortMsgId(msgIdHex), peerId,
+               kept ? @"" : @" (kept already)", endsWholeFile ? @", its whole to that peer ends" : @"",
+               endsServe ? @", its serve to that peer ends" : @"");
+}
+
+- (void)memberAsksAgainForFileWithGroupNumber:(uint32_t)groupNumber
+                                     msgIdHex:(NSString *)msgIdHex
+                             peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+{
+    if (msgIdHex.length == 0 || peerPublicKeyHex.length == 0) {
+        return;
+    }
+
+    if ([self.stops asksFile:[self stopFileKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex] member:peerPublicKeyHex]) {
+        OCTLogInfo(@"NGC group file %@: a member that stopped it asks for it again", OCTNgcShortMsgId(msgIdHex));
+    }
+}
+
+/// Whether each member a packet of the file `msgIdHex` to group `groupNumber` goes to stopped it (STOP), and none asked
+/// for it again: the keys of memberKeysToSendToBlock, one at least. NO while one did not, and without that block. On
+/// the queues that send.
+- (BOOL)everyMemberStoppedFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+{
+    NSString *fileKey = [self stopFileKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex];
+
+    if (! [self.stops anyOfFile:fileKey]) {
+        return NO;
+    }
+
+    NSSet<NSString *> *_Nullable (^keysBlock)(uint32_t) = self.memberKeysToSendToBlock;
+    NSSet<NSString *> *keys = keysBlock ? keysBlock(groupNumber) : nil;
+
+    if (keys.count == 0) {
+        return NO;
+    }
+
+    for (NSString *key in keys) {
+        if (! [self.stops hasFile:fileKey member:key]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+/// A BEGIN of a file stopped or deleted here (incomingStoppedHereBlock, asked with the key of its row): the member that
+/// sent it is told so with a STOP in its version, alone, once in kOCTNgcFileStopsAnswerGapMs for the file and that
+/// member. A sender keeps a STOP in memory only: one that was away or started again sends the file again. On the main
+/// thread.
+- (void)answerBeginData:(NSData *)data
+            groupNumber:(uint32_t)groupNumber
+                 peerId:(uint32_t)peerId
+       peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+        rowPublicKeyHex:(nullable NSString *)rowPublicKeyHex
+{
+    BOOL (^stoppedHere)(uint32_t, NSString *, NSString *) = self.incomingStoppedHereBlock;
+
+    if (! stoppedHere || data.length < 40 || peerPublicKeyHex.length == 0) {
+        return;
+    }
+
+    NSData *msgId = [data subdataWithRange:NSMakeRange(8, 32)];
+    NSString *msgIdHex = [OCTTox binToHexString:(uint8_t *)msgId.bytes length:32];
+    NSString *rowKeyHex = rowPublicKeyHex.length > 0 ? rowPublicKeyHex : peerPublicKeyHex;
+
+    if (! stoppedHere(groupNumber, rowKeyHex, msgIdHex)) {
+        return;
+    }
+
+    if (! [self.stops mayAnswerFile:[self stopFileKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex]
+                             member:peerPublicKeyHex
+                               atMs:self.nowMsBlock()]) {
+        OCTLogInfo(@"NGC group file %@: BEGIN from peer %u of a file stopped here, answered lately",
+                   OCTNgcShortMsgId(msgIdHex), peerId);
+        return;
+    }
+
+    NSData *stop = [OCTLargeFileRules stopPacketWithVersion:((const uint8_t *)data.bytes)[6] msgId:msgId];
+    OCTNgcGroupFileTransferSendPrivatePacketBlock sendPrivate = self.sendPrivatePacketBlock;
+
+    if (! stop || ! sendPrivate) {
+        return;
+    }
+
+    dispatch_async(self.sendQueue, ^{
+        const BOOL sent = sendPrivate(groupNumber, peerId, stop, nil);
+        OCTLogInfo(@"NGC group file %@: BEGIN from peer %u of a file stopped here: its STOP %@",
+                   OCTNgcShortMsgId(msgIdHex), peerId, sent ? @"went" : @"did not go");
+    });
+}
+
+/// The STOP of the file `msgId` in `version` to each member of `keys` in the group now
+/// (peerIdOfMemberWithKeyHex:inGroupNumber:), once each, alone: one not in the group is not told. On sendQueue.
+- (void)tellStopOfMsgId:(NSData *)msgId
+                version:(uint8_t)version
+            groupNumber:(uint32_t)groupNumber
+                   keys:(NSArray<NSString *> *)keys
+{
+    NSData *stop = [OCTLargeFileRules stopPacketWithVersion:version msgId:msgId];
+    OCTNgcGroupFileTransferSendPrivatePacketBlock sendPrivate = self.sendPrivatePacketBlock;
+
+    if (! stop || ! sendPrivate) {
+        return;
+    }
+
+    NSString *shortId = OCTNgcShortMsgId([OCTTox binToHexString:(uint8_t *)msgId.bytes length:msgId.length]);
+    NSMutableSet<NSString *> *told = [NSMutableSet set];
+
+    for (NSString *key in keys) {
+        NSString *upper = key.uppercaseString;
+        if (upper.length != 64 || [told containsObject:upper]) {
+            continue;
+        }
+        [told addObject:upper];
+
+        const uint32_t peerId = [self peerIdOfMemberWithKeyHex:upper inGroupNumber:groupNumber];
+        if (peerId == 0) {
+            OCTLogInfo(@"NGC group file %@: stopped here, a sender not in the group is not told", shortId);
+            continue;
+        }
+        const BOOL sent = sendPrivate(groupNumber, peerId, stop, nil);
+        OCTLogInfo(@"NGC group file %@: stopped here, its STOP v%u to peer %u %@", shortId, (unsigned)version, peerId,
+                   sent ? @"went" : @"did not go");
+    }
+}
+
+/// The members that send the file of `assembly` are told it stopped here: the key of its row (its author's for a row of
+/// the history) and the member its bytes come from (tellStopOfMsgId:...). On sendQueue.
+- (void)tellStopOfAssembly:(OCTNgcIncomingAssembly *)assembly
+{
+    NSData *msgId = nil;
+    uint8_t version = 0;
+    NSString *rowKeyHex = nil;
+    NSString *originKeyHex = nil;
+
+    @synchronized (assembly) {
+        msgId = [assembly.msgId copy];
+        version = assembly.version;
+        rowKeyHex = assembly.rowPublicKeyHex;
+        originKeyHex = assembly.originPublicKeyHex;
+    }
+
+    if (msgId.length != 32) {
+        return;
+    }
+
+    [self tellStopOfMsgId:msgId
+                  version:version
+              groupNumber:assembly.groupNumber
+                     keys:@[rowKeyHex ?: @"", originKeyHex ?: @""]];
 }
 
 #pragma mark - Helpers

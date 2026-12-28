@@ -21,6 +21,8 @@ const NSUInteger kOCTLargeFileNackRequests = 24;
 const uint64_t kOCTLargeFileNackWindowMs = 600000;
 const uint64_t kOCTLargeFileEarlierAndroidRefusesFromBytes = 209715200ULL;
 const int64_t kOCTLargeFileTheirLimitCancelMs = 10000;
+const uint8_t kOCTLargeFileStopPacketId = 0x15;
+const NSUInteger kOCTLargeFileStopLength = 6 + 1 + 1 + 32;
 // KHANDAQ (MED-16): the least a file needs free over its size (freeSpaceNeededForSize:).
 static const uint64_t kOCTLargeFileSpaceMarginMinBytes = 100000000ULL;
 
@@ -285,6 +287,33 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
         return 0;
     }
     return (int64_t)OCTLargeFileU32(in + kOCTLargeFileCreatedOffset) * 1000;
+}
+
++ (nullable NSData *)stopPacketWithVersion:(uint8_t)version msgId:(NSData *)msgId
+{
+    if ((version != kOCTLargeFileVersionV1 && version != kOCTLargeFileVersionV2) || msgId.length != 32) {
+        return nil;
+    }
+    NSMutableData *stop = [NSMutableData dataWithLength:kOCTLargeFileStopLength];
+    uint8_t *out = stop.mutableBytes;
+    memcpy(out, kOCTLargeFileMagic, sizeof(kOCTLargeFileMagic));
+    out[6] = version;
+    out[7] = kOCTLargeFileStopPacketId;
+    memcpy(out + 8, msgId.bytes, 32);
+    return [stop copy];
+}
+
++ (nullable NSData *)fileIdOfStopPacket:(NSData *)packet
+{
+    if (packet.length != kOCTLargeFileStopLength) {
+        return nil;
+    }
+    const uint8_t *in = packet.bytes;
+    if (memcmp(in, kOCTLargeFileMagic, sizeof(kOCTLargeFileMagic)) != 0
+        || (in[6] != kOCTLargeFileVersionV1 && in[6] != kOCTLargeFileVersionV2) || in[7] != kOCTLargeFileStopPacketId) {
+        return nil;
+    }
+    return [packet subdataWithRange:NSMakeRange(8, 32)];
 }
 
 @end

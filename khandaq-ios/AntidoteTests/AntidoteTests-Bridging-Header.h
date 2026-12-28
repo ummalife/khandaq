@@ -491,7 +491,30 @@
                                      peerId:(uint32_t)peerId
                            peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
                                        data:(nonnull NSData *)data;
+// 28.12.2026 (MED-16, docs/LARGE-FILES.md sections 3 and 5): a member that stops a group file says so to the members
+// that send it (STOP): the members a file of ours goes to, a file stopped or deleted here, the stop that tells, a STOP
+// that came to us alone and a member that asks for a file again (GroupFileStopToldTests).
+@property (atomic, copy, nullable) NSSet<NSString *> *_Nullable (^memberKeysToSendToBlock)(uint32_t groupNumber);
+@property (atomic, copy, nullable) BOOL (^incomingStoppedHereBlock)(uint32_t groupNumber,
+                                                                    NSString *_Nonnull senderPublicKeyHex,
+                                                                    NSString *_Nonnull msgIdHex);
+- (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber
+                               msgIdHex:(nonnull NSString *)msgIdHex
+                          tellingAuthor:(nullable NSString *)authorPublicKeyHex
+                               fileSize:(uint64_t)fileSize;
+- (void)handleIncomingStopWithGroupNumber:(uint32_t)groupNumber
+                                   peerId:(uint32_t)peerId
+                         peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+                                     data:(nonnull NSData *)data;
+- (void)memberAsksAgainForFileWithGroupNumber:(uint32_t)groupNumber
+                                     msgIdHex:(nonnull NSString *)msgIdHex
+                             peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex;
 @end
+
+// 28.12.2026 (MED-16, docs/LARGE-FILES.md sections 3 and 5): what a sender keeps of the STOPs of its members, and how
+// often a BEGIN of a file stopped here is answered (OCTNgcFileStops.h, Foundation only), which NgcFileStopsTests runs
+// and GroupFileFromDesktopTests reads. objcTox is unchanged by this import.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcFileStops.h"
 
 // 29.11.2026 (inbox #65): what the device believes about the signing key of a member of a group, as the directory of
 // keys stores it (OCTNgcHskDirectory.h), so a test can make the author of a relayed text one whose key is fresh.

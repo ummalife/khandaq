@@ -103,6 +103,31 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertEqual(number(constants, "paceBytesPerSecond"), LargeFileRules.paceBytesPerSecond)
         XCTAssertEqual(number(constants, "relayPaceBytesPerSecond"), LargeFileRules.relayPaceBytesPerSecond)
         XCTAssertEqual(Int(kOCTLargeFileBeginV2Length), 355)
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 3): the STOP of a group file.
+        XCTAssertEqual(number(constants, "stopPacketId"), Int64(kOCTLargeFileStopPacketId))
+        XCTAssertEqual(number(constants, "stopLength"), Int64(kOCTLargeFileStopLength))
+    }
+
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 3, vectors stopPacket and stopParse): the STOP of a group file a
+    /// member gave up or cancelled, byte for byte, and what reads as one: the magic, version 1 or 2, 0x15 and the id of
+    /// the file, 40 bytes, no more and no less.
+    func testTheStopOfAGroupFileIsThatOfTheVectors() throws {
+        for item in try cases("stopPacket") {
+            let version = UInt8(truncatingIfNeeded: number(item, "version"))
+            let msgId = bytes(item["msgIdHex"] as? String ?? "")
+            let packet = try XCTUnwrap(OCTLargeFileRules.stopPacket(version: version, msgId: msgId), "v\(version)")
+            let written: String = hex(packet)
+            XCTAssertEqual(written, item["expectHex"] as? String, "v\(version)")
+            XCTAssertEqual(OCTLargeFileRules.stopFileId(packet), msgId, "v\(version)")
+        }
+        for item in try cases("stopParse") {
+            let what = item["what"] as? String ?? ""
+            let read: String? = OCTLargeFileRules.stopFileId(bytes(item["hex"] as? String ?? "")).map { hex($0) }
+            XCTAssertEqual(read, item["expect"] as? String, what)
+        }
+        let msgId = Data((0 ..< 32).map { UInt8($0) })
+        XCTAssertNil(OCTLargeFileRules.stopPacket(version: 3, msgId: msgId), "a version this contract does not have")
+        XCTAssertNil(OCTLargeFileRules.stopPacket(version: 1, msgId: msgId.prefix(31)), "an id of 31 bytes")
     }
 
     /// Section 8: an earlier Android cancels a file of 200 MiB or more at its offer. Only such a cancel, before an

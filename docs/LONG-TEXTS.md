@@ -457,11 +457,13 @@ map after that block, so after that part's signed copy, and before the rest that
 records that go right before it and its row (`01 02`). A receiver puts the whole together in either order (`h01` and
 `h09` of `wholeRuns`, section 9). One serve sends the map of a whole once: the 130 minutes and their long part
 (docs/NETWORK.md C6, rule 36) are one serve, and as the long part goes newest first, there the map goes before the
-newest of the parts it sends. When toxcore refuses the map, the 130 minutes try it no more in that serve and serve
-its parts all the same; a new member's session tries it as it tries each of its packets, and ends with `02 65`
-status 1 when toxcore refused it ten times (docs/DESIGN-history-new-members.md rule 23). The map is no row of the
-serve: as a record (`02 53`), it takes no place among the 500 rows of a new member's serve and counts nothing toward
-its 8 MiB (docs/DESIGN-history-new-members.md rule 11).
+newest of the parts it sends. The private part of the long catch-up in a private group (docs/NETWORK.md rule 74) is a
+serve of its own and goes newest first up to now: there too the map goes before the newest of the parts it sends.
+When toxcore refuses the map, the 130 minutes and the private part try it no more in that serve and serve its parts
+all the same; a new member's session tries it as it tries each of its packets, and ends with `02 65` status 1 when
+toxcore refused it ten times (docs/DESIGN-history-new-members.md rule 23). The map is no row of the serve: as a
+record (`02 53`), it takes no place among the 500 rows of a new member's serve and counts nothing toward its 8 MiB
+(docs/DESIGN-history-new-members.md rule 11).
 
 A member that gets one drops it when its map is to be dropped by 7.3 rule 1, when it does not know the author's
 history-signing key, or when the signature does not verify. Otherwise it keeps it, at most 64 for a group, a new one

@@ -948,7 +948,9 @@ final class ProfileMemoryTests: XCTestCase {
                                  "contacts coming and going saved the profile more than once a window")
         XCTAssertLessThanOrEqual(contactWrites, 2 * flaps, "a contact coming back wrote what toxcore gave again as it was")
         XCTAssertEqual(nameWrites, 0, "the names of members as they were wrote the profile")
-        XCTAssertLessThanOrEqual(maxVersions, 50, "the profile keeps old versions")
+        // A round keeps 2 versions; a version held across the ten texts of a round makes 11. Halfway between them, 6
+        // leaves room for a version or two more at the moment of the count and fails a hold across half those texts.
+        XCTAssertLessThanOrEqual(maxVersions, 6, "the profile keeps old versions")
         if let start = decryptedAtStart, let beforeSearch = decryptedBeforeSearch {
             XCTAssertLessThanOrEqual(beforeSearch > start ? beforeSearch - start : 0, 24 * 1_048_576,
                                      "twenty rounds without a search read the group's history")

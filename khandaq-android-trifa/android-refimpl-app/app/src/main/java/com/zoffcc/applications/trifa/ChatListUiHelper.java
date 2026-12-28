@@ -619,18 +619,29 @@ final class ChatListUiHelper
         final String author;
         final String text;
         final AirModel.PreviewMedia media;
+        /**
+         * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 12): what a screen reader hears before {@link #text} when
+         * it is the caption of a picture or of an album, its kind ("Photo", "Album: 5 photos"); "" for none.
+         */
+        final String kind;
 
         Preview(final String author, final String text, final AirModel.PreviewMedia media)
+        {
+            this(author, text, media, "");
+        }
+
+        Preview(final String author, final String text, final AirModel.PreviewMedia media, final String kind)
         {
             this.author = author == null ? "" : author;
             this.text = text == null ? "" : text;
             this.media = media == null ? AirModel.PreviewMedia.NONE : media;
+            this.kind = kind == null ? "" : kind;
         }
 
         /** The same words under {@code who}. */
         Preview by(final String who)
         {
-            return new Preview(who, text, media);
+            return new Preview(who, text, media, kind);
         }
     }
 

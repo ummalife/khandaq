@@ -498,6 +498,29 @@ public class GroupBeginCaptionTest
     }
 
     /**
+     * A record its author signed over another tail takes, by that signature alone, the place of the caption nothing
+     * proved that a BEGIN from a member toxcore does not know wrote for the member's row of its file here, which keeps
+     * no signature: its rows take the proof of that row, from the member that relayed the record, and are drawn under
+     * it.
+     */
+    @Test
+    public void a_record_its_author_signed_over_another_tail_takes_the_place_of_one_nothing_proved()
+    {
+        useTheRecordPaths();
+        final byte[] begin = captioned(0xB5, "Seen from the hill");
+        final GroupMessage file = fileRow(begin, MEMBER_KEY, null);
+        beginFrom(UNKNOWN, begin);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, null, "Seen from the hill");
+
+        final byte[] another = captioned(0xB5, "Another caption");
+        assertEquals(GroupFileRecordClient.HELD, take(another));
+        assertFalse(GroupFileRecordServer.keepsSignature(rowById(file.id)));
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NONE.value, RELAYER, "Another caption");
+        assertTrue(markOf(another).equalsIgnoreCase(rowById(file.id).begin_caption));
+        assertTrue(ChatCaptionHelper.is_group_caption_pair(rowById(file.id), captionOf(file).get(0)));
+    }
+
+    /**
      * A record its author signed brings its caption to the author's row of its file named already, in place of one
      * nothing proved, from the member that relayed the record: here the row a record that withheld that tail named.
      */

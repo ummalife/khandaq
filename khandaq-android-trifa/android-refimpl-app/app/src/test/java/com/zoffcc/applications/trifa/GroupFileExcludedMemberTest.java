@@ -12,8 +12,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowLog;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -29,6 +31,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
@@ -41,6 +44,10 @@ import static org.junit.Assert.assertTrue;
  * decides for a file of ours, a member removed there or banned while it goes gets nothing more of it, to its end,
  * also once back; and a packet is asked again, right before toxcore, whether it goes to each member, so that one
  * banned while the packet waited for the pace gets none of it.
+ *
+ * <p>A send of a file to the one member that asked for it, of ours or of another member's held here, goes so too:
+ * rule 7 is asked before each of its packets, and once it lets the file go to that member no more, the send ends as
+ * one whose member left.
  *
  * <p>The sends run as they are, at their pace, against the stand-in toxcore {@link Tox}: a private group of us and
  * the members A, B and C, each first seen there before the file; rule 7 reads {@link Rule7}, which keeps their first
@@ -178,6 +185,47 @@ public class GroupFileExcludedMemberTest
         assertEquals(upTo(11), wentTo(Tox.A, ours));
     }
 
+    /**
+     * B asks for our file whole. Banned after chunk 4 went to it, it gets nothing more of it: a send to the member
+     * that asked asks rule 7 before each packet too, and ends as one whose member left.
+     */
+    @Test
+    public void a_member_banned_while_our_file_goes_to_it_at_its_request_gets_no_more_of_it() throws Exception
+    {
+        final GroupMessage ours = ours(12);
+        outAfter(ours, 4, () -> rule7.banned.add(Tox.B_KEY),
+                 () -> NgcGroupFileTransfer.sendGroupFileChunked(ours, Tox.B),
+                 "send:chunk 5 went to nobody msg=" + ours.msg_id_hash.substring(0, 8) + " (request)");
+    }
+
+    /**
+     * B asks for each chunk of our file. We remove it after chunk 3 went to it, while toxcore still lists it, as it
+     * does until its next iteration: it gets none of the chunks after.
+     */
+    @Test
+    public void a_member_we_remove_while_the_chunks_it_asked_for_go_to_it_gets_no_more_of_them() throws Exception
+    {
+        final GroupMessage ours = ours(12);
+        final boolean[] wanted = new boolean[12];
+        Arrays.fill(wanted, true);
+        outAfter(ours, 3, () -> HelperGroup.forget_group_member_we_removed(group, Tox.B_KEY),
+                 () -> NgcGroupFileTransfer.sendGroupFileChunkedSelective(ours, Tox.B, wanted),
+                 "send:selective chunk 4 not sent res=-1");
+    }
+
+    /**
+     * B asks for a file of C that this device holds whole (GroupFileHolderServe). Banned after chunk 4 went to it,
+     * it gets nothing more of it: that send asks rule 7 before each packet too, by the time C signed the file.
+     */
+    @Test
+    public void a_member_banned_while_a_file_held_here_goes_to_it_gets_no_more_of_it() throws Exception
+    {
+        final GroupMessage held = held(12);
+        outAfter(held, 4, () -> rule7.banned.add(Tox.B_KEY),
+                 () -> NgcGroupFileTransfer.serveTheirFile(held, Tox.B, null),
+                 "send:chunk 5 went to nobody msg=" + held.msg_id_hash.substring(0, 8) + " (request)");
+    }
+
     // ---- helpers ----
 
     /** Whether the send thread waits for the pace now (NgcGroupFileTransfer.awaitPace). */
@@ -187,6 +235,96 @@ public class GroupFileExcludedMemberTest
         {
             if (frame.getClassName().equals(NgcGroupFileTransfer.class.getName())
                 && frame.getMethodName().equals("awaitPace"))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Runs {@code send}, a send of {@code m} to B alone; {@code out} puts B out, on the sending thread, right after
+     * chunk {@code last} went to it. Then, within the grace of a send with nobody to send to (NO_MEMBER_GRACE_MS)
+     * and 3 s more: no packet of the file went after that, B got the file up to that chunk, the send went round no
+     * more often than that grace paces it (Tox.ROUNDS), and it ended as a send with nobody: {@code ended} is in its
+     * log.
+     */
+    private static void outAfter(final GroupMessage m, final int last, final Runnable out, final Runnable send,
+                                 final String ended) throws Exception
+    {
+        final CountDownLatch isOut = new CountDownLatch(1);
+        final AtomicInteger sentThen = new AtomicInteger();
+        final AtomicLong outAtMs = new AtomicLong();
+        Tox.hook = (peer, data) -> {
+            if (peer == Tox.B && Integer.valueOf(last).equals(chunkOf(data, m)))
+            {
+                out.run();
+                sentThen.set(packetsOf(m));
+                Tox.ROUNDS.set(0);
+                Tox.counted = Thread.currentThread();
+                outAtMs.set(System.currentTimeMillis());
+                isOut.countDown();
+            }
+        };
+        try
+        {
+            send.run();
+            assertTrue("B was not put out", isOut.await(WAIT_MS, TimeUnit.MILLISECONDS));
+            final long until = outAtMs.get() + noMemberGraceMs() + 3_000L;
+            while (NgcGroupFileTransfer.servesTo(m, Tox.B) && System.currentTimeMillis() < until)
+            {
+                Thread.sleep(20L);
+            }
+            assertEquals("packets of the file after B was out", sentThen.get(), packetsOf(m));
+            assertEquals(upTo(last), wentTo(Tox.B, m));
+            // With nobody to send to, the send waits 500 ms between its rounds: some ten of them in its grace. Round
+            // on round at once, they would be thousands.
+            assertTrue("rounds of the send after B was out: " + Tox.ROUNDS.get(), Tox.ROUNDS.get() < 100);
+            assertFalse("the send to B goes on", NgcGroupFileTransfer.servesTo(m, Tox.B));
+            assertTrue("it did not end as a send with nobody to send to", logged(ended));
+        }
+        finally
+        {
+            // What still goes of it ends: the number of its group names no group from now on.
+            Tox.numberNames(null);
+            final long until = System.currentTimeMillis() + WAIT_MS;
+            while (NgcGroupFileTransfer.servesTo(m, Tox.B) && System.currentTimeMillis() < until)
+            {
+                Thread.sleep(20L);
+            }
+        }
+    }
+
+    /** The packets of the file that went, to any member: those that carry its id where its BEGIN and chunks do. */
+    private static int packetsOf(final GroupMessage m)
+    {
+        final byte[] id = HelperGeneric.hex_to_bytes(m.msg_id_hash);
+        int n = 0;
+        for (final Tox.Sent sent : Tox.SENT)
+        {
+            if (sent.data != null && sent.data.length >= 40
+                && Arrays.equals(Arrays.copyOfRange(sent.data, 8, 40), id))
+            {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** NgcGroupFileTransfer.NO_MEMBER_GRACE_MS: how long a send with nobody to send to waits before it ends. */
+    private static long noMemberGraceMs() throws Exception
+    {
+        final Field grace = NgcGroupFileTransfer.class.getDeclaredField("NO_MEMBER_GRACE_MS");
+        grace.setAccessible(true);
+        return grace.getLong(null);
+    }
+
+    /** Whether NgcGroupFileTransfer logged {@code line}. */
+    private static boolean logged(final String line)
+    {
+        for (final ShadowLog.LogItem item : ShadowLog.getLogsForTag("NgcGroupFileTransfer"))
+        {
+            if (line.equals(item.msg))
             {
                 return true;
             }
@@ -207,6 +345,41 @@ public class GroupFileExcludedMemberTest
         Files.write(bytes.toPath(), data);
         final GroupMessage m = row(group, n, bytes);
         assertEquals(chunks, LargeFileRules.chunks(m.filesize));
+        files.add(m);
+        return m;
+    }
+
+    /**
+     * A file of C, which is not in the group, that this device holds whole, of {@code chunks} chunks, its row as it
+     * came, signed by C now; its BEGIN goes with the name C signed (Rule7.signedName).
+     */
+    private GroupMessage held(final int chunks) throws Exception
+    {
+        final int n = GROUPS.incrementAndGet();
+        final File bytes = folder.newFile("report" + n + ".pdf");
+        final byte[] data = new byte[(chunks - 1) * CHUNK + 1000];
+        for (int i = 0; i < data.length; i++)
+        {
+            data[i] = (byte) (i * 31 + n);
+        }
+        Files.write(bytes.toPath(), data);
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = group;
+        m.msg_id_hash = String.format(Locale.ROOT, "%064X", 0x4E1DL * 1_000_000L + n);
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+        m.tox_group_peer_pubkey = Tox.C_KEY;
+        m.file_sig_ts = System.currentTimeMillis() / 1000L;
+        m.file_name = bytes.getName();
+        m.filename_fullpath = bytes.getAbsolutePath();
+        m.filesize = bytes.length();
+        m.sent_timestamp = System.currentTimeMillis();
+        m.rcvd_timestamp = m.sent_timestamp;
+        m.text = bytes.getName();
+        m.message_id_tox = "";
+        m.id = TrifaToxService.orma.insertIntoGroupMessage(m);
+        assertEquals(chunks, LargeFileRules.chunks(m.filesize));
+        rule7.signedName = m.file_name.getBytes(StandardCharsets.UTF_8);
         files.add(m);
         return m;
     }
@@ -292,6 +465,7 @@ public class GroupFileExcludedMemberTest
     /**
      * What rule 7 reads: a private group not held Visible since a day before now, where A, B and C were first seen
      * an hour before now, and the members held banned. The first sights stay as they are, whatever the app forgets.
+     * The BEGIN of a file held here goes with {@link #signedName}, none unless a test sets it.
      */
     static final class Rule7 implements GroupFileHolderServe.Device
     {
@@ -300,6 +474,8 @@ public class GroupFileExcludedMemberTest
         volatile boolean visible;
         final Set<String> banned = ConcurrentHashMap.newKeySet();
         final Map<String, Long> firstSeen = new ConcurrentHashMap<>();
+        /** The name the author of a file held here signed. */
+        volatile byte[] signedName;
 
         Rule7(final String groupId)
         {
@@ -362,7 +538,7 @@ public class GroupFileExcludedMemberTest
         @Override
         public byte[] signedName(final String groupId, final GroupMessage row)
         {
-            return null;
+            return signedName;
         }
 
         @Override
@@ -428,7 +604,8 @@ public class GroupFileExcludedMemberTest
     /**
      * toxcore: group 12 of us and the members A, B and C, each online while in the group; it keeps every packet that
      * goes to a member and hands it to {@link #hook} on the sending thread, and every text, to a member alone or to
-     * the group, in one order with the packets.
+     * the group, in one order with the packets. It counts the reads of the group's id on one thread
+     * ({@link #ROUNDS}).
      */
     @Implements(value = MainActivity.class, isInAndroidSdk = false)
     public static class Tox
@@ -450,6 +627,9 @@ public class GroupFileExcludedMemberTest
         static volatile boolean bIn;
         static volatile boolean cIn;
         static volatile Hook hook;
+        /** The reads of the group's id on the thread {@link #counted}: a send reads it as each round begins. */
+        static final AtomicInteger ROUNDS = new AtomicInteger();
+        static volatile Thread counted;
 
         interface Hook
         {
@@ -481,6 +661,8 @@ public class GroupFileExcludedMemberTest
             cIn = false;
             hook = null;
             SENT.clear();
+            counted = null;
+            ROUNDS.set(0);
         }
 
         /** The number of the group names the group {@code id} from now on, another group's or ours again. */
@@ -526,6 +708,10 @@ public class GroupFileExcludedMemberTest
         @Implementation
         protected static int tox_group_get_chat_id(final long group_number, final ByteBuffer chat_id_buffer)
         {
+            if (Thread.currentThread() == counted)
+            {
+                ROUNDS.incrementAndGet();
+            }
             if (!in(group_number))
             {
                 return -1;

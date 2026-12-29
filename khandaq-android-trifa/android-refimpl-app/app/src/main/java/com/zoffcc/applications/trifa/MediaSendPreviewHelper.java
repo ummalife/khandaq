@@ -41,6 +41,11 @@ public final class MediaSendPreviewHelper
      * the uris of those that go as files (not edited there), byte for byte.
      */
     static final String EXTRA_AS_FILES = "media_send_as_files";
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): to the preview, the topic a send to a group goes
+     * into, for the room of its caption; none for General.
+     */
+    static final String EXTRA_TOPIC = "media_send_topic";
 
     public static final String TARGET_FRIEND = "friend";
     public static final String TARGET_GROUP = "group";
@@ -322,6 +327,17 @@ public final class MediaSendPreviewHelper
         grantUriReadPermissions(preview, activity, uris);
         activity.startActivityForResult(preview, REQUEST_PREVIEW);
         return true;
+    }
+
+    /**
+     * As above; KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long) {@code topic}: the topic of a send to a
+     * group that is no send of its screen (a share), null for General. Stub here.
+     */
+    static boolean launchPreviewIfNeeded(final Activity activity, final Intent data, final String target,
+                                         final long friendnum, final String groupId, final boolean activityPeer,
+                                         final boolean asFiles, @Nullable final String topic)
+    {
+        return launchPreviewIfNeeded(activity, data, target, friendnum, groupId, activityPeer, asFiles);
     }
 
     public static void handlePreviewResult(final Activity activity, final Intent data,
@@ -937,6 +953,16 @@ public final class MediaSendPreviewHelper
         }
         final String trimmed = caption.trim();
         return AirGroupModel.textParts(trimmed, trimmed, topic).size();
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the bytes of the rows a caption of a group's batch
+     * is written in, in the topic {@code topic} (null for none), each one message of the group as
+     * writeWaitingGroupCaption writes it, the block of the topic opening each; none for no caption. Stub here.
+     */
+    static List<byte[]> groupCaptionMessages(@Nullable final String caption, @Nullable final String topic)
+    {
+        return new ArrayList<>();
     }
 
     /**

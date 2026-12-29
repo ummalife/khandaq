@@ -188,6 +188,26 @@ final class GroupCaptionFields
         }
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): whether a caption of {@code messages}, each a
+     * message of the group as it goes, has room in the fields of a BEGIN of {@code version}, as the way of a caption
+     * takes them (takeWay). Stub here.
+     */
+    static boolean hasRoom(@Nullable final List<byte[]> messages, final byte version)
+    {
+        return true;
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): whether {@code caption}, of a send to a group in the
+     * topic {@code topic} (null for none), has room in the fields of the first BEGIN of its file of {@code version}, in
+     * the rows a send writes it in (MediaSendPreviewHelper.groupCaptionMessages); true for none. Stub here.
+     */
+    static boolean captionHasRoom(@Nullable final String caption, @Nullable final String topic, final byte version)
+    {
+        return true;
+    }
+
     /** The BEGIN of the way of its caption the row {@code file} keeps. */
     @Nullable
     private static byte[] wayTaken(final GroupMessage file, final byte[] head, final byte version)

@@ -24,7 +24,10 @@ import XCTest
  up to now, under a cap of its own; there a file written after this device first ran with the condition of rule 7 goes,
  from a holder or from its author, only to a member this device first saw there before the file and does not hold
  banned, unless it holds the group's history for new members Visible. A file of ours of v2, which no one signs, goes
- so by the time its row shows.
+ so by the time its row shows. KHANDAQ (GRP-28, docs/POWER.md, 29.12.2026): there, a file of ours that waits for a
+ member it goes to, and a caption kept for the offer of its file, are no work for a push wake or for the pace of the
+ loop (BackgroundActivity) once a check of the queue of the group found them so; a member's join makes such a file
+ work again until the next flush of that group, as a start of the app does until a flush finds it so.
  */
 final class GroupFileLiveSignatureTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -1600,6 +1603,176 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         XCTAssertEqual(world.tox.texts, ["Our words"], "a text of ours that is no caption did not go")
     }
 
+    // MARK: - What waits under rule 7, for a push wake and the pace (docs/POWER.md)
+
+    /// In a private group, a file of ours that rule 7 decides for, which waits in the queue of the group while no
+    /// member online is one it goes to, is no file transfer for the pace of the loop and nothing of ours to go for a
+    /// push wake: nothing of it can go. Once a member first seen there before it is online, the queue sends it, and it
+    /// is a transfer while it goes, until it went.
+    func testInAPrivateGroupOurFileThatWaitsForAMemberItGoesToIsNoWorkForAWakeOrThePace() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        let manager = powerManager(of: world)
+        let pace = try heldPace(in: world)
+        world.api.sendFile(atPath: try Self.ourFile("notes.bin", bytes: Self.bytes(Self.tenChunks, seed: 0x50),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        XCTAssertTrue(Self.within(seconds: 10) { ((try? self.fileRows(in: world.bed)) ?? []).count == 1 },
+                      "the file has no row")
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first)
+        XCTAssertTrue(Self.within(seconds: 1) { row.groupPendingSend }, "our file was not queued")
+
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(row.groupPendingSend, "our file is not queued")
+        XCTAssertFalse(BackgroundActivity.fileTransferActive(manager), "our file that waits is a transfer")
+        XCTAssertFalse(BackgroundActivity.outgoingPending(manager), "our file that waits is something of ours to go")
+
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(Self.within(seconds: 10) { pace.sleeping.value }, "the send did not reach its pace")
+        XCTAssertTrue(BackgroundActivity.fileTransferActive(manager), "our file that goes is no transfer")
+        pace.open()
+        XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the file did not go")
+        XCTAssertFalse(BackgroundActivity.fileTransferActive(manager), "our file that went is a transfer")
+        XCTAssertFalse(BackgroundActivity.outgoingPending(manager), "our file that went is something of ours to go")
+    }
+
+    /// In a private group, a member who joins makes our file that waits there for a member it goes to a transfer for
+    /// the pace again, until the next flush of the queue of that group: with no member it goes to online still, the
+    /// file waits so again; once a member first seen there before it has joined, it goes. Our file that waits so in
+    /// another group stays no transfer meanwhile.
+    func testAMemberWhoJoinsMakesOurFileThatWaitsInThatGroupATransferAgainUntilItsNextFlush() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        let manager = powerManager(of: world)
+        // The member first seen there before the file is not among the peers until it joins: the read of the peers
+        // that each join brings (-refreshPeersSoonForChat:) would have this device see it there first as it reads.
+        world.tox.members.peers.removeAll { $0.peerId == Self.otherPeer }
+        try heldPace(in: world).open()
+        let second = try secondGroup(in: world)
+        for (chat, seed) in [(world.bed.chat, UInt8(0x52)), (second, UInt8(0x53))] {
+            world.api.sendFile(atPath: try Self.ourFile("notes-\(seed).bin",
+                                                        bytes: Self.bytes(Self.tenChunks, seed: seed), in: world.bed),
+                               to: chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        }
+        XCTAssertTrue(Self.within(seconds: 10) {
+            ((try? self.fileRows(in: world.bed)) ?? []).count == 1
+                && ((try? self.fileRows(in: world.bed, chat: second)) ?? []).count == 1
+        }, "the files have no rows")
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first)
+        let elsewhere = try XCTUnwrap(try fileRows(in: world.bed, chat: second).first)
+        XCTAssertTrue(Self.within(seconds: 1) { row.groupPendingSend && elsewhere.groupPendingSend },
+                      "our files were not queued")
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: second))
+        XCTAssertTrue(row.groupPendingSend && elsewhere.groupPendingSend, "our files are not queued")
+        XCTAssertFalse(BackgroundActivity.fileTransferActive(manager), "our files that wait are a transfer")
+
+        // A member this device first sees there now joins the first group.
+        world.groups.tox(world.tox, groupPeerJoinWithGroupNumber: world.bed.group, peerId: Self.writerPeer)
+        XCTAssertTrue(BackgroundActivity.fileTransferActive(manager), "a member's join left our file no transfer")
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(row.groupPendingSend, "our file is not queued")
+        XCTAssertFalse(BackgroundActivity.fileTransferActive(manager),
+                       "our file that waits again, or the one in the other group, is a transfer")
+
+        // A member first seen there before the file joins it.
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.tox.members.peers.append(MembersTox.Peer(peerId: Self.otherPeer, key: Self.otherKey, name: "Other",
+                                                       role: .user, online: true))
+        world.groups.tox(world.tox, groupPeerJoinWithGroupNumber: world.bed.group, peerId: Self.otherPeer)
+        XCTAssertTrue(BackgroundActivity.fileTransferActive(manager), "a member's join left our file no transfer")
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the file did not go")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: try Self.fileId(of: row))),
+                       Self.tenChunksAlone, "our file did not go alone to the member first seen there before it")
+        XCTAssertTrue(elsewhere.groupPendingSend, "our file in the other group is not queued")
+        XCTAssertFalse(BackgroundActivity.fileTransferActive(manager), "our file in the other group is a transfer")
+    }
+
+    /// In a private group, the caption of a file of ours that rule 7 decides for, called off, as a start of the app
+    /// finds it, is something of ours to go for a push wake, as before, until a flush keeps it for the offer of its
+    /// file; from then on it is not, a member's join leaving it so, until that offer goes, as the queue that sent it
+    /// tells it, before the flush the offer brings.
+    func testInAPrivateGroupTheCaptionAFlushKeptForTheOfferOfItsFileIsNothingToGoUntilThatOffer() throws {
+        let (world, caption) = try ourFileAndWaitingText(fileType: .canceled, privacy: .private, afterMs: 1)
+        let manager = powerManager(of: world)
+        XCTAssertTrue(BackgroundActivity.outgoingPending(manager), "the caption no flush kept is nothing to go")
+
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(caption.groupPendingSend, "the caption does not wait")
+        XCTAssertFalse(BackgroundActivity.outgoingPending(manager), "the caption kept for its file is something to go")
+
+        world.groups.tox(world.tox, groupPeerJoinWithGroupNumber: world.bed.group, peerId: Self.writerPeer)
+        XCTAssertTrue(caption.groupPendingSend, "the caption does not wait")
+        XCTAssertFalse(BackgroundActivity.outgoingPending(manager), "a member's join made the caption something to go")
+
+        // The offer of its file goes, its row as ourFileAndWaitingText wrote it.
+        _ = world.groups.perform(NSSelectorFromString("markOwnGroupFileOffered:"),
+                                 with: String(repeating: "5E", count: 32))
+        XCTAssertTrue(caption.groupPendingSend, "the caption does not wait")
+        XCTAssertTrue(BackgroundActivity.outgoingPending(manager),
+                      "the caption of a file offered since is nothing to go")
+    }
+
+    /// In a private group, the caption of a file of ours held for the offer of its file, as an album holds it, is
+    /// something of ours to go for a push wake, as before: a flush passes it by for that hold. Let go, the flush keeps
+    /// it for the offer of its file under rule 7, and it is not, as the file that waits beside it is not.
+    func testInAPrivateGroupTheCaptionHeldForItsFileIsSomethingToGoUntilItWaitsUnderRule7() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.tox.takesTexts = true
+        let manager = powerManager(of: world)
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 20_000, seed: 0x51),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        XCTAssertTrue(Self.within(seconds: 10) { ((try? self.fileRows(in: world.bed)) ?? []).count == 1 },
+                      "the file has no row")
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first)
+        XCTAssertTrue(Self.within(seconds: 1) { row.groupPendingSend }, "our file was not queued")
+        let held = try XCTUnwrap(world.api.addHeldGroupCaption(withParts: ["Our album"], to: world.bed.chat),
+                                 "the caption was not written")
+
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(BackgroundActivity.outgoingPending(manager), "the caption held for its file is nothing to go")
+
+        world.api.releaseHeldGroupMessages(withIdentifiers: held, in: world.bed.chat, wakeAway: false)
+        XCTAssertTrue(world.tox.texts.isEmpty, "the caption went before its file")
+        XCTAssertFalse(BackgroundActivity.outgoingPending(manager),
+                       "the caption kept for its file, or the file that waits, is something to go")
+    }
+
+    /// After a start of the app, our file that waits in a private group for a member it goes to is a transfer for the
+    /// pace and something of ours to go for a push wake, as before, until the first flush of the queue of that group
+    /// finds it waiting so.
+    func testAfterAStartOurFileThatWaitsForAMemberItGoesToIsWorkUntilAFlushFindsItSo() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("notes.bin", bytes: Self.bytes(Self.tenChunks, seed: 0x54),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        XCTAssertTrue(Self.within(seconds: 10) { ((try? self.fileRows(in: world.bed)) ?? []).count == 1 },
+                      "the file has no row")
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first)
+        XCTAssertTrue(Self.within(seconds: 1) { row.groupPendingSend }, "our file was not queued")
+
+        let again = try restarted(world)
+        let manager = powerManager(of: again)
+        XCTAssertTrue(BackgroundActivity.fileTransferActive(manager),
+                      "after a start our file that waits is no transfer")
+        XCTAssertTrue(BackgroundActivity.outgoingPending(manager), "after a start our file that waits is nothing to go")
+
+        XCTAssertTrue(again.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(row.groupPendingSend, "our file is not queued")
+        XCTAssertFalse(BackgroundActivity.fileTransferActive(manager), "our file the flush found waiting is a transfer")
+        XCTAssertFalse(BackgroundActivity.outgoingPending(manager),
+                       "our file the flush found waiting is something of ours to go")
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another member
@@ -1663,6 +1836,42 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     private func downloads(_ comes: Bool, in world: World) {
         let api = world.api
         api.groupFileComesByItself = { _, _, _ in comes }
+    }
+
+    /// A manager of the test's own over the profile of `world` and its groups submanager, for what the background reads
+    /// (BackgroundActivity).
+    private func powerManager(of world: World) -> OCTManager {
+        let manager = LivePowerManager(realm: world.bed.realmManager.realm, groups: world.api)
+        kept.append(manager)
+        return manager
+    }
+
+    /// A second private group on the bed's Tox, its chat in the profile of `world`: the stand-in for Tox lists the same
+    /// members there.
+    private func secondGroup(in world: World) throws -> OCTChat {
+        var error: NSError?
+        let group = world.bed.tox.groupNew(with: .private, groupName: "Second group", peerName: "This phone",
+                                           error: &error)
+        if let error = error {
+            throw error
+        }
+        guard group != kOCTToxGroupNumberFailure else {
+            throw NSError(domain: "GroupFileLiveSignatureTests", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "no second group"])
+        }
+        let chatIdHex = try world.bed.tox.groupChatIdHex(forGroupNumber: group).uppercased()
+        return world.bed.realmManager.getOrCreateGroupChat(withGroupNumber: group, chatIdHex: chatIdHex,
+                                                          groupName: "Second group", privacyState: .private)
+    }
+
+    /// The groups submanager of `world` made again over the same profile and stand-in for Tox, as at a start of the
+    /// app: what it kept in memory is gone, the rows of the profile stay.
+    private func restarted(_ world: World) throws -> World {
+        let source = try XCTUnwrap(world.groups.value(forKey: "dataSource") as AnyObject?, "no data source")
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(source, forKey: "dataSource")
+        kept.append(groups)
+        return World(bed: world.bed, tox: world.tox, groups: groups)
     }
 
     /// This device first ran with the condition of rule 7 in a private group at `time`, in Unix seconds, as the profile
@@ -2112,10 +2321,12 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         world.groups.tox(world.tox, groupCustomPrivatePacketWithGroupNumber: world.bed.group, peerId: peer, data: packet)
     }
 
-    /// The rows of files of the group of `bed`, of the app's copy of the class (OwnCaptionOrderTests says why).
-    private func fileRows(in bed: GroupTestBed) throws -> [OCTMessageAbstract] {
+    /// The rows of files of the group of `bed`, or of `chat` in its profile, of the app's copy of the class
+    /// (OwnCaptionOrderTests says why).
+    private func fileRows(in bed: GroupTestBed, chat: OCTChat? = nil) throws -> [OCTMessageAbstract] {
         let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
-        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil", bed.chat.uniqueIdentifier)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil",
+                                    (chat ?? bed.chat).uniqueIdentifier)
         let files = try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: predicate))
         return (0 ..< files.count).map { unsafeBitCast(files.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
     }
@@ -2420,6 +2631,48 @@ private final class LiveFileTox: NSObject {
         let bytes = [UInt8](data)
         return bytes.count >= 40 && Array(bytes[0 ..< 6]) == [0x66, 0x77, 0x88, 0x11, 0x34, 0x35]
             && Data(bytes[8 ..< 40]) == fileId
+    }
+}
+
+/// A manager of the test's own for what the background reads (BackgroundActivity): the rows of a profile and a groups
+/// submanager over it (GRP-28, rule 7, 29.12.2026). Nothing else of it is asked.
+private final class LivePowerManager: NSObject, OCTManager {
+    let bootstrap: OCTSubmanagerBootstrap = OCTSubmanagerBootstrapMock()
+    let calls: OCTSubmanagerCalls = OCTSubmanagerCallsMock()
+    let chats: OCTSubmanagerChats
+    let files: OCTSubmanagerFiles = OCTSubmanagerFilesMock()
+    let friends: OCTSubmanagerFriends = OCTSubmanagerFriendsMock()
+    let groups: OCTSubmanagerGroups
+    let objects: OCTSubmanagerObjects
+    let user: OCTSubmanagerUser = OCTSubmanagerUserMock()
+
+    init(realm: RLMRealm, groups: OCTSubmanagerGroups) {
+        chats = OCTSubmanagerChatsMock(realm: realm)
+        objects = OCTSubmanagerObjectsMock(realm: realm)
+        self.groups = groups
+        super.init()
+    }
+
+    func configuration() -> OCTManagerConfiguration {
+        return OCTManagerConfiguration()
+    }
+
+    func exportToxSaveFile() throws -> String {
+        return ""
+    }
+
+    func changeEncryptPassword(_ newPassword: String, oldPassword: String) -> Bool {
+        return false
+    }
+
+    func isManagerEncrypted(withPassword password: String) -> Bool {
+        return false
+    }
+
+    func setIdleIteration(allowed: Bool) {
+    }
+
+    func holdToxcorePace() {
     }
 }
 

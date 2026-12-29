@@ -4436,8 +4436,23 @@ model; level 2: drawn; level 3: Your colours), the desktop (from level 1). PARIT
   Each starts with "Theme's", then the neutral pair (white on the light side; a dark grey on the dark side), then a
   pair at each of eleven hues, then "Other colour": the swatches of `app-colours.swatches` (vectors `app.swatches`,
   the table "Themes" under Tokens), each with no warning of its own over every authored theme on its side, or the
-  build fails. The preview draws the header of its conversation on `bar` and a row of the chat list on `surface`, so
-  both groups show what they change.
+  build fails.
+- **The preview** (29.12.2026), the same on every client: one card, top to bottom, so that every group shows what it
+  changes:
+  1. the header of a conversation with the preview's person, as that header is drawn: on `bar` the way back and the
+     menu `bar-ink`, the tile with the dot of online `bar-live` cut into `bar`, the name `bar-ink`, online
+     `bar-live`, the call `bar-ink-2`, the hairline under it `bar-line`; without a bars seed on `surface` in the
+     roles of the palette that header takes there (`ink`, online `live`, the call `ink-2`, the hairline `line`,
+     the dot `live-dot`);
+  2. the conversation of the text settings on `chat-ground`, as before;
+  3. its row in the chat list on `surface`: the tile with its dot, the name and the time, our last line of the
+     conversation with its seen mark.
+
+  It draws the side edited as that device draws it: where a client draws no screens of a person (Android 8 to 10)
+  the row, and the header without bars, stand on the theme's `surface`, and the bars are those drawn there. A screen
+  reader hears the card as one element, "Preview", as it heard the conversation alone, and a keyboard stops on it
+  once. Android from level 5; iOS and the desktop from the level of their Your colours, and until then their preview
+  is the conversation alone (PARITY APP-15).
 
 **Screens.** `surface` is the seed. Each other ground of `app-colours.screens.steps` (`bg`, `raised`, `sunken`,
 `field-fill`, `line`) keeps the difference of lightness the theme has between it and `surface` on that side, in the
@@ -4529,7 +4544,11 @@ exist only in a palette with a bars seed.
   `KqDerive.appSwatches` (`AirColours.swatches`), derives from the six seeds with their warnings, of which one that
   holds Apply (`blocks`) has Fix only and holds Apply, and Apply writes the six as they stand
   (`AppearanceDocument.setCustom`). "Theme's" of both groups is the base's `surface`, the ground the theme's headers
-  stand on. The preview of an import still derives from the four seeds (`KqDerive.colours`) until its own level.
+  stand on. The preview is the card above: its context holds the bars shown (`KqPalette.Themed.bars`), its header is
+  painted in code as the header of a conversation (`AirColoursActivity.paintHeader`), its row is the list's own
+  (`air_row`, bound by `AirAdapter`), and it draws the palette and the bars as the device draws them
+  (`AirColours.shownPalette`, `shownBars`: on Android 8 to 10 derived without the screens). The preview of an import
+  still derives from the four seeds (`KqDerive.colours`) until its own level.
 - **Android, the bars drawn** (level 4, 29.12.2026), on every version, in code. A screen holds the bars in force of
   its side (`KqActivity`, `ProfileAppearance.barsInForce`) as it holds the person's palette, and is made again when
   they change; a view reads them through any context it has, a header's own theme among them (`KqPalette.barsOf`).

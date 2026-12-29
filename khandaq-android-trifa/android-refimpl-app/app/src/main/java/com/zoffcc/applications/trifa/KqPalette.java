@@ -74,7 +74,7 @@ final class KqPalette
         /**
          * Task 56 (level 4): the person's bars of its side, by KqDeriveTokens.BAR_ROLES, or null: those in force for
          * a KqActivity; a context drawn on a side of its own (a dialog over a media screen, the tile of a call) draws
-         * no bar.
+         * no bar, but the preview of Your colours draws those being chosen (level 5, {@link Themed#bars}).
          */
         @Nullable
         default int[] customBars()
@@ -96,6 +96,9 @@ final class KqPalette
     {
         @Nullable
         private final int[] palette;
+        /** Task 56 (level 5): the bars it draws, those of a preview, or null for none. */
+        @Nullable
+        private int[] bars;
         /** Whether a table of its palette is laid over its resources, which its roles may then point at. */
         private boolean laid;
 
@@ -114,6 +117,24 @@ final class KqPalette
         public int[] customPalette()
         {
             return palette;
+        }
+
+        @Nullable
+        @Override
+        public int[] customBars()
+        {
+            return bars;
+        }
+
+        /**
+         * Task 56 (level 5, design/DESIGN.md "Colours of the whole app"): the bars of a preview, by
+         * KqDeriveTokens.BAR_ROLES, which its header then stands on (AirBars), or null for none. Returns this context.
+         */
+        @NonNull
+        Themed bars(@Nullable final int[] shown)
+        {
+            bars = shown;
+            return this;
         }
 
         /**

@@ -845,11 +845,12 @@ void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& r
         putFile(into, place, author, sender, timeMs, QStringLiteral("voice_%1.file.m4a").arg(place),
                 QString(), id);
     } else if (kind == QStringLiteral("circle")) {
-        putFile(into, place, author, sender, timeMs,
-                Air::VideoMessage::fileName(QByteArray(4, static_cast<char>(0x0a + place))),
-                QString(),
-                Air::VideoMessage::writeTag(12000, Air::VideoMessage::sidePx,
-                                            QByteArray(20, static_cast<char>(0x30 + place))));
+        const QByteArray four(4, static_cast<char>(0x0a + place));
+        const QByteArray twenty(20, static_cast<char>(0x30 + place));
+        const QString circle = Air::VideoMessage::fileName(four);
+        const int side = Air::VideoMessage::sidePx;
+        const QByteArray tag = Air::VideoMessage::writeTag(12000, side, twenty);
+        putFile(into, place, author, sender, timeMs, circle, QString(), tag);
     } else if (kind == QStringLiteral("file")) {
         const QString name = named.isEmpty() ? QStringLiteral("report.pdf") : named;
         putFile(into, place, author, sender, timeMs, name,
@@ -3244,10 +3245,10 @@ void TestChatReplyCaption::everyCaseOfTheCaptionVectors()
         putRow(*log, place, row, group, senderOf(row));
     }
     const int last = rows.size() - 1;
-    const ChatLogItem& item = log->at(ChatLogIdx(static_cast<size_t>(last)));
+    const size_t newest = static_cast<size_t>(last);
+    const ChatLogItem& item = log->at(ChatLogIdx(newest));
     const bool named = group && item.getSender() != core->getSelfPublicKey();
-    const AirSource::RowLine line =
-        AirSource::rowLine(*log, 0, static_cast<size_t>(last), named, personChat, group);
+    const AirSource::RowLine line = AirSource::rowLine(*log, 0, newest, named, personChat, group);
 
     const QJsonObject want = one.value(QStringLiteral("line")).toObject();
     const QString glyph = want.value(QStringLiteral("glyph")).toString();
@@ -3260,9 +3261,9 @@ void TestChatReplyCaption::everyCaseOfTheCaptionVectors()
         QCOMPARE(textIn(rows.at(last), QStringLiteral("kind")), QStringLiteral("text"));
         caption = last;
         words = textIn(rows.at(last), QStringLiteral("words"));
-        spoken = textIn(captionVectors(), QStringLiteral("spokenFormat"))
-                     .replace(QStringLiteral("%1$s"), textIn(want, QStringLiteral("words")))
-                     .replace(QStringLiteral("%2$s"), words.toString());
+        spoken = textIn(captionVectors(), QStringLiteral("spokenFormat"));
+        spoken.replace(QStringLiteral("%1$s"), textIn(want, QStringLiteral("words")));
+        spoken.replace(QStringLiteral("%2$s"), words.toString());
     }
     const QJsonValue author = want.value(QStringLiteral("author"));
     QCOMPARE(named, !author.isNull());
@@ -3345,12 +3346,11 @@ void TestChatReplyCaption::theRowShowsAReplyOrTheLineOfAForwardAsItsOwn()
     putText(alone, 1, author, QStringLiteral("Guest"), start + minute, forwardLine, lineId);
     const std::vector<std::pair<size_t, size_t>> placesAlone{{1, 0}, {3, 1}};
     for (const auto& place : placesAlone) {
-        const AirSource::RowLine line =
-            AirSource::rowLine(*log, 0, place.first, false, true, false);
-        QCOMPARE(line.glyph, QString());
-        QCOMPARE(line.spoken, QString());
-        QCOMPARE(line.caption, qint64{-1});
-        QCOMPARE(line.preview,
+        const AirSource::RowLine row = AirSource::rowLine(*log, 0, place.first, false, true, false);
+        QCOMPARE(row.glyph, QString());
+        QCOMPARE(row.spoken, QString());
+        QCOMPARE(row.caption, qint64{-1});
+        QCOMPARE(row.preview,
                  AirSource::rowLine(alone, place.second, place.second, false, true, false).preview);
     }
 

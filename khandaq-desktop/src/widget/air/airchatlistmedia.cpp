@@ -177,8 +177,8 @@ QString Line::spoken() const
     return words.isEmpty() ? kind : kind + QStringLiteral(": ") + words;
 }
 
-bool lineOf(const IChatLog& log, ChatLogIdx first, ChatLogIdx last, bool personChat,
-            bool groupChat, Line* line)
+bool lineOf(const IChatLog& log, ChatLogIdx first, ChatLogIdx last, bool personChat, bool groupChat,
+            Line* line)
 {
     // A message the delivery gave up on waits below the conversation, apart.
     if (!log.isShown(last)) {

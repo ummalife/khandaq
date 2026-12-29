@@ -67,7 +67,7 @@ struct Line
  * with a person, whose captions join as its transcript joins them; groups and Saved Messages go by
  * the rule of a group (groupChat: a group's, whose private messages are no caption).
  */
-bool lineOf(const IChatLog& log, ChatLogIdx first, ChatLogIdx last, bool personChat,
-            bool groupChat, Line* line);
+bool lineOf(const IChatLog& log, ChatLogIdx first, ChatLogIdx last, bool personChat, bool groupChat,
+            Line* line);
 
 } // namespace AirChatListMedia

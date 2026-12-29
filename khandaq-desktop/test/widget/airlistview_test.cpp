@@ -1376,10 +1376,8 @@ QVector<int> columnsApart(const QImage& image, const QRect& row, const QRect& ot
 /** How many of columns stand from from on, before to. */
 int columnsIn(const QVector<int>& columns, int from, int to)
 {
-    return static_cast<int>(std::count_if(columns.cbegin(), columns.cend(),
-                                          [from, to](int column) {
-                                              return column >= from && column < to;
-                                          }));
+    const auto within = [from, to](int column) { return column >= from && column < to; };
+    return static_cast<int>(std::count_if(columns.cbegin(), columns.cend(), within));
 }
 } // namespace
 
@@ -1412,9 +1410,9 @@ void TestAirListView::aPictureLineOpensWithItsGlyph()
     for (const Pass& pass : passes) {
         // The member's name and its colon alone, held in the direction of the words by a mark
         // of direction, which draws nothing, as the line with the words draws them.
-        const QString name = AirStrings::groupRowWords(QString(), pass.member, key)
-                             + (pass.words.isRightToLeft() ? QStringLiteral("\u200f")
-                                                           : QStringLiteral("\u200e"));
+        const bool rightToLeft = pass.words.isRightToLeft();
+        const QString mark = rightToLeft ? QStringLiteral("\u200f") : QStringLiteral("\u200e");
+        const QString name = AirStrings::groupRowWords(QString(), pass.member, key) + mark;
         const QString named = AirStrings::groupRowWords(pass.words, pass.member, key);
         const QString longWords = (pass.words + QLatin1Char(' ')).repeated(60);
         struct Line
@@ -1465,12 +1463,11 @@ void TestAirListView::aPictureLineOpensWithItsGlyph()
         const auto apart = [&](int at, int other) {
             return columnsApart(image, rows.at(at), rows.at(other), pass.direction);
         };
-        const QString where = QStringLiteral("%1, the words %2 the interface")
-                                  .arg(pass.direction == Qt::LeftToRight
-                                           ? QStringLiteral("left to right")
-                                           : QStringLiteral("right to left"),
-                                       pass.sameWay ? QStringLiteral("reading as")
-                                                    : QStringLiteral("reading against"));
+        const bool leftToRight = pass.direction == Qt::LeftToRight;
+        const char* const way = leftToRight ? "left to right" : "right to left";
+        const char* const reading = pass.sameWay ? "reading as" : "reading against";
+        QString where = QStringLiteral("%1, the words %2 the interface");
+        where = where.arg(QLatin1String(way), QLatin1String(reading));
         const QVector<int> wordsInk = apart(1, 0);
         const QVector<int> glyphInk = apart(2, 0);
         QVERIFY2(!wordsInk.isEmpty() && !glyphInk.isEmpty(), qPrintable(where));

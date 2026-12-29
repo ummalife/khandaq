@@ -86,6 +86,14 @@ final class AirQrFullScreen
         final LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(AirUi.color(activity, R.color.kq_surface));
+        // KHANDAQ (task 56, level 4): on a person's bars the strip under the status bar is the bar of the page's bar,
+        // the one under the navigation bar stays on the surface of the foot.
+        final int[] custom = KqPalette.barsOf(activity);
+        if (custom != null)
+        {
+            root.setBackground(new AirBarStrips(root, custom[KqDerive.barIndex(AirBars.BAR)],
+                                                AirUi.color(activity, R.color.kq_surface)));
+        }
         root.addView(bar(activity, dialog, titleText), AirScreenKit.matchWidth());
 
         final LinearLayout column = new LinearLayout(activity);
@@ -255,6 +263,11 @@ final class AirQrFullScreen
                                                                                     1f);
         titleParams.setMarginStart(small);
         bar.addView(title, titleParams);
+        // KHANDAQ (task 56, PARITY APP-15, Android level 4): on a person's bars, the bar of the screen under the page:
+        // its ground, the arrow and the title in its ink, as they were in ink, the arrow on its plate. Nothing without.
+        AirBars.ground(bar, activity, AirBars.BAR);
+        AirBars.iconButton(back, activity, AirBars.INK);
+        AirBars.text(title, activity, AirBars.INK);
         return bar;
     }
 
@@ -270,6 +283,15 @@ final class AirQrFullScreen
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(!night);
         bars.setAppearanceLightNavigationBars(!night);
+        // KHANDAQ (task 56, level 4): on a person's bars the status bar takes the bar of the page's bar, its icons the
+        // bar's side whatever the mode.
+        final int[] custom = KqPalette.barsOf(context);
+        if (custom != null)
+        {
+            final int bar = custom[KqDerive.barIndex(AirBars.BAR)];
+            window.setStatusBarColor(bar);
+            bars.setAppearanceLightStatusBars(AirBars.light(bar));
+        }
     }
 
     /** Copies {@code text}; Android 13 and later show their own note of a copy, before it the page says it. */

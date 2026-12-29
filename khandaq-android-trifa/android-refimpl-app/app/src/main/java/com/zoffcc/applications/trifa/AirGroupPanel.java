@@ -319,6 +319,10 @@ final class AirGroupPanel
         }
         name.setTextColor(ink);
         infoTap.setBackgroundResource(R.drawable.air_bg_icon_button);
+        // KHANDAQ (task 56, level 4): on a person's bars, as a person's conversation (AirChatPanel.barsOnHeader); who
+        // is online in the counts takes the bar's online as they are bound.
+        AirChatPanel.barsOnHeader(activity, toolbar, activity.findViewById(R.id.air_group_rule), name, counts, infoTap,
+                                  activity.findViewById(R.id.ml_search_icon), activity.findViewById(R.id.ml_video_icon));
     }
 
     // ---- reading ----
@@ -846,7 +850,7 @@ final class AirGroupPanel
         {
             setText(counts, s.left || !nodeOnline ? header
                                                   : liveCounts(s.reach.header(), membersText(activity, s.reach), header,
-                                                               AirUi.color(activity, R.color.kq_live)));
+                                                               AirBars.colour(activity, AirBars.LIVE, R.color.kq_live)));
         }
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
@@ -969,12 +973,21 @@ final class AirGroupPanel
      */
     static CharSequence liveHeaderLine(final Context context, final Snapshot s)
     {
+        return liveHeaderLine(context, s, AirUi.color(context, R.color.kq_live));
+    }
+
+    /**
+     * KHANDAQ (task 56, level 4): {@link #liveHeaderLine(Context, Snapshot)} with who is online in {@code live}: the
+     * bar's online where the line stands on a person's bar (under the title of Members).
+     */
+    static CharSequence liveHeaderLine(final Context context, final Snapshot s, @ColorInt final int live)
+    {
         final String header = headerLine(context, s);
         if (s.left || !AirConversationModel.nodeOnline(s.ownNode))
         {
             return header;
         }
-        return liveCounts(s.reach.header(), membersText(context, s.reach), header, AirUi.color(context, R.color.kq_live));
+        return liveCounts(s.reach.header(), membersText(context, s.reach), header, live);
     }
 
     static String membersText(final Context context, final AirGroupModel.Reach reach)

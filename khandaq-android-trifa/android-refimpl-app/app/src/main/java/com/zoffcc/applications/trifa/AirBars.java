@@ -143,6 +143,40 @@ final class AirBars
     }
 
     /**
+     * The dot of online on a photo of a bar (a conversation's header): its ring {@link #BAR}, cut into the photo, and
+     * the dot {@link #LIVE}; without bars the ring the surface and the dot the theme's, as before.
+     */
+    static void presence(@NonNull final AirTileView tile, @NonNull final Context context, final boolean shown,
+                         final boolean animate)
+    {
+        final int[] bars = KqPalette.barsOf(context);
+        if (bars == null)
+        {
+            tile.setPresence(shown, AirUi.color(context, R.color.kq_surface), animate);
+        }
+        else
+        {
+            tile.setPresence(shown, bars[KqDerive.barIndex(BAR)], bars[KqDerive.barIndex(LIVE)], animate);
+        }
+    }
+
+    /**
+     * The disc of a small mark on a photo of a bar (the timer of auto-delete on a conversation's header), in place of
+     * the surface and its ring: the bar, cut into the photo as the ring of the dot of online is; nothing without bars.
+     */
+    static void disc(@Nullable final View view, @NonNull final Context context)
+    {
+        final int[] bars = KqPalette.barsOf(context);
+        if (view != null && bars != null)
+        {
+            final GradientDrawable disc = new GradientDrawable();
+            disc.setShape(GradientDrawable.OVAL);
+            disc.setColor(bars[KqDerive.barIndex(BAR)]);
+            view.setBackground(disc);
+        }
+    }
+
+    /**
      * The ring of the focus of a bar (FOCUS, kq_stroke_focus, in the corners of a control) {@code inset} inside the
      * edge of the view it goes on, nothing at rest: for a cell of a bar with a plate inside it (a tab); null without
      * bars.

@@ -79,13 +79,15 @@ public class ConversationHeadTest
         final String header = PresenceInTitleTest.between(panel, "private void bindHeader(",
                                                           "private static String photoKey(");
         // The dot while the person is online, typing too, on the ground of the bar; the word "online" alone in live.
+        // On a person's bars the bar's ground and online (task 56, AirBarsChatTest: AirBars.presence).
         final String dot = ChatPinsTest.bare(header);
         // KHANDAQ (PRS-02): one whose presence shows approximately has no dot, typing or not.
-        assertTrue(dot.contains("tile.setPresence(kind==AirConversationModel.PresenceLine.Kind.ONLINE"
+        assertTrue(dot.contains("AirBars.presence(tile,activity,kind==AirConversationModel.PresenceLine.Kind.ONLINE"
                                 + "||(kind==AirConversationModel.PresenceLine.Kind.TYPING&&!s.reach.approximate),"
-                                + "AirUi.color(activity,R.color.kq_surface),presenceBound);"));
-        assertTrue(dot.contains("presence.setTextColor(AirUi.color(activity,kind=="
-                                + "AirConversationModel.PresenceLine.Kind.ONLINE?R.color.kq_live:R.color.kq_ink_2));"));
+                                + "presenceBound);"));
+        assertTrue(dot.contains("presence.setTextColor(kind==AirConversationModel.PresenceLine.Kind.ONLINE"
+                                + "?AirBars.colour(activity,AirBars.LIVE,R.color.kq_live)"
+                                + ":AirBars.colour(activity,AirBars.INK_2,R.color.kq_ink_2));"));
         // The kind is the line's: none for notes to yourself, a removed contact, or our own node not online.
         final String line = PresenceInTitleTest.between(panel, "private AirConversationModel.PresenceLine presenceLine(",
                                                         "private String presenceText(");
@@ -93,7 +95,7 @@ public class ConversationHeadTest
         // Before the first read there is no dot.
         assertTrue(ChatPinsTest.bare(PresenceInTitleTest.between(panel, "private void bindHeaderOnly(",
                                                                  "private void bindHeader("))
-                               .contains("tile.setPresence(false,AirUi.color(activity,R.color.kq_surface),false);"));
+                               .contains("AirBars.presence(tile,activity,false,false);"));
         // A group's head has no dot (docs/DESIGN-online-badge.md section 3: not on a group).
         assertFalse(PresenceInTitleTest.read(JAVA + "AirGroupPanel.java").contains("setPresence("));
 
@@ -147,7 +149,8 @@ public class ConversationHeadTest
                 PresenceInTitleTest.read(JAVA + "AirGroupPanel.java"), "void show(final Snapshot s)",
                 "static String headerText("));
         assertTrue(show.contains("setText(counts,s.left||!nodeOnline?header:liveCounts(s.reach.header(),"
-                                 + "membersText(activity,s.reach),header,AirUi.color(activity,R.color.kq_live)));"));
+                                 + "membersText(activity,s.reach),header,"
+                                 + "AirBars.colour(activity,AirBars.LIVE,R.color.kq_live)));"));
     }
 
     @Test

@@ -23,14 +23,20 @@ import org.khandaq.messenger.R;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.ActionMode;
+import androidx.appcompat.widget.ActionMenuView;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.MenuItemCompat;
 
 import static com.zoffcc.applications.trifa.HelperConference.copy_selected_conference_messages;
@@ -215,9 +221,78 @@ public class ToolbarActionMode implements ActionMode.Callback
             hideItem(menu, R.id.action_delete);
             host.selectionChanged();
         }
+        // KHANDAQ (task 56, level 4): on a person's bars the head of a choice in a conversation is its bar; a
+        // conference keeps the theme's.
+        final Activity activity = (host == null) ? null : AirSheet.activityOf(context);
+        if (activity != null)
+        {
+            barsOnHead(activity, activity.findViewById(androidx.appcompat.R.id.action_mode_bar), menu);
+        }
 
         action_active = false;
         return true;
+    }
+
+    /**
+     * KHANDAQ (task 56, PARITY APP-15, Android level 4, design/DESIGN.md "Colours of the whole app"): on a person's
+     * bars the head of a choice in a conversation, which stands in the place of its header, is its bar: the ground;
+     * the glyphs of the items, of their menu and of the arrow that ends the choice in the bar's ink, as the chat bar's
+     * theme draws them in ink (ThemeOverlay.KQ.Air.ChatBar), the arrow on the plate and the ring of the bar; the
+     * highlight of the items and of their menu stays the system's, as on a header. AppCompat makes the arrow and the
+     * views of the items after the first preparing; start_selection prepares again once they stand. Nothing without
+     * bars.
+     */
+    static void barsOnHead(final Context context, @Nullable final View head, final Menu menu)
+    {
+        final int[] bars = KqPalette.barsOf(context);
+        if (bars == null)
+        {
+            return;
+        }
+        final ColorStateList ink = ColorStateList.valueOf(bars[KqDerive.barIndex(AirBars.INK)]);
+        for (int i = 0; i < menu.size(); i++)
+        {
+            MenuItemCompat.setIconTintList(menu.getItem(i), ink);
+        }
+        if (head == null)
+        {
+            return;
+        }
+        AirBars.ground(head, context, AirBars.BAR);
+        final View close = head.findViewById(androidx.appcompat.R.id.action_mode_close_button);
+        if (close instanceof ImageView)
+        {
+            AirBars.iconButton((ImageView) close, context, AirBars.INK);
+        }
+        final ActionMenuView items = itemsOf(head);
+        final Drawable more = (items == null) ? null : items.getOverflowIcon();
+        if (more != null)
+        {
+            DrawableCompat.setTint(more.mutate(), ink.getDefaultColor());
+        }
+    }
+
+    /** The view of the items in a head of a choice, or null. */
+    @Nullable
+    private static ActionMenuView itemsOf(final View view)
+    {
+        if (view instanceof ActionMenuView)
+        {
+            return (ActionMenuView) view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final ActionMenuView found = itemsOf(group.getChildAt(i));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static void hideItem(final Menu menu, final int itemId)

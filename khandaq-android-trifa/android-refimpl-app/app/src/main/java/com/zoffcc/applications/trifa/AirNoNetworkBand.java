@@ -23,6 +23,7 @@ import android.view.animation.Interpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.IntegerRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -54,6 +55,8 @@ import static com.zoffcc.applications.trifa.NoNetworkNotice.Phase.NO_NETWORK;
  * motion it is there or gone at once and its words fade, 120 ms at most.</li>
  * <li>No sound and no vibration. TalkBack hears the title once, when the band comes: the title says it, once the
  * band is open (docs/SPOKEN.md section 4).</li>
+ * <li>Task 56 (level 4, design/DESIGN.md "Colours of the whole app"): on a person's bars it is a bar
+ * ({@link #barsOnBand}), as the header next to it.</li>
  * </ul>
  */
 public final class AirNoNetworkBand extends ViewGroup
@@ -182,6 +185,26 @@ public final class AirNoNetworkBand extends ViewGroup
             // TalkBack reads the band as one: the title, then what the messages do.
             ViewCompat.setScreenReaderFocusable(content, true);
         }
+        barsOnBand(getContext(), this, rule, title, note);
+    }
+
+    /**
+     * Task 56 (level 4): on a person's bars the band is a bar: its ground bar, the hairline under it bar-line and its
+     * words bar-ink-2, the title strong in bar-ink (stripWords) and the glyph by its phase (glyphColour). Without bars
+     * each stays as the layout and the tokens drew it.
+     */
+    static void barsOnBand(@NonNull final Context context, @NonNull final View band, @NonNull final Paint rule,
+                           @Nullable final TextView title, @Nullable final TextView note)
+    {
+        final int[] bars = KqPalette.barsOf(context);
+        if (bars == null)
+        {
+            return;
+        }
+        AirBars.ground(band, context, AirBars.BAR);
+        rule.setColor(bars[KqDerive.barIndex(AirBars.LINE)]);
+        AirBars.text(title, context, AirBars.INK_2);
+        AirBars.text(note, context, AirBars.INK_2);
     }
 
     @Override
@@ -246,25 +269,21 @@ public final class AirNoNetworkBand extends ViewGroup
     private void bind(final NoNetworkNotice.Phase next)
     {
         final int image;
-        final int tint;
         final int text = titleOf(next);
         if (next == CONNECTING)
         {
             image = R.drawable.kq_ic_clock;
-            tint = R.color.kq_ink_2;
         }
         else if (next == BACK_ONLINE)
         {
             image = R.drawable.kq_ic_check;
-            tint = R.color.kq_live;
         }
         else
         {
             image = R.drawable.kq_ic_wifi_off;
-            tint = R.color.kq_ink_2;
         }
         icon.setImageResource(image);
-        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(AirUi.color(getContext(), tint)));
+        ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(glyphColour(getContext(), next)));
         // KHANDAQ (redesign v2, C02): the kit's .netstrip: the title strong in ink, and while there is no network what
         // the messages do after it in ink-2, on the same lines; after that the title says it all.
         title.setText(stripWords(getContext(), text, (next == NO_NETWORK) ? noteOf(savedNotes) : 0));
@@ -297,6 +316,17 @@ public final class AirNoNetworkBand extends ViewGroup
         return saved ? R.string.air_no_network_note_saved : R.string.air_no_network_note;
     }
 
+    /**
+     * The glyph's colour in a phase: the check of Back online in the live colour, the clock and the no-network icon in
+     * ink-2; on a person's bars bar-live and bar-ink-2, so that the check stays in sight on a green bar.
+     */
+    @ColorInt
+    static int glyphColour(@NonNull final Context context, final NoNetworkNotice.Phase phase)
+    {
+        return (phase == BACK_ONLINE) ? AirBars.colour(context, AirBars.LIVE, R.color.kq_live)
+                                      : AirBars.colour(context, AirBars.INK_2, R.color.kq_ink_2);
+    }
+
     /** The title of a phase: Connecting, Back online, else No network. */
     @StringRes
     static int titleOf(final NoNetworkNotice.Phase phase)
@@ -308,13 +338,16 @@ public final class AirNoNetworkBand extends ViewGroup
         return (phase == BACK_ONLINE) ? R.string.air_no_network_back : R.string.air_network_title_offline;
     }
 
-    /** The title strong in ink, then {@code note} (0 for none) in the text's own ink-2, one space apart. */
+    /**
+     * The title strong in ink (on a person's bars bar-ink), then {@code note} (0 for none) in the text's own ink-2, one
+     * space apart.
+     */
     static CharSequence stripWords(final Context context, @StringRes final int title, @StringRes final int note)
     {
         final SpannableStringBuilder words = new SpannableStringBuilder(context.getString(title));
         final int end = words.length();
         words.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        words.setSpan(new ForegroundColorSpan(AirUi.color(context, R.color.kq_ink)), 0, end,
+        words.setSpan(new ForegroundColorSpan(AirBars.colour(context, AirBars.INK, R.color.kq_ink)), 0, end,
                       Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (note != 0)
         {

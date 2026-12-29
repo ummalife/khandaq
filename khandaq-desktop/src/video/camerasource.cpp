@@ -158,16 +158,17 @@ void CameraSource::setupQuality()
     if (standIn.load()) {
         return;
     }
-    QString device;
+    QString deviceName_;
     {
         QReadLocker locker{&deviceMutex};
-        device = deviceName;
+        deviceName_ = deviceName;
     }
-    if (device.isEmpty() || device == QLatin1String("none") || CameraDevice::isScreen(device)) {
+    if (deviceName_.isEmpty() || deviceName_ == QLatin1String("none")
+        || CameraDevice::isScreen(deviceName_)) {
         return;
     }
-    setupDevice(device, CallVideoMode::preferred(CameraDevice::getVideoModes(device),
-                                                 settings.getCameraQuality()));
+    setupDevice(deviceName_, CallVideoMode::preferred(CameraDevice::getVideoModes(deviceName_),
+                                                      settings.getCameraQuality()));
 }
 
 /**

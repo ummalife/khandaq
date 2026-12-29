@@ -309,8 +309,9 @@ public class AirFragment extends Fragment
      * KHANDAQ (task 56, PARITY APP-15, Android level 4, design/DESIGN.md "Colours of the whole app"): on a person's
      * bars the top row is the bar of Chats: its ground from the top of the screen down to the row's bottom
      * (AirBars.TopBand, so a search folds it away with the row, and the header dimmed while chats are chosen keeps
-     * it), the word, the mark and the buttons in their roles of the bar; the search and the filters under it stay on
-     * the screens. The head of a choice is a bar too, with its hairline. Nothing without bars.
+     * it), the word, the mark and the buttons in their roles of the bar, your tile without a photo in the bar's accent
+     * (level 5: the accent can be the bar's colour); the search and the filters under it stay on the screens. The head
+     * of a choice is a bar too, with its hairline. Nothing without bars.
      */
     private void paintBars(final View root, final Context context)
     {
@@ -326,6 +327,7 @@ public class AirFragment extends Fragment
         AirBars.text(root.findViewById(R.id.air_brand_word), context, AirBars.INK);
         AirBars.iconButton(root.findViewById(R.id.air_lock), context, AirBars.INK_2);
         AirBars.plate(you, context);
+        AirBars.you(youTile, context);
         AirBars.iconButton(root.findViewById(R.id.air_create), context, AirBars.ACCENT);
         AirBars.ground(choiceBar, context, AirBars.BAR);
         AirBars.textButton(root.findViewById(R.id.air_choice_cancel), context, AirBars.INK);

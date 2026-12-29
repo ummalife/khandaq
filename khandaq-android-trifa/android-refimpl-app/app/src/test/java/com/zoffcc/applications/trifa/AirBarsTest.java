@@ -47,9 +47,9 @@ import java.util.Map;
  * KHANDAQ (task 56, PARITY APP-15, Android level 4, design/DESIGN.md "Colours of the whole app"): a person's bars on
  * the main menu, the headers and the system bars beside them. On the JVM in behaviour: the bars a context draws
  * (KqPalette.barsOf), each role of a bar and its colour before (AirBars), the parts of a bar, its plate and its ring,
- * the tabs with and without bars, the ground of Chats under its top row (AirBars.TopBand) and the dot on your photo;
- * in their wiring (the source): the screens that hold the bars and draw them, which the unit tests cannot make (they
- * have no resources of the app), and the windows on the phones show.
+ * the tabs with and without bars, the ground of Chats under its top row (AirBars.TopBand), the dot on your photo and,
+ * from level 5, your tile without a photo; in their wiring (the source): the screens that hold the bars and draw
+ * them, which the unit tests cannot make (they have no resources of the app), and the windows on the phones show.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -572,6 +572,44 @@ public class AirBarsTest
         assertTrue(near(on.getPixel(x - 7, y), surface));
     }
 
+    // ---- your tile (level 5) ----
+
+    @Test
+    public void your_tile_on_the_bar_takes_its_accent_with_your_initials_in_the_bar_and_the_palettes_without()
+    {
+        // Without bars: the accent and on-accent, as before.
+        final Context plain = tokens();
+        final AirTileView before = tile(plain);
+        before.bind(AirTileView.Kind.ME, "Aisle Rahman", 0);
+        AirBars.you(before, plain);
+        assertTrue(near(groundOf(before), BubbleTokens.color("kq_accent", false)));
+        assertEquals(BubbleTokens.color("kq_on_accent", false), initialsOf(before).getCurrentTextColor());
+
+        // On the bar, in the order of Chats (paintBars, then bindYou): the bar's accent under your initials in the bar.
+        final Context barred = withBars();
+        final AirTileView you = tile(barred);
+        AirBars.you(you, barred);
+        you.bind(AirTileView.Kind.ME, "Aisle Rahman", 0);
+        assertTrue(Integer.toHexString(groundOf(you)), near(groundOf(you), role(AirBars.ACCENT)));
+        assertEquals(role(AirBars.BAR), initialsOf(you).getCurrentTextColor());
+        assertEquals(AirModel.Initials.from("Aisle Rahman"), initialsOf(you).getText().toString());
+        // A new name binds the tile again; it stays on the bar's colours.
+        you.bind(AirTileView.Kind.ME, "Cedar Rahman", 0);
+        assertTrue(near(groundOf(you), role(AirBars.ACCENT)));
+        assertEquals(role(AirBars.BAR), initialsOf(you).getCurrentTextColor());
+
+        // Bound first and laid on the bar after: the initials change at once.
+        final AirTileView late = tile(barred);
+        late.bind(AirTileView.Kind.ME, "Aisle Rahman", 0);
+        AirBars.you(late, barred);
+        assertTrue(near(groundOf(late), role(AirBars.ACCENT)));
+        assertEquals(role(AirBars.BAR), initialsOf(late).getCurrentTextColor());
+
+        // Only your tile: bound to a person, the tile has the soft ground of the person's tone.
+        you.bind(AirTileView.Kind.PERSON, "Aisle Rahman", 2);
+        assertTrue(near(groundOf(you), AirTileView.toneGround(barred, 2)));
+    }
+
     // ---- the wiring of the screens ----
 
     @Test
@@ -660,6 +698,7 @@ public class AirBarsTest
         assertTrue(paint.contains("AirBars.text(root.findViewById(R.id.air_brand_word), context, AirBars.INK);"));
         assertTrue(paint.contains("AirBars.iconButton(root.findViewById(R.id.air_lock), context, AirBars.INK_2);"));
         assertTrue(paint.contains("AirBars.plate(you, context);"));
+        assertTrue(paint.contains("AirBars.you(youTile, context);"));
         assertTrue(paint.contains("AirBars.iconButton(root.findViewById(R.id.air_create), context, AirBars.ACCENT);"));
         assertTrue(paint.contains("AirBars.ground(choiceBar, context, AirBars.BAR);"));
         assertTrue(paint.contains("AirBars.textButton(root.findViewById(R.id.air_choice_cancel), context, "
@@ -730,6 +769,29 @@ public class AirBarsTest
         canvas.drawColor(Color.WHITE);
         view.draw(canvas);
         return bitmap;
+    }
+
+    /** A tile at the side of a row's, laid out. */
+    static AirTileView tile(final Context context)
+    {
+        final AirTileView tile = new AirTileView(context);
+        final int side = Math.round(context.getResources().getDimension(R.dimen.kq_size_tile_phone));
+        tile.measure(View.MeasureSpec.makeMeasureSpec(side, View.MeasureSpec.EXACTLY),
+                     View.MeasureSpec.makeMeasureSpec(side, View.MeasureSpec.EXACTLY));
+        tile.layout(0, 0, side, side);
+        return tile;
+    }
+
+    /** The ground of a tile as drawn: 4 inside its start edge, halfway down, clear of its corners and initials. */
+    static int groundOf(final AirTileView tile)
+    {
+        return drawn(tile).getPixel(4, tile.getHeight() / 2);
+    }
+
+    /** The initials of a tile, its second child (AirTileView: the photo, the initials, the glyph). */
+    static TextView initialsOf(final AirTileView tile)
+    {
+        return (TextView) tile.getChildAt(1);
     }
 
     static boolean near(final int pixel, final int colour)

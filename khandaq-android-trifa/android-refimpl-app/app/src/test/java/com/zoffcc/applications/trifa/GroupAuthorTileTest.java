@@ -277,7 +277,9 @@ public class GroupAuthorTileTest
         assertTrue(bare(body(tile, "private boolean glyphOnly(")).contains("kind==Kind.UNCONFIRMED"));
         // The sunken ground with its line (redesign v2: the faces of the kit have soft tone grounds and no border, the
         // plain tile keeps the sunken ground and its line): neither a tone, nor the accent of ours, nor a dashed outline.
-        assertTrue(bare(body(tile, "protected void onDraw(")).contains(bare("fill.setColor(ground(context, kind, tone));")));
+        // Only your own tile takes a ground of its own, on a person's bar (task 56, level 5).
+        assertTrue(bare(body(tile, "protected void onDraw(")).contains(
+                bare("fill.setColor(kind == Kind.ME && ownGround != null ? ownGround : ground(context, kind, tone));")));
         final String ground = bare(body(tile, "static int ground("));
         assertTrue(ground.contains(bare("default: return AirUi.color(context, R.color.kq_sunken);")));
         assertTrue(ground.indexOf("caseUNCONFIRMED") < 0);

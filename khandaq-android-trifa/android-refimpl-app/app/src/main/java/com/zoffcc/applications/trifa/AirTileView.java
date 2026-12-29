@@ -96,6 +96,14 @@ final class AirTileView extends FrameLayout
     @Nullable
     private Integer presenceInk;
     private ValueAnimator presenceFade;
+    /**
+     * KHANDAQ (task 56, level 5): your tile on a person's bar without a photo, its ground and its initials (the bar's
+     * accent and the bar); null for the accent and on-accent of the palette in force.
+     */
+    @Nullable
+    private Integer ownGround;
+    @Nullable
+    private Integer ownInk;
 
     public AirTileView(final Context context)
     {
@@ -217,6 +225,23 @@ final class AirTileView extends FrameLayout
         showPresence(shown, ground, animate);
     }
 
+    /**
+     * KHANDAQ (task 56, PARITY APP-15, Android level 5, design/DESIGN.md "Colours of the whole app"): your tile on a
+     * person's bar (AirBars.you): without a photo its ground {@code ground} and its initials {@code ink}, in place of
+     * the accent and on-accent, which can be the colour of the bar; they stay as the tile is bound again. Only a tile
+     * of {@link Kind#ME} takes them.
+     */
+    void setOwnColours(@ColorInt final int ground, @ColorInt final int ink)
+    {
+        ownGround = ground;
+        ownInk = ink;
+        if (kind == Kind.ME)
+        {
+            initials.setTextColor(ink);
+        }
+        invalidate();
+    }
+
     @ColorInt
     int presenceDotColour()
     {
@@ -322,7 +347,7 @@ final class AirTileView extends FrameLayout
                 icon.setVisibility(View.GONE);
                 initials.setVisibility(View.VISIBLE);
                 initials.setText(AirModel.Initials.from(title));
-                initials.setTextColor(AirUi.color(context, R.color.kq_on_accent));
+                initials.setTextColor(ownInk != null ? ownInk : AirUi.color(context, R.color.kq_on_accent));
                 break;
             case GROUP:
             case PERSON:
@@ -405,14 +430,15 @@ final class AirTileView extends FrameLayout
         {
             return;
         }
-        fill.setColor(ground(context, kind, tone));
+        fill.setColor(kind == Kind.ME && ownGround != null ? ownGround : ground(context, kind, tone));
         canvas.drawRoundRect(rect, radius, radius, fill);
     }
 
     /**
-     * The ground of a tile (redesign v2, the kit's faces): ours in the accent; a person and a group in the soft ground
-     * of their tone, under the initials in that tone; Saved Messages on the selected tint under its accent bookmark;
-     * a tile that stands for no member and the plus of a photo to add on the sunken ground. A photo covers it.
+     * The ground of a tile (redesign v2, the kit's faces): ours in the accent (on a person's bar the ground of
+     * {@link #setOwnColours}); a person and a group in the soft ground of their tone, under the initials in that tone;
+     * Saved Messages on the selected tint under its accent bookmark; a tile that stands for no member and the plus of a
+     * photo to add on the sunken ground. A photo covers it.
      */
     @ColorInt
     static int ground(final Context context, final Kind kind, final int tone)

@@ -4418,8 +4418,8 @@ them readable. The reference is `tools/appearance/derive.py` (`Model.APP`, `lay_
 `theme_vectors.json` and in `exchange_vectors.json`. The reference and its vectors come first (level 0); the clients
 follow, each counting its own levels: Android (level 1: a person's colours through its resources, the accent on every
 screen; level 2: the same in a context drawn on a side of its own; level 3: the model of bars and screens; level 4:
-bars and screens drawn; level 5: their two groups in Your colours), iOS (level 1: the model; level 2: drawn; level 3:
-Your colours), the desktop (from level 1). PARITY APP-15.
+bars and screens drawn; level 5: your tile on a bar, then their two groups in Your colours), iOS (level 1: the
+model; level 2: drawn; level 3: Your colours), the desktop (from level 1). PARITY APP-15.
 
 | Seed | Group | The phones | The desktop |
 | --- | --- | --- | --- |
@@ -4479,6 +4479,11 @@ exist only in a palette with a bars seed.
 
 - **The system bars** beside a bar take `bar`, and their icons its side: dark icons on a light bar, light ones on a
   dark bar, whatever the mode.
+- **Your tile on a bar** (29.12.2026), wherever it stands on one (Chats on the phones): without a photo it takes
+  `bar-accent`, your initials `bar`, in place of the accent and `on-accent`. A bar can be the colour of the accent,
+  and the tile went with it, its initials alone on the bar. `bar-accent` stands 4.5:1 on any bar, and is the accent
+  itself where the accent stands so already, so there the tile stays as it was. A photo is drawn as it is. Android
+  from level 5 (`AirBars.you`), the other clients from the level that draws their bars.
 - **iOS** draws its own bar of the tabs on every version (`AirTabBar`; the system's bar stays hidden, since iOS 27
   draws it as floating glass): `bar` colours it as on Android, `bar-accent` the chosen tab. From iOS 26 the buttons of
   a header stand in the system's glass capsules, which keep their glass (28.12.2026): `bar` colours the header around
@@ -4535,9 +4540,10 @@ exist only in a palette with a bars seed.
     title `bar-ink`, the second line `bar-ink-2`, a link `bar-accent`). A page whose header is open stands on its own
     ground and draws no bar. Chats has the bar from the top of the screen down to its top row (`AirBars.TopBand`),
     which folds with the row while a search goes on: the mark `bar-accent`, the word `bar-ink`, the lock `bar-ink-2`,
-    Compose `bar-accent`, your photo on the plate of the bar with its dot in `bar-live` cut into `bar`. The search
-    and the filters under the row stand on the screens. The head of a choice of chats is a bar too: Cancel and the
-    count in `bar-ink`, Delete in `bar-danger`, its hairline `bar-line`.
+    Compose `bar-accent`, your photo on the plate of the bar with its dot in `bar-live` cut into `bar`, and without a
+    photo (level 5) your tile `bar-accent` with your initials in `bar`. The search and the filters under the row
+    stand on the screens. The head of a choice of chats is a bar too: Cancel and the count in `bar-ink`, Delete in
+    `bar-danger`, its hairline `bar-line`.
   - A bare button of a bar (the way back, an action) has its glyph in `bar-ink-2` (Compose and a link in
     `bar-accent`), `bar-on-selected` on the plate `bar-selected` while pressed and the ring `bar-focus` under a
     keyboard (`AirBars.iconButton`, in place of `air_bg_icon_button`). The glyph of an overflow menu takes

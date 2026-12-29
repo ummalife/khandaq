@@ -12,7 +12,8 @@ import static org.junit.Assert.assertEquals;
  * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rules 66 and 67): where the mute of a topic is wired, read from
  * the source (comments left out), since the paths that notify call toxcore and the database. It holds back every
  * message of the topic as the group's mute holds back the group's: a text live, through which a mention of us gets
- * as through the group's, and from the history, where none does; a file, each way it comes, which mentions nobody;
+ * as through the group's, and from the history, where none does; a file, each way it comes, but one whose caption
+ * mentions us, which gets through as such a text does (GRP-37, docs/LARGE-FILES.md section 11.4);
  * a reaction where the message it is on stands. Each is asked before the rate of the history, so that what it holds
  * back spends none of it. The list of topics reads itself again when a mute it shows ends.
  */
@@ -35,12 +36,14 @@ public class ForumTopicMuteWiringTest
                       "if(ForumTopicNotify.holdsBack(group_identifier,m.forum_topic,false)){do_notification=false;}",
                       "NgcHistorySyncBudget.allowNotification(sync_budget,");
         assertInOrder(body(helper, "staticvoidnotify_incoming_group_file("),
-                      "if(!should_notify_incoming_group_file(groupId,m.tox_group_peer_pubkey,groupDb)){return;}",
-                      "if(ForumTopicNotify.holdsBack(groupId,m.forum_topic,false)){return;}",
+                      "if(mentionsUs?!should_notify_incoming_group_file_mention(groupId,m.tox_group_peer_pubkey,"
+                      + "groupDb):!should_notify_incoming_group_file(groupId,m.tox_group_peer_pubkey,groupDb))"
+                      + "{return;}",
+                      "if(ForumTopicNotify.holdsBack(groupId,m.forum_topic,mentionsUs)){return;}",
                       "change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value,ForumTopicPlace.chatIdOfRow(m),");
         assertInOrder(body(helper, "staticvoidhandle_incoming_group_file_complete("),
                       "&&AutoDeleteGroup.fileTold(group_id,row_id)){",
-                      "if(!ForumTopicNotify.holdsBack(group_id,m.forum_topic,false)){change_msg_notification("
+                      "if(!ForumTopicNotify.holdsBack(group_id,m.forum_topic,mentionsUs)){change_msg_notification("
                       + "NOTIFICATION_EDIT_ACTION_ADD.value,ForumTopicPlace.chatIdOfRow(m),groupname,");
         assertInOrder(body(helper, "staticvoidhandle_incoming_group_file(longgroup_number,"),
                       "if(ForumTopicNotify.holdsBack(group_id,m.forum_topic,false)){do_notification=false;}",

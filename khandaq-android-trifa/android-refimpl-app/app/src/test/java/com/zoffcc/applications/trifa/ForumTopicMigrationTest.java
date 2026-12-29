@@ -268,8 +268,9 @@ public class ForumTopicMigrationTest
         assertTrue(sorm.contains("+ \",?" + place + "\""));
         assertTrue(sorm.contains("+ \",?" + (place + 1) + "\""));
         // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.9): after them the two columns of a whole, whole_first and
-        // whole_index, in that order (GroupWholeBookTest), and none more.
-        assertFalse(sorm.contains("+ \",?" + (place + 4) + "\""));
+        // whole_index, in that order (GroupWholeBookTest), then begin_caption (GRP-37, GroupBeginCaptionTest), and
+        // none more.
+        assertFalse(sorm.contains("+ \",?" + (place + 5) + "\""));
         assertTrue(sorm.contains("insert_pstmt.setString(" + place + ", this.forum_topic);"));
         assertTrue(sorm.contains("insert_pstmt.setBoolean(" + (place + 1) + ", this.forum_topic_taken);"));
         // Each column the insert writes is one of the table that the steps make.

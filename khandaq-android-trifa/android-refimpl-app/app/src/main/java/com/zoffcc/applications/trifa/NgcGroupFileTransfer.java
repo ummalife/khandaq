@@ -5241,6 +5241,11 @@ public final class NgcGroupFileTransfer
          */
         long sentMs;
         /**
+         * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of the BEGIN that opened it,
+         * written with its row (GroupBeginCaption); null for none.
+         */
+        BeginFields.Caption caption;
+        /**
          * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the hash its author signed, of a row
          * of the history that keeps the signature (GroupFileSources.sourced): the file is whole only with it. Null for
          * any other.

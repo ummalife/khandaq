@@ -219,10 +219,11 @@ public class AutoDeleteWiringTest
     @Test
     public void a_file_of_a_group_after_its_end_is_never_told_of()
     {
-        has("HelperGroup.java", "final long row_id = insert_into_group_message_db(m, viewing);"
-                                + " if (AutoDeleteGroup.fileTold(groupId, row_id))"
+        has("HelperGroup.java", "final long row_id = insert_into_group_message_db(m, viewing);");
+        has("HelperGroup.java", "if (AutoDeleteGroup.fileTold(groupId, row_id))"
                                 + " { notify_incoming_group_file(groupId, m, displayName); }");
-        has("HelperGroup.java", "if (should_notify_incoming_group_file(group_id, peer_pubkey, groupDb)"
+        has("HelperGroup.java", "if ((mentionsUs ? should_notify_incoming_group_file_mention(group_id, peer_pubkey,"
+                                + " groupDb) : should_notify_incoming_group_file(group_id, peer_pubkey, groupDb))"
                                 + " && AutoDeleteGroup.fileTold(group_id, row_id))");
         has("HelperGroup.java", "if (do_notification && AutoDeleteGroup.fileTold(group_id, new_msg_id))");
         has("HelperGroup.java", "if (!AutoDeleteGroup.fileTold(group_id, new_msg_id)) { do_notification = false; }");

@@ -105,6 +105,42 @@ public class ChatListShownLastTest
     }
 
     /**
+     * A person's text that came on a link that had stood, from a clock a minute behind ours, after our text: the
+     * conversation stands it where it came, after ours, and the line shows it, the chat's place by when it came.
+     */
+    @Test
+    public void a_text_that_stands_where_it_came_after_everything_is_the_last()
+    {
+        final Message ours = ourText(1L, T0, "Are you there?", T0 + 1_500L);
+        ours.read = true;
+        db.insertIntoMessage(ours);
+        final Message theirs = cameLive(personText(2L, T0 - MINUTE, "Yes, here"), T0 + 10_000L);
+        db.insertIntoMessage(theirs);
+        final AirRepository.DirectLast row = AirRepository.directLast(A, new ArrayList<>());
+        assertEquals(theirs.id, row.shown.id);
+        assertEquals(T0 + 10_000L, row.activityMs);
+    }
+
+    /** Saved Messages, as FavoritesChatHelper writes them: the line shows the newest, the place by its time. */
+    @Test
+    public void saved_messages_show_their_newest()
+    {
+        for (long id = 1L; id <= 3L; id++)
+        {
+            final long now = T0 + id * MINUTE;
+            final Message m = ourText(id, now, "Note " + id, now / 1000L);
+            m.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+            m.sent_timestamp_ms = now;
+            m.rcvd_timestamp_ms = now;
+            m.read = true;
+            db.insertIntoMessage(m);
+        }
+        final AirRepository.DirectLast row = AirRepository.directLast(FavoritesChatHelper.CHAT_ID, new ArrayList<>());
+        assertEquals(3L, row.shown.id);
+        assertEquals(T0 + 3L * MINUTE, row.activityMs);
+    }
+
+    /**
      * The rows of the case of inbox #285: a person's text in three parts, the second of which came 30 days after the
      * second it says, the others live; our text with its receipt; a text of theirs that came live; our video, 3 days
      * later, that did not go. Returns the video.

@@ -3275,6 +3275,14 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     }
 }
 
+- (BOOL)sendGroupCaptionUnderRule7WithParts:(NSArray<NSString *> *)parts
+                         ofFileWithMsgIdHex:(NSString *)msgIdHex
+                                     toChat:(OCTChat *)chat
+                                   wakeAway:(BOOL)wakeAway
+{
+    return NO;
+}
+
 - (BOOL)isGroupMessageHeld:(OCTMessageAbstract *)message
 {
     NSString *identifier = message.uniqueIdentifier;

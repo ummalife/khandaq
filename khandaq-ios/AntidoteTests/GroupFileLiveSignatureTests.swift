@@ -27,7 +27,11 @@ import XCTest
  so by the time its row shows. KHANDAQ (GRP-28, docs/POWER.md, 29.12.2026): there, a file of ours that waits for a
  member it goes to, and a caption kept for the offer of its file, are no work for a push wake or for the pace of the
  loop (BackgroundActivity) once a check of the queue of the group found them so; a member's join makes such a file
- work again until the next flush of that group, as a start of the app does until a flush finds it so.
+ work again until the next flush of that group, as a start of the app does until a flush finds it so. KHANDAQ (GRP-28,
+ rule 7, 29.12.2026): the caption of such a file whose rows its send did not write goes only as its rows, under that
+ file, or not at all; what holds a caption for the offer of its file, and whom its wake is for, follow what rule 7
+ decided for the send of that file in the run; a text of ours right under a file is a row of its caption only when it
+ is flagged as one.
  */
 final class GroupFileLiveSignatureTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -1773,6 +1777,263 @@ final class GroupFileLiveSignatureTests: XCTestCase {
                        "our file the flush found waiting is something of ours to go")
     }
 
+    // MARK: - A caption whose rows its send did not write, and what rule 7 decided (29.12.2026)
+
+    /// In a private group, the caption of a photo of ours that rule 7 decides for, whose rows its send did not write
+    /// held, goes only as its rows, as the app sends it once the photo settled: written under the photo, 1 and 2 ms
+    /// after it, the first flagged as the caption, they wait for its offer and wake only the members it goes to, none
+    /// yet. At the offer of the photo to the member first seen there before it they go, once, in their order.
+    func testInAPrivateGroupTheCaptionOfOurPhotoWhoseRowsWereNotWrittenGoesAsItsRowsAtItsOffer() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.tox.takesTexts = true
+        let spy = try LiveWakeSpy(keys: [Self.otherKey, Self.writerKey])
+        addTeardownBlock {
+            spy.remove()
+        }
+        let photo = try ourPhotoWaiting(in: world, seed: 0x55)
+
+        let went = world.api.sendGroupCaptionUnderRule7(withParts: ["Our photo", "and its words"],
+                                                        ofFileWithMsgIdHex: try Self.idHex(of: photo),
+                                                        to: world.bed.chat, wakeAway: true)
+        XCTAssertTrue(went, "the caption went as before")
+        let rows = try ourTextRows(in: world.bed)
+        guard went, rows.count == 2 else {
+            return XCTFail("the caption has \(rows.count) rows, not 2")
+        }
+        XCTAssertEqual(rows.map { Self.ms(of: $0) - Self.ms(of: photo) }, [1, 2],
+                       "the rows of the caption are not under its photo")
+        XCTAssertEqual(rows.map { $0.isCaption }, [true, false], "the first row alone is not flagged as the caption")
+        XCTAssertFalse(Self.within(seconds: 1) { !world.tox.texts.isEmpty }, "the caption went before its photo")
+        XCTAssertTrue(Self.within(seconds: 5) { spy.wakes(of: "text").count == 2 }, "the caption did not wake")
+        XCTAssertTrue(spy.wakes(of: "text").allSatisfy { $0 == [Self.otherKey: false, Self.writerKey: false] },
+                      "the wakes of the caption are not only for the members its photo goes to")
+
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(Self.within(seconds: 30) { photo.messageFile?.fileType == .ready }, "the photo did not go")
+        XCTAssertTrue(Self.within(seconds: 10) { world.tox.texts.count == 2 }, "the caption did not go at the offer")
+        XCTAssertEqual(world.tox.texts, ["Our photo", "and its words"], "the caption did not go once, in its order")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: try Self.fileId(of: photo))),
+                       Self.onePacketAlone, "our photo did not go alone to the member first seen there before it")
+    }
+
+    /// Two sends of ours into one private group, one after the other: the caption of the first, its rows not written
+    /// held as its send went, goes under the photo of the first, 1 ms after it, though the photo of the second was
+    /// handed over after it, and goes once, at the offers.
+    func testTheCaptionOfTheFirstOfTwoSendsIntoOneGroupGoesUnderThePhotoOfTheFirst() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.tox.takesTexts = true
+        let first = try ourPhotoWaiting(in: world, seed: 0x56, name: "first.jpg")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        let second = try ourPhotoWaiting(in: world, seed: 0x57, name: "second.jpg")
+        XCTAssertGreaterThan(Self.ms(of: second), Self.ms(of: first) + 2, "the photos stand too close for the test")
+
+        let went = world.api.sendGroupCaptionUnderRule7(withParts: ["The first"],
+                                                        ofFileWithMsgIdHex: try Self.idHex(of: first),
+                                                        to: world.bed.chat, wakeAway: false)
+        XCTAssertTrue(went, "the caption went as before")
+        guard went else {
+            return
+        }
+        XCTAssertEqual(try ourTextRows(in: world.bed).map { Self.ms(of: $0) - Self.ms(of: first) }, [1],
+                       "the caption is not under the photo of the first send")
+
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(Self.within(seconds: 30) {
+            first.messageFile?.fileType == .ready && second.messageFile?.fileType == .ready
+        }, "the photos did not go")
+        XCTAssertTrue(Self.within(seconds: 10) { !world.tox.texts.isEmpty }, "the caption did not go")
+        XCTAssertEqual(world.tox.texts, ["The first"], "the caption did not go once")
+    }
+
+    /// In a private group, the caption of a photo of ours that rule 7 decides for, whose rows cannot be written, a part
+    /// longer than a message of the group, does not go: no row of it is written, nothing goes, nobody wakes.
+    func testInAPrivateGroupTheCaptionOfOurPhotoWhoseRowsCannotBeWrittenDoesNotGo() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.tox.takesTexts = true
+        let spy = try LiveWakeSpy(keys: [Self.otherKey])
+        addTeardownBlock {
+            spy.remove()
+        }
+        let photo = try ourPhotoWaiting(in: world, seed: 0x58)
+        let overAMessage = String(repeating: "a", count: 1_373)
+
+        XCTAssertTrue(world.api.sendGroupCaptionUnderRule7(withParts: ["Our photo", overAMessage],
+                                                           ofFileWithMsgIdHex: try Self.idHex(of: photo),
+                                                           to: world.bed.chat, wakeAway: true),
+                      "the caption went as before")
+        XCTAssertEqual(try ourTextRows(in: world.bed).count, 0, "a row of the caption was written")
+        XCTAssertFalse(Self.within(seconds: 1) { !world.tox.texts.isEmpty || !spy.wakes(of: "text").isEmpty },
+                       "the caption went or woke")
+    }
+
+    /// The caption of a file of ours that rule 7 does not decide for goes as before, the app sending it: in a public
+    /// group, and for an id that is no file of ours there, nothing is written.
+    func testTheCaptionOfOurFileThatRule7DoesNotDecideForGoesAsBefore() throws {
+        let world = try start(privacy: .public)
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 20_000, seed: 0x59),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+
+        XCTAssertFalse(world.api.sendGroupCaptionUnderRule7(withParts: ["Our photo"],
+                                                            ofFileWithMsgIdHex: try Self.idHex(of: row),
+                                                            to: world.bed.chat, wakeAway: true),
+                       "the caption in a public group did not go as before")
+        XCTAssertFalse(world.api.sendGroupCaptionUnderRule7(withParts: ["Our photo"],
+                                                            ofFileWithMsgIdHex: String(repeating: "7A", count: 32),
+                                                            to: world.bed.chat, wakeAway: true),
+                       "the caption of no file of ours did not go as before")
+        XCTAssertEqual(try ourTextRows(in: world.bed).count, 0, "a row of the caption was written")
+    }
+
+    /// In a private group, the caption of a file of ours that rule 7 decides for is not written where a row of ours
+    /// stands under the file, 1 ms after it: it does not go, and the row stays alone there.
+    func testInAPrivateGroupTheCaptionOfOurFileIsNotWrittenWhereARowOfOursStandsUnderIt() throws {
+        let (world, text) = try ourFileAndWaitingText(fileType: .canceled, privacy: .private, afterMs: 1)
+
+        XCTAssertTrue(world.api.sendGroupCaptionUnderRule7(withParts: ["Our photo"],
+                                                           ofFileWithMsgIdHex: String(repeating: "5E", count: 32),
+                                                           to: world.bed.chat, wakeAway: false),
+                      "the caption went as before")
+        XCTAssertEqual(try ourTextRows(in: world.bed).map { $0.uniqueIdentifier }, [text.uniqueIdentifier],
+                       "a row of the caption was written where a row of ours stands")
+    }
+
+    /// In a private group, a text of ours that waits 1 ms after a file of ours rule 7 decides for, called off, and is
+    /// not flagged as the caption is no row of its caption: it goes at a flush as before.
+    func testInAPrivateGroupOurTextUnderOurFileThatIsNotFlaggedAsItsCaptionGoesAsBefore() throws {
+        let (world, _) = try ourFileAndWaitingText(fileType: .canceled, privacy: .private, afterMs: 1, flagged: false)
+
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertEqual(world.tox.texts, ["Our words"], "a text of ours not flagged as the caption did not go")
+    }
+
+    /// In a private group, the caption of a photo of ours that rule 7 decided for as its send began waits for the offer
+    /// of the photo, though the group reads as no private one as the caption is let go, its shared state not synced:
+    /// its wake is only for the members the photo goes to, and it goes once, at the offer of the photo, alone.
+    func testTheCaptionOfOurPhotoWaitsForItsOfferAsRule7DecidedThoughThePrivacyReadsNoneAsItIsLetGo() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.tox.takesTexts = true
+        let spy = try LiveWakeSpy(keys: [Self.otherKey, Self.writerKey])
+        addTeardownBlock {
+            spy.remove()
+        }
+        // The send of the photo starts behind a hold of its queue.
+        let starts = DispatchSemaphore(value: 0)
+        try uploadQueue(in: world).async {
+            _ = starts.wait(timeout: .now() + 20)
+        }
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 20_000, seed: 0x5A),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first, "the photo has no row")
+
+        world.tox.unsynced = true
+        let held = try XCTUnwrap(world.api.addHeldGroupCaption(withParts: ["Our photo"], to: world.bed.chat),
+                                 "the caption was not written")
+        world.api.releaseHeldGroupMessages(withIdentifiers: held, in: world.bed.chat, wakeAway: true)
+        XCTAssertFalse(Self.within(seconds: 1) { !world.tox.texts.isEmpty }, "the caption went before its photo")
+        XCTAssertTrue(Self.within(seconds: 5) { !spy.wakes(of: "text").isEmpty }, "the caption woke nobody")
+        XCTAssertEqual(spy.wakes(of: "text").first.flatMap { $0 } ?? [:], [Self.otherKey: true, Self.writerKey: false],
+                       "the wake of the caption is not only for the members its photo goes to")
+
+        world.tox.unsynced = false
+        starts.signal()
+        XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the photo did not go")
+        XCTAssertTrue(Self.within(seconds: 10) { !world.tox.texts.isEmpty }, "the caption did not go at the offer")
+        XCTAssertEqual(world.tox.texts, ["Our photo"], "the caption did not go once")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: try Self.fileId(of: row))),
+                       Self.onePacketAlone, "our photo did not go alone to the member first seen there before it")
+    }
+
+    /// In a private group, the wake of the caption of a photo of ours offered to the members it goes to alone is only
+    /// for those members, as rule 7 decided for that offer, though the group read as no private one as the photo was
+    /// handed over, and reads so again as the caption goes.
+    func testTheWakeOfTheCaptionOfOurPhotoOfferedAloneIsForItsMembersThoughThePrivacyReadsNoneNow() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.tox.takesTexts = true
+        let spy = try LiveWakeSpy(keys: [Self.otherKey, Self.writerKey, Self.authorKey])
+        addTeardownBlock {
+            spy.remove()
+        }
+        let starts = DispatchSemaphore(value: 0)
+        try uploadQueue(in: world).async {
+            _ = starts.wait(timeout: .now() + 20)
+        }
+        world.tox.unsynced = true
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 20_000, seed: 0x5B),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first, "the photo has no row")
+        world.tox.unsynced = false
+        starts.signal()
+        XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the photo did not go")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: try Self.fileId(of: row))),
+                       Self.onePacketAlone, "our photo did not go alone to the member first seen there before it")
+
+        world.tox.unsynced = true
+        let held = try XCTUnwrap(world.api.addHeldGroupCaption(withParts: ["Our photo"], to: world.bed.chat),
+                                 "the caption was not written")
+        world.api.releaseHeldGroupMessages(withIdentifiers: held, in: world.bed.chat, wakeAway: true)
+        XCTAssertTrue(Self.within(seconds: 5) { !spy.wakes(of: "text").isEmpty }, "the caption woke nobody")
+        XCTAssertEqual(world.tox.texts, ["Our photo"], "the caption did not go")
+        XCTAssertEqual(spy.wakes(of: "text").first.flatMap { $0 } ?? [:],
+                       [Self.otherKey: true, Self.writerKey: false, Self.authorKey: false],
+                       "the wake of the caption is not only for the members its photo went to")
+    }
+
+    /// In a private group, the caption of a photo of ours that rule 7 decided for as it was handed over, whose offer
+    /// then went to the group, the group reading as no private one as it went, wakes all the members, as the offer
+    /// went, though the group reads as a private one again as the caption goes.
+    func testTheWakeOfTheCaptionOfOurPhotoOfferedToTheGroupIsForAllThoughThePrivacyReadsPrivateNow() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.tox.takesTexts = true
+        let spy = try LiveWakeSpy(keys: [Self.otherKey, Self.writerKey])
+        addTeardownBlock {
+            spy.remove()
+        }
+        let starts = DispatchSemaphore(value: 0)
+        try uploadQueue(in: world).async {
+            _ = starts.wait(timeout: .now() + 20)
+        }
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 20_000, seed: 0x5C),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first, "the photo has no row")
+        world.tox.unsynced = true
+        starts.signal()
+        XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the photo did not go")
+        XCTAssertEqual(Self.kinds(world.tox.toGroup(ofFile: try Self.fileId(of: row))), ["01 11", "02 52"],
+                       "our photo did not go to the group")
+
+        world.tox.unsynced = false
+        let held = try XCTUnwrap(world.api.addHeldGroupCaption(withParts: ["Our photo"], to: world.bed.chat),
+                                 "the caption was not written")
+        world.api.releaseHeldGroupMessages(withIdentifiers: held, in: world.bed.chat, wakeAway: true)
+        XCTAssertTrue(Self.within(seconds: 5) { !spy.wakes(of: "text").isEmpty }, "the caption woke nobody")
+        XCTAssertEqual(world.tox.texts, ["Our photo"], "the caption did not go")
+        XCTAssertNil(spy.wakes(of: "text").first ?? nil, "the wake of the caption runs under a filter")
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another member
@@ -1971,9 +2232,10 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     /// A group of `privacy` where this device first ran with the condition of rule 7 a week ago, with the row of a file
     /// of ours of one packet of `fileType` from ten minutes ago and a text of ours that waits `afterMs` after it, the
     /// first row of its caption at 1: as a start of the app finds them, no offer of the file gone in its run. The texts
-    /// handed to toxcore are kept (takesTexts). The world and the row of the text.
+    /// handed to toxcore are kept (takesTexts). The world and the row of the text. KHANDAQ (29.12.2026): `flagged`,
+    /// whether the text is flagged as the caption; nil, at 1 only.
     private func ourFileAndWaitingText(fileType: OCTMessageFileType, privacy: OCTToxGroupPrivacyState,
-                                       afterMs: Int) throws -> (World, OCTMessageAbstract) {
+                                       afterMs: Int, flagged: Bool? = nil) throws -> (World, OCTMessageAbstract) {
         let world = try start(privacy: privacy)
         let now = UInt64(Date().timeIntervalSince1970)
         ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
@@ -2001,9 +2263,34 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         textRow.sortTimestamp = textRow.dateInterval
         textRow.messageText = text
         textRow.groupPendingSend = true
-        textRow.isCaption = afterMs == 1
+        textRow.isCaption = flagged ?? (afterMs == 1)
         world.bed.realmManager.add(textRow)
         return (world, textRow)
+    }
+
+    /// A photo of ours of one packet sent to the group of `world`, its row once it waits in the queue of the group:
+    /// rule 7 decides for it there, and no member online is one it goes to (29.12.2026).
+    private func ourPhotoWaiting(in world: World, seed: UInt8,
+                                 name: String = "photo.jpg") throws -> OCTMessageAbstract {
+        let before = Set(try fileRows(in: world.bed).compactMap { $0.uniqueIdentifier })
+        world.api.sendFile(atPath: try Self.ourFile(name, bytes: Self.photo(count: 20_000, seed: seed), in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first { !before.contains($0.uniqueIdentifier ?? "") },
+                                "the photo has no row")
+        XCTAssertTrue(Self.within(seconds: 1) { row.groupPendingSend }, "our photo was not queued")
+        return row
+    }
+
+    /// The rows of the texts of ours of the group of `bed`, by their time, of the app's copy of the class (29.12.2026).
+    private func ourTextRows(in bed: GroupTestBed) throws -> [OCTMessageAbstract] {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText != nil"
+                                        + " AND senderUniqueIdentifier == nil AND groupSystemMessage == NO",
+                                    bed.chat.uniqueIdentifier)
+        let texts = try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: predicate))
+        return (0 ..< texts.count)
+            .map { unsafeBitCast(texts.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+            .sorted { $0.dateInterval < $1.dateInterval }
     }
 
     /// What the filters of the wakes of a photo of ours sent to a group of `privacy`, and of its caption sent once the
@@ -2430,6 +2717,16 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let hex = try XCTUnwrap(row.messageFile?.groupMsgIdHashHex, "the file has no id")
         XCTAssertEqual(hex.count, 64, "the id of the file is not of 32 bytes")
         return Data(hexBytes(hex))
+    }
+
+    /// The id of the file of `row` as the row keeps it, in hex (29.12.2026).
+    private static func idHex(of row: OCTMessageAbstract) throws -> String {
+        return try XCTUnwrap(row.messageFile?.groupMsgIdHashHex, "the file has no id")
+    }
+
+    /// The time of `row` in ms, as the groups submanager reads it (29.12.2026).
+    private static func ms(of row: OCTMessageAbstract) -> Int64 {
+        return Int64((row.dateInterval * 1_000).rounded())
     }
 
     /// The version and the id of each packet, as "01 12".

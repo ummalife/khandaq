@@ -289,6 +289,48 @@ final class ForumTopicFilesTests: ForumTopicTestCase {
             [topic, "let replyHeader = fileReplyHeaderTaker?()", "msgIdHex: ForumTopicWriting.fileId(nil, in: topic)"])
     }
 
+    // MARK: - A caption whose rows were not written, under rule 7 (GRP-28, 29.12.2026)
+
+    /// DESIGN-ngc-signed-history-sync.md section 12 rule 7: the caption of a send whose rows the core did not write
+    /// held goes, once the last file of the send settled, to the core first as a caption under rule 7: under that
+    /// file, by the id the core gave it, in the rows it is written in, waking as the caption of its send wakes, nobody
+    /// for an album. The core taking it, nothing else of it goes; not taking it, it goes as before: the caption of an
+    /// album is held once more, then sent after its file.
+    func testACaptionWhoseRowsWereNotWrittenGoesUnderRule7UnderTheLastFileOfItsSend() throws {
+        let caption = "Is the lesson at five?"
+        for (album, takes) in [(false, false), (false, true), (true, true), (true, false)] {
+            let bed = try makeBed("files-rule7")
+            let groups = FileSendRecorder()
+            groups.writesCaptions = false
+            groups.settlesFiles = true
+            groups.takesCaptionsUnderRule7 = takes
+            let manager = field(of: bed, over: groups)
+            manager.sendConfirmedPreviewItems(Self.twoPictures(), caption: caption, asAlbum: album)
+            try waitForFiles(2, of: groups)
+            runMainLoop(seconds: 10) { !groups.rule7Captions.isEmpty || !groups.sentTexts.isEmpty }
+            runMainLoop(seconds: 0.3) { false }
+
+            let parts = manager.captionParts(caption, topic: nil)
+            let said = groups.rule7Captions.map { taken -> String in
+                let what = taken.parts == parts ? "its parts" : "\(taken.parts)"
+                let under = taken.file == groups.rowIds.last ? "its last file" : taken.file ?? "no file"
+                let wakes = taken.wakeAway ? "waking" : "waking nobody"
+                return what + " under " + under + ", " + wakes
+            }
+            let sent: String
+            if groups.sentTexts.isEmpty {
+                sent = "nothing"
+            }
+            else {
+                sent = groups.sentTexts == parts ? "as before" : "\(groups.sentTexts)"
+            }
+            let expected = ["its parts under its last file, " + (album ? "waking nobody" : "waking"),
+                            "held " + (album && !takes ? "2" : "1"), "sent " + (takes ? "nothing" : "as before")]
+            XCTAssertEqual(said + ["held \(groups.heldCaptions.count)", "sent " + sent], expected,
+                           "album: \(album), taken: \(takes)")
+        }
+    }
+
     // MARK: - The notice of a large file (rule 56)
 
     /// The notice for old members of our large file in a topic opens with the block of the topic its id names, and the
@@ -557,10 +599,43 @@ private final class FileSendRecorder: OCTSubmanagerGroupsMock {
     private(set) var heldCaptions: [[String]] = []
     private(set) var sentTexts: [String] = []
     private(set) var texts: [[[String]]] = []
+    /// KHANDAQ (GRP-28, rule 7, 29.12.2026): whether the rows of a caption held are written; when not, none is.
+    var writesCaptions = true
+    /// Whether each file handed over settles at once, its row told to its success block with the id the core gives
+    /// it: the one given, in upper case, or one of its own; those ids, in order.
+    var settlesFiles = false
+    private(set) var rowIds: [String] = []
+    /// What the core says to a caption under rule 7, and each it was handed: its parts, its file, whether it wakes.
+    var takesCaptionsUnderRule7 = false
+    private(set) var rule7Captions: [(parts: [String], file: String?, wakeAway: Bool)] = []
 
     override func addHeldGroupCaption(withParts parts: [String]!, to chat: OCTChat!) -> [String]? {
         heldCaptions.append(parts ?? [])
-        return ["held caption"]
+        return writesCaptions ? ["held caption"] : nil
+    }
+
+    override func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?,
+                           msgIdHex: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?,
+                           successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        super.sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader,
+                       msgIdHex: msgIdHex, offeredBlock: offeredBlock, successBlock: successBlock,
+                       failureBlock: failureBlock)
+        guard settlesFiles else {
+            return
+        }
+        let id = msgIdHex?.uppercased() ?? String(repeating: "0", count: 62) + String(format: "%02X", rowIds.count + 1)
+        rowIds.append(id)
+        let row = try? GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let file = try? GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file?.groupMsgIdHashHex = id
+        row?.messageFile = file
+        successBlock?(row)
+    }
+
+    override func sendGroupCaptionUnderRule7(withParts parts: [String], ofFileWithMsgIdHex msgIdHex: String,
+                                             to chat: OCTChat, wakeAway: Bool) -> Bool {
+        rule7Captions.append((parts: parts, file: msgIdHex, wakeAway: wakeAway))
+        return takesCaptionsUnderRule7
     }
 
     override func sendMessage(to chat: OCTChat!, text: String!, type: OCTToxMessageType,

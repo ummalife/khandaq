@@ -589,6 +589,12 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    /// KHANDAQ (GRP-28, rule 7, 29.12.2026): no file of the demo world is under rule 7: a caption goes as before.
+    func sendGroupCaptionUnderRule7(withParts parts: [String], ofFileWithMsgIdHex msgIdHex: String, to chat: OCTChat,
+                                    wakeAway: Bool) -> Bool {
+        return false
+    }
+
     func removeAllMessages(in chat: OCTChat!, removeChat: Bool, leaveGroup: Bool) {
         // nop
     }

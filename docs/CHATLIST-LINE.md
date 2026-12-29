@@ -123,10 +123,11 @@ Version 2 (section 5) goes in the same order. **iOS** first, in each list that d
 among the rows its log shows around the message, through `ChatListContent.preview` in the list of chats of the phone
 (`AirListDataSource`, `AirRowCell`) and of the iPad (`ChatListTableManager`, `ChatListCell`) and in the list of
 topics (`ForumTopicListController`); the glyph drawn by `ChatListMedia.drawn`, the kind before the words for a screen
-reader (`ChatListMedia.spokenKind`). **Android** next, by the same vectors; its row drew the glyph of a photo, a
-video and a voice message already. **The desktop** after the phones; its set of glyphs (`img/air`) gains `images`.
-Each reads `tools/chatlist-line/caption_vectors.json` in its tests, its logs built as its tests of `tools/replies`
-build them.
+reader (`ChatListMedia.spokenKind`). **Android** by the same vectors: `ChatListMediaLine`, in the row of a person, of
+Saved Messages, of a group, of a topic and of General (`AirRepository`, `ChatListUiHelper`, `ForumTopicScreens`), the
+kind before the words for a screen reader (`AirRowPreview.spoken`). **The desktop** after the phones; its set of
+glyphs (`img/air`) gains `images`. Each reads `tools/chatlist-line/caption_vectors.json` in its tests, its logs built
+as its tests of `tools/replies` build them.
 
 ## 7. Not in this version
 

@@ -2079,7 +2079,7 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **Calls:** the call settings of each platform in the order of DESIGN-call-quality.md section 3, under
   Call sound and Call video where a client groups them: Audio quality, High, Medium or Low, Echo
   cancellation, Noise reduction, Automatic microphone level, Camera quality (HD or Full HD, task 55,
-  DESIGN-call-quality.md section 8; Camera resolution on the desktop until its step); on iOS
+  DESIGN-call-quality.md section 8); on iOS
   the call audio engine, which stood under Network.
 - **Network:** Connection, the state of the network, opening its screen (10.12.2026); Use UDP (the network
   restarts after a question, as before); Connect through your own proxy, at an IP address and a port (task

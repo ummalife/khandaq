@@ -39,7 +39,8 @@ limits are in the clients:
 **Groups** use NGC custom packets:
 - BEGIN `0x12`, CHUNK `0x13`, REQUEST `0x14`;
 - chunk payload 36,952 bytes; numbers big-endian;
-- every shipped receiver drops a BEGIN over 200 MiB without a word, and the sender sees "sent".
+- every shipped receiver drops a BEGIN over 200 MiB without a word, and the sender sees "sent" (the audit, before v2:
+  the v2 offer of section 3 carries a file over 200 MiB, which every client takes from 0.2.102, section 8).
 
 The sender paces at 512 KiB/s direct and 64 KiB/s when a member is reached over a TCP relay, times the number of
 members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours relayed.

@@ -146,6 +146,16 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     return tssent == 0 || arrival - (NSTimeInterval)tssent <= kOCTLiveTextWindow;
 }
 
+static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message);
+
+/// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): when `row` came to this device. A row the history of a
+/// group brings says another time (dateInterval) and keeps when it came in tsrcvd, where it stands; any other row came
+/// at its dateInterval, as a row of the history stored before did, which keeps no such time.
+static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
+{
+    return row.groupHistorySync && row.tsrcvd > 0 ? row.tsrcvd : row.dateInterval;
+}
+
 /// KHANDAQ (GRP-16, task 48): the mark of a walk of the rows of groups stored before their labels, the one thing of the
 /// realm manager that walk holds: set as the realm manager goes, the walk stops before its next write.
 @interface OCTRealmManagerTopicWalk : NSObject
@@ -1256,7 +1266,7 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         [self removeMessagesWithSubmessages:messages];
 
         RLMResults *remaining = [OCTMessageAbstract objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chat.uniqueIdentifier];
-        remaining = [remaining sortedResultsUsingDescriptors:[self lastMessageSortDescriptors]];
+        remaining = [remaining sortedResultsUsingDescriptors:[self lastMessageSortDescriptorsOfChat:chat]];
         chat.lastMessage = remaining.lastObject;
 
         [self.realm commitWriteTransaction];
@@ -2161,17 +2171,18 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
         [self removeMessagesWithSubmessages:messages];
 
         for (NSString *chatUniqueIdentifier in changedChats) {
-            RLMResults *messages = [OCTMessageAbstract objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier];
-            messages = [messages sortedResultsUsingDescriptors:[self lastMessageSortDescriptors]];
-
             OCTChat *chat = [OCTChat objectInRealm:self.realm forPrimaryKey:chatUniqueIdentifier];
+            RLMResults *messages = [OCTMessageAbstract objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier];
+            messages = [messages sortedResultsUsingDescriptors:[self lastMessageSortDescriptorsOfChat:chat]];
+
             chat.lastMessage = messages.lastObject;
             // KHANDAQ (inbox #61): the list shows a chat at the time of its last message and orders the chats by it.
             // A chat whose last message was removed (for everyone or for this device, here or by the friend) kept
             // the time of the removed one. It takes the time of the message now last, as a message that comes
             // gives the chat its own, and no time once none is left, as a contact nobody has written to yet.
+            // KHANDAQ (GRP-16): the time it came, which a row of the history keeps apart from the time it says.
             if ([chatsLosingLastMessage containsObject:chatUniqueIdentifier]) {
-                chat.lastActivityDateInterval = chat.lastMessage ? chat.lastMessage.dateInterval : 0;
+                chat.lastActivityDateInterval = chat.lastMessage ? OCTArrivalOfRow(chat.lastMessage) : 0;
             }
         }
 
@@ -3730,6 +3741,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
  * after the rows of its chat already stored within that second, which keeps the order they came in: the order
  * the member that synced them holds them in. sortTimestamp orders the timeline and nothing else; the time shown,
  * the unread count and the dedup keep dateInterval and groupSyncDedupTimestamp.
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): a row of a member the history brings stands where it
+ * came now; this places a text of ours the history brings back, and a row of it made ours, at the time of ours.
  */
 - (NSTimeInterval)sortTimestampOfSyncedRowAt:(NSTimeInterval)dateInterval inChat:(OCTChat *)chat
 {
@@ -3754,9 +3767,14 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 /**
  * KHANDAQ (0.2.56): which message is a chat's last once some are removed: the one that came last, as when a
  * message is added, and of the ones that came within one second (the synced rows) the last in the chat's order.
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): in a group the last in the order of the chat, where a
+ * row of the history stands where it came, whatever time it says.
  */
-- (NSArray<RLMSortDescriptor *> *)lastMessageSortDescriptors
+- (NSArray<RLMSortDescriptor *> *)lastMessageSortDescriptorsOfChat:(OCTChat *)chat
 {
+    if (chat.isGroup) {
+        return [OCTMessageAbstract chatOrderSortDescriptorsAscending:YES];
+    }
     return @[
         [RLMSortDescriptor sortDescriptorWithKeyPath:@"dateInterval" ascending:YES],
         [RLMSortDescriptor sortDescriptorWithKeyPath:@"sortTimestamp" ascending:YES],
@@ -3816,8 +3834,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSTimeInterval nowTimestamp = [[NSDate date] timeIntervalSince1970];
     NSTimeInterval originalTimestamp = dateInterval > 0 ? dateInterval : nowTimestamp;
     messageAbstract.dateInterval = MIN(originalTimestamp, nowTimestamp);
-    // KHANDAQ (#H5): group sync = clamped original. KHANDAQ (0.2.56): after the rows of its second that came first.
-    messageAbstract.sortTimestamp = [self sortTimestampOfSyncedRowAt:messageAbstract.dateInterval inChat:chat];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): it stands where it came, as on Android and the
+    // desktop, and says it came then (tsrcvd); dateInterval keeps the time it says, which it shows and by which what is
+    // unread is told.
+    messageAbstract.sortTimestamp = nowTimestamp;
+    messageAbstract.tsrcvd = nowTimestamp;
     messageAbstract.groupSyncDedupTimestamp = originalTimestamp;
     messageAbstract.senderUniqueIdentifier = nil;
     messageAbstract.groupSenderPeerId = peerId;
@@ -3836,9 +3857,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
-        if (! theChat.lastMessage || theChat.lastMessage.dateInterval <= messageAbstract.dateInterval) {
+        // KHANDAQ (GRP-16, rule 33): the chat's last is the row that stands last, the one that came last, and the chat
+        // was active when it came.
+        if (! theChat.lastMessage || OCTChatBadgeOrderOfMessage(theChat.lastMessage) <= messageAbstract.sortTimestamp) {
             theChat.lastMessage = messageAbstract;
-            theChat.lastActivityDateInterval = messageAbstract.dateInterval;
+            theChat.lastActivityDateInterval = messageAbstract.tsrcvd;
         }
     }];
 
@@ -3885,7 +3908,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
-        if (! theChat.lastMessage || theChat.lastMessage.dateInterval <= messageAbstract.dateInterval) {
+        // KHANDAQ (GRP-16, rule 33): the chat's last only where it stands last, at its own time.
+        if (! theChat.lastMessage || OCTChatBadgeOrderOfMessage(theChat.lastMessage) <= messageAbstract.sortTimestamp) {
             theChat.lastMessage = messageAbstract;
             theChat.lastActivityDateInterval = messageAbstract.dateInterval;
         }
@@ -3909,9 +3933,12 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSTimeInterval sentTimestamp = dateInterval > 0 ? dateInterval : message.dateInterval;
     NSTimeInterval shownTimestamp = MIN(sentTimestamp, nowTimestamp);
     OCTChat *chat = [self objectWithUniqueIdentifier:message.chatUniqueIdentifier class:[OCTChat class]];
-    NSTimeInterval sortTimestamp = (chat && floor(shownTimestamp) != floor(message.dateInterval))
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): it goes from where it came to the time of ours, after
+    // the rows of that second; a row of before that stands in the second of that time keeps its place.
+    NSTimeInterval sortTimestamp = (chat && floor(shownTimestamp) != floor(OCTChatBadgeOrderOfMessage(message)))
         ? [self sortTimestampOfSyncedRowAt:shownTimestamp inChat:chat]
         : message.sortTimestamp;
+    const BOOL wasLast = chat && [chat.lastMessage.uniqueIdentifier isEqualToString:message.uniqueIdentifier];
 
     [self updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
         theMessage.groupHistorySync = NO;
@@ -3920,10 +3947,26 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         theMessage.senderUniqueIdentifier = nil;
         theMessage.dateInterval = shownTimestamp;
         theMessage.sortTimestamp = sortTimestamp;
+        // A text of ours came nowhere: it stands at its own time.
+        theMessage.tsrcvd = 0;
         theMessage.groupSyncDedupTimestamp = sentTimestamp;
         theMessage.messageText.isDelivered = YES;
         theMessage.messageText.groupPeerName = nil;
         theMessage.messageText.groupSenderPubkey = authorPubkeyHex.uppercaseString;
+    }];
+
+    if (! wasLast) {
+        return;
+    }
+    // KHANDAQ (GRP-16, rule 33): it was the chat's last where it came; the row that stands last now is, and the chat
+    // was active when that one came.
+    [self updateObject:chat withBlock:^(OCTChat *theChat) {
+        RLMResults *rows = [OCTMessageAbstract objectsInRealm:self.realm
+                                                        where:@"chatUniqueIdentifier == %@", theChat.uniqueIdentifier];
+        OCTMessageAbstract *last = [rows sortedResultsUsingDescriptors:[self lastMessageSortDescriptorsOfChat:theChat]]
+                                   .lastObject;
+        theChat.lastMessage = last;
+        theChat.lastActivityDateInterval = last ? OCTArrivalOfRow(last) : 0;
     }];
 }
 
@@ -4029,8 +4072,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSTimeInterval nowTimestamp = [[NSDate date] timeIntervalSince1970];
     NSTimeInterval originalTimestamp = dateInterval > 0 ? dateInterval : nowTimestamp;
     messageAbstract.dateInterval = MIN(originalTimestamp, nowTimestamp);
-    // KHANDAQ (#H5): group sync = clamped original. KHANDAQ (0.2.56): after the rows of its second that came first.
-    messageAbstract.sortTimestamp = [self sortTimestampOfSyncedRowAt:messageAbstract.dateInterval inChat:chat];
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): it stands where it came, as on Android and the
+    // desktop, and says it came then (tsrcvd); dateInterval keeps the time it says, which it shows and by which what is
+    // unread is told.
+    messageAbstract.sortTimestamp = nowTimestamp;
+    messageAbstract.tsrcvd = nowTimestamp;
     messageAbstract.groupSyncDedupTimestamp = originalTimestamp;
     messageAbstract.senderUniqueIdentifier = nil;
     messageAbstract.groupSenderPeerId = peerId;
@@ -4046,9 +4092,10 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     [self addPlacedMessage:messageAbstract inChat:chat];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {
-        if (! theChat.lastMessage || theChat.lastMessage.dateInterval <= messageAbstract.dateInterval) {
+        // KHANDAQ (GRP-16, rule 33): as a text of the history, the chat's last where it came last.
+        if (! theChat.lastMessage || OCTChatBadgeOrderOfMessage(theChat.lastMessage) <= messageAbstract.sortTimestamp) {
             theChat.lastMessage = messageAbstract;
-            theChat.lastActivityDateInterval = messageAbstract.dateInterval;
+            theChat.lastActivityDateInterval = messageAbstract.tsrcvd;
         }
     }];
 
@@ -5331,8 +5378,6 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
 }
 
 #pragma mark -  KHANDAQ (task 50, MSG-44) the wholes of a group (docs/LONG-TEXTS.md 7.4 and 7.9)
-
-static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message);
 
 /// Whether a row is a text of a member of the group of `author`, as a map of theirs takes one: no private message, no
 /// line of the system, not ours. A live text keeps its author's key on its row; a row of the history the key it claims

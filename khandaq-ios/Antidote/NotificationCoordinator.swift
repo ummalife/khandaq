@@ -246,12 +246,17 @@ class NotificationCoordinator: NSObject {
     // new messages added nothing. Such a row names its author by the public key frozen on it at insert, and counts
     // as the message of a member who is there does (ChatListContent.countsAsUnread); a legacy synced row with no key
     // still does not.
+    // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): a group whose last message is a row of the history
+    // that came after the read date too, whatever time it says and whoever it names: it stands where it came, over rows
+    // that may have come unread, and holdsShownUnread tells by them (ChatListContent.lastMayHideUnread).
     static let unreadChatsPredicate = NSPredicate(format:
-        "lastMessage.dateInterval > lastReadDateInterval"
+        "((lastMessage.dateInterval > lastReadDateInterval"
         + " AND lastMessage.groupSystemMessage == NO"
         + " AND (lastMessage.groupSenderPeerId > 0 OR lastMessage.senderUniqueIdentifier != nil"
         + " OR (lastMessage.groupHistorySync == YES"
-        + " AND (lastMessage.messageText.groupSenderPubkey != nil OR lastMessage.messageFile.groupSenderPubkey != nil)))"
+        + " AND (lastMessage.messageText.groupSenderPubkey != nil"
+        + " OR lastMessage.messageFile.groupSenderPubkey != nil))))"
+        + " OR (isGroup == YES AND lastMessage.groupHistorySync == YES AND lastMessage.tsrcvd > lastReadDateInterval))"
         + " AND NOT (isGroup == YES AND groupNotificationsSilent == YES)")
 
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects) {
@@ -578,10 +583,12 @@ extension NotificationCoordinator {
     /// KHANDAQ (GRP-09): whether a chat that unreadChatsPredicate counts by its last message holds an unread message it
     /// shows: a last message that counts for nothing (a hidden member's, or one their hide made read) may stand over
     /// none. KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4; the audit of MSG-34, 2k): so may a last message past its end,
-    /// in a chat with a person too, before the sweep takes it.
+    /// in a chat with a person too, before the sweep takes it. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule
+    /// 33): so may a last row of the history that came after the read date (ChatListContent.lastMayHideUnread).
     func holdsShownUnread(_ chat: OCTChat) -> Bool {
         guard !chat.isInvalidated, let last = chat.lastMessage,
-              (chat.isGroup && AirHiddenMembers.countsForNothing(last)) || AutoDeleteSweeper.isHidden(last) else {
+              (chat.isGroup && AirHiddenMembers.countsForNothing(last)) || AutoDeleteSweeper.isHidden(last)
+                  || ChatListContent.lastMayHideUnread(chat) else {
             return true
         }
         guard let objects = submanagerObjects else {

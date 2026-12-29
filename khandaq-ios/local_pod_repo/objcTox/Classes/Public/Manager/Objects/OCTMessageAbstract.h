@@ -37,6 +37,10 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
  * KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a person's text that came live, no later than 2 s
  * after the start of its tssent second, sorts by dateInterval
  * (OCTRealmManager sortTimestampOfTextWrittenInSecond:arrivedAt:afterALiveRow:).
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): a row of a member the history of a group brings now
+ * stands where it came, at the moment it came, which tsrcvd keeps too; the clamped original stamp is that of a row of
+ * the history stored before, and of a text of ours the history brings back (OCTRealmManager
+ * sortTimestampOfSyncedRowAt:inChat:).
  */
 @property NSTimeInterval sortTimestamp;
 
@@ -47,6 +51,8 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
 
 /**
  * Unixtimestamp when messageV3 was received or 0.
+ * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): of a row of a member the history of a group brings, the
+ * moment it came here, where it stands; 0 for a row of the history stored before, which stands at the time it says.
  */
 @property NSTimeInterval tsrcvd;
 

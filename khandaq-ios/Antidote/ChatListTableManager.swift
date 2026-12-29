@@ -836,6 +836,12 @@ extension ChatListTableManager {
             return true
         }
 
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): a last row of the history that came after the
+        // read may say a time read, or count for nothing, over rows that came unread: they tell.
+        if ChatListContent.lastMayHideUnread(chat) {
+            return ChatListContent.holdsUnread(chat, submanagerObjects: submanagerObjects)
+        }
+
         guard chat.hasUnreadMessages(), let lastMessage = chat.lastMessage else {
             return false
         }

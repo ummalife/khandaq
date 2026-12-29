@@ -785,9 +785,10 @@ static NSArray<OCTMessageAbstract *> *OCTFTLatestOf(NSMutableArray<OCTMessageAbs
 /// (the second a time of a row is kept in), the latest first, at most kOCTForumTopicLatestRows: those whose caption or
 /// line it may be, rows of the same two times by their ids (OCTFTLatestFirst). Read by the index of the seconds of the
 /// times kept, as the rows near the time a reply names are: each row of a group with topics stands in the order of its
-/// chat within the second of a time of it kept (each add of a row of a group in OCTRealmManager;
-/// -sortTimestampOfSyncedRowAt:inChat: there for a row of the history). While the walk of the group waits, a row stored
-/// before its label may keep no time yet: read through the index of the chat of a row, as before, in the same order.
+/// chat within the second of a time of it kept (each add of a row of a group in OCTRealmManager: a row of the history
+/// where it came, in the second it keeps as received; -sortTimestampOfSyncedRowAt:inChat: there for a text of ours the
+/// history brings back and a row of it made ours). While the walk of the group waits, a row stored before its label
+/// may keep no time yet: read through the index of the chat of a row, as before, in the same order.
 + (NSArray<OCTMessageAbstract *> *)latestRowsBeforeRow:(OCTMessageAbstract *)row
                                                 inChat:(NSString *)chatId
                                                  realm:(RLMRealm *)realm

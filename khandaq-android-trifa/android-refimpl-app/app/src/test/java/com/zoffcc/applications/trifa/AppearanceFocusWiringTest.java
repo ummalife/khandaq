@@ -16,7 +16,8 @@ import static org.junit.Assert.assertTrue;
  * AppearanceFocusTest). Their wiring is read in their sources, which need the app's resources to run: every remake of
  * the theme names the control the focus comes back to, or none; Appearance gives it back as it is made again and as it
  * draws itself again; the interface size's slider waits for a pause and is chosen as the screen is left; Your colours,
- * Chat wallpaper and Sound set keep it through every drawing of their column.
+ * Chat wallpaper and Sound set keep it through every drawing of their column, and the screen of an import through Fix
+ * and Keep of its warnings (its behaviour on the app's own screen: ImportFocusTest of testOldAndroid).
  */
 public class AppearanceFocusWiringTest
 {
@@ -218,6 +219,39 @@ public class AppearanceFocusWiringTest
     }
 
     @Test
+    public void the_screen_of_an_import_keeps_the_focus_on_its_warnings()
+    {
+        final String screen = read(JAVA + "AirAppearanceImportActivity.java");
+        final String flat = bare(screen);
+        // The preview carries its key, and each part of a warning its own, by the warning's place among them.
+        assertTrue("the preview", flat.contains("returnAirFocusKeep.mark(card,KEY_PREVIEW);"));
+        assertTrue("each by its place", flat.contains("warnings.addView(warningRow(line,place++),"
+                                                      + "AirScreenKit.matchWidth());"));
+        assertTrue("its words", flat.contains("AirFocusKeep.mark(words,AirFocusKeep.key(KEY_WARNING,place));"));
+        assertTrue("its Fix", flat.contains("fix.setOnClickListener(v->fixed(line,place));AirFocusKeep.mark(fix,"
+                                            + "AirFocusKeep.key(KEY_WARNING,place)+\":fix\");"));
+        assertTrue("its Keep", flat.contains("colours.keep(line);}showWarnings();focusAt(place);});AirFocusKeep.mark("
+                                             + "keep,AirFocusKeep.key(KEY_WARNING,place)+\":keep\");"));
+        // A warning's Fix and Keep go with it: the focus to the warning now in its place, else to the preview.
+        assertEquals("if(colours==null||look==null){return;}colours.fix(line);look=KqExchange.withCustom(look,"
+                     + "colours.base,colours.light(),colours.dark());build();focusAt(place);",
+                     code(screen, "private void fixed(@NonNull final AirColours.Line line, final int place)"));
+        assertEquals("finalStringwarning=AirFocusKeep.key(KEY_WARNING,place);returnnewString[]{warning,warning+"
+                     + "\":fix\",warning+\":keep\",KEY_PREVIEW};",
+                     code(screen, "private static String[] warningPlace(final int place)"));
+        // While the fixes are worked out a keyboard's focus waits for the Fix of the warning in that place.
+        assertEquals("finalString[]keys=warningPlace(place);focusWaits=colours!=null&&!colours.fixesKnown()?keys:"
+                     + "null;AirFocusKeep.restore(findViewById(R.id.air_screen_root),keys);",
+                     code(screen, "private void focusAt(final int place)"));
+        // The warnings drawn again as their fixes come keep the focus where it stands, and bring a keyboard's that
+        // waits to the Fix.
+        assertInOrder(flat, "if(!isDestroyed()&&model==colours&&model.take(job)){",
+                      "finalStringheld=AirFocusKeep.keyNow(screen);finalString[]waits=focusWaits;focusWaits=null;"
+                      + "showWarnings();AirFocusKeep.restore(screen,waits!=null&&Arrays.asList(waits).contains(held)"
+                      + "?waits:AirFocusKeep.keys(held));");
+    }
+
+    @Test
     public void chat_wallpaper_keeps_the_focus_through_every_drawing_of_its_screen()
     {
         final String screen = read(JAVA + "AirWallpaperActivity.java");
@@ -294,8 +328,8 @@ public class AppearanceFocusWiringTest
         assertTrue(contract > appearance && contract < settings.indexOf("### Notifications"));
         final String words = settings.substring(contract, settings.indexOf("\n\n", contract));
         for (final String screen : new String[]{"Appearance", "Interface size", "Your colours", "Chat wallpaper",
-                                                "Sound set", "1.5 s", "AppearanceFocusTest",
-                                                "AppearanceFocusDeviceTest"})
+                                                "Sound set", "the screen of an import", "1.5 s", "AppearanceFocusTest",
+                                                "ImportFocusTest", "AppearanceFocusDeviceTest"})
         {
             assertTrue(screen, words.contains(screen));
         }

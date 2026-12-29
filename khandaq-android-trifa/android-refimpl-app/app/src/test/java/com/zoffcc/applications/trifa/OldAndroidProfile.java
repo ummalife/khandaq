@@ -8,6 +8,7 @@ import android.os.ParcelFileDescriptor;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.Filetransfer;
 import com.zoffcc.applications.sorm.FriendList;
@@ -19,6 +20,7 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,8 +33,11 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
 
 /**
@@ -68,10 +73,8 @@ public final class OldAndroidProfile
 
     /** The messages of the chat with the contact: each text and each file, theirs and ours, a file in each state. */
     public static final int CONTACT_MESSAGES = (TEXTS.length + FILES.length * FILE_STATES) * DIRECTIONS;
-    /** The look of a link: a person's colours over Sand, by day. */
-    private static final String LINKED = "{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"light\","
-                                         + "\"theme\":\"custom\",\"custom\":{\"base\":\"sand\","
-                                         + "\"light\":{\"accent\":\"#8a4b2a\"}}}";
+    /** The custom of the look of a link: a person's colours over Sand, by day. */
+    private static final String LINKED = "{\"base\":\"sand\",\"light\":{\"accent\":\"#8a4b2a\"}}";
     /** The first of the app's attributes a context does not resolve, named after their number. */
     private static final int NAMED = 5;
 
@@ -562,10 +565,18 @@ public final class OldAndroidProfile
     /** The screen of an import as a link of a person's colours opens it. */
     public static Intent importOfColours(final Context from)
     {
-        final KqExchange.Read read = KqExchange.readFile(LINKED.getBytes(StandardCharsets.UTF_8));
+        return importOf(from, LINKED);
+    }
+
+    /** The screen of an import as a link of a person's colours by day opens it, the look's custom {@code custom}. */
+    public static Intent importOf(final Context from, final String custom)
+    {
+        final String look = "{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"light\","
+                            + "\"theme\":\"custom\",\"custom\":" + custom + "}";
+        final KqExchange.Read read = KqExchange.readFile(look.getBytes(StandardCharsets.UTF_8));
         if (!read.ok || read.look == null)
         {
-            throw new AssertionError("the look of the link is not read: " + LINKED);
+            throw new AssertionError("the look of the link is not read: " + look);
         }
         return AirAppearanceImportActivity.forLink(from, KqExchange.linkOf(read.look));
     }
@@ -665,6 +676,172 @@ public final class OldAndroidProfile
             for (int i = 0; i < group.getChildCount(); i++)
             {
                 final View found = described(group.getChildAt(i), words);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    // ---- the focus on the screen of an import (task 56, APP-15 level 5) ----
+
+    /** Whether the screen of an import knows the fixes of the warnings it shows (AirColours.fixesKnown). */
+    public static boolean fixesKnown(@NonNull final Activity screen)
+    {
+        final AirColours colours = ReflectionHelpers.getField(screen, "colours");
+        return colours != null && colours.fixesKnown();
+    }
+
+    /**
+     * The fixes the screen of an import works out next held until the Runnable given back runs: its worker first waits
+     * for it. So the screen draws itself after a Fix before they come.
+     */
+    public static Runnable holdFixes(@NonNull final Activity screen)
+    {
+        final ExecutorService fixes = ReflectionHelpers.getField(screen, "fixes");
+        final CountDownLatch held = new CountDownLatch(1);
+        fixes.execute(() -> {
+            try
+            {
+                held.await();
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+            }
+        });
+        return held::countDown;
+    }
+
+    /** The words of each warning the screen of an import shows, in their order. */
+    public static List<String> warningWords(@NonNull final Activity screen)
+    {
+        final List<String> words = new ArrayList<>();
+        for (final ViewGroup row : warningRows(screen))
+        {
+            words.add(String.valueOf(((TextView) row.getChildAt(0)).getText()));
+        }
+        return words;
+    }
+
+    /** The Fix ({@code fix}) or the Keep of the warning the screen of an import shows in {@code place}, or null. */
+    @Nullable
+    public static View warningButton(@NonNull final Activity screen, final int place, final boolean fix)
+    {
+        final List<ViewGroup> rows = warningRows(screen);
+        return place < rows.size()
+               ? labelled(rows.get(place), screen.getString(fix ? R.string.air_colours_fix : R.string.air_colours_keep))
+               : null;
+    }
+
+    /** Where a keyboard's focus stands on the screen of an import, as {@link #whatIs} says it. */
+    public static String keyboardFocus(@NonNull final Activity screen)
+    {
+        return whatIs(screen, screen.getWindow().getDecorView().findFocus());
+    }
+
+    /**
+     * What {@code view} is on the screen of an import: "the words of N", "the Fix of N" or "the Keep of N" of the
+     * warning shown in place N, "the preview", else the name of its id or its class; "nowhere" for none.
+     */
+    public static String whatIs(@NonNull final Activity screen, @Nullable final View view)
+    {
+        if (view == null)
+        {
+            return "nowhere";
+        }
+        if (view == described(screen.getWindow().getDecorView(), screen.getString(R.string.air_settings_text_preview)))
+        {
+            return "the preview";
+        }
+        final List<ViewGroup> rows = warningRows(screen);
+        for (int place = 0; place < rows.size(); place++)
+        {
+            if (view == rows.get(place).getChildAt(0))
+            {
+                return "the words of " + place;
+            }
+            for (final boolean fix : new boolean[]{true, false})
+            {
+                if (view == warningButton(screen, place, fix))
+                {
+                    return (fix ? "the Fix of " : "the Keep of ") + place;
+                }
+            }
+        }
+        if (view.getId() != View.NO_ID)
+        {
+            try
+            {
+                return screen.getResources().getResourceEntryName(view.getId());
+            }
+            catch (Resources.NotFoundException e)
+            {
+                // An id made in code: the view's class tells it.
+            }
+        }
+        return view.getClass().getSimpleName();
+    }
+
+    /**
+     * What a view TalkBack's focus came to is on the screen of an import, by the first text and the description of the
+     * event it told: "the preview" (its description), "the words of N" of the warning shown in place N (their text),
+     * else those words themselves.
+     */
+    public static String whatSays(@NonNull final Activity screen, @Nullable final CharSequence text,
+                                  @Nullable final CharSequence description)
+    {
+        if (description != null && screen.getString(R.string.air_settings_text_preview).contentEquals(description))
+        {
+            return "the preview";
+        }
+        final int place = text == null ? -1 : warningWords(screen).indexOf(text.toString());
+        if (place >= 0)
+        {
+            return "the words of " + place;
+        }
+        return "'" + (description != null && description.length() > 0 ? description : text) + "'";
+    }
+
+    /**
+     * The rows of the warnings of the screen of an import, in their order: the last part of the section of its preview
+     * holds them, each with its words first.
+     */
+    private static List<ViewGroup> warningRows(@NonNull final Activity screen)
+    {
+        final List<ViewGroup> rows = new ArrayList<>();
+        final View card = described(screen.getWindow().getDecorView(),
+                                    screen.getString(R.string.air_settings_text_preview));
+        if (card != null && card.getParent() instanceof ViewGroup)
+        {
+            final ViewGroup section = (ViewGroup) card.getParent();
+            final View warnings = section.getChildAt(section.getChildCount() - 1);
+            if (warnings != card && warnings instanceof ViewGroup)
+            {
+                for (int i = 0; i < ((ViewGroup) warnings).getChildCount(); i++)
+                {
+                    rows.add((ViewGroup) ((ViewGroup) warnings).getChildAt(i));
+                }
+            }
+        }
+        return rows;
+    }
+
+    /** The view under {@code view} that shows the words {@code label}, or null. */
+    @Nullable
+    private static View labelled(@NonNull final View view, @NonNull final String label)
+    {
+        if (view instanceof TextView && label.contentEquals(((TextView) view).getText()))
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                final View found = labelled(((ViewGroup) view).getChildAt(i), label);
                 if (found != null)
                 {
                     return found;

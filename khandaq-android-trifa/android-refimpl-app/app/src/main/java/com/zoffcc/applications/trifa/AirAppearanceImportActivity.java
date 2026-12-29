@@ -28,6 +28,7 @@ import androidx.lifecycle.ViewModelProvider;
 import org.json.JSONObject;
 import org.khandaq.messenger.R;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -45,7 +46,9 @@ import java.util.concurrent.RejectedExecutionException;
  * until it is fixed; the line of what Apply replaces and, when its photo did not travel, the line that the wallpaper
  * stays. Nothing is written until Apply, which waits for a colour that cannot be read but for the screens (their side
  * keeps the theme's); Cancel, Back and leaving put nothing in place. Apply replaces the look as a whole, and the screen
- * under this one is made again in it (ProfileAppearance.takeRemake).
+ * under this one is made again in it (ProfileAppearance.takeRemake). Fix and Keep of a warning keep the focus as in
+ * Your colours (APP-15 level 5; docs/PARITY-settings.md, "Where the focus stays"): on the warning now in their place,
+ * else on the preview, a keyboard's waiting for the fixes to come to a Fix.
  */
 public final class AirAppearanceImportActivity extends AirScreenActivity implements KqLookWork.Listener
 {
@@ -53,6 +56,9 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
     static final String EXTRA_LINK = "org.khandaq.messenger.APPEARANCE_LINK";
     /** The names of the rows of the chat list in the preview: a sample of the list, not translated. */
     static final String[] ROW_NAMES = {"Amina", "Yusuf"};
+    /** KHANDAQ (APP-15 level 5): the keys of the preview and of each warning by its place (AirFocusKeep). */
+    private static final String KEY_PREVIEW = "import:preview";
+    private static final String KEY_WARNING = "import:warning";
 
     private KqLookWork work;
     /** The look as Apply would write it: what was read, with the fixes of its colours made here. */
@@ -70,6 +76,12 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
     private TextView applyButton;
     private TextView waits;
     private boolean applyFailed;
+    /**
+     * Where the focus goes as the fixes come after a Fix or a Keep made while they were worked out (focusAt): a
+     * keyboard's then waited on a Keep or the preview, the warning in that place having no Fix yet; null for none.
+     */
+    @Nullable
+    private String[] focusWaits;
 
     /** The preview of a file chosen with the system's "open"; its address readable by this screen. */
     @NonNull
@@ -401,7 +413,7 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         });
         card.setClipToOutline(true);
         AirColoursActivity.oneElement(card, getString(R.string.air_settings_text_preview));
-        return card;
+        return AirFocusKeep.mark(card, KEY_PREVIEW);
     }
 
     /** Two rows of the chat list in the look's density, on the ground of its list: its screens (task 56, level 5). */
@@ -458,17 +470,19 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
             warnings.removeAllViews();
             if (colours != null)
             {
+                int place = 0;
                 for (final AirColours.Line line : colours.lines())
                 {
-                    warnings.addView(warningRow(line), AirScreenKit.matchWidth());
+                    warnings.addView(warningRow(line, place++), AirScreenKit.matchWidth());
                 }
             }
         }
         showBar();
     }
 
+    /** The warning in {@code place} among them: its words, then Fix and Keep where they can be. */
     @NonNull
-    private View warningRow(@NonNull final AirColours.Line line)
+    private View warningRow(@NonNull final AirColours.Line line, final int place)
     {
         final Resources res = getResources();
         final LinearLayout row = new LinearLayout(this);
@@ -476,6 +490,7 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         row.setPadding(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
         final TextView words = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
         words.setText(AirColoursActivity.lineText(this, line));
+        AirFocusKeep.mark(words, AirFocusKeep.key(KEY_WARNING, place));
         row.addView(words, AirScreenKit.matchWidth());
         final int note = lineNote(line);
         if (note != 0)
@@ -492,7 +507,8 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         if (line.canFix())
         {
             final TextView fix = AirScreenKit.button(this, getString(R.string.air_colours_fix), false);
-            fix.setOnClickListener(v -> fixed(line));
+            fix.setOnClickListener(v -> fixed(line, place));
+            AirFocusKeep.mark(fix, AirFocusKeep.key(KEY_WARNING, place) + ":fix");
             buttons.addView(fix, wrap(0));
         }
         if (line.canKeep())
@@ -504,7 +520,9 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
                     colours.keep(line);
                 }
                 showWarnings();
+                focusAt(place);
             });
+            AirFocusKeep.mark(keep, AirFocusKeep.key(KEY_WARNING, place) + ":keep");
             buttons.addView(keep, wrap(buttons.getChildCount() == 0 ? 0 : res.getDimensionPixelSize(
                     R.dimen.kq_space_8)));
         }
@@ -517,8 +535,11 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         return row;
     }
 
-    /** Fix: the colour of each side on the line becomes its fix, in the look Apply writes; the preview follows. */
-    private void fixed(@NonNull final AirColours.Line line)
+    /**
+     * Fix: the colour of each side on the line becomes its fix, in the look Apply writes; the preview follows, and the
+     * focus comes to the warning now in its {@code place}.
+     */
+    private void fixed(@NonNull final AirColours.Line line, final int place)
     {
         if (colours == null || look == null)
         {
@@ -527,6 +548,32 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         colours.fix(line);
         look = KqExchange.withCustom(look, colours.base, colours.light(), colours.dark());
         build();
+        focusAt(place);
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5, accessibility A-20): the focus a warning's Fix or Keep took away, given to the warning
+     * now in its {@code place} once the screen is laid out (warningPlace). While the fixes are worked out no warning
+     * has a Fix: a keyboard's focus then waits on the Keep of that warning or on the preview, and comes to its Fix as
+     * they come (askFixes).
+     */
+    private void focusAt(final int place)
+    {
+        final String[] keys = warningPlace(place);
+        focusWaits = colours != null && !colours.fixesKnown() ? keys : null;
+        AirFocusKeep.restore(findViewById(R.id.air_screen_root), keys);
+    }
+
+    /**
+     * Where the focus goes once a warning's Fix or Keep took it away, as in Your colours: the warning now in its
+     * {@code place}, its words for TalkBack, its Fix or Keep for a keyboard; with none left there, the preview above
+     * the warnings, from which TalkBack reads on through those left to what Apply replaces.
+     */
+    @NonNull
+    private static String[] warningPlace(final int place)
+    {
+        final String warning = AirFocusKeep.key(KEY_WARNING, place);
+        return new String[]{warning, warning + ":fix", warning + ":keep", KEY_PREVIEW};
     }
 
     @NonNull
@@ -562,7 +609,15 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
                 runOnUiThread(() -> {
                     if (!isDestroyed() && model == colours && model.take(job))
                     {
+                        // KHANDAQ (APP-15 level 5, accessibility A-20): the focus stays on the control holding it, and
+                        // a keyboard's that waits for a Fix (focusAt) comes to it.
+                        final View screen = findViewById(R.id.air_screen_root);
+                        final String held = AirFocusKeep.keyNow(screen);
+                        final String[] waits = focusWaits;
+                        focusWaits = null;
                         showWarnings();
+                        AirFocusKeep.restore(screen, waits != null && Arrays.asList(waits).contains(held)
+                                                     ? waits : AirFocusKeep.keys(held));
                     }
                 });
             });

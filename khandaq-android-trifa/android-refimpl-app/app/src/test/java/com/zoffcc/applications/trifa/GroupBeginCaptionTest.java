@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
@@ -18,6 +19,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.ByteArrayOutputStream;
@@ -224,6 +227,32 @@ public class GroupBeginCaptionTest
         final byte[] plain = withId(hex(notes.get("hex")), 0x22);
         assertCaption(begins(plain), notes.getAsJsonObject("expect").getAsJsonArray("captionHex"),
                       Arrays.copyOfRange(plain, BeginTail.BEGIN_V1_LENGTH, plain.length));
+    }
+
+    /**
+     * A BEGIN of a forwarded voice note (a tail of kind 00) brings the line of its forward as its caption: the row of
+     * the voice note reads in the app's words, and the line is the row of its caption.
+     */
+    @Test
+    public void a_begin_of_a_forwarded_voice_note_brings_the_line_of_its_forward_as_its_caption()
+    {
+        final Context before = MainActivity.context_s;
+        // A voice note's row takes its label from the app's words (HelperFiletransfer.buildOutgoingFileMessageText).
+        MainActivity.context_s = ReplyCaptionTest.words(RuntimeEnvironment.getApplication());
+        try
+        {
+            final JsonObject voice = tailRead("a forwarded voice note, a tail of kind 00");
+            final byte[] begin = withId(hex(voice.get("hex")), 0x23);
+            final GroupMessage file = begins(begin);
+            assertTrue(file.file_name, HelperFiletransfer.isGroupVoiceMessage(file));
+            assertEquals(MainActivity.context_s.getString(R.string.voice_message_label), file.text);
+            assertCaption(file, voice.getAsJsonObject("expect").getAsJsonArray("captionHex"),
+                          Arrays.copyOfRange(begin, BeginTail.BEGIN_V1_LENGTH, begin.length));
+        }
+        finally
+        {
+            MainActivity.context_s = before;
+        }
     }
 
     /** No serve of the history sends a row of such a caption; its file goes as before. */

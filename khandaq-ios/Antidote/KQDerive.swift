@@ -46,14 +46,20 @@ struct KQSeeds: Equatable {
     var bubbleOwn: UInt32?
     var bubbleOther: UInt32?
     var ground: UInt32?
+    /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a person's bars and screens (KQAppSeed); no
+    /// authored theme has them.
+    var bars: UInt32?
+    var screens: UInt32?
 
     init(tint: KQTint? = nil, accent: UInt32? = nil, bubbleOwn: UInt32? = nil, bubbleOther: UInt32? = nil,
-         ground: UInt32? = nil) {
+         ground: UInt32? = nil, bars: UInt32? = nil, screens: UInt32? = nil) {
         self.tint = tint
         self.accent = accent
         self.bubbleOwn = bubbleOwn
         self.bubbleOther = bubbleOther
         self.ground = ground
+        self.bars = bars
+        self.screens = screens
     }
 
     subscript(seed: KQSeed) -> UInt32? {
@@ -75,13 +81,43 @@ struct KQSeeds: Equatable {
         }
     }
 
+    /// KHANDAQ (task 56): a person's bars or screens.
+    subscript(app seed: KQAppSeed) -> UInt32? {
+        get {
+            switch seed {
+                case .bars: return bars
+                case .screens: return screens
+            }
+        }
+        set {
+            switch seed {
+                case .bars: bars = newValue
+                case .screens: screens = newValue
+            }
+        }
+    }
+
     /// The person's colours of a side of the appearance document (design/DESIGN.md, "The document"): each seed a
-    /// #rrggbb in any case; anything else is left out.
+    /// #rrggbb in any case; anything else is left out. The four of the conversation only: bars and screens are
+    /// passed over until iOS draws them (APP-15 level 2).
     init(document: [String: Any]) {
+        self.init(document: document, app: false)
+    }
+
+    /// The person's colours of a side of the appearance document, and with `app` their bars and screens too (task 56).
+    init(document: [String: Any], app: Bool) {
         self.init()
         for seed in KQSeed.allCases {
             if let text = document[seed.rawValue] as? String, let colour = KQDerive.colour(text) {
                 self[seed] = colour
+            }
+        }
+        guard app else {
+            return
+        }
+        for seed in KQAppSeed.allCases {
+            if let text = document[seed.rawValue] as? String, let colour = KQDerive.colour(text) {
+                self[app: seed] = colour
             }
         }
     }
@@ -94,15 +130,39 @@ struct KQSeeds: Equatable {
                 out[seed.rawValue] = KQDerive.hex(colour)
             }
         }
+        for seed in KQAppSeed.allCases {
+            if let colour = self[app: seed] {
+                out[seed.rawValue] = KQDerive.hex(colour)
+            }
+        }
         return out
     }
 
-    /// These seeds with a person's colours laid on top.
+    /// KHANDAQ (task 56): these seeds without a person's bars and screens, what the conversation's palette derives
+    /// from (KQDerive.palette).
+    var conversation: KQSeeds {
+        var out = self
+        out.bars = nil
+        out.screens = nil
+        return out
+    }
+
+    /// KHANDAQ (task 56): whether a person's bars or screens are set.
+    var holdsApp: Bool {
+        return bars != nil || screens != nil
+    }
+
+    /// These seeds with a person's colours laid on top, their bars and screens among them.
     func laying(_ colours: KQSeeds) -> KQSeeds {
         var out = self
         for seed in KQSeed.allCases {
             if let colour = colours[seed] {
                 out[seed] = colour
+            }
+        }
+        for seed in KQAppSeed.allCases {
+            if let colour = colours[app: seed] {
+                out[app: seed] = colour
             }
         }
         return out
@@ -148,6 +208,63 @@ struct KQSeparationFailure: Equatable {
     let other: KQColorRole
     let gap: Double
     let min: Double
+}
+
+/// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a contrast rule of a bar that does not hold.
+struct KQBarFailure: Equatable {
+    let fg: KQBarRole
+    let ground: KQBarRole
+    let ratio: Double
+    let min: Double
+}
+
+/// KHANDAQ (task 56): a colour a warning of bars and screens names: a role of the palette or a role of a bar.
+enum KQAppRole: Equatable {
+    case palette(KQColorRole)
+    case bar(KQBarRole)
+
+    /// Its name in tokens.json.
+    var token: String {
+        switch self {
+            case .palette(let role): return role.token
+            case .bar(let role): return role.token
+        }
+    }
+}
+
+/// KHANDAQ (task 56): a warning of a person's bars or screens (derive.Model.app_warnings): its code, the seed, the
+/// colour that fails and what it fails against, the value and its minimum, the fix (the nearest lightness of the seed
+/// that clears every warning of that seed, darker first; nil when there is none), and whether it holds Apply
+/// (tokens.json app-colours.blocking).
+struct KQAppWarning: Equatable {
+    let code: KQWarningCode
+    let seed: KQAppSeed
+    let token: KQAppRole
+    let against: KQAppRole
+    let value: Double
+    let min: Double
+    let fix: UInt32?
+    let blocks: Bool
+}
+
+/// KHANDAQ (task 56): a side derived from its seeds (derive.Model.derive_palette): the palette in the order of
+/// KQColorRole, the roles of a bar in the order of KQBarRole, there only with a person's bars, and the contrast rules
+/// that do not hold, those of a bar apart.
+struct KQDerived: Equatable {
+    let palette: [UInt32]
+    let bars: [UInt32]?
+    let failures: [KQRuleFailure]
+    let barFailures: [KQBarFailure]
+}
+
+/// KHANDAQ (task 56): a person's colours of a side with their bars and screens (derive.Model.custom_palette): the
+/// palette, the roles of a bar (only with bars), the warnings of the conversation's seeds, then those of bars and
+/// screens.
+struct KQAppColours: Equatable {
+    let palette: [UInt32]
+    let bars: [UInt32]?
+    let warnings: [KQWarning]
+    let appWarnings: [KQAppWarning]
 }
 
 /// KHANDAQ (task 16, stage 2b, part 3): a palette from a few seeds on the phone, the port of
@@ -441,18 +558,26 @@ enum KQDerive {
                 p[KQColorRole.privateSoft.rawValue]]
     }
 
-    /// The palette of one side from the Air palette and the seeds (derive.Model.derive_palette): the tint, black,
-    /// the accent's bubble and seen mark, the bubbles and the ground given, plates and selected fills, the inks, meta
-    /// and links of the bubbles, then every fitted colour fitted to its rules and the switch's track. The contrast
+    /// The palette of one side from the Air palette and the seeds of the conversation (derive.Model.derive_palette):
+    /// a person's bars and screens are passed over, since iOS does not draw them yet (APP-15 level 2). The contrast
     /// rules that still do not hold come with it.
     static func palette(_ seeds: KQSeeds, variant: KQVariant) -> (palette: [UInt32], failures: [KQRuleFailure]) {
+        let drawn = derived(seeds.conversation, variant: variant)
+        return (drawn.palette, drawn.failures)
+    }
+
+    /// A side from the Air palette and every seed (derive.Model.derive_palette): the tint, black, a person's screens
+    /// (task 56), the accent's bubble and seen mark, the bubbles and the ground given, plates and selected fills, the
+    /// inks, meta and links of the bubbles, then every fitted colour fitted to its rules and the switch's track, and
+    /// last the roles of a bar on a person's bars. The contrast rules that still do not hold come with it.
+    static func derived(_ seeds: KQSeeds, variant: KQVariant) -> KQDerived {
         typealias T = KQDeriveTokens
         let dark = variant.isDark
         let black = variant == KQVariant.black
         let base = self.base(dark: dark)
         var p = base
         guard p.count == KQColorRole.allCases.count else {
-            return (p, [])
+            return KQDerived(palette: p, bars: nil, failures: [], barFailures: [])
         }
         if let tint = seeds.tint {
             for (name, weight) in T.neutralWeight {
@@ -460,10 +585,17 @@ enum KQDerive {
                                          hue: tint.hue)
             }
         }
+        let unblack = p
         if black {
             for (name, lightness) in T.blackLightness {
                 p[name.rawValue] = withLightness(p[name.rawValue], lightness)
             }
+        }
+        // Task 56: the grounds of the screens follow a person's seed, stronger than black; the ground of a
+        // conversation stays the theme's (or its own seed).
+        let themeGround = p[KQColorRole.bg.rawValue]
+        if let screens = seeds.screens {
+            layScreens(&p, unblack: unblack, seed: screens)
         }
         if let accent = seeds.accent {
             let lch = oklch(accent)
@@ -482,7 +614,7 @@ enum KQDerive {
         if let other = seeds.bubbleOther {
             p[KQColorRole.bubbleOther.rawValue] = other
         }
-        p[KQColorRole.chatGround.rawValue] = seeds.ground ?? p[KQColorRole.bg.rawValue]
+        p[KQColorRole.chatGround.rawValue] = seeds.ground ?? themeGround
 
         let changed = seeds.accent != nil || seeds.tint != nil || black
         let sides: [(own: Bool, given: Bool, fill: KQColorRole, plate: KQColorRole, selected: KQColorRole,
@@ -528,29 +660,89 @@ enum KQDerive {
 
         // Without an accent seed the accent is Air's own, a colour of tokens.json since the redesign v2 (16.12.2026),
         // fitted by its rules like any other; before, it was the ink (derive.py derive_palette).
-        applyRules(&p)
+        applyRules(&p, screens: seeds.screens != nil)
         if let accent = seeds.accent {
             p[KQColorRole.switchOn.rawValue] = switchTrack(p, accent: accent)
         }
-        return (p, ruleFailures(p))
+        // Task 56: the roles of the menu and the headers exist only on a person's bars, from the colours in force.
+        let bars = seeds.bars.map { layBars(p, seed: $0, dark: dark) }
+        return KQDerived(palette: p, bars: bars, failures: ruleFailures(p),
+                         barFailures: bars.map { barFailures($0) } ?? [])
     }
 
-    /// The demands of each fitted colour, every rule of it in order: the grounds and their least ratios.
-    private static let demandsOfFitted: [(name: KQColorRole, demands: [(ground: KQColorRole, min: Double)])] = {
-        return KQDeriveTokens.fitted.map { name in
+    /// KHANDAQ (task 56, derive.Model.lay_screens): the grounds of the lists and the pages on a person's seed: surface
+    /// is the seed; each of the steps stands from it by the lightness the theme has between that ground and surface on
+    /// this side before black (the seed is stronger than black), in the seed's hue and chroma; each kept one the same
+    /// way in its own hue and chroma. The fit of the colours drawn on them comes after (applyRules).
+    private static func layScreens(_ p: inout [UInt32], unblack: [UInt32], seed: UInt32) {
+        let surface = oklch(unblack[KQColorRole.surface.rawValue]).l
+        let lch = oklch(seed)
+        p[KQColorRole.surface.rawValue] = seed
+        for name in KQDeriveTokens.screenSteps {
+            let lightness = clamp(lch.l + oklch(unblack[name.rawValue]).l - surface, 0, 1)
+            p[name.rawValue] = fromOklch(lightness, lch.c, lch.h)
+        }
+        for name in KQDeriveTokens.screenKept {
+            let kept = oklch(unblack[name.rawValue])
+            p[name.rawValue] = fromOklch(clamp(lch.l + kept.l - surface, 0, 1), kept.c, kept.h)
+        }
+    }
+
+    /// KHANDAQ (task 56, derive.Model.lay_bars): the roles of the main menu and the headers on a person's seed, in the
+    /// order of KQBarRole: bar is the seed; bar-selected, the plate of the chosen tab, starts as a step of it (that of
+    /// a light bar when its lightness is 0.5 or more) and moves on to its rule from the bar; bar-line is a step of it;
+    /// bar-ink the theme's dark or light ink, whichever stands further from the bar; each role of barFrom starts from
+    /// the colour in force of its source. Each is fitted to its rules in that order, so that a rule against another
+    /// role finds it laid: bar-on-selected on the plate alone.
+    private static func layBars(_ p: [UInt32], seed: UInt32, dark: Bool) -> [UInt32] {
+        typealias T = KQDeriveTokens
+        var bars = [UInt32](repeating: seed, count: KQBarRole.allCases.count)
+        let light = oklch(seed).l >= 0.5
+        bars[KQBarRole.bar.rawValue] = seed
+        let selected = shift(seed, lightness: light ? T.barSelected.onLight : T.barSelected.onDark,
+                             chromaScale: T.barSelected.chroma)
+        bars[KQBarRole.barLine.rawValue] = shift(seed, lightness: light ? T.barLine.onLight : T.barLine.onDark,
+                                                 chromaScale: T.barLine.chroma)
+        func barDemands(_ name: KQBarRole) -> [(ground: UInt32, min: Double)] {
+            var out: [(ground: UInt32, min: Double)] = []
+            for rule in T.barRules where rule.fg == name {
+                out += rule.on.map { (ground: bars[$0.rawValue], min: rule.min) }
+            }
+            return out
+        }
+        bars[KQBarRole.barSelected.rawValue] = fit(selected, barDemands(.barSelected), step: T.step).colour
+        let darkInk = dark ? p[KQColorRole.onInk.rawValue] : p[KQColorRole.ink.rawValue]
+        let lightInk = dark ? p[KQColorRole.ink.rawValue] : p[KQColorRole.onInk.rawValue]
+        bars[KQBarRole.barInk.rawValue] = fit(autoInk(seed, dark: darkInk, light: lightInk), barDemands(.barInk),
+                                              step: T.step).colour
+        for (name, source) in T.barFrom {
+            bars[name.rawValue] = fit(p[source.rawValue], barDemands(name), step: T.step).colour
+        }
+        return bars
+    }
+
+    /// The demands of each colour named, every rule of it in order: the grounds and their minimum ratios.
+    private static func demands(of names: [KQColorRole])
+        -> [(name: KQColorRole, demands: [(ground: KQColorRole, min: Double)])] {
+        return names.map { name in
             var demands: [(ground: KQColorRole, min: Double)] = []
             for rule in KQDeriveTokens.rules where rule.fg == name {
                 demands += rule.on.map { (ground: $0, min: rule.min) }
             }
             return (name, demands)
         }
-    }()
+    }
 
-    /// Fits every colour of derive.fitted to all its rules at once, a few rounds, since one ground can be another
-    /// rule's ink.
-    private static func applyRules(_ p: inout [UInt32]) {
+    /// The demands of each fitted colour, and of each fitted with a person's screens (task 56).
+    private static let demandsOfFitted = demands(of: KQDeriveTokens.fitted)
+    private static let demandsOfScreenFitted = demands(of: KQDeriveTokens.screenFitted)
+
+    /// Fits every colour of derive.fitted, and with a person's screens those of app-colours.screens.fitted, to all its
+    /// rules at once, a few rounds, since one ground can be another rule's ink.
+    private static func applyRules(_ p: inout [UInt32], screens: Bool) {
+        let fitted = screens ? demandsOfFitted + demandsOfScreenFitted : demandsOfFitted
         for _ in 0..<KQDeriveTokens.rounds {
-            for (name, demands) in demandsOfFitted where !demands.isEmpty {
+            for (name, demands) in fitted where !demands.isEmpty {
                 p[name.rawValue] = fit(p[name.rawValue], demands.map { (ground: p[$0.ground.rawValue], min: $0.min) },
                                        step: KQDeriveTokens.step).colour
             }
@@ -583,6 +775,20 @@ enum KQDerive {
         return failures
     }
 
+    /// KHANDAQ (task 56): every contrast rule of a bar that does not hold, in the order of the rules.
+    static func barFailures(_ bars: [UInt32]) -> [KQBarFailure] {
+        var failures: [KQBarFailure] = []
+        for rule in KQDeriveTokens.barRules {
+            for ground in rule.on {
+                let ratio = worstContrast(bars[rule.fg.rawValue], bars[ground.rawValue])
+                if ratio < rule.min - 1e-9 {
+                    failures.append(KQBarFailure(fg: rule.fg, ground: ground, ratio: ratio, min: rule.min))
+                }
+            }
+        }
+        return failures
+    }
+
     /// Every separation rule that does not hold, in the order of the rules.
     static func separationFailures(_ p: [UInt32]) -> [KQSeparationFailure] {
         var failures: [KQSeparationFailure] = []
@@ -607,18 +813,47 @@ enum KQDerive {
     }
 
     /// What the app draws for a person's colours of a side over an authored theme: the palette alone, without the
-    /// warnings and their fixes.
+    /// warnings and their fixes. Their bars and screens are passed over (KQDerive.palette).
     static func customPalette(base theme: String, colours: KQSeeds, variant: KQVariant) -> [UInt32] {
         return palette(themeSeeds(theme, variant: variant).laying(colours), variant: variant).palette
     }
 
     /// A person's colours of a side over an authored theme (derive.Model.custom_palette): the theme's seeds with
     /// theirs on top, derived, and the warnings: one per seed and code, in the order unreadable, hard-to-read,
-    /// blends, sides, meaning, accent-meaning, marks, each with its fix.
+    /// blends, sides, meaning, accent-meaning, marks, each with its fix. Their bars and screens are passed over, as
+    /// the palette in force passes over them; `app` gives them.
     static func custom(base theme: String, colours: KQSeeds, variant: KQVariant)
         -> (palette: [UInt32], warnings: [KQWarning]) {
-        let seeds = themeSeeds(theme, variant: variant).laying(colours)
+        let seeds = themeSeeds(theme, variant: variant).laying(colours.conversation)
         let (p, failures) = palette(seeds, variant: variant)
+        return (p, warnings(seeds, colours: colours.conversation, variant: variant, palette: p, failures: failures))
+    }
+
+    /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a person's colours of a side over an authored
+    /// theme with their bars and screens (derive.Model.custom_palette): the palette with the screens laid, the roles
+    /// of a bar with the bars, the warnings of the seeds of the conversation (what bars and screens break is theirs,
+    /// so a rule counts there only when it breaks without them too), then the warnings of bars and screens. Nothing
+    /// on iOS draws it yet (APP-15 level 2).
+    static func app(base theme: String, colours: KQSeeds, variant: KQVariant) -> KQAppColours {
+        let seeds = themeSeeds(theme, variant: variant).laying(colours)
+        let drawn = derived(seeds, variant: variant)
+        guard seeds.holdsApp else {
+            let warnings = self.warnings(seeds, colours: colours, variant: variant, palette: drawn.palette,
+                                         failures: drawn.failures)
+            return KQAppColours(palette: drawn.palette, bars: drawn.bars, warnings: warnings, appWarnings: [])
+        }
+        let known = failurePairs(seeds, variant: variant)
+        let failures = drawn.failures.filter { known.contains(pair($0.fg, $0.ground)) }
+        let warnings = self.warnings(seeds, colours: colours, variant: variant, palette: drawn.palette,
+                                     failures: failures)
+        return KQAppColours(palette: drawn.palette, bars: drawn.bars, warnings: warnings,
+                            appWarnings: appWarnings(seeds, variant: variant, drawn: drawn, known: known))
+    }
+
+    /// The warnings of a person's colours of the conversation on a side derived from `seeds`: one per seed and code,
+    /// in the order unreadable, hard-to-read, blends, sides, meaning, accent-meaning, marks, each with its fix.
+    private static func warnings(_ seeds: KQSeeds, colours: KQSeeds, variant: KQVariant, palette p: [UInt32],
+                                 failures: [KQRuleFailure]) -> [KQWarning] {
         var found: [(code: KQWarningCode, seed: KQSeed, token: KQColorRole, against: KQColorRole?, value: Double,
                      min: Double)] = []
         for (seed, fill) in [(KQSeed.bubbleOwn, KQColorRole.bubbleOwn), (.bubbleOther, .bubbleOther)]
@@ -647,7 +882,7 @@ enum KQDerive {
             warnings.append(KQWarning(code: item.code, seed: item.seed, token: item.token, against: item.against,
                                       value: item.value, min: item.min, fix: fixes[item.seed] ?? nil))
         }
-        return (p, warnings)
+        return warnings
     }
 
     /// The better of the theme's two inks on a bubble's fill.
@@ -681,10 +916,17 @@ enum KQDerive {
     }
 
     /// Whether a colour for this seed leaves no warning that the seed causes (derive.Model.clean).
+    /// With a person's bars or screens among the seeds, a rule counts only when it breaks without them too (task 56).
     static func clean(_ seeds: KQSeeds, variant: KQVariant, seed: KQSeed, colour: UInt32) -> Bool {
         var trial = seeds
         trial[seed] = colour
-        let (p, failures) = palette(trial, variant: variant)
+        let drawn = derived(trial, variant: variant)
+        let p = drawn.palette
+        var failures = drawn.failures
+        if trial.holdsApp {
+            let known = failurePairs(trial, variant: variant)
+            failures = failures.filter { known.contains(pair($0.fg, $0.ground)) }
+        }
         var mine = KQSeeds()
         mine[seed] = colour
         if seed != .accent && seed != .ground && bestInk(p, seed == .bubbleOwn ? .bubbleOwn : .bubbleOther)
@@ -715,15 +957,120 @@ enum KQDerive {
             }
             return nil
         }
-        // The inks of the theme do not follow a bubble (their rules stand on the grounds alone), so a fill that neither
-        // ink reads on is not clean without deriving it: the answer of clean, found sooner.
-        let inks = palette(seeds, variant: variant).palette
+        // The inks of the theme do not follow a bubble (their rules stand on the grounds alone, a person's screens
+        // among them), so a fill that neither ink reads on is not clean without deriving it: the answer of clean,
+        // found sooner.
+        let inks = derived(seeds, variant: variant).palette
         let ink = inks[KQColorRole.ink.rawValue], onInk = inks[KQColorRole.onInk.rawValue]
         let readable = seed == .ground ? { (_: UInt32) in true } : { (fill: UInt32) in
             Swift.max(contrast(ink, fill), contrast(onInk, fill)) >= KQDeriveTokens.bubbleInk
         }
         return nearestLightness(colour, step: KQDeriveTokens.step, steps: KQDeriveTokens.fixLightnessSteps) { candidate in
             readable(candidate) && clean(seeds, variant: variant, seed: seed, colour: candidate)
+        }
+    }
+
+    // MARK: - The warnings of bars and screens
+
+    /// KHANDAQ (task 56, derive.Model.failure_pairs): the pairs of a colour and its ground that break their rule
+    /// without a person's bars and screens: what the seeds of the conversation and the theme break on their own.
+    static func failurePairs(_ seeds: KQSeeds, variant: KQVariant) -> Set<Int> {
+        return Set(palette(seeds, variant: variant).failures.map { pair($0.fg, $0.ground) })
+    }
+
+    /// A pair of a colour and its ground as failurePairs keeps it.
+    private static func pair(_ fg: KQColorRole, _ ground: KQColorRole) -> Int {
+        return fg.rawValue * KQColorRole.allCases.count + ground.rawValue
+    }
+
+    /// KHANDAQ (task 56, derive.Model.app_code): the warning of a rule broken by bars or screens: text under 4.5:1
+    /// cannot be read, text under its 7:1 is hard to read, a mark under its 3:1 is hard to see.
+    static func appCode(_ ratio: Double, _ min: Double) -> KQWarningCode {
+        if min >= 4.5 {
+            return ratio < 4.5 ? .unreadable : .hardToRead
+        }
+        return .marks
+    }
+
+    private typealias AppFound = (code: KQWarningCode, seed: KQAppSeed, token: KQAppRole, against: KQAppRole,
+                                  value: Double, min: Double)
+
+    /// KHANDAQ (task 56, derive.Model.app_found): what a person's bars and screens break: every rule that holds
+    /// without them (not in `known`, failurePairs of the seeds) and fails with them, a rule of a bar being the bars'
+    /// own and any other the screens', and the separation of the screens from the grounds of the meanings; in the
+    /// order of KQAppSeed, then unreadable, hard-to-read, meaning, marks, and otherwise as found.
+    private static func appFound(_ seeds: KQSeeds, drawn: KQDerived, known: Set<Int>) -> [AppFound] {
+        var found: [AppFound] = []
+        func add(_ token: KQAppRole, _ ground: KQAppRole, _ ratio: Double, _ min: Double) {
+            let seed: KQAppSeed = token.token.hasPrefix("bar-") ? .bars : .screens
+            if seeds[app: seed] != nil {
+                found.append((appCode(ratio, min), seed, token, ground, ratio, min))
+            }
+        }
+        for failure in drawn.failures where !known.contains(pair(failure.fg, failure.ground)) {
+            add(.palette(failure.fg), .palette(failure.ground), failure.ratio, failure.min)
+        }
+        for failure in drawn.barFailures {
+            add(.bar(failure.fg), .bar(failure.ground), failure.ratio, failure.min)
+        }
+        if seeds.screens != nil {
+            let p = drawn.palette
+            for rule in KQDeriveTokens.screenSeparation {
+                for other in rule.from {
+                    let a = p[rule.fill.rawValue], b = p[other.rawValue]
+                    let gap = rule.colourAlone ? hueDistance(a, b) : distance(a, b)
+                    if gap < rule.min - 1e-9 {
+                        found.append((rule.warning, .screens, .palette(rule.fill), .palette(other), gap, rule.min))
+                    }
+                }
+            }
+        }
+        // Sorted as derive.py sorts them, keeping the order found within a seed and code.
+        var sorted: [AppFound] = []
+        for seed in KQAppSeed.allCases {
+            for code in [KQWarningCode.unreadable, .hardToRead, .meaning, .marks] {
+                sorted += found.filter { $0.seed == seed && $0.code == code }
+            }
+        }
+        return sorted
+    }
+
+    /// KHANDAQ (task 56, derive.Model.app_warnings): the warnings of bars and screens, one per seed and code, each with
+    /// the fix of its seed and whether it holds Apply (KQDeriveTokens.appBlocking).
+    private static func appWarnings(_ seeds: KQSeeds, variant: KQVariant, drawn: KQDerived, known: Set<Int>)
+        -> [KQAppWarning] {
+        var warnings: [KQAppWarning] = []
+        var fixes: [KQAppSeed: UInt32?] = [:]
+        for item in appFound(seeds, drawn: drawn, known: known)
+            where !warnings.contains(where: { $0.seed == item.seed && $0.code == item.code }) {
+            if fixes[item.seed] == nil {
+                fixes[item.seed] = .some(appFix(seeds, variant: variant, seed: item.seed, known: known))
+            }
+            warnings.append(KQAppWarning(code: item.code, seed: item.seed, token: item.token, against: item.against,
+                                         value: item.value, min: item.min, fix: fixes[item.seed] ?? nil,
+                                         blocks: KQDeriveTokens.appBlocking.contains(item.code)))
+        }
+        return warnings
+    }
+
+    /// KHANDAQ (task 56, derive.Model.app_clean): whether bars or screens of this colour give no warning of their
+    /// own. `known` does not change with them: failurePairs passes over bars and screens.
+    private static func appClean(_ seeds: KQSeeds, variant: KQVariant, seed: KQAppSeed, colour: UInt32,
+                                 known: Set<Int>) -> Bool {
+        var trial = seeds
+        trial[app: seed] = colour
+        return !appFound(trial, drawn: derived(trial, variant: variant), known: known).contains { $0.seed == seed }
+    }
+
+    /// KHANDAQ (task 56, derive.Model.app_fix): the nearest lightness of bars or screens that clears every warning
+    /// of theirs, darker first at each step; nil when there is none.
+    private static func appFix(_ seeds: KQSeeds, variant: KQVariant, seed: KQAppSeed, known: Set<Int>) -> UInt32? {
+        guard let colour = seeds[app: seed] else {
+            return nil
+        }
+        let steps = KQDeriveTokens.fixLightnessSteps
+        return nearestLightness(colour, step: KQDeriveTokens.step, steps: steps) { candidate in
+            appClean(seeds, variant: variant, seed: seed, colour: candidate, known: known)
         }
     }
 
@@ -738,6 +1085,22 @@ enum KQDerive {
             (hue, fromOklch(spec.light.lightness, spec.light.chroma, hue),
              fromOklch(spec.dark.lightness, spec.dark.chroma, hue))
         }
+    }
+
+    /// KHANDAQ (task 56, derive.Model.app_swatches): the swatches of bars or screens: first the neutral pair, with no
+    /// hue and no chroma, then the pair of its light and dark colour at each hue.
+    static func appSwatches(_ seed: KQAppSeed) -> [(hue: Double?, light: UInt32, dark: UInt32)] {
+        guard let spec = KQDeriveTokens.appSwatchSpecs.first(where: { $0.seed == seed }) else {
+            return []
+        }
+        var out: [(hue: Double?, light: UInt32, dark: UInt32)] = [
+            (nil, fromOklch(spec.neutral.light, 0, 0), fromOklch(spec.neutral.dark, 0, 0)),
+        ]
+        for hue in spec.hues {
+            out.append((hue, fromOklch(spec.light.lightness, spec.light.chroma, hue),
+                        fromOklch(spec.dark.lightness, spec.dark.chroma, hue)))
+        }
+        return out
     }
 }
 

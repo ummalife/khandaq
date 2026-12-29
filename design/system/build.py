@@ -983,7 +983,126 @@ def ios_derive_lines(tokens):
         for swatch in swatches:
             out.append(f"        (.{camel(seed)}, {swift_double(swatch['hue'])}, {ios_hex(swatch['light'])}, "
                        f"{ios_hex(swatch['dark'])}),")
-    out += ["    ]", "}", ""]
+    out += ["    ]"]
+    out += ios_app_lines(tokens, derive, model, role, roles_list, measures)
+    return out
+
+
+def ios_app_lines(tokens, derive, model, role, roles_list, measures):
+    """Task 56 (APP-15, design/DESIGN.md "Colours of the whole app"): tokens.json "app-colours" for the port of
+    derive.py on the phone (KQDerive): the steps of the screens and their separation, the roles of a bar, the colour
+    each starts from and their rules, the warnings that hold Apply and the swatches of bars and screens, as derive.py
+    makes them; the end of KQDeriveTokens, then the seeds of the whole app (KQAppSeed) and the roles of a bar
+    (KQBarRole)."""
+    app = tokens["app-colours"]
+    screens = app["screens"]
+    bars = app["bars"]
+    bar_roles = list(bars["roles"])
+
+    def bar(name):
+        if name not in bar_roles:
+            raise TokenError(f"app-colours names an unknown role of a bar: {name}")
+        return "." + swift_name(name)
+
+    def step(spec):
+        return (f"(onLight: {swift_double(spec['on-light'])}, onDark: {swift_double(spec['on-dark'])}, "
+                f"chroma: {swift_double(spec['chroma'])})")
+
+    out = [
+        "",
+        "    /// KHANDAQ (task 56, design/DESIGN.md \"Colours of the whole app\"): tokens.json \"app-colours\". The grounds of",
+        "    /// the screens on a person's seed: surface is the seed; each of screenSteps stands from it in the seed's hue",
+        "    /// and chroma, each of screenKept in its own, by the lightness the theme has between it and surface before",
+        "    /// black; screenFitted is fitted with `fitted`.",
+        f"    static let screenSteps: [KQColorRole] = {roles_list(screens['steps'])}",
+        f"    static let screenKept: [KQColorRole] = {roles_list(screens['kept'])}",
+        f"    static let screenFitted: [KQColorRole] = {roles_list(screens['fitted'])}",
+        "    /// The separation of a person's screens from the grounds of the meanings, as `separation` above.",
+        "    static let screenSeparation: [(fill: KQColorRole, from: [KQColorRole], min: Double, colourAlone: Bool,",
+        "                                   warning: KQWarningCode)] = [",
+    ]
+    for rule in screens["separation"]:
+        measure = rule.get("measure", "oklab")
+        if measure not in measures:
+            raise TokenError(f"app-colours screens separation: a measure the phone does not know: {measure}")
+        out.append(f"        ({role(rule['fill'])}, {roles_list(rule['from'])}, {swift_double(rule['min'])}, "
+                   f"{measures[measure]}, .{swift_name(rule['warning'])}),")
+    out += [
+        "    ]",
+        "    /// The roles of a bar that start from a colour of the palette in force, in the order they are fitted.",
+        "    static let barFrom: [(role: KQBarRole, from: KQColorRole)] = ["
+        + ", ".join(f"({bar(name)}, {role(source)})" for name, source in bars["from"].items()) + "]",
+        "    /// The plate of the chosen tab and the hairline of a bar: steps of the bar in lightness, that of a light bar",
+        "    /// (OKLCH lightness 0.5 or more) or of a dark one, and the chroma factor.",
+        f"    static let barSelected = {step(bars['selected'])}",
+        f"    static let barLine = {step(bars['line'])}",
+        "    /// The contrast rules of a bar: a role, the roles it stands on, its minimum ratio.",
+        "    static let barRules: [(fg: KQBarRole, on: [KQBarRole], min: Double)] = [",
+    ]
+    for rule in bars["contrast"]:
+        grounds = "[" + ", ".join(bar(name) for name in rule["on"]) + "]"
+        out.append(f"        ({bar(rule['fg'])}, {grounds}, {swift_double(rule['min'])}),")
+    out += [
+        "    ]",
+        "    /// The warnings of bars and screens that hold Apply.",
+        "    static let appBlocking: [KQWarningCode] = ["
+        + ", ".join(f".{swift_name(code)}" for code in app["blocking"]) + "]",
+        "",
+        "    /// The swatches of bars and screens (derive.app_swatches): per seed, the OKLCH lightness of its neutral pair on",
+        "    /// the light and the dark side, the lightness and chroma of each side, and its hues.",
+        "    static let appSwatchSpecs: [(seed: KQAppSeed, neutral: (light: Double, dark: Double),",
+        "                                 light: (lightness: Double, chroma: Double),",
+        "                                 dark: (lightness: Double, chroma: Double), hues: [Double])] = [",
+    ]
+    for seed in derive.Model.APP:
+        spec = app["swatches"][seed]
+        hues = ", ".join(swift_double(hue) for hue in spec["hues"])
+        out.append(f"        (.{swift_name(seed)}, ({swift_double(spec['neutral']['light'])}, "
+                   f"{swift_double(spec['neutral']['dark'])}), ({swift_double(spec['light']['lightness'])}, "
+                   f"{swift_double(spec['light']['chroma'])}), ({swift_double(spec['dark']['lightness'])}, "
+                   f"{swift_double(spec['dark']['chroma'])}), [{hues}]),")
+    out += [
+        "    ]",
+        "",
+        "    /// The swatches of bars and screens as derive.py makes them, #RRGGBBAA: the neutral pair first, with no hue,",
+        "    /// then a pair at each hue of the specs above.",
+        "    static let appSwatches: [(seed: KQAppSeed, hue: Double?, light: UInt32, dark: UInt32)] = [",
+    ]
+    for seed, swatches in model.app_swatches().items():
+        for swatch in swatches:
+            hue = "nil" if swatch["hue"] is None else swift_double(swatch["hue"])
+            out.append(f"        (.{swift_name(seed)}, {hue}, {ios_hex(swatch['light'])}, {ios_hex(swatch['dark'])}),")
+    out += [
+        "    ]",
+        "}",
+        "",
+        "/// KHANDAQ (task 56, design/DESIGN.md \"Colours of the whole app\"): a colour of the whole app a person may set",
+        "/// beside the four of the conversation (tokens.json \"app-colours\" seeds, derive.py Model.APP), by its name in the",
+        "/// document.",
+        "enum KQAppSeed: String, CaseIterable {",
+    ]
+    out += [f"    case {swift_name(seed)}" for seed in app["seeds"]]
+    out += [
+        "}",
+        "",
+        "/// KHANDAQ (task 56): the roles of the main menu and the headers (tokens.json \"app-colours\" bars.roles), which a",
+        "/// palette holds only with a person's bars; a table of them is in this order.",
+        "enum KQBarRole: Int, CaseIterable {",
+    ]
+    for name, use in bars["roles"].items():
+        out.append(f"    /// {use}")
+        out.append(f"    case {swift_name(name)}")
+    out += [
+        "",
+        "    /// The role's name in tokens.json.",
+        "    var token: String {",
+        "        return KQBarRole.tokens[rawValue]",
+        "    }",
+        "",
+        "    private static let tokens = [" + ", ".join(swift_string(name) for name in bar_roles) + "]",
+        "}",
+        "",
+    ]
     return out
 
 

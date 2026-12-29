@@ -215,6 +215,31 @@ struct AppearanceDocument {
         return AppearanceTheme(theme: "custom", base: base, variant: variant, custom: colours)
     }
 
+    /// KHANDAQ (task 56, APP-15, design/DESIGN.md "Colours of the whole app"): the person's bars and screens of the
+    /// side in force with the system dark or not (derive.resolve_app, its vectors "app"), read from `custom` as
+    /// `theme` reads the other seeds; nil for an authored theme. Nothing on iOS draws them yet (APP-15 level 2).
+    func appSeeds(systemDark: Bool) -> [String: String]? {
+        let drawn = theme(systemDark: systemDark)
+        guard drawn.theme == "custom" else {
+            return nil
+        }
+        return AppearanceDocument.appSeeds(object["custom"] as? [String: Any] ?? [:],
+                                           side: drawn.variant == "light" ? "light" : "dark")
+    }
+
+    /// The bars and screens of a side of `custom` (the black side takes the dark ones): the side's own object, else
+    /// the seeds at the top; each a #rrggbb, in lower case.
+    private static func appSeeds(_ custom: [String: Any], side: String) -> [String: String] {
+        let seeds = custom[side] as? [String: Any] ?? custom
+        var out = [String: String]()
+        for seed in KQAppSeed.allCases {
+            if let value = seeds[seed.rawValue] as? String, isColour(value) {
+                out[seed.rawValue] = value.lowercased()
+            }
+        }
+        return out
+    }
+
     /// KHANDAQ (task 16, stage 2b, part 3): the person's colours as stored, each side read as derive.resolve reads the
     /// side drawn: the base an authored id, else Air; a side's seeds its own object, else the seeds at the top of
     /// `custom`; a colour only as #rrggbb.
@@ -227,11 +252,15 @@ struct AppearanceDocument {
 
     /// KHANDAQ (task 16, stage 2b, part 3): Apply of Your colours (design/DESIGN.md, "What Apply keeps"): `theme` custom,
     /// and `custom` with its base and both sides, each with only the seeds chosen. The seeds at the top of `custom` go;
-    /// a key that is no seed, at the top or in a side, stays as a newer version wrote it.
+    /// a key that is no seed, at the top or in a side, stays as a newer version wrote it. A person's bars and screens
+    /// (task 56), which Your colours does not show yet, stay on each side as they hold there: those at the top of
+    /// `custom`, which hold for both sides, go to both (as Android's AppearanceDocument.setCustom of APP-15 level 3).
     mutating func setColours(_ colours: AppearanceColours) {
         var custom = object["custom"] as? [String: Any] ?? [:]
-        for seed in KQSeed.allCases {
-            custom.removeValue(forKey: seed.rawValue)
+        let kept = ["light": AppearanceDocument.appSeeds(custom, side: "light"),
+                    "dark": AppearanceDocument.appSeeds(custom, side: "dark")]
+        for seed in AppearanceDocument.customSeeds + KQAppSeed.allCases.map({ $0.rawValue }) {
+            custom.removeValue(forKey: seed)
         }
         custom["base"] = KQPalette.themes.contains(colours.base) ? colours.base : "air"
         for (name, seeds) in [("light", colours.light), ("dark", colours.dark)] {
@@ -239,7 +268,10 @@ struct AppearanceDocument {
             for seed in KQSeed.allCases {
                 side.removeValue(forKey: seed.rawValue)
             }
-            for (key, value) in seeds.document {
+            for (key, value) in seeds.conversation.document {
+                side[key] = value
+            }
+            for (key, value) in kept[name] ?? [:] {
                 side[key] = value
             }
             custom[name] = side

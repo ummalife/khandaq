@@ -93,6 +93,59 @@ final class AppearanceThemeTests: XCTestCase {
         XCTAssertEqual(restored.text, AppearanceText())
     }
 
+    /// KHANDAQ (task 56, APP-15 level 1, design/DESIGN.md "Colours of the whole app"): the documents of the vectors
+    /// "app" read as derive.resolve_app reads them: what resolve gives, and the person's bars and screens of the side
+    /// in force, from that side or from the top of custom; none for an authored theme.
+    func testTheAppDocumentsReadTheirBarsAndScreens() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
+        let app = try XCTUnwrap(vectors["app"] as? [String: Any], "no \"app\"")
+        let documents = try XCTUnwrap(app["documents"] as? [[String: Any]], "no \"app\".\"documents\"")
+        XCTAssertGreaterThanOrEqual(documents.count, 7)
+        for vector in documents {
+            let object = try XCTUnwrap(vector["document"] as? [String: Any])
+            let document = try XCTUnwrap(AppearanceDocument(json: try stored(object)))
+            let systemDark = try XCTUnwrap(vector["system_dark"] as? Bool)
+            XCTAssertEqual(document.theme(systemDark: systemDark),
+                           AppearanceTheme(theme: try XCTUnwrap(vector["theme"] as? String),
+                                           base: try XCTUnwrap(vector["base"] as? String),
+                                           variant: try XCTUnwrap(vector["variant"] as? String),
+                                           custom: vector["custom"] as? [String: String]), "\(object)")
+            XCTAssertEqual(document.appSeeds(systemDark: systemDark), vector["app"] as? [String: String], "\(object)")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 1): Apply of Your colours keeps a person's bars and screens on each side as they
+    /// hold there, though the screen does not show them yet, as Android's Apply of APP-15 level 3: a side's own stay on
+    /// it, those at the top of custom go to each side that has no object of its own, and the top keeps none. Bars that
+    /// are no colour stay where they were, as a key that is no seed.
+    func testApplyOfYourColoursKeepsBarsAndScreensAsTheyHold() throws {
+        var document = try XCTUnwrap(AppearanceDocument(json: try stored([
+            "theme": "custom",
+            "custom": ["base": "rose", "accent": "#123456", "bars": "#FFFFFF", "screens": "#fffcf7", "x-top": 1,
+                       "light": ["screens": "#F4F0E8", "ground": "#ffffff", "bars": "white", "x-side": true]],
+        ])))
+        XCTAssertEqual(document.appSeeds(systemDark: false), ["screens": "#f4f0e8"])
+        XCTAssertEqual(document.appSeeds(systemDark: true), ["bars": "#ffffff", "screens": "#fffcf7"])
+        let light = KQSeeds(accent: 0x007BABFF), dark = KQSeeds(bubbleOther: 0x26151AFF)
+        document.setColours(AppearanceColours(base: "sand", light: light, dark: dark))
+        let custom = try XCTUnwrap(document.object["custom"] as? [String: Any])
+        for seed in ["accent", "bars", "screens"] {
+            XCTAssertNil(custom[seed], "\(seed) stays at the top")
+        }
+        XCTAssertEqual(custom["x-top"] as? Int, 1, "a key that is no seed stays")
+        XCTAssertEqual(NSDictionary(dictionary: try XCTUnwrap(custom["light"] as? [String: Any])),
+                       NSDictionary(dictionary: ["accent": "#007bab", "screens": "#f4f0e8", "bars": "white",
+                                                 "x-side": true]),
+                       "the side's own screens stay, its bars that are no colour too; those at the top do not hold here")
+        XCTAssertEqual(NSDictionary(dictionary: try XCTUnwrap(custom["dark"] as? [String: Any])),
+                       NSDictionary(dictionary: ["bubble-other": "#26151a", "bars": "#ffffff", "screens": "#fffcf7"]),
+                       "those at the top, which held on this side, come to it")
+        XCTAssertEqual(document.themeChoice, "custom")
+        XCTAssertEqual(document.appSeeds(systemDark: false), ["screens": "#f4f0e8"])
+        XCTAssertEqual(document.appSeeds(systemDark: true), ["bars": "#ffffff", "screens": "#fffcf7"])
+        XCTAssertEqual(document.colours, AppearanceColours(base: "sand", light: light, dark: dark))
+    }
+
     // MARK: The palette in force
 
     func testThePaletteInForceIsTheOpenProfilesThemeOnTheSideOfTheModeAndBlack() throws {

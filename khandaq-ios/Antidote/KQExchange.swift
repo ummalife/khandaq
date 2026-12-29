@@ -514,8 +514,8 @@ struct KQLook: Equatable {
         var json: KQJSON {
             var out = KQJSONObject([("base", .string(base))])
             func seeds(_ side: [String: String]) -> KQJSONObject {
-                return KQJSONObject(KQSeed.allCases.compactMap { seed in
-                    side[seed.rawValue].map { (seed.rawValue, KQJSON.string($0)) }
+                return KQJSONObject(KQExchange.seeds.compactMap { seed in
+                    side[seed].map { (seed, KQJSON.string($0)) }
                 })
             }
             if perSide {
@@ -731,6 +731,14 @@ enum KQExchangeLog {
 enum KQExchange {
     static let format = "khandaq-appearance"
     static let version = 1
+    /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): the version of a file whose custom holds seeds
+    /// of the whole app only (bars and screens) and none of the conversation's (exchange.APP_ONLY_VERSION,
+    /// fileVersion), so that a client that knows only the conversation's seeds refuses it as newer, not as damaged. A
+    /// file reader takes every version up to this one.
+    static let appOnlyVersion = 2
+    /// The seeds of a person's colours that travel, in the order of derive.Model.SEEDS: the four of the conversation,
+    /// then bars and screens (task 56).
+    static let seeds: [String] = KQSeed.allCases.map { $0.rawValue } + KQAppSeed.allCases.map { $0.rawValue }
     static let linkKind = "a"
     static let linkVersion = 1
     /// tokens.json `exchange` (the tests hold them to the vectors' "limits").
@@ -906,9 +914,9 @@ enum KQExchange {
             return [:]
         }
         var out: [String: String] = [:]
-        for seed in KQSeed.allCases {
-            if let value = side[seed.rawValue] as? String, isHex(value) {
-                out[seed.rawValue] = value.lowercased()
+        for seed in seeds {
+            if let value = side[seed] as? String, isHex(value) {
+                out[seed] = value.lowercased()
             }
         }
         return out
@@ -975,10 +983,24 @@ enum KQExchange {
         return look
     }
 
-    /// A file: the format, the version, the look and the picture (standard base64, padded) when given; readable JSON,
-    /// which any client reads back to the same look.
+    /// KHANDAQ (task 56, exchange.file_version): the version of a file of this look: appOnlyVersion when its theme is
+    /// custom and its colours hold seeds of the whole app only, at the top or on a side, and none of the
+    /// conversation's; else version. With an authored theme an older client reads such a file as it is, passing them
+    /// over.
+    static func fileVersion(_ look: KQLook) -> Int {
+        guard look.theme == "custom", let custom = look.custom else {
+            return version
+        }
+        let held = Set(custom.light.keys).union(custom.dark.keys).intersection(seeds)
+        let conversation = Set(KQSeed.allCases.map { $0.rawValue })
+        return !held.isEmpty && held.isDisjoint(with: conversation) ? appOnlyVersion : version
+    }
+
+    /// A file: the format, the version (fileVersion), the look and the picture (standard base64, padded) when given;
+    /// readable JSON, which any client reads back to the same look.
     static func fileBytes(_ look: KQLook, picture: Data? = nil) -> Data {
-        var object = KQJSONObject([("format", .string(format)), ("version", .number(Double(version), whole: true))])
+        var object = KQJSONObject([("format", .string(format)),
+                                   ("version", .number(Double(fileVersion(look)), whole: true))])
         for (key, value) in look.json.object?.pairs ?? [] {
             object[key] = value
         }
@@ -1118,9 +1140,9 @@ enum KQExchange {
                 throw Refused(.damaged, what)
             }
             var out: [String: String] = [:]
-            for seed in KQSeed.allCases {
-                if let given = side[seed.rawValue], given != .null {
-                    out[seed.rawValue] = try colour(given, "\(what).\(seed.rawValue)")
+            for seed in KQExchange.seeds {
+                if let given = side[seed], given != .null {
+                    out[seed] = try colour(given, "\(what).\(seed)")
                 }
             }
             return out
@@ -1325,7 +1347,7 @@ enum KQExchange {
             guard case .number(let given, let whole)? = object["version"], whole, given >= 1 else {
                 throw Refused(.damaged, "version")
             }
-            if given > Double(version) {
+            if given > Double(appOnlyVersion) {
                 throw Refused(.newer, "version")
             }
             var picture = object.contains("picture") ? try self.picture(object["picture"]) : nil

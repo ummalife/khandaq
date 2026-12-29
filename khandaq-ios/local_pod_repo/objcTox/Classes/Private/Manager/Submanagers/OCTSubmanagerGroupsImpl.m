@@ -648,6 +648,14 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 /// kOCTGroupFilesOfferedMax: the caption of a file that rule 7 decides for goes once the file is among them
 /// (-groupCaptionWaitsForItsFile:chat:). Written on the queues of the transfer: under its own lock.
 @property (nonatomic, strong, readonly) NSMutableOrderedSet<NSString *> *ownGroupFilesOffered;
+/// KHANDAQ (GRP-28, rule 7, docs/POWER.md, 29.12.2026): the files of ours that the check of the queue of their group
+/// found waiting for a member they go to (-ownGroupFileWaitsForMemberItGoesToWithGroupNumber:msgIdHex:), their ids in
+/// lower case, each with the number of its group, and the rows of the captions a flush kept for the offer of their file
+/// (-groupCaptionWaitsForItsFile:chat:), by their unique identifiers, each with the id of its file in lower case: what
+/// -groupMessageWaitsUnderRule7: reads. In memory only, at most kOCTGroupRowsWaitingUnderRule7Max of each. Each under
+/// its own lock.
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *ownGroupFilesWaitingForMember;
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSString *> *groupCaptionRowsWaitingForFile;
 /// KHANDAQ (GRP-28, rule 7, docs/PUSH_PREVIEWS.md "Who is woken" condition 5): the members whose contacts the wakes
 /// asked for now may wake (-wakeOnlyMembersAdmittedBy:wakes:); nil, all of them. Main thread.
 @property (nonatomic, copy, nullable) BOOL (^groupWakeAdmits)(NSString *memberKey);
@@ -710,6 +718,8 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     _groupChatsBeingLeft = [NSMutableDictionary dictionary];
     _ownGroupFileMs = [NSMutableDictionary dictionary];
     _ownGroupFilesOffered = [NSMutableOrderedSet orderedSet];
+    _ownGroupFilesWaitingForMember = [NSMutableDictionary dictionary];
+    _groupCaptionRowsWaitingForFile = [NSMutableDictionary dictionary];
     _groupsAwaitingFirstSave = [NSMutableSet set];
     _groupFileWakesSent = [NSMutableSet set];
     _groupFileRepliesWaiting = [OCTFileReplyWaitingStore new];
@@ -6496,6 +6506,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [self.groupModerations peerJoinedGroupNumber:groupNumber peerId:peerId];
         // KHANDAQ (GRP-33, docs/GROUP-MODERATION.md rule 51): a founder's word that waits for the founder is checked.
         [self.groupFounderWord peerCameGroupNumber:groupNumber];
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/POWER.md): the member may be one
+        // that a file of ours waiting in the group goes to: such a file counts as before until the next check of the
+        // queue, which the join brings (-groupMessageWaitsUnderRule7:).
+        [self forgetOwnGroupFilesWaitingForMemberInGroupNumber:groupNumber];
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the rows of the history whose bytes
         // may come from the member ask for them again. KHANDAQ (task 48): in a pool of its own, as the lookups of task
         // 48: what its reads leave goes as it ends, not with the pool of this event; else a busy hour of a profile
@@ -20185,22 +20199,114 @@ static NSData *_Nullable OCTGroupFileRequestFileId(NSData *data)
  * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): whether our
  * file `msgIdHex`, queued for the group, stays queued at a flush: rule 7 decides for it now, and no member online now
  * is one it goes to. A send of it would wait for one in vain, the files after it waiting meanwhile. Main thread.
+ * KHANDAQ (docs/POWER.md, 29.12.2026): what it finds is kept for -groupMessageWaitsUnderRule7:.
  */
 - (BOOL)ownGroupFileWaitsForMemberItGoesToWithGroupNumber:(OCTToxGroupNumber)groupNumber msgIdHex:(NSString *)msgIdHex
 {
     OCTGroupFileOwnSendRule *rule = [self ownSendRuleOfGroupNumber:(uint32_t)groupNumber msgIdHex:msgIdHex];
 
     if (! rule || ! [rule decidesInPrivateGroup:[self groupPrivacyReadsPrivateOfGroupNumber:(uint32_t)groupNumber]]) {
+        [self markOwnGroupFile:msgIdHex ofGroupNumber:groupNumber waitingForMember:NO];
         return NO;
     }
     for (NSString *key in [self membersOnlineOfGroupNumber:(uint32_t)groupNumber].allValues) {
         if ([rule admitsMemberKey:key]) {
+            [self markOwnGroupFile:msgIdHex ofGroupNumber:groupNumber waitingForMember:NO];
             return NO;
         }
     }
     OCTLogInfo(@"NGC group file %@: rule 7 decides for it and no member it goes to is online: it stays queued",
                [msgIdHex substringToIndex:MIN((NSUInteger)8, msgIdHex.length)].lowercaseString);
+    [self markOwnGroupFile:msgIdHex ofGroupNumber:groupNumber waitingForMember:YES];
     return YES;
+}
+
+/// KHANDAQ (GRP-28, rule 7, docs/POWER.md, 29.12.2026): the most each of ownGroupFilesWaitingForMember and
+/// groupCaptionRowsWaitingForFile keeps; one more, and it forgets all it kept: those rows count as before until a check
+/// finds them waiting again.
+static const NSUInteger kOCTGroupRowsWaitingUnderRule7Max = 512;
+
+/// KHANDAQ (GRP-28, rule 7, docs/POWER.md, 29.12.2026): what the check of the queue of the group `groupNumber` found of
+/// the file of ours `msgIdHex` (ownGroupFilesWaitingForMember). Any thread.
+- (void)markOwnGroupFile:(NSString *)msgIdHex
+           ofGroupNumber:(OCTToxGroupNumber)groupNumber
+        waitingForMember:(BOOL)waiting
+{
+    NSString *key = msgIdHex.lowercaseString;
+
+    if (key.length == 0) {
+        return;
+    }
+    @synchronized (self.ownGroupFilesWaitingForMember) {
+        if (! waiting) {
+            [self.ownGroupFilesWaitingForMember removeObjectForKey:key];
+            return;
+        }
+        if (self.ownGroupFilesWaitingForMember.count >= kOCTGroupRowsWaitingUnderRule7Max
+            && self.ownGroupFilesWaitingForMember[key] == nil) {
+            [self.ownGroupFilesWaitingForMember removeAllObjects];
+        }
+        self.ownGroupFilesWaitingForMember[key] = @(groupNumber);
+    }
+}
+
+/// KHANDAQ (GRP-28, rule 7, docs/POWER.md, 29.12.2026): a member joined the group `groupNumber`, maybe one that a file
+/// of ours waiting there goes to: such files of that group count as before until the next check of its queue, which
+/// the join brings (-schedulePendingGroupMessagesFlushForChatUniqueIdentifier:). The rows of captions stay as they are:
+/// the offer of their file lets them go. Any thread.
+- (void)forgetOwnGroupFilesWaitingForMemberInGroupNumber:(OCTToxGroupNumber)groupNumber
+{
+    @synchronized (self.ownGroupFilesWaitingForMember) {
+        [self.ownGroupFilesWaitingForMember removeObjectsForKeys:
+         [self.ownGroupFilesWaitingForMember allKeysForObject:@(groupNumber)]];
+    }
+}
+
+/// KHANDAQ (GRP-28, rule 7, docs/POWER.md, 29.12.2026): what the flush found of `row`, a text of ours that waits: a row
+/// of the caption of the file of ours `msgIdHex` kept for the offer of that file, or not
+/// (groupCaptionRowsWaitingForFile). Main thread: it reads the Realm.
+- (void)markGroupCaptionRow:(OCTMessageAbstract *)row
+                     ofFile:(nullable NSString *)msgIdHex
+             waitingForFile:(BOOL)waiting
+{
+    NSString *identifier = row.isInvalidated ? nil : row.uniqueIdentifier;
+    NSString *fileKey = msgIdHex.lowercaseString;
+
+    if (identifier.length == 0) {
+        return;
+    }
+    @synchronized (self.groupCaptionRowsWaitingForFile) {
+        if (! waiting || fileKey.length == 0) {
+            [self.groupCaptionRowsWaitingForFile removeObjectForKey:identifier];
+            return;
+        }
+        if (self.groupCaptionRowsWaitingForFile.count >= kOCTGroupRowsWaitingUnderRule7Max
+            && self.groupCaptionRowsWaitingForFile[identifier] == nil) {
+            [self.groupCaptionRowsWaitingForFile removeAllObjects];
+        }
+        self.groupCaptionRowsWaitingForFile[identifier] = fileKey;
+    }
+}
+
+- (BOOL)groupMessageWaitsUnderRule7:(nullable OCTMessageAbstract *)message
+{
+    if (! message || message.isInvalidated) {
+        return NO;
+    }
+    if (message.messageFile) {
+        NSString *key = message.messageFile.groupMsgIdHashHex.lowercaseString;
+        @synchronized (self.ownGroupFilesWaitingForMember) {
+            return key.length > 0 && self.ownGroupFilesWaitingForMember[key] != nil;
+        }
+    }
+    NSString *identifier = message.uniqueIdentifier;
+    NSString *fileKey = nil;
+    @synchronized (self.groupCaptionRowsWaitingForFile) {
+        fileKey = identifier.length > 0 ? self.groupCaptionRowsWaitingForFile[identifier] : nil;
+    }
+    // The offer of its file, told on the queue that sent it (-markOwnGroupFileOffered:), lets the caption go at the
+    // flush it brings: from that offer on it waits no more.
+    return fileKey.length > 0 && ! [self ownGroupFileWasOffered:fileKey];
 }
 
 /// KHANDAQ (GRP-28, rule 7): the files of ours whose offer went in this run that ownGroupFilesOffered keeps, as
@@ -20321,7 +20427,8 @@ static const int64_t kOCTGroupCaptionFileBeforeMs = 512;
  * the group of `chat`, waits on for the offer of its file, a flush passing it by: it is a row of the caption, or of the
  * line of a forward, of a file of ours (-ownGroupFileOfCaptionRow:chat:) that rule 7 decides for now, which was not
  * offered in this run (ownGroupFilesOffered) and is still to go: not sent, a file cancelled or failed too, which Send
- * again sends. A file that went lets it go as before, and so does any other row. Main thread.
+ * again sends. A file that went lets it go as before, and so does any other row. Main thread. KHANDAQ (docs/POWER.md,
+ * 29.12.2026): what it finds is kept for -groupMessageWaitsUnderRule7:.
  */
 - (BOOL)groupCaptionWaitsForItsFile:(OCTMessageAbstract *)row chat:(OCTChat *)chat
 {
@@ -20330,16 +20437,19 @@ static const int64_t kOCTGroupCaptionFileBeforeMs = 512;
 
     if (msgIdHex.length == 0 || file.messageFile.fileType == OCTMessageFileTypeReady
         || [self ownGroupFileWasOffered:msgIdHex]) {
+        [self markGroupCaptionRow:row ofFile:msgIdHex waitingForFile:NO];
         return NO;
     }
 
     const uint32_t groupNumber = (uint32_t)chat.groupNumber;
     OCTGroupFileOwnSendRule *rule = [self ownSendRuleOfGroupNumber:groupNumber msgIdHex:msgIdHex];
     if (! rule || ! [rule decidesInPrivateGroup:[self groupPrivacyReadsPrivateOfGroupNumber:groupNumber]]) {
+        [self markGroupCaptionRow:row ofFile:msgIdHex waitingForFile:NO];
         return NO;
     }
     OCTLogInfo(@"NGC group file %@: rule 7 decides for it and it was not offered in this run: its caption waits",
                [msgIdHex substringToIndex:MIN((NSUInteger)8, msgIdHex.length)].lowercaseString);
+    [self markGroupCaptionRow:row ofFile:msgIdHex waitingForFile:YES];
     return YES;
 }
 

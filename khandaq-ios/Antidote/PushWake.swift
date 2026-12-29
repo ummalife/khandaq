@@ -254,7 +254,10 @@ final class PushWakeWatch {
 extension BackgroundActivity {
     /// Something of ours waits to go to a contact or a group that is online now: a 1:1 text with no receipt yet, a
     /// file queued for its contact, a group message queued while the group was away (the rows in transit of
-    /// AirListDataSource). What waits for someone offline holds nothing: it cannot go now.
+    /// AirListDataSource). What waits for someone offline holds nothing: it cannot go now. KHANDAQ (GRP-28, rule 7,
+    /// docs/POWER.md, 29.12.2026): nor does what waits in a private group under rule 7, as the groups' submanager last
+    /// found it (groupMessageWaitsUnderRule7, read from its memory): a file of ours for a member it goes to, a caption
+    /// for the offer of its file.
     static func outgoingPending(_ manager: OCTManager) -> Bool {
         let pending = manager.objects.messages(predicate: NSPredicate(
             format: "senderUniqueIdentifier == nil AND groupSystemMessage == NO AND groupHistorySync == NO AND groupSenderPeerId == 0 AND (groupPendingSend == YES OR (messageText != nil AND messageText.isDelivered == NO) OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.internalFileNumber == %d))",
@@ -262,7 +265,8 @@ extension BackgroundActivity {
             Int32(bitPattern: kOCTToxFileNumberFailure)))
         var chatIds = Set<String>()
         for index in 0..<pending.count {
-            if let message = pending.object(at: index), !message.isInvalidated {
+            if let message = pending.object(at: index), !message.isInvalidated,
+               !manager.groups.groupMessageWaitsUnderRule7(message) {
                 chatIds.insert(message.chatUniqueIdentifier)
             }
         }

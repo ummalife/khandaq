@@ -13,7 +13,9 @@ enum BackgroundActivity {
     }
 
     /// A file goes either way now: one loading in a group, or in a 1:1 chat whose contact is online. A file that waits
-    /// for Accept, or for its contact to come online, is not under way.
+    /// for Accept, or for its contact to come online, is not under way. KHANDAQ (GRP-28, rule 7, docs/POWER.md,
+    /// 29.12.2026): nor is a file of ours that waits in a private group for a member it goes to, as the groups'
+    /// submanager last found it (groupMessageWaitsUnderRule7, read from its memory).
     static func fileTransferActive(_ manager: OCTManager) -> Bool {
         let loading = manager.objects.messages(predicate: NSPredicate(
             format: "messageFile != nil AND messageFile.fileType == %d", OCTMessageFileType.loading.rawValue))
@@ -27,6 +29,9 @@ enum BackgroundActivity {
                 continue
             }
             if chat.isGroup {
+                if manager.groups.groupMessageWaitsUnderRule7(message) {
+                    continue
+                }
                 return true
             }
             if let friend = chat.friends.firstObject() as? OCTFriend, friend.isConnected {

@@ -242,10 +242,11 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
         return navigation(for: .settings)?.tabBarItem.badgeValue != nil
     }
 
-    /// The item of `tab` on the bar: its glyph at the bar's size over its name.
+    /// The item of `tab` on the bar: its glyph at the bar's size over its name, filled while it is chosen (rule 7).
     static func item(_ tab: AirTab) -> UITabBarItem {
         let glyph = AirIcon.image(tab.glyph, side: KQSize.iconBar)
-        let item = UITabBarItem(title: tab.title, image: glyph, selectedImage: glyph)
+        let filled = AirIcon.image(tab.glyph + "-filled", side: KQSize.iconBar) ?? glyph
+        let item = UITabBarItem(title: tab.title, image: glyph, selectedImage: filled)
         item.accessibilityIdentifier = tab.accessibilityIdentifier
         return item
     }
@@ -305,6 +306,9 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
 /// system's bar as a floating glass plate with a capsule under the chosen tab, whatever UIDesignRequiresCompatibility
 /// asks, and the kit's bar is flat: the ground of the screens with a hairline over it, each tab its glyph over its name,
 /// the chosen one in the action colour with no capsule, the others in ink-2. The same bar on every iOS.
+/// KHANDAQ (task 56, APP-15 level 2a, design/DESIGN.md "Colours of the whole app"): on a person's bars it takes their
+/// roles, as Android's bar does: its ground bar, the hairline bar-line, the tabs bar-ink-2, the chosen one bar-accent,
+/// the dot of a mark bar-ink. The bar draws its own ground: ThemeChrome passes over it.
 final class AirTabBar: UIView {
     /// The height of the tabs over the safe area, as the system's bar had.
     static let height: CGFloat = 49
@@ -347,10 +351,11 @@ final class AirTabBar: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The kit's surface under the tabs and the hairline over them, in the palette in force.
+    /// The kit's surface under the tabs and the hairline over them, in the palette in force; a person's bars and their
+    /// hairline on a side that has them.
     func applyTheme() {
-        backgroundColor = KQColor.surface
-        rule.backgroundColor = KQColor.line
+        backgroundColor = KQColor.bar(.bar, or: KQColor.surface)
+        rule.backgroundColor = KQColor.bar(.barLine, or: KQColor.line)
     }
 
     /// The buttons of `tabs`, in their order.
@@ -374,28 +379,35 @@ final class AirTabBar: UIView {
     }
 }
 
-/// A tab of AirTabBar: its glyph (22) over its name, in ink-2, the chosen one in the action colour at 600; the still dot
-/// of a mark at the glyph's top end corner. One button for VoiceOver, selected while chosen; at the largest text sizes
-/// a long press shows it large, as the system's bar does.
+/// A tab of AirTabBar: its glyph (22) over its name, in ink-2, the chosen one in the action colour at 600, its glyph
+/// filled (rule 7); the still dot of a mark at the glyph's top end corner. On a person's bars the roles of a bar take
+/// those colours (bar-ink-2, bar-accent, the dot bar-ink). One button for VoiceOver, selected while chosen; at the
+/// largest text sizes a long press shows it large, as the system's bar does, with the glyph on the bar.
 final class AirTabButton: UIControl {
     let tab: AirTab
     let glyph = UIImageView()
     let name = UILabel()
     let dot = UIView()
+    /// The tab's glyph, outlined, and filled while the tab is chosen (kq-<name>-filled, else the outline).
+    private let outline: UIImage?
+    private let filled: UIImage?
 
     init(tab: AirTab) {
         self.tab = tab
+        let outline = AirIcon.image(tab.glyph, side: KQSize.iconBar)
+        self.outline = outline
+        filled = AirIcon.image(tab.glyph + "-filled", side: KQSize.iconBar) ?? outline
         super.init(frame: .zero)
         accessibilityIdentifier = tab.accessibilityIdentifier
         isAccessibilityElement = true
         accessibilityLabel = tab.title
-        glyph.image = AirIcon.image(tab.glyph, side: KQSize.iconBar)
+        glyph.image = outline
         glyph.contentMode = .center
         name.text = tab.title
         name.textAlignment = .center
         name.adjustsFontSizeToFitWidth = true
         name.minimumScaleFactor = 0.8
-        dot.backgroundColor = KQColor.accent
+        dot.backgroundColor = KQColor.bar(.barInk, or: KQColor.accent)
         dot.layer.cornerRadius = KQSize.dot / 2
         dot.isHidden = true
         for view in [glyph, name, dot] as [UIView] {
@@ -418,7 +430,6 @@ final class AirTabButton: UIControl {
         ])
         showsLargeContentViewer = true
         largeContentTitle = tab.title
-        largeContentImage = glyph.image
         addInteraction(UILargeContentViewerInteraction())
         update()
     }
@@ -440,7 +451,9 @@ final class AirTabButton: UIControl {
     }
 
     private func update() {
-        let colour = isSelected ? KQColor.accent : KQColor.ink2
+        let colour = isSelected ? KQColor.bar(.barAccent, or: KQColor.accent) : KQColor.bar(.barInk2, or: KQColor.ink2)
+        glyph.image = isSelected ? filled : outline
+        largeContentImage = glyph.image
         glyph.tintColor = colour
         name.textColor = colour
         name.font = isSelected ? KQFont.unscaled(.navigation, weight: 600) : KQFont.unscaled(.navigation)

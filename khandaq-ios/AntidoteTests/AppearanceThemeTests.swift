@@ -265,6 +265,36 @@ final class AppearanceThemeTests: XCTestCase {
                        "the document keeps the screens it was given")
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2a): a change of a person's bars alone makes the app again, though the table of
+    /// the side on the screen stays as it was (AppCoordinator.makesAgain, KQPalette.drawsSide): the bar of the tabs
+    /// takes the bars in force as it is made. Bars that come or go on the side not on the screen only restyle the
+    /// window, as any change there does.
+    func testAChangeOfBarsAloneMakesTheAppAgain() throws {
+        func opened(_ light: KQSeeds) throws -> KQPalette {
+            let custom: [String: Any] = ["base": "air", "light": light.document, "dark": [String: Any]()]
+            ThemeAppearance.openProfile(stored: try stored(["theme": "custom", "custom": custom]),
+                                        before: .system) { _ in }
+            return KQPalette.current
+        }
+        var light = KQSeeds(screens: 0xFFF4E0FF)
+        let withoutBars = try opened(light)
+        light.bars = 0x00675AFF
+        let withBars = try opened(light)
+        XCTAssertEqual(withBars.light, withoutBars.light, "the table of the light side stays")
+        XCTAssertNotNil(withBars.lightBars, "the bars of the light side are drawn")
+        for (palette, applied, what) in [(withBars, withoutBars, "bars that come"),
+                                         (withoutBars, withBars, "bars that go")] {
+            XCTAssertTrue(AppCoordinator.makesAgain(dark: false, appliedDark: false, palette: palette,
+                                                    applied: applied), "\(what), the light side on the screen")
+            XCTAssertFalse(AppCoordinator.makesAgain(dark: true, appliedDark: true, palette: palette,
+                                                     applied: applied), "\(what), the dark side on the screen")
+        }
+        XCTAssertFalse(AppCoordinator.makesAgain(dark: false, appliedDark: false, palette: withBars,
+                                                 applied: withBars), "the same bars")
+        XCTAssertTrue(AppCoordinator.makesAgain(dark: true, appliedDark: false, palette: withBars,
+                                                applied: withBars), "the other side on the screen")
+    }
+
     func testAPreviewWritesNothingUntilApplyAndCancelPutsTheThemeInForceBack() throws {
         var saves = 0
         var kept: String? = try stored(["theme": "air", "x-newer": 7])

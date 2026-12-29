@@ -98,8 +98,8 @@ struct KQSeeds: Equatable {
     }
 
     /// The person's colours of a side of the appearance document (design/DESIGN.md, "The document"): each seed a
-    /// #rrggbb in any case; anything else is left out. The four of the conversation only: bars and screens are
-    /// passed over until iOS draws them (APP-15 level 2).
+    /// #rrggbb in any case; anything else is left out. The four of the conversation only, for Your colours and the
+    /// screen of an import, which show no bars and screens yet (their level 3 of APP-15).
     init(document: [String: Any]) {
         self.init(document: document, app: false)
     }
@@ -559,8 +559,8 @@ enum KQDerive {
     }
 
     /// The palette of one side from the Air palette and the seeds of the conversation (derive.Model.derive_palette):
-    /// a person's bars and screens are passed over, since iOS does not draw them yet (APP-15 level 2). The contrast
-    /// rules that still do not hold come with it.
+    /// a person's bars and screens are passed over, as Your colours and the screen of an import pass over them (their
+    /// level 3 of APP-15). The contrast rules that still do not hold come with it.
     static func palette(_ seeds: KQSeeds, variant: KQVariant) -> (palette: [UInt32], failures: [KQRuleFailure]) {
         let drawn = derived(seeds.conversation, variant: variant)
         return (drawn.palette, drawn.failures)
@@ -812,8 +812,9 @@ enum KQDerive {
         return KQDeriveTokens.seeds(theme: theme, dark: variant.isDark)
     }
 
-    /// What the app draws for a person's colours of a side over an authored theme: the palette alone, without the
-    /// warnings and their fixes. Their bars and screens are passed over (KQDerive.palette).
+    /// What Your colours and the screen of an import draw for a person's colours of a side over an authored theme: the
+    /// palette alone, without the warnings and their fixes. Their bars and screens are passed over (KQDerive.palette);
+    /// the palette in force draws them (KQPalette(base:black:light:dark:)).
     static func customPalette(base theme: String, colours: KQSeeds, variant: KQVariant) -> [UInt32] {
         return palette(themeSeeds(theme, variant: variant).laying(colours), variant: variant).palette
     }
@@ -821,7 +822,7 @@ enum KQDerive {
     /// A person's colours of a side over an authored theme (derive.Model.custom_palette): the theme's seeds with
     /// theirs on top, derived, and the warnings: one per seed and code, in the order unreadable, hard-to-read,
     /// blends, sides, meaning, accent-meaning, marks, each with its fix. Their bars and screens are passed over, as
-    /// the palette in force passes over them; `app` gives them.
+    /// Your colours passes over them; `app` gives them.
     static func custom(base theme: String, colours: KQSeeds, variant: KQVariant)
         -> (palette: [UInt32], warnings: [KQWarning]) {
         let seeds = themeSeeds(theme, variant: variant).laying(colours.conversation)
@@ -832,8 +833,8 @@ enum KQDerive {
     /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a person's colours of a side over an authored
     /// theme with their bars and screens (derive.Model.custom_palette): the palette with the screens laid, the roles
     /// of a bar with the bars, the warnings of the seeds of the conversation (what bars and screens break is theirs,
-    /// so a rule counts there only when it breaks without them too), then the warnings of bars and screens. Nothing
-    /// on iOS draws it yet (APP-15 level 2).
+    /// so a rule counts there only when it breaks without them too), then the warnings of bars and screens. The
+    /// palette in force asks it whether the screens hold Apply (drawnSeeds).
     static func app(base theme: String, colours: KQSeeds, variant: KQVariant) -> KQAppColours {
         let seeds = themeSeeds(theme, variant: variant).laying(colours)
         let drawn = derived(seeds, variant: variant)
@@ -854,15 +855,26 @@ enum KQDerive {
     /// draws of a person's colours over a theme on a side, the theme's with theirs laid on top: every one of them,
     /// their screens only while no warning of theirs holds Apply (the guard: Your colours applies no such screens, but
     /// a look imported or synced may bring them, and on them a text could not be read or a mark seen), as Android's
-    /// KqDerive.drawnSeeds. Not yet: the four of the conversation only (APP-15 level 2a, the red step).
+    /// KqDerive.drawnSeeds.
     static func drawnSeeds(base theme: String, colours: KQSeeds, variant: KQVariant) -> KQSeeds {
-        return themeSeeds(theme, variant: variant).laying(colours.conversation)
+        var drawn = colours
+        if screensHoldApply(base: theme, colours: colours, variant: variant) {
+            drawn.screens = nil
+        }
+        return themeSeeds(theme, variant: variant).laying(drawn)
     }
 
-    /// KHANDAQ (task 56): whether a person's screens give a warning that holds Apply on a side (KQAppWarning.blocks).
-    /// Not yet: never (APP-15 level 2a, the red step).
+    /// KHANDAQ (task 56): whether a person's screens give a warning that holds Apply on a side (KQAppWarning.blocks):
+    /// of what `app` finds, without the fixes it looks for.
     static func screensHoldApply(base theme: String, colours: KQSeeds, variant: KQVariant) -> Bool {
-        return false
+        guard colours.screens != nil else {
+            return false
+        }
+        let seeds = themeSeeds(theme, variant: variant).laying(colours)
+        let known = failurePairs(seeds, variant: variant)
+        return appFound(seeds, drawn: derived(seeds, variant: variant), known: known).contains {
+            $0.seed == .screens && KQDeriveTokens.appBlocking.contains($0.code)
+        }
     }
 
     /// The warnings of a person's colours of the conversation on a side derived from `seeds`: one per seed and code,
@@ -1123,10 +1135,16 @@ extension KQPalette {
     /// KHANDAQ (task 16, stage 2b, part 3): a person's colours over an authored theme, as the palette in force draws
     /// them (design/DESIGN.md, "The palette in force"): each side the base's with the person's seeds of that side
     /// derived over it, the dark side black when asked; derived here once, then looked up as any palette is.
+    /// KHANDAQ (task 56, APP-15 level 2a, "Colours of the whole app"): every seed of a side, its bars among them with
+    /// the roles of a bar, and its screens while they hold no Apply (KQDerive.drawnSeeds).
     init(base: String, black: Bool, light: KQSeeds, dark: KQSeeds) {
         let known = KQPalette.themes.contains(base) ? base : "air"
-        self.init(theme: known, black: black,
-                  light: KQDerive.customPalette(base: known, colours: light, variant: .light),
-                  dark: KQDerive.customPalette(base: known, colours: dark, variant: black ? .black : .dark))
+        let darkVariant: KQVariant = black ? .black : .dark
+        let lightSide = KQDerive.derived(KQDerive.drawnSeeds(base: known, colours: light, variant: .light),
+                                         variant: .light)
+        let darkSide = KQDerive.derived(KQDerive.drawnSeeds(base: known, colours: dark, variant: darkVariant),
+                                        variant: darkVariant)
+        self.init(theme: known, black: black, light: lightSide.palette, dark: darkSide.palette,
+                  lightBars: lightSide.bars, darkBars: darkSide.bars)
     }
 }

@@ -235,6 +235,13 @@ enum ThemeChrome {
             return
         }
 
+        // KHANDAQ (task 56, APP-15 level 2a): nor into the bar of the tabs (AirTabBar). Its ground is its own, dynamic,
+        // a person's bars where they are set (KQColor.bar); its stack, glyphs and names, clear, took the normal
+        // background here, the surface of the side the theme was made for, and stood in it over that ground.
+        if view is AirTabBar {
+            return
+        }
+
         if let tableView = view as? UITableView {
             let isGrouped = tableView.style == .grouped
             tableView.backgroundColor = isGrouped

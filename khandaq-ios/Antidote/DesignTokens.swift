@@ -418,10 +418,12 @@ struct KQPalette: Equatable {
     }
 
     /// KHANDAQ (task 56, APP-15 level 2a): whether this palette draws the dark side or the light one as `other` does,
-    /// so the app need not be made again for it (AppCoordinator). Not yet: the table of the side alone (APP-15
-    /// level 2a, the red step).
+    /// its table and the roles of a bar there, so the app need not be made again for it (AppCoordinator).
     func drawsSide(dark isDark: Bool, like other: KQPalette) -> Bool {
-        return (isDark ? dark : light) == (isDark ? other.dark : other.light)
+        if isDark {
+            return dark == other.dark && darkBars == other.darkBars
+        }
+        return light == other.light && lightBars == other.lightBars
     }
 
     /// Every role of an authored theme on a side (light, dark or black), in the order of KQColorRole; nil for a

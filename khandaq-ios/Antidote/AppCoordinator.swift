@@ -174,14 +174,20 @@ class AppCoordinator {
     /// Rebuilds the interface only when the palette really changes. Otherwise the window style is
     /// all that differs, and rebuilding the session for it would flash the whole screen for nothing.
     func reloadAppearanceIfPaletteChanged() {
-        let dark = ThemeAppearance.isDarkMode
-        // Black on the light side draws nothing new: only the side on the screen counts.
-        let paletteChanged = !KQPalette.current.drawsSide(dark: dark, like: appliedPalette)
-        guard dark != appliedDarkMode || paletteChanged else {
+        guard AppCoordinator.makesAgain(dark: ThemeAppearance.isDarkMode, appliedDark: appliedDarkMode,
+                                        palette: KQPalette.current, applied: appliedPalette) else {
             ThemeChrome.applyWindowStyle(window, theme: theme)
             return
         }
         reloadAppearance()
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a): whether the interface is made again: another side on the screen, or a
+    /// palette that draws the side on the screen otherwise than `applied`, the one the interface was built with, its
+    /// table or the roles of a bar there (KQPalette.drawsSide): a change of a person's bars alone makes it again.
+    static func makesAgain(dark: Bool, appliedDark: Bool, palette: KQPalette, applied: KQPalette) -> Bool {
+        // Black on the light side draws nothing new: only the side on the screen counts.
+        return dark != appliedDark || !palette.drawsSide(dark: dark, like: applied)
     }
 
     /// KHANDAQ (task 16): the theme of what opens next, a profile or the sign-in, taken before its first screen is

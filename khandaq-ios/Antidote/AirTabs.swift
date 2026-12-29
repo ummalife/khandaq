@@ -314,7 +314,8 @@ final class AirTabBar: UIView {
 
     private(set) var buttons: [AirTab: AirTabButton] = [:]
     private let stack = UIStackView()
-    private let rule = UIView()
+    /// The hairline over the bar.
+    let rule = UIView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)

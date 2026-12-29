@@ -850,6 +850,21 @@ enum KQDerive {
                             appWarnings: appWarnings(seeds, variant: variant, drawn: drawn, known: known))
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2a, design/DESIGN.md "Colours of the whole app"): the seeds the palette in force
+    /// draws of a person's colours over a theme on a side, the theme's with theirs laid on top: every one of them,
+    /// their screens only while no warning of theirs holds Apply (the guard: Your colours applies no such screens, but
+    /// a look imported or synced may bring them, and on them a text could not be read or a mark seen), as Android's
+    /// KqDerive.drawnSeeds. Not yet: the four of the conversation only (APP-15 level 2a, the red step).
+    static func drawnSeeds(base theme: String, colours: KQSeeds, variant: KQVariant) -> KQSeeds {
+        return themeSeeds(theme, variant: variant).laying(colours.conversation)
+    }
+
+    /// KHANDAQ (task 56): whether a person's screens give a warning that holds Apply on a side (KQAppWarning.blocks).
+    /// Not yet: never (APP-15 level 2a, the red step).
+    static func screensHoldApply(base theme: String, colours: KQSeeds, variant: KQVariant) -> Bool {
+        return false
+    }
+
     /// The warnings of a person's colours of the conversation on a side derived from `seeds`: one per seed and code,
     /// in the order unreadable, hard-to-read, blends, sides, meaning, accent-meaning, marks, each with its fix.
     private static func warnings(_ seeds: KQSeeds, colours: KQSeeds, variant: KQVariant, palette p: [UInt32],

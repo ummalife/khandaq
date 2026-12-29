@@ -176,8 +176,7 @@ class AppCoordinator {
     func reloadAppearanceIfPaletteChanged() {
         let dark = ThemeAppearance.isDarkMode
         // Black on the light side draws nothing new: only the side on the screen counts.
-        let paletteChanged = (dark ? KQPalette.current.dark : KQPalette.current.light)
-            != (dark ? appliedPalette.dark : appliedPalette.light)
+        let paletteChanged = !KQPalette.current.drawsSide(dark: dark, like: appliedPalette)
         guard dark != appliedDarkMode || paletteChanged else {
             ThemeChrome.applyWindowStyle(window, theme: theme)
             return

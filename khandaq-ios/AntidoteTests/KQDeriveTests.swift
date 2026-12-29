@@ -366,10 +366,11 @@ final class KQDeriveTests: XCTestCase {
         }
     }
 
-    /// KHANDAQ (task 56, APP-15 level 1): nothing on iOS draws a person's bars and screens yet. The seeds a document's
-    /// side gives, a person's colours with their warnings and the palette in force are those of the conversation's
-    /// seeds alone, whatever bars and screens lie beside them.
-    func testThePaletteInForcePassesOverBarsAndScreens() throws {
+    /// KHANDAQ (task 56, APP-15 level 1; level 2a): Your colours and the preview of an import do not show a person's
+    /// bars and screens yet (their level 3): the seeds a document's side gives them, a person's colours with their
+    /// warnings and the palette they draw are those of the conversation's seeds alone, whatever bars and screens lie
+    /// beside them. The palette in force draws them (testThePaletteInForceTakesEverySeedButScreensThatHoldApply).
+    func testYourColoursPassOverBarsAndScreens() throws {
         let custom = try XCTUnwrap(try app("custom") as? [[String: Any]])
         XCTAssertTrue(custom.contains { ($0["custom"] as? [String: String])?["screens"] != nil })
         for vector in custom {
@@ -384,12 +385,45 @@ final class KQDeriveTests: XCTestCase {
             let without = KQDerive.custom(base: base, colours: four, variant: variant)
             XCTAssertEqual(withThem.palette, without.palette, name)
             XCTAssertEqual(withThem.warnings, without.warnings, name)
-            let light = variant == .light ? every : KQSeeds(), dark = variant == .light ? KQSeeds() : every
-            let drawn = KQPalette(base: base, black: variant == .black, light: light, dark: dark)
-            let plain = KQPalette(base: base, black: variant == .black, light: light.conversation,
-                                  dark: dark.conversation)
-            XCTAssertEqual(drawn.light, plain.light, name)
-            XCTAssertEqual(drawn.dark, plain.dark, name)
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a, design/DESIGN.md "Colours of the whole app"): the palette in force takes a
+    /// person's screens only while no warning of theirs holds Apply (the guard), on either side; every other seed,
+    /// their bars among them, it takes as it is, laid over the theme's (KQDerive.drawnSeeds, as Android's
+    /// KqDerive.drawnSeeds of level 4). Against every case of the vectors "app" "custom": whether the screens of a case
+    /// hold Apply is what its warnings say.
+    func testThePaletteInForceTakesEverySeedButScreensThatHoldApply() throws {
+        var held = Set<KQVariant>()
+        var drawn = Set<KQVariant>()
+        for vector in try XCTUnwrap(try app("custom") as? [[String: Any]]) {
+            let (base, variant, colours, name) = try appCase(vector)
+            let warnings = try XCTUnwrap(vector["warnings"] as? [[String: Any]], name)
+            let holds = warnings.contains { $0["seed"] as? String == "screens" && $0["blocks"] as? Bool == true }
+            var withoutScreens = colours
+            withoutScreens.screens = nil
+            XCTAssertEqual(KQDerive.screensHoldApply(base: base, colours: colours, variant: variant), holds, name)
+            XCTAssertEqual(KQDerive.drawnSeeds(base: base, colours: colours, variant: variant),
+                           KQDerive.themeSeeds(base, variant: variant).laying(holds ? withoutScreens : colours), name)
+            if colours.screens != nil {
+                if holds {
+                    held.insert(variant)
+                } else {
+                    drawn.insert(variant)
+                }
+            }
+        }
+        XCTAssertEqual(held, [.light, .dark], "screens held on both sides")
+        XCTAssertEqual(drawn, [.light, .black], "screens drawn on the light side and the black one")
+        // A warning of the conversation that holds Apply keeps the screens drawn: the guard is theirs alone.
+        for (variant, screens) in [(KQVariant.light, UInt32(0xFFFCF7FF)), (.dark, UInt32(0x262A30FF))] {
+            let colours = KQSeeds(bubbleOwn: 0x777777FF, screens: screens)
+            let warnings = KQDerive.app(base: "air", colours: colours, variant: variant).warnings
+            XCTAssertTrue(warnings.contains { $0.seed == .bubbleOwn && $0.code == .unreadable },
+                          "\(variant.rawValue): the bubble holds Apply, \(warnings)")
+            XCTAssertFalse(KQDerive.screensHoldApply(base: "air", colours: colours, variant: variant), variant.rawValue)
+            XCTAssertEqual(KQDerive.drawnSeeds(base: "air", colours: colours, variant: variant),
+                           KQDerive.themeSeeds("air", variant: variant).laying(colours), variant.rawValue)
         }
     }
 

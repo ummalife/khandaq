@@ -635,6 +635,30 @@ of the run above with the same local patch:
 - One window, each build once, one after the other; the CPU does not tell the builds apart beyond the window's
   spread (section 6, the run above).
 
+**Step 5: a file of ours that waits under rule 7, and its caption** (GRP-28, 29.12.2026).
+
+- A push wake, once the sender's message is in, holds while a call or a file goes either way or something of ours
+  waits to go to a contact or a group online (`PushWakeRule`); the background and the calm list keep toxcore's pace
+  while a file goes (`IdleIterationPolicy`). A file of ours loading in a group counted as going, and a row of ours
+  queued in a group online as waiting to go.
+- In a private group, a file of ours that rule 7 decides for waits in the group's queue while no member it goes to
+  is online, and its caption waits for the file's offer (DESIGN-ngc-signed-history-sync.md section 12, rule 7).
+  Nothing of either can go then, yet both held each push wake to its 25 s, and the file held toxcore's pace.
+- Now the groups' manager keeps in memory what the check of a group's queue found waiting so: the file, at its send
+  and at each flush, and each row of a caption that a flush kept for its file's offer
+  (`groupMessageWaitsUnderRule7:`). The look of a wake every half second and the pace pass those rows by, read from
+  that memory alone, with no query of the database and no wait on the tox queue.
+- A member who joins the group makes such a file count again until the next flush of the group's queue, which comes
+  3 s after the join: with a member it goes to online the file goes, else it waits so again. A caption counts again
+  from its file's offer, as the queue that sent the offer tells it, before the flush the offer brings; a member's
+  join leaves it as it is.
+- After a start of the app such rows count as before until a flush of their group finds them waiting so.
+- The pace is set at its own moments, so the loop may run at the idle pace until the first packet of a file that
+  goes after such a wait; that packet holds toxcore's pace 30 s, as each packet of a file of ours does (step 4b).
+- Every other wait counts as before: a group not ready to send, and a caption held for its album until its file's
+  offer.
+- Unit tests on the simulator only (GroupFileLiveSignatureTests); not measured on this stand or on a phone.
+
 ### toxcore: a text acknowledged in the pass that takes it (PWR-01, prompt ack, every client, 16.12.2026)
 
 The receipts of about 1 s at the full pace above.

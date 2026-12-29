@@ -885,7 +885,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             }
             self.sendFile(file.path, toChat: chat)
             self.askAgainOfShare()
-        }, toGroup: { [weak self] file, chat in
+        }, toGroup: { [weak self] file, chat, _ in
             self?.sendOpenedFile(file.path, toGroup: chat)
             self?.askAgainOfShare()
         })
@@ -1055,6 +1055,15 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             outcomes.append(ForwardTargets.Outcome(id: one.id, title: one.title, went: true, refusal: ""))
         }
         return outcomes
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): a file opened in Khandaq handed to the group of `chat`
+    /// with `place`, the place chosen for a group with topics: `send` sends it with the topic it goes into, nil for
+    /// General and a group without topics; what comes back is why the chat opens after it.
+    static func openedFile(to chat: OCTChat, at place: ForumTopicPlace?, groups: OCTSubmanagerGroups,
+                           send: (String?) -> Void) -> ForumTopicOpening.Reason {
+        send(nil)
+        return .open
     }
 
     /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): the comment and the texts of a share to a

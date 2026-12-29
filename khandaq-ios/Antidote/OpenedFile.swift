@@ -74,7 +74,9 @@ final class OpenedFileQuestion {
         /// Nil for a file that is no profile, and in a space that takes none.
         let moveIn: ((URL) -> Void)?
         let toPerson: (URL, OCTFriend) -> Void
-        let toGroup: (URL, OCTChat) -> Void
+        /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): with the place chosen for a group with topics; nil
+        /// for a group without.
+        let toGroup: (URL, OCTChat, ForumTopicPlace?) -> Void
     }
 
     private let file: URL
@@ -220,7 +222,7 @@ extension OpenedFileQuestion: GroupSelectControllerDelegate {
     func groupSelectController(_ controller: GroupSelectController, didSelectGroup chat: OCTChat) {
         hand {
             if !chat.isInvalidated {
-                self.answers.toGroup(self.file, chat)
+                self.answers.toGroup(self.file, chat, nil)
             }
         }
     }

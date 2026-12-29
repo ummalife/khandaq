@@ -871,14 +871,22 @@ This section takes the second way.
    as a text of the group, to the members online, and its wake goes only to the contacts of the members for whom
    that bullet holds. While it waits so, it is no work for the outbox passes.
 
-   iOS (29.12.2026) sends its own file in chunks in such a group by that bullet too, at its first send, a send again
+   iOS (29.12.2026) sends its own file in such a group by that bullet too, at its first send, a send again
    and its resume: from the first packet that bullet decides for, a file written after the time this device first ran
    with that condition, its BEGIN and what follows it, its `02 52` and its chunks among them, go only to a member for
    whom that bullet holds, to each alone, and nothing more of it to the group. Whether the bullet decides, with the
    privacy of the group read then, and for whom it holds are asked before each packet and again as the pace lets it
    go: a ban or a removal of a member there, and a change of the group's history for new members, count from the next
    packet, and once the bullet no longer decides the file goes on alone to each member online to the end of the send.
-   While none of them is online the file waits in the group's queue.
+   While none of them is online the file waits in the group's queue. A file of one packet goes so too, as its BEGIN,
+   its `02 52` and its one chunk, in place of its `01 11` to the group, when the bullet decides for it as its send
+   starts or as the pace lets its `01 11` go.
+
+   iOS (29.12.2026) wakes for such a file, and for its caption, only the contacts of the members for whom that bullet
+   holds, online or not (docs/PUSH_PREVIEWS.md, "Who is woken"). While the bullet decides for the file, its caption,
+   and the line of a forward of it, goes to the group only once the file was offered in that run of the app, after a
+   restart too, as long as the file is still to go: not sent, or called off or failed, which Send again sends. It goes
+   then as a text of the group, to the members online.
 
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;

@@ -17,7 +17,8 @@ import XCTest
  nothing more of it, and its BEGIN first should the rule let the file go to it again. A member that stopped the file
  gets nothing more of it until it asks for it again, and once each member left stopped it the send ends as one that
  went whole. With no member to go to for 5 s it ends as one with no member, and sent again it goes on from the chunk it
- reached.
+ reached. A file of ours of one packet goes so too, as its BEGIN, its 02 52 and its one chunk, once rule 7 decides for
+ it as its send starts or before its 01 11 goes; else its 01 11 goes to the group, as before (29.12.2026).
 
  The transfer of objcTox on a bed of its own (OwnSendBed): group 0, private unless a test says otherwise; the members
  online, each with the key its peer id names (A at peer 1 and B at peer 2), as toxcore says at that moment; a rule 7
@@ -29,6 +30,9 @@ final class GroupFileOwnSendRuleTests: XCTestCase {
     private static let size = 4 * GroupFileTransferBed.chunkPayload + 100
     /// The whole send to a member alone: its BEGIN, its 02 52 and its chunks.
     private static let whole = ["begin", "02 52", "0", "1", "2", "3", "4"]
+    /// A file of one packet, and the whole of it to a member alone: its BEGIN, its 02 52 and its one chunk.
+    private static let onePacket = 20_000
+    private static let wholeOfOnePacket = ["begin", "02 52", "0"]
     private static let noMember = 5
     private var folder: URL!
 
@@ -324,6 +328,90 @@ final class GroupFileOwnSendRuleTests: XCTestCase {
         }
     }
 
+    // MARK: - A file of ours of one packet (29.12.2026)
+
+    /// While rule 7 decides, our file of one packet goes as a file in chunks goes: to each member online the rule lets
+    /// it go to, alone, as its BEGIN, its 02 52 and its one chunk; nothing of it goes to the group.
+    func testWhileRule7DecidesOurFileOfOnePacketGoesAloneAsItsBeginAndItsOneChunk() throws {
+        let bed = try ruled(admitting: [OwnSendBed.a])
+
+        let ended = bed.send(try writtenOfOnePacket())
+
+        XCTAssertEqual(ended?.sent, true, "the file did not go")
+        XCTAssertEqual(bed.alone.kinds(to: 1), Self.wholeOfOnePacket,
+                       "the file did not go alone as its BEGIN, its 02 52 and its one chunk")
+        XCTAssertEqual(bed.alone.kinds(to: 2), [], "the file went to a member the rule does not let it go to")
+        XCTAssertEqual(bed.toGroup, [], "the file went to the group")
+        XCTAssertEqual(bed.offersTo, [1], "the BEGIN to the member was not told")
+        XCTAssertEqual(bed.offersAlone, 1, "the offer to members alone was not told once")
+        XCTAssertEqual(bed.offersToGroup, 0, "an offer to the group was told")
+    }
+
+    /// Where rule 7 does not decide, in a group whose privacy does not read as private or by the rule itself, our file
+    /// of one packet goes to the group as before: its 01 11, then its 02 52, with one offer to the group.
+    func testWhereRule7DoesNotDecideOurFileOfOnePacketGoesToTheGroupAsBefore() throws {
+        for publicGroup in [true, false] {
+            let bed = try ruled(admitting: [OwnSendBed.a])
+            if publicGroup {
+                bed.setPrivate(false)
+            } else {
+                bed.rule.deciding = false
+            }
+
+            XCTAssertEqual(bed.send(try writtenOfOnePacket())?.sent, true, "the file did not go")
+
+            let which = publicGroup ? "a public group" : "a rule that does not decide"
+            XCTAssertEqual(bed.toGroup, ["single", "02 52"], "\(which): the file did not go to the group")
+            XCTAssertEqual(bed.alone.all.count, 0, "\(which): a packet of the file went to a member alone")
+            XCTAssertEqual(bed.offersToGroup, 1, "\(which): the offer to the group was not told once")
+            XCTAssertEqual(bed.offersAlone, 0, "\(which): an offer to members alone was told")
+        }
+    }
+
+    /// Once the group's privacy reads as private after the send of our file of one packet started, before its 01 11
+    /// goes, the 01 11 goes nowhere: the file goes alone, as its BEGIN, its 02 52 and its one chunk, to each member the
+    /// rule lets it go to.
+    func testOnceTheGroupTurnsPrivateBeforeOurFileOfOnePacketGoesItGoesAlone() throws {
+        let bed = try ruled(admitting: [OwnSendBed.a])
+        bed.setPrivate(false)
+        let made = GroupFileStopValue(false)
+        // The 02 52 of the 01 11 is made before the 01 11 waits for its pace: the group turns private there.
+        bed.transfer.ownFileSignatureBlock = { [unowned bed] _, _, _, offer, _ in
+            let bytes = [UInt8](offer)
+            if !made.value, bytes.count > 7, bytes[7] == 0x11 {
+                made.value = true
+                bed.setPrivate(true)
+            }
+            return OwnSendBed.signature
+        }
+
+        XCTAssertEqual(bed.send(try writtenOfOnePacket())?.sent, true, "the file did not go")
+
+        XCTAssertTrue(made.value, "the send did not start as one of a 01 11 to the group")
+        XCTAssertEqual(bed.toGroup, [], "the 01 11 went to the group")
+        XCTAssertEqual(bed.alone.kinds(to: 1), Self.wholeOfOnePacket,
+                       "the file did not go alone as its BEGIN, its 02 52 and its one chunk")
+        XCTAssertEqual(bed.alone.kinds(to: 2), [], "the file went to a member the rule does not let it go to")
+        XCTAssertEqual(bed.offersToGroup, 0, "an offer to the group was told")
+        XCTAssertEqual(bed.offersAlone, 1, "the offer to members alone was not told once")
+    }
+
+    /// With no member online the rule lets our file of one packet go to, nothing of it goes, to the group or to any
+    /// member, and after 5 s the send ends as one with no member, as one of a file in chunks does.
+    func testWithNoMemberOnlineItGoesToOurFileOfOnePacketEndsWithNoMember() throws {
+        let bed = try ruled(admitting: [OwnSendBed.c])
+        let start = bed.now
+
+        let ended = bed.send(try writtenOfOnePacket())
+
+        XCTAssertEqual(ended?.sent, false, "the file went")
+        XCTAssertEqual(ended?.error?.code, Self.noMember, "it did not end as one with no member")
+        XCTAssertGreaterThanOrEqual(bed.now - start, 5_000, "it did not wait 5 s for a member")
+        XCTAssertEqual(bed.alone.all.count, 0, "a packet of the file went to a member")
+        XCTAssertEqual(bed.toGroup, [], "the file went to the group")
+        XCTAssertEqual(bed.offersAlone + bed.offersToGroup, 0, "an offer was told")
+    }
+
     /// A bed whose transfer takes rule 7 for a send of a file of ours, the rule letting the file go to the members of
     /// `keys`; it fails the test before that rule.
     private func ruled(admitting keys: Set<String>) throws -> OwnSendBed {
@@ -335,6 +423,14 @@ final class GroupFileOwnSendRuleTests: XCTestCase {
     private func written() throws -> String {
         let path = folder.appendingPathComponent("talk.m4a").path
         try GroupFileTransferBed.content(count: Self.size, multiplier: 29, offset: 5)
+            .write(to: URL(fileURLWithPath: path))
+        return path
+    }
+
+    /// A file of one packet in the folder of the test.
+    private func writtenOfOnePacket() throws -> String {
+        let path = folder.appendingPathComponent("hello.m4a").path
+        try GroupFileTransferBed.content(count: Self.onePacket, multiplier: 31, offset: 7)
             .write(to: URL(fileURLWithPath: path))
         return path
     }

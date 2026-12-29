@@ -2,7 +2,6 @@ package org.khandaq.messenger.oldandroid;
 
 import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
-import android.os.Build;
 
 import org.junit.Test;
 
@@ -22,12 +21,6 @@ public class EveryScreenTest extends OnOldAndroid
         final Map<String, Throwable> failed = new TreeMap<>();
         for (final ComponentInfo info : ours(PackageManager.GET_ACTIVITIES))
         {
-            if (info.name.endsWith(".AirColoursActivity") && Build.VERSION.SDK_INT > Build.VERSION_CODES.O_MR1)
-            {
-                // Its preview stands in another configuration (KqPalette.Themed): from Android 9 on Robolectric loses
-                // the theme a context is made in that way, a phone does not.
-                continue;
-            }
             try
             {
                 final Screen screen = new Screen(intentOf(info.name));

@@ -112,6 +112,24 @@ final class KqPalette
             applyOverrideConfiguration(configuration);
         }
 
+        /**
+         * Task 56 (APP-15 level 5): its theme starts as a copy of its base's (ContextThemeWrapper.initializeTheme), and
+         * its resources, made for its own configuration, are of an asset manager of their own. Across asset managers
+         * Android 9 copies only the platform's attributes: the app's go, and with them each of the platform's that
+         * points at one of the app's (android:textColorLink at colorAccent), so a TextView made in it could not read
+         * its text appearance. The app's theme fills, before the overlay, what the copy lacks and changes nothing the
+         * copy holds: where the copy keeps every attribute (Android 10 and later), the theme stays as it was.
+         */
+        @Override
+        protected void onApplyThemeResource(final Resources.Theme theme, final int resid, final boolean first)
+        {
+            if (first)
+            {
+                theme.applyStyle(R.style.AppTheme, false);
+            }
+            super.onApplyThemeResource(theme, resid, first);
+        }
+
         @Nullable
         @Override
         public int[] customPalette()

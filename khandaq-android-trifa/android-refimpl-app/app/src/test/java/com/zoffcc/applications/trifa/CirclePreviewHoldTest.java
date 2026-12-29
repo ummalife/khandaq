@@ -12,9 +12,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
@@ -56,8 +54,10 @@ public class CirclePreviewHoldTest
     /** A folder outside the app's own, deleted after the test. */
     @Rule
     public final TemporaryFolder elsewhere = new TemporaryFolder();
+    /** The screens of the test, closed after noCircleAfter has run. */
+    @Rule
+    public final Screens screens = new Screens();
 
-    private final List<ActivityController<Activity>> screens = new ArrayList<>();
     /** What the recorder said over its conversation, in turn. */
     private final List<Integer> said = Collections.synchronizedList(new ArrayList<>());
     /** The names of the circles it sent, in turn. */
@@ -82,10 +82,6 @@ public class CirclePreviewHoldTest
     {
         field("current").set(null, null);
         work();
-        for (final ActivityController<Activity> screen : screens)
-        {
-            screen.pause().stop().destroy();
-        }
     }
 
     @Test
@@ -369,9 +365,7 @@ public class CirclePreviewHoldTest
 
     private Activity screen()
     {
-        final ActivityController<Activity> screen = Robolectric.buildActivity(Activity.class).setup();
-        screens.add(screen);
-        return screen.get();
+        return screens.build(Activity.class).setup().get();
     }
 
     /** A circle of {@code chat} that records, the one in the app. */

@@ -405,7 +405,8 @@ bool Entry::operator==(const Entry& other) const
            && pinned == other.pinned && pinIndex == other.pinIndex && mentioned == other.mentioned
            && mentionCount == other.mentionCount && reactionCount == other.reactionCount
            && reactionEmoji == other.reactionEmoji && photoKey == other.photoKey
-           && tone == other.tone;
+           && tone == other.tone && previewGlyph == other.previewGlyph && glyphAt == other.glyphAt
+           && previewSpoken == other.previewSpoken;
 }
 
 bool Entry::operator!=(const Entry& other) const

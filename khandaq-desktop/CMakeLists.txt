@@ -764,6 +764,9 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/aircallparts.h
   src/widget/air/aircallwindow.cpp
   src/widget/air/aircallwindow.h
+  # KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the line of a chat's row over a picture.
+  src/widget/air/airchatlistmedia.cpp
+  src/widget/air/airchatlistmedia.h
   src/widget/air/airchatparts.cpp
   src/widget/air/airchatparts.h
   src/widget/air/airchatpicker.cpp

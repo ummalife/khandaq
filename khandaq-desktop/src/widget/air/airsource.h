@@ -76,6 +76,29 @@ public:
      */
     static QString rowWords(const ChatLogItem& item, bool named, const QString& words);
     /**
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md sections 1 and 5): what the line of a row says of
+     * an entry: its words, the glyph of a picture, a voice message or an album before them and
+     * where in the words it stands, and what a screen reader hears when it is not the words.
+     */
+    struct RowLine
+    {
+        QString preview;
+        QString glyph;
+        int glyphAt = 0;
+        /** Empty when a screen reader hears preview. */
+        QString spoken;
+        /** The entry whose words the line shows as a caption, a ChatLogIdx; -1 for none. */
+        qint64 caption = -1;
+    };
+    /**
+     * The line of the entry at index (a ChatLogIdx) of log, the newest one its row shows, from
+     * first on: named, after the name of its author (rowWords); personChat, of a chat with a
+     * person, whose captions join as its transcript joins them; group, of a group. Public for the
+     * tests.
+     */
+    static RowLine rowLine(const IChatLog& log, size_t first, size_t index, bool named,
+                           bool personChat, bool group);
+    /**
      * The mark of the row for our text at index (a ChatLogIdx) of log. KHANDAQ (30.11.2026): in a
      * group the one the transcript shows (ChatWidget::statusOf): one check once it went, two once
      * a member confirmed it, one for a private message to a member. Public for the tests.
@@ -235,7 +258,8 @@ private:
          * (shownTime), which the row says: a text of a person that came late, when it was sent.
          */
         QDateTime shownTime;
-        QString preview;
+        /** The line of the last item (rowLine). */
+        RowLine line;
         Air::Delivery delivery = Air::Delivery::None;
         /** The last item is our own message still waiting for its receipt. */
         bool lastPending = false;
@@ -251,7 +275,8 @@ private:
     void forget(const QString& entryId);
     /** When the request of a contact made by accepting it came, in seconds since 1970; else 0. */
     qint64 askedSeconds(const ToxPk& publicKey) const;
-    Conversation read(const IChatLog& log, bool group) const;
+    /** personChat: of a chat with a person (rowLine); groups and Saved Messages are not. */
+    Conversation read(const IChatLog& log, bool group, bool personChat) const;
     /** nodeOnline: whether our own node is online (Air::nodeOnline); if not, no presence shows. */
     Air::Entry friendEntry(Friend& frnd, const IChatLog* log, qint64 nowSeconds, bool settling,
                            bool nodeOnline, const QSet<QString>& favorites);

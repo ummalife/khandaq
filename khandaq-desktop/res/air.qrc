@@ -16,6 +16,7 @@
         <file alias="file.svg">../img/air/file.svg</file>
         <file alias="fingerprint.svg">../img/air/fingerprint.svg</file>
         <file alias="image.svg">../img/air/image.svg</file>
+        <file alias="images.svg">../img/air/images.svg</file>
         <file alias="link.svg">../img/air/link.svg</file>
         <file alias="lock.svg">../img/air/lock.svg</file>
         <file alias="mic.svg">../img/air/mic.svg</file>

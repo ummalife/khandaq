@@ -125,9 +125,16 @@ among the rows its log shows around the message, through `ChatListContent.previe
 topics (`ForumTopicListController`); the glyph drawn by `ChatListMedia.drawn`, the kind before the words for a screen
 reader (`ChatListMedia.spokenKind`). **Android** by the same vectors: `ChatListMediaLine`, in the row of a person, of
 Saved Messages, of a group, of a topic and of General (`AirRepository`, `ChatListUiHelper`, `ForumTopicScreens`), the
-kind before the words for a screen reader (`AirRowPreview.spoken`). **The desktop** after the phones; its set of
-glyphs (`img/air`) gains `images`. Each reads `tools/chatlist-line/caption_vectors.json` in its tests, its logs built
-as its tests of `tools/replies` build them.
+kind before the words for a screen reader (`AirRowPreview.spoken`). **The desktop** after the phones, in the row of
+a person, of Saved Messages and of a group: `AirChatListMedia::lineOf`, the glyph of the kind and the caption the
+conversation shows with the picture or the album, found by the conversation's own rule
+(`ChatFileLines::isCaptionOf`, `ChatAlbums`) among the last 100 entries the history keeps in memory
+(`AirSource::rowLine`); the glyph drawn by `AirListView::paintGlyphLine`, in a group after the member's name and
+its colon, as the row writes them (`AirStrings::groupRowWords`), and the kind before the words for a screen reader
+(`Air::Entry::previewSpoken`, `AirStrings::spokenRow`). Its set of glyphs (`img/air`) gains `images`. Each reads
+`tools/chatlist-line/caption_vectors.json` in its tests, its logs built as its tests of `tools/replies` build
+them; the desktop's keeps a text of a person by when it came, so one case goes as it shows it there
+([MESSAGE-TIME-AND-EDITS.md](MESSAGE-TIME-AND-EDITS.md) 2.4.4 is not on the desktop yet).
 
 ## 7. Not in this version
 

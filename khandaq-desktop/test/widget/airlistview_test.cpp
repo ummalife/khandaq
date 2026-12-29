@@ -182,6 +182,7 @@ private slots:
     void aPressThatChoosesKeepsTheKeysInTheList();
     void homeAndEndGoToTheFirstAndTheLastRow();
     void choiceShots();
+    void aPictureLineOpensWithItsGlyph();
 };
 
 /**
@@ -1348,6 +1349,154 @@ void TestAirListView::choiceShots()
         QVERIFY(list.grab().save(QDir(folder).filePath(QStringLiteral("list-%1-chosen.png").arg(language))));
     }
     Translator::translate(QStringLiteral("en"));
+}
+
+namespace {
+/**
+ * KHANDAQ (inbox #256): the columns in which row is drawn otherwise than other, a row of the same
+ * size, by their distance from the edge the interface starts at, in order.
+ */
+QVector<int> columnsApart(const QImage& image, const QRect& row, const QRect& other,
+                          Qt::LayoutDirection direction)
+{
+    QVector<int> columns;
+    for (int dx = 0; dx < row.width(); ++dx) {
+        for (int dy = 0; dy < row.height(); ++dy) {
+            if (image.pixel(row.left() + dx, row.top() + dy)
+                != image.pixel(other.left() + dx, other.top() + dy)) {
+                columns.append(direction == Qt::LeftToRight ? dx : row.width() - 1 - dx);
+                break;
+            }
+        }
+    }
+    std::sort(columns.begin(), columns.end());
+    return columns;
+}
+
+/** How many of columns stand from from on, before to. */
+int columnsIn(const QVector<int>& columns, int from, int to)
+{
+    const auto within = [from, to](int column) { return column >= from && column < to; };
+    return static_cast<int>(std::count_if(columns.cbegin(), columns.cend(), within));
+}
+} // namespace
+
+/**
+ * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): the line of a picture opens with its glyph
+ * and a space, as its words read: before them, in a group after the member's name and its colon;
+ * words too long for the row are cut at their end, never the glyph. In both directions of the
+ * interface, and with words that read the other way round.
+ */
+void TestAirListView::aPictureLineOpensWithItsGlyph()
+{
+    const QString key =
+        QStringLiteral("6A1F0B33E1D3C4B5A69788796A5B4C3D2E1F00112233445566778899AABBCCDD");
+    struct Pass
+    {
+        Qt::LayoutDirection direction;
+        /** The words read the way the interface does. */
+        bool sameWay;
+        QString words;
+        QString member;
+    };
+    // "Fine" and "Hello", and a member named "Guest", in Latin letters and in Arabic.
+    const QVector<Pass> passes{
+        {Qt::LeftToRight, true, QStringLiteral("Fine"), QStringLiteral("Guest")},
+        {Qt::RightToLeft, true, QStringLiteral("\u0645\u0631\u062d\u0628\u0627"),
+         QStringLiteral("\u0636\u064a\u0641")},
+        {Qt::RightToLeft, false, QStringLiteral("Fine"), QStringLiteral("Guest")},
+    };
+    const int side = AirTokens::Size::iconSmall;
+    for (const Pass& pass : passes) {
+        // The member's name and its colon alone, held in the direction of the words by a mark
+        // of direction, which draws nothing, as the line with the words draws them.
+        const bool rightToLeft = pass.words.isRightToLeft();
+        const QString mark = rightToLeft ? QStringLiteral("\u200f") : QStringLiteral("\u200e");
+        const QString name = AirStrings::groupRowWords(QString(), pass.member, key) + mark;
+        const QString named = AirStrings::groupRowWords(pass.words, pass.member, key);
+        const QString longWords = (pass.words + QLatin1Char(' ')).repeated(60);
+        struct Line
+        {
+            QString preview;
+            bool withGlyph;
+            int glyphAt;
+        };
+        // Nothing; the words; the glyph and the words; a member's name alone, with the words,
+        // with the glyph and the words; long words with the glyph and without.
+        const QVector<Line> drawn{
+            {QString(), false, 0}, {pass.words, false, 0},
+            {pass.words, true, 0}, {name, false, 0},
+            {named, false, 0},     {named, true, named.size() - pass.words.size()},
+            {longWords, true, 0},  {longWords, false, 0},
+        };
+        AirListView list;
+        list.setLayoutDirection(pass.direction);
+        list.resize(352, 760);
+        list.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&list));
+        QVector<Air::Entry> entries;
+        for (int at = 0; at < drawn.size(); ++at) {
+            Air::Entry entry = contact(QStringLiteral("f:%1").arg(at), QStringLiteral("Guest"));
+            entry.preview = drawn.at(at).preview;
+            entry.previewGlyph = drawn.at(at).withGlyph ? QStringLiteral("image") : QString();
+            entry.glyphAt = drawn.at(at).glyphAt;
+            entry.activity = 1000 * (drawn.size() - at);
+            entries.append(entry);
+        }
+        list.setSnapshot(Air::build(entries, {}, {}, Air::Filter::All, QString()), QString());
+        QTest::qWait(1500);
+
+        const QImage image = list.viewport()->grab().toImage();
+        QVector<QRect> rows;
+        for (int at = 0; at < drawn.size(); ++at) {
+            const QString lineId = QStringLiteral("entry:f:%1").arg(at);
+            AirListView::SpokenLine line;
+            QVERIFY2(list.spokenLine(lineId, &line), qPrintable(lineId));
+            QVERIFY(image.rect().contains(line.rect));
+            QCOMPARE(line.rect.size(), rows.isEmpty() ? line.rect.size() : rows.first().size());
+            rows.append(line.rect);
+        }
+        const auto apart = [&](int at, int other) {
+            return columnsApart(image, rows.at(at), rows.at(other), pass.direction);
+        };
+        const bool leftToRight = pass.direction == Qt::LeftToRight;
+        const char* const way = leftToRight ? "left to right" : "right to left";
+        const char* const reading = pass.sameWay ? "reading as" : "reading against";
+        QString where = QStringLiteral("%1, the words %2 the interface");
+        where = where.arg(QLatin1String(way), QLatin1String(reading));
+        const QVector<int> wordsInk = apart(1, 0);
+        const QVector<int> glyphInk = apart(2, 0);
+        QVERIFY2(!wordsInk.isEmpty() && !glyphInk.isEmpty(), qPrintable(where));
+        if (!pass.sameWay) {
+            // The words stay at the start of the line; the glyph stands before them as they read,
+            // past their far end, a space between.
+            QVERIFY2(qAbs(glyphInk.first() - wordsInk.first()) <= 1, qPrintable(where));
+            const int beyond = glyphInk.last() - wordsInk.last();
+            QVERIFY2(beyond > 2 && beyond <= side + 12, qPrintable(where));
+            QVERIFY2(columnsIn(apart(2, 1), 0, wordsInk.last() + 3) == 0, qPrintable(where));
+            continue;
+        }
+        // The words moved towards the end by the glyph and a space; the glyph stands where they
+        // began, nothing between it and them.
+        const int moved = glyphInk.last() - wordsInk.last();
+        QVERIFY2(moved > side && moved <= side + 12, qPrintable(where));
+        QVERIFY2(columnsIn(glyphInk, wordsInk.first() - 2, wordsInk.first() + side - 2) >= 6,
+                 qPrintable(where));
+        QVERIFY2(columnsIn(glyphInk, wordsInk.first() + side, wordsInk.first() + moved - 1) == 0,
+                 qPrintable(where));
+        // In a group after the name and its colon, a space between them.
+        const int nameEnd = apart(3, 0).isEmpty() ? -1 : apart(3, 0).last();
+        const QVector<int> withName = apart(5, 0);
+        QVERIFY2(nameEnd > 0 && !withName.isEmpty(), qPrintable(where));
+        QVERIFY2(qAbs(withName.last() - apart(4, 0).last() - moved) <= 1, qPrintable(where));
+        QVERIFY2(columnsIn(withName, nameEnd + 2, nameEnd + 4) == 0, qPrintable(where));
+        QVERIFY2(columnsIn(withName, nameEnd + 3, nameEnd + 3 + side) >= 6, qPrintable(where));
+        // Words too long for the row are cut at their end: the glyph and the first words are
+        // drawn as with few words, and the line ends where it ends without the glyph.
+        const QVector<int> longApart = apart(6, 2);
+        QVERIFY2(!longApart.isEmpty() && longApart.first() > glyphInk.last(), qPrintable(where));
+        QVERIFY2(apart(6, 0).last() <= apart(7, 0).last() + 24, qPrintable(where));
+    }
 }
 
 int main(int argc, char* argv[])

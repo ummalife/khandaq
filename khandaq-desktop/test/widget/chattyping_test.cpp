@@ -126,6 +126,47 @@ const ToxPk personKey(QByteArray::fromHex(
     "6A1F0B33E1D3C4B5A69788796A5B4C3D2E1F00112233445566778899AABBCCDD"));
 /** Typing ends 4 s after the last change of the field, as on iOS; this is well past it. */
 constexpr int pastTheTimerMs = 5500;
+
+/**
+ * KHANDAQ (inbox #256): a photo of author and its caption a second after it, at first and after it
+ * in into, as the history keeps them.
+ */
+void putPhotoWithWords(SessionChatLog& into, size_t first, const ToxPk& author,
+                       const QString& sender, bool ours, const QDateTime& when, const QString& text)
+{
+    ToxFile photo(1, 0, QStringLiteral("photo_0a1b2c3d.jpg"), QString(), 64000,
+                  ours ? ToxFile::SENDING : ToxFile::RECEIVING);
+    photo.resumeFileId = QByteArray(32, '\x31');
+    photo.status = ToxFile::INITIALIZING;
+    into.insertFileAtIdx(ChatLogIdx(first), author, sender,
+                         ChatLogFile{when, photo, Air::EntryMarks()});
+    Message caption;
+    caption.isAction = false;
+    caption.content = text;
+    caption.timestamp = when.addSecs(1);
+    caption.wireId = QByteArray(32, '\x32');
+    into.insertCompleteMessageAtIdx(ChatLogIdx(first + 1), author, sender,
+                                    ChatLogMessage{MessageState::complete, caption,
+                                                   Air::EntryMarks(), QStringList()});
+}
+
+/** KHANDAQ (inbox #256): a log that counts how often its entries before windowStart are read. */
+class CountingLog : public SessionChatLog
+{
+public:
+    using SessionChatLog::SessionChatLog;
+
+    const ChatLogItem& at(ChatLogIdx idx) const override
+    {
+        if (idx < windowStart) {
+            ++below;
+        }
+        return SessionChatLog::at(idx);
+    }
+
+    ChatLogIdx windowStart = ChatLogIdx(0);
+    mutable int below = 0;
+};
 } // namespace
 
 class TestChatTyping : public QObject
@@ -164,6 +205,10 @@ private slots:
     void aDraftWithNoWordsIsNone();
     void aRowWithNoMessageToShowSaysNoTime();
     void aRequestStillWaitingSaysNoTime();
+    void theRowOfAPictureSaysWhatItIsAndItsCaption();
+    void aDraftOrTypingOverAPictureHasNoGlyph();
+    void aRowWhoseGlyphChangedIsAnotherRow();
+    void theRowReadsNoMessageBeforeItsWindow();
 
 private:
     /** The row of the chat entryId as source gives it; an empty one when there is none. */
@@ -941,6 +986,143 @@ void TestChatTyping::aRequestStillWaitingSaysNoTime()
     QCOMPARE(row.previewStyle, Air::PreviewStyle::Hint);
     QCOMPARE(row.timeText, QString());
     QVERIFY(row.activity >= requested.toMSecsSinceEpoch());
+}
+
+/**
+ * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rules 9, 10 and 12): the row of a person, of a group
+ * and of Saved Messages whose last message is the caption of a photo: the glyph of a photo before
+ * the words, after the name of the member in a group, and for a screen reader what it is before
+ * them, as a label and what it labels.
+ */
+void TestChatTyping::theRowOfAPictureSaysWhatItIsAndItsCaption()
+{
+    Core& core = profile->getCore();
+    const QDateTime when = QDateTime::currentDateTime().addSecs(-60);
+    const QString words = QStringLiteral("The sea this morning");
+    const QString spoken = QStringLiteral("Photo: ") + words;
+    auto personLog = std::make_shared<SessionChatLog>(ChatLogIdx(2), core, *friendList, groupList);
+    putPhotoWithWords(*personLog, 0, personKey, person->getDisplayedName(), false, when, words);
+    const ToxPk memberKey(QByteArray(ToxPk::size, '\x4e'));
+    auto groupLog = std::make_shared<SessionChatLog>(ChatLogIdx(2), core, *friendList, groupList);
+    putPhotoWithWords(*groupLog, 0, memberKey, QStringLiteral("Guest"), false, when, words);
+    auto notesLog = std::make_shared<SessionChatLog>(ChatLogIdx(2), core, *friendList, groupList);
+    putPhotoWithWords(*notesLog, 0, core.getSelfPublicKey(), QStringLiteral("Desk"), true, when,
+                      QStringLiteral("Text"));
+    const GroupId groupId(QByteArray(GroupId::size, 'i'));
+    Group* const group = groupList.addGroup(core, 9, groupId, QStringLiteral("Family"), false,
+                                            QStringLiteral("Desk"), *friendList);
+    QVERIFY(group);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, personLog);
+    source.watchGroup(*group, groupLog);
+    source.watchNotes(*notesLog);
+    const Air::Entry personRow = rowOf(source, AirSource::friendEntryId(personKey));
+    const Air::Entry groupRow = rowOf(source, AirSource::groupEntryId(groupId));
+    const Air::Entry savedRow = rowOf(source, AirSource::savedEntryId());
+    groupList.removeGroup(groupId, true);
+
+    QCOMPARE(personRow.previewStyle, Air::PreviewStyle::Message);
+    QCOMPARE(personRow.previewGlyph, QStringLiteral("image"));
+    QCOMPARE(personRow.preview, words);
+    QCOMPARE(personRow.glyphAt, 0);
+    QCOMPARE(personRow.previewSpoken, spoken);
+    QVERIFY2(AirStrings::spokenRow(personRow).contains(spoken),
+             qPrintable(AirStrings::spokenRow(personRow)));
+    const QString named =
+        AirStrings::groupRowWords(words, QStringLiteral("Guest"), memberKey.toString());
+    QCOMPARE(groupRow.previewGlyph, QStringLiteral("image"));
+    QCOMPARE(groupRow.preview, named);
+    QCOMPARE(groupRow.glyphAt, named.size() - words.size());
+    QCOMPARE(groupRow.previewSpoken,
+             AirStrings::groupRowWords(spoken, QStringLiteral("Guest"), memberKey.toString()));
+    QCOMPARE(savedRow.previewGlyph, QStringLiteral("image"));
+    QCOMPARE(savedRow.preview, QStringLiteral("Text"));
+    QCOMPARE(savedRow.previewSpoken, QStringLiteral("Photo: Text"));
+}
+
+/**
+ * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): a draft over a photo and its caption, and the
+ * person typing, have no glyph and are heard as they read.
+ */
+void TestChatTyping::aDraftOrTypingOverAPictureHasNoGlyph()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(ChatLogIdx(2), core, *friendList, groupList);
+    putPhotoWithWords(*chatLog, 0, personKey, person->getDisplayedName(), false,
+                      QDateTime::currentDateTime().addSecs(-60),
+                      QStringLiteral("The sea this morning"));
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    const QString id = AirSource::friendEntryId(personKey);
+    source.setDraft(id, QStringLiteral("Hi"));
+    const Air::Entry draft = rowOf(source, id);
+    source.setDraft(id, QString());
+    emit core.selfLinkChanged(Air::toxConnectionUdp);
+    emit core.friendLinkChanged(personNumber, Air::toxConnectionUdp);
+    source.setTyping(personKey, true);
+    const Air::Entry typing = rowOf(source, id);
+    source.setTyping(personKey, false);
+    QCOMPARE(draft.previewStyle, Air::PreviewStyle::Draft);
+    QCOMPARE(draft.previewGlyph, QString());
+    QCOMPARE(draft.previewSpoken, QString());
+    QCOMPARE(typing.previewStyle, Air::PreviewStyle::Typing);
+    QCOMPARE(typing.previewGlyph, QString());
+    QCOMPARE(typing.previewSpoken, QString());
+}
+
+/**
+ * KHANDAQ (inbox #256): a row whose glyph, the place of its glyph or what is heard of it changed is
+ * another row, which the list draws and tells anew.
+ */
+void TestChatTyping::aRowWhoseGlyphChangedIsAnotherRow()
+{
+    Air::Entry row;
+    row.id = AirSource::friendEntryId(personKey);
+    row.preview = QStringLiteral("The sea this morning");
+    Air::Entry glyph = row;
+    glyph.previewGlyph = QStringLiteral("image");
+    Air::Entry place = glyph;
+    place.glyphAt = 3;
+    Air::Entry heard = glyph;
+    heard.previewSpoken = QStringLiteral("Photo: The sea this morning");
+    QVERIFY(row == Air::Entry(row));
+    QVERIFY(!(row == glyph));
+    QVERIFY(!(glyph == place));
+    QVERIFY(!(glyph == heard));
+}
+
+/**
+ * KHANDAQ (inbox #256): the row of a long chat whose last message is an item of an album reads only
+ * the messages the history keeps in memory, the last 100 (AirSource), never one before them, which
+ * would be read from the disk.
+ */
+void TestChatTyping::theRowReadsNoMessageBeforeItsWindow()
+{
+    Core& core = profile->getCore();
+    const size_t count = 150;
+    const size_t window = 100;
+    auto chatLog = std::make_shared<CountingLog>(ChatLogIdx(count), core, *friendList, groupList);
+    const QDateTime when = QDateTime::currentDateTime().addSecs(-3600);
+    // Albums of two photos, one after another.
+    for (size_t place = 0; place < count; ++place) {
+        Air::Album::Tag tag;
+        tag.albumId = QByteArray(Air::Album::albumIdBytes, static_cast<char>(1 + place / 2));
+        tag.index = static_cast<int>(place % 2);
+        tag.count = 2;
+        ToxFile photo(static_cast<uint32_t>(place), 0, QStringLiteral("photo_%1.jpg").arg(place),
+                      QString(), 64000, ToxFile::RECEIVING);
+        photo.resumeFileId = Air::Album::makeTag(tag);
+        photo.status = ToxFile::INITIALIZING;
+        chatLog->insertFileAtIdx(ChatLogIdx(place), personKey, person->getDisplayedName(),
+                                 ChatLogFile{when.addSecs(static_cast<qint64>(place)), photo,
+                                             Air::EntryMarks()});
+    }
+    chatLog->windowStart = ChatLogIdx(count - window);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    const Air::Entry row = rowOf(source, AirSource::friendEntryId(personKey));
+    QCOMPARE(row.preview, AirStrings::albumText(2, 0));
+    QCOMPARE(chatLog->below, 0);
 }
 
 #include "chattyping_test.moc"

@@ -20,6 +20,7 @@
 #include "chatfilelines.h"
 
 #include "src/model/air/airlocation.h"
+#include "src/model/air/airmedia.h"
 #include "src/widget/air/airstrings.h"
 
 #include <algorithm>
@@ -167,6 +168,53 @@ bool ChatFileLines::fileOf(ChatLogIdx idx, ChatLogIdx* file) const
 const std::map<ChatLogIdx, ChatLogIdx>& ChatFileLines::files() const
 {
     return lineByFile;
+}
+
+bool ChatFileLines::isPictureLine(ChatLogIdx idx) const
+{
+    ChatLogIdx file{0};
+    if (!fileOf(idx, &file)) {
+        return false;
+    }
+    const Air::FileKind kind = Air::fileKindOf(log.at(file).getContentAsFile().file.fileName);
+    const QString& raw = log.at(idx).getContentAsMessage().message.content;
+    const QString said = Air::FileLine::lineWords(AirStrings::transcriptWords(raw));
+    const bool picture = kind == Air::FileKind::Photo || kind == Air::FileKind::Video;
+    return picture && !said.trimmed().isEmpty();
+}
+
+bool ChatFileLines::isCaptionOf(const IChatLog& log, const ChatFileLines* lines, bool personChat,
+                                bool groupChat, ChatLogIdx fileIdx, ChatLogIdx idx,
+                                const std::function<Air::RunKey(const ChatLogItem&)>& keyOf)
+{
+    const ChatLogItem& fileItem = log.at(fileIdx);
+    const ChatLogItem& item = log.at(idx);
+    if (fileItem.getContentType() != ChatLogItem::ContentType::fileTransfer
+        || item.getContentType() != ChatLogItem::ContentType::message) {
+        return false;
+    }
+    const Message& message = item.getContentAsMessage().message;
+    if (message.isAction || (groupChat && !log.privateEntry(idx).isNull())) {
+        return false;
+    }
+    // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded picture's
+    // caption is the words of its line; it takes no other, and a line is no other picture's.
+    ChatLogIdx line{0};
+    if (lines && lines->lineOf(fileIdx, &line)) {
+        return line == idx && lines->isPictureLine(idx);
+    }
+    ChatLogIdx file{0};
+    if ((lines && lines->fileOf(idx, &file))
+        || Air::FileLine::saysALineFollows(fileItem.getContentAsFile().file.resumeFileId)
+        || (personChat && Air::FileLine::isLineTag(message.wireId))) {
+        return false;
+    }
+    // KHANDAQ (01.12.2026): nobody knows whose words an author who is not confirmed said (K-01).
+    if (fileItem.isAuthorUnconfirmed() || item.isAuthorUnconfirmed()) {
+        return false;
+    }
+    return Air::isCaption(keyOf(fileItem), fileItem.getContentAsFile().file.fileName, keyOf(item),
+                          message.content);
 }
 
 QString ChatFileLines::partOf(ChatLogIdx idx) const

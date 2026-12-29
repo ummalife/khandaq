@@ -497,6 +497,20 @@ static int64_t OCTADTimeOf(OCTMessageAbstract *message)
         theMessage.autoDeleteSent = sent;
         theMessage.autoDeletePeriod = period;
     }];
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the rows of a caption that came in the fields of its file's BEGIN end
+    // with the file.
+    OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
+    NSString *fileRowId = file.beginCaptionTail.length > 0 ? message.uniqueIdentifier : nil;
+    if (fileRowId.length > 0) {
+        NSPredicate *caption = [NSPredicate predicateWithFormat:@"beginCaptionOf == %@", fileRowId];
+        [self.realmManager updateObjectsWithClass:[OCTMessageAbstract class] predicate:caption
+                                      updateBlock:^(OCTMessageAbstract *row) {
+            row.autoDeleteExpires = expires;
+            row.autoDeleteSource = source;
+            row.autoDeleteSent = sent;
+            row.autoDeletePeriod = period;
+        }];
+    }
     if (expires > 0 && self.planned) {
         self.planned(expires);
     }

@@ -246,8 +246,10 @@ final class ChatReplyController {
     /// The words a reply to `message`, a picture, quotes of the caption the log shows under it: those a reply to the
     /// caption itself quotes. Nil for a message that is no picture, and for a picture without a caption.
     func captionWords(of message: OCTMessageAbstract) -> String? {
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): nor a caption that came in the fields of its file's BEGIN, which
+        // went only to the members the file went to: the picture is quoted by its label.
         guard !message.isInvalidated, message.messageFile != nil,
-              let caption = captionOf?(message), !caption.isInvalidated else {
+              let caption = captionOf?(message), !caption.isInvalidated, !BeginCaptionRows.isRow(caption) else {
             return nil
         }
         // KHANDAQ (15.12.2026, inbox #171): of the line of a forwarded picture or album, the words under it.

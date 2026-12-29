@@ -171,9 +171,15 @@ extension ChatGroupController {
             return
         }
         // KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.6 rule 4): a whole by any of its parts: its first part, where
-        // the log shows it, quoted by the words of the whole.
-        let message = GroupWholeShown.whole(of: message)
+        // the log shows it, quoted by the words of the whole. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row of a
+        // caption that came in the fields of its file's BEGIN by its file, none once the file is gone; a reply to such
+        // a file, or to its album, quotes its label alone: the caption went only to the members the file went to, and
+        // the reply goes to the whole group.
+        guard let message = BeginCaptionRows.replyTarget(of: GroupWholeShown.whole(of: message)) else {
+            return
+        }
         let wholeWords = message.groupWholeIndex == 1 ? GroupWholeShown.plainBody(of: message) : nil
+        let quoting = BeginCaptionRows.quote(of: message) ?? quoting
         if message.groupPrivateMessage {
             openPrivateAnswer(to: message)
             return

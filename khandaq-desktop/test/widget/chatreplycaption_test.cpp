@@ -47,6 +47,7 @@
 #include "src/model/air/airforwardtargets.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airpinnedbar.h"
+#include "src/widget/air/airsource.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
@@ -54,6 +55,7 @@
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airreplytarget.h"
 #include "src/model/air/airvideoframe.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/model/names/namerules.h"
@@ -110,6 +112,9 @@
 
 #ifndef KHANDAQ_REPLY_VECTORS
 #error "KHANDAQ_REPLY_VECTORS names tools/replies/reply_vectors.json (cmake/Testing.cmake)"
+#endif
+#ifndef KHANDAQ_CAPTION_VECTORS
+#error "KHANDAQ_CAPTION_VECTORS names tools/chatlist-line/caption_vectors.json"
 #endif
 
 namespace {
@@ -374,6 +379,31 @@ QJsonObject vectors()
     return QJsonDocument::fromJson(file.readAll()).object();
 }
 
+/**
+ * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the cases of the line of a chat's row over
+ * a picture and its caption, where the repository keeps them.
+ */
+QJsonObject captionVectors()
+{
+    QFile file(QStringLiteral(KHANDAQ_CAPTION_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+/**
+ * KHANDAQ (inbox #256): the one case of the line the desktop shows otherwise, by its name there.
+ * The desktop does not follow docs/MESSAGE-TIME-AND-EDITS.md 2.4.4 yet: it keeps a text of a
+ * person by when it came, so words that came 9 s after a photo they say came before stand after
+ * it, a second after it, and are its caption, in the conversation and in the row alike.
+ */
+QString notOnTheDesktopYet()
+{
+    return QStringLiteral("Words that came right after the photo but waited 9 s after the second "
+                          "they say are not its caption.");
+}
+
 qint64 numberIn(const QJsonObject& object, const QString& name)
 {
     return static_cast<qint64>(object.value(name).toDouble());
@@ -508,6 +538,9 @@ private slots:
     void inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s();
     void inAGroupTheWordsOfAPicturesLineThatCameAfterItAreItsCaption();
     void aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames();
+    void everyCaseOfTheCaptionVectors_data();
+    void everyCaseOfTheCaptionVectors();
+    void theRowShowsAReplyOrTheLineOfAForwardAsItsOwn();
 
 private:
     using Kind = ChatWidget::Kind;
@@ -648,6 +681,8 @@ void TestChatReplyCaption::initTestCase()
                   .toArray()
                   .isEmpty(),
              "tools/replies/reply_vectors.json has no heads: " KHANDAQ_REPLY_VECTORS);
+    QVERIFY2(!captionVectors().value(QStringLiteral("cases")).toArray().isEmpty(),
+             "tools/chatlist-line/caption_vectors.json was not read: " KHANDAQ_CAPTION_VECTORS);
     // A Settings reads and writes the settings file of the Khandaq of this computer: it is made
     // only when that file lies in the home of the test.
     const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
@@ -784,10 +819,13 @@ void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& r
                                  static_cast<char>(0x40 + numberIn(album, QStringLiteral("of"))));
         tag.index = static_cast<int>(numberIn(album, QStringLiteral("index")));
         tag.count = static_cast<int>(numberIn(album, QStringLiteral("count")));
+        // KHANDAQ (inbox #256): how many of its items are videos, as the cases of the line say.
+        tag.videos = static_cast<int>(numberIn(album, QStringLiteral("videos")));
         tag.hasCaption = album.value(QStringLiteral("caption")).toBool();
         id = Air::Album::makeTag(tag);
     }
-    if (kind == QStringLiteral("text")) {
+    // KHANDAQ (inbox #256): a place is a text whose words are its coordinates.
+    if (kind == QStringLiteral("text") || kind == QStringLiteral("place")) {
         // The id of a text: the msgV3 one between two people, the one of toxcore in a group.
         if (id.isEmpty()) {
             id = QByteArray(group ? 4 : 32, static_cast<char>(1 + place));
@@ -801,6 +839,17 @@ void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& r
     } else if (kind == QStringLiteral("video")) {
         const QString name = named.isEmpty() ? QStringLiteral("video %1.mp4").arg(place) : named;
         putFile(into, place, author, sender, timeMs, name, video(name), id);
+    } else if (kind == QStringLiteral("voice")) {
+        // KHANDAQ (inbox #256): a voice note and a video message not here yet, known by their
+        // names, a video message by its tag too (docs/VIDEO-MESSAGES.md section 3).
+        putFile(into, place, author, sender, timeMs, QStringLiteral("voice_%1.file.m4a").arg(place),
+                QString(), id);
+    } else if (kind == QStringLiteral("circle")) {
+        putFile(into, place, author, sender, timeMs,
+                Air::VideoMessage::fileName(QByteArray(4, static_cast<char>(0x0a + place))),
+                QString(),
+                Air::VideoMessage::writeTag(12000, Air::VideoMessage::sidePx,
+                                            QByteArray(20, static_cast<char>(0x30 + place))));
     } else if (kind == QStringLiteral("file")) {
         const QString name = named.isEmpty() ? QStringLiteral("report.pdf") : named;
         putFile(into, place, author, sender, timeMs, name,
@@ -3136,6 +3185,183 @@ void TestChatReplyCaption::aFileOfAMemberIsShownAndNamedByWhenItWasSent()
     QVERIFY(view->albumOf(ChatLogIdx(1)));
     QVERIFY(drawn.at(1)->getContent(2));
     QCOMPARE(drawn.at(1)->getContent(2)->getText(), said);
+}
+
+void TestChatReplyCaption::everyCaseOfTheCaptionVectors_data()
+{
+    QTest::addColumn<QJsonObject>("one");
+    const QJsonArray all = captionVectors().value(QStringLiteral("cases")).toArray();
+    QVERIFY(!all.isEmpty());
+    int otherwise = 0;
+    for (const QJsonValue& value : all) {
+        const QJsonObject one = value.toObject();
+        otherwise += textIn(one, QStringLiteral("says")) == notOnTheDesktopYet() ? 1 : 0;
+        QTest::newRow(qPrintable(textIn(one, QStringLiteral("says")))) << one;
+    }
+    // The case the desktop shows otherwise is still among them, under its name.
+    QCOMPARE(otherwise, 1);
+}
+
+/**
+ * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): every case of the line of a chat's row
+ * over a picture and its caption, on a log built as the cases of the replies build theirs, in the
+ * order the desktop keeps it: the glyph, the words, where the glyph stands in them, what a screen
+ * reader hears and which entry is the caption; then that the conversation shows that caption with
+ * its picture as one message, and words that are none as a message of their own. One case goes as
+ * the desktop shows it (notOnTheDesktopYet).
+ */
+void TestChatReplyCaption::everyCaseOfTheCaptionVectors()
+{
+    QFETCH(QJsonObject, one);
+    const bool group = one.value(QStringLiteral("group")).toBool();
+    const bool saved = one.value(QStringLiteral("saved")).toBool();
+    const bool personChat = !group && !saved;
+    // In the order the desktop keeps them: a text of a person that came late by when it came.
+    QVector<QJsonObject> rows;
+    for (const QJsonValue& value : one.value(QStringLiteral("log")).toArray()) {
+        rows.append(value.toObject());
+    }
+    const auto keptAt = [group](const QJsonObject& row) {
+        const bool late = !group && row.contains(QStringLiteral("arrived"));
+        return numberIn(row, late ? QStringLiteral("arrived") : QStringLiteral("ms"));
+    };
+    std::stable_sort(rows.begin(), rows.end(),
+                     [&keptAt](const QJsonObject& a, const QJsonObject& b) {
+                         return keptAt(a) < keptAt(b);
+                     });
+    const auto senderOf = [](const QJsonObject& row) {
+        return QStringLiteral("Member ") + textIn(row, QStringLiteral("author"));
+    };
+    std::map<int, int> placeOf;
+    makeLog(rows.size());
+    for (int place = 0; place < rows.size(); ++place) {
+        const QJsonObject& row = rows.at(place);
+        if (textIn(row, QStringLiteral("kind")) == QStringLiteral("video")
+            && !AirVideoFrame::canRead()) {
+            QSKIP("This FFmpeg cannot read a video");
+        }
+        placeOf[static_cast<int>(numberIn(row, QStringLiteral("row")))] = place;
+        putRow(*log, place, row, group, senderOf(row));
+    }
+    const int last = rows.size() - 1;
+    const ChatLogItem& item = log->at(ChatLogIdx(static_cast<size_t>(last)));
+    const bool named = group && item.getSender() != core->getSelfPublicKey();
+    const AirSource::RowLine line =
+        AirSource::rowLine(*log, 0, static_cast<size_t>(last), named, personChat, group);
+
+    const QJsonObject want = one.value(QStringLiteral("line")).toObject();
+    const QString glyph = want.value(QStringLiteral("glyph")).toString();
+    QJsonValue words = want.value(QStringLiteral("words"));
+    QString spoken = textIn(want, QStringLiteral("spoken"));
+    const QJsonValue captionRow = want.value(QStringLiteral("caption"));
+    int caption = captionRow.isNull() ? -1 : placeOf.at(captionRow.toInt());
+    if (textIn(one, QStringLiteral("says")) == notOnTheDesktopYet()) {
+        // The words stand after the photo here, a second after it: its caption.
+        QCOMPARE(textIn(rows.at(last), QStringLiteral("kind")), QStringLiteral("text"));
+        caption = last;
+        words = textIn(rows.at(last), QStringLiteral("words"));
+        spoken = textIn(captionVectors(), QStringLiteral("spokenFormat"))
+                     .replace(QStringLiteral("%1$s"), textIn(want, QStringLiteral("words")))
+                     .replace(QStringLiteral("%2$s"), words.toString());
+    }
+    const QJsonValue author = want.value(QStringLiteral("author"));
+    QCOMPARE(named, !author.isNull());
+    if (named) {
+        QCOMPARE(item.getSender(), authorOf(author.toString()));
+    }
+    QCOMPARE(line.glyph, glyph);
+    QCOMPARE(line.caption, qint64{caption});
+    if (words.isNull()) {
+        // The line of the last message as before: what it says with nothing before it.
+        CaseLog alone(ChatLogIdx(size_t{1}), *core, friendList, groupList);
+        putRow(alone, 0, rows.at(last), group, senderOf(rows.at(last)));
+        QCOMPARE(line.preview, AirSource::rowLine(alone, 0, 0, named, personChat, group).preview);
+        QCOMPARE(line.spoken, QString());
+    } else {
+        const QString preview = AirSource::rowWords(item, named, words.toString());
+        QCOMPARE(line.preview, preview);
+        if (!glyph.isEmpty()) {
+            QCOMPARE(line.glyphAt, preview.size() - words.toString().size());
+        }
+        // Empty while a screen reader hears the line as it reads.
+        QCOMPARE(line.spoken.isEmpty() ? line.preview : line.spoken,
+                 AirSource::rowWords(item, named, spoken));
+    }
+
+    open(saved ? Kind::Notes : group ? Kind::Group : Kind::Person);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QVERIFY2(!lines().empty(), "The transcript draws other lines");
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    settle();
+    if (caption >= 0) {
+        // The conversation shows the caption with its picture, the one right before it, or with
+        // its album, which its earliest item draws.
+        int picture = -1;
+        for (int place = 0; place < rows.size(); ++place) {
+            if (textIn(rows.at(place), QStringLiteral("kind")) == QStringLiteral("text")) {
+                continue;
+            }
+            if (glyph != QStringLiteral("images") ? place < caption : picture < 0) {
+                picture = place;
+            }
+        }
+        QTRY_COMPARE(shownBy(caption), picture);
+    } else if (item.getContentType() == ChatLogItem::ContentType::message) {
+        QTRY_COMPARE(shownBy(last), last);
+    }
+}
+
+/**
+ * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md sections 5 and 7): the row shows a reply written right
+ * after a photo, and the line of a photo forwarded with it, as their own lines, as before: neither
+ * is a caption there. The conversation stands the reply apart and shows the words of the line
+ * under the forwarded photo as its caption (inbox #171), where the row keeps the line of the
+ * forward.
+ */
+void TestChatReplyCaption::theRowShowsAReplyOrTheLineOfAForwardAsItsOwn()
+{
+    const ToxPk author = authorOf(QStringLiteral("A"));
+    Air::ReplyMeta answered;
+    answered.authorKey = stranger.toString();
+    answered.timeMs = start - minute;
+    answered.authorName = QStringLiteral("Guest");
+    answered.words = QStringLiteral("Are you there?");
+    const QString reply = Air::replyHead(answered) + seaWords;
+    const QByteArray forwardId = QByteArray::fromHex("0102030405060708");
+    const QByteArray lineId = Air::FileLine::makeTag(forwardId, Air::FileLine::lineIndex);
+    const QString forwardLine = headerOf(QStringLiteral("Guest")) + seaWords;
+    makeLog(4);
+    putPhoto(0, author, start);
+    putText(1, author, start + 300, reply);
+    putFile(2, author, start + minute, QStringLiteral("dune.png"),
+            photo(QStringLiteral("dune.png")),
+            Air::FileLine::makeTag(forwardId, Air::FileLine::fileIndex));
+    putText(3, author, start + minute + 300, forwardLine, lineId);
+    // What each says with nothing before it.
+    CaseLog alone(ChatLogIdx(size_t{2}), *core, friendList, groupList);
+    putText(alone, 0, author, QStringLiteral("Guest"), start, reply, QByteArray());
+    putText(alone, 1, author, QStringLiteral("Guest"), start + minute, forwardLine, lineId);
+    const std::vector<std::pair<size_t, size_t>> placesAlone{{1, 0}, {3, 1}};
+    for (const auto& place : placesAlone) {
+        const AirSource::RowLine line =
+            AirSource::rowLine(*log, 0, place.first, false, true, false);
+        QCOMPARE(line.glyph, QString());
+        QCOMPARE(line.spoken, QString());
+        QCOMPARE(line.caption, qint64{-1});
+        QCOMPARE(line.preview,
+                 AirSource::rowLine(alone, place.second, place.second, false, true, false).preview);
+    }
+
+    open(Kind::Person);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    settle();
+    QCOMPARE(shownBy(1), 1);
+    QTRY_COMPARE(shownBy(3), 2);
 }
 
 int main(int argc, char* argv[])

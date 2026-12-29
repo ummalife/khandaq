@@ -732,6 +732,10 @@ auto_test(widget airvideoviewer "${${PROJECT_NAME}_RESOURCES};test/model/fixture
 auto_test(widget chatreplycaption "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc"
           "mock_library")
 target_compile_definitions(test_chatreplycaption PRIVATE KHANDAQ_REPLY_VECTORS="${KHANDAQ_REPLY_VECTORS}")
+# KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): and the line of a chat's row over a picture and
+# its caption, against the cases every client reads.
+target_compile_definitions(test_chatreplycaption PRIVATE
+  KHANDAQ_CAPTION_VECTORS="${CMAKE_SOURCE_DIR}/../tools/chatlist-line/caption_vectors.json")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (inbox #114, docs/CHAT-SEARCH.md): the search of a conversation, its bar and its transcript: a step a

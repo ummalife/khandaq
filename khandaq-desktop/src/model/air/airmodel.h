@@ -247,6 +247,19 @@ struct Entry
     Reach reach;
     QString preview;
     PreviewStyle previewStyle = PreviewStyle::Message;
+    /**
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): the glyph the line opens with, by the
+     * name of its icon (img/air): "image" for a photo, "video", "mic" for a voice message and
+     * "images" for an album; empty for none.
+     */
+    QString previewGlyph;
+    /** Where in preview the glyph stands: in a group after the member's name and its colon. */
+    int glyphAt = 0;
+    /**
+     * KHANDAQ (inbox #256, rule 12): what a screen reader hears of the line, when it is not
+     * preview: what a picture or an album is, then the words of its caption; empty for preview.
+     */
+    QString previewSpoken;
     Delivery lastDelivery = Delivery::None;
     QString timeText;
     /** When the conversation last moved, in milliseconds; zero for a contact without one. */

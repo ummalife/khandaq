@@ -163,6 +163,39 @@ QString AirSource::rowWords(const ChatLogItem& item, bool named, const QString& 
     return AirStrings::groupRowWords(words, name, item.getSender().toString());
 }
 
+AirSource::RowLine AirSource::rowLine(const IChatLog& log, size_t first, size_t index, bool named,
+                                      bool personChat, bool group)
+{
+    RowLine line;
+    const ChatLogItem& item = log.at(ChatLogIdx(index));
+    switch (item.getContentType()) {
+    case ChatLogItem::ContentType::message:
+        line.preview = rowWords(item, named, textLine(item.getContentAsMessage().message, group));
+        break;
+    case ChatLogItem::ContentType::fileTransfer: {
+        const ChatLogFile& file = item.getContentAsFile();
+        // KHANDAQ (30.11.2026): an item of an album reads as the album, "Album: 5 photos"
+        // (DESIGN-media-albums.md 5.5); its caption, when it came last, as its words.
+        // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle reads "Video
+        // message, 0:12" (AirStrings::fileRowWords).
+        Air::Album::Tag album;
+        const QString words =
+            Air::Album::readTag(file.file.resumeFileId, Air::Album::Where::File, &album)
+                ? AirStrings::albumText(album.count, album.videos)
+                : AirStrings::fileRowWords(flat(file.file.fileName),
+                                           static_cast<qint64>(file.file.progress.getFileSize()),
+                                           file.file.resumeFileId);
+        line.preview = rowWords(item, named, words);
+        break;
+    }
+    case ChatLogItem::ContentType::systemMessage:
+        break;
+    }
+    Q_UNUSED(first);
+    Q_UNUSED(personChat);
+    return line;
+}
+
 void AirSource::watchNotes(const IChatLog& notesLog)
 {
     notes = &notesLog;
@@ -350,7 +383,7 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
     entry.isFavorite = favorites.contains(entry.id);
     entry.photoKey = avatars.contains(key) ? key : QString();
 
-    const Conversation conversation = log ? read(*log, false) : Conversation{};
+    const Conversation conversation = log ? read(*log, false, true) : Conversation{};
     qint64 activity = conversation.lastTime.isValid() ? conversation.lastTime.toMSecsSinceEpoch() : 0;
     const QDateTime chatted = settings.getFriendActivity(publicKey);
     if (chatted.isValid()) {
@@ -423,7 +456,7 @@ Air::Entry AirSource::groupEntry(Group& group, const IChatLog* log, const QSet<Q
         entry.photoKey = QString::fromLatin1(Air::Community::photoKey);
     }
 
-    const Conversation conversation = log ? read(*log, true) : Conversation{};
+    const Conversation conversation = log ? read(*log, true, false) : Conversation{};
     entry.transitCount = conversation.undelivered;
     if (conversation.hasItem) {
         entry.activity = std::max<qint64>(0, conversation.lastTime.toMSecsSinceEpoch());
@@ -452,7 +485,7 @@ Air::Entry AirSource::savedEntry(const QSet<QString>& favorites) const
     entry.reach = Air::Reach::local();
     entry.isFavorite = favorites.contains(entry.id);
 
-    const Conversation conversation = notes ? read(*notes, false) : Conversation{};
+    const Conversation conversation = notes ? read(*notes, false, false) : Conversation{};
     if (conversation.hasItem) {
         entry.activity = std::max<qint64>(0, conversation.lastTime.toMSecsSinceEpoch());
         entry.preview = conversation.preview;
@@ -549,7 +582,7 @@ void AirSource::keepUnread(const QString& entryId)
     }
 }
 
-AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
+AirSource::Conversation AirSource::read(const IChatLog& log, bool group, bool personChat) const
 {
     Conversation result;
     const size_t first = log.getFirstIdx().get();
@@ -578,7 +611,8 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 result.hasItem = true;
                 result.lastTime = message.message.timestamp;
                 result.shownTime = shownTime(message.message);
-                result.preview = rowWords(item, group && !outgoing, textLine(message.message, group));
+                result.preview =
+                    rowLine(log, start, index, group && !outgoing, personChat, group).preview;
                 result.delivery =
                     outgoing ? ownTextDelivery(log, index, group) : Air::Delivery::None;
                 result.lastPending = pending;
@@ -594,19 +628,8 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 // KHANDAQ (GRP-24): a file of a member says when it was sent; the row keeps its
                 // place by when it came (lastTime).
                 result.shownTime = shownTime(file);
-                // KHANDAQ (30.11.2026): an item of an album reads as the album, "Album: 5 photos"
-                // (DESIGN-media-albums.md 5.5); its caption, when it came last, as its words.
-                // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle reads "Video
-                // message, 0:12" (AirStrings::fileRowWords).
-                Air::Album::Tag album;
-                const QString words =
-                    Air::Album::readTag(file.file.resumeFileId, Air::Album::Where::File, &album)
-                        ? AirStrings::albumText(album.count, album.videos)
-                        : AirStrings::fileRowWords(
-                            flat(file.file.fileName),
-                            static_cast<qint64>(file.file.progress.getFileSize()),
-                            file.file.resumeFileId);
-                result.preview = rowWords(item, group && !outgoing, words);
+                result.preview =
+                    rowLine(log, start, index, group && !outgoing, personChat, group).preview;
                 result.delivery = outgoing ? fileDelivery(file.file.status) : Air::Delivery::None;
                 result.lastFileMoving = result.delivery == Air::Delivery::Sent;
             }

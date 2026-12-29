@@ -396,6 +396,13 @@
 @property (nonatomic, assign) BOOL beginAsSigned;
 @end
 
+// 29.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): what rule 7
+// says of a send of a file of ours in chunks (GroupFileOwnSendRuleTests).
+@protocol OCTNgcOwnSendRule <NSObject>
+- (BOOL)decidesInPrivateGroup:(BOOL)privateGroup NS_SWIFT_NAME(decides(privateGroup:));
+- (BOOL)admitsMemberKey:(nullable NSString *)memberKey NS_SWIFT_NAME(admits(memberKey:));
+@end
+
 // 29.11.2026 (owner: the files sent from the desktop did not reach the phones of a group): the receiver of the group
 // files, handed the packets a desktop sends as toxcore hands them over. objcTox is unchanged by these declarations.
 @interface OCTNgcGroupFileTransfer : NSObject
@@ -522,6 +529,21 @@
 - (void)memberAsksAgainForFileWithGroupNumber:(uint32_t)groupNumber
                                      msgIdHex:(nonnull NSString *)msgIdHex
                              peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex;
+// 29.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): rule 7 for
+// a send of a file of ours in chunks, the privacy of its group, the members online and its offer that went to members
+// alone; and the 02 52 of a file of ours and its BEGIN that went to a member alone (GroupFileOwnSendRuleTests).
+@property (atomic, copy, nullable) id<OCTNgcOwnSendRule> _Nullable (^ownSendRuleBlock)(uint32_t groupNumber,
+                                                                                       NSString *_Nonnull msgIdHex);
+@property (atomic, copy, nullable) BOOL (^groupReadsPrivateBlock)(uint32_t groupNumber);
+@property (atomic, copy, nullable) NSDictionary<NSNumber *, NSString *> *_Nullable (^membersOnlineBlock)
+    (uint32_t groupNumber);
+@property (atomic, copy, nullable) void (^offerSentAloneBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex,
+                                                                NSString *_Nonnull fileName);
+@property (atomic, copy, nullable) void (^privateOfferSentBlock)(uint32_t groupNumber, uint32_t peerId,
+                                                                  NSString *_Nonnull msgIdHex);
+@property (atomic, copy, nullable) NSData *_Nullable (^ownFileSignatureBlock)
+    (uint32_t groupNumber, NSString *_Nonnull msgIdHex, NSString *_Nonnull filePath, NSData *_Nonnull offer,
+     BOOL (^_Nonnull stop)(void));
 @end
 
 // 28.12.2026 (MED-16, docs/LARGE-FILES.md sections 3 and 5): what a sender keeps of the STOPs of its members, and how

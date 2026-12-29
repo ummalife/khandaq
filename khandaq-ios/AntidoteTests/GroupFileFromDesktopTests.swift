@@ -742,6 +742,253 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertEqual(captionRow.senderPeerId, photoRow.senderPeerId, "\(name): the caption is not of the photo's author")
     }
 
+    // MARK: - The row of a member's file at its offer (GRP-16, docs/PARITY.md)
+
+    /// KHANDAQ (GRP-16, docs/PARITY.md, 29.12.2026): the row of a member's photo is written as its offer comes, on the
+    /// main thread before the hop to the queue that takes files in, as Android writes it: the caption its sender sends
+    /// right after the offer is stored after the photo, and stands with it in the topic its id names, though the
+    /// caption carries no block. The row is loading and names no file until the bytes come, and the file comes into
+    /// it. Before, the row was written once the queue had taken the offer, after the caption, which stood in General on
+    /// its own.
+    func testAMembersPhotoInChunksHasItsRowAtItsOfferAndItsCaptionStandsWithIt() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 41, offset: 19, modulus: 211)
+        let packets = try Self.packets(name: "sea.jpg", data: photo).map {
+            try Self.withFileId(hex: ForumTopicBed.photoOfQA, $0)
+        }
+        try assertTheRowComesAtTheOffer(of: packets, whole: photo)
+    }
+
+    /// The same for a photo of one packet, whose row came with its end alone.
+    func testAMembersPhotoOfOnePacketHasItsRowAtItsOfferAndItsCaptionStandsWithIt() throws {
+        let photo = Self.content(count: 4096, multiplier: 43, offset: 23, modulus: 199)
+        let packets = try Self.packets(name: "sea.jpg", data: photo).map {
+            try Self.withFileId(hex: ForumTopicBed.photoOfQA, $0)
+        }
+        XCTAssertEqual(packets.count, 1, "not a file of one packet")
+        try assertTheRowComesAtTheOffer(of: packets, whole: photo)
+    }
+
+    /// The row of a member's photo at its offer has what its BEGIN tells of the photo before the bytes, its shape and
+    /// its poster (docs/LARGE-FILES.md section 11.3), kept as the offer comes, before the queue that takes files in
+    /// reads the BEGIN: the row is drawn as the photo it is from the first, as when the queue kept it and wrote the row
+    /// after. The queue waits here until the row is read.
+    func testTheRowAtTheOfferOfAMembersPhotoHasWhatItsBeginTellsOfIt() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 71, offset: 43, modulus: 179)
+        var packets = Self.packets(name: "sea.jpg", data: photo).map { Self.withFileId(0x5C, $0) }
+        packets[0].append(GroupFileVectors.photoTail)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let tails = try GroupTestBed.appClass("OCTBeginTail", as: OCTBeginTail.Type.self)
+        tails.forgetAll()
+        // No packet has set the transfer up yet: set it up as the first packet would, so that its queue can wait.
+        let setUp = NSSelectorFromString("setupFileTransferIfNeeded")
+        XCTAssertTrue(groups.responds(to: setUp), "no transfer to set up")
+        _ = groups.perform(setUp)
+        let queue = try fileTransferQueue(of: groups)
+
+        queue.suspend()
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        let atOffer = (try? fileRows(in: bed))?.first
+        let told = atOffer?.messageFile.flatMap { file in
+            ChatGroupController.tailBeforeBytes(of: file, kept: { tails.theirs(fileId: $0) })
+        }
+        queue.resume()
+
+        let row = try XCTUnwrap(atOffer, "the offer wrote no row")
+        let tail = try XCTUnwrap(told, "the row at its offer has nothing its BEGIN tells of the photo")
+        XCTAssertEqual(tail.kind, .photo)
+        XCTAssertEqual(tail.width, 1200)
+        XCTAssertEqual(tail.height, 1600)
+        for packet in packets.dropFirst() {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try assertTheFileCame(into: row, of: bed, whole: photo)
+    }
+
+    /// The caption of an album of three in News, with the block of Lessons as the vectors' caption of an album has it,
+    /// sent right after the offer of the last item, stands where the album stands: the row of the last item is there
+    /// as the caption comes. Before, that row came after the caption, which stood in Lessons by its block.
+    func testTheCaptionOfAnAlbumRightAfterTheOfferOfItsLastItemStandsWhereTheAlbumStands() throws {
+        let (bed, tox, groups) = try submanagerOfMembers()
+        try knowTopics(of: bed)
+        let items = try (0 ..< 3).map { index -> (name: String, data: Data, packet: Data) in
+            let name = "sea-\(index).jpg"
+            let data = Self.content(count: 3000 + index, multiplier: 47 + index, offset: index, modulus: 241)
+            let packet = try Self.withFileId(hex: ForumTopicBed.albumItem(index),
+                                             Self.packets(name: name, data: data)[0])
+            return (name, data, packet)
+        }
+        for item in items.prefix(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: item.packet)
+        }
+        XCTAssertTrue(Self.within(seconds: 10) {
+            (try? self.fileRows(in: bed))?.filter { $0.messageFile?.fileType == .ready }.count == 2
+        }, "the first two items did not come")
+
+        // One run of toxcore: the offer of the last item, then the caption of the album.
+        let caption = ForumTopicBed.topic(ForumTopicBed.lessons, "The sea at dawn")
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: items[2].packet)
+        let last = try XCTUnwrap(try fileRows(in: bed).first { $0.messageFile?.fileName == items[2].name },
+                                 "the offer of the last item wrote no row")
+        groups.tox(tox, groupMessage: caption, type: .normal, groupNumber: bed.group, peerId: 1, messageId: 3)
+        let captionRow = try XCTUnwrap(try orderedRows(in: bed).last)
+        XCTAssertNotNil(captionRow.messageText, "the caption is not the last row")
+        XCTAssertEqual(captionRow.forumTopic, ForumTopicBed.news, "the caption of the album stands away from it")
+
+        XCTAssertTrue(Self.within(seconds: 10) { last.messageFile?.fileType == .ready },
+                      "the last item did not come into the row of its offer")
+        XCTAssertEqual(try fileRows(in: bed).count, 3)
+        XCTAssertEqual(try orderedRows(in: bed).map { $0.forumTopic },
+                       Array(repeating: ForumTopicBed.news, count: 4) as [String?])
+        XCTAssertEqual(FileManager.default.contents(atPath: try XCTUnwrap(last.messageFile?.filePath())), items[2].data)
+    }
+
+    /// KHANDAQ (GRP-16, docs/PARITY.md): a member's file whose offer wrote its row, and of which the queue that takes
+    /// files in keeps nothing (the folder of the group takes no file here: no part for a BEGIN, no file of one packet),
+    /// ends that row as a file that came to nothing ends: cancelled, without the mark of a stop, nothing of it kept.
+    /// Its sender's offer again takes the row, as Download again would, and the file comes into it.
+    func testAMembersFileInChunksThatCannotBeKeptEndsTheRowOfItsOfferAndComesIntoItLater() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 53, offset: 29, modulus: 197)
+        try assertAFileThatCannotBeKeptEndsTheRowOfItsOffer(Self.packets(name: "photo.jpg", data: photo), whole: photo)
+    }
+
+    func testAMembersFileOfOnePacketThatCannotBeKeptEndsTheRowOfItsOfferAndComesIntoItLater() throws {
+        let photo = Self.content(count: 4096, multiplier: 59, offset: 31, modulus: 193)
+        try assertAFileThatCannotBeKeptEndsTheRowOfItsOffer(Self.packets(name: "photo.jpg", data: photo), whole: photo)
+    }
+
+    /// A BEGIN that does not hold (its chunks are not as many as its size and their size give) writes no row as it
+    /// comes: the queue takes nothing of it. As before.
+    func testABeginThatDoesNotHoldWritesNoRowAtItsOffer() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 61, offset: 37, modulus: 191)
+        var begin = Self.packets(name: "photo.jpg", data: photo)[0]
+        begin.replaceSubrange(311 ..< 315, with: Self.bigEndian(UInt32(4)))
+        let (bed, tox, groups) = try submanagerOfMembers()
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: begin)
+        XCTAssertEqual(try fileRows(in: bed).count, 0, "a BEGIN that does not hold wrote a row as it came")
+        try settle(groups)
+        XCTAssertEqual(try fileRows(in: bed).count, 0, "a BEGIN that does not hold made a row")
+        XCTAssertEqual(parts(ofFile: Self.fileIdHex), [])
+    }
+
+    /// A copy of one packet of a file here whole, its name and its size, that another member sends under another id
+    /// writes no row as it comes, as its end makes none (OCTRealmManager groupReadyFileDuplicateExistsInChat:...), and
+    /// the copy goes. As before.
+    func testACopyOfOnePacketOfAFileHereWholeWritesNoRowAtItsOffer() throws {
+        let photo = Self.content(count: 4096, multiplier: 67, offset: 41, modulus: 181)
+        let packet = Self.packets(name: "small.jpg", data: photo)[0]
+        let (bed, tox, groups) = try submanagerOfMembers()
+        tox.peers.append(MembersTox.Peer(peerId: 2, key: Self.otherMemberKey, name: "Other", role: .user, online: true))
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        XCTAssertTrue(Self.within(seconds: 10) {
+            (try? self.fileRows(in: bed))?.first?.messageFile?.fileType == .ready
+        }, "the file did not come")
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 2, data: Self.withFileId(0x47, packet))
+        XCTAssertEqual(try fileRows(in: bed).count, 1, "the copy of a file here whole wrote a row as it came")
+        try settle(groups)
+        XCTAssertEqual(try fileRows(in: bed).count, 1, "the copy of a file here whole made a row")
+        XCTAssertEqual(keptCopies(of: photo).count, 1, "the copy of a file here whole was kept")
+    }
+
+    /// The offer of the member's photo of QA in `packets` with a text of the member in QA before it and the photo's
+    /// caption with no block right after it, as one run of toxcore hands them over: the main loop does not turn between
+    /// them. Then the rest of the photo.
+    private func assertTheRowComesAtTheOffer(of packets: [Data], whole photo: Data,
+                                             file: StaticString = #filePath, line: UInt = #line) throws {
+        let (bed, tox, groups) = try submanagerOfMembers()
+        try knowTopics(of: bed)
+        let caption = "At the gate"
+        let inQA = Array(repeating: ForumTopicBed.qa, count: 3) as [String?]
+
+        groups.tox(tox, groupMessage: ForumTopicBed.topic(ForumTopicBed.qa, "Where do we meet?"), type: .normal,
+                   groupNumber: bed.group, peerId: 1, messageId: 1)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        let row = try XCTUnwrap(try fileRows(in: bed).first, "the offer wrote no row", file: file, line: line)
+        groups.tox(tox, groupMessage: caption, type: .normal, groupNumber: bed.group, peerId: 1, messageId: 2)
+
+        XCTAssertEqual(row.messageFile?.fileType, .loading, file: file, line: line)
+        XCTAssertNil(row.messageFile?.filePath(), "the row names a file before its bytes came", file: file, line: line)
+        let rows = try orderedRows(in: bed)
+        XCTAssertEqual(rows.count, 3, file: file, line: line)
+        XCTAssertEqual(rows.dropFirst().first?.uniqueIdentifier, row.uniqueIdentifier,
+                       "the photo is not right after the text before it", file: file, line: line)
+        XCTAssertEqual(rows.last?.messageText?.text, caption, "the caption is not right after its photo",
+                       file: file, line: line)
+        XCTAssertEqual(rows.map { $0.forumTopic }, inQA, "a row stands away from the topic of the photo",
+                       file: file, line: line)
+
+        for packet in packets.dropFirst() {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try assertTheFileCame(into: row, of: bed, whole: photo, file: file, line: line)
+        let after = try orderedRows(in: bed)
+        XCTAssertEqual(after.map { $0.uniqueIdentifier }, rows.map { $0.uniqueIdentifier },
+                       "a row moved as the file came", file: file, line: line)
+        XCTAssertEqual(after.map { $0.forumTopic }, inQA, file: file, line: line)
+    }
+
+    /// The first offer of `packets`, its row, the end of that row while the folder of the group takes no file, then the
+    /// whole file again once it does.
+    private func assertAFileThatCannotBeKeptEndsTheRowOfItsOffer(_ packets: [Data], whole data: Data,
+                                                                 file: StaticString = #filePath,
+                                                                 line: UInt = #line) throws {
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let folder = incoming.appendingPathComponent("group", isDirectory: true)
+            .appendingPathComponent(try XCTUnwrap(bed.chat.groupChatIdHex).lowercased(), isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        addTeardownBlock {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        }
+
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        let row = try XCTUnwrap(try fileRows(in: bed).first, "the offer wrote no row", file: file, line: line)
+        XCTAssertEqual(row.messageFile?.fileType, .loading, file: file, line: line)
+        try settle(groups)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the row of a file kept nowhere goes on loading",
+                       file: file, line: line)
+        let stopped = row.messageFile.map { ($0.pausedBy.rawValue & OCTMessageFilePausedBy.userCancel.rawValue) != 0 }
+        XCTAssertFalse(stopped ?? true, "the row stands as stopped here", file: file, line: line)
+        XCTAssertEqual(try fileRows(in: bed).count, 1, file: file, line: line)
+        XCTAssertEqual(keptCopies(of: data), [], "something of the file is kept", file: file, line: line)
+
+        // The folder takes files again, and the sender sends the file again.
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+        for packet in packets {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try assertTheFileCame(into: row, of: bed, whole: data, file: file, line: line)
+    }
+
+    /// The group of `bed` known to have topics, as the label a row of a topic put says when the profile opens, the
+    /// app's placer placing its rows (ForumTopicTestCase); the places as they were again after the test.
+    private func knowTopics(of bed: GroupTestBed) throws {
+        let places = try GroupTestBed.appClass("OCTForumTopicPlaces", as: OCTForumTopicPlaces.Type.self)
+        let placerBefore = places.placer
+        let hiddenBefore = places.hiddenAuthorKeys
+        addTeardownBlock {
+            places.placer = placerBefore
+            places.hiddenAuthorKeys = hiddenBefore
+            places.forgetGroupsForTest()
+        }
+        places.placer = ForumTopicPlacer.shared
+        places.hiddenAuthorKeys = []
+        places.forgetGroupsForTest()
+        places.resetQueries()
+        let label = try XCTUnwrap(places.labelKey(of: bed.chat), "the label of a group")
+        XCTAssertTrue(bed.realmManager.setNgcValue(bed.chat.uniqueIdentifier, forKey: label))
+        places.readGroupsWithTopics(in: bed.realmManager.realm)
+        XCTAssertTrue(places.knowsTopics(ofChat: bed.chat.uniqueIdentifier), "the group is not known to have topics")
+    }
+
+    /// The packet with the file id `hex`, 64 hex digits, in place of 00..1F.
+    private static func withFileId(hex: String, _ packet: Data) throws -> Data {
+        var out = packet
+        out.replaceSubrange(8 ..< 40, with: try key(hex))
+        return out
+    }
+
     /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12, MESSAGE-TIME-AND-EDITS.md 2.4): a file of a member says when its
     /// first packet says it was sent, never after it came, and stands where it came, through the groups submanager of the
     /// app: after a text that came first, a file of an older sender (0), one of a clock ten minutes ahead, one in chunks
@@ -1462,18 +1709,18 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertEqual(row.messageFile?.fileType, .canceled, "the chunks after the ban brought the file into its row")
     }
 
-    /// Rule 32: a BEGIN the transfer took before a ban of its member came to hold, whose row the main thread had still
-    /// to make, keeps nothing: the ban stops the file at once, though it has no row yet, and the BEGIN, when it reaches
-    /// the main thread, makes no row. Its chunks keep nothing. Another member, banned and unbanned before their file
-    /// (rule 33), has their file come whole meanwhile.
-    func testABeginTakenBeforeABanOfItsMemberCameToHoldMakesNoRowAndKeepsNothing() throws {
+    /// Rule 32: a BEGIN the transfer took before a ban of its member came to hold keeps nothing. Its row, written as
+    /// its offer came (GRP-16, docs/PARITY.md), stops at once as on Cancel, its sender told once, and the BEGIN, when
+    /// it reaches the main thread, leaves that row stopped and makes no other. Its chunks keep nothing. Another member,
+    /// banned and unbanned before their file (rule 33), has their file come whole meanwhile.
+    func testABeginTakenBeforeABanOfItsMemberCameToHoldStopsTheRowOfItsOfferAndKeepsNothing() throws {
         let now = UInt64(Date().timeIntervalSince1970)
         let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 101, offset: 73, modulus: 139)
         let packets = Self.packets(name: "photo.jpg", data: photo, created: UInt32(now - 600))
         let other = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 103, offset: 79, modulus: 137)
         let otherPackets = Self.packets(name: "other.jpg", data: other).map { Self.withFileId(0x47, $0) }
         let (bed, tox, groups) = try submanagerOfMembers()
-        _ = try toldTransferOfTwoMembers(of: groups, tox: tox)
+        let told = try toldTransferOfTwoMembers(of: groups, tox: tox)
         let otherKey = try Self.key(Self.otherMemberKey)
         try moderate([ModerationClasses.entry.ban(key: otherKey, at: now - 300),
                       ModerationClasses.entry.unban(key: otherKey, at: now - 200)], bed: bed, tox: tox, groups: groups)
@@ -1484,15 +1731,26 @@ final class GroupFileFromDesktopTests: XCTestCase {
         let queue = try fileTransferQueue(of: groups)
 
         groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packets[0])
+        let row = try XCTUnwrap(try fileRows(in: bed).first {
+            $0.messageFile?.groupMsgIdHashHex?.uppercased() == Self.fileIdHex
+        }, "the offer wrote no row")
         queue.sync {}
         XCTAssertEqual(parts(ofFile: Self.fileIdHex).count, 1, "the transfer did not take the BEGIN")
         try moderate([ModerationClasses.entry.ban(key: try Self.key(Self.desktopKey), at: now - 60)],
                      bed: bed, tox: tox, groups: groups)
         XCTAssertTrue(groups.groupModerations.isBanned(key: Self.desktopKey, chatId: chatId), "the ban was not taken")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the row of the file goes on loading")
+        let stopped = row.messageFile.map { ($0.pausedBy.rawValue & OCTMessageFilePausedBy.userCancel.rawValue) != 0 }
+        XCTAssertTrue(stopped ?? false, "the row is not stopped as on Cancel")
         queue.sync {}
-        XCTAssertEqual(parts(ofFile: Self.fileIdHex), [], "the file with no row yet goes on coming")
+        XCTAssertEqual(parts(ofFile: Self.fileIdHex), [], "the file goes on coming")
+        XCTAssertTrue(Self.within(seconds: 10) { !told.stops.isEmpty }, "its sender was not told")
+        XCTAssertFalse(Self.within(seconds: 0.5) { told.stops.count > 1 }, "its sender was told twice")
+        XCTAssertEqual(told.stops.map { $0.peer }, [1])
+        XCTAssertEqual(told.stops.map { $0.packet }, [Self.stopOfTheFile])
         try settle(groups)
-        XCTAssertEqual(try fileRows(in: bed).count, 1, "its BEGIN made a row after the ban")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "its BEGIN made the row come again after the ban")
+        XCTAssertEqual(try fileRows(in: bed).count, 2, "its BEGIN made a row after the ban")
         XCTAssertFalse(otherRow.isInvalidated)
 
         for packet in packets.dropFirst() {
@@ -1505,7 +1763,8 @@ final class GroupFileFromDesktopTests: XCTestCase {
                       "the file of the member unbanned did not come")
         try settle(groups)
         XCTAssertEqual(keptCopies(of: photo), [], "something of the file of the member banned is kept")
-        XCTAssertEqual(try fileRows(in: bed).count, 1, "the file of the member banned came into a row")
+        XCTAssertEqual(row.messageFile?.fileType, .canceled, "the file of the member banned came into its row")
+        XCTAssertEqual(try fileRows(in: bed).count, 2, "the file of the member banned came into a row")
     }
 
     /// Rule 32: a member's file put together before a ban of its member came to hold, whose end the main thread had

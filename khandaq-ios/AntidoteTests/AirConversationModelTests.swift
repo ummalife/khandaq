@@ -11471,6 +11471,77 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         }
     }
 
+    /// KHANDAQ (GRP-16, docs/PARITY.md): the row of a member's file is written as its offer comes, loading with no path
+    /// yet; its BEGIN gives it its path a moment later. A photo, a video, a voice message, a song and a document so
+    /// written are drawn as once their paths came: the words of their cells, what VoiceOver hears of them and every
+    /// pixel, the photo's bytes there whole under its path. The path is read once the file is Ready: the photo then
+    /// has its own size.
+    func testAMembersFileAtItsOfferWithNoPathYetIsDrawnAsOnceItsPathCame() throws {
+        let (chat, realmManager) = try group()
+        let names = ["sea.jpg", "lesson.mp4", "voice_1a2b3c4d.file.m4a", "talk.mp3", "notes.pdf"]
+        var rows: [OCTMessageAbstract] = []
+        for (index, name) in names.enumerated() {
+            rows.append(try storeTheirs(name, type: .loading, at: lastRead - 90 + TimeInterval(index * 10), in: chat,
+                                        realmManager))
+        }
+        let paths = rows.map { $0.messageFile?.internalFilePath }
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        for row in rows {
+            row.messageFile?.internalFilePath = nil
+        }
+        try realm.commitWriteTransaction()
+        XCTAssertTrue(rows.allSatisfy { $0.messageFile?.filePath() == nil }, "a row at its offer has a path")
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let atOffer = try rows.map { try drawn($0, in: screen) }
+
+        // The BEGIN gives each its path; the photo's bytes are there whole, as a file that came.
+        realm.beginWriteTransaction()
+        for (row, path) in zip(rows, paths) {
+            row.messageFile?.internalFilePath = path
+        }
+        try realm.commitWriteTransaction()
+        let photo = rows[0]
+        let path = try XCTUnwrap(photo.messageFile?.filePath())
+        let folder = (path as NSString).deletingLastPathComponent
+        defer {
+            try? FileManager.default.removeItem(atPath: folder)
+            let tests = (folder as NSString).deletingLastPathComponent
+            if (try? FileManager.default.contentsOfDirectory(atPath: tests))?.isEmpty == true {
+                try? FileManager.default.removeItem(atPath: tests)
+            }
+        }
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true, attributes: nil)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 480), format: format).image { context in
+            UIColor(red: 0.18, green: 0.52, blue: 0.67, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 640, height: 480))
+        }
+        try XCTUnwrap(UIImageJPEGRepresentation(picture, 0.8)).write(to: URL(fileURLWithPath: path))
+        settle(for: 0.6)
+
+        for (row, was) in zip(rows, atOffer) {
+            let name = row.messageFile?.fileName ?? "?"
+            XCTAssertNotNil(row.messageFile?.filePath(), "\(name) has no path")
+            let now = try drawn(row, in: screen)
+            XCTAssertEqual(now.words, was.words, "\(name) says other words with its path")
+            XCTAssertEqual(now.heard, was.heard, "VoiceOver hears otherwise of \(name) with its path")
+            XCTAssertTrue(now.pixels == was.pixels, "\(name) is drawn otherwise with its path")
+        }
+        XCTAssertNil(screen.inlinePreviewSize(for: photo), "the photo's path was read before it is Ready")
+
+        // Ready: its path is read.
+        realm.beginWriteTransaction()
+        photo.messageFile?.fileType = .ready
+        photo.messageFile?.groupTransferProgress = 1
+        try realm.commitWriteTransaction()
+        settle(for: 0.6)
+        XCTAssertEqual(screen.inlinePreviewSize(for: photo), CGSize(width: 640, height: 480),
+                       "the photo's path is not read once it is Ready")
+    }
+
     /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): a member's video tapped while it comes shows the ring of what
     /// came and is not stopped by the tap. Once all its bytes are here nothing opens by itself: a screen reader hears
     /// "Video downloaded", once, its bubble being on the screen; a tap on it opens the gallery.

@@ -280,7 +280,8 @@ final class ForumTopicWiringTests: XCTestCase {
         let ends = ["handleIncomingGroupFileBeginWithGroupNumber:": "beginMessage",
                     "handleIncomingGroupFileCompleteWithGroupNumber:": "completeMessage"]
         for (start, row) in ends {
-            let selector = start + "peerId:senderPublicKeyHex:fileName:filePath:fileSize:msgIdHex:offeredAt:sentAt:"
+            let selector = start
+                + "peerId:senderPublicKeyHex:fileName:filePath:fileSize:msgIdHex:offeredAt:sentAt:rowId:"
             let body = try XCTUnwrap(methods[selector], selector)
             try Self.assertInOrder(body, ["NSString *authorKey = [self groupFileSenderPubkeyToStore:senderPublicKeyHex",
                                           "OCTMessageAbstract *\(row) = [realmManager addGroupMessageWithFileName:fileName",

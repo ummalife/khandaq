@@ -4156,6 +4156,47 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                 fileSize:(uint64_t)fileSize
                            readyFilePath:(NSString **)readyFilePath
 {
+    return [self markGroupIncomingFileReadyInChat:chat
+                                        msgIdHash:msgIdHash
+                                           peerId:peerId
+                                     senderPubkey:senderPubkey
+                                         fileName:fileName
+                                         filePath:filePath
+                                         fileSize:fileSize
+                                            rowId:nil
+                                    readyFilePath:readyFilePath];
+}
+
+/// KHANDAQ (GRP-16, docs/PARITY.md): the row of the file `msgIdHash` in `chat` whose id is `rowId`, the row written as
+/// its offer came; nil for none, and for one that is no row of that file (any more). On the queue of the Realm.
+- (nullable OCTMessageAbstract *)offeredGroupFileRowWithId:(nullable NSString *)rowId
+                                                    inChat:(OCTChat *)chat
+                                                 msgIdHash:(NSString *)msgIdHash
+{
+    if (rowId.length == 0 || msgIdHash.length == 0) {
+        return nil;
+    }
+
+    OCTMessageAbstract *row = [OCTMessageAbstract objectInRealm:self.realm forPrimaryKey:rowId];
+    NSString *rowMsgIdHash = (! row || row.isInvalidated) ? nil : row.messageFile.groupMsgIdHashHex;
+
+    if (rowMsgIdHash.length == 0 || [rowMsgIdHash caseInsensitiveCompare:msgIdHash] != NSOrderedSame
+        || ! [row.chatUniqueIdentifier isEqualToString:chat.uniqueIdentifier]) {
+        return nil;
+    }
+    return row;
+}
+
+- (BOOL)markGroupIncomingFileReadyInChat:(OCTChat *)chat
+                               msgIdHash:(NSString *)msgIdHash
+                                  peerId:(uint32_t)peerId
+                            senderPubkey:(NSString *)senderPubkey
+                                fileName:(NSString *)fileName
+                                filePath:(NSString *)filePath
+                                fileSize:(uint64_t)fileSize
+                                   rowId:(NSString *)rowId
+                           readyFilePath:(NSString **)readyFilePath
+{
     if (readyFilePath) {
         *readyFilePath = nil;
     }
@@ -4174,9 +4215,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     __block NSString *foundReadyFilePath = nil;
 
     dispatch_sync(self.queue, ^{
-        OCTMessageAbstract *existing = nil;
+        // KHANDAQ (GRP-16): the row written as its offer came, by its id, the row of the file.
+        OCTMessageAbstract *offered = [self offeredGroupFileRowWithId:rowId inChat:chat msgIdHash:msgIdHash];
+        OCTMessageAbstract *existing = offered;
 
-        if (msgIdHash.length > 0) {
+        if (! existing && msgIdHash.length > 0) {
             existing = [self groupFileRowOwnedBySenderPubkey:senderPubkey
                                                    inResults:[OCTMessageAbstract objectsInRealm:self.realm
                                                                                           where:@"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@",
@@ -4203,7 +4246,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         // sent file's name/path/content with the sender's payload while the bubble still read as ours.
         // A row that is already Ready keeps the old behaviour (handled = YES, no write): that is the
         // #170 dedup which swallows a re-served copy of our own file instead of stacking a second one.
-        if (existing.groupSenderPeerId == 0 && ! existing.groupHistorySync &&
+        if (! offered && existing.groupSenderPeerId == 0 && ! existing.groupHistorySync &&
             existing.messageFile.fileType != OCTMessageFileTypeReady) {
             return; // handled stays NO — the caller files the payload as the real sender's own row
         }
@@ -4243,6 +4286,14 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                      msgIdHash:(NSString *)msgIdHash
                                   senderPubkey:(NSString *)senderPubkey
 {
+    return [self markGroupIncomingFileInterruptedInChat:chat msgIdHash:msgIdHash senderPubkey:senderPubkey rowId:nil];
+}
+
+- (BOOL)markGroupIncomingFileInterruptedInChat:(OCTChat *)chat
+                                     msgIdHash:(NSString *)msgIdHash
+                                  senderPubkey:(NSString *)senderPubkey
+                                         rowId:(NSString *)rowId
+{
     if (chat.uniqueIdentifier.length == 0 || msgIdHash.length == 0) {
         return NO;
     }
@@ -4250,7 +4301,12 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     __block BOOL ended = NO;
 
     dispatch_sync(self.queue, ^{
-        OCTMessageAbstract *existing =
+        // KHANDAQ (GRP-16): the row written as its offer came, by its id, while it is loading.
+        OCTMessageAbstract *offered = [self offeredGroupFileRowWithId:rowId inChat:chat msgIdHash:msgIdHash];
+        if (offered.messageFile.fileType != OCTMessageFileTypeLoading) {
+            offered = nil;
+        }
+        OCTMessageAbstract *existing = offered ?:
             [self groupFileRowOwnedBySenderPubkey:senderPubkey
                                         inResults:[OCTMessageAbstract objectsInRealm:self.realm
                                                                                where:@"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@ AND messageFile.fileType == %d",
@@ -4262,7 +4318,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
         // Our own file is never ended here: the same test of "ours" as for a BEGIN and a COMPLETE. Our row
         // is loading for the whole upload, and its msg-id hash rides in the clear in every packet we send.
-        if (existing.groupSenderPeerId == 0 && ! existing.groupHistorySync) {
+        if (! offered && existing.groupSenderPeerId == 0 && ! existing.groupHistorySync) {
             return;
         }
 

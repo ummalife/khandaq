@@ -519,6 +519,21 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                            readyFilePath:(NSString *_Nullable *_Nullable)readyFilePath;
 
 /**
+ * KHANDAQ (GRP-16, docs/PARITY.md): the same, for the row `rowId` when it is a row of this file in `chat`: the row
+ * written as its offer came (OCTNgcGroupFileTransfer incomingOfferedRowBlock), taken by its id, whatever the lookups
+ * above would find. Without it, or for no such row, as above.
+ */
+- (BOOL)markGroupIncomingFileReadyInChat:(nonnull OCTChat *)chat
+                               msgIdHash:(nonnull NSString *)msgIdHash
+                                  peerId:(uint32_t)peerId
+                            senderPubkey:(nullable NSString *)senderPubkey
+                                fileName:(nonnull NSString *)fileName
+                                filePath:(nonnull NSString *)filePath
+                                fileSize:(uint64_t)fileSize
+                                   rowId:(nullable NSString *)rowId
+                           readyFilePath:(NSString *_Nullable *_Nullable)readyFilePath;
+
+/**
  * KHANDAQ (0.2.57): ends the loading row of an incoming group file that was dropped before it was complete, as
  * the next start of the app ends it: canceled, "The download stopped". Looked up on this manager's own Realm, as
  * the row a COMPLETE finishes is. NO when there is no such row: none, not loading, or our own file.
@@ -526,6 +541,15 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (BOOL)markGroupIncomingFileInterruptedInChat:(OCTChat *)chat
                                      msgIdHash:(NSString *)msgIdHash
                                   senderPubkey:(nullable NSString *)senderPubkey;
+
+/**
+ * KHANDAQ (GRP-16, docs/PARITY.md): the same, for the row `rowId` while it is a loading row of this file in `chat`: the
+ * row written as its offer came, taken by its id. Without it, or for no such row, as above.
+ */
+- (BOOL)markGroupIncomingFileInterruptedInChat:(OCTChat *)chat
+                                     msgIdHash:(NSString *)msgIdHash
+                                  senderPubkey:(nullable NSString *)senderPubkey
+                                         rowId:(nullable NSString *)rowId;
 
 /**
  * KHANDAQ (0.2.57): YES when the chat has a Ready row of the incoming file with this msg-id hash that `senderPubkey`

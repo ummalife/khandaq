@@ -85,6 +85,19 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
                                                            NSString *fileName,
                                                            uint64_t missingBytes);
 
+// KHANDAQ (GRP-16, docs/PARITY.md, inbox #77): the begin or the complete block of a member's file whose row was
+// written as its offer came (incomingOfferedRowBlock), with the id of that row, rowId: the row the file comes into.
+typedef void (^OCTNgcGroupFileTransferIncomingRowBlock)(uint32_t groupNumber,
+                                                        uint32_t peerId,
+                                                        NSString *_Nullable senderPublicKeyHex,
+                                                        NSString *fileName,
+                                                        NSString *filePath,
+                                                        uint64_t fileSize,
+                                                        NSString *msgIdHex,
+                                                        NSTimeInterval offeredAt,
+                                                        NSTimeInterval sentAt,
+                                                        NSString *rowId);
+
 @class OCTGroupFileSources;
 
 /**
@@ -163,6 +176,28 @@ typedef void (^OCTNgcGroupFileTransferIncomingNoRoomBlock)(uint32_t groupNumber,
 /// looked at when its wait starts, each minute of it and before it asks again once its sender is back. This hears it,
 /// on the main queue, before incomingDroppedBlock tells of the same file.
 @property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingNoRoomBlock incomingNoRoomBlock;
+
+/// KHANDAQ (GRP-16, docs/PARITY.md, inbox #77): the row of a member's file, written as its offer comes, as on
+/// Android: a file of one packet or a BEGIN this transfer takes is told here, on the main thread, after the downloads
+/// rule and before the hop to the queue that takes files in, with what its offer says (the size of the whole file for a
+/// BEGIN of v2) and when it came. A text its sender sends right after it, the caption of a photo, is stored after its
+/// row then: its callback waits on the main thread behind this one. Returns the id of the row written, or nil when none
+/// was; the begin, complete and dropped blocks of the file then carry that id (the blocks below, in place of the
+/// others). Not told of a BEGIN of a row of the history that keeps its author's signature (sourcedFileBlock), nor of a
+/// file this transfer would not take in: one coming or complete here lately, a packet or a BEGIN that does not hold.
+/// nil writes no row: the row comes with the begin or the complete block, as before.
+@property (atomic, copy, nullable) NSString *_Nullable (^incomingOfferedRowBlock)
+    (uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *fileName,
+     uint64_t fileSize, NSString *msgIdHex, NSTimeInterval offeredAt, NSTimeInterval sentAt, BOOL onePacket);
+/// KHANDAQ (GRP-16): the begin block of a file whose row incomingOfferedRowBlock wrote, in place of the other.
+@property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingRowBlock incomingBeginOfRowBlock;
+/// KHANDAQ (GRP-16): the complete block of such a file, in place of the other.
+@property (atomic, copy, nullable) OCTNgcGroupFileTransferIncomingRowBlock incomingCompleteOfRowBlock;
+/// KHANDAQ (GRP-16): the dropped block of such a file, in place of the other, with the id of its row. Told too, on the
+/// main queue, when the queue takes nothing of the offer that wrote the row (no room for another file that comes, its
+/// part or its file not written): the row ends as a file that came to nothing ends.
+@property (atomic, copy, nullable) void (^incomingDroppedOfRowBlock)
+    (uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *msgIdHex, NSString *rowId);
 
 /// KHANDAQ (0.2.57): the names, in lower case, the messages of the group give their files in its folder, gone or
 /// not (OCTFileTools createNewGroupFilePathInDirectory:fileName:namesInUse:). Called on the main thread with the

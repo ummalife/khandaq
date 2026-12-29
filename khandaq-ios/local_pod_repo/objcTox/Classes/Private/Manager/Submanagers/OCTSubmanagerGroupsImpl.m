@@ -10555,6 +10555,69 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             noRoom(chat, fileName, (OCTToxFileSize)MIN(missingBytes, (uint64_t)LLONG_MAX));
         }
     };
+    // KHANDAQ (GRP-16, docs/PARITY.md, inbox #77): the row of a member's file is written as its offer comes, as on
+    // Android, and the file comes into that row by its id.
+    self.fileTransfer.incomingOfferedRowBlock = ^NSString *(uint32_t groupNumber, uint32_t peerId,
+                                                            NSString *senderPublicKeyHex, NSString *fileName,
+                                                            uint64_t fileSize, NSString *msgIdHex,
+                                                            NSTimeInterval offeredAt, NSTimeInterval sentAt,
+                                                            BOOL onePacket) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        return [self rowOfIncomingGroupFileOfferWithGroupNumber:groupNumber
+                                                         peerId:peerId
+                                             senderPublicKeyHex:senderPublicKeyHex
+                                                       fileName:fileName
+                                                       fileSize:fileSize
+                                                       msgIdHex:msgIdHex
+                                                      offeredAt:offeredAt
+                                                         sentAt:sentAt
+                                                      onePacket:onePacket];
+    };
+    self.fileTransfer.incomingBeginOfRowBlock = ^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
+                                                  NSString *fileName, NSString *filePath, uint64_t fileSize,
+                                                  NSString *msgIdHex, NSTimeInterval offeredAt, NSTimeInterval sentAt,
+                                                  NSString *rowId) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        [self handleIncomingGroupFileBeginWithGroupNumber:groupNumber
+                                                   peerId:peerId
+                                       senderPublicKeyHex:senderPublicKeyHex
+                                                 fileName:fileName
+                                                 filePath:filePath
+                                                 fileSize:fileSize
+                                                 msgIdHex:msgIdHex
+                                                offeredAt:offeredAt
+                                                   sentAt:sentAt
+                                                    rowId:rowId];
+    };
+    self.fileTransfer.incomingCompleteOfRowBlock = ^(uint32_t groupNumber, uint32_t peerId,
+                                                     NSString *senderPublicKeyHex, NSString *fileName,
+                                                     NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
+                                                     NSTimeInterval offeredAt, NSTimeInterval sentAt,
+                                                     NSString *rowId) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        [self handleIncomingGroupFileCompleteWithGroupNumber:groupNumber
+                                                      peerId:peerId
+                                          senderPublicKeyHex:senderPublicKeyHex
+                                                    fileName:fileName
+                                                    filePath:filePath
+                                                    fileSize:fileSize
+                                                    msgIdHex:msgIdHex
+                                                   offeredAt:offeredAt
+                                                      sentAt:sentAt
+                                                       rowId:rowId];
+    };
+    self.fileTransfer.incomingDroppedOfRowBlock = ^(uint32_t groupNumber, NSString *senderPublicKeyHex,
+                                                    NSString *msgIdHex, NSString *rowId) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        [self handleIncomingGroupFileDroppedWithGroupNumber:groupNumber
+                                         senderPublicKeyHex:senderPublicKeyHex
+                                                   msgIdHex:msgIdHex
+                                                      rowId:rowId];
+    };
     // KHANDAQ (0.2.60): a member asks for chunks of a group file the transfer does not hold: a file of ours from
     // before a restart, maybe. On the main thread, where the Realm lives.
     self.fileTransfer.sentFileLookupBlock = ^(uint32_t groupNumber, NSString *msgIdHex, void (^reply)(NSString *)) {
@@ -10881,6 +10944,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 - (void)handleIncomingGroupFileDroppedWithGroupNumber:(uint32_t)groupNumber
                                    senderPublicKeyHex:(NSString *)senderPublicKeyHex
                                              msgIdHex:(NSString *)msgIdHex
+                                                rowId:(nullable NSString *)rowId
 {
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
 
@@ -10889,8 +10953,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     }
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // KHANDAQ (GRP-16): the row written as its offer came, by its id.
+    OCTMessageAbstract *offered = [self offeredGroupFileRowWithId:rowId inChat:chat msgIdHex:msgIdHex];
 
-    if ([realmManager markGroupIncomingFileInterruptedInChat:chat msgIdHash:msgIdHex senderPubkey:senderPublicKeyHex]) {
+    if ([realmManager markGroupIncomingFileInterruptedInChat:chat
+                                                   msgIdHash:msgIdHex
+                                                senderPubkey:senderPublicKeyHex
+                                                       rowId:offered.uniqueIdentifier]) {
         OCTLogInfo(@"NGC group file dropped before it was complete, its card ends failed group=%u msgId=%@",
                    groupNumber, msgIdHex);
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): given up, a row of the history asks
@@ -10898,10 +10967,23 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
                                                                     senderPubkey:senderPublicKeyHex
                                                                             chat:chat];
+        if (offered) {
+            row = offered;
+        }
         if (row.groupHistorySync && row.uniqueIdentifier) {
             [self.groupFileRowsGivenUp addObject:row.uniqueIdentifier];
         }
     }
+}
+
+- (void)handleIncomingGroupFileDroppedWithGroupNumber:(uint32_t)groupNumber
+                                   senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                             msgIdHex:(NSString *)msgIdHex
+{
+    [self handleIncomingGroupFileDroppedWithGroupNumber:groupNumber
+                                     senderPublicKeyHex:senderPublicKeyHex
+                                               msgIdHex:msgIdHex
+                                                  rowId:nil];
 }
 
 /**
@@ -12766,6 +12848,7 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
                                            msgIdHex:(NSString *)msgIdHex
                                           offeredAt:(NSTimeInterval)offeredAt
                                              sentAt:(NSTimeInterval)sentAt
+                                              rowId:(nullable NSString *)rowId
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
@@ -12814,6 +12897,11 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
     OCTMessageAbstract *existing = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
                                                                       senderPubkey:senderPublicKeyHex
                                                                               chat:chat];
+    // KHANDAQ (GRP-16, docs/PARITY.md): the row written as its offer came is the row of the file, by its id.
+    OCTMessageAbstract *offered = [self offeredGroupFileRowWithId:rowId inChat:chat msgIdHex:msgIdHex];
+    if (offered) {
+        existing = offered;
+    }
 
     if (existing) {
         if (existing.messageFile.fileType == OCTMessageFileTypeReady && ! replacesPreview) {
@@ -12834,7 +12922,7 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
         // peerId 0 alone is not ours, a history-synced row can carry 0 when its author was unresolvable.
         // Dropping the match here (instead of returning) keeps the foreign BEGIN honest — it falls
         // through and gets a row of its own, attributed to its real sender.
-        if (existing.groupSenderPeerId == 0 && ! existing.groupHistorySync) {
+        if (! offered && existing.groupSenderPeerId == 0 && ! existing.groupHistorySync) {
             OCTLogWarn(@"NGC group file BEGIN targeting our own outgoing row refused group=%u peer=%u",
                        groupNumber, peerId);
             existing = nil;
@@ -12958,6 +13046,91 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
     [self takeHeldFileSignatureForRow:beginMessage inChat:chat fromKey:senderPublicKeyHex];
     // KHANDAQ (task 31): the end its author sent with its BEGIN, if one waits.
     [[self autoDeleteBook] judgeGroupMessage:beginMessage inChat:chat authorKey:nil];
+}
+
+- (void)handleIncomingGroupFileBeginWithGroupNumber:(uint32_t)groupNumber
+                                             peerId:(uint32_t)peerId
+                                 senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                           fileName:(NSString *)fileName
+                                           filePath:(NSString *)filePath
+                                           fileSize:(uint64_t)fileSize
+                                           msgIdHex:(NSString *)msgIdHex
+                                          offeredAt:(NSTimeInterval)offeredAt
+                                             sentAt:(NSTimeInterval)sentAt
+{
+    [self handleIncomingGroupFileBeginWithGroupNumber:groupNumber
+                                               peerId:peerId
+                                   senderPublicKeyHex:senderPublicKeyHex
+                                             fileName:fileName
+                                             filePath:filePath
+                                             fileSize:fileSize
+                                             msgIdHex:msgIdHex
+                                            offeredAt:offeredAt
+                                               sentAt:sentAt
+                                                rowId:nil];
+}
+
+/**
+ * KHANDAQ (GRP-16, docs/PARITY.md, inbox #77): the row of a member's file, written as its offer comes, as on Android
+ * (incomingOfferedRowBlock): the row its BEGIN writes, loading with no path yet, dated when the offer came, with its
+ * author's key; the begin or the complete block of the file fills it, by its id. Written only for a file no row of the
+ * group names yet, neither deleted here nor the full picture of a preview of the history; none for a file of one packet
+ * whose name and size a file here whole has, which gets no row at its end either. The id of the row, nil for none. Main
+ * thread, as the Realm.
+ */
+- (nullable NSString *)rowOfIncomingGroupFileOfferWithGroupNumber:(uint32_t)groupNumber
+                                                           peerId:(uint32_t)peerId
+                                               senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                                         fileName:(NSString *)fileName
+                                                         fileSize:(uint64_t)fileSize
+                                                         msgIdHex:(NSString *)msgIdHex
+                                                        offeredAt:(NSTimeInterval)offeredAt
+                                                           sentAt:(NSTimeInterval)sentAt
+                                                        onePacket:(BOOL)onePacket
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
+
+    if (! chat || msgIdHex.length == 0 || [self isDeletedGroupFileInChat:chat msgIdHashHex:msgIdHex]
+        || [self isNewMemberHistoryPreviewInChat:chat msgIdHex:msgIdHex]
+        || [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex chat:chat]
+        || (onePacket && [realmManager groupReadyFileDuplicateExistsInChat:chat fileName:fileName fileSize:fileSize])) {
+        return nil;
+    }
+
+    [self handleIncomingGroupFileBeginWithGroupNumber:groupNumber
+                                               peerId:peerId
+                                   senderPublicKeyHex:senderPublicKeyHex
+                                             fileName:fileName
+                                             filePath:@""
+                                             fileSize:fileSize
+                                             msgIdHex:msgIdHex
+                                            offeredAt:offeredAt
+                                               sentAt:sentAt];
+    OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex chat:chat];
+
+    return row.messageFile.fileType == OCTMessageFileTypeLoading ? row.uniqueIdentifier : nil;
+}
+
+/// KHANDAQ (GRP-16): the row written as the offer of the file `msgIdHex` came (incomingOfferedRowBlock), by the id the
+/// blocks of the file carry: a row of that file in `chat` still. nil for none. Main thread, as the Realm.
+- (nullable OCTMessageAbstract *)offeredGroupFileRowWithId:(nullable NSString *)rowId
+                                                    inChat:(OCTChat *)chat
+                                                  msgIdHex:(NSString *)msgIdHex
+{
+    if (rowId.length == 0 || msgIdHex.length == 0 || chat.uniqueIdentifier.length == 0) {
+        return nil;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTMessageAbstract *row = [realmManager objectWithUniqueIdentifier:rowId class:[OCTMessageAbstract class]];
+    NSString *rowMsgIdHex = (! row || row.isInvalidated) ? nil : row.messageFile.groupMsgIdHashHex;
+
+    if (rowMsgIdHex.length == 0 || [rowMsgIdHex caseInsensitiveCompare:msgIdHex] != NSOrderedSame
+        || ! [row.chatUniqueIdentifier isEqualToString:chat.uniqueIdentifier]) {
+        return nil;
+    }
+    return row;
 }
 
 /**
@@ -13256,6 +13429,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                               msgIdHex:(NSString *)msgIdHex
                                              offeredAt:(NSTimeInterval)offeredAt
                                                 sentAt:(NSTimeInterval)sentAt
+                                                 rowId:(nullable NSString *)rowId
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
@@ -13279,6 +13453,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     OCTMessageAbstract *stored = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
                                                                     senderPubkey:senderPublicKeyHex
                                                                             chat:chat];
+    // KHANDAQ (GRP-16, docs/PARITY.md): the row written as its offer came is the row of the file, by its id.
+    OCTMessageAbstract *offered = [self offeredGroupFileRowWithId:rowId inChat:chat msgIdHex:msgIdHex];
+    if (offered) {
+        stored = offered;
+    }
     if (OCTGroupFileRowStoppedHere(stored)) {
         OCTLogInfo(@"NGC group file %@ of group %u: completed copy of a file stopped here removed",
                    [(msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : (msgIdHex ?: @"")) lowercaseString],
@@ -13313,6 +13492,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                          fileName:fileName
                                                          filePath:filePath
                                                          fileSize:fileSize
+                                                            rowId:offered.uniqueIdentifier
                                                     readyFilePath:&readyFilePath];
 
     if (handled) {
@@ -13323,6 +13503,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
                                                                           senderPubkey:senderPublicKeyHex
                                                                                   chat:chat];
+            if (offered) {
+                row = offered;
+            }
             NSString *from = [self isSourcedGroupFileRow:row]
                              ? [self.fileTransfer.sources bytesFromInGroupNumber:groupNumber fileIdHex:msgIdHex]
                              : senderPublicKeyHex;
@@ -13399,6 +13582,28 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     // before its row: kept, and its bytes, all here, read for the signed hash.
     [self takeHeldFileSignatureForRow:completeMessage inChat:chat fromKey:senderPublicKeyHex];
     [[self autoDeleteBook] judgeGroupMessage:completeMessage inChat:chat authorKey:nil];
+}
+
+- (void)handleIncomingGroupFileCompleteWithGroupNumber:(uint32_t)groupNumber
+                                                peerId:(uint32_t)peerId
+                                    senderPublicKeyHex:(NSString *)senderPublicKeyHex
+                                              fileName:(NSString *)fileName
+                                              filePath:(NSString *)filePath
+                                              fileSize:(uint64_t)fileSize
+                                              msgIdHex:(NSString *)msgIdHex
+                                             offeredAt:(NSTimeInterval)offeredAt
+                                                sentAt:(NSTimeInterval)sentAt
+{
+    [self handleIncomingGroupFileCompleteWithGroupNumber:groupNumber
+                                                  peerId:peerId
+                                      senderPublicKeyHex:senderPublicKeyHex
+                                                fileName:fileName
+                                                filePath:filePath
+                                                fileSize:fileSize
+                                                msgIdHex:msgIdHex
+                                               offeredAt:offeredAt
+                                                  sentAt:sentAt
+                                                   rowId:nil];
 }
 
 - (void)handleIncomingGroupFileWithGroupNumber:(uint32_t)groupNumber

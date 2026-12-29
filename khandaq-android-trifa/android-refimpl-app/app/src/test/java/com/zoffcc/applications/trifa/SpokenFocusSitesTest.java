@@ -60,6 +60,8 @@ public class SpokenFocusSitesTest
      * many the method has, and the row of section 5 it says or its reason.
      */
     private static final String[][] MOVES = {
+            {"AirAppearanceImportActivity.askFixes", "1", REDRAWN},
+            {"AirAppearanceImportActivity.focusAt", "1", REDRAWN},
             {"AirCallStageController.swap", "1", ROW + "The two pictures of a call swapped by a tap"},
             {"AirColoursActivity.askFixes", "1", REDRAWN},
             {"AirColoursActivity.buildAt", "1", REDRAWN},

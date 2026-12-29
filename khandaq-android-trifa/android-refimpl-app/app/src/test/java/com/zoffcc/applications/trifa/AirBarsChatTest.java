@@ -48,10 +48,10 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.MenuItemCompat;
 import androidx.core.widget.ImageViewCompat;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -77,6 +77,9 @@ import java.util.List;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AirBarsChatTest
 {
+    @Rule
+    public final Screens screens = new Screens();
+
     private static Context withBars()
     {
         return new AirBarsTest.Holding(AirReactionFacesTest.appContext(), bars());
@@ -150,7 +153,7 @@ public class AirBarsChatTest
     @Test
     public void behind_a_conversation_the_bar_runs_under_the_status_bar_and_down_to_the_bottom_of_its_header()
     {
-        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity activity = screens.build(Activity.class).setup().get();
         final LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
         final View header = new View(activity);
@@ -180,7 +183,7 @@ public class AirBarsChatTest
         assertEquals(surface, picture.getPixel(50, 64));
 
         // A screen without the header of a conversation: the strips alone.
-        final Activity other = Robolectric.buildActivity(Activity.class).setup().get();
+        final Activity other = screens.build(Activity.class).setup().get();
         final LinearLayout bare = new LinearLayout(other);
         other.setContentView(bare);
         AirChatPanel.barGrounds(other, role(AirBars.BAR), surface);

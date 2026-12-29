@@ -604,7 +604,7 @@ final class GroupFileRecordClient
             {
                 return HELD;
             }
-            final int came = nameHere(groupId, here, r, display, nowMs);
+            final int came = nameHere(groupId, here, r, display, senderKey, nowMs);
             // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a member whose record says it
             // holds the file is a source of its bytes, the first when its record named the row.
             GroupFileSources.recordCame(groupId, r.fileIdHex, author, senderKey, r.holds(), came == NAMED, nowMs);
@@ -662,9 +662,10 @@ final class GroupFileRecordClient
             // record says it holds the file.
             GroupFileSources.recordCame(groupId, r.fileIdHex, author, senderKey, r.holds(), true, nowMs);
         }
-        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of its tail, under the proof
-        // of its row, before the row is told; a tail the record withheld brings none.
-        GroupBeginCaption.write(m, rowId, BeginFields.ofRecordTail(r.fileId, r.name, r.tail));
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of its tail, from the member
+        // that sent the record, before the row is told: proved when the author's signature or the author's own record
+        // proves it, else naming nobody; a tail the record withheld brings none.
+        GroupBeginCaption.fromRecord(m, rowId, BeginFields.ofRecordTail(r.fileId, r.name, r.tail), senderKey, proved);
         if (tells(sessionRow, proved, senderIsAuthor, m.sent_timestamp, nowMs))
         {
             d.tell(m, rowId, display);
@@ -894,15 +895,25 @@ final class GroupFileRecordClient
      */
     static boolean namedBy(final GroupMessage row, final GroupFileRecord.Record r, final String display)
     {
+        return ofItsAuthor(row, r, display)
+               && row.TRIFA_SYNC_TYPE == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+    }
+
+    /** Whether {@code row} is a member's row of the file of the author the record names, of its size and its name. */
+    private static boolean ofItsAuthor(final GroupMessage row, final GroupFileRecord.Record r, final String display)
+    {
         return row.direction == 0 && row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
-               && row.TRIFA_SYNC_TYPE == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value
                && r.authorHex.equalsIgnoreCase(row.tox_group_peer_pubkey) && row.filesize == r.size
                && display.equals(row.file_name_came);
     }
 
-    /** The rows of the file here that a proved record names: at once, or once their bytes have the signed hash. */
+    /**
+     * The rows of the file here that a proved record names: at once, or once their bytes have the signed hash. A row of
+     * the author's file named already, or of its author first-hand, takes the caption of the tail the author signed
+     * (captionOf).
+     */
     private static int nameHere(final String groupId, final List<GroupMessage> here, final GroupFileRecord.Record r,
-                                final String display, final long nowMs)
+                                final String display, final String senderKey, final long nowMs)
     {
         final Device d = device;
         int came = HELD;
@@ -910,6 +921,10 @@ final class GroupFileRecordClient
         {
             if (!namedBy(row, r, display))
             {
+                if (ofItsAuthor(row, r, display))
+                {
+                    captionOf(row, r, senderKey);
+                }
                 continue;
             }
             final Runnable name = () -> {
@@ -922,10 +937,7 @@ final class GroupFileRecordClient
                     GroupFileTailBook.keep(row, r.tail);
                 }
                 d.update(row);
-                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of the tail its author
-                // signed, when the row has none; the rows of one that came in a tail of that hash take its proof.
-                GroupBeginCaption.write(row, row.id, BeginFields.ofRecordTail(r.fileId, r.name, r.tail));
-                GroupBeginCaption.named(row, r.tailSha256);
+                captionOf(row, r, senderKey);
             };
             if (d.bytesHere(row))
             {
@@ -938,6 +950,17 @@ final class GroupFileRecordClient
             came = NAMED;
         }
         return came;
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of the tail the author of a proved
+     * record signed, from the member that sent the record, for the row of its file here: when the row has none, or in
+     * place of one nothing proved; the rows of one that came in a tail of that hash take the proof of the row.
+     */
+    private static void captionOf(final GroupMessage row, final GroupFileRecord.Record r, final String senderKey)
+    {
+        GroupBeginCaption.fromRecord(row, row.id, BeginFields.ofRecordTail(r.fileId, r.name, r.tail), senderKey, true);
+        GroupBeginCaption.named(row, r.tailSha256);
     }
 
     private static void keepSignature(final GroupMessage row, final GroupFileRecord.Record r)

@@ -108,6 +108,8 @@ public class ReplyTargetDeletedWiringTest
         collect(root, new File(root, JAVA), found);
         final Map<String, Integer> expected = new TreeMap<>();
         expected.put("AirChatPanel.java", 1);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a row of a caption that a proved one takes the place of.
+        expected.put("GroupBeginCaption.java", 1);
         // KHANDAQ (task 14): the row of a group file whose copy for sending did not end.
         expected.put("GroupOutgoingCopy.java", 1);
         expected.put("HelperFiletransfer.java", 1);

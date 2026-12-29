@@ -5,8 +5,10 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -15,17 +17,21 @@ import java.util.Set;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
 /**
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the rows of a caption, or of the line of a forward, that came in
- * the fields of its file's BEGIN or record (BeginFields). They are texts of the file's author, written once for the
- * file at its row + 1 + j ms, read, with no notification and no unread of their own, under the proof of the file's
- * row. Each keeps in begin_caption the id of its file's row here, which no other row has, where a file id can be that
- * of two members' rows; the file's row keeps there the SHA-256, in hex, of the bytes its caption came in. A caption a
- * member relayed for its author is named only by its author: a signature over a tail of that hash, or the author's
- * own BEGIN with one. Such a row has no message id: a reply or a reaction to it goes to its file, a delete of its file
- * takes it, a delete of it alone is of this device alone, and no serve of the history sends it.
+ * the fields of its file's BEGIN or record (BeginFields). They are texts of the file's author at the file's row + 1 + j
+ * ms, read, with no notification and no unread of their own. Each keeps in begin_caption the id of its file's row here,
+ * which no other row has, where a file id can be that of two members' rows; the file's row keeps there the SHA-256, in
+ * hex, of the bytes its caption came in. Only its author proves a caption: by the author's own BEGIN or record of the
+ * file, or by the author's signature over the tail it came in. Rows the author proves take the proof of the file's
+ * row, from the time it has one; rows nothing proves name nobody. Each row comes from the member whose BEGIN or record
+ * brought it, from no member for a BEGIN whose sender's key is not known. A caption is written once for a file, but a
+ * caption its author proves takes the place of one nothing proved, in one write; nothing takes the place of one its
+ * author proved. Such a row has no message id: a reply or a reaction to it goes to its file, a delete of its file takes
+ * it, a delete of it alone is of this device alone, and no serve of the history sends it.
  */
 final class GroupBeginCaption
 {
@@ -144,31 +150,72 @@ final class GroupBeginCaption
     }
 
     /**
-     * Writes the rows of {@code caption} for the row of its file, {@code file} stored as {@code fileRowId}: once for a
-     * file, each message a text of the file's author at the file's row + 1 + j ms, read, under the proof of the file's
-     * row. The file's row keeps the hash of the bytes the caption came in, and {@code file} its id.
+     * The caption in the fields of a BEGIN from the member of {@code fromKey}, null when its key is not known, for the
+     * row of its file, {@code file} stored as {@code fileRowId} (write).
      */
-    static void write(@Nullable final GroupMessage file, final long fileRowId,
-                      @Nullable final BeginFields.Caption caption)
+    static void fromBegin(@Nullable final GroupMessage file, final long fileRowId,
+                          @Nullable final BeginFields.Caption caption, @Nullable final String fromKey)
+    {
+        write(file, fileRowId, caption, fromKey, false);
+    }
+
+    /**
+     * The caption in the fields of the tail of a record from the member of {@code fromKey}, for the row of its file,
+     * {@code file} stored as {@code fileRowId}; {@code signed} when the author's signature over that tail proves the
+     * record (write).
+     */
+    static void fromRecord(@Nullable final GroupMessage file, final long fileRowId,
+                           @Nullable final BeginFields.Caption caption, @Nullable final String fromKey,
+                           final boolean signed)
+    {
+        write(file, fileRowId, caption, fromKey, signed);
+    }
+
+    /**
+     * Writes the rows of {@code caption}, from the member of {@code fromKey}, for the row of its file, {@code file}
+     * stored as {@code fileRowId}: each message a text of the file's author at the file's row + 1 + j ms, read. Its
+     * author proves it when {@code fromKey} is the author's, when {@code signed}, or when the file's row keeps the
+     * author's signature over the tail it came in; its rows take then the proof of the file's row, else they name
+     * nobody. Once for a file: the same caption again, proved, names the rows written before (name); another takes the
+     * place of the rows when it is proved and they are not (replace). The file's row keeps the hash of the bytes the
+     * caption came in, and {@code file} its id.
+     */
+    private static void write(@Nullable final GroupMessage file, final long fileRowId,
+                              @Nullable final BeginFields.Caption caption, @Nullable final String fromKey,
+                              final boolean signed)
     {
         try
         {
             if ((caption == null) || (fileRowId < 1L) || (file == null)
                 || (file.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value) || (file.group_identifier == null)
-                || hasCaption(file))
+                || (file.tox_group_peer_pubkey == null))
             {
                 return;
             }
             file.id = fileRowId;
-            file.begin_caption = NgcHskStore.toHex(caption.sourceSha256);
-            orma.updateGroupMessage().idEq(fileRowId).begin_caption(file.begin_caption).execute();
-            final boolean viewing = (MainActivity.group_message_list_activity != null)
-                                    && file.group_identifier.equalsIgnoreCase(
-                    MainActivity.group_message_list_activity.get_current_group_id());
-            for (int j = 0; j < caption.messages.size(); j++)
+            final String mark = NgcHskStore.toHex(caption.sourceSha256);
+            final boolean byItsAuthor = file.tox_group_peer_pubkey.equalsIgnoreCase(fromKey);
+            final boolean proved = signed || byItsAuthor || signs(file, mark);
+            if (mark.equalsIgnoreCase(file.begin_caption))
             {
-                HelperGroup.insert_into_group_message_db(rowOf(file, j, caption.messages.get(j)), viewing);
+                if (proved)
+                {
+                    name(file, caption.sourceSha256, byItsAuthor);
+                }
+                return;
             }
+            final List<GroupMessage> rows = rowsOf(file);
+            if ((hasCaption(file) || !rows.isEmpty()) && (!proved || provedStored(file, rows)))
+            {
+                // A write of this caption cut short before its mark wrote these rows: the mark ends it.
+                if (proved && says(rows, caption))
+                {
+                    mark(file, mark);
+                }
+                return;
+            }
+            replace(file, rows, caption, mark,
+                    proved ? file.TRIFA_SYNC_TYPE : TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, fromKey);
         }
         catch (Exception e)
         {
@@ -176,7 +223,121 @@ final class GroupBeginCaption
         }
     }
 
-    private static GroupMessage rowOf(final GroupMessage file, final int j, final byte[] message)
+    /** Whether the row of {@code file} keeps its author's signature over a tail of the hash {@code mark}. */
+    private static boolean signs(final GroupMessage file, @Nullable final String mark)
+    {
+        return (mark != null) && GroupFileRecordServer.keepsSignature(file) && mark.equalsIgnoreCase(
+                file.file_tail_sha256);
+    }
+
+    /**
+     * Whether its author proved the caption the row of {@code file} has, of the rows {@code rows}: by a signature the
+     * row keeps over its tail, or each row named, or from the author.
+     */
+    private static boolean provedStored(final GroupMessage file, final List<GroupMessage> rows)
+    {
+        if (signs(file, file.begin_caption))
+        {
+            return true;
+        }
+        for (final GroupMessage row : rows)
+        {
+            if ((row.TRIFA_SYNC_TYPE == TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)
+                && !file.tox_group_peer_pubkey.equalsIgnoreCase(row.tox_group_peer_pubkey_syncer_01))
+            {
+                return false;
+            }
+        }
+        return !rows.isEmpty();
+    }
+
+    /** Whether the rows {@code rows} say the messages of {@code caption}, in their order. */
+    private static boolean says(final List<GroupMessage> rows, final BeginFields.Caption caption)
+    {
+        if (rows.size() != caption.messages.size())
+        {
+            return false;
+        }
+        for (int j = 0; j < rows.size(); j++)
+        {
+            if (!new String(caption.messages.get(j), StandardCharsets.UTF_8).equals(rows.get(j).text))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The row of {@code file} keeps the hash {@code mark} of the bytes its caption came in. */
+    private static void mark(final GroupMessage file, final String mark)
+    {
+        file.begin_caption = mark;
+        orma.updateGroupMessage().idEq(file.id).begin_caption(mark).execute();
+    }
+
+    /**
+     * The rows of {@code caption}, of the proof {@code syncType} and from the member of {@code fromKey}, in place of
+     * {@code rows}, the rows of the caption the row of {@code file} has, and its mark, in one write: a transaction of
+     * the app's connection, when there is one, under its lock (OrmaDatabase.orma_global_writeLock), the new rows first,
+     * then the rows that go, each remembered first for the replies to it (HelperReply), the mark last. Nothing is
+     * undone, as other statements of the connection may run in it: a write cut short keeps what it did, and the next
+     * BEGIN or record of the file ends it.
+     */
+    private static void replace(final GroupMessage file, final List<GroupMessage> rows,
+                                final BeginFields.Caption caption, final String mark, final int syncType,
+                                @Nullable final String fromKey) throws Exception
+    {
+        final boolean viewing = (MainActivity.group_message_list_activity != null)
+                                && file.group_identifier.equalsIgnoreCase(
+                MainActivity.group_message_list_activity.get_current_group_id());
+        OrmaDatabase.orma_global_writeLock.lock();
+        try
+        {
+            final Connection connection = OrmaDatabase.sqldb;
+            final boolean auto = (connection != null) && connection.getAutoCommit();
+            if (auto)
+            {
+                connection.setAutoCommit(false);
+            }
+            try
+            {
+                for (int j = 0; j < caption.messages.size(); j++)
+                {
+                    HelperGroup.insert_into_group_message_db(
+                            rowOf(file, j, caption.messages.get(j), syncType, fromKey), viewing && rows.isEmpty());
+                }
+                for (final GroupMessage row : rows)
+                {
+                    HelperReply.rememberDeletedReplyTarget(row);
+                    orma.deleteFromGroupMessage().idEq(row.id).execute();
+                    ChatBadgeBook.groupMessageGone(file.group_identifier, row.id);
+                }
+                mark(file, mark);
+            }
+            finally
+            {
+                if (auto)
+                {
+                    connection.setAutoCommit(true);
+                }
+            }
+        }
+        finally
+        {
+            OrmaDatabase.orma_global_writeLock.unlock();
+        }
+        if (!rows.isEmpty())
+        {
+            AirRepository.onGroupMessageDeleted(file.group_identifier);
+            if (viewing && (MainActivity.group_message_list_fragment != null))
+            {
+                MainActivity.group_message_list_fragment.update_all_messages_async();
+            }
+        }
+    }
+
+    private static GroupMessage rowOf(final GroupMessage file, final int j, final byte[] message, final int syncType,
+                                      @Nullable final String fromKey)
     {
         final GroupMessage m = new GroupMessage();
         m.message_id_tox = "";
@@ -194,14 +355,9 @@ final class GroupBeginCaption
         m.is_new = false;
         m.text = new String(message, StandardCharsets.UTF_8);
         m.was_synced = file.was_synced;
-        m.TRIFA_SYNC_TYPE = file.TRIFA_SYNC_TYPE;
+        m.TRIFA_SYNC_TYPE = syncType;
         m.sync_confirmations = file.sync_confirmations;
-        m.tox_group_peer_pubkey_syncer_01 = file.tox_group_peer_pubkey_syncer_01;
-        m.tox_group_peer_pubkey_syncer_02 = file.tox_group_peer_pubkey_syncer_02;
-        m.tox_group_peer_pubkey_syncer_03 = file.tox_group_peer_pubkey_syncer_03;
-        m.tox_group_peer_pubkey_syncer_01_sent_timestamp = file.tox_group_peer_pubkey_syncer_01_sent_timestamp;
-        m.tox_group_peer_pubkey_syncer_02_sent_timestamp = file.tox_group_peer_pubkey_syncer_02_sent_timestamp;
-        m.tox_group_peer_pubkey_syncer_03_sent_timestamp = file.tox_group_peer_pubkey_syncer_03_sent_timestamp;
+        m.tox_group_peer_pubkey_syncer_01 = fromKey;
         m.begin_caption = Long.toString(file.id);
         return m;
     }

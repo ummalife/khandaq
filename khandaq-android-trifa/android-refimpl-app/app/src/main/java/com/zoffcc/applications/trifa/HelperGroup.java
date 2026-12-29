@@ -10771,8 +10771,8 @@ public class HelperGroup
                     && group_message_list_activity.get_current_group_id().equalsIgnoreCase(groupId);
             final long row_id = insert_into_group_message_db(m, viewing);
             // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of its BEGIN, written with
-            // its row, before the row is told.
-            GroupBeginCaption.write(m, row_id, asm.caption);
+            // its row, before the row is told, from the member whose BEGIN brought it.
+            GroupBeginCaption.fromBegin(m, row_id, asm.caption, asm.captionFrom);
             // KHANDAQ (2026-11-20, notification parity): a file of another member is told when its row appears, as
             // a file of a contact is when it is offered (MainActivity). It was told when its last chunk was in: a
             // video took minutes before anyone heard of it, and in Khandaq Community, where a file of another
@@ -11065,8 +11065,9 @@ public class HelperGroup
             }
 
             // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of its BEGIN, written with
-            // its row; a file whose caption mentions us is told as a text that mentions us is.
-            GroupBeginCaption.write(m, row_id, asm.caption);
+            // its row, from the member whose BEGIN brought it; a file whose caption mentions us is told as a text that
+            // mentions us is.
+            GroupBeginCaption.fromBegin(m, row_id, asm.caption, asm.captionFrom);
             final boolean mentionsUs = GroupBeginCaption.mentionsUs(m);
             // KHANDAQ (task 31; the audit of MSG-34, 3c): not one that was not stored or came after its end.
             if ((mentionsUs ? should_notify_incoming_group_file_mention(group_id, peer_pubkey, groupDb)

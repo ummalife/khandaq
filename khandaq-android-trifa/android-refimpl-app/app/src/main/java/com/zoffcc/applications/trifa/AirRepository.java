@@ -1392,9 +1392,13 @@ final class AirRepository
     {
         switch (status)
         {
+            case FAILED:
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): a row of our caption that did not go
+                // with its file, the one group row that stands so (resolveGroupOutgoing): no mark, as a file of ours
+                // that did not go (AirModel.Delivery.ofGroupFile), and in no count of the messages in transit.
+                return null;
             case SENDING:
             case NOT_DELIVERED:
-            case FAILED:
                 return AirModel.Delivery.TRANSIT;
             case DELIVERED:
             case READ:

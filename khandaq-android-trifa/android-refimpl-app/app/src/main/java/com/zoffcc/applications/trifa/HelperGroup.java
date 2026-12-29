@@ -13814,12 +13814,15 @@ public class HelperGroup
             return true;
         }
         final java.util.HashSet<String> groups = new java.util.HashSet<>();
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): the rows of a caption of ours in the fields of
+        // its file's BEGIN, and of one that did not go, are no work, and take no place of the 40 here.
         for (final GroupMessage gm : orma.selectFromGroupMessage().
                 directionEq(1).
                 TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
                 sync_confirmationsEq(0).
                 orderBySent_timestampAsc().
                 limit(40).
+                begin_captionIsNull().
                 toList())
         {
             // Nor are the texts of such a group that wait: they did not go.

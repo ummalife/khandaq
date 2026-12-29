@@ -1312,6 +1312,14 @@ public class GroupMessage
         bind_where_count++;
         return this;
     }
+
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): every row but those of a caption in the fields of its file's
+    // BEGIN or record, and of one of ours that did not go with its file.
+    public GroupMessage begin_captionIsNull()
+    {
+        this.sql_where = this.sql_where + " and begin_caption IS NULL ";
+        return this;
+    }
     // KHANDAQ (#9 message edit) -----------------------------------------------------------------
 
     public GroupMessage was_synced(boolean was_synced)

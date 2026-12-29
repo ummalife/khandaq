@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import androidx.annotation.Nullable;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -240,7 +242,29 @@ final class BeginFields
     @Nullable
     static byte[] captionField(@Nullable final List<byte[]> messages)
     {
-        return null;
+        if ((messages == null) || messages.isEmpty() || (messages.size() > CAPTION_MAX_MESSAGES))
+        {
+            return null;
+        }
+        int length = 1;
+        for (final byte[] message : messages)
+        {
+            if ((message == null) || (message.length < 1) || (message.length > MESSAGE_MAX_BYTES))
+            {
+                return null;
+            }
+            length += 2 + message.length;
+        }
+        final ByteBuffer out = ByteBuffer.allocate(FIELD_HEADER + length).order(ByteOrder.BIG_ENDIAN);
+        out.put((byte) FIELD_CAPTION);
+        out.putShort((short) length);
+        out.put((byte) messages.size());
+        for (final byte[] message : messages)
+        {
+            out.putShort((short) message.length);
+            out.put(message);
+        }
+        return out.array();
     }
 
     /**
@@ -249,7 +273,12 @@ final class BeginFields
      */
     static int posterRoom(@Nullable final byte[] field)
     {
-        return -1;
+        if (field == null)
+        {
+            return -1;
+        }
+        final int room = BeginTail.POSTER_MAX_BYTES - field.length;
+        return (room < 0) ? -1 : room;
     }
 
     /**
@@ -259,6 +288,13 @@ final class BeginFields
     @Nullable
     static byte[] withField(@Nullable final byte[] beginV2, @Nullable final byte[] field)
     {
-        return null;
+        if ((beginV2 == null) || (beginV2.length != BEGIN_V2_LENGTH) || (field == null)
+            || (beginV2.length + field.length > BEGIN_V2_MAX_BYTES))
+        {
+            return null;
+        }
+        final byte[] out = Arrays.copyOf(beginV2, beginV2.length + field.length);
+        System.arraycopy(field, 0, out, beginV2.length, field.length);
+        return out;
     }
 }

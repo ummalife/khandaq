@@ -61,6 +61,13 @@ public final class MessageDeliveryRetryHelper
             return false;
         }
 
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): a row of a caption in the fields of its file,
+        // or one of ours that did not go with its file, has no Send again, however long it stood unconfirmed.
+        if (GroupBeginCaption.isCaptionRow(message))
+        {
+            return false;
+        }
+
         if (message.sync_confirmations > 0)
         {
             return false;

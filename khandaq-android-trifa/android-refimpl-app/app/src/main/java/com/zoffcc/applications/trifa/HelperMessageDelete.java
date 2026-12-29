@@ -1023,12 +1023,26 @@ public class HelperMessageDelete
         boolean everyone = (chosen != null) && !chosen.isEmpty();
         if (chosen != null)
         {
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Delete): a row of our caption in the fields of its
+            // file, or one that did not go with it, has no delete of its own; chosen with its file, the delete of the
+            // file takes it at every member.
+            final java.util.Set<String> files = new java.util.HashSet<>();
+            for (final GroupMessage gm : chosen)
+            {
+                if ((gm != null) && (gm.direction == 1)
+                    && (gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value))
+                {
+                    files.add(Long.toString(gm.id));
+                }
+            }
             for (final GroupMessage gm : chosen)
             {
                 ours = ours || ((gm != null) && (gm.direction == 1));
+                final boolean withItsFile = (gm != null) && (gm.direction == 1) && GroupBeginCaption.isCaptionRow(gm)
+                                            && files.contains(gm.begin_caption);
                 // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): nothing goes from a group we left, so
                 // its messages of ours are deleted for us alone.
-                everyone = everyone && (ownGroupDeletePacket(gm, 0L) != null)
+                everyone = everyone && (withItsFile || (ownGroupDeletePacket(gm, 0L) != null))
                            && HelperGroup.group_takes_our_messages(gm.group_identifier);
             }
         }

@@ -642,9 +642,11 @@ public class VideoPreviewTest
     {
         final String pictures = new String(Files.readAllBytes(Paths.get(
                 "src/main/java/com/zoffcc/applications/trifa/BeginTailPictures.java")), StandardCharsets.UTF_8);
-        assertTrue(pictures.contains(": posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE));"));
-        assertTrue(pictures.contains(
-                "? posterOf(VideoPreview.coverOf(retriever, BeginTail.POSTER_MAX_SIDE, lengthMs))"));
+        final String flat = pictures.replaceAll("\\s+", " ");
+        assertTrue(flat.contains(
+                ": posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE), posterMaxBytes);"));
+        assertTrue(flat.contains(
+                "? posterOf(VideoPreview.coverOf(retriever, BeginTail.POSTER_MAX_SIDE, lengthMs), posterMaxBytes)"));
         assertFalse(pictures.contains("pictureOf("));
         final String preview = new String(Files.readAllBytes(Paths.get(
                 "src/main/java/com/zoffcc/applications/trifa/VideoPreview.java")), StandardCharsets.UTF_8);

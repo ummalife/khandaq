@@ -118,7 +118,33 @@ final class BeginTail
     static byte[] writeWithFields(final LargeFileRules.TheirFileKind kind, final int width, final int height,
                                   final long durationMs, @Nullable final byte[] poster, @Nullable final byte[] fields)
     {
-        return null;
+        if (fields == null)
+        {
+            return write(kind, width, height, durationMs, poster);
+        }
+        final byte[] head;
+        if (kind == LargeFileRules.TheirFileKind.FILE)
+        {
+            if ((width != 0) || (height != 0) || (durationMs != 0) || ((poster != null) && (poster.length > 0)))
+            {
+                return null;
+            }
+            head = new byte[HEADER];
+            System.arraycopy(TAIL_MAGIC, 0, head, 0, TAIL_MAGIC.length);
+            head[TAIL_MAGIC.length] = TAIL_VERSION;
+            head[TAIL_MAGIC.length + 1] = (byte) BeginFields.TAIL_KIND_NONE;
+        }
+        else
+        {
+            head = write(kind, width, height, durationMs, poster);
+        }
+        if ((head == null) || (head.length + fields.length > HEADER + POSTER_MAX_BYTES))
+        {
+            return null;
+        }
+        final byte[] tail = Arrays.copyOf(head, head.length + fields.length);
+        System.arraycopy(fields, 0, tail, head.length, fields.length);
+        return tail;
     }
 
     /** What the tail of a group BEGIN says (read_tail), the name and the id not looked at; null when nothing. */

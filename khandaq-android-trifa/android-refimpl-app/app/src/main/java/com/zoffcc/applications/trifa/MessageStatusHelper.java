@@ -77,6 +77,14 @@ final class MessageStatusHelper
             return OutgoingStatus.SENT;
         }
 
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): a row of our caption in the fields of its
+        // file's BEGIN stands as sent, and one that did not go with its file as not sent; neither has a message id.
+        if (GroupBeginCaption.isCaptionRow(message))
+        {
+            return GroupBeginCaption.hasCaption(GroupBeginCaption.fileOf(message)) ? OutgoingStatus.SENT
+                                                                                    : OutgoingStatus.FAILED;
+        }
+
         // KHANDAQ (#66): still sending until the native send assigned a real (non-pending) message id.
         if ((message.message_id_tox == null) || message.message_id_tox.isEmpty()
             || HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(message.message_id_tox))

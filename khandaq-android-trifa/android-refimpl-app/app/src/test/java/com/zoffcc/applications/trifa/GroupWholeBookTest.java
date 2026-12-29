@@ -156,7 +156,7 @@ public class GroupWholeBookTest
         final GroupMessage back = TrifaToxService.orma.selectFromGroupMessage().idEq(id).toList().get(0);
         assertEquals(7L, back.whole_first);
         assertEquals(3, back.whole_index);
-        assertTrue(back.toString().endsWith(", whole_first=7, whole_index=3"));
+        assertTrue(back.toString().contains(", whole_first=7, whole_index=3"));
 
         TrifaToxService.orma.updateGroupMessage().idEq(id).whole_first(9L).whole_index(4).execute();
         final List<GroupMessage> set = TrifaToxService.orma.selectFromGroupMessage().whole_firstEq(9L).toList();

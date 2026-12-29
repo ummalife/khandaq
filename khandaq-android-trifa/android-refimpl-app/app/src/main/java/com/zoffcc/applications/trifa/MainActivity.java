@@ -337,7 +337,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10265; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10266; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2601,6 +2601,15 @@ public class MainActivity extends KqActivity
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN whole_index INTEGER NOT NULL DEFAULT 0");
             run_multi_sql(GroupWholeBook.SCHEMA_SQL);
             GroupWholeBook.setTriggers();
+        }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption that came in the fields of a file's BEGIN or
+        // record. begin_caption, on each row of that caption, is the id of its file's row, in decimal, and on the row
+        // of the file the SHA-256 in hex of the bytes the caption came in; null on every other row and on every row of
+        // before. Its index holds the few rows that have one, by which a delete, a reply and a reaction of a row find
+        // the rows of its caption (GroupBeginCaption); no other query's plan changes with it (ForumTopicMigrationTest).
+        if (new_version == 10266) {
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN begin_caption TEXT");
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_begin_caption_on_GroupMessage` ON `GroupMessage` (`begin_caption`) WHERE `begin_caption` IS NOT NULL");
         }
     }
 
@@ -12438,6 +12447,9 @@ public class MainActivity extends KqActivity
                     return o1.compareTo(o2);
                 }
             });
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): and the rows of the caption of each file chosen, that
+            // came in the fields of its BEGIN or record; a row of such a caption chosen alone goes alone.
+            ids_snapshot.addAll(GroupBeginCaption.rowIdsOf(ids_snapshot));
             Iterator i = ids_snapshot.iterator();
 
             while (i.hasNext())

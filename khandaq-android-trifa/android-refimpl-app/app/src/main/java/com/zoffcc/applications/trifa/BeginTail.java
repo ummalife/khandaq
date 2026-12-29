@@ -30,10 +30,10 @@ final class BeginTail
     /** The tails this run keeps, theirs, ours and those of rows that keep a signature, each; the oldest go past it. */
     static final int KEPT = 512;
 
-    private static final byte[] FILE_MAGIC = {0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35};
-    private static final byte[] TAIL_MAGIC = {0x4B, 0x51, 0x4D};
+    static final byte[] FILE_MAGIC = {0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35};
+    static final byte[] TAIL_MAGIC = {0x4B, 0x51, 0x4D};
     private static final byte[] CIRCLE_MAGIC = {0x4B, 0x51, 0x56, 0x01};
-    private static final byte TAIL_VERSION = 0x01;
+    static final byte TAIL_VERSION = 0x01;
     private static final byte KIND_PHOTO = 0x01;
     private static final byte KIND_VIDEO = 0x02;
     private static final int NAME_FIELD = 255;
@@ -399,7 +399,7 @@ final class BeginTail
         }
     }
 
-    private static boolean startsWith(final byte[] data, final int at, final byte[] prefix)
+    static boolean startsWith(final byte[] data, final int at, final byte[] prefix)
     {
         if (data.length < at + prefix.length)
         {

@@ -911,10 +911,10 @@ its words. Where rule 7 does not decide, a caption goes as a text, as before (do
 carries no fields.
 
 **Who writes them.** No client writes these fields yet. iOS reads them (29.12.2026), in a BEGIN of v1 and of v2
-and in the tail of the record of a file. The levels after this contract:
-- Android reads them, and writes them under a switch that stays off until the readers of iOS and the desktop are in
-  the stores. While it is off, Android sends a caption there as section 12 rule 7 there says it does now. A level of
-  one line then turns the switch on.
+and in the tail of the record of a file, and Android reads them. The levels after these:
+- Android writes them under a switch that stays off until the readers of iOS and the desktop are in the stores. While
+  it is off, Android sends a caption there as section 12 rule 7 there says it does now. A level of one line then turns
+  the switch on.
 - iOS writes them once its own sends go by rule 7 there.
 - The desktop reads them. It writes none while its sends do not go by rule 7.
 
@@ -1017,7 +1017,11 @@ messages.
 
 Each client keeps the mark with the row in its store. iOS keeps it in `beginCaptionOf` of each row of the caption,
 which names its file, and keeps the hash of the tail the caption came from in `beginCaptionTail` of the file's row:
-two properties that step 60 of its Realm schema adds, nil on every row before it.
+two properties that step 60 of its Realm schema adds, nil on every row before it. Android keeps both in the column
+`begin_caption` of GroupMessage, which step 10266 of its schema adds, null on every row before it: on each row of the
+caption the id of its file's row on the device, in decimal, as the id of a file can be that of the rows of two
+members; on the file's row the SHA-256, in hex, of the bytes the caption came in, the tail of v1 or the bytes of a
+BEGIN of v2 after its first 355.
 
 **Wakes.** A caption in the fields wakes nobody of its own. The wake of its file goes only to the contacts of the
 members it goes to (docs/PUSH_PREVIEWS.md, "Who is woken", condition 5) and carries `ac` and `fc` as before, and `m`

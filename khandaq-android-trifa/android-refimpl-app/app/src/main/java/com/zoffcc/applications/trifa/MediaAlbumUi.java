@@ -650,7 +650,9 @@ final class MediaAlbumUi
         {
             return null;
         }
-        final String caption = album.captionText(context);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): not a caption that came in the fields of a BEGIN or a
+        // record, which a reply never quotes.
+        final String caption = GroupBeginCaption.isCaptionRow(album.caption) ? null : album.captionText(context);
         return (caption != null) ? caption
                                  : MediaAlbum.albumText(album.grid.shape.count, album.grid.shape.videos,
                                                         words(context));

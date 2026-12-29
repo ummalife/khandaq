@@ -975,13 +975,22 @@ public class HelperMessageReaction
 
     static boolean groupRowAddressable(final GroupMessage gm)
     {
-        return gm != null && gm.private_message == 0 && groupAnchorType(gm) != 0
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a row of a caption that came in the fields of its file's
+        // BEGIN or record has no id, and a reaction to it goes to its file (toggleOwnGroupReaction).
+        return gm != null && gm.private_message == 0
+               && ((groupAnchorType(gm) != 0) || GroupBeginCaption.namesItsFile(gm))
                && gm.tox_group_peer_pubkey != null && gm.tox_group_peer_pubkey.length() == 64;
     }
 
     /** Toggle the OWN reaction on a group message and broadcast it (best effort, like edits). */
     static void toggleOwnGroupReaction(final GroupMessage gm, final String emoji)
     {
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a reaction to a row of such a caption is one to its file.
+        if (GroupBeginCaption.isCaptionRow(gm))
+        {
+            toggleOwnGroupReaction(GroupBeginCaption.fileOf(gm), emoji);
+            return;
+        }
         // KHANDAQ (task 27): our own reaction is always one the rules offer.
         if (gm == null || !validEmoji(emoji) || !KhandaqEmojiShown.offered(emoji))
         {

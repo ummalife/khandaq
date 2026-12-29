@@ -1575,6 +1575,10 @@ public final class NgcGroupFileTransfer
                 }
             }
 
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of the BEGIN, written once
+            // with the member's row of its file, whichever way that row comes, from the member it came from: none for
+            // a member whose key toxcore does not give.
+            final BeginFields.Caption caption = BeginFields.ofBegin(data, Math.min(length, data.length));
             final GroupMessage dbMessage = HelperGroup.find_group_message_by_msg_id_hash(groupId, msgIdHex);
             if (dbMessage != null)
             {
@@ -1614,6 +1618,9 @@ public final class NgcGroupFileTransfer
                 // the row of the history nobody's, under the name and the size it says, whether its bytes come now or
                 // on a tap; a file taken now goes on at the place of that name.
                 GroupFileRecordClient.namedByItsBegin(dbMessage, beginFromPubkey, displayFilename, totalSize);
+                // KHANDAQ (GRP-37, section 11.4): and the row takes the caption in its fields when it has none, or in
+                // place of one nothing proved when its author proves it.
+                GroupBeginCaption.fromBegin(dbMessage, dbMessage.id, caption, beginFromPubkey);
             }
 
             // KHANDAQ (#120): the sender broadcasts (pushes) file chunks to all online peers. When the
@@ -1649,6 +1656,8 @@ public final class NgcGroupFileTransfer
                     meta.peerId = peerId;
                     meta.senderPubkey = beginFromPubkey;
                     meta.sentMs = sentMs;
+                    meta.caption = caption;
+                    meta.captionFrom = beginFromPubkey;
                     HelperGroup.handle_incoming_group_file_begin(groupNumber, peerId, groupId, msgId, meta);
                     // handle_incoming_group_file_begin seeds progress=0 ("0% downloading"); undo it so the
                     // row renders as not-downloaded (snapshot pct<0 → FAILED → download affordance).
@@ -1691,6 +1700,8 @@ public final class NgcGroupFileTransfer
                 return;
             }
             asm.sentMs = sentMs;
+            asm.caption = caption;
+            asm.captionFrom = beginFromPubkey;
 
             putAssembly(assemblyKey, asm);
             // KHANDAQ (task 41, section 12 rule 6): whose the bytes of a row of the history are, for its hash.
@@ -5240,6 +5251,16 @@ public final class NgcGroupFileTransfer
          * milliseconds; 0 for none (an older sender, a BEGIN of v2). Its row is dated by it, never after it came.
          */
         long sentMs;
+        /**
+         * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of the BEGIN that opened it,
+         * written with its row (GroupBeginCaption); null for none.
+         */
+        BeginFields.Caption caption;
+        /**
+         * KHANDAQ (GRP-37, section 11.4): the key of the member whose BEGIN brought that caption, as toxcore gave it;
+         * null when it gave none. The caption's rows come from that member.
+         */
+        String captionFrom;
         /**
          * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the hash its author signed, of a row
          * of the history that keeps the signature (GroupFileSources.sourced): the file is whole only with it. Null for

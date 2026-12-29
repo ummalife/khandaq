@@ -134,6 +134,28 @@ public class ReplyHeadsTest
         }
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): in a group where the first sight decides for a file, a reply
+     * to a file whose caption, or the line of a forward of it, came in the fields of its BEGIN, or to a row of that
+     * caption, names the file and quotes the label of the file or of its album.
+     */
+    @Test
+    public void every_case_of_the_begin_captions() throws Exception
+    {
+        final JsonArray cases = heads().getAsJsonArray("beginCaptions");
+        assertTrue(cases.size() > 0);
+        for (final JsonElement e : cases)
+        {
+            final JsonObject one = e.getAsJsonObject();
+            final String says = one.get("says").getAsString() + " ";
+            final Chat shown = new Chat(one, true);
+            for (final JsonElement w : one.getAsJsonArray("writes"))
+            {
+                shown.write(says + w, w.getAsJsonObject());
+            }
+        }
+    }
+
     @Test
     public void every_draft_of_the_heads() throws Exception
     {
@@ -690,15 +712,17 @@ public class ReplyHeadsTest
         {
             group = one.get("group").getAsBoolean();
             final InMemoryOrma db = chat(group, one.getAsJsonObject("known"));
+            // KHANDAQ (GRP-37): the file of a row that came in the fields of its BEGIN is read from the database.
+            final boolean stored = !shown || (inBegin(one, 0L) != null);
             for (final JsonElement e : one.getAsJsonArray("log"))
             {
                 final JsonObject row = e.getAsJsonObject();
                 final long id = number(row, "row");
                 if (group)
                 {
-                    final GroupMessage m = groupRow(row);
+                    final GroupMessage m = groupRow(one, row);
                     groupMessages.add(m);
-                    if (!shown)
+                    if (stored)
                     {
                         assertEquals(id, db.insertIntoGroupMessage(m));
                     }
@@ -734,7 +758,9 @@ public class ReplyHeadsTest
             final int at = (int) number(ask, "row") - 1;
             if (group)
             {
-                ChatReplyPreviewController.startReplyToGroupMessage(context, groupMessages.get(at));
+                // KHANDAQ (GRP-37): with the plurals of an album, whose label a reply quotes (ReplyCaptionTest).
+                ChatReplyPreviewController.startReplyToGroupMessage(ReplyCaptionTest.words(context),
+                                                                    groupMessages.get(at));
             }
             else
             {
@@ -742,6 +768,12 @@ public class ReplyHeadsTest
             }
             final MessageReplyHelper.ReplyMeta begun = ChatReplyPreviewController.peekPending();
             assertNotNull(says, begun);
+            if (ask.has("id"))
+            {
+                // KHANDAQ (GRP-37): the row the head names, and the words it quotes.
+                assertEquals(says, number(ask, "id"), begun.localMessageId);
+                assertEquals(says, ask.get("words").getAsString(), begun.previewText);
+            }
             assertGoesOut(says, ask, begun);
             assertEquals(says, over(ask), ChatReplyPreviewController.barTitle(context, begun));
             assertEquals(says, spokenOver(ask), ChatReplyPreviewController.barSpoken(context, begun));
@@ -805,7 +837,7 @@ public class ReplyHeadsTest
             assertEquals(says, ask.get("name").getAsString(), reply.senderName);
         }
 
-        private GroupMessage groupRow(final JsonObject row)
+        private GroupMessage groupRow(final JsonObject one, final JsonObject row)
         {
             final GroupMessage m = groupText(number(row, "row"), row.get("author").getAsString(),
                                              row.get("confirmed").getAsBoolean(), number(row, "ms"), words(row));
@@ -813,6 +845,20 @@ public class ReplyHeadsTest
             {
                 m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
                 m.msg_id_hash = row.has("album") ? tagOf(row) : null;
+            }
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a file whose caption came in the fields of its BEGIN
+            // keeps the hash of the bytes it came in, and each row of that caption the id of the file's row.
+            if (inBegin(one, number(row, "row")) != null)
+            {
+                m.begin_caption = "5e".repeat(32);
+            }
+            if (row.has("inBegin"))
+            {
+                m.begin_caption = Long.toString(number(row, "inBegin"));
+            }
+            if (row.has("via"))
+            {
+                m.tox_group_peer_pubkey_syncer_01 = keyOf(row.get("via").getAsString());
             }
             m.private_message = (row.has("private") && row.get("private").getAsBoolean()) ? 1 : 0;
             if (row.has("arrived"))
@@ -1051,6 +1097,23 @@ public class ReplyHeadsTest
         final String id = String.format(java.util.Locale.ROOT, "%016x", 0x0123456789abcdefL + number(album, "of"));
         return MediaAlbumTest.item(id, (int) number(album, "index"), (int) number(album, "count"), 0,
                                    album.get("caption").getAsBoolean());
+    }
+
+    /**
+     * KHANDAQ (GRP-37): the first row of a case that came in the fields of the BEGIN of the row {@code file}, of any
+     * file for 0; null for none.
+     */
+    private static JsonObject inBegin(final JsonObject one, final long file)
+    {
+        for (final JsonElement e : one.getAsJsonArray("log"))
+        {
+            final JsonObject row = e.getAsJsonObject();
+            if (row.has("inBegin") && ((file == 0L) || (number(row, "inBegin") == file)))
+            {
+                return row;
+            }
+        }
+        return null;
     }
 
     /** A head; author null names nobody by a key. */

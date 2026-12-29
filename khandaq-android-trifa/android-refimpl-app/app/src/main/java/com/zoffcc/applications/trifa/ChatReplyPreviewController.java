@@ -560,6 +560,17 @@ final class ChatReplyPreviewController
 
     static void startReplyToGroupMessage(final Context context, final GroupMessage message)
     {
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a row of a caption that came in the fields of its file's
+        // BEGIN or record has no id: a reply to it is a reply to its file.
+        if (GroupBeginCaption.isCaptionRow(message))
+        {
+            final GroupMessage file = GroupBeginCaption.fileOf(message);
+            if (file != null)
+            {
+                startReplyToGroupMessage(context, file);
+            }
+            return;
+        }
         if (message == null || !GroupMessageLayoutHelper.isRenderableMessage(context, message))
         {
             return;
@@ -922,9 +933,13 @@ final class ChatReplyPreviewController
                 return album;
             }
             // KHANDAQ (inbox #109): one to a photo or a video the caption under it, else its label.
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the label alone under a caption that came in the
+            // fields of its BEGIN or record.
             final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
-            final String caption = ((log == null) || (log.adapter == null))
-                                   ? null : MediaAlbumUi.shownText(context, log.adapter.pictureCaptionOf(message));
+            final GroupMessage under = ((log == null) || (log.adapter == null))
+                                       ? null : log.adapter.pictureCaptionOf(message);
+            final String caption = ((under == null) || GroupBeginCaption.isCaptionRow(under))
+                                   ? null : MediaAlbumUi.shownText(context, under);
             return (caption != null) ? caption : ChatMediaHelper.groupMessageMediaDisplayLabel(context, message);
         }
         final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, message);

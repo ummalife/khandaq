@@ -10579,6 +10579,31 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): whether a file of another member whose caption mentions us is
+     * told, as a text that mentions us is: through the mutes of the group and of that member where a mention breaks a
+     * mute (KhandaqCommunity.mentionBreaksMute), and with Only when someone mentions you on; never for a member hidden
+     * here.
+     */
+    private static boolean should_notify_incoming_group_file_mention(final String groupId, final String peerPubkey,
+                                                                     final GroupDB groupDb)
+    {
+        try
+        {
+            final boolean muted = (groupDb != null) && ChatMute.isMutedNow(groupDb.muted_until);
+            if ((muted || group_notification_silent_peer_get(groupId, peerPubkey))
+                && !KhandaqCommunity.mentionBreaksMute(groupId, muted))
+            {
+                return false;
+            }
+            return !GroupHiddenMembers.isHidden(groupId, peerPubkey);
+        }
+        catch (Exception ignored)
+        {
+            return false;
+        }
+    }
+
+    /**
      * KHANDAQ (16.12.2026): the role a row of a member's message keeps, for the line of its author while that member is
      * not in the group's list (AirFileEntry.authorRole): its live role by its key, else -1. A row of a file kept none,
      * so it held the 0 of an int, TOX_GROUP_ROLE_FOUNDER, and a member's photo said "founder" after a restart until
@@ -10745,6 +10770,9 @@ public class HelperGroup
             final boolean viewing = (group_message_list_activity != null)
                     && group_message_list_activity.get_current_group_id().equalsIgnoreCase(groupId);
             final long row_id = insert_into_group_message_db(m, viewing);
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of its BEGIN, written with
+            // its row, before the row is told, from the member whose BEGIN brought it.
+            GroupBeginCaption.fromBegin(m, row_id, asm.caption, asm.captionFrom);
             // KHANDAQ (2026-11-20, notification parity): a file of another member is told when its row appears, as
             // a file of a contact is when it is offered (MainActivity). It was told when its last chunk was in: a
             // video took minutes before anyone heard of it, and in Khandaq Community, where a file of another
@@ -10774,13 +10802,17 @@ public class HelperGroup
         catch (Exception ignored)
         {
         }
-        if (!should_notify_incoming_group_file(groupId, m.tox_group_peer_pubkey, groupDb))
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a file whose caption mentions us is told as a text that
+        // mentions us is.
+        final boolean mentionsUs = GroupBeginCaption.mentionsUs(m);
+        if (mentionsUs ? !should_notify_incoming_group_file_mention(groupId, m.tox_group_peer_pubkey, groupDb)
+                       : !should_notify_incoming_group_file(groupId, m.tox_group_peer_pubkey, groupDb))
         {
             return;
         }
-        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 67): nor a file of a topic muted here; a file
-        // mentions nobody.
-        if (ForumTopicNotify.holdsBack(groupId, m.forum_topic, false))
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 67): nor a file of a topic muted here, but for one
+        // whose caption mentions us.
+        if (ForumTopicNotify.holdsBack(groupId, m.forum_topic, mentionsUs))
         {
             return;
         }
@@ -11032,8 +11064,14 @@ public class HelperGroup
                 row_id = insert_into_group_message_db(m, false);
             }
 
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of its BEGIN, written with
+            // its row, from the member whose BEGIN brought it; a file whose caption mentions us is told as a text that
+            // mentions us is.
+            GroupBeginCaption.fromBegin(m, row_id, asm.caption, asm.captionFrom);
+            final boolean mentionsUs = GroupBeginCaption.mentionsUs(m);
             // KHANDAQ (task 31; the audit of MSG-34, 3c): not one that was not stored or came after its end.
-            if (should_notify_incoming_group_file(group_id, peer_pubkey, groupDb)
+            if ((mentionsUs ? should_notify_incoming_group_file_mention(group_id, peer_pubkey, groupDb)
+                            : should_notify_incoming_group_file(group_id, peer_pubkey, groupDb))
                 && AutoDeleteGroup.fileTold(group_id, row_id))
             {
                 String groupname = null;
@@ -11051,8 +11089,8 @@ public class HelperGroup
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
                 // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
                 // KHANDAQ (GRP-16, rule 61): in the notification of its place; rule 67: none for a file of a topic
-                // muted here, as a file mentions nobody.
-                if (!ForumTopicNotify.holdsBack(group_id, m.forum_topic, false))
+                // muted here, but for one whose caption mentions us.
+                if (!ForumTopicNotify.holdsBack(group_id, m.forum_topic, mentionsUs))
                 {
                     change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m),
                                             groupname,

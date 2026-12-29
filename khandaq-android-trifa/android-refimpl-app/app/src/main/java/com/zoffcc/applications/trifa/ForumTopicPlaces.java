@@ -281,6 +281,13 @@ final class ForumTopicPlaces
         {
             return ForumTopicRules.fileTopic(m.msg_id_hash, true);
         }
+        if (GroupBeginCaption.isCaptionRow(m))
+        {
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4; rule 33): a row of the caption in the fields of its
+            // file stands where its file stands, as the row of its file keeps it, whatever kind of file it is.
+            final GroupMessage file = GroupBeginCaption.fileOf(m);
+            return (file == null) ? null : topicOf(file.forum_topic);
+        }
         final ForumTopicRules.Message message = new ForumTopicRules.Message();
         message.text = m.text;
         if (ForumTopicRules.readEvent(m.text).event == null)

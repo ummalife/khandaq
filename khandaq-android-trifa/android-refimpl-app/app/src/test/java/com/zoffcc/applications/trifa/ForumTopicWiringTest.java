@@ -27,7 +27,7 @@ public class ForumTopicWiringTest
     /** What decides where a row stands (ForumTopicPlaces.placeOf). */
     private static final Pattern DECIDES = Pattern.compile(
             "\\bm\\.(text|msg_id_hash|TRIFA_MESSAGE_TYPE|private_message|group_identifier|tox_group_peer_pubkey"
-            + "|sent_timestamp|rcvd_timestamp|TRIFA_SYNC_TYPE|direction)\\s*=[^=]");
+            + "|sent_timestamp|rcvd_timestamp|TRIFA_SYNC_TYPE|direction|begin_caption)\\s*=[^=]");
     /**
      * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.4): the loop of the search of the chats over the rows of groups as each
      * whole stands among them, that query alone in GroupWholeShown.found; a line may break where a call begins.

@@ -194,6 +194,12 @@ public class GroupMessage
     @Column(helpers = Column.Helpers.ALL)
     public int whole_index = 0;
 
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): on a row of a caption that came in the fields of its file's
+    // BEGIN or record, the id of its file's row here, in decimal; on the row of that file, the SHA-256 in hex of the
+    // bytes the caption came in. Null on every other row and on every row stored before schema step 10266.
+    @Column(helpers = Column.Helpers.ALL)
+    public String begin_caption;
+
     static GroupMessage deep_copy(GroupMessage in)
     {
         GroupMessage out = new GroupMessage();
@@ -246,6 +252,7 @@ public class GroupMessage
         out.forum_topic_taken = in.forum_topic_taken;
         out.whole_first = in.whole_first;
         out.whole_index = in.whole_index;
+        out.begin_caption = in.begin_caption;
 
         return out;
     }
@@ -253,7 +260,7 @@ public class GroupMessage
     @Override
     public String toString()
     {
-        return "id=" + id + ", message_id_tox=" + message_id_tox + ", group_identifier=" + group_identifier + ", tox_group_peer_pubkey=" + tox_group_peer_pubkey + ", tox_group_peer_role=" + tox_group_peer_role + ", private_message=" + private_message + ", tox_group_peername=" + tox_group_peername + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", sent_timestamp=" + sent_timestamp + ", rcvd_timestamp=" + rcvd_timestamp + ", read=" + read + ", is_new=" + is_new + ", text=" + text + ", was_synced=" + was_synced + ", TRIFA_SYNC_TYPE=" + TRIFA_SYNC_TYPE + ", sync_confirmations=" + sync_confirmations + ", tox_group_peer_pubkey_syncer_01=" + tox_group_peer_pubkey_syncer_01 + ", tox_group_peer_pubkey_syncer_02=" + tox_group_peer_pubkey_syncer_02 + ", tox_group_peer_pubkey_syncer_03=" + tox_group_peer_pubkey_syncer_03 + ", tox_group_peer_pubkey_syncer_01_sent_timestamp=" + tox_group_peer_pubkey_syncer_01_sent_timestamp + ", tox_group_peer_pubkey_syncer_02_sent_timestamp=" + tox_group_peer_pubkey_syncer_02_sent_timestamp + ", tox_group_peer_pubkey_syncer_03_sent_timestamp=" + tox_group_peer_pubkey_syncer_03_sent_timestamp + ", msg_id_hash=" + msg_id_hash + ", sent_privately_to_tox_group_peer_pubkey=" + sent_privately_to_tox_group_peer_pubkey + ", path_name=" + path_name + ", file_name=" + file_name + ", filename_fullpath=" + filename_fullpath + ", filesize=" + filesize + ", storage_frame_work=" + storage_frame_work + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", reply_header=" + reply_header + ", written_timestamp=" + written_timestamp + ", file_name_came=" + file_name_came + ", author_sig_ts=" + author_sig_ts + ", author_sig=" + author_sig + ", file_sig_ts=" + file_sig_ts + ", file_sha256=" + file_sha256 + ", file_sig=" + file_sig + ", file_tail_sha256=" + file_tail_sha256 + ", forum_topic=" + forum_topic + ", forum_topic_taken=" + forum_topic_taken + ", whole_first=" + whole_first + ", whole_index=" + whole_index;
+        return "id=" + id + ", message_id_tox=" + message_id_tox + ", group_identifier=" + group_identifier + ", tox_group_peer_pubkey=" + tox_group_peer_pubkey + ", tox_group_peer_role=" + tox_group_peer_role + ", private_message=" + private_message + ", tox_group_peername=" + tox_group_peername + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", sent_timestamp=" + sent_timestamp + ", rcvd_timestamp=" + rcvd_timestamp + ", read=" + read + ", is_new=" + is_new + ", text=" + text + ", was_synced=" + was_synced + ", TRIFA_SYNC_TYPE=" + TRIFA_SYNC_TYPE + ", sync_confirmations=" + sync_confirmations + ", tox_group_peer_pubkey_syncer_01=" + tox_group_peer_pubkey_syncer_01 + ", tox_group_peer_pubkey_syncer_02=" + tox_group_peer_pubkey_syncer_02 + ", tox_group_peer_pubkey_syncer_03=" + tox_group_peer_pubkey_syncer_03 + ", tox_group_peer_pubkey_syncer_01_sent_timestamp=" + tox_group_peer_pubkey_syncer_01_sent_timestamp + ", tox_group_peer_pubkey_syncer_02_sent_timestamp=" + tox_group_peer_pubkey_syncer_02_sent_timestamp + ", tox_group_peer_pubkey_syncer_03_sent_timestamp=" + tox_group_peer_pubkey_syncer_03_sent_timestamp + ", msg_id_hash=" + msg_id_hash + ", sent_privately_to_tox_group_peer_pubkey=" + sent_privately_to_tox_group_peer_pubkey + ", path_name=" + path_name + ", file_name=" + file_name + ", filename_fullpath=" + filename_fullpath + ", filesize=" + filesize + ", storage_frame_work=" + storage_frame_work + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", reply_header=" + reply_header + ", written_timestamp=" + written_timestamp + ", file_name_came=" + file_name_came + ", author_sig_ts=" + author_sig_ts + ", author_sig=" + author_sig + ", file_sig_ts=" + file_sig_ts + ", file_sha256=" + file_sha256 + ", file_sig=" + file_sig + ", file_tail_sha256=" + file_tail_sha256 + ", forum_topic=" + forum_topic + ", forum_topic_taken=" + forum_topic_taken + ", whole_first=" + whole_first + ", whole_index=" + whole_index + ", begin_caption=" + begin_caption;
     }
 
 
@@ -351,6 +358,7 @@ public class GroupMessage
                 out.forum_topic_taken = rs.getBoolean("forum_topic_taken");
                 out.whole_first = rs.getLong("whole_first");
                 out.whole_index = rs.getInt("whole_index");
+                out.begin_caption = rs.getString("begin_caption");
 
                 list.add(out);
             }
@@ -454,6 +462,7 @@ public class GroupMessage
                     + ",forum_topic_taken"
                     + ",whole_first"
                     + ",whole_index"
+                    + ",begin_caption"
                     + ")" +
                     "values" +
                     "("
@@ -505,6 +514,7 @@ public class GroupMessage
                     + ",?46"
                     + ",?47"
                     + ",?48"
+                    + ",?49"
                     + ")";
 
             insert_pstmt = sqldb.prepareStatement(insert_pstmt_sql);
@@ -558,6 +568,7 @@ public class GroupMessage
             insert_pstmt.setBoolean(46, this.forum_topic_taken);
             insert_pstmt.setLong(47, this.whole_first);
             insert_pstmt.setInt(48, this.whole_index);
+            insert_pstmt.setString(49, this.begin_caption);
             // @formatter:on
 
             if (ORMA_TRACE)
@@ -1274,6 +1285,30 @@ public class GroupMessage
     {
         this.sql_where = this.sql_where + " and whole_first=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
         bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, whole_first));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage begin_caption(String begin_caption)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " begin_caption=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, begin_caption));
+        bind_set_count++;
+        return this;
+    }
+
+    public GroupMessage begin_captionEq(String begin_caption)
+    {
+        this.sql_where = this.sql_where + " and begin_caption=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, begin_caption));
         bind_where_count++;
         return this;
     }

@@ -6,6 +6,8 @@
 #import "OCTLogging.h"
 #import "OCTNgcLiveMedia.h"
 #import "OCTCaptureLevel.h"
+#import "OCTCameraChoice.h"
+#import "OCTCameraShape.h"
 
 #include <string.h>
 
@@ -704,18 +706,24 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     [[AVAudioSession sharedInstance] setActive:YES error:&sessionError];
 
     AVCaptureSession *session = [[AVCaptureSession alloc] init];
-    session.sessionPreset = AVCaptureSessionPreset640x480;
 
-    AVCaptureDevice *device = nil;
-
-    if (@available(iOS 10.0, *)) {
-        device = [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
-                                                    mediaType:AVMediaTypeVideo
-                                                     position:AVCaptureDevicePositionFront];
-    }
+    // KHANDAQ (task 55, 29.12.2026): the front camera as a call takes it (OCTCameraChoice). The wide-angle camera alone
+    // is not the Center Stage front camera, a builtInUltraWideCamera by Apple's account.
+    AVCaptureDevice *device = [OCTCameraChoice cameraAtPosition:AVCaptureDevicePositionFront];
 
     if (! device) {
         device = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
+    }
+
+    // KHANDAQ (task 55, 29.12.2026): the camera first, then the group's 640x480, set only where the session can take it
+    // with that camera, or in its place the square of the front camera that stands upright, 3x4 of 1280, which 480x640
+    // takes whole; else the wide-angle camera at that side with the preset, the camera taken before; else the smallest
+    // format (OCTCameraShape). The preset was set before the camera, which a camera without it could not join.
+    if (device) {
+        device = [OCTCameraShape takeCamera:device
+                                intoSession:session
+                                    presets:@[AVCaptureSessionPreset640x480]
+                                     forUse:OCTCameraShapeUseGroupVideo];
     }
 
     if (! device) {
@@ -726,21 +734,6 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
         }
         self.captureActive = NO;
         return NO;
-    }
-
-    NSError *inputError = nil;
-    AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:device error:&inputError];
-
-    if (! input) {
-        if (error) {
-            *error = inputError;
-        }
-        self.captureActive = NO;
-        return NO;
-    }
-
-    if ([session canAddInput:input]) {
-        [session addInput:input];
     }
 
     AVCaptureVideoDataOutput *output = [[AVCaptureVideoDataOutput alloc] init];
@@ -933,24 +926,11 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         }
 
         const AVCaptureDevicePosition next = [OCTNgcGroupLiveVideo positionAfterPosition:self.cameraPosition];
-        AVCaptureDevice *device = nil;
-
-        if (@available(iOS 10.0, *)) {
-            device = [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
-                                                        mediaType:AVMediaTypeVideo
-                                                         position:next];
-        }
+        // KHANDAQ (task 55, 29.12.2026): the camera at that side as a call takes it (OCTCameraChoice).
+        AVCaptureDevice *device = [OCTCameraChoice cameraAtPosition:next];
 
         if (! device) {
             OCTLogWarn(@"NGC live video: no camera on the other side");
-            return;
-        }
-
-        NSError *inputError = nil;
-        AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:device error:&inputError];
-
-        if (! input) {
-            OCTLogWarn(@"NGC live video: the other camera did not open: %@", inputError);
             return;
         }
 
@@ -968,11 +948,21 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             [session removeInput:current];
         }
 
-        if ([session canAddInput:input]) {
-            [session addInput:input];
+        // KHANDAQ (task 55, 29.12.2026): the camera first, then the group's 640x480, set only where the session can
+        // take it with that camera, or the square of the front camera that stands upright in its place; else the
+        // wide-angle camera at that side, else the smallest format (OCTCameraShape). Where the session takes no camera
+        // at that side, the camera before again: it never stays without one.
+        if ([OCTCameraShape takeCamera:device
+                           intoSession:session
+                               presets:@[AVCaptureSessionPreset640x480]
+                                forUse:OCTCameraShapeUseGroupVideo]) {
             self.cameraPosition = next;
-        } else if (current && [session canAddInput:current]) {
-            [session addInput:current];
+        } else {
+            OCTLogWarn(@"NGC live video: the other camera did not open");
+            [OCTCameraShape takeCamera:current.device
+                           intoSession:session
+                               presets:@[AVCaptureSessionPreset640x480]
+                                forUse:OCTCameraShapeUseGroupVideo];
         }
 
         AVCaptureConnection *connection = [self.videoOutput connectionWithMediaType:AVMediaTypeVideo];

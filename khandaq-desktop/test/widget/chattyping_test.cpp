@@ -132,8 +132,7 @@ constexpr int pastTheTimerMs = 5500;
  * in into, as the history keeps them.
  */
 void putPhotoWithWords(SessionChatLog& into, size_t first, const ToxPk& author,
-                       const QString& sender, bool ours, const QDateTime& when,
-                       const QString& words)
+                       const QString& sender, bool ours, const QDateTime& when, const QString& text)
 {
     ToxFile photo(1, 0, QStringLiteral("photo_0a1b2c3d.jpg"), QString(), 64000,
                   ours ? ToxFile::SENDING : ToxFile::RECEIVING);
@@ -143,7 +142,7 @@ void putPhotoWithWords(SessionChatLog& into, size_t first, const ToxPk& author,
                          ChatLogFile{when, photo, Air::EntryMarks()});
     Message caption;
     caption.isAction = false;
-    caption.content = words;
+    caption.content = text;
     caption.timestamp = when.addSecs(1);
     caption.wireId = QByteArray(32, '\x32');
     into.insertCompleteMessageAtIdx(ChatLogIdx(first + 1), author, sender,

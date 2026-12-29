@@ -3226,10 +3226,10 @@ void TestChatReplyCaption::everyCaseOfTheCaptionVectors()
         const bool late = !group && row.contains(QStringLiteral("arrived"));
         return numberIn(row, late ? QStringLiteral("arrived") : QStringLiteral("ms"));
     };
-    std::stable_sort(rows.begin(), rows.end(),
-                     [&keptAt](const QJsonObject& a, const QJsonObject& b) {
-                         return keptAt(a) < keptAt(b);
-                     });
+    const auto keptBefore = [&keptAt](const QJsonObject& a, const QJsonObject& b) {
+        return keptAt(a) < keptAt(b);
+    };
+    std::stable_sort(rows.begin(), rows.end(), keptBefore);
     const auto senderOf = [](const QJsonObject& row) {
         return QStringLiteral("Member ") + textIn(row, QStringLiteral("author"));
     };
@@ -3333,11 +3333,11 @@ void TestChatReplyCaption::theRowShowsAReplyOrTheLineOfAForwardAsItsOwn()
     const QByteArray forwardId = QByteArray::fromHex("0102030405060708");
     const QByteArray lineId = Air::FileLine::makeTag(forwardId, Air::FileLine::lineIndex);
     const QString forwardLine = headerOf(QStringLiteral("Guest")) + seaWords;
+    const QString dune = QStringLiteral("dune.png");
     makeLog(4);
     putPhoto(0, author, start);
     putText(1, author, start + 300, reply);
-    putFile(2, author, start + minute, QStringLiteral("dune.png"),
-            photo(QStringLiteral("dune.png")),
+    putFile(2, author, start + minute, dune, photo(dune),
             Air::FileLine::makeTag(forwardId, Air::FileLine::fileIndex));
     putText(3, author, start + minute + 300, forwardLine, lineId);
     // What each says with nothing before it.

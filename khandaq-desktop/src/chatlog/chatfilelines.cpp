@@ -179,8 +179,8 @@ bool ChatFileLines::isPictureLine(ChatLogIdx idx) const
     const Air::FileKind kind = Air::fileKindOf(log.at(file).getContentAsFile().file.fileName);
     const QString& raw = log.at(idx).getContentAsMessage().message.content;
     const QString said = Air::FileLine::lineWords(AirStrings::transcriptWords(raw));
-    return (kind == Air::FileKind::Photo || kind == Air::FileKind::Video)
-           && !said.trimmed().isEmpty();
+    const bool picture = kind == Air::FileKind::Photo || kind == Air::FileKind::Video;
+    return picture && !said.trimmed().isEmpty();
 }
 
 bool ChatFileLines::isCaptionOf(const IChatLog& log, const ChatFileLines* lines, bool personChat,

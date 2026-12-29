@@ -1424,14 +1424,10 @@ void TestAirListView::aPictureLineOpensWithItsGlyph()
         // Nothing; the words; the glyph and the words; a member's name alone, with the words,
         // with the glyph and the words; long words with the glyph and without.
         const QVector<Line> drawn{
-            {QString(), false, 0},
-            {pass.words, false, 0},
-            {pass.words, true, 0},
-            {name, false, 0},
-            {named, false, 0},
-            {named, true, named.size() - pass.words.size()},
-            {longWords, true, 0},
-            {longWords, false, 0},
+            {QString(), false, 0}, {pass.words, false, 0},
+            {pass.words, true, 0}, {name, false, 0},
+            {named, false, 0},     {named, true, named.size() - pass.words.size()},
+            {longWords, true, 0},  {longWords, false, 0},
         };
         AirListView list;
         list.setLayoutDirection(pass.direction);

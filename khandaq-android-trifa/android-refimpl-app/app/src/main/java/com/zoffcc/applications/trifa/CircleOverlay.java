@@ -599,13 +599,17 @@ final class CircleOverlay extends FrameLayout
         sayPreview();
     }
 
-    /** The preview pauses where it stands, or plays on from there. */
+    /**
+     * The preview pauses where it stands, or plays on from there. KHANDAQ (APP-13 a15): in a call with no sound,
+     * from then on.
+     */
     void togglePreview()
     {
         if (player == null)
         {
             return;
         }
+        quiet(player, KhandaqSounds.inCall(getContext()));
         toggle(player);
         sayPreview();
     }
@@ -629,25 +633,37 @@ final class CircleOverlay extends FrameLayout
      */
     void hold(final boolean call)
     {
-        // Today's: nothing holds the preview.
+        if (player == null)
+        {
+            return;
+        }
+        hold(player, call);
+        sayPreview();
     }
 
     /** The player of a preview under a screen: paused, and with no sound from then on after a call's. */
     static void hold(final Player player, final boolean call)
     {
-        // Today's: nothing.
+        player.pause();
+        quiet(player, call);
     }
 
     /** KHANDAQ (APP-13 a15): back on the screen, still paused: with a call on, no sound from then on. */
     void quiet(final boolean call)
     {
-        // Today's: nothing.
+        if (player != null)
+        {
+            quiet(player, call);
+        }
     }
 
     /** With a call on, the player's sound off from then on; the file keeps its sound. */
     static void quiet(final Player player, final boolean call)
     {
-        // Today's: nothing.
+        if (call)
+        {
+            player.setVolume(0f);
+        }
     }
 
     /** What a tap on the circle of the preview does, in the words of a circle's player: Pause, or Play. */

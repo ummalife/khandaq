@@ -392,6 +392,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         HelperGeneric.logI(TAG, "onCreate");
         super.onCreate(savedInstanceState);
         HelperGeneric.logI(TAG, "onCreate:002");
+        // KHANDAQ (APP-13 a15): the files of circles that an app the system stopped left in the cache go.
+        CircleRecorder.sweep(this);
 
         // ---------- video stuff ----------
         final int ngc_frame_width_px = 480; // + 32; // 240 + 16;
@@ -1335,8 +1337,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         super.onPause();
         // KHANDAQ (wave 1, 30.11.2026): the menu of a message goes with its screen.
         AirMessagePopup.dismissShown();
-        // KHANDAQ (task 26): a circle that records or waits in its preview goes with the conversation.
-        CircleRecorder.leave();
+        // KHANDAQ (task 26, APP-13 a15): a circle that records is dropped; its preview waits paused under a screen
+        // over the conversation, and goes with the conversation that goes.
+        CircleRecorder.away(this);
         CirclePlayback.stopAll();
         // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what plays at the ear pauses as the chat goes.
         EarPlayback.chatHidden(this);
@@ -1409,6 +1412,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     @Override
     protected void onDestroy()
     {
+        // KHANDAQ (APP-13 a15): its circle goes with the conversation, the screen built again too.
+        CircleRecorder.gone(this);
         // KHANDAQ (MSG-13): nothing the search asked for runs after the group.
         if (chatSearch != null)
         {
@@ -1476,6 +1481,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         super.onResume();
         // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): a voice note or a circle with sound may go to the earpiece.
         EarPlayback.chatShown(this);
+        // KHANDAQ (APP-13 a15): the preview of its circle stays paused; another conversation's circle goes.
+        CircleRecorder.back(this);
         apply_chat_header();
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }

@@ -14,8 +14,29 @@ final class GroupCaptionFields
     static final boolean SEND = false;
     /** SEND, which only the tests change, for their own process. */
     static volatile boolean sendOn = SEND;
+    /**
+     * g_opts key prefix of the bytes the caption of our file goes in, kept from its first BEGIN for every BEGIN of it
+     * after: this prefix and the id of the file's row; the value, Base64 of the tail of v1 or of the bytes of a BEGIN
+     * of v2 after its first 355.
+     */
+    static final String PREFIX = "kqfcap:";
+    /** The most kept bytes of rows gone that one start sweeps (start). */
+    static final int SWEPT_AT_MOST = 1000;
 
     private GroupCaptionFields()
+    {
+    }
+
+    /** The trigger that deletes the bytes kept of our file with its row, whichever way the row goes, where missing. */
+    static void setTriggers()
+    {
+    }
+
+    /**
+     * At each start of a profile, before anything is deleted: the trigger, and the bytes kept of rows that went without
+     * it swept, at most SWEPT_AT_MOST.
+     */
+    static void start()
     {
     }
 }

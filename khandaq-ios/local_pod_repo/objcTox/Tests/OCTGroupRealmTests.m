@@ -448,6 +448,57 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     XCTAssertEqual(rig.count, 4u);
 }
 
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): a member's file
+// of one packet can come as a file in chunks comes, as its BEGIN and its one chunk, as a file of ours that rule 7
+// decides for goes. That BEGIN makes the file's row; while its chunk does not come, a silent round asks its sender for
+// it, and once it comes the row is ready.
+- (void)testAGroupFileOfOneChunkWhoseChunkDoesNotComeAsksForIt
+{
+    OCTChat *chat = [self groupChat];
+    NSMutableDictionary *view = [@{@"listed": @YES, @"confirmed": @YES} mutableCopy];
+    NSArray *rig = [self submanagerWithSenderView:view];
+    OCTSubmanagerGroupsImpl *submanager = rig.firstObject;
+    OCTNgcGroupFileTransfer *transfer = [submanager valueForKey:@"fileTransfer"];
+    NSData *msgId = [self generatedBytesOfLength:32];
+    NSArray<NSData *> *packets = [self packetsOfFile:[self generatedBytesOfLength:20000]
+                                               named:@"note.m4a"
+                                               msgId:msgId
+                                        chunkPayload:37000 - 48];
+    XCTAssertEqual(packets.count, 2u, @"a file of one packet is not its BEGIN and one chunk");
+
+    [self deliverPackets:@[packets.firstObject] toSubmanager:submanager];
+    __block NSString *assemblyKey = nil;
+    __block id assembly = nil;
+    [self waitUntil:^BOOL {
+        NSMutableDictionary *assemblies = transfer.assemblies;
+        @synchronized (assemblies) {
+            assemblyKey = assemblies.allKeys.firstObject;
+            assembly = assemblyKey ? assemblies[assemblyKey] : nil;
+        }
+        return assembly != nil && [self fileRowWithMsgId:msgId inChat:chat] != nil;
+    }];
+    XCTAssertNotNil(assembly, @"the BEGIN of one chunk was not taken");
+    XCTAssertEqual([[assembly valueForKey:@"totalChunks"] intValue], 1);
+    XCTAssertEqual([self fileRowWithMsgId:msgId inChat:chat].messageFile.fileType, OCTMessageFileTypeLoading,
+                   @"the BEGIN made no loading row");
+    const NSInteger sentBefore = [self packetsSentInView:view];
+
+    // The first round sees nothing come: it may hear the BEGIN as a packet of its sender; the next is silent.
+    for (int round = 0; round < 2 && [self packetsSentInView:view] == sentBefore; round++) {
+        [transfer nackTickForAssembly:assembly assemblyKey:assemblyKey];
+    }
+    XCTAssertGreaterThan([self packetsSentInView:view], sentBefore, @"the file did not ask for its chunk");
+
+    [self deliverPackets:@[packets.lastObject] toSubmanager:submanager];
+    [self waitUntil:^BOOL {
+        return [self fileRowWithMsgId:msgId inChat:chat].messageFile.fileType == OCTMessageFileTypeReady;
+    }];
+    XCTAssertEqual([self fileRowWithMsgId:msgId inChat:chat].messageFile.fileType, OCTMessageFileTypeReady,
+                   @"the file did not come whole");
+
+    XCTAssertEqual(rig.count, 4u);
+}
+
 // KHANDAQ (0.2.57): the msg-id hash is public in the group. A dropped file ends only the loading row of the peer
 // that opened it: never our own file under the same hash, never another member's row, never a file that came.
 - (void)testADroppedGroupFileEndsOnlyTheLoadingRowOfThePeerThatOpenedIt

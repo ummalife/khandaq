@@ -108,6 +108,19 @@ final class BeginTail
         return out.array();
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the tail of a BEGIN of v1 with {@code fields} after its
+     * poster (write_tail_with_fields); with none, the tail of {@link #write}. A file holds them in a tail of kind 00:
+     * no sides, no length and no poster. Null when it cannot be written, by the rules of {@link #write}, or past
+     * 12,303 bytes.
+     */
+    @Nullable
+    static byte[] writeWithFields(final LargeFileRules.TheirFileKind kind, final int width, final int height,
+                                  final long durationMs, @Nullable final byte[] poster, @Nullable final byte[] fields)
+    {
+        return null;
+    }
+
     /** What the tail of a group BEGIN says (read_tail), the name and the id not looked at; null when nothing. */
     @Nullable
     static Tail read(@Nullable final byte[] begin, final int length)

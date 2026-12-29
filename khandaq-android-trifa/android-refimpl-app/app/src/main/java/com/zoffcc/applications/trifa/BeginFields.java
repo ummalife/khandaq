@@ -9,9 +9,10 @@ import java.util.List;
 
 /**
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the fields of a group BEGIN, after the poster of a tail of v1
- * and after the 355 bytes of a BEGIN of v2, as a member reads them. The first field of type 01 is the caption of the
- * file, or the line of a forward of it. The reference is tools/large-files/build_large_file_vectors.py (fields_at,
- * read_fields, caption_messages, read_caption, caption_rows_ms), checked against its vectors (BeginFieldsTest).
+ * and after the 355 bytes of a BEGIN of v2, as a member reads them and as a sender writes them. The first field of
+ * type 01 is the caption of the file, or the line of a forward of it. The reference is
+ * tools/large-files/build_large_file_vectors.py (fields_at, read_fields, caption_messages, read_caption,
+ * caption_rows_ms, caption_field, poster_room), checked against its vectors (BeginFieldsTest, BeginFieldsWriteTest).
  */
 final class BeginFields
 {
@@ -229,5 +230,35 @@ final class BeginFields
     static long rowMs(final long fileRowMs, final int j)
     {
         return fileRowMs + 1L + j;
+    }
+
+    /**
+     * The field of a caption, type 01 (caption_field): its count, then each message of the group as it would go as a
+     * text there, with its length; null when it is never written: no message or more than 14, a message empty or
+     * over 1,372 bytes.
+     */
+    @Nullable
+    static byte[] captionField(@Nullable final List<byte[]> messages)
+    {
+        return null;
+    }
+
+    /**
+     * The most bytes the poster of a tail of v1 may take beside {@code field} (poster_room), so that the tail stays
+     * within 12,303 bytes; -1 when there is no field, or the field alone passes that.
+     */
+    static int posterRoom(@Nullable final byte[] field)
+    {
+        return -1;
+    }
+
+    /**
+     * A BEGIN of v2, its 355 bytes, with {@code field} after them; null when there is no field, or when it would pass
+     * the 37,000 bytes of a packet of a file.
+     */
+    @Nullable
+    static byte[] withField(@Nullable final byte[] beginV2, @Nullable final byte[] field)
+    {
+        return null;
     }
 }

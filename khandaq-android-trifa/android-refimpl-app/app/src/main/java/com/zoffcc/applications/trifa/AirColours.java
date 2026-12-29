@@ -76,6 +76,11 @@ final class AirColours
     private List<KqDerive.Warning> lightFixed = null;
     @Nullable
     private List<KqDerive.Warning> darkFixed = null;
+    /** Task 56 (level 5): the palette of each side as the device draws it, once the preview asked for it (shown). */
+    @Nullable
+    private KqDerive.Palette lightShown = null;
+    @Nullable
+    private KqDerive.Palette darkShown = null;
 
     AirColours(@NonNull final ProfileAppearance.Opening opening, final boolean screenNight)
     {
@@ -297,13 +302,59 @@ final class AirColours
         darkDerived = KqDerive.customPalette(base, KqDerive.colours(dark, SEEDS), darkVariant, false);
         lightFixed = null;
         darkFixed = null;
+        lightShown = null;
+        darkShown = null;
     }
 
-    /** The palette of the side edited, by KqPaletteTokens.ROLES: what the preview draws. */
+    /** The palette of the side edited, by KqPaletteTokens.ROLES, as its seeds derive it with their warnings. */
     @NonNull
     int[] editedPalette()
     {
         return (editingDark ? darkDerived : lightDerived).palette.colors;
+    }
+
+    /**
+     * Task 56 (level 5, design/DESIGN.md "Colours of the whole app"): what the preview draws of the side edited, by
+     * KqPaletteTokens.ROLES: its palette as the device draws it, so where the device draws no screens of a person
+     * (Android 8 to 10, KqCustomColours.drawsScreens) the palette of the other seeds; elsewhere {@link #editedPalette}.
+     */
+    @NonNull
+    int[] shownPalette()
+    {
+        return shown().colors;
+    }
+
+    /** The bars the preview draws of the side edited, by KqDeriveTokens.BAR_ROLES, or null without a person's bars. */
+    @Nullable
+    int[] shownBars()
+    {
+        return shown().bars;
+    }
+
+    @NonNull
+    private KqDerive.Palette shown()
+    {
+        final Map<String, String> side = editingDark ? dark : light;
+        if (KqCustomColours.drawsScreens() || !side.containsKey(KqDerive.SEED_SCREENS))
+        {
+            return (editingDark ? darkDerived : lightDerived).palette;
+        }
+        KqDerive.Palette shown = editingDark ? darkShown : lightShown;
+        if (shown == null)
+        {
+            final String variant = editedVariant();
+            shown = KqDerive.derivePalette(KqDerive.drawnSeeds(base, KqDerive.colours(side, SEEDS), variant, false),
+                                           variant);
+            if (editingDark)
+            {
+                darkShown = shown;
+            }
+            else
+            {
+                lightShown = shown;
+            }
+        }
+        return shown;
     }
 
     /** The palette of a side (false light, true the dark side as it is drawn). */

@@ -1,21 +1,30 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
+import androidx.core.widget.ImageViewCompat;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -23,6 +32,7 @@ import com.google.gson.JsonObject;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
@@ -41,6 +51,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -62,6 +73,9 @@ import static org.junit.Assert.assertTrue;
 public class YourColoursTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+
+    @Rule
+    public final Screens screens = new Screens();
 
     @Before
     public void setUp()
@@ -706,6 +720,17 @@ public class YourColoursTest
         assertTrue("the preview in the colours chosen, on the side edited", screen.contains(
                 "new KqPalette.Themed(this, KqPalette.overlay(model.base, model.editedVariant()),"));
         assertTrue(screen.contains("ground.addView(new AirTextPreview(themed),"));
+        // Task 56, level 5: one card, top to bottom the header of a conversation on the bars, the conversation on its
+        // ground and its row in the chat list, the list's own, on the screens; one element for TalkBack.
+        final int header = screen.indexOf("card.addView(previewHeader(themed), AirScreenKit.matchWidth());");
+        final int conversation = screen.indexOf("card.addView(ground, AirScreenKit.matchWidth());");
+        final int listRow = screen.indexOf("card.addView(previewRow(themed, card), AirScreenKit.matchWidth());");
+        assertTrue(header > 0 && header < conversation && conversation < listRow);
+        assertTrue(screen.indexOf("oneElement(card, getString(R.string.air_settings_text_preview));") > listRow);
+        assertTrue(screen.contains("paintHeader(themed, header, rule, tile, name, online, call, back, menu);"));
+        assertTrue(screen.contains(
+                "final View row = LayoutInflater.from(themed).inflate(R.layout.air_row, parent, false);"));
+        assertTrue(screen.contains("new AirAdapter(NO_ROW_ACTIONS).new EntryHolder(row).bind(previewEntry(themed));"));
         assertTrue("Light and Dark say the Mode's words", screen.contains(
                 "{getString(R.string.air_theme_light), getString(R.string.air_theme_dark)}"));
         assertTrue(screen.contains("for (final String seed : AirColours.SEEDS)"));
@@ -958,6 +983,225 @@ public class YourColoursTest
         assertTrue(screen.contains("return note != 0 ? AirScreenKit.note(this, getString(note)) : null;"));
     }
 
+    // ---- the preview of bars and screens (task 56, level 5; design/DESIGN.md "Colours of the whole app") ----
+
+    /**
+     * Task 56, level 5: the preview draws the side edited as the device draws it once applied. On Android 11 and
+     * later that is the palette its seeds derive, the screens among them, with the bars of its bars seed; no bars
+     * without one, on a side of its own.
+     */
+    @Test
+    public void on_android_14_the_preview_draws_the_screens_and_the_bars_chosen_as_apply_draws_them() throws Exception
+    {
+        assertTrue(KqCustomColours.drawsScreens());
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"air\"}");
+        final AirColours colours = AirColours.open(false);
+        assertNull("no bars without their seed", colours.shownBars());
+        colours.pickOther(KqDerive.SEED_BARS, KqDerive.parse("#ffffff"));
+        colours.pickOther(KqDerive.SEED_SCREENS, KqDerive.parse("#ffe0fb"));
+        assertFalse(colours.applyWaits());
+        assertEquals(KqDerive.parse("#ffe0fb"), colours.shownPalette()[KqDerive.index("surface")]);
+        final int[] bars = colours.shownBars();
+        assertNotNull(bars);
+        assertEquals(KqDerive.parse("#ffffff"), bars[KqDerive.barIndex(AirBars.BAR)]);
+        colours.editDark(true);
+        assertNull("Other colour wrote the light side", colours.shownBars());
+        assertSame(colours.editedPalette(), colours.shownPalette());
+        colours.editDark(false);
+        assertTrue(colours.apply());
+        assertArrayEquals("the palette in force", ProfileAppearance.customInForce(false), colours.shownPalette());
+        assertArrayEquals("the bars in force", ProfileAppearance.barsInForce(false), colours.shownBars());
+    }
+
+    /**
+     * Task 56, level 5: on Android 8 to 10, which draw no screens of a person, the preview draws the theme's screens
+     * and the palette and bars of the other seeds, as the app draws them there once applied, though the colours
+     * chosen keep their screens for the devices that draw them; and it follows every change.
+     */
+    @Test
+    @Config(sdk = 29)
+    public void on_android_10_the_preview_draws_the_themes_screens_and_the_bars_as_apply_draws_them_there()
+            throws Exception
+    {
+        assertFalse(KqCustomColours.drawsScreens());
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"air\"}");
+        final AirColours colours = AirColours.open(false);
+        colours.pickOther(KqDerive.SEED_BARS, KqDerive.parse("#ffffff"));
+        assertSame("without screens the palette edited", colours.editedPalette(), colours.shownPalette());
+        colours.pickOther(KqDerive.SEED_SCREENS, KqDerive.parse("#ffe0fb"));
+        assertFalse(colours.applyWaits());
+        final int surface = KqDerive.index("surface");
+        assertEquals("chosen", KqDerive.parse("#ffe0fb"), colours.editedPalette()[surface]);
+        assertEquals("drawn", KqDerive.themePalette("air", "light").get("surface"), colours.shownPalette()[surface]);
+        assertFalse("the bars of the device: bar-live is fitted on the theme's screens there",
+                    java.util.Arrays.equals(colours.palette(false).bars, colours.shownBars()));
+        assertTrue(colours.apply());
+        assertArrayEquals("the palette in force", ProfileAppearance.customInForce(false), colours.shownPalette());
+        assertArrayEquals("the bars in force", ProfileAppearance.barsInForce(false), colours.shownBars());
+        // Each change draws again from the colours chosen then.
+        colours.pickOther(KqDerive.SEED_BARS, KqDerive.parse("#1c252f"));
+        assertTrue(colours.apply());
+        assertArrayEquals(ProfileAppearance.customInForce(false), colours.shownPalette());
+        assertArrayEquals(ProfileAppearance.barsInForce(false), colours.shownBars());
+        colours.editDark(true);
+        assertNull("the dark side has no bars", colours.shownBars());
+        assertSame(colours.editedPalette(), colours.shownPalette());
+    }
+
+    /**
+     * Task 56, level 5: the header of the preview is the header of a conversation (AirChatPanel.barsOnHeader): on
+     * the bars its context holds (the preview's, KqPalette.Themed) the ground, the hairline, the name, the way back and
+     * the menu, online with the dot cut into the bar, and the call each in its role of the bar; without bars as the
+     * theme draws that header.
+     */
+    @Test
+    public void the_header_of_the_preview_stands_on_the_bars_shown_and_without_them_as_a_conversations_header()
+    {
+        final Context views = AirBarsTest.tokens();
+        final int[] bars = AirBarsTest.bars();
+        final KqPalette.Themed preview = new KqPalette.Themed(views, 0, false, null).bars(bars);
+        assertSame("the preview holds the bars shown", bars, KqPalette.barsOf(new ContextThemeWrapper(preview, 0)));
+        final Header shown = new Header(views);
+        shown.paint(preview);
+        assertEquals(AirBarsTest.role(AirBars.BAR), shown.ground());
+        assertEquals("the hairline under it", AirBarsTest.role(AirBars.LINE), shown.hairline());
+        assertEquals(AirBarsTest.role(AirBars.INK), shown.name.getCurrentTextColor());
+        assertEquals(AirBarsTest.role(AirBars.LIVE), shown.online.getCurrentTextColor());
+        assertEquals(AirBarsTest.role(AirBars.INK_2), tint(shown.call));
+        assertEquals("the way back", AirBarsTest.role(AirBars.INK), tint(shown.back));
+        assertEquals("the menu", AirBarsTest.role(AirBars.INK), tint(shown.menu));
+        assertTrue(shown.tile.presenceShown());
+        assertEquals(AirBarsTest.role(AirBars.LIVE), shown.tile.presenceDotColour());
+        assertEquals("cut into the bar", AirBarsTest.role(AirBars.BAR), shown.tile.presenceGround());
+
+        final Header plain = new Header(views);
+        plain.paint(views);
+        assertEquals(BubbleTokens.color("kq_surface", false), plain.ground());
+        assertEquals(BubbleTokens.color("kq_line", false), plain.hairline());
+        assertEquals(BubbleTokens.color("kq_ink", false), plain.name.getCurrentTextColor());
+        assertEquals(BubbleTokens.color("kq_live", false), plain.online.getCurrentTextColor());
+        assertEquals(BubbleTokens.color("kq_ink_2", false), tint(plain.call));
+        assertEquals(BubbleTokens.color("kq_ink", false), tint(plain.back));
+        assertEquals(BubbleTokens.color("kq_ink", false), tint(plain.menu));
+        assertTrue(plain.tile.presenceShown());
+        assertEquals(BubbleTokens.color("kq_live_dot", false), plain.tile.presenceDotColour());
+        assertEquals(BubbleTokens.color("kq_surface", false), plain.tile.presenceGround());
+    }
+
+    /** The views of the preview's header, painted as AirColoursActivity.previewHeader paints them. */
+    private static final class Header
+    {
+        final LinearLayout header;
+        final View rule;
+        final AirTileView tile;
+        final TextView name;
+        final TextView online;
+        final ImageView call;
+        final ImageView back;
+        final ImageView menu;
+
+        Header(final Context context)
+        {
+            header = new LinearLayout(context);
+            rule = new View(context);
+            tile = new AirTileView(context);
+            tile.bind(AirTileView.Kind.PERSON, AirTextPreview.QUOTED, AirModel.Tone.index(AirTextPreview.PERSON));
+            name = new TextView(context);
+            online = new TextView(context);
+            call = new ImageView(context);
+            back = new ImageView(context);
+            menu = new ImageView(context);
+        }
+
+        void paint(final Context context)
+        {
+            AirColoursActivity.paintHeader(context, header, rule, tile, name, online, call, back, menu);
+        }
+
+        int ground()
+        {
+            return ((ColorDrawable) header.getBackground()).getColor();
+        }
+
+        int hairline()
+        {
+            return ((ColorDrawable) rule.getBackground()).getColor();
+        }
+    }
+
+    private static int tint(final ImageView glyph)
+    {
+        return ImageViewCompat.getImageTintList(glyph).getDefaultColor();
+    }
+
+    /**
+     * Task 56, level 5: the row of the preview is its conversation as the chat list shows it: the preview's person
+     * online, our last line as the last message, seen, at its time of today; nothing unread or on its way.
+     */
+    @Test
+    public void the_row_of_the_preview_is_its_conversation_as_the_chat_list_shows_it()
+    {
+        final Context context = AirReactionFacesTest.appContext();
+        final AirModel.Entry row = AirColoursActivity.previewEntry(context);
+        assertEquals(AirModel.EntryKind.DIRECT, row.kind);
+        assertEquals(AirTextPreview.QUOTED, row.title);
+        assertEquals(AirModel.Tone.index(AirTextPreview.PERSON), row.tone);
+        assertTrue("online: the dot on its tile", row.presenceDot());
+        final AirTextPreview.Line last = AirTextPreview.LINES[AirTextPreview.LINES.length - 1];
+        assertTrue(last.ours);
+        assertEquals(context.getString(R.string.air_settings_text_preview_ask), row.preview);
+        assertEquals(AirModel.PreviewStyle.MESSAGE, row.previewStyle);
+        assertEquals(AirModel.Delivery.SEEN, row.lastDelivery);
+        final long at = AirTextPreview.message(AirTextPreview.LINES.length - 1, last, row.preview).sent_timestamp;
+        assertEquals(at, row.activity);
+        assertEquals(ChatListUiHelper.format_chat_list_time(context, at), row.timeText);
+        assertTrue(row.timeText, row.timeText.contains(String.format(Locale.ROOT, "%d:%02d", last.hour, last.minute)));
+        assertEquals(0, row.unreadCount);
+        assertEquals(0, row.transitCount);
+        assertNull("no photo", row.photoKey);
+    }
+
+    /**
+     * Task 56, level 5: the card of the preview is one element for TalkBack, "Preview", and one stop for a keyboard,
+     * as its conversation alone was: nothing in it, the conversation's own element and the row of the list among
+     * them, is heard or takes the focus.
+     */
+    @Test
+    public void the_preview_is_one_element_for_talkback_and_one_stop_for_a_keyboard()
+    {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
+        final Activity activity = screens.build(Activity.class).setup().get();
+        final LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        final View header = new View(activity);
+        final FrameLayout ground = new FrameLayout(activity);
+        final View conversation = new View(activity);
+        conversation.setContentDescription("Preview");
+        conversation.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        conversation.setFocusable(true);
+        ground.addView(conversation, new FrameLayout.LayoutParams(100, 100));
+        final View row = new View(activity);
+        row.setContentDescription("a row");
+        row.setFocusable(true);
+        card.addView(header, new LinearLayout.LayoutParams(100, 50));
+        card.addView(ground, new LinearLayout.LayoutParams(100, 100));
+        card.addView(row, new LinearLayout.LayoutParams(100, 50));
+        AirColoursActivity.oneElement(card, "Preview");
+        activity.setContentView(card);
+        assertFalse("a keyboard's window", card.isInTouchMode());
+        assertEquals("Preview", card.getContentDescription());
+        assertTrue(card.isImportantForAccessibility());
+        for (final View inside : new View[]{header, ground, conversation, row})
+        {
+            assertFalse("hidden from TalkBack", inside.isImportantForAccessibility());
+        }
+        assertEquals(ViewGroup.FOCUS_BLOCK_DESCENDANTS, card.getDescendantFocusability());
+        assertFalse(conversation.requestFocus());
+        assertFalse(row.requestFocus());
+        assertTrue(card.requestFocus());
+        assertTrue(card.isFocused());
+    }
+
     /** Task 56, level 5: the words of bars and screens in the four languages, as the contract writes them. */
     @Test
     public void the_words_of_bars_and_screens_are_in_the_four_languages_as_the_contract_writes_them()
@@ -1205,10 +1449,14 @@ public class YourColoursTest
         d.text(words.get("air_colours_title"), 56 * dp, d.y + 20 * dp, 20, ink, d.face);
         d.y += 44 * dp;
 
-        // The preview: the conversation on the ground of the palette chosen, on the side edited; each message wraps
-        // in its bubble as the entries of the preview do (at most 260 wide).
-        final int[] p = colours.editedPalette();
+        // The preview, one card as the device draws the side edited (level 5): the header of a conversation on the
+        // bars (on the surface without them), the conversation on its ground and its row in the chat list on the
+        // surface; each message wraps in its bubble as the entries of the preview do (at most 260 wide).
+        final int[] p = colours.shownPalette();
+        final int[] bars = colours.shownBars();
         final float previewTop = d.y;
+        final float head = 64 * dp;
+        final float rowHeight = 72 * dp;
         final List<StaticLayout> layouts = new ArrayList<>();
         float height = 12 * dp;
         for (final AirTextPreview.Line line : AirTextPreview.LINES)
@@ -1224,8 +1472,24 @@ public class YourColoursTest
             layouts.add(layout);
             height += layout.getHeight() + 30 * dp + 10 * dp;
         }
-        d.box(16 * dp, previewTop, 328 * dp, height, 10 * dp, p[KqDerive.index("chat-ground")]);
-        float by = previewTop + 12 * dp;
+        final float cardHeight = head + height + rowHeight;
+        d.box(16 * dp, previewTop, 328 * dp, cardHeight, 10 * dp, p[KqDerive.index("chat-ground")]);
+        d.canvas.save();
+        final Path card = new Path();
+        card.addRoundRect(new RectF(16 * dp, previewTop, 344 * dp, previewTop + cardHeight), 10 * dp, 10 * dp,
+                          Path.Direction.CW);
+        d.canvas.clipPath(card);
+        final int barLive = bars != null ? bars[KqDerive.barIndex(AirBars.LIVE)] : p[KqDerive.index("live")];
+        d.box(16 * dp, previewTop, 328 * dp, head, 0,
+              bars != null ? bars[KqDerive.barIndex(AirBars.BAR)] : p[KqDerive.index("surface")]);
+        d.box(16 * dp, previewTop + head - dp, 328 * dp, dp, 0,
+              bars != null ? bars[KqDerive.barIndex(AirBars.LINE)] : p[KqDerive.index("line")]);
+        d.box(64 * dp, previewTop + 12 * dp, 40 * dp, 40 * dp, 20 * dp, p[KqDerive.index("accent")]);
+        d.box(94 * dp, previewTop + 42 * dp, 10 * dp, 10 * dp, 5 * dp, barLive);
+        d.text(AirTextPreview.QUOTED, 114 * dp, previewTop + 30 * dp, 16,
+               bars != null ? bars[KqDerive.barIndex(AirBars.INK)] : p[KqDerive.index("ink")], d.face);
+        d.text(words.get("air_reach_live"), 114 * dp, previewTop + 48 * dp, 12, barLive, d.face);
+        float by = previewTop + head + 12 * dp;
         for (int i = 0; i < AirTextPreview.LINES.length; i++)
         {
             final AirTextPreview.Line line = AirTextPreview.LINES[i];
@@ -1248,7 +1512,18 @@ public class YourColoursTest
             }
             by += h + 10 * dp;
         }
-        d.y = previewTop + height + 8 * dp;
+        final float rowTop = previewTop + head + height;
+        final AirTextPreview.Line last = AirTextPreview.LINES[AirTextPreview.LINES.length - 1];
+        final String at = String.format(Locale.ROOT, "%02d:%02d", last.hour, last.minute);
+        d.box(16 * dp, rowTop, 328 * dp, rowHeight, 0, p[KqDerive.index("surface")]);
+        d.box(32 * dp, rowTop + 12 * dp, 48 * dp, 48 * dp, 24 * dp, p[KqDerive.index("accent")]);
+        d.box(70 * dp, rowTop + 50 * dp, 10 * dp, 10 * dp, 5 * dp, p[KqDerive.index("live")]);
+        d.text(AirTextPreview.QUOTED, 96 * dp, rowTop + 30 * dp, 15, p[KqDerive.index("ink")], d.face);
+        d.text(at, 328 * dp - d.width(at, 12, d.latin), rowTop + 30 * dp, 12, p[KqDerive.index("ink-2")], d.latin);
+        d.text("\u2713\u2713", 96 * dp, rowTop + 52 * dp, 12, p[KqDerive.index("mark-seen")], d.latin);
+        d.text(previewWords(last, words), 116 * dp, rowTop + 52 * dp, 13, p[KqDerive.index("ink-2")], d.face);
+        d.canvas.restore();
+        d.y = previewTop + cardHeight + 8 * dp;
 
         // The warnings in words, each with Fix and Keep.
         for (final AirColours.Line line : colours.lines())
@@ -1462,10 +1737,13 @@ public class YourColoursTest
                 final Bitmap picture = drawScreen(colours, folder, night,
                                                   (folder.equals("values") ? "en" : "ar") + "-"
                                                   + (night ? "dark" : "light"));
-                // The preview stands on the ground chosen, the swatch 7 of Chat background on the side edited.
+                // The conversation of the preview stands on the ground chosen, the swatch 7 of Chat background on the
+                // side edited, under its header, on the surface with no bars chosen.
                 final int ground = KqDerive.swatches(KqDerive.SEED_GROUND)[7][night ? 1 : 0];
                 assertEquals(folder + night, ground, picture.getPixel((int) (20 * Drawing.DP),
-                                                                     (int) (60 * Drawing.DP + 6 * Drawing.DP)));
+                                                                     (int) (130 * Drawing.DP)));
+                assertEquals(folder + night, colours.shownPalette()[KqDerive.index("surface")],
+                             picture.getPixel((int) (20 * Drawing.DP), (int) (66 * Drawing.DP)));
                 drawn++;
             }
         }

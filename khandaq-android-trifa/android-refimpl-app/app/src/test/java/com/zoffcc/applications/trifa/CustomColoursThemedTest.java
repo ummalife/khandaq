@@ -377,9 +377,10 @@ public class CustomColoursThemedTest
         final String screen = bare(BubbleTokens.read(JAVA + "AirColoursActivity.java"));
         assertTrue("one table for the screen",
                    screen.contains("privatefinalKqCustomColours.PreviewpreviewTable=newKqCustomColours.Preview();"));
-        assertTrue("the preview in the palette edited on every role", screen.contains(
+        assertTrue("the preview in the palette shown on every role, with the bars shown", screen.contains(
                 "finalContextthemed=newKqPalette.Themed(this,KqPalette.overlay(model.base,model.editedVariant()),"
-                + "model.editingDark(),palette).lay(previewTable).everyRole();"));
+                + "model.editingDark(),palette).bars(model.shownBars()).lay(previewTable).everyRole();"));
+        assertTrue("the palette as the device draws it", screen.contains("finalint[]palette=model.shownPalette();"));
     }
 
     /** The preview of an imported look does the same with the look's palette, when it has a person's colours. */

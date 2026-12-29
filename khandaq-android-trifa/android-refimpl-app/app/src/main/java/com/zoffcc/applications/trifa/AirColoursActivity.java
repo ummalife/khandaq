@@ -7,9 +7,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -23,6 +25,7 @@ import android.widget.TextView;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
@@ -39,11 +42,12 @@ import java.util.concurrent.Executors;
 
 /**
  * KHANDAQ (task 16, stage 2b, part 3, design/DESIGN.md "Your colours"): the screen of a person's colours, pushed from
- * Appearance. Top to bottom: the preview (the conversation of the text settings, AirTextPreview, in the palette the
- * colours being chosen make, on the side being edited) with the warnings of both sides under it in words, each with
- * Fix and Keep; Light and Dark, the side edited; Accent, Your messages, Their messages and Chat background, then Menu
- * and headers and Screen background (task 56, level 5), each "Theme's", its swatches and "Other colour"; Reset colours;
- * and from the first change on the bar of Cancel and Apply. Nothing is written until Apply (AirColours); Back, and the
+ * Appearance. Top to bottom: the preview (the header of a conversation, the conversation of the text settings,
+ * AirTextPreview, and its row in the chat list, in the palette the colours being chosen make as this device draws it,
+ * on the side being edited) with the warnings of both sides under it in words, each with Fix and Keep; Light and
+ * Dark, the side edited; Accent, Your messages, Their messages and Chat background, then Menu and headers and Screen
+ * background (task 56, level 5), each "Theme's", its swatches and "Other colour"; Reset colours; and from the first
+ * change on the bar of Cancel and Apply. Nothing is written until Apply (AirColours); Back, and the
  * app going to the background, write nothing. Where the device does not draw a person's screens (Android 8 to 10),
  * Screen background says so under its name, before its colours.
  * <p>
@@ -65,6 +69,35 @@ public final class AirColoursActivity extends AirScreenActivity
     private static final String KEY_RESET = "colours:reset";
     private static final String KEY_APPLY = "colours:apply";
     private static final String KEY_WARNING = "colours:warning";
+    /** The row of the preview opens nothing and has no menu. */
+    private static final AirAdapter.Listener NO_ROW_ACTIONS = new AirAdapter.Listener()
+    {
+        @Override
+        public void onOpen(final AirModel.Entry entry)
+        {
+        }
+
+        @Override
+        public boolean onMenu(final View anchor, final AirModel.Entry entry)
+        {
+            return false;
+        }
+
+        @Override
+        public void onOpenMessage(final AirModel.MessageHit hit)
+        {
+        }
+
+        @Override
+        public void onAccept(final View control, final AirModel.Request request)
+        {
+        }
+
+        @Override
+        public void onDecline(final View control, final AirModel.Request request)
+        {
+        }
+    };
 
     private AirColours model;
     /** The fixes are worked out here, one change at a time, apart from the screen. */
@@ -212,28 +245,171 @@ public final class AirColoursActivity extends AirScreenActivity
     }
 
     /**
-     * The preview: the conversation of the text settings made in the base's overlay on the side edited, with the
-     * person's colours over the roles drawn in code and, on Android 11 and later, over every role (the screen's table
-     * of the palette edited, APP-15), on the ground of that palette.
+     * The preview (design/DESIGN.md "Colours of the whole app", task 56 level 5): one card made in the base's overlay
+     * on the side edited, in the palette and the bars of the colours chosen as this device draws them
+     * (AirColours.shownPalette, shownBars), the person's colours over the roles drawn in code and, on Android 11 and
+     * later, over every role (the screen's table of the palette shown, APP-15). Top to bottom: the header of a
+     * conversation on the bars, the conversation of the text settings on its ground, and its row in the chat list on
+     * the screens, so that every group shows what it changes. TalkBack hears the card as one element, "Preview".
      */
     @NonNull
     private View preview()
     {
         final Resources res = getResources();
-        final int[] palette = model.editedPalette();
+        final int[] palette = model.shownPalette();
         final Context themed = new KqPalette.Themed(this, KqPalette.overlay(model.base, model.editedVariant()),
-                                                    model.editingDark(), palette).lay(previewTable).everyRole();
-        final FrameLayout ground = new FrameLayout(themed);
+                                                    model.editingDark(), palette)
+                .bars(model.shownBars()).lay(previewTable).everyRole();
+        final LinearLayout card = new LinearLayout(themed);
+        card.setOrientation(LinearLayout.VERTICAL);
         final GradientDrawable fill = new GradientDrawable();
         fill.setCornerRadius(res.getDimension(R.dimen.kq_radius_card));
         fill.setColor(palette[KqDerive.index("chat-ground")]);
-        ground.setBackground(fill);
-        ground.setClipToOutline(true);
+        card.setBackground(fill);
+        card.setClipToOutline(true);
+        card.addView(previewHeader(themed), AirScreenKit.matchWidth());
+        final FrameLayout ground = new FrameLayout(themed);
         final int edge = res.getDimensionPixelSize(R.dimen.kq_space_8);
         ground.setPadding(0, edge, 0, edge);
         ground.addView(new AirTextPreview(themed), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return ground;
+        card.addView(ground, AirScreenKit.matchWidth());
+        card.addView(previewRow(themed, card), AirScreenKit.matchWidth());
+        oneElement(card, getString(R.string.air_settings_text_preview));
+        return card;
+    }
+
+    /**
+     * The header of the preview's conversation, as the header of a conversation stands (activity_message_list): the
+     * way back, the tile of the preview's person with the dot of online, the name and "online", the call and the
+     * menu, and the hairline under it; in the colours of {@link #paintHeader}.
+     */
+    @NonNull
+    private static View previewHeader(@NonNull final Context themed)
+    {
+        final Resources res = themed.getResources();
+        final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
+        final LinearLayout header = new LinearLayout(themed);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_bar_android));
+        final ImageView back = headerGlyph(themed, R.drawable.kq_ic_arrow_left);
+        header.addView(back, new LinearLayout.LayoutParams(target, target));
+        final AirTileView tile = new AirTileView(themed);
+        tile.bind(AirTileView.Kind.PERSON, AirTextPreview.QUOTED, AirModel.Tone.index(AirTextPreview.PERSON));
+        final int side = res.getDimensionPixelSize(R.dimen.air_header_tile);
+        header.addView(tile, new LinearLayout.LayoutParams(side, side));
+        final LinearLayout lines = new LinearLayout(themed);
+        lines.setOrientation(LinearLayout.VERTICAL);
+        final TextView name = AirScreenKit.text(themed, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setText(AirTextPreview.QUOTED);
+        lines.addView(name, AirScreenKit.matchWidth());
+        final TextView online = AirScreenKit.text(themed, R.style.TextAppearance_KQ_Time, R.color.kq_live);
+        online.setSingleLine(true);
+        online.setEllipsize(TextUtils.TruncateAt.END);
+        online.setText(R.string.air_reach_live);
+        lines.addView(online, AirScreenKit.matchWidth());
+        final LinearLayout.LayoutParams linesAt = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                                1f);
+        linesAt.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_10));
+        header.addView(lines, linesAt);
+        final ImageView call = headerGlyph(themed, R.drawable.kq_ic_phone);
+        header.addView(call, new LinearLayout.LayoutParams(target, target));
+        final ImageView menu = headerGlyph(themed, R.drawable.kq_ic_ellipsis_vertical);
+        header.addView(menu, new LinearLayout.LayoutParams(target, target));
+        final View rule = new View(themed);
+        paintHeader(themed, header, rule, tile, name, online, call, back, menu);
+        final LinearLayout column = new LinearLayout(themed);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(header, AirScreenKit.matchWidth());
+        column.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                           res.getDimensionPixelSize(R.dimen.kq_stroke_hairline)));
+        return column;
+    }
+
+    @NonNull
+    private static ImageView headerGlyph(@NonNull final Context context, final int drawable)
+    {
+        final ImageView glyph = new ImageView(context);
+        glyph.setImageDrawable(AppCompatResources.getDrawable(context, drawable));
+        glyph.setScaleType(ImageView.ScaleType.CENTER);
+        return glyph;
+    }
+
+    /**
+     * The colours of the preview's header: those of the header of a conversation on the bars {@code context} holds
+     * (AirChatPanel.barsOnHeader and bindHeader), and without them those the theme draws it in (styleHeader,
+     * activity_message_list): the ground {@code bar} or the surface, the hairline {@code bar-line} or the line, the
+     * name, the way back and the menu {@code bar-ink} or the ink, online {@code bar-live} or live with the dot on the
+     * tile cut into the ground, and the call {@code bar-ink-2} or the second ink.
+     */
+    static void paintHeader(@NonNull final Context context, @NonNull final View header, @NonNull final View rule,
+                            @NonNull final AirTileView tile, @NonNull final TextView name,
+                            @NonNull final TextView online, @NonNull final ImageView call,
+                            @NonNull final ImageView... inked)
+    {
+        header.setBackgroundColor(AirBars.colour(context, AirBars.BAR, R.color.kq_surface));
+        rule.setBackgroundColor(AirBars.colour(context, AirBars.LINE, R.color.kq_line));
+        final int ink = AirBars.colour(context, AirBars.INK, R.color.kq_ink);
+        name.setTextColor(ink);
+        online.setTextColor(AirBars.colour(context, AirBars.LIVE, R.color.kq_live));
+        AirBars.presence(tile, context, true, false);
+        ImageViewCompat.setImageTintList(call, ColorStateList.valueOf(
+                AirBars.colour(context, AirBars.INK_2, R.color.kq_ink_2)));
+        for (final ImageView glyph : inked)
+        {
+            ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(ink));
+        }
+    }
+
+    /**
+     * The row of the preview's conversation in the chat list: the list's own (air_row, bound by AirAdapter) on the
+     * surface it stands on there, which nothing opens.
+     */
+    @NonNull
+    private static View previewRow(@NonNull final Context themed, @NonNull final ViewGroup parent)
+    {
+        final View row = LayoutInflater.from(themed).inflate(R.layout.air_row, parent, false);
+        new AirAdapter(NO_ROW_ACTIONS).new EntryHolder(row).bind(previewEntry(themed));
+        row.setClickable(false);
+        row.setLongClickable(false);
+        row.setFocusable(false);
+        return row;
+    }
+
+    /**
+     * What that row shows: the preview's person (AirTextPreview.PERSON and QUOTED) online, our last line of its
+     * conversation as the last message, seen, at its time as the chat list writes a time of today.
+     */
+    @NonNull
+    static AirModel.Entry previewEntry(@NonNull final Context context)
+    {
+        final int last = AirTextPreview.LINES.length - 1;
+        final AirTextPreview.Line line = AirTextPreview.LINES[last];
+        final String words = AirTextPreview.words(context, line);
+        final long at = AirTextPreview.message(last, line, words).sent_timestamp;
+        return new AirModel.Entry(AirTextPreview.PERSON, AirModel.EntryKind.DIRECT, AirTextPreview.QUOTED,
+                                  AirModel.Reach.DIRECT, words, AirModel.PreviewStyle.MESSAGE, AirModel.Delivery.SEEN,
+                                  ChatListUiHelper.format_chat_list_time(context, at), at, 0, 0, false, null,
+                                  AirModel.Tone.index(AirTextPreview.PERSON));
+    }
+
+    /**
+     * The preview is one element for TalkBack, {@code words}, and one stop for a keyboard, as its conversation alone
+     * was (AirTextPreview): what stands in it is hidden from both.
+     */
+    static void oneElement(@NonNull final ViewGroup card, @NonNull final CharSequence words)
+    {
+        card.setContentDescription(words);
+        card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        card.setFocusable(true);
+        card.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        for (int i = 0; i < card.getChildCount(); i++)
+        {
+            card.getChildAt(i).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
     }
 
     /** The warnings under the preview, and the bar that follows them. */

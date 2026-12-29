@@ -82,7 +82,8 @@ contract gets fixed.
      8 MiB.
 10. **Only first-hand rows** (F-6 stays): rows the server got live from the author's peer, and its own. Never a row
     that came to it by history sync, a private message of either side, a deleted row, its own text still waiting to
-    go out, a row without its author.
+    go out, a row without its author, a row of a caption that goes in the fields of its file's BEGIN
+    (docs/LARGE-FILES.md section 11.4).
 11. **Bytes.** A serve carries at most **8 MiB** (8,388,608 bytes: a text counts its UTF-8 bytes, a file its size, a
     preview its JPEG). The server takes the newest 500 rows of the window and walks them from the newest: a row that
     would pass 8 MiB is left out if it is a file or a preview, and ends the walk if it is a text (the rows older than

@@ -10253,6 +10253,424 @@
     "photos": 0,
     "videos": 3
    }
+  ],
+  "beginCaptions": [
+   {
+    "says": "In a group where the first sight decides for a file, a photo whose caption came in the fields of its BEGIN: a reply to the photo, or to a row of its caption, quotes the label of the photo alone, and names the photo by its id, its author and its time. A reply to a text quotes the text, as before.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Sami"
+     },
+     "A": {
+      "name": "Lina"
+     },
+     "B": {
+      "name": "Karim"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": -60000,
+      "words": "Good morning"
+     },
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 1,
+      "words": "The sea this morning",
+      "inBegin": 2
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 2,
+      "words": "Look",
+      "inBegin": 2
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "id": 1,
+      "author": "B",
+      "name": "Karim",
+      "over": "name",
+      "ms": -60000,
+      "words": "Good morning"
+     },
+     {
+      "row": 2,
+      "id": 2,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 0,
+      "words": "Photo"
+     },
+     {
+      "row": 3,
+      "id": 2,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 0,
+      "words": "Photo"
+     },
+     {
+      "row": 4,
+      "id": 2,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 0,
+      "words": "Photo"
+     }
+    ],
+    "reads": []
+   },
+   {
+    "says": "In a group where the first sight decides for a file, a photo of ours whose caption went in the fields of its BEGIN: a reply to either is a reply to our photo, quoted by its label.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Sami"
+     },
+     "A": {
+      "name": "Lina"
+     },
+     "B": {
+      "name": "Karim"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 1,
+      "words": "The sea this morning",
+      "inBegin": 1
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "id": 1,
+      "author": "me",
+      "name": "Sami",
+      "over": "you",
+      "ms": 0,
+      "words": "Photo"
+     },
+     {
+      "row": 2,
+      "id": 1,
+      "author": "me",
+      "name": "Sami",
+      "over": "you",
+      "ms": 0,
+      "words": "Photo"
+     }
+    ],
+    "reads": []
+   },
+   {
+    "says": "In a group where the first sight decides for a file, an album whose caption came in the fields of the BEGIN of its last item: a reply to an item, or to the caption, quotes the label of the album and names the item, the last one for the caption.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Sami"
+     },
+     "A": {
+      "name": "Lina"
+     },
+     "B": {
+      "name": "Karim"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "album": {
+       "index": 0,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 2,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 1,
+      "album": {
+       "index": 1,
+       "count": 2,
+       "of": 1,
+       "caption": true
+      }
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 2,
+      "words": "The sea this morning",
+      "inBegin": 2
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "id": 1,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 0,
+      "words": "Album: 2 photos"
+     },
+     {
+      "row": 2,
+      "id": 2,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 1,
+      "words": "Album: 2 photos"
+     },
+     {
+      "row": 3,
+      "id": 2,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 1,
+      "words": "Album: 2 photos"
+     }
+    ],
+    "reads": []
+   },
+   {
+    "says": "In a group where the first sight decides for a file, a video forwarded with the line of its forward in the fields of its BEGIN: a reply to the line is a reply to the video, quoted by its label.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Sami"
+     },
+     "A": {
+      "name": "Lina"
+     },
+     "B": {
+      "name": "Karim"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "video",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 1,
+      "words": "↪ Forwarded from Someone\nThe sea this morning",
+      "forwarded": true,
+      "inBegin": 1
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "id": 1,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 0,
+      "words": "Video"
+     },
+     {
+      "row": 2,
+      "id": 1,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 0,
+      "words": "Video"
+     }
+    ],
+    "reads": []
+   },
+   {
+    "says": "In a group where the first sight decides for a file, a photo nobody confirmed, that a member relayed with its caption from the fields of its BEGIN: a reply to either names nobody, quotes the label and carries the time of the photo.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Sami"
+     },
+     "A": {
+      "name": "Lina"
+     },
+     "B": {
+      "name": "Karim"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": false,
+      "ms": 0,
+      "arrived": 3600000,
+      "via": "B"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 1,
+      "words": "The sea this morning",
+      "inBegin": 1,
+      "arrived": 3600000,
+      "via": "B"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "id": 1,
+      "author": null,
+      "name": "",
+      "over": "message",
+      "ms": 0,
+      "words": "Photo"
+     },
+     {
+      "row": 2,
+      "id": 1,
+      "author": null,
+      "name": "",
+      "over": "message",
+      "ms": 0,
+      "words": "Photo"
+     }
+    ],
+    "reads": []
+   },
+   {
+    "says": "In a group where the first sight decides for a file, a photo whose caption came as a text, as a client before this contract sends it, and one whose caption came in the fields of its BEGIN: a reply to the first quotes its caption, as before, and a reply to the other its label.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Sami"
+     },
+     "A": {
+      "name": "Lina"
+     },
+     "B": {
+      "name": "Karim"
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 300,
+      "words": "The sea this morning"
+     },
+     {
+      "row": 3,
+      "kind": "photo",
+      "author": "A",
+      "confirmed": true,
+      "ms": 60000
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 60001,
+      "words": "Look",
+      "inBegin": 3
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "id": 1,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 0,
+      "words": "The sea this morning"
+     },
+     {
+      "row": 3,
+      "id": 3,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 60000,
+      "words": "Photo"
+     },
+     {
+      "row": 4,
+      "id": 3,
+      "author": "A",
+      "name": "Lina",
+      "over": "name",
+      "ms": 60000,
+      "words": "Photo"
+     }
+    ],
+    "reads": []
+   }
   ]
  },
  "edits": {

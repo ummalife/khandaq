@@ -48,6 +48,12 @@ a receiver reads stay those four. "labelsOnTheWire" are labels a writer in a "la
 ("photo", "video", "audio", "voice", "file"), or an album of so many "photos" and "videos": the "words" that go, in the
 language "wordsIn"; each of them a label of the lists above.
 
+"beginCaptions" in "heads" are cases as those there, in a group where the first sight decides for a file and its
+caption, or the line of a forward of it, came in the fields of its BEGIN (docs/LARGE-FILES.md section 11.4, 29.12.2026):
+such a row of the log says "inBegin", the row of its file, and has no id of its own. A "write" there has the "id" of
+the row the head names, the file's for a row of its caption, and the "words" the reply quotes: the label of the file
+or of its album, never the words of such a caption, since a reply goes to the whole group.
+
 "forwards" are cases as those of "cases", of texts forwarded right after a picture (inbox #153): a forwarded text is
 never a caption, whoever forwarded it and wherever; the caption a forward of a picture sends after it, words without
 the line of a forward, is one (docs/DESIGN-forward-multi.md section 5).
@@ -1102,6 +1108,93 @@ def head_cases():
                     reads=[read(0, None, "", LESSON, "you", "me"), read(HOUR, None, "", LESSON, "unconfirmed")])
 
 
+# The people of the cases of a caption in the fields of a BEGIN, as the "known" of their heads.
+MEMBERS = {"me": {"name": "Sami"}, "A": {"name": "Lina"}, "B": {"name": "Karim"}}
+
+
+def in_begin(row, file):
+    """A row of a caption, or the line of a forward, that came in the fields of the BEGIN of the row `file`
+    (docs/LARGE-FILES.md section 11.4). It has no id of its own."""
+    return dict(row, inBegin=file)
+
+
+def in_begin_file(one, row):
+    """The row of the file whose BEGIN carried a row in its fields; None for any other row."""
+    return next((file for file in one["log"] if "inBegin" in row and file["row"] == row["inBegin"]), None)
+
+
+def begin_reply(row, names, author, name, over, ms, words):
+    """A reply begun to a row: the row it "names" by the id in its head, whose author, name and time the head carries,
+    and the "words" it quotes."""
+    return {"row": row, "id": names, "author": author, "name": name, "over": over, "ms": ms, "words": words}
+
+
+def begin_write(one, row):
+    """A reply begun to a row in a group where the first sight decides for a file (docs/LARGE-FILES.md section 11.4).
+    To a row of a caption that came in the fields of its file's BEGIN it is a reply to the file, and names the file's
+    row. A file whose caption came so is quoted by the label of its kind or of its album, as one that shows no caption:
+    the reply goes to the whole group, the caption went only to the members the file went to."""
+    file = in_begin_file(one, row) or row
+    caption = words_of(one, file)
+    words = caption["words"] if caption and "inBegin" not in caption else picture_label(one, file)
+    author, name = head_of(one, file)
+    return begin_reply(row["row"], file["row"], author, name, over_field(one, file), head_ms(file), words)
+
+
+def begin_caption_cases():
+    """Replies in a group where the first sight decides for a file, whose caption came in the fields of its BEGIN."""
+    where = "In a group where the first sight decides for a file, "
+    yield head_case(where + "a photo whose caption came in the fields of its BEGIN: a reply to the photo, or to a row "
+                    "of its caption, quotes the label of the photo alone, and names the photo by its id, its author "
+                    "and its time. A reply to a text quotes the text, as before.", MEMBERS,
+                    [text(1, "B", -MINUTE, "Good morning"), photo(2, "A", 0),
+                     in_begin(text(3, "A", 1, SEA), 2), in_begin(text(4, "A", 2, LOOK), 2)],
+                    writes=[begin_reply(1, 1, "B", "Karim", "name", -MINUTE, "Good morning"),
+                            begin_reply(2, 2, "A", "Lina", "name", 0, "Photo"),
+                            begin_reply(3, 2, "A", "Lina", "name", 0, "Photo"),
+                            begin_reply(4, 2, "A", "Lina", "name", 0, "Photo")])
+    yield head_case(where + "a photo of ours whose caption went in the fields of its BEGIN: a reply to either is a "
+                    "reply to our photo, quoted by its label.", MEMBERS,
+                    [photo(1, "me", 0), in_begin(text(2, "me", 1, SEA), 1)],
+                    writes=[begin_reply(1, 1, "me", "Sami", "you", 0, "Photo"),
+                            begin_reply(2, 1, "me", "Sami", "you", 0, "Photo")])
+    yield head_case(where + "an album whose caption came in the fields of the BEGIN of its last item: a reply to an "
+                    "item, or to the caption, quotes the label of the album and names the item, the last one for the "
+                    "caption.", MEMBERS,
+                    [item(1, "A", 0, 0), item(2, "A", 1, 1), in_begin(text(3, "A", 2, SEA), 2)],
+                    writes=[begin_reply(1, 1, "A", "Lina", "name", 0, "Album: 2 photos"),
+                            begin_reply(2, 2, "A", "Lina", "name", 1, "Album: 2 photos"),
+                            begin_reply(3, 2, "A", "Lina", "name", 1, "Album: 2 photos")])
+    yield head_case(where + "a video forwarded with the line of its forward in the fields of its BEGIN: a reply to "
+                    "the line is a reply to the video, quoted by its label.", MEMBERS,
+                    [photo(1, "A", 0, kind="video"), in_begin(forwarded(2, "A", 1, "Someone", SEA), 1)],
+                    writes=[begin_reply(1, 1, "A", "Lina", "name", 0, "Video"),
+                            begin_reply(2, 1, "A", "Lina", "name", 0, "Video")])
+    yield head_case(where + "a photo nobody confirmed, that a member relayed with its caption from the fields of its "
+                    "BEGIN: a reply to either names nobody, quotes the label and carries the time of the photo.",
+                    MEMBERS, [via(came(photo(1, "A", 0, confirmed=False), HOUR), "B"),
+                              via(came(in_begin(text(2, "A", 1, SEA, confirmed=False), 1), HOUR), "B")],
+                    writes=[begin_reply(1, 1, None, "", "message", 0, "Photo"),
+                            begin_reply(2, 1, None, "", "message", 0, "Photo")])
+    yield head_case(where + "a photo whose caption came as a text, as a client before this contract sends it, and one "
+                    "whose caption came in the fields of its BEGIN: a reply to the first quotes its caption, as "
+                    "before, and a reply to the other its label.", MEMBERS,
+                    [photo(1, "A", 0), text(2, "A", 300, SEA), photo(3, "A", MINUTE),
+                     in_begin(text(4, "A", MINUTE + 1, LOOK), 3)],
+                    writes=[begin_reply(1, 1, "A", "Lina", "name", 0, SEA),
+                            begin_reply(3, 3, "A", "Lina", "name", MINUTE, "Photo"),
+                            begin_reply(4, 3, "A", "Lina", "name", MINUTE, "Photo")])
+
+
+def wrong_begin_captions(all_cases):
+    for one in all_cases:
+        rows = {row["row"]: row for row in one["log"]}
+        for ask in one["writes"]:
+            says_ = begin_write(one, rows[ask["row"]])
+            if says_ != ask:
+                yield "%s\n  a reply to %s: the reference says %s" % (one["says"], ask["row"], json.dumps(says_))
+
+
 def drafts():
     yield draft("A reply to a member.", "A", "Amina", "A", "Amina", "name")
     yield draft("A reply to a message of ours.", "me", "Yusuf", "me", "Yusuf", "you", ours=True)
@@ -1499,8 +1592,10 @@ def main(argv):
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
     all_forwards, all_relayed, all_late = list(forward_cases()), list(relayed_cases()), list(late_cases())
     all_labels, all_edits = list(labels_on_the_wire()), list(edit_cases())
+    all_begin = list(begin_caption_cases())
     wrong = (list(wrong_cases(all_cases + all_forwards + all_relayed + all_late))
              + list(wrong_late(all_late)) + list(wrong_heads(all_heads, all_drafts))
+             + list(wrong_begin_captions(all_begin))
              + list(wrong_edits(all_edits))
              + list(wrong_labels()) + list(wrong_labels_on_the_wire(all_labels)) + list(wrong_self_words())
              + list(missing_tests(all_glue)))
@@ -1516,7 +1611,8 @@ def main(argv):
                        "forwards": all_forwards, "relayed": all_relayed, "late": all_late,
                        "heads": {"unknownWords": UNKNOWN_WORDS, "selfWords": SELF_WORDS, "fileLabels": labels,
                                  "cases": all_heads, "drafts": all_drafts, "wires": list(wires()),
-                                 "wireLanguages": WIRE_LANGUAGES, "labelsOnTheWire": all_labels},
+                                 "wireLanguages": WIRE_LANGUAGES, "labelsOnTheWire": all_labels,
+                                 "beginCaptions": all_begin},
                        "edits": {"rule": "docs/MESSAGE-TIME-AND-EDITS.md section 6", "cases": all_edits},
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:

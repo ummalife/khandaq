@@ -486,6 +486,124 @@ def tail_for(begin):
     return read
 
 
+# KHANDAQ (GRP-37, section 11.4): the fields of a group BEGIN, after the poster of a v1 tail and after the 355 bytes of
+# a BEGIN of v2; the first of them the caption of the file, or the line of a forward of it.
+TAIL_MAX_BYTES = TAIL_HEADER + POSTER_MAX_BYTES                 # 12,303, the most the history keeps of a tail
+TAIL_KIND_NONE = 0x00                                           # a tail that holds fields alone
+FIELD_HEADER = 3                                                # its type, then the length of its value
+FIELD_CAPTION = 0x01
+CAPTION_MAX_MESSAGES = 14
+GROUP_MESSAGE_MAX_BYTES = 1372                                  # the most one message of a group holds
+BEGIN_V2_LENGTH = 6 + 2 + 32 + 4 + NAME_FIELD + 8 + 4 + 4 + 32 + 8  # 355
+BEGIN_V2_MAX_BYTES = 37_000                                     # TOX_MAX_NGC_FILE_AND_HEADER_SIZE: Android drops more
+
+
+def caption_field(messages):
+    """The field of a caption, type 01: its count, then each message of the group as it would go as a text, with its
+    length. None when it is never written: no message or more than 14, a message empty or over 1,372 bytes."""
+    if not 1 <= len(messages) <= CAPTION_MAX_MESSAGES:
+        return None
+    if any(not 1 <= len(m) <= GROUP_MESSAGE_MAX_BYTES for m in messages):
+        return None
+    value = bytes([len(messages)]) + b"".join(struct.pack(">H", len(m)) + m for m in messages)
+    return bytes([FIELD_CAPTION]) + struct.pack(">H", len(value)) + value
+
+
+def poster_room(fields):
+    """The most bytes the poster of a v1 tail may take beside these fields, so that the tail stays within 12,303
+    bytes; None when the fields alone pass that, and the caption does not go."""
+    room = POSTER_MAX_BYTES - len(fields)
+    return room if room >= 0 else None
+
+
+def write_tail_with_fields(kind, width, height, duration_ms, poster, fields):
+    """A v1 tail with its fields after the poster. Kind "none" (00) is the tail of a file without a picture: no sides,
+    no length, no poster. None when it cannot be written: by the rules of write_tail, or past 12,303 bytes."""
+    if kind == "none":
+        if width or height or duration_ms or poster:
+            return None
+        head = TAIL_MAGIC + bytes([TAIL_VERSION, TAIL_KIND_NONE]) + bytes(TAIL_HEADER - 5)
+    else:
+        head = write_tail(kind, width, height, duration_ms, poster)
+        if head is None:
+            return None
+    tail = head + fields
+    return tail if len(tail) <= TAIL_MAX_BYTES else None
+
+
+def begin_v2_takes(begin):
+    """Whether a receiver takes a BEGIN of v2 (section 3): 355 bytes or more, a size of 1 byte up to the cap, the chunk
+    payload, and the chunks its size makes. Bytes after its 355 are not read here."""
+    if len(begin) < BEGIN_V2_LENGTH or begin[:6] != MAGIC or begin[6] != 0x02 or begin[7] != 0x12:
+        return False
+    size, payload, count = struct.unpack(">QII", begin[299:315])
+    return 0 < size <= CAP_BYTES and payload == CHUNK_PAYLOAD and count == chunks(size)
+
+
+def fields_at(begin):
+    """Where the fields of a group BEGIN start, or None when it holds none to read: a BEGIN of v2 that section 3 takes,
+    from its byte 355; a BEGIN of v1 with a tail of at most 12,303 bytes that tail_for takes, from the end of its
+    poster, or that is of kind 00 with no sides, no length and no poster, from the end of its header."""
+    if len(begin) < 8 or begin[:6] != MAGIC or begin[7] != 0x12:
+        return None
+    if begin[6] == 0x02:
+        return BEGIN_V2_LENGTH if begin_v2_takes(begin) else None
+    if begin[6] != 0x01 or len(begin) < BEGIN_V1_LENGTH + TAIL_HEADER:
+        return None
+    tail = begin[BEGIN_V1_LENGTH:]
+    if tail[:3] != TAIL_MAGIC or tail[3] != TAIL_VERSION or len(tail) > TAIL_MAX_BYTES:
+        return None
+    if tail[4] == TAIL_KIND_NONE:
+        return BEGIN_V1_LENGTH + TAIL_HEADER if tail[5:TAIL_HEADER] == bytes(TAIL_HEADER - 5) else None
+    if tail_for(begin) is None:
+        return None
+    return BEGIN_V1_LENGTH + TAIL_HEADER + int.from_bytes(tail[13:TAIL_HEADER], "big")
+
+
+def read_fields(data):
+    """The fields in `data`, the first of each type: {type: value}. A field whose header or value runs past the end
+    ends the reading there: it and all after it are passed over, those before it stand."""
+    out, i = {}, 0
+    while i + FIELD_HEADER <= len(data):
+        length = int.from_bytes(data[i + 1:i + FIELD_HEADER], "big")
+        if i + FIELD_HEADER + length > len(data):
+            break
+        out.setdefault(data[i], data[i + FIELD_HEADER:i + FIELD_HEADER + length])
+        i += FIELD_HEADER + length
+    return out
+
+
+def caption_messages(value):
+    """The messages of the value of a caption field, or None when it does not hold: a count of 0 or over 14, a message
+    empty, over 1,372 bytes or past the end of the value, or bytes left after the last message."""
+    if not value or not 1 <= value[0] <= CAPTION_MAX_MESSAGES:
+        return None
+    messages, i = [], 1
+    for _ in range(value[0]):
+        length = int.from_bytes(value[i:i + 2], "big") if i + 2 <= len(value) else 0
+        if not 1 <= length <= GROUP_MESSAGE_MAX_BYTES or i + 2 + length > len(value):
+            return None
+        messages.append(value[i + 2:i + 2 + length])
+        i += 2 + length
+    return messages if i == len(value) else None
+
+
+def read_caption(begin):
+    """The messages of the caption a group BEGIN carries in its fields, or None: only the first field of type 01
+    counts, and one that does not hold says nothing."""
+    at = fields_at(begin)
+    if at is None:
+        return None
+    value = read_fields(begin[at:]).get(FIELD_CAPTION)
+    return None if value is None else caption_messages(value)
+
+
+def caption_rows_ms(file_row_ms, count):
+    """The times of the rows a member writes for the messages of a caption that came in the fields: 1 + j ms after the
+    row of its file, j from 0, as the author dates its own (docs/LONG-TEXTS.md 7.1)."""
+    return [file_row_ms + 1 + j for j in range(count)]
+
+
 def free_space_needed(size):
     return size + max(size * 5 // 100, SPACE_MARGIN_MIN)
 
@@ -593,7 +711,150 @@ def build():
                     "sha256Hex": hashlib.sha256(b"clip").hexdigest(), "noticeText": text,
                     "expectLength": len(begin), "expectNoticeHashHex": notice_hash(text).hex(),
                     "expectHex": begin.hex()},
+        "fieldsConstants": {"fieldHeader": FIELD_HEADER, "captionType": FIELD_CAPTION,
+                            "captionMaxMessages": CAPTION_MAX_MESSAGES, "messageMaxBytes": GROUP_MESSAGE_MAX_BYTES,
+                            "tailKindNone": TAIL_KIND_NONE, "tailMaxBytes": TAIL_MAX_BYTES,
+                            "beginV2Length": BEGIN_V2_LENGTH, "beginV2MaxBytes": BEGIN_V2_MAX_BYTES},
+        "tailFields": tail_fields_example(),
+        "tailFieldsWrite": [{"what": what, "messageLengths": lengths,
+                             "expectFieldsLength": None if field is None else len(field),
+                             "expectPosterRoom": None if field is None else poster_room(field)}
+                            for what, lengths, field in tail_fields_write_cases()],
+        "tailFieldsRead": [{"what": what, "hex": data.hex(),
+                            "expect": None if read_caption(data) is None
+                            else {"captionHex": [m.hex() for m in read_caption(data)]}}
+                           for what, data in tail_fields_read_cases()],
+        "beginV2Fields": begin_v2_fields_example(),
+        "beginV2FieldsRead": [{"what": what, "hex": data.hex(),
+                               "expect": None if read_caption(data) is None
+                               else {"captionHex": [m.hex() for m in read_caption(data)]}}
+                              for what, data in begin_v2_fields_read_cases()],
+        "captionRows": [{"fileRowMs": SENT_MS, "messages": n, "expect": caption_rows_ms(SENT_MS, n)} for n in (1, 3)],
     }
+
+
+# GRP-37 (section 11.4): the messages of the cases, as a sender of a group would send them as texts.
+CAPTION_ONE = ["The sea this morning".encode("utf-8")]
+CAPTION_THREE = ["Lesson 4: the verbs of motion.".encode("utf-8"),
+                 "\u041c\u043e\u0440\u0435 \u0441\u0435\u0433\u043e\u0434\u043d\u044f".encode("utf-8"),
+                 "\u0627\u0644\u0628\u062d\u0631 \u0627\u0644\u064a\u0648\u0645".encode("utf-8")]
+# In a topic every message opens with the block of the topic (docs/DESIGN-group-topics.md 12.2).
+CAPTION_TOPIC = ["[KQ|t|91afa260d5159acd]\nThe sea this morning".encode("utf-8")]
+# The line of a forwarded file with no caption: the header lines of tools/forwards alone (DESIGN-forward-multi.md 5.1).
+FORWARD_LINE = ["\u21aa Forwarded from Author".encode("utf-8")]
+# A forwarded circle: its tag with flags bit 0, its bytes 12 to 19 the forward id (docs/VIDEO-MESSAGES.md section 3).
+FORWARDED_CIRCLE_ID = CIRCLE_MAGIC + struct.pack(">IH", 12_000, 480) + bytes([0x01, 0x00]) + bytes(range(1, 21))
+# A forwarded file: the forward tag, "KQF", version 1, its forward id, index 00 for the file, no flags.
+FORWARD_TAG_ID = b"KQF\x01" + bytes(range(1, 9)) + bytes([0x00, 0x00]) + bytes(range(100, 118))
+
+
+def tail_fields_example():
+    """tailFields: every byte of a BEGIN of a photo with its poster and a caption of three messages."""
+    begin = begin_v1(TAIL_ID, "IMG_2041.jpg", 3_600_000)
+    field = caption_field(CAPTION_THREE)
+    tail = write_tail_with_fields("photo", 4032, 3024, 0, POSTER_CLEAN, field)
+    return {"msgIdHex": TAIL_ID.hex(), "name": "IMG_2041.jpg", "size": 3_600_000, "kind": "photo", "width": 4032,
+            "height": 3024, "durationMs": 0, "posterHex": POSTER_CLEAN.hex(),
+            "captionHex": [m.hex() for m in CAPTION_THREE], "expectFieldsHex": field.hex(),
+            "expectPosterRoom": poster_room(field), "expectTailHex": tail.hex(), "expectLength": len(begin + tail),
+            "expectHex": (begin + tail).hex()}
+
+
+def tail_fields_write_cases():
+    """(what, the lengths of the messages, the caption field or None when it is never written) for tailFieldsWrite.
+    expectPosterRoom None: the field does not fit in the tail of a BEGIN of v1, and the caption does not go so."""
+    cases = [
+        ("one message of 20 bytes", [20]),
+        ("three messages of 1,372 bytes", [1372] * 3),
+        ("nine messages that leave no room for a poster", [1372] * 8 + [1290]),
+        ("one byte more: no room in a tail of v1", [1372] * 8 + [1291]),
+        ("fourteen messages of 875 bytes", [875] * 14),
+        ("fourteen messages of 1,372 bytes: no room in a tail of v1", [1372] * 14),
+        ("fifteen messages: never written", [20] * 15),
+        ("a message of 1,373 bytes: never written", [1373]),
+        ("an empty message: never written", [20, 0]),
+        ("no message: never written", []),
+    ]
+    return [(what, lengths, caption_field([b"a" * n for n in lengths])) for what, lengths in cases]
+
+
+def tail_fields_read_cases():
+    """(what the case is, the bytes of a group BEGIN) for tailFieldsRead."""
+    photo = begin_v1(TAIL_ID, "IMG_2041.jpg", 3_600_000)
+    video = begin_v1(TAIL_ID, "lesson.mp4", 155_100_000)
+    pdf = begin_v1(TAIL_ID, "notes.pdf", 2_400_000)
+    voice = begin_v1(FORWARD_TAG_ID, "voice.file.m4a", 1_800_000)
+    one = caption_field(CAPTION_ONE)
+    three = caption_field(CAPTION_THREE)
+    line = caption_field(FORWARD_LINE)
+    photo_tail = write_tail("photo", 4032, 3024, 0, POSTER_CLEAN)
+    video_tail = write_tail("video", 1920, 1080, 3_723_000, POSTER_CLEAN)
+    none_head = TAIL_MAGIC + bytes([TAIL_VERSION, TAIL_KIND_NONE])
+    value = lambda raw: bytes([FIELD_CAPTION]) + struct.pack(">H", len(raw)) + raw
+    unknown = bytes([0x7F]) + struct.pack(">H", 4) + b"next"
+    pad = TAIL_MAX_BYTES + 1 - len(photo_tail) - len(one) - FIELD_HEADER
+    return [
+        ("a photo with its poster and a caption of one message", photo + photo_tail + one),
+        ("a video with its poster and a caption of three messages", video + video_tail + three),
+        ("a photo with no poster and its caption", photo + write_tail("photo", 4032, 3024, 0) + one),
+        ("a photo in a topic: its caption opens with the block of the topic",
+         photo + photo_tail + caption_field(CAPTION_TOPIC)),
+        ("a file without a picture, a tail of kind 00, and the text sent with it",
+         pdf + write_tail_with_fields("none", 0, 0, 0, b"", one)),
+        ("a forwarded voice note, a tail of kind 00, and its line",
+         voice + write_tail_with_fields("none", 0, 0, 0, b"", line)),
+        ("a tail of kind 00 with a poster length: ignored", pdf + none_head + struct.pack(">HHIH", 0, 0, 0, 5)
+         + b"abcde" + one),
+        ("a tail of kind 00 with sides: ignored", pdf + none_head + struct.pack(">HHIH", 640, 480, 0, 0) + one),
+        ("a field of a type not known before the caption: passed over", photo + photo_tail + unknown + one),
+        ("a caption cut short: passed over", photo + photo_tail + three[:-1]),
+        ("a field cut in its header after the caption: the caption stands", photo + photo_tail + one + b"\x7f\x00"),
+        ("a tail of more than 12,303 bytes: no field is read",
+         photo + photo_tail + one + bytes([0x7F]) + struct.pack(">H", pad) + bytes(pad)),
+        ("two captions: the first is read", photo + photo_tail + one + three),
+        ("a caption of no message", photo + photo_tail + value(bytes([0]))),
+        ("a caption of fifteen messages", photo + photo_tail + value(bytes([15]) + (struct.pack(">H", 1) + b"a") * 15)),
+        ("an empty message",
+         photo + photo_tail + value(bytes([2]) + struct.pack(">H", 1) + b"a" + struct.pack(">H", 0))),
+        ("a message over 1,372 bytes", photo + photo_tail + value(bytes([1]) + struct.pack(">H", 1373) + b"a" * 1373)),
+        ("bytes left after its last message", photo + photo_tail + value(bytes([1]) + struct.pack(">H", 1) + b"ab")),
+        ("a caption in a tail that is ignored: a photo's on an .mp4", video + photo_tail + one),
+        ("a tail with no fields", photo + photo_tail),
+        ("no tail", photo),
+        ("an unknown version of the tail with a caption", photo + TAIL_MAGIC + bytes([0x02]) + photo_tail[4:] + one),
+        ("a forwarded circle whose tail says its length and side, and its line",
+         begin_v1(FORWARDED_CIRCLE_ID, "VID_20261207_0910.mp4", 2_400_000)
+         + write_tail("video", 480, 480, 12_000, POSTER_CLEAN) + line),
+    ]
+
+
+def begin_v2_fields_example():
+    """beginV2Fields: every byte of the BEGIN of v2 of beginV2 with a caption of three messages, and the length of one
+    with the largest caption a sender writes, within the 37,000 bytes of a packet of a file."""
+    text = "\u2068clip.mp4\u2069 (1.2 GB): update Khandaq to get this file."
+    begin = begin_v2(bytes(range(32)), "clip.mp4", 1_200_000_000, hashlib.sha256(b"clip").digest(), text)
+    field = caption_field(CAPTION_THREE)
+    largest = caption_field([b"a" * GROUP_MESSAGE_MAX_BYTES] * CAPTION_MAX_MESSAGES)
+    return {"beginHex": begin.hex(), "captionHex": [m.hex() for m in CAPTION_THREE], "expectFieldsHex": field.hex(),
+            "expectLength": len(begin + field), "expectHex": (begin + field).hex(),
+            "largestCaptionLength": len(begin + largest), "maxBytes": BEGIN_V2_MAX_BYTES}
+
+
+def begin_v2_fields_read_cases():
+    """(what the case is, the bytes of a BEGIN of v2) for beginV2FieldsRead."""
+    text = "\u2068clip.mp4\u2069 (1.2 GB): update Khandaq to get this file."
+    begin = begin_v2(bytes(range(32)), "clip.mp4", 1_200_000_000, hashlib.sha256(b"clip").digest(), text)
+    one = caption_field(CAPTION_ONE)
+    unknown = bytes([0x7F]) + struct.pack(">H", 4) + b"next"
+    wrong_chunks = begin[:311] + struct.pack(">I", chunks(1_200_000_000) + 1) + begin[315:]
+    return [
+        ("a BEGIN of v2 with no fields", begin),
+        ("a BEGIN of v2 with a caption", begin + one),
+        ("a field of a type not known before the caption: passed over", begin + unknown + one),
+        ("a caption cut short: passed over", begin + one[:-1]),
+        ("a BEGIN of v2 cut short: no file, no fields", (begin + one)[:BEGIN_V2_LENGTH - 1]),
+        ("a BEGIN of v2 whose chunks do not match its size: no file, no fields", wrong_chunks + one),
+    ]
 
 
 AUTO_CASES = [
@@ -852,6 +1113,16 @@ HAND = {
                           ["minutes", 15], ["minutes", 20], ["minutes", 10], ["minutes", 19], ["minutes", 16],
                           ["hoursMinutes", 1, 8], ["lessThanMinute"], ["moreThanDay"], ["lessThanMinute"],
                           ["minutes", 25]],
+    "tailFieldsLength": 315 + 15 + 682 + 3 + 1 + (2 + 30) + (2 + 23) + (2 + 21),
+    "tailFieldsWrite.length": [26, 4 + 3 * 1374, 12_288, 12_289, 4 + 14 * 877, 4 + 14 * 1374, None, None, None, None],
+    "tailFieldsWrite.room": [12_262, 8_162, 0, None, 6, None, None, None, None, None],
+    # the messages of the caption each case reads, None for none
+    "tailFieldsRead": [1, 3, 1, 1, 1, 1, None, None, 1, None, 1, None, 1, None, None, None, None, None, None, None,
+                       None, None, 1],
+    "beginV2FieldsLength": 355 + 84,
+    "beginV2FieldsLargest": 355 + 3 + 1 + 14 * (2 + 1372),
+    "beginV2FieldsRead": [None, 1, 1, None, None, None],
+    "captionRows": [[1_797_327_000_124], [1_797_327_000_124, 1_797_327_000_125, 1_797_327_000_126]],
 }
 
 
@@ -892,6 +1163,17 @@ def check_hand(v):
     same("posterDrawn", [c["expectDrawn"] for c in v["posterChecks"]], HAND["posterDrawn"])
     same("beginTailRead", ["ignored" if c["expect"] is None else "poster" if c["expect"]["posterHex"] else "noPoster"
                            for c in v["beginTailRead"]], HAND["beginTailRead"])
+    same("tailFieldsLength", v["tailFields"]["expectLength"], HAND["tailFieldsLength"])
+    same("tailFieldsWrite.length", [c["expectFieldsLength"] for c in v["tailFieldsWrite"]],
+         HAND["tailFieldsWrite.length"])
+    same("tailFieldsWrite.room", [c["expectPosterRoom"] for c in v["tailFieldsWrite"]], HAND["tailFieldsWrite.room"])
+    same("tailFieldsRead", [None if c["expect"] is None else len(c["expect"]["captionHex"])
+                            for c in v["tailFieldsRead"]], HAND["tailFieldsRead"])
+    same("beginV2FieldsLength", v["beginV2Fields"]["expectLength"], HAND["beginV2FieldsLength"])
+    same("beginV2FieldsLargest", v["beginV2Fields"]["largestCaptionLength"], HAND["beginV2FieldsLargest"])
+    same("beginV2FieldsRead", [None if c["expect"] is None else len(c["expect"]["captionHex"])
+                               for c in v["beginV2FieldsRead"]], HAND["beginV2FieldsRead"])
+    same("captionRows", [c["expect"] for c in v["captionRows"]], HAND["captionRows"])
     return errors
 
 

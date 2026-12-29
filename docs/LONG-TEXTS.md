@@ -285,6 +285,11 @@ that goes with its file goes as before this version, in messages of the group of
 A client of this version draws the line there: by whether a file goes with the text, not by what sends it. iOS and
 the desktop send no whole yet (docs/PARITY.md, MSG-44).
 
+In a group where the first sight decides for its file (DESIGN-ngc-signed-history-sync.md section 12, rule 7), a
+caption goes by the contract of docs/LARGE-FILES.md section 11.4 (29.12.2026), which no client writes yet: the same
+messages, each as it would go here, in the fields of its file's BEGIN, never as texts of the group. A receiver
+writes them at the row of the file plus `1 + j` ms, as the author dates its own.
+
 In a topic every part opens with the topic's block, as every message of a topic does
 (docs/DESIGN-group-topics.md 12.2, rule 2). The block is no part of the message here: the message, its parts, their
 lengths and their hash (7.3) are its words without it, and a whole is in the topic of its first part (7.4).
@@ -491,6 +496,8 @@ has it.
    bytes with its head: it goes with its file in messages of its own and is never a whole (7.1). Android tells a
    row of a caption by its date (7.1), 1 ms after the row of its file or after the row of the caption before it,
    or by the edit opened on its picture; so a text of ours dated 1 ms after the last row of a caption is one too.
+   A caption that went in the fields of its file's BEGIN (docs/LARGE-FILES.md section 11.4) has no Edit, on any
+   row of it.
 3. **Delete for everyone** sends 0x42 for each part, which a client before this version takes part by part. A client
    of this version takes any delete of a part of a whole, 0x42, a moderator's or the end of its timer, as the delete of
    the whole: all of its parts go, each with its tombstone. **Delete for me** takes all its parts too. A delete of a

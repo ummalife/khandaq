@@ -896,6 +896,14 @@ This section takes the second way.
    - its name, size and tail are the ones that the signature covers.
 
    The file's assembly is then bound to that member (audit F-5), as one opened by its author is.
+
+   By a contract of 29.12.2026 that no client writes yet (GRP-37, docs/LARGE-FILES.md section 11.4): while that
+   bullet decides for a file as its first BEGIN goes, the caption written with it, and the line of a forward of
+   it, go in the fields of every BEGIN of the file, and never as a text of the group. They are bytes of its
+   tail, so the author's signature covers them (rule 1) and its record carries them (rule 4). A member writes
+   them, from a BEGIN or a record it takes, as the author's texts right after the file's row, with a mark: no
+   serve sends such a row as a text, and it has no Edit. Until the switch of Android for them is on, Android
+   sends a caption there as its paragraph of wakes above says.
 8. **Old clients.**
    - Each drops `02 52`, `02 53` and `02 54` by version and id, as it drops `02 51` (section 11, rule 6). Android
      passes a packet of version `02` to its transfer of files only for the ids `12` to `14`, and to its signed history

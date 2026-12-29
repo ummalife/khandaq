@@ -468,8 +468,8 @@ public class AppearanceExchangeTest
     /**
      * Task 56 (APP-15): Fix on the screen of an import writes the look again with the person's colours as fixed
      * (KqExchange.withCustom); the look's bars and screens, which that screen does not show yet, stay as they held:
-     * each side its own, those at the top of custom on both sides. Then Apply writes them, as Apply of Your colours
-     * keeps them (AppearanceDocument.setCustom).
+     * each side its own, those at the top of custom on both sides. Then Apply writes them, and Your colours opens with
+     * them beside the Fix (level 5).
      */
     @Test
     public void a_fix_on_the_screen_of_an_import_keeps_the_looks_bars_and_screens_on_each_side() throws Exception
@@ -506,9 +506,13 @@ public class AppearanceExchangeTest
             assertNotNull(item[0], applied);
             assertEquals(item[0] + ": the light side", item[1], String.valueOf(applied.appSeeds(false)));
             assertEquals(item[0] + ": the dark side", item[2], String.valueOf(applied.appSeeds(true)));
-            // The Fix itself is written as before.
-            assertEquals(item[0], colours.light(), ProfileAppearance.openColours().light);
-            assertEquals(item[0], colours.dark(), ProfileAppearance.openColours().dark);
+            // The Fix itself is written as before, and Your colours opens with it beside the bars and screens.
+            final Map<String, String> light = new LinkedHashMap<>(colours.light());
+            light.putAll(applied.appSeeds(false));
+            final Map<String, String> dark = new LinkedHashMap<>(colours.dark());
+            dark.putAll(applied.appSeeds(true));
+            assertEquals(item[0], light, ProfileAppearance.openColours().light);
+            assertEquals(item[0], dark, ProfileAppearance.openColours().dark);
         }
     }
 

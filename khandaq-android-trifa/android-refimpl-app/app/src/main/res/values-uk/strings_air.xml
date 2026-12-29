@@ -301,6 +301,13 @@
     <string name="air_colours_chroma">Насиченість</string>
     <string name="air_colours_lightness">Світлість</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Меню та заголовки</string>
+    <string name="air_colours_screens">Фон екранів</string>
+    <string name="air_colours_screens_live">Схоже на фон «у мережі»</string>
+    <string name="air_colours_screens_transit">Схоже на фон повідомлення в дорозі</string>
+    <string name="air_colours_screens_danger">Схоже на фон помилки</string>
+    <string name="air_colours_screens_private">Схоже на фон особистого повідомлення</string>
+    <string name="air_colours_screens_not_drawn">У цій версії Android фон екранів лишається як у темі.</string>
     <string name="air_wallpaper_title">Шпалери чату</string>
     <string name="air_wallpaper_none">Немає</string>
     <string name="air_wallpaper_gradient">Градієнт</string>

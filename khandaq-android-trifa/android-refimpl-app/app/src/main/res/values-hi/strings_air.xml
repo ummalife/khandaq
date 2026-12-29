@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">रंग</string>
     <string name="air_colours_lightness">हल्कापन</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">मेन्यू और हेडर</string>
+    <string name="air_colours_screens">स्क्रीन का बैकग्राउंड</string>
+    <string name="air_colours_screens_live">“ऑनलाइन” के बैकग्राउंड जैसा दिखता है</string>
+    <string name="air_colours_screens_transit">रास्ते में मौजूद मैसेज के बैकग्राउंड जैसा दिखता है</string>
+    <string name="air_colours_screens_danger">गड़बड़ी के बैकग्राउंड जैसा दिखता है</string>
+    <string name="air_colours_screens_private">निजी मैसेज के बैकग्राउंड जैसा दिखता है</string>
+    <string name="air_colours_screens_not_drawn">Android के इस वर्शन पर स्क्रीन का बैकग्राउंड थीम वाला ही रहता है।</string>
     <string name="air_wallpaper_title">चैट वॉलपेपर</string>
     <string name="air_wallpaper_none">कोई नहीं</string>
     <string name="air_wallpaper_gradient">ग्रेडिएंट</string>

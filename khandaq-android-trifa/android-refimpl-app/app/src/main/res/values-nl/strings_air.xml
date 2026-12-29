@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Kleur</string>
     <string name="air_colours_lightness">Lichtheid</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu en kopbalken</string>
+    <string name="air_colours_screens">Achtergrond van schermen</string>
+    <string name="air_colours_screens_live">Lijkt op de achtergrond van online</string>
+    <string name="air_colours_screens_transit">Lijkt op de achtergrond van een bericht dat onderweg is</string>
+    <string name="air_colours_screens_danger">Lijkt op de achtergrond van een fout</string>
+    <string name="air_colours_screens_private">Lijkt op de achtergrond van een privébericht</string>
+    <string name="air_colours_screens_not_drawn">Op deze versie van Android houden schermen de achtergrond van het thema.</string>
     <string name="air_wallpaper_title">Chatachtergrond</string>
     <string name="air_wallpaper_none">Geen</string>
     <string name="air_wallpaper_gradient">Kleurverloop</string>

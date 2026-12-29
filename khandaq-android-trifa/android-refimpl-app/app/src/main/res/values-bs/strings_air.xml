@@ -289,6 +289,13 @@
     <string name="air_colours_chroma">Zasićenost</string>
     <string name="air_colours_lightness">Svjetlina</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Meni i zaglavlja</string>
+    <string name="air_colours_screens">Pozadina ekrana</string>
+    <string name="air_colours_screens_live">Izgleda kao pozadina za „na mreži“</string>
+    <string name="air_colours_screens_transit">Izgleda kao pozadina poruke u tranzitu</string>
+    <string name="air_colours_screens_danger">Izgleda kao pozadina greške</string>
+    <string name="air_colours_screens_private">Izgleda kao pozadina privatne poruke</string>
+    <string name="air_colours_screens_not_drawn">Na ovoj verziji Androida ekrani zadržavaju pozadinu teme.</string>
     <string name="air_wallpaper_title">Pozadina razgovora</string>
     <string name="air_wallpaper_none">Nema</string>
     <string name="air_wallpaper_gradient">Gradijent</string>

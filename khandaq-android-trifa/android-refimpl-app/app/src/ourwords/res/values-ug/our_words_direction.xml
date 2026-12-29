@@ -34,6 +34,7 @@
     <string name="air_you_qr_title">‏QR كودۇم</string>
     <string name="air_dossier_qr">‏QR كود</string>
     <string name="air_colours_hex_hint">‏#rrggbb</string>
+    <string name="air_colours_screens_not_drawn">‏Android نىڭ بۇ نەشرىدە ئېكرانلار تېمىنىڭ تەگلىكىنى ساقلايدۇ.</string>
     <string name="air_font_plex">‏Plex</string>
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>

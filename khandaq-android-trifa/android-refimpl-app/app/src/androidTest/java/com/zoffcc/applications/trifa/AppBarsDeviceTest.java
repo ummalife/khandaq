@@ -44,9 +44,8 @@ import static org.junit.Assert.assertTrue;
  * it, and on the main screen the tabs, the header of each tab, the band of no network over the header of Chats while
  * it shows and the system bars beside them, and in a conversation (Saved Messages) its header, the status bar over it
  * and the band under it. Each is read in the code and in a picture of the screen. The colours go into the test
- * profile (MainScreenDevice) as they reach a person until Your colours shows bars and screens (level 5): in a look
- * imported, since Apply of Your colours keeps the bars and screens stored; the pictures stay in the app's
- * files/app-bars.
+ * profile (MainScreenDevice) as a look imported brings them, whose Apply writes each side as it is; the pictures stay
+ * in the app's files/app-bars.
  */
 @RunWith(AndroidJUnit4.class)
 public class AppBarsDeviceTest
@@ -283,9 +282,8 @@ public class AppBarsDeviceTest
 
     /**
      * A person's colours over Air written into the profile as Apply of a look imported writes them (the profile's look
-     * with them as its own colours), and the main screen made again in a mode. Apply of Your colours would keep the
-     * bars and screens stored (AppearanceDocument.setCustom). The import's own way to make a screen again is taken
-     * here, so that only the main screen made below shows the look.
+     * with them as its own colours), and the main screen made again in a mode. The import's own way to make a screen
+     * again is taken here, so that only the main screen made below shows the look.
      */
     @NonNull
     private MainActivity look(@NonNull final Map<String, String> light, @NonNull final Map<String, String> dark,

@@ -289,6 +289,13 @@
     <string name="air_colours_chroma">Saturation</string>
     <string name="air_colours_lightness">Clarté</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu et en-têtes</string>
+    <string name="air_colours_screens">Fond des écrans</string>
+    <string name="air_colours_screens_live">Ressemble au fond « en ligne »</string>
+    <string name="air_colours_screens_transit">Ressemble au fond d’un message en transit</string>
+    <string name="air_colours_screens_danger">Ressemble au fond d’une erreur</string>
+    <string name="air_colours_screens_private">Ressemble au fond d’un message privé</string>
+    <string name="air_colours_screens_not_drawn">Sur cette version d’Android, les écrans gardent le fond du thème.</string>
     <string name="air_wallpaper_title">Fond d’écran des conversations</string>
     <string name="air_wallpaper_none">Aucun</string>
     <string name="air_wallpaper_gradient">Dégradé</string>

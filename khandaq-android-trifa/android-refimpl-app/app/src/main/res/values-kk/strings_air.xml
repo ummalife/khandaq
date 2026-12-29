@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Түс қанықтығы</string>
     <string name="air_colours_lightness">Ашықтық</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Мәзір мен жоғарғы жолақтар</string>
+    <string name="air_colours_screens">Экрандар фоны</string>
+    <string name="air_colours_screens_live">«Желіде» фонына ұқсайды</string>
+    <string name="air_colours_screens_transit">Жолдағы хабардың фонына ұқсайды</string>
+    <string name="air_colours_screens_danger">Қатенің фонына ұқсайды</string>
+    <string name="air_colours_screens_private">Жеке хабардың фонына ұқсайды</string>
+    <string name="air_colours_screens_not_drawn">Android-тың бұл нұсқасында экрандар тақырыптың фонын сақтайды.</string>
     <string name="air_wallpaper_title">Чат тұсқағазы</string>
     <string name="air_wallpaper_none">Жоқ</string>
     <string name="air_wallpaper_gradient">Градиент</string>

@@ -289,6 +289,13 @@
     <string name="air_colours_chroma">Colore</string>
     <string name="air_colours_lightness">Luminosità</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu e intestazioni</string>
+    <string name="air_colours_screens">Sfondo delle schermate</string>
+    <string name="air_colours_screens_live">Sembra lo sfondo dello stato online</string>
+    <string name="air_colours_screens_transit">Sembra lo sfondo di un messaggio in transito</string>
+    <string name="air_colours_screens_danger">Sembra lo sfondo di un errore</string>
+    <string name="air_colours_screens_private">Sembra lo sfondo di un messaggio privato</string>
+    <string name="air_colours_screens_not_drawn">In questa versione di Android, le schermate mantengono lo sfondo del tema.</string>
     <string name="air_wallpaper_title">Sfondo delle chat</string>
     <string name="air_wallpaper_none">Nessuno</string>
     <string name="air_wallpaper_gradient">Sfumatura</string>

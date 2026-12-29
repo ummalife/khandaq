@@ -310,6 +310,14 @@
     <string name="air_colours_chroma">Насыщенность</string>
     <string name="air_colours_lightness">Яркость</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <!-- Task 56, level 5: the groups of bars and screens in Your colours (design/DESIGN.md "Colours of the whole app"); the Arabic and Chinese wait for proof-reading (PARITY APP-15). -->
+    <string name="air_colours_bars">Меню и шапки</string>
+    <string name="air_colours_screens">Фон экранов</string>
+    <string name="air_colours_screens_live">Похоже на фон «в сети»</string>
+    <string name="air_colours_screens_transit">Похоже на фон сообщения в пути</string>
+    <string name="air_colours_screens_danger">Похоже на фон ошибки</string>
+    <string name="air_colours_screens_private">Похоже на фон личного сообщения</string>
+    <string name="air_colours_screens_not_drawn">На этой версии Android фон экранов остаётся как в теме.</string>
     <!-- Task 16, stage 3, part 1: Chat wallpaper (design/DESIGN.md "Chat backgrounds"); the names of the
          patterns are kq_pattern_names.xml. "Messages blend into the background" is air_colours_blends; the lines and warnings
          of one side name it (#886). -->

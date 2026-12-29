@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Ngjyra</string>
     <string name="air_colours_lightness">Ndriçimi</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menyja dhe shiritat e titullit</string>
+    <string name="air_colours_screens">Sfondi i ekraneve</string>
+    <string name="air_colours_screens_live">Duket si sfondi i „në linjë“</string>
+    <string name="air_colours_screens_transit">Duket si sfondi i një mesazhi në tranzit</string>
+    <string name="air_colours_screens_danger">Duket si sfondi i një gabimi</string>
+    <string name="air_colours_screens_private">Duket si sfondi i një mesazhi privat</string>
+    <string name="air_colours_screens_not_drawn">Në këtë version të Android-it, ekranet ruajnë sfondin e temës.</string>
     <string name="air_wallpaper_title">Sfondi i bisedës</string>
     <string name="air_wallpaper_none">Asnjë</string>
     <string name="air_wallpaper_gradient">Gradient</string>

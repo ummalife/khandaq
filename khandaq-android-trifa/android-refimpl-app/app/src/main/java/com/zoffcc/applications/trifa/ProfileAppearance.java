@@ -532,7 +532,7 @@ final class ProfileAppearance
     /**
      * What "Your colours" opens with: the base, the theme in force (its authored theme, or the base of the person's
      * colours while they are the theme), and the colours stored, when their base is that theme, of the light side then
-     * the dark one; none before a profile opens.
+     * the dark one, bars and screens among them (task 56, level 5); none before a profile opens.
      */
     @NonNull
     static synchronized Opening openColours()
@@ -543,8 +543,8 @@ final class ProfileAppearance
         }
         final String base = document.theme(false).base;
         final boolean ours = base.equals(document.customBase());
-        return new Opening(base, ours ? document.customSeeds(AppearanceDocument.VARIANT_LIGHT) : new LinkedHashMap<>(),
-                           ours ? document.customSeeds(AppearanceDocument.VARIANT_DARK) : new LinkedHashMap<>(),
+        return new Opening(base, ours ? document.everySeed(AppearanceDocument.VARIANT_LIGHT) : new LinkedHashMap<>(),
+                           ours ? document.everySeed(AppearanceDocument.VARIANT_DARK) : new LinkedHashMap<>(),
                            document.black());
     }
 

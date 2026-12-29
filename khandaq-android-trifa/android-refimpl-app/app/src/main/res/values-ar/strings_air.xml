@@ -334,6 +334,14 @@
     <string name="air_colours_chroma">التشبع</string>
     <string name="air_colours_lightness">السطوع</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <!-- Task 56, level 5: the groups of bars and screens in Your colours (design/DESIGN.md "Colours of the whole app"); the Arabic and Chinese wait for proof-reading (PARITY APP-15). -->
+    <string name="air_colours_bars">القائمة ورؤوس الشاشات</string>
+    <string name="air_colours_screens">خلفية الشاشات</string>
+    <string name="air_colours_screens_live">يشبه خلفية «متصل»</string>
+    <string name="air_colours_screens_transit">يشبه خلفية رسالة في الطريق</string>
+    <string name="air_colours_screens_danger">يشبه خلفية الخطأ</string>
+    <string name="air_colours_screens_private">يشبه خلفية رسالة خاصة</string>
+    <string name="air_colours_screens_not_drawn">في هذا الإصدار من Android تبقى خلفية الشاشات كما في السمة.</string>
     <!-- Task 16, stage 3, part 1: Chat wallpaper (design/DESIGN.md "Chat backgrounds"); the names of the
          patterns are kq_pattern_names.xml. "Messages blend into the background" is air_colours_blends; the lines and warnings
          of one side name it (#886). -->

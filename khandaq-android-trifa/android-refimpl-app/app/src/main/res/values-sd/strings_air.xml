@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">شوخي</string>
     <string name="air_colours_lightness">روشني</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">مينيو ۽ هيڊر</string>
+    <string name="air_colours_screens">اسڪرينن جو پسمنظر</string>
+    <string name="air_colours_screens_live">آن لائين جي پسمنظر جھڙو لڳي ٿو</string>
+    <string name="air_colours_screens_transit">رستي ۾ پيغام جي پسمنظر جھڙو لڳي ٿو</string>
+    <string name="air_colours_screens_danger">غلطي جي پسمنظر جھڙو لڳي ٿو</string>
+    <string name="air_colours_screens_private">نجي پيغام جي پسمنظر جھڙو لڳي ٿو</string>
+    <string name="air_colours_screens_not_drawn">Android جي هن ورزن ۾ اسڪرينون ٿيم وارو پسمنظر رکن ٿيون.</string>
     <string name="air_wallpaper_title">چيٽ جو وال پيپر</string>
     <string name="air_wallpaper_none">ڪوبه نه</string>
     <string name="air_wallpaper_gradient">گريڊيئنٽ</string>

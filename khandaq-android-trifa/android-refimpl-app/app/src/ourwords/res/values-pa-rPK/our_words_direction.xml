@@ -31,6 +31,7 @@
     <string name="air_you_copied">‏ID کاپی ہو گئی</string>
     <string name="air_dossier_qr">‏QR کوڈ</string>
     <string name="air_colours_hex_hint">‏#rrggbb</string>
+    <string name="air_colours_screens_not_drawn">‏Android دے ایس ورژن اُتے سکریناں دا پچھوکڑ تھیم والا ای رہندا اے۔</string>
     <string name="air_font_plex">‏Plex</string>
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>

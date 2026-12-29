@@ -364,7 +364,7 @@ final class AppearanceDocument
     /**
      * Task 56 (APP-15, design/DESIGN.md "Colours of the whole app"): the person's bars and screens of the side in force
      * with the system dark or not (derive.resolve_app, its vectors "app"), read from `custom` as {@link #theme} reads
-     * the other seeds; null for an authored theme. Nothing draws them yet.
+     * the other seeds; null for an authored theme.
      */
     @Nullable
     Map<String, String> appSeeds(final boolean systemDark)
@@ -425,16 +425,14 @@ final class AppearanceDocument
 
     /**
      * Apply of "Your colours" (design/DESIGN.md "Your colours"): `theme` becomes custom and `custom` is {base, light,
-     * dark}, both sides always present with only the seeds chosen. The keys of `custom` and of its sides that are not
-     * seeds stay as a newer version wrote them; the seeds at the top of `custom` and those not chosen go. A person's
-     * bars and screens (task 56), which the screen does not show yet, stay on each side as they hold: those at the top
-     * of `custom`, which hold for both sides, go to both.
+     * dark}, both sides always present with only the seeds chosen, a person's bars and screens among them (task 56,
+     * level 5). The keys of `custom` and of its sides that are not seeds stay as a newer version wrote them; the seeds
+     * at the top of `custom` and those not chosen go. The screen opens with the seeds of each side as they hold, those
+     * at the top on both sides (everySeed), so what it shows is what Apply writes.
      */
     void setCustom(@NonNull final String base, @NonNull final Map<String, String> light,
                    @NonNull final Map<String, String> dark)
     {
-        final Map<String, String> lightKept = seedsOf(VARIANT_LIGHT, KqDeriveTokens.APP_SEEDS);
-        final Map<String, String> darkKept = seedsOf(VARIANT_DARK, KqDeriveTokens.APP_SEEDS);
         final JSONObject stored = object.optJSONObject(KEY_CUSTOM);
         final JSONObject custom = stored != null ? stored : new JSONObject();
         for (final String seed : ALL_SEEDS)
@@ -442,22 +440,18 @@ final class AppearanceDocument
             custom.remove(seed);
         }
         put(custom, KEY_BASE, base);
-        put(custom, VARIANT_LIGHT, sideOf(custom.optJSONObject(VARIANT_LIGHT), light, lightKept));
-        put(custom, VARIANT_DARK, sideOf(custom.optJSONObject(VARIANT_DARK), dark, darkKept));
+        put(custom, VARIANT_LIGHT, sideOf(custom.optJSONObject(VARIANT_LIGHT), light));
+        put(custom, VARIANT_DARK, sideOf(custom.optJSONObject(VARIANT_DARK), dark));
         put(object, KEY_CUSTOM, custom);
         put(object, KEY_THEME, THEME_CUSTOM);
     }
 
-    /**
-     * A side of `custom`: what it held that is not a seed, the seeds chosen, and the bars and screens that held on it
-     * ({@code kept}), each a #rrggbb in lower case.
-     */
+    /** A side of `custom`: what it held that is not a seed, and the seeds chosen, each a #rrggbb in lower case. */
     @NonNull
-    private static JSONObject sideOf(@Nullable final JSONObject stored, @NonNull final Map<String, String> chosen,
-                                     @NonNull final Map<String, String> kept)
+    private static JSONObject sideOf(@Nullable final JSONObject stored, @NonNull final Map<String, String> chosen)
     {
         final JSONObject side = stored != null ? stored : new JSONObject();
-        for (final String seed : CUSTOM_SEEDS)
+        for (final String seed : ALL_SEEDS)
         {
             side.remove(seed);
             final String value = chosen.get(seed);
@@ -465,10 +459,6 @@ final class AppearanceDocument
             {
                 put(side, seed, value.toLowerCase(Locale.ROOT));
             }
-        }
-        for (final Map.Entry<String, String> seed : kept.entrySet())
-        {
-            put(side, seed.getKey(), seed.getValue());
         }
         return side;
     }

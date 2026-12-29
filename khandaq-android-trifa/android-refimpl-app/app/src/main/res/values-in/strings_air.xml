@@ -265,6 +265,13 @@
     <string name="air_colours_chroma">Saturasi</string>
     <string name="air_colours_lightness">Kecerahan</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu dan bilah judul</string>
+    <string name="air_colours_screens">Latar layar</string>
+    <string name="air_colours_screens_live">Mirip latar status online</string>
+    <string name="air_colours_screens_transit">Mirip latar pesan yang sedang dalam pengiriman</string>
+    <string name="air_colours_screens_danger">Mirip latar kesalahan</string>
+    <string name="air_colours_screens_private">Mirip latar pesan pribadi</string>
+    <string name="air_colours_screens_not_drawn">Di versi Android ini, layar tetap memakai latar tema.</string>
     <string name="air_wallpaper_title">Wallpaper chat</string>
     <string name="air_wallpaper_none">Tidak ada</string>
     <string name="air_wallpaper_gradient">Gradien</string>

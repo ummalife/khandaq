@@ -519,49 +519,67 @@ public class KqPaletteTest
     }
 
     /**
-     * Task 56: Apply of Your colours keeps a person's bars and screens where they hold, as the screen does not show them
-     * yet: each side its own, and those at the top of custom, which hold for both sides, on both; the four seeds as
-     * before, and what a newer version wrote beside them.
+     * Task 56, level 5: Apply of Your colours writes a person's bars and screens as the screen holds them, as it writes
+     * the other seeds: each side its own, the seeds at the top of custom and those not chosen gone, and what a newer
+     * version wrote beside them kept. The screen opens with every seed of a side (everySeed), those at the top on a
+     * side that is no object, so Apply of what it opened with keeps them where they held.
      */
     @Test
-    public void apply_of_your_colours_keeps_bars_and_screens_where_they_hold()
+    public void apply_of_your_colours_writes_bars_and_screens_as_the_screen_holds_them()
     {
-        final Map<String, String> light = new LinkedHashMap<>();
-        light.put("accent", "#2A6FDB");
         final Map<String, String> none = new LinkedHashMap<>();
         final AppearanceDocument top = AppearanceDocument.read(
                 "{\"format\":\"" + AppearanceDocument.FORMAT + "\",\"theme\":\"custom\",\"custom\":{\"base\":\"sand\","
                 + "\"accent\":\"#00ff00\",\"bars\":\"#FFFFFF\",\"screens\":\"#fffcf7\",\"later\":1}}");
         assertNotNull(top);
-        top.setCustom("sand", light, none);
+        final Map<String, String> opened = new LinkedHashMap<>();
+        opened.put("accent", "#00ff00");
+        opened.put("bars", "#ffffff");
+        opened.put("screens", "#fffcf7");
+        assertEquals("the seeds at the top on both sides", opened, top.everySeed("light"));
+        assertEquals(opened, top.everySeed("dark"));
+        top.setCustom("sand", top.everySeed("light"), top.everySeed("dark"));
         final Map<String, String> both = new LinkedHashMap<>();
         both.put("bars", "#ffffff");
         both.put("screens", "#fffcf7");
         assertEquals(both, top.appSeeds(false));
         assertEquals(both, top.appSeeds(true));
-        final Map<String, String> accent = new LinkedHashMap<>();
-        accent.put("accent", "#2a6fdb");
-        assertEquals(accent, top.customSeeds("light"));
-        assertEquals(none, top.customSeeds("dark"));
-        assertEquals("{\"base\":\"sand\",\"later\":1,\"light\":{\"accent\":\"#2a6fdb\",\"bars\":\"#ffffff\","
-                     + "\"screens\":\"#fffcf7\"},\"dark\":{\"bars\":\"#ffffff\",\"screens\":\"#fffcf7\"}}",
-                     JsonParser.parseString(top.toJson()).getAsJsonObject().get("custom").toString());
+        assertEquals(JsonParser.parseString(
+                "{\"base\":\"sand\",\"later\":1,\"light\":{\"accent\":\"#00ff00\",\"bars\":\"#ffffff\",\"screens\":"
+                + "\"#fffcf7\"},\"dark\":{\"accent\":\"#00ff00\",\"bars\":\"#ffffff\",\"screens\":\"#fffcf7\"}}"),
+                     JsonParser.parseString(top.toJson()).getAsJsonObject().get("custom"));
+
+        // A choice writes what the screen holds: the bars of the light side alone, no screens.
+        final Map<String, String> light = new LinkedHashMap<>();
+        light.put("accent", "#2A6FDB");
+        light.put("bars", "#E8E0FF");
+        top.setCustom("sand", light, none);
+        final Map<String, String> bars = new LinkedHashMap<>();
+        bars.put("bars", "#e8e0ff");
+        assertEquals(bars, top.appSeeds(false));
+        assertEquals(none, top.appSeeds(true));
+        assertEquals(JsonParser.parseString(
+                "{\"base\":\"sand\",\"later\":1,\"light\":{\"accent\":\"#2a6fdb\",\"bars\":\"#e8e0ff\"},\"dark\":{}}"),
+                     JsonParser.parseString(top.toJson()).getAsJsonObject().get("custom"));
 
         final AppearanceDocument sides = AppearanceDocument.read(
                 "{\"format\":\"" + AppearanceDocument.FORMAT + "\",\"theme\":\"custom\",\"custom\":{\"base\":\"air\","
                 + "\"bars\":\"#808080\",\"light\":{\"screens\":\"#FFFCF7\",\"accent\":\"#00ff00\"},"
                 + "\"dark\":{\"bars\":\"#262626\",\"glow\":\"#ffffff\"}}}");
         assertNotNull(sides);
-        sides.setCustom("air", none, none);
-        final Map<String, String> screens = new LinkedHashMap<>();
-        screens.put("screens", "#fffcf7");
-        final Map<String, String> bars = new LinkedHashMap<>();
-        bars.put("bars", "#262626");
-        assertEquals("the bars at the top held on no side", screens, sides.appSeeds(false));
-        assertEquals(bars, sides.appSeeds(true));
-        assertEquals("{\"base\":\"air\",\"light\":{\"screens\":\"#fffcf7\"},\"dark\":{\"bars\":\"#262626\","
-                     + "\"glow\":\"#ffffff\"}}",
-                     JsonParser.parseString(sides.toJson()).getAsJsonObject().get("custom").toString());
+        final Map<String, String> lightOpened = new LinkedHashMap<>();
+        lightOpened.put("accent", "#00ff00");
+        lightOpened.put("screens", "#fffcf7");
+        final Map<String, String> darkOpened = new LinkedHashMap<>();
+        darkOpened.put("bars", "#262626");
+        assertEquals("the bars at the top hold on no side", lightOpened, sides.everySeed("light"));
+        assertEquals(darkOpened, sides.everySeed("dark"));
+        sides.setCustom("air", sides.everySeed("light"), sides.everySeed("dark"));
+        assertEquals(JsonParser.parseString(
+                "{\"base\":\"air\",\"light\":{\"accent\":\"#00ff00\",\"screens\":\"#fffcf7\"},\"dark\":"
+                + "{\"glow\":\"#ffffff\",\"bars\":\"#262626\"}}"),
+                     JsonParser.parseString(sides.toJson()).getAsJsonObject().get("custom"));
+        assertEquals(darkOpened, sides.appSeeds(true));
     }
 
     /** The seeds of a vector by name, or null for JSON's null. */

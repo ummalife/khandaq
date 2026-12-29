@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Reng</string>
     <string name="air_colours_lightness">Ronahî</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menû û sernivîs</string>
+    <string name="air_colours_screens">Paşxaneya ekranan</string>
+    <string name="air_colours_screens_live">Dişibe paşxaneya «serhêl»</string>
+    <string name="air_colours_screens_transit">Dişibe paşxaneya peyameke di rê de</string>
+    <string name="air_colours_screens_danger">Dişibe paşxaneya çewtiyekê</string>
+    <string name="air_colours_screens_private">Dişibe paşxaneya peyameke taybet</string>
+    <string name="air_colours_screens_not_drawn">Di vê guhertoya Android-ê de, ekran paşxaneya temayê diparêzin.</string>
     <string name="air_wallpaper_title">Wêneyê paşxaneya sohbetê</string>
     <string name="air_wallpaper_none">Tune</string>
     <string name="air_wallpaper_gradient">Gradyan</string>

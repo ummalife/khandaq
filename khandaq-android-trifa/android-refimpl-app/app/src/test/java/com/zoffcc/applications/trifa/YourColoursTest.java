@@ -469,26 +469,32 @@ public class YourColoursTest
     }
 
     /**
-     * Task 56, level 4: until Your colours shows bars and screens (level 5) they reach a person in a look imported,
-     * whose Apply puts them in force, as AppBarsDeviceTest puts them on a device: the profile's look with them as its
-     * own colours, the import's own remake taken. Apply of Your colours takes none it is given and keeps those stored.
+     * Task 56: a person's bars and screens reach the palette in force from Your colours (level 5) and from a look
+     * imported, whose Apply puts them in force, as AppBarsDeviceTest puts them on a device: the profile's look with
+     * them as its own colours, the import's own remake taken. Your colours then opens with them, so Apply of what it
+     * opened with keeps them, and Apply of none takes them out.
      */
     @Test
     public void a_look_imported_puts_bars_and_screens_in_force_and_your_colours_keeps_them()
     {
         open("{\"format\":\"khandaq-appearance\"}");
         assertTrue(ProfileAppearance.applyColours("air", seeds("bars", "#00675a", "screens", "#fff4e0"), seeds()));
-        assertNull("Your colours takes no bars", ProfileAppearance.barsInForce(false));
-        assertFalse("nor screens", KqDerive.parse("#fff4e0") == surfaceInForce());
-
-        applyImported(seeds("bars", "#00675a", "screens", "#fff4e0"), seeds());
-        assertEquals(KqDerive.parse("#00675a"), barInForce());
+        assertEquals("Your colours puts them in force (level 5)", KqDerive.parse("#00675a"), barInForce());
         assertEquals(KqDerive.parse("#fff4e0"), surfaceInForce());
+
+        applyImported(seeds("bars", "#0a3537", "screens", "#fffcf7"), seeds());
+        assertEquals(KqDerive.parse("#0a3537"), barInForce());
+        assertEquals(KqDerive.parse("#fffcf7"), surfaceInForce());
         assertNull("the import's own remake taken", ProfileAppearance.takeRemake());
 
+        final AirColours opened = AirColours.open(false);
+        assertEquals("the screen opens with them", seeds("bars", "#0a3537", "screens", "#fffcf7"), opened.light());
+        assertTrue(ProfileAppearance.applyColours("air", opened.light(), opened.dark()));
+        assertEquals("kept by Your colours", KqDerive.parse("#0a3537"), barInForce());
+        assertEquals(KqDerive.parse("#fffcf7"), surfaceInForce());
+
         assertTrue(ProfileAppearance.applyColours("air", seeds(), seeds()));
-        assertEquals("kept by Your colours", KqDerive.parse("#00675a"), barInForce());
-        assertEquals(KqDerive.parse("#fff4e0"), surfaceInForce());
+        assertNull("Apply of none takes them out", ProfileAppearance.barsInForce(false));
     }
 
     /** Task 56, level 4: on Android 9, as on a device of API 28, the bars of a look imported and not its screens. */
@@ -748,6 +754,255 @@ public class YourColoursTest
         }
     }
 
+    // ---- bars and screens in Your colours (task 56, level 5; design/DESIGN.md "Colours of the whole app") ----
+
+    /**
+     * Task 56, level 5: Menu and headers and Screen background are two groups after Chat background, each with
+     * "Theme's" (the base's surface, the ground its headers stand on), the swatches of app-colours (vectors
+     * app.swatches: the neutral pair, then a pair at each of eleven hues) and Other colour; a swatch writes both sides,
+     * Other colour the side edited, "Theme's" takes both out and Reset colours every group.
+     */
+    @Test
+    public void bars_and_screens_are_two_groups_after_chat_background_with_their_own_swatches() throws Exception
+    {
+        open("{\"format\":\"khandaq-appearance\",\"theme\":\"air\"}");
+        assertEquals(java.util.Arrays.asList("accent", "bubble-own", "bubble-other", "ground", "bars", "screens"),
+                     java.util.Arrays.asList(AirColours.SEEDS));
+        assertEquals(R.string.air_colours_bars, AirColours.groupName(KqDerive.SEED_BARS));
+        assertEquals(R.string.air_colours_screens, AirColours.groupName(KqDerive.SEED_SCREENS));
+        final JsonObject vectors = KqContrastTest.vectors().getAsJsonObject("app").getAsJsonObject("swatches");
+        for (final String seed : KqDeriveTokens.APP_SEEDS)
+        {
+            final int[][] swatches = AirColours.swatches(seed);
+            assertEquals(seed, 12, swatches.length);
+            assertEquals(seed, vectors.getAsJsonArray(seed).size(), swatches.length);
+            for (int i = 0; i < swatches.length; i++)
+            {
+                final JsonObject pair = vectors.getAsJsonArray(seed).get(i).getAsJsonObject();
+                assertEquals(seed + " " + i, pair.get("light").getAsString(), KqDerive.hex(swatches[i][0]));
+                assertEquals(seed + " " + i, pair.get("dark").getAsString(), KqDerive.hex(swatches[i][1]));
+            }
+        }
+        assertTrue("the groups of the conversation keep theirs", java.util.Arrays.deepEquals(
+                KqDerive.swatches(KqDerive.SEED_GROUND), AirColours.swatches(KqDerive.SEED_GROUND)));
+
+        final AirColours colours = AirColours.open(false);
+        for (final String seed : KqDeriveTokens.APP_SEEDS)
+        {
+            assertEquals(seed, AirColours.CHOSEN_THEMES, colours.chosen(seed));
+            assertEquals("Theme's is the base's surface", KqDerive.themePalette("air", "light").get("surface"),
+                         colours.themes(seed));
+        }
+        colours.editDark(true);
+        assertEquals(KqDerive.themePalette("air", "dark").get("surface"), colours.themes(KqDerive.SEED_BARS));
+        colours.pickSwatch(KqDerive.SEED_BARS, 7);
+        final int[] swatch = AirColours.swatches(KqDerive.SEED_BARS)[7];
+        assertEquals(KqDerive.hex(swatch[0]), colours.light().get(KqDerive.SEED_BARS));
+        assertEquals(KqDerive.hex(swatch[1]), colours.dark().get(KqDerive.SEED_BARS));
+        assertEquals(7, colours.chosen(KqDerive.SEED_BARS));
+        colours.pickOther(KqDerive.SEED_SCREENS, KqDerive.parse("#1c252f"));
+        assertEquals("#1c252f", colours.dark().get(KqDerive.SEED_SCREENS));
+        assertNull("Other colour writes the side edited", colours.light().get(KqDerive.SEED_SCREENS));
+        assertEquals(AirColours.CHOSEN_OTHER, colours.chosen(KqDerive.SEED_SCREENS));
+        colours.editDark(false);
+        assertEquals("the ring on the swatch on both sides", 7, colours.chosen(KqDerive.SEED_BARS));
+        assertEquals(AirColours.CHOSEN_THEMES, colours.chosen(KqDerive.SEED_SCREENS));
+        colours.pickThemes(KqDerive.SEED_BARS);
+        assertNull(colours.light().get(KqDerive.SEED_BARS));
+        assertNull(colours.dark().get(KqDerive.SEED_BARS));
+        assertTrue(colours.anyColour());
+        colours.reset();
+        assertFalse("Reset colours: bars and screens back to Theme's too", colours.anyColour());
+        assertEquals("no line under a group where the device draws the screens", 0,
+                     AirColours.noteOf(KqDerive.SEED_SCREENS));
+    }
+
+    /**
+     * Task 56, level 5: the screen opens with every seed of each side, those at the top of custom on a side that is no
+     * object, and Apply writes bars and screens on each side as it writes the other seeds, the seeds at the top gone;
+     * the palette in force takes them, and Reset colours with Apply takes them out.
+     */
+    @Test
+    public void apply_writes_bars_and_screens_on_each_side_and_the_screen_opens_with_every_seed() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open(
+                "{\"format\":\"khandaq-appearance\",\"theme\":\"custom\",\"custom\":{\"base\":\"air\",\"bars\":"
+                + "\"#00675A\",\"light\":{\"accent\":\"#2a6fdb\",\"screens\":\"#fffcf7\"}}}");
+        final AirColours colours = AirColours.open(false);
+        assertEquals(seeds("accent", "#2a6fdb", "screens", "#fffcf7"), colours.light());
+        assertEquals("a side that is no object reads the seeds at the top", seeds("bars", "#00675a"),
+                     colours.dark());
+        colours.pickSwatch(KqDerive.SEED_BARS, 0);
+        assertTrue(colours.apply());
+        final JSONObject custom = new JSONObject(row.json).getJSONObject("custom");
+        assertEquals("air", custom.getString("base"));
+        assertFalse("no seeds at the top", custom.has("bars"));
+        final JSONObject light = custom.getJSONObject("light");
+        assertEquals("#2a6fdb", light.getString("accent"));
+        assertEquals("the neutral pair", "#ffffff", light.getString("bars"));
+        assertEquals("#fffcf7", light.getString("screens"));
+        assertEquals(3, light.length());
+        final JSONObject dark = custom.getJSONObject("dark");
+        assertEquals("#262626", dark.getString("bars"));
+        assertEquals(1, dark.length());
+        assertEquals("in force", KqDerive.parse("#ffffff"), barInForce());
+        assertEquals(KqDerive.parse("#fffcf7"), surfaceInForce());
+        final AirColours again = AirColours.open(false);
+        assertEquals(colours.light(), again.light());
+        assertEquals(colours.dark(), again.dark());
+        assertFalse(again.changed());
+
+        again.reset();
+        assertTrue(again.apply());
+        assertEquals(0, new JSONObject(row.json).getJSONObject("custom").getJSONObject("light").length());
+        assertEquals(0, new JSONObject(row.json).getJSONObject("custom").getJSONObject("dark").length());
+        assertNull("Reset colours takes the bars out", ProfileAppearance.barsInForce(false));
+    }
+
+    /**
+     * Task 56, level 5: the warnings of bars and screens come after those of the conversation, one per group and
+     * code, named by their group; one that holds Apply (unreadable, marks) has Fix only, Keep cannot hide it and Apply
+     * waits until a Fix clears it; the others have Keep and leave Apply (vectors app.custom).
+     */
+    @Test
+    public void a_warning_of_bars_or_screens_names_its_group_and_one_that_holds_apply_has_fix_only() throws Exception
+    {
+        final ProfileAppearanceTest.Row row = open("{\"format\":\"khandaq-appearance\",\"theme\":\"air\"}");
+        final int writes = row.writes;
+        final AirColours colours = AirColours.open(false);
+        colours.pickOther(KqDerive.SEED_SCREENS, KqDerive.parse("#1c252f"));
+        assertTrue(colours.applyWaits());
+        List<AirColours.Line> lines = colours.lines();
+        assertEquals(lines.toString(), 2, lines.size());
+        assertEquals(KqDerive.UNREADABLE, lines.get(0).first().code);
+        assertEquals(KqDerive.MARKS, lines.get(1).first().code);
+        for (final AirColours.Line line : lines)
+        {
+            assertEquals(KqDerive.SEED_SCREENS, line.first().seed);
+            assertEquals(R.string.air_colours_screens, AirColours.groupName(line.first().seed));
+            assertTrue(line.first().blocks);
+            assertFalse("only the light side has it", line.both());
+            assertNull(line.dark);
+            assertFalse("a warning that holds Apply has no Keep", line.canKeep());
+        }
+        assertEquals(R.string.air_colours_unreadable, AirColours.words(lines.get(0).first()));
+        assertEquals(R.string.air_colours_marks, AirColours.words(lines.get(1).first()));
+        colours.keep(lines.get(1));
+        assertEquals("Keep cannot hide it", 2, colours.lines().size());
+        assertFalse("Apply waits", colours.apply());
+        assertEquals(writes, row.writes);
+
+        final AirColours.Job job = colours.job();
+        assertNotNull(job);
+        job.run();
+        assertTrue(colours.take(job));
+        final AirColours.Line fixable = colours.lines().get(0);
+        assertTrue(fixable.canFix());
+        assertEquals("#dbe7f5", KqDerive.hex(fixable.light.fix));
+        colours.fix(fixable);
+        assertEquals("#dbe7f5", colours.light().get(KqDerive.SEED_SCREENS));
+        assertFalse(colours.applyWaits());
+        assertTrue("the fix clears every warning of the group on its side", colours.lines().isEmpty());
+
+        // Those that hold no Apply have Keep: the titles on a bar hard to read, screens near the ground of a meaning.
+        colours.pickOther(KqDerive.SEED_ACCENT, KqDerive.parse("#2a6fdb"));
+        colours.pickOther(KqDerive.SEED_BARS, KqDerive.parse("#00675a"));
+        colours.pickOther(KqDerive.SEED_SCREENS, KqDerive.parse("#fff4e0"));
+        assertFalse(colours.applyWaits());
+        lines = colours.lines();
+        assertEquals(lines.toString(), 3, lines.size());
+        assertEquals("those of the conversation first", KqDerive.SEED_ACCENT, lines.get(0).first().seed);
+        assertEquals(KqDerive.SEED_BARS, lines.get(1).first().seed);
+        assertEquals(KqDerive.HARD_TO_READ, lines.get(1).first().code);
+        assertEquals(R.string.air_colours_hard_to_read, AirColours.words(lines.get(1).first()));
+        assertEquals(KqDerive.SEED_SCREENS, lines.get(2).first().seed);
+        assertEquals("meaning", lines.get(2).first().code);
+        assertEquals("transit-soft", lines.get(2).first().against);
+        assertEquals(R.string.air_colours_screens_transit, AirColours.words(lines.get(2).first()));
+        assertTrue(lines.get(1).canKeep());
+        assertTrue(lines.get(2).canKeep());
+        colours.keep(lines.get(2));
+        assertEquals("kept until its colour changes", 2, colours.lines().size());
+        assertTrue(colours.apply());
+        assertEquals(writes + 1, row.writes);
+    }
+
+    /**
+     * Task 56, level 5: on Android 8 to 10, which draw no screens of a person (KqCustomColours.drawsScreens), Screen
+     * background says so under its name, before its colours; the group stays, Apply writes its colour for the devices
+     * that draw it, and the palette in force here leaves it out.
+     */
+    @Test
+    @Config(sdk = 29)
+    public void on_android_10_screen_background_says_that_the_screens_keep_the_themes_background() throws Exception
+    {
+        assertFalse(KqCustomColours.drawsScreens());
+        for (final String seed : AirColours.SEEDS)
+        {
+            assertEquals(seed, KqDerive.SEED_SCREENS.equals(seed) ? R.string.air_colours_screens_not_drawn : 0,
+                         AirColours.noteOf(seed));
+        }
+        final ProfileAppearanceTest.Row row = open("{\"format\":\"khandaq-appearance\",\"theme\":\"air\"}");
+        final AirColours colours = AirColours.open(false);
+        colours.pickSwatch(KqDerive.SEED_SCREENS, 3);
+        assertTrue(colours.apply());
+        final int screens = AirColours.swatches(KqDerive.SEED_SCREENS)[3][0];
+        assertEquals(KqDerive.hex(screens),
+                     new JSONObject(row.json).getJSONObject("custom").getJSONObject("light").getString("screens"));
+        assertFalse("not drawn here", screens == surfaceInForce());
+
+        final String screen = BubbleTokens.read(JAVA + "AirColoursActivity.java");
+        assertTrue("the line under the name of the group, before its colours", screen.contains(
+                "AirScreenKit.addSection(column, getString(AirColours.groupName(seed)), null, groupNote(seed), "
+                + "group(seed));"));
+        assertTrue(screen.contains("return note != 0 ? AirScreenKit.note(this, getString(note)) : null;"));
+    }
+
+    /** Task 56, level 5: the words of bars and screens in the four languages, as the contract writes them. */
+    @Test
+    public void the_words_of_bars_and_screens_are_in_the_four_languages_as_the_contract_writes_them()
+    {
+        final String[][] contract = {
+                // the string, then en, ru, ar and zh (design/DESIGN.md "Colours of the whole app", the words)
+                {"air_colours_bars", "Menu and headers", "Меню и шапки", "القائمة ورؤوس الشاشات", "菜单和标题栏"},
+                {"air_colours_screens", "Screen background", "Фон экранов", "خلفية الشاشات", "屏幕背景"},
+                {"air_colours_screens_live", "Looks like the background of online", "Похоже на фон «в сети»",
+                 "يشبه خلفية «متصل»", "看起来像“在线”的背景"},
+                {"air_colours_screens_transit", "Looks like the background of a message on its way",
+                 "Похоже на фон сообщения в пути", "يشبه خلفية رسالة في الطريق", "看起来像发送中消息的背景"},
+                {"air_colours_screens_danger", "Looks like the background of an error", "Похоже на фон ошибки",
+                 "يشبه خلفية الخطأ", "看起来像错误的背景"},
+                {"air_colours_screens_private", "Looks like the background of a private message",
+                 "Похоже на фон личного сообщения", "يشبه خلفية رسالة خاصة", "看起来像私密消息的背景"},
+                {"air_colours_screens_not_drawn", "On this version of Android, screens keep the theme's background.",
+                 "На этой версии Android фон экранов остаётся как в теме.",
+                 "في هذا الإصدار من Android تبقى خلفية الشاشات كما في السمة.",
+                 "在此版本的 Android 上，屏幕保持主题的背景。"},
+        };
+        final String[] folders = {"values", "values-ru", "values-ar", "values-zh-rCN"};
+        for (int f = 0; f < folders.length; f++)
+        {
+            final Map<String, String> strings = strings(folders[f]);
+            for (final String[] words : contract)
+            {
+                assertEquals(folders[f] + " " + words[0], words[f + 1], strings.get(words[0]));
+                assertNotNull(BubbleTokens.name(R.string.class, stringId(words[0])));
+            }
+        }
+        // The words of a meaning of the screens follow the ground of the meaning they stand near.
+        final String[][] meanings = {{"live-soft", "air_colours_screens_live"},
+                                     {"transit-soft", "air_colours_screens_transit"},
+                                     {"danger-soft", "air_colours_screens_danger"},
+                                     {"private-soft", "air_colours_screens_private"}};
+        for (final String[] meaning : meanings)
+        {
+            assertEquals(meaning[0], stringId(meaning[1]), AirColours.words(
+                    new KqDerive.Warning("meaning", KqDerive.SEED_SCREENS, "surface", meaning[0], 0, 0, null)));
+        }
+        assertEquals("those of a bubble stay theirs", R.string.air_colours_meaning_danger, AirColours.words(
+                new KqDerive.Warning("meaning", "bubble-own", "bubble-own", "danger-soft", 0, 0, null)));
+    }
+
     // ---- the words ----
 
     private static final Pattern STRING = Pattern.compile("<string name=\"([^\"]+)\">([^<]*)</string>");
@@ -940,7 +1195,7 @@ public class YourColoursTest
         final Map<String, String> words = strings(folder);
         final boolean rtl = folder.equals("values-ar");
         final int[] page = KqDerive.themePalette(colours.base, screenNight ? colours.darkVariant : "light").colors;
-        final Drawing d = new Drawing(rtl, page, (int) (1420 * Drawing.DP));
+        final Drawing d = new Drawing(rtl, page, (int) (1800 * Drawing.DP));
         final float dp = Drawing.DP;
         final int ink = page[KqDerive.index("ink")];
         final int ink2 = page[KqDerive.index("ink-2")];
@@ -1048,7 +1303,7 @@ public class YourColoursTest
             final float row = 48 * dp;
             start = pill(d, words.get("air_colours_themes"), colours.themes(seed), chosen == AirColours.CHOSEN_THEMES,
                          start, page);
-            final int[][] swatches = KqDerive.swatches(seed);
+            final int[][] swatches = AirColours.swatches(seed);
             for (int i = 0; i < swatches.length; i++)
             {
                 if (start + 48 * dp > 344 * dp)
@@ -1155,6 +1410,10 @@ public class YourColoursTest
                 return "air_colours_own";
             case KqDerive.SEED_OTHER:
                 return "air_colours_other";
+            case KqDerive.SEED_BARS:
+                return "air_colours_bars";
+            case KqDerive.SEED_SCREENS:
+                return "air_colours_screens";
             default:
                 return "air_colours_ground";
         }

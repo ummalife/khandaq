@@ -265,6 +265,13 @@
     <string name="air_colours_chroma">Warna</string>
     <string name="air_colours_lightness">Kecerahan</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu dan bar tajuk</string>
+    <string name="air_colours_screens">Latar belakang skrin</string>
+    <string name="air_colours_screens_live">Kelihatan seperti latar belakang “dalam talian”</string>
+    <string name="air_colours_screens_transit">Kelihatan seperti latar belakang mesej dalam perjalanan</string>
+    <string name="air_colours_screens_danger">Kelihatan seperti latar belakang ralat</string>
+    <string name="air_colours_screens_private">Kelihatan seperti latar belakang mesej peribadi</string>
+    <string name="air_colours_screens_not_drawn">Pada versi Android ini, skrin kekal dengan latar belakang tema.</string>
     <string name="air_wallpaper_title">Kertas dinding sembang</string>
     <string name="air_wallpaper_none">Tiada</string>
     <string name="air_wallpaper_gradient">Gradien</string>

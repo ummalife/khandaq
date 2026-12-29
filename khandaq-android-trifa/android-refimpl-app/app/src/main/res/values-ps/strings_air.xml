@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">رنګ</string>
     <string name="air_colours_lightness">روښانتیا</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">مېنو او سرلیکونه</string>
+    <string name="air_colours_screens">د سکرینونو شالید</string>
+    <string name="air_colours_screens_live">د «آنلاین» شالید ته ورته ښکاري</string>
+    <string name="air_colours_screens_transit">په لاره کې د پیغام شالید ته ورته ښکاري</string>
+    <string name="air_colours_screens_danger">د تېروتنې شالید ته ورته ښکاري</string>
+    <string name="air_colours_screens_private">د خصوصي پیغام شالید ته ورته ښکاري</string>
+    <string name="air_colours_screens_not_drawn">د Android په دې نسخه کې سکرینونه د بڼې شالید ساتي.</string>
     <string name="air_wallpaper_title">د چټ شالیدي انځور</string>
     <string name="air_wallpaper_none">نشته</string>
     <string name="air_wallpaper_gradient">تدریجي رنګ</string>

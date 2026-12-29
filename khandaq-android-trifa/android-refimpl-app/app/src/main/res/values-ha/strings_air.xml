@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Zurfin launi</string>
     <string name="air_colours_lightness">Hasken launi</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu da kanun allo</string>
+    <string name="air_colours_screens">Bangon allo</string>
+    <string name="air_colours_screens_live">Yana kama da bangon “kan layi”</string>
+    <string name="air_colours_screens_transit">Yana kama da bangon saƙo da ke kan hanya</string>
+    <string name="air_colours_screens_danger">Yana kama da bangon kuskure</string>
+    <string name="air_colours_screens_private">Yana kama da bangon saƙon sirri</string>
+    <string name="air_colours_screens_not_drawn">A wannan sigar Android, allo suna riƙe bangon yanayi.</string>
     <string name="air_wallpaper_title">Hoton bangon hira</string>
     <string name="air_wallpaper_none">Babu</string>
     <string name="air_wallpaper_gradient">Haɗakar launuka</string>

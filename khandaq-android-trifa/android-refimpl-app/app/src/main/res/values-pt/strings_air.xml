@@ -289,6 +289,13 @@
     <string name="air_colours_chroma">Saturação</string>
     <string name="air_colours_lightness">Luminosidade</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu e cabeçalhos</string>
+    <string name="air_colours_screens">Fundo das telas</string>
+    <string name="air_colours_screens_live">Parece o fundo de online</string>
+    <string name="air_colours_screens_transit">Parece o fundo de uma mensagem em trânsito</string>
+    <string name="air_colours_screens_danger">Parece o fundo de um erro</string>
+    <string name="air_colours_screens_private">Parece o fundo de uma mensagem privada</string>
+    <string name="air_colours_screens_not_drawn">Nesta versão do Android, as telas mantêm o fundo do tema.</string>
     <string name="air_wallpaper_title">Papel de parede da conversa</string>
     <string name="air_wallpaper_none">Nenhum</string>
     <string name="air_wallpaper_gradient">Gradiente</string>

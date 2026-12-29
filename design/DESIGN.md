@@ -3542,7 +3542,8 @@ page of Settings in place of Appearance, with Back to it). Top to bottom:
   swatches are `derive.swatches` (the table "Themes" under Tokens): each derives with no warning over every authored
   theme on its side, and a swatch is the pair of its light and dark colours at one hue. The accent has 8, not 12:
   the meanings leave four bands of hue, and distinct colours that never warn beat a round number. The chosen one has
-  the ring of the cards.
+  the ring of the cards. Task 56 adds two groups after Chat background, **Menu and headers** and **Screen
+  background**, each as these ("Colours of the whole app").
 - **Reset colours** at the bottom: every group back to "Theme's".
 - The bar of part 2, **Apply** and **Cancel**, from the first change on.
 
@@ -4519,11 +4520,16 @@ exist only in a palette with a bars seed.
   its fix, and their swatches, as `derive.py` does (`KqDeriveTokens` holds `app-colours`; vectors `app.custom` and
   `app.swatches`); `AppearanceDocument.appSeeds` reads them as `resolve_app` does (vectors `app.documents`);
   `KqExchange` carries them and writes a file of them alone as version 2 (the `app` vectors of the exchange). Apply
-  of Your colours keeps them on each side as they hold, those at the top of `custom` on both sides, until level 5
-  shows them on the screen. Level 4 (29.12.2026): Fix on the screen of an import keeps them the same way
+  of Your colours kept them on each side as they held, those at the top of `custom` on both sides, until level 5
+  showed them on the screen. Level 4 (29.12.2026): Fix on the screen of an import keeps them the same way
   (`KqExchange.withCustom`); the palettes in force take every seed of their side (`ProfileAppearance`,
-  `KqDerive.drawnSeeds`), so the table carries the screens on Android 11 and later; Your colours and the preview
-  of an import still derive from the four seeds (`KqDerive.colours`) until level 5.
+  `KqDerive.drawnSeeds`), so the table carries the screens on Android 11 and later. Level 5, Your colours
+  (29.12.2026): the screen opens with every seed of each side, those at the top of `custom` on both sides
+  (`ProfileAppearance.openColours`), shows bars and screens as their two groups with the swatches of
+  `KqDerive.appSwatches` (`AirColours.swatches`), derives from the six seeds with their warnings, of which one that
+  holds Apply (`blocks`) has Fix only and holds Apply, and Apply writes the six as they stand
+  (`AppearanceDocument.setCustom`). "Theme's" of both groups is the base's `surface`, the ground the theme's headers
+  stand on. The preview of an import still derives from the four seeds (`KqDerive.colours`) until its own level.
 - **Android, the bars drawn** (level 4, 29.12.2026), on every version, in code. A screen holds the bars in force of
   its side (`KqActivity`, `ProfileAppearance.barsInForce`) as it holds the person's palette, and is made again when
   they change; a view reads them through any context it has, a header's own theme among them (`KqPalette.barsOf`).
@@ -4611,6 +4617,7 @@ those of part 3:
 | `transit-soft` | Looks like the background of a message on its way | Похоже на фон сообщения в пути | يشبه خلفية رسالة في الطريق | 看起来像发送中消息的背景 |
 | `danger-soft` | Looks like the background of an error | Похоже на фон ошибки | يشبه خلفية الخطأ | 看起来像错误的背景 |
 | `private-soft` | Looks like the background of a private message | Похоже на фон личного сообщения | يشبه خلفية رسالة خاصة | 看起来像私密消息的背景 |
+| Under Screen background on Android 8 to 10 | On this version of Android, screens keep the theme's background. | На этой версии Android фон экранов остаётся как в теме. | في هذا الإصدار من Android تبقى خلفية الشاشات كما في السمة. | 在此版本的 Android 上，屏幕保持主题的背景。 |
 
 **Tests per client.** The port against `app.custom` (every colour within `tolerance`, each warning with its code,
 seed, token, against, fix and `blocks`), `app.documents` and `app.swatches` (exactly), and the `app` vectors of the

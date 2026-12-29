@@ -17257,6 +17257,9 @@ public class HelperGroup
     {
         // KHANDAQ (redesign, stage 3): the design system's video glyph in the header, tinted by state: live
         // while our video goes to the group, transit while a member's comes in, the icon button's otherwise.
+        // KHANDAQ (task 56, PARITY APP-15): on a person's bars it stays a button of the bar, as
+        // AirChatPanel.barsOnHeader drew it, in the role of its state there: bar-live, bar-ink (a state with no role
+        // of its own on a bar) and bar-ink-2; tint is the theme's, without bars.
         final Runnable myRunnable = () ->
         {
             try
@@ -17268,26 +17271,31 @@ public class HelperGroup
                 }
                 final Context context = icon.getContext();
                 final android.content.res.ColorStateList tint;
+                final String role;
                 final int label;
                 if (state == NGC_VIDEO_ICON_STATE_ACTIVE)
                 {
                     tint = android.content.res.ColorStateList.valueOf(
                             AirUi.color(context, R.color.kq_live));
+                    role = AirBars.LIVE;
                     label = R.string.group_live_video_toggle_active;
                 }
                 else if (state == NGC_VIDEO_ICON_STATE_INCOMING)
                 {
                     tint = android.content.res.ColorStateList.valueOf(
                             AirUi.color(context, R.color.kq_transit));
+                    role = AirBars.INK;
                     label = R.string.group_live_video_toggle_incoming;
                 }
                 else
                 {
                     tint = androidx.core.content.ContextCompat.getColorStateList(context,
                                                                                  R.color.air_icon_button_tint);
+                    role = AirBars.INK_2;
                     label = R.string.group_live_video_toggle;
                 }
-                androidx.core.widget.ImageViewCompat.setImageTintList(icon, tint);
+                final android.content.res.ColorStateList onBars = AirBars.buttonGlyph(context, role);
+                androidx.core.widget.ImageViewCompat.setImageTintList(icon, onBars != null ? onBars : tint);
                 icon.setContentDescription(context.getString(label));
             }
             catch (Exception e)

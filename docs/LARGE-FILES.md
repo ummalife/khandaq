@@ -910,11 +910,12 @@ members the file goes to, and never as a text of the group. A member the file do
 its words. Where rule 7 does not decide, a caption goes as a text, as before (docs/LONG-TEXTS.md 7.1), and a BEGIN
 carries no fields.
 
-**Who writes them.** No client writes these fields yet, and none reads them. The levels after this contract:
+**Who writes them.** No client writes these fields yet. iOS reads them (29.12.2026), in a BEGIN of v1 and of v2
+and in the tail of the record of a file. The levels after this contract:
 - Android reads them, and writes them under a switch that stays off until the readers of iOS and the desktop are in
   the stores. While it is off, Android sends a caption there as section 12 rule 7 there says it does now. A level of
   one line then turns the switch on.
-- iOS reads them, and writes them once its own sends go by rule 7 there.
+- iOS writes them once its own sends go by rule 7 there.
 - The desktop reads them. It writes none while its sends do not go by rule 7.
 
 **The fields** follow what a group BEGIN holds today: the poster of a tail of v1 (section 11.3), and the 355 bytes of a

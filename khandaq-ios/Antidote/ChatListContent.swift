@@ -230,6 +230,11 @@ enum ChatListContent {
         if GroupWholeShown.isHidden(message) {
             return false
         }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row of a caption that came in the fields of its file's BEGIN
+        // counts for nothing: its file does.
+        if BeginCaptionRows.isRow(message) {
+            return false
+        }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): a message past its end counts for nothing, whether it went yet or not.
         if AutoDeleteSweeper.isHidden(message) {
             return false
@@ -271,9 +276,10 @@ enum ChatListContent {
     /// KHANDAQ (task 48, C4): countsAsUnread as a query reads it at `now`, all of it but the hide of a member, whose
     /// rows AirHiddenMembers.judgedPredicate names for countsAsUnread to judge: not ours (OCTMessageAbstract
     /// isOutgoing), not a line of the group, not a part of a whole after its first, not past its end, not a synced row
-    /// nobody can be named for. The two say the same.
+    /// nobody can be named for, not a row of a caption that came in the fields of its file's BEGIN. The two say the
+    /// same.
     static func countsAsUnreadPredicate(now: Date) -> NSPredicate {
-        let theirs = NSPredicate(format: "groupSystemMessage == NO"
+        let theirs = NSPredicate(format: "groupSystemMessage == NO AND beginCaptionOf == nil"
                                  + " AND (groupHistorySync == YES OR groupSenderPeerId > 0"
                                  + " OR senderUniqueIdentifier != nil)"
                                  + " AND NOT (groupHistorySync == YES AND groupSenderPeerId == 0"

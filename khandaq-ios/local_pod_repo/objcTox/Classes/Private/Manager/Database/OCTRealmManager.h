@@ -309,6 +309,21 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                       messageId:(OCTToxMessageId)messageId
                                    authorKeyHex:(nullable NSString *)authorKeyHex;
 
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the rows of the caption that came in the fields of a BEGIN of the
+ * member's file of `fileRow`, or in the tail of its record: a text of the file's author for each of `texts`, at the row
+ * of the file plus 1 + j ms, with no id of its own, the mark of that row (beginCaptionOf) and the end of the file, live
+ * or of the history as the row of the file is (the member that brought it, `relayerKeyHex`, kept on a row of the
+ * history). The file keeps `tailSha256` (beginCaptionTail), the rows and the chat's last message in one write. Nothing
+ * is written for a file that took a caption before, a row of ours or a private one: the rows written, none then.
+ */
+- (NSArray<OCTMessageAbstract *> *)addBeginCaptionTexts:(NSArray<NSString *> *)texts
+                                              ofFileRow:(OCTMessageAbstract *)fileRow
+                                                 inChat:(OCTChat *)chat
+                                             tailSha256:(NSData *)tailSha256
+                                           authorKeyHex:(NSString *)authorKeyHex
+                                          relayerKeyHex:(nullable NSString *)relayerKeyHex;
+
 - (OCTMessageAbstract *)addGroupPendingMessageWithText:(NSString *)text
                                                   type:(OCTToxMessageType)type
                                                   chat:(OCTChat *)chat;

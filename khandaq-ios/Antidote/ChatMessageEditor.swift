@@ -110,9 +110,12 @@ enum ChatMessageEditRules {
     }
 
     /// How a group message may be edited; nil for none. One waiting for the group is queued, one with the message id
-    /// toxcore gave it went; a private message to one member of the group is not edited.
+    /// toxcore gave it went; a private message to one member of the group is not edited. KHANDAQ (GRP-37,
+    /// docs/LARGE-FILES.md 11.4): nor a row of a caption that came in the fields of its file's BEGIN: an edit goes to
+    /// the whole group, the caption only to the members the file went to.
     static func howInGroup(of message: OCTMessageAbstract, now: Date = Date()) -> How? {
-        guard let kind = kind(of: message), let text = message.messageText, !message.groupSystemMessage else {
+        guard let kind = kind(of: message), let text = message.messageText, !message.groupSystemMessage,
+              !BeginCaptionRows.isRow(message) else {
             return nil
         }
         let state: State = message.groupPendingSend ? .queued : text.messageId != 0 ? .sent : .failed

@@ -303,7 +303,9 @@ final class GroupModerationWiringTests: XCTestCase {
     /// alone, or by the member that sends it while its BEGIN made no row yet. A BEGIN that reaches the main thread
     /// after the ban is asked of again, after a row stopped here and before the row is made or changed; so is a file
     /// whole, before it comes into its row; and a tap, before anything asks for the file, asks nobody. A row stops as
-    /// on Cancel; a file with no row is forgotten, telling nobody. Four places ask of the bytes of a row, and no other.
+    /// on Cancel; a file with no row is forgotten, telling nobody. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row
+    /// whose bytes are kept out takes no caption that came in the fields of a BEGIN. Five places ask of the bytes of a
+    /// row, and no other.
     func testAFileUnderWayStopsAsABanThatKeepsItOutComesToHold() throws {
         let transfer = try Self.source(Self.fileTransfer)
         let comingHead = "- (NSDictionary<NSString *, NSString *> *)incomingFilesComingInGroupNumber:"
@@ -386,7 +388,14 @@ final class GroupModerationWiringTests: XCTestCase {
             "[self.groupFilesNotSentAgain removeObject:message.uniqueIdentifier];",
             "[self.fileTransfer fetchIncomingFileWithGroupNumber:",
         ], "a tap")
-        XCTAssertEqual(Self.count("[self moderationKeepsOutBytesOfGroupFileRow:", in: impl), 4,
+        let caption = try XCTUnwrap(Self.body(of: "- (void)takeBeginCaption:(nullable OCTBeginCaption *)caption\n",
+                                              in: impl))
+        Self.assertBareInOrder(caption, [
+            "if ((! byAuthor && ! ofTheTail) || [self moderationKeepsOutBytesOfGroupFileRow:row inChat:chat]) {"
+                + " return; }",
+            "NSArray<OCTMessageAbstract *> *rows = [realmManager addBeginCaptionTexts:caption.texts",
+        ], "a caption that came in the fields of a BEGIN")
+        XCTAssertEqual(Self.count("[self moderationKeepsOutBytesOfGroupFileRow:", in: impl), 5,
                        "the bytes of a row are asked of in another number of places")
         XCTAssertEqual(Self.count("[self moderationStopGroupFilesKeptOutInChat:", in: impl), 1,
                        "the files that come stop elsewhere than as a ban comes to hold")

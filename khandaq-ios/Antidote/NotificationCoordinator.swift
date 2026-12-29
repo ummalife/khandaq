@@ -585,10 +585,12 @@ extension NotificationCoordinator {
     /// none. KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4; the audit of MSG-34, 2k): so may a last message past its end,
     /// in a chat with a person too, before the sweep takes it. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule
     /// 33): so may a last row of the history that came after the read date (ChatListContent.lastMayHideUnread).
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): and a row of a caption that came in the fields of its file's BEGIN,
+    /// which counts for nothing: its file does.
     func holdsShownUnread(_ chat: OCTChat) -> Bool {
         guard !chat.isInvalidated, let last = chat.lastMessage,
-              (chat.isGroup && AirHiddenMembers.countsForNothing(last)) || AutoDeleteSweeper.isHidden(last)
-                  || ChatListContent.lastMayHideUnread(chat) else {
+              (chat.isGroup && (AirHiddenMembers.countsForNothing(last) || BeginCaptionRows.isRow(last)))
+                  || AutoDeleteSweeper.isHidden(last) || ChatListContent.lastMayHideUnread(chat) else {
             return true
         }
         guard let objects = submanagerObjects else {
@@ -945,8 +947,11 @@ private extension NotificationCoordinator {
 
     /// A message in the chat open on screen that rings message_in now.
     func ringsInOpenChat(_ message: OCTMessageAbstract) -> Bool {
-        // KHANDAQ (GRP-09): a hidden member's message is not on the screen to ring for.
-        guard isOpenOnScreen(message.chatUniqueIdentifier), !AirHiddenMembers.hides(message) else {
+        // KHANDAQ (GRP-09): a hidden member's message is not on the screen to ring for. KHANDAQ (GRP-37,
+        // docs/LARGE-FILES.md 11.4): a row of a caption that came in the fields of its file's BEGIN rings for nothing
+        // of its own: its file does.
+        guard isOpenOnScreen(message.chatUniqueIdentifier), !AirHiddenMembers.hides(message),
+              !BeginCaptionRows.isRow(message) else {
             return false
         }
         return ChatSoundPolicy.sound(for: chatSoundFacts(of: .newMessage(message))) == .messageIn
@@ -1050,6 +1055,11 @@ private extension NotificationCoordinator {
         }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): a message past its end tells of nothing, whether it went yet or not.
         if AutoDeleteSweeper.isHidden(message) {
+            return false
+        }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row of a caption that came in the fields of its file's BEGIN
+        // tells of nothing of its own: its file does, as a mention when the caption mentions us (heldByMentionsOnly).
+        if BeginCaptionRows.isRow(message) {
             return false
         }
         // KHANDAQ (GRP-09): a hidden member's message tells of nothing; KHANDAQ (GRP-08): Only when someone mentions you
@@ -1701,8 +1711,14 @@ private extension NotificationCoordinator {
     }
 
     /// Whether `message`, of someone else, names us: by our key in the group, or by our name from an older client.
-    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole's first part by the whole's words.
+    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole's first part by the whole's words. KHANDAQ (GRP-37,
+    /// docs/LARGE-FILES.md 11.4): a file whose caption came in the fields of its BEGIN by the rows of that caption,
+    /// which tell of nothing of their own: the file's notification is that of a mention. objcTox writes them in the
+    /// call on the main thread that makes the row of the file, as it takes an event (shouldEnqueueMessage).
     func namesSelf(_ message: OCTMessageAbstract, in chat: OCTChat) -> Bool {
+        if !message.isOutgoing(), BeginCaptionRows.tookCaption(message) {
+            return BeginCaptionRows.rows(of: message).contains { namesSelf($0, in: chat) }
+        }
         guard !message.isOutgoing(), let text = message.messageText?.groupWholeWords ?? message.messageText?.text,
               text.contains(GroupMentionHelper.mentionBlockPrefix) else {
             return false

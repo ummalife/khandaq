@@ -209,8 +209,9 @@ final class GroupPhotoStoreTests: XCTestCase {
         // author's signature its record proved (GroupFileRecordClientTests), 57 since a member keeps when this device
         // first saw it online (GroupKnownMembersTests), 58 since a row of a group keeps where it stands and a group
         // with topics the times of its rows (ForumTopicStoreTests), 59 since a text of a group keeps the whole it is a
-        // part of (GroupWholeLiveTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 59)
+        // part of (GroupWholeLiveTests), 60 since a row of a caption that came in the fields of a BEGIN keeps the row
+        // of its file and the file the hash of the tail it came in (GroupBeginCaptionTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 60)
         let chat = try XCTUnwrap(manager.chat(withGroupChatIdHex: chatIdHex), "the group of the profile of schema 51 is gone")
         XCTAssertEqual(chat.uniqueIdentifier, "chat-51")
         XCTAssertEqual(chat.groupPhotoSetAt, 0)

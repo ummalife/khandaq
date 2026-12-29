@@ -87,6 +87,7 @@ final class OldProfileMigrationTests: XCTestCase {
         58: ["OCTMessageAbstract": ["forumTopic", "forumTopicTaken"], "OCTForumTopicDated": []],
         59: ["OCTMessageAbstract": ["groupWholeFirst", "groupWholeIndex"],
              "OCTMessageText": ["groupWholeWords", "groupWholeMap"]],
+        60: ["OCTMessageAbstract": ["beginCaptionOf"], "OCTMessageFile": ["beginCaptionTail"]],
     ]
 
     /// The indexes of today's classes that came with no version of the schema (an index needs none: Realm adds and
@@ -100,7 +101,7 @@ final class OldProfileMigrationTests: XCTestCase {
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
     /// before, which no class of today has.
     private static let oldest: UInt64 = 5
-    private static let today: UInt64 = 59
+    private static let today: UInt64 = 60
 
     /// When the messages of the profiles were written and sent.
     private static let written: TimeInterval = 1_700_000_000
@@ -178,7 +179,8 @@ final class OldProfileMigrationTests: XCTestCase {
     /// confirmations 24 kept), the members of a group known by key (46, with the keys 30 kept), none of them seen
     /// online for the first time (57), a member the profile kept or one 46 made of a peer, and every message in no
     /// topic, a time of none of them kept (58): a row of before stands in General (docs/DESIGN-group-topics.md 12.8
-    /// rule 34).
+    /// rule 34). No row of before is of a caption that came in the fields of a BEGIN, and no file took one (60,
+    /// docs/LARGE-FILES.md 11.4).
     func testAProfileOfEveryOlderSchemaOpensAtTodays() throws {
         let directory = try makeDirectory("every-schema")
         for version in Self.oldest ..< Self.today {
@@ -229,6 +231,10 @@ final class OldProfileMigrationTests: XCTestCase {
                 for message in try rows("OCTMessageAbstract", in: manager) {
                     XCTAssertNil(message.value(forKey: "forumTopic") as? String, "\(at): the topic of a row")
                     XCTAssertEqual(message.value(forKey: "forumTopicTaken") as? Bool, false, "\(at): an event taken")
+                    XCTAssertNil(message.value(forKey: "beginCaptionOf") as? String, "\(at): the file of a caption")
+                }
+                for file in try rows("OCTMessageFile", in: manager) {
+                    XCTAssertNil(file.value(forKey: "beginCaptionTail") as? Data, "\(at): the tail of a caption")
                 }
                 XCTAssertEqual(try rows("OCTForumTopicDated", in: manager).count, 0, "\(at): the times kept")
                 if version >= 46 {

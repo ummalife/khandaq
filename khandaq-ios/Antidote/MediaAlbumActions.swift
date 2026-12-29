@@ -39,9 +39,12 @@ enum MediaAlbumActions {
         return quote(of: album, language: AppLanguage.current)
     }
 
-    /// The quote of `album` written by a device in `language`.
+    /// The quote of `album` written by a device in `language`. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): an album
+    /// whose caption came in the fields of the BEGIN of its last item by its label: the caption went only to the
+    /// members the album went to, and the reply goes to the whole group.
     static func quote(of album: MediaAlbumLog.Album, language: String) -> String {
-        return album.captionText ?? quote(count: album.grid.shape.count, videos: album.grid.shape.videos, language: language)
+        let caption = BeginCaptionRows.isRow(album.caption) ? nil : album.captionText
+        return caption ?? quote(count: album.grid.shape.count, videos: album.grid.shape.videos, language: language)
     }
 
     /// The quote of an album of `count` items, `videos` of them videos, with no caption, written by a device in

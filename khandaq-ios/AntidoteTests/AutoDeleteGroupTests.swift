@@ -12,7 +12,8 @@ import XCTest
  hand and one a server relays (only the member whose serve stored that row, within a minute: version 2.1), an end that
  comes before its message, a message of history that came after its end, the
  ends sent again to a member who joins, the rows a serve leaves out, and the sweep of a group's rows through the delete of
- the group. Khandaq Community has none of it.
+ the group. Khandaq Community has none of it. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the rows of a caption that
+ came in the fields of a BEGIN end with their file.
  */
 final class AutoDeleteGroupTests: XCTestCase {
     private var directory: URL?
@@ -190,6 +191,47 @@ final class AutoDeleteGroupTests: XCTestCase {
         XCTAssertTrue(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor))
         XCTAssertFalse(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor),
                        "its end is let go with it")
+    }
+
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the rows of a caption that came in the fields of the BEGIN of a
+    /// member's file, written as objcTox writes them right after the row of the file, end with it: the author's end of
+    /// the file is theirs.
+    func testTheRowsOfTheCaptionOfABeginEndWithTheirFile() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let fileId = String(repeating: "5C", count: 32)
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "IMG_2041.jpg"
+        file.fileType = .waitingConfirmation
+        file.groupMsgIdHashHex = fileId
+        file.groupSenderPubkey = zaidKey
+        let row = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        row.chatUniqueIdentifier = chat.uniqueIdentifier
+        row.dateInterval = Date().timeIntervalSince1970
+        row.sortTimestamp = row.dateInterval
+        row.groupSenderPeerId = 9
+        row.messageFile = file
+        realmManager.add(row)
+        let written = realmManager.addBeginCaption(texts: ["The sea this morning", "Look"], ofFileRow: row, in: chat,
+                                                   tailSha256: Data(repeating: 0x5A, count: 32), authorKeyHex: zaidKey,
+                                                   relayerKeyHex: nil) as NSArray
+        // Rows of the app's copy of the class, read as the NSArray they come in (OwnCaptionOrderTests).
+        let caption = written.map { unsafeBitCast($0 as AnyObject, to: OCTMessageAbstract.self) }
+        XCTAssertEqual(caption.count, 2, "the profile wrote no caption")
+
+        let sentSeconds = Int64(floor(row.dateInterval)) - 10
+        let fileAnchor = try XCTUnwrap(OCTAutoDelete.anchor(hex: fileId))
+        let authorBytes = try XCTUnwrap(OCTAutoDelete.anchor(hex: zaidKey))
+        let end = try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: .file, anchor: fileAnchor, author: authorBytes,
+                                                              sentSeconds: sentSeconds, period: kOCTAutoDeleteDay))
+        book.takeGroupEndPacket(end, in: chat, senderKey: zaidKey, privately: false)
+        XCTAssertEqual(row.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteDay) * 1000)
+        for one in caption {
+            XCTAssertEqual(one.autoDeleteExpires, row.autoDeleteExpires, "a row of the caption outlives its file")
+            XCTAssertEqual(one.autoDeleteSource, row.autoDeleteSource)
+            XCTAssertEqual(one.autoDeletePeriod, kOCTAutoDeleteDay)
+        }
     }
 
     // MARK: - A relayed end (section 8, rule 1; version 2.1)

@@ -12,7 +12,8 @@ import XCTest
  bindGroupWholeRows) takes the reactions of its later parts in the write that binds it, after the mark of a mention.
  Reply (ChatGroupController startReply), Forward (MessageForwarder.forwardedText), Copy of the menu
  (ChatMessageCopy.of) and Copy of the rows chosen (ChatSelectCopy) take the message a row stands in
- (GroupWholeShown.whole(of:)) and the words of the whole.
+ (GroupWholeShown.whole(of:)) and the words of the whole. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): Reply takes a row
+ of a caption that came in the fields of its file's BEGIN by its file, quoted by its label (BeginCaptionRows).
  */
 final class GroupWholeReactReplyWiringTests: XCTestCase {
     private static let groups = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
@@ -49,8 +50,9 @@ final class GroupWholeReactReplyWiringTests: XCTestCase {
         let reply = try XCTUnwrap(Self.body(of: replyHead, in: tools))
         try ForumTopicWiringTests.assertInOrder(reply, [
             "guard groupTakesOurMessages else {",
-            "let message = GroupWholeShown.whole(of: message)\n",
+            "guard let message = BeginCaptionRows.replyTarget(of: GroupWholeShown.whole(of: message)) else {\n",
             "let wholeWords = message.groupWholeIndex == 1 ? GroupWholeShown.plainBody(of: message) : nil\n",
+            "let quoting = BeginCaptionRows.quote(of: message) ?? quoting\n",
             "closeSearchForTheField()",
             "replyController.startReply(to: message, ",
             "quoting: quoting ?? wholeWords)",

@@ -117,6 +117,28 @@ static BOOL OCTNgcSameHex(NSString *_Nullable one, NSString *_Nullable other)
     return one.length > 0 && other.length > 0 && [one caseInsensitiveCompare:other] == NSOrderedSame;
 }
 
+// Whether a BEGIN of v1 that says these holds: a size within the cap, a size of chunk within a packet, and as many
+// chunks as the two give. Asked on the queue that takes files in, and on the main thread of the row of its offer.
+static BOOL OCTNgcBeginOfV1Holds(uint64_t totalSize, uint32_t chunkPayload, uint32_t totalChunks)
+{
+    if (totalSize < 1 || totalSize > kOCTNgcMaxFileTransferBytes || totalChunks < 1 ||
+        chunkPayload < 1 || chunkPayload > kOCTNgcChunkPayloadMax) {
+        return NO;
+    }
+
+    // KHANDAQ (audit #6): a crafted BEGIN with a huge totalChunks (e.g. 0xFFFFFFFF) passes the >=1
+    // check, then the received[] pre-fill loop of the assembly tries to append ~4 billion NSNumbers -> OOM
+    // crash (remotely triggerable by any group peer). Require totalChunks to exactly match the count
+    // implied by the (already size-capped) totalSize / chunkPayload.
+    uint64_t expectedChunks = (totalSize + chunkPayload - 1) / chunkPayload;
+    // KHANDAQ (audit #6, re-verify): the equality alone is not enough: chunkPayload is attacker-controlled
+    // (only validated >= 1), so totalSize=200MB + chunkPayload=1 still passes with expectedChunks=200M and
+    // OOMs the received[] pre-fill. Every real Khandaq sender uses kOCTNgcChunkPayloadMax, so a legit 200MB
+    // file needs at most ~5.7k chunks; cap generously so a tiny chunkPayload can't inflate the array.
+    uint64_t maxLegitChunks = (kOCTNgcMaxFileTransferBytes + kOCTNgcChunkPayloadMax - 1) / kOCTNgcChunkPayloadMax;
+    return (uint64_t)totalChunks == expectedChunks && expectedChunks <= maxLegitChunks;
+}
+
 // KHANDAQ (MED-16): the free bytes of the volume the file at `path` is on, as the system counts them for what the
 // person asked for (the app's AirFileLimits.freeBytes); -1 when it does not say.
 static int64_t OCTNgcFreeBytesNearPath(NSString *path)
@@ -202,6 +224,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (GRP-28): the key of its row, which the blocks of the row are told: its author's for a sourced file, whoever
 // sends its bytes; else that of the peer that opened it, as originPublicKeyHex.
 @property (nonatomic, copy) NSString *rowPublicKeyHex;
+// KHANDAQ (GRP-16, inbox #77): the id of the row its BEGIN wrote as it came (incomingOfferedRowBlock), which the begin,
+// complete and dropped blocks of the file are told; nil for none, and for one a tap opened.
+@property (nonatomic, copy, nullable) NSString *offeredRowId;
 @end
 
 @implementation OCTNgcIncomingAssembly
@@ -914,6 +939,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // caption of a photo, Android since #281, the desktop since #323) has its callback queued on the main thread before
     // the hop below comes back, and was stored first: older than its photo, above it and on its own.
     NSTimeInterval offeredAt = 0;
+    // KHANDAQ (GRP-16, docs/PARITY.md): and the row itself, written then (incomingOfferedRowBlock), whose id the blocks
+    // of the file carry: the caption that comes right after the offer is stored after its photo, as on Android.
+    NSString *offeredRowId = nil;
 
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rules 6 and 7): a BEGIN of v1 of a row of the
     // history that keeps its author's signature is taken only from the source asked; the row is its author's, whoever
@@ -967,6 +995,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         NSSet<NSString *> *(^namesInUseBlock)(uint32_t) = self.incomingFileNamesInUseBlock;
         namesInUse = namesInUseBlock ? namesInUseBlock(groupNumber) : nil;
         offeredAt = [[NSDate date] timeIntervalSince1970];
+        if (! sourced) {
+            offeredRowId = [self rowOfOfferData:data
+                                    groupNumber:groupNumber
+                                         peerId:peerId
+                               peerPublicKeyHex:peerPublicKeyHex
+                                      directory:directory
+                                      offeredAt:offeredAt];
+        }
     }
 
     // KHANDAQ (PWR-01 step 4b, inbox #87): the data of a file holds toxcore's pace.
@@ -988,7 +1024,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                      data:data
                                                 directory:directory
                                                namesInUse:namesInUse
-                                                offeredAt:offeredAt];
+                                                offeredAt:offeredAt
+                                             offeredRowId:offeredRowId];
                 break;
             case kOCTNgcPktFileBegin:
                 [self handleIncomingBeginWithGroupNumber:groupNumber
@@ -998,7 +1035,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                directory:directory
                                               namesInUse:namesInUse
                                                offeredAt:offeredAt
-                                                 sourced:sourced];
+                                                 sourced:sourced
+                                            offeredRowId:offeredRowId];
                 break;
             case kOCTNgcPktFileChunk:
                 [self handleIncomingChunkWithGroupNumber:groupNumber
@@ -1858,6 +1896,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                   directory:(NSString *)directory
                                  namesInUse:(NSSet<NSString *> *)namesInUse
                                   offeredAt:(NSTimeInterval)offeredAt
+                               offeredRowId:(nullable NSString *)offeredRowId
 {
     if (data.length <= kOCTNgcSingleFileHeader || data.length > kOCTNgcMaxPacketSize) {
         return;
@@ -1887,11 +1926,19 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     if (! [payload writeToFile:localName atomically:YES]) {
         OCTLogWarn(@"NGC group file: cannot write incoming single file %@", localName);
+        [self dropOfferedRowId:offeredRowId
+                   groupNumber:groupNumber
+              peerPublicKeyHex:peerPublicKeyHex
+                      msgIdHex:msgIdHex];
         return;
     }
     // KHANDAQ (task 18, I8; docs/DESIGN-spaces.md F12): in the open second space it is kept sealed.
     if ([OCTSpaceFiles isInSpace:localName] && ! [OCTSpaceFiles sealInPlace:localName]) {
         [[NSFileManager defaultManager] removeItemAtPath:localName error:nil];
+        [self dropOfferedRowId:offeredRowId
+                   groupNumber:groupNumber
+              peerPublicKeyHex:peerPublicKeyHex
+                      msgIdHex:msgIdHex];
         return;
     }
 
@@ -1914,7 +1961,35 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                    fileSize:fileSize
                                    msgIdHex:msgIdHex
                                   offeredAt:offeredAt
-                                     sentAt:sentAt];
+                                     sentAt:sentAt
+                                      rowId:offeredRowId];
+}
+
+/**
+ * KHANDAQ (GRP-16, docs/PARITY.md): the row written as the offer of a file came (incomingOfferedRowBlock) ends as a
+ * file that came to nothing ends: the queue took nothing of its offer in, or its file is dropped. Told as a file
+ * dropped is, with the id of that row. Nothing for no row. On the queue that takes files in.
+ */
+- (void)dropOfferedRowId:(nullable NSString *)rowId
+             groupNumber:(uint32_t)groupNumber
+        peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+                msgIdHex:(NSString *)msgIdHex
+{
+    if (rowId.length == 0) {
+        return;
+    }
+    void (^ofRow)(uint32_t, NSString *, NSString *, NSString *) = self.incomingDroppedOfRowBlock;
+    OCTNgcGroupFileTransferIncomingDroppedBlock dropped = self.incomingDroppedBlock;
+
+    OCTLogInfo(@"NGC group file %@: the row of its offer ends", OCTNgcShortMsgId(msgIdHex));
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (ofRow) {
+            ofRow(groupNumber, peerPublicKeyHex, msgIdHex, rowId);
+        }
+        else if (dropped) {
+            dropped(groupNumber, peerPublicKeyHex, msgIdHex);
+        }
+    });
 }
 
 // KHANDAQ (0.2.56): the complete block writes the file's row in the Realm, which lives on the main thread.
@@ -1929,10 +2004,18 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  msgIdHex:(NSString *)msgIdHex
                                 offeredAt:(NSTimeInterval)offeredAt
                                    sentAt:(NSTimeInterval)sentAt
+                                    rowId:(nullable NSString *)rowId
 {
     OCTNgcGroupFileTransferIncomingFileBlock completeBlock = self.incomingCompleteBlock;
+    // KHANDAQ (GRP-16): a file whose row was written as its offer came comes into that row.
+    OCTNgcGroupFileTransferIncomingRowBlock ofRow = rowId.length > 0 ? self.incomingCompleteOfRowBlock : nil;
 
     dispatch_async(dispatch_get_main_queue(), ^{
+        if (ofRow) {
+            ofRow(groupNumber, peerId, peerPublicKeyHex, fileName, filePath, fileSize, msgIdHex, offeredAt, sentAt,
+                  rowId);
+            return;
+        }
         completeBlock(groupNumber, peerId, peerPublicKeyHex, fileName, filePath, fileSize, msgIdHex, offeredAt, sentAt);
     });
 }
@@ -1945,6 +2028,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                 namesInUse:(NSSet<NSString *> *)namesInUse
                                  offeredAt:(NSTimeInterval)offeredAt
                                    sourced:(nullable OCTNgcSourcedFile *)sourced
+                              offeredRowId:(nullable NSString *)offeredRowId
 {
     if (data.length < kOCTNgcFileBeginHeader) {
         return;
@@ -2043,6 +2127,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (version == kOCTLargeFileVersionV2) {
         OCTLargeFileBeginV2 *begin = [OCTLargeFileRules parseBeginV2:data];
         if (! begin || begin.sizeBytes <= kOCTLargeFileV1GroupCapBytes) {
+            [self dropOfferedRowId:offeredRowId
+                       groupNumber:groupNumber
+                  peerPublicKeyHex:peerPublicKeyHex
+                          msgIdHex:msgIdHex];
             return;
         }
         [self openAssemblyWithGroupNumber:groupNumber
@@ -2061,26 +2149,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                namesInUse:namesInUse
                                 offeredAt:offeredAt
                                    sentAt:sentAt
-                                  sourced:nil];
+                                  sourced:nil
+                             offeredRowId:offeredRowId];
         return;
     }
 
-    if (totalSize < 1 || totalSize > kOCTNgcMaxFileTransferBytes || totalChunks < 1 ||
-        chunkPayload < 1 || chunkPayload > kOCTNgcChunkPayloadMax) {
-        return;
-    }
-
-    // KHANDAQ (audit #6): a crafted BEGIN with a huge totalChunks (e.g. 0xFFFFFFFF) passes the >=1
-    // check, then the received[] pre-fill loop below tries to append ~4 billion NSNumbers -> OOM
-    // crash (remotely triggerable by any group peer). Require totalChunks to exactly match the count
-    // implied by the (already size-capped) totalSize / chunkPayload.
-    uint64_t expectedChunks = (totalSize + chunkPayload - 1) / chunkPayload;
-    // KHANDAQ (audit #6, re-verify): the equality alone is not enough — chunkPayload is attacker-controlled
-    // (only validated >= 1), so totalSize=200MB + chunkPayload=1 still passes with expectedChunks=200M and
-    // OOMs the received[] pre-fill. Every real Khandaq sender uses kOCTNgcChunkPayloadMax, so a legit 200MB
-    // file needs at most ~5.7k chunks; cap generously so a tiny chunkPayload can't inflate the array.
-    uint64_t maxLegitChunks = (kOCTNgcMaxFileTransferBytes + kOCTNgcChunkPayloadMax - 1) / kOCTNgcChunkPayloadMax;
-    if ((uint64_t)totalChunks != expectedChunks || expectedChunks > maxLegitChunks) {
+    if (! OCTNgcBeginOfV1Holds(totalSize, chunkPayload, totalChunks)) {
+        [self dropOfferedRowId:offeredRowId
+                   groupNumber:groupNumber
+              peerPublicKeyHex:peerPublicKeyHex
+                      msgIdHex:msgIdHex];
         return;
     }
 
@@ -2102,7 +2180,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                            namesInUse:namesInUse
                             offeredAt:offeredAt
                                sentAt:sentAt
-                              sourced:sourced];
+                              sourced:sourced
+                         offeredRowId:offeredRowId];
 }
 
 /**
@@ -2128,8 +2207,18 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                        offeredAt:(NSTimeInterval)offeredAt
                                                           sentAt:(NSTimeInterval)sentAt
                                                          sourced:(nullable OCTNgcSourcedFile *)sourced
+                                                    offeredRowId:(nullable NSString *)offeredRowId
 {
+    // KHANDAQ (GRP-16): an offer whose row was written as it came, of which nothing is taken in, ends that row.
+    void (^dropRow)(void) = ^{
+        [self dropOfferedRowId:offeredRowId
+                   groupNumber:groupNumber
+              peerPublicKeyHex:peerPublicKeyHex
+                      msgIdHex:msgIdHex];
+    };
+
     if (directory.length == 0) {
+        dropRow();
         return nil;
     }
 
@@ -2137,6 +2226,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // one. Last check before the file is created, so neither a malformed BEGIN nor one we cannot store
     // anyway can cause eviction churn.
     if (! [self makeRoomForNewIncomingAssembly]) {
+        dropRow();
         return nil;
     }
 
@@ -2151,6 +2241,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSString *partialPath = [[self class] partialPathForGroupFilePath:outPath msgIdHex:msgIdHex];
 
     if (! [[NSFileManager defaultManager] createFileAtPath:partialPath contents:nil attributes:nil]) {
+        dropRow();
         return nil;
     }
 
@@ -2166,6 +2257,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         // KHANDAQ (audit A38): the empty file already exists — don't leave it behind in the group's
         // incoming directory when the assembly never starts.
         [[NSFileManager defaultManager] removeItemAtPath:partialPath error:nil];
+        dropRow();
         return nil;
     }
 
@@ -2206,6 +2298,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
     assembly.lastActivityTime = [NSDate timeIntervalSinceReferenceDate];   // KHANDAQ (audit A38)
     assembly.sentAt = sentAt;   // KHANDAQ (GRP-24)
+    assembly.offeredRowId = offeredRowId;   // KHANDAQ (GRP-16)
     assembly.received = [NSMutableArray arrayWithCapacity:totalChunks];
     assembly.nackWindow = [OCTLargeFileNackWindow new];
 
@@ -2231,7 +2324,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         [self startNackTimerForAssembly:assembly assemblyKey:assemblyKey];
     }
 
-    if (self.incomingBeginBlock) {
+    // KHANDAQ (GRP-16): a BEGIN whose row was written as it came tells that row.
+    OCTNgcGroupFileTransferIncomingRowBlock ofRow = offeredRowId.length > 0 ? self.incomingBeginOfRowBlock : nil;
+    if (ofRow) {
+        NSString *displayName = assembly.displayFilename.length > 0 ? assembly.displayFilename : assembly.filename;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            ofRow(groupNumber, peerId, assembly.rowPublicKeyHex, displayName, assembly.outPath, assembly.totalSize,
+                  msgIdHex, offeredAt, sentAt, offeredRowId);
+        });
+    }
+    else if (self.incomingBeginBlock) {
         NSString *displayName = assembly.displayFilename.length > 0 ? assembly.displayFilename : assembly.filename;
         dispatch_async(dispatch_get_main_queue(), ^{
             self.incomingBeginBlock(groupNumber,
@@ -2265,6 +2367,90 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  fileSize:[self readU64BEFromData:data offset:299]
                                    sentAt:[OCTLargeFileRules createdSentMsOfPacket:data] / 1000.0
                                      what:@"BEGIN"];
+}
+
+/**
+ * KHANDAQ (GRP-16, docs/PARITY.md, inbox #77): the row of the file of one packet or of the BEGIN in `data`, written
+ * now, as its offer came (incomingOfferedRowBlock), and its id; nil for none. Asked only of a file the queue takes in:
+ * what the packet says holds as the queue asks it to, and the file is neither coming nor complete here lately. What a
+ * BEGIN of v1 tells of its photo or video before the bytes is kept first (OCTBeginTail). On the main thread, after the
+ * downloads rule took the file.
+ */
+- (nullable NSString *)rowOfOfferData:(NSData *)data
+                          groupNumber:(uint32_t)groupNumber
+                               peerId:(uint32_t)peerId
+                     peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+                            directory:(NSString *)directory
+                            offeredAt:(NSTimeInterval)offeredAt
+{
+    NSString *_Nullable (^offered)(uint32_t, uint32_t, NSString *, NSString *, uint64_t, NSString *, NSTimeInterval,
+                                   NSTimeInterval, BOOL) = self.incomingOfferedRowBlock;
+
+    if (! offered || directory.length == 0 || data.length < 40) {
+        return nil;
+    }
+
+    const uint8_t *bytes = data.bytes;
+    const uint8_t pkt = bytes[7];
+    uint64_t fileSize = 0;
+
+    if (pkt == kOCTNgcPktFileSingle) {
+        if (data.length <= kOCTNgcSingleFileHeader || data.length > kOCTNgcMaxPacketSize) {
+            return nil;
+        }
+        fileSize = data.length - kOCTNgcSingleFileHeader;
+        if (fileSize > kOCTNgcMaxFileTransferBytes) {
+            return nil;
+        }
+    }
+    else if (pkt == kOCTNgcPktFileBegin && data.length < kOCTNgcFileBeginHeader) {
+        return nil;
+    }
+    else if (pkt == kOCTNgcPktFileBegin && bytes[6] == kOCTLargeFileVersionV2) {
+        OCTLargeFileBeginV2 *begin = [OCTLargeFileRules parseBeginV2:data];
+        if (! begin || begin.sizeBytes <= kOCTLargeFileV1GroupCapBytes) {
+            return nil;
+        }
+        fileSize = begin.sizeBytes;
+    }
+    else if (pkt == kOCTNgcPktFileBegin) {
+        fileSize = [self readU64BEFromData:data offset:299];
+        if (! OCTNgcBeginOfV1Holds(fileSize, [self readU32BEFromData:data offset:307],
+                                   [self readU32BEFromData:data offset:311])) {
+            return nil;
+        }
+    }
+    else {
+        return nil;
+    }
+
+    // Told by the name it came with, as the queue tells it ("file" for none).
+    NSString *fileName = [self utf8FilenameFromData:data offset:44 length:255];
+    NSData *msgId = [data subdataWithRange:NSMakeRange(8, 32)];
+    NSString *assemblyKey = [self assemblyKeyForGroupNumber:groupNumber msgId:msgId];
+
+    @synchronized (self.assemblies) {
+        if (self.assemblies[assemblyKey] || [self isAssemblyKeyCompletedLately:assemblyKey atMs:self.nowMsBlock()]) {
+            return nil;
+        }
+    }
+
+    NSString *msgIdHex = [OCTTox binToHexString:(uint8_t *)msgId.bytes length:msgId.length];
+    // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what a BEGIN of v1 tells of its photo or video before
+    // the bytes, kept before its row is written, as the queue keeps it: the row is drawn with it from the first.
+    if (pkt == kOCTNgcPktFileBegin) {
+        [OCTBeginTail keepTheirs:[OCTBeginTail tailOfBegin:data] fileId:msgIdHex];
+    }
+
+    return offered(groupNumber,
+                   peerId,
+                   peerPublicKeyHex,
+                   fileName,
+                   fileSize,
+                   msgIdHex,
+                   offeredAt,
+                   [OCTLargeFileRules createdSentMsOfPacket:data] / 1000.0,
+                   pkt == kOCTNgcPktFileSingle);
 }
 
 /// KHANDAQ (GRP-33): whether the group's moderation keeps out the file of one packet or the BEGIN in `data`
@@ -2433,7 +2619,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                             namesInUse:namesInUse
                                              offeredAt:0
                                                 sentAt:0
-                                               sourced:sourced];
+                                               sourced:sourced
+                                          offeredRowId:nil];
         }
 
         if (! coming) {
@@ -2811,7 +2998,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                    fileSize:assembly.totalSize
                                    msgIdHex:msgIdHex
                                   offeredAt:0
-                                     sentAt:assembly.sentAt];
+                                     sentAt:assembly.sentAt
+                                      rowId:assembly.offeredRowId];
 }
 
 /**
@@ -2900,6 +3088,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         });
     }
 
+    // KHANDAQ (GRP-16): one whose row was written as its offer came tells that row.
+    if (assembly.offeredRowId.length > 0 && self.incomingDroppedOfRowBlock && assembly.msgId.length > 0) {
+        [self dropOfferedRowId:assembly.offeredRowId
+                   groupNumber:assembly.groupNumber
+              peerPublicKeyHex:assembly.rowPublicKeyHex
+                      msgIdHex:[OCTTox binToHexString:assembly.msgId.bytes length:assembly.msgId.length]];
+        return;
+    }
     // KHANDAQ (0.2.57): the file's card said it was coming, and nothing ended it until the next start of the
     // app: the sender does not send this file again, and a BEGIN of it would open a new assembly anyway.
     OCTNgcGroupFileTransferIncomingDroppedBlock droppedBlock = self.incomingDroppedBlock;

@@ -35,13 +35,15 @@ final class ForumTopicWiringTests: XCTestCase {
     private static let decides = "messageAbstract\\.(messageText|messageFile|groupPrivateMessage|groupSystemMessage"
         + "|groupHistorySync|groupSenderPeerId|groupPrivatePeerPubkey|chatUniqueIdentifier|dateInterval|sortTimestamp"
         + "|tssent|tsrcvd)\\s*=[^=]"
-    /// The writes of rows of ours to a group that add their rows in a write of their own (task 50,
-    /// docs/LONG-TEXTS.md 7.1): a text in its messages, a caption, a text that waited whole in its parts. Each places
-    /// each row right before it adds it, and asks for the walk after the write.
+    /// The writes of rows to a group that add their rows in a write of their own: ours (task 50, docs/LONG-TEXTS.md
+    /// 7.1), a text in its messages, a caption, a text that waited whole in its parts; and the rows of a member's
+    /// caption that came in the fields of a BEGIN (GRP-37, docs/LARGE-FILES.md 11.4). Each places each row right
+    /// before it adds it, and asks for the walk after the write.
     private static let placedWrites = [
         "addOwnGroupTexts:type:chat:messageIds:firstMs:",
         "addOwnGroupCaptionTexts:chat:firstMs:",
         "splitGroupPendingMessage:intoParts:messageIds:chat:",
+        "addBeginCaptionTexts:ofFileRow:inChat:tailSha256:authorKeyHex:relayerKeyHex:",
     ]
     /// The rows of a person, which stand in no topic. KHANDAQ (MSG-47): the add that knows how long the link had stood
     /// and where the message a text quotes stands; the add before it hands its rows on to it.
@@ -74,12 +76,12 @@ final class ForumTopicWiringTests: XCTestCase {
         try Self.assertInOrder(helper, ["dispatch_sync(self.queue", "[self.realm beginWriteTransaction];",
                                         "[OCTForumTopicPlaces placeRow:message inChat:chat realm:self.realm];",
                                         "[self.realm addObject:message];", "[self.realm commitWriteTransaction];"])
-        // Each add of a row of a chat: the eight through that write, the live text and the three writes of ours in
-        // their own, the rows of a person (addMessageAbstractWithChat:...) as before.
+        // Each add of a row of a chat: the eight through that write, the live text and the four writes in their own,
+        // the rows of a person (addMessageAbstractWithChat:...) as before.
         XCTAssertEqual(Self.count(Self.placedAdd, in: source), Self.placedAdds.count)
         XCTAssertEqual(Self.count("[OCTForumTopicPlaces placeRow:", in: source), 2 + Self.placedWrites.count)
         XCTAssertEqual(Self.count("[self addObject:messageAbstract]", in: source), 1)
-        // The three writes of ours: each row in the write, right after its place.
+        // The four writes: each row in the write, right after its place.
         for selector in Self.placedWrites {
             let write = try XCTUnwrap(methods[selector], selector)
             XCTAssertNil(Self.firstMissing(of: ["dispatch_sync(self.queue", "[self.realm beginWriteTransaction];",
@@ -195,7 +197,7 @@ final class ForumTopicWiringTests: XCTestCase {
                                                 "[self walkTopicTimesIfWantedOfChat:chatId];"], in: write),
                          "\(selector) asks for the walk after its write")
         }
-        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 7,
+        XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 8,
                        "after each write that places a row or labels a group")
         let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
         try Self.assertInOrder(open, ["_topicWalkQueue = dispatch_queue_create(\"OCTRealmManager topic walk\"",

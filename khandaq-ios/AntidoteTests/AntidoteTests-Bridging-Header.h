@@ -2062,3 +2062,19 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
               selfRole:(OCTToxGroupRole)selfRole
             isSelfPeer:(BOOL)isSelfPeer NS_SWIFT_NAME(canSetPeerRole(_:peerRole:selfRole:isSelfPeer:));
 @end
+
+// 29.12.2026 (GRP-37, docs/LARGE-FILES.md 11.4): the fields of a group BEGIN as iOS reads them (OCTBeginCaption.h,
+// Foundation only), which BeginCaptionFieldsTests runs against the vectors; the rows of a caption that came in them as
+// the profile writes them (BeginCaptionRowsTests), and the outbox of a group, which never holds one of them
+// (GroupBeginCaptionTests). objcTox is unchanged by these declarations.
+#import <objcTox/OCTBeginCaption.h>
+@interface OCTRealmManager (BeginCaptions)
+- (nonnull NSArray<OCTMessageAbstract *> *)addBeginCaptionTexts:(nonnull NSArray<NSString *> *)texts
+                                                      ofFileRow:(nonnull OCTMessageAbstract *)fileRow
+                                                         inChat:(nonnull OCTChat *)chat
+                                                     tailSha256:(nonnull NSData *)tailSha256
+                                                   authorKeyHex:(nonnull NSString *)authorKeyHex
+                                                  relayerKeyHex:(nullable NSString *)relayerKeyHex
+    NS_SWIFT_NAME(addBeginCaption(texts:ofFileRow:in:tailSha256:authorKeyHex:relayerKeyHex:));
+- (nonnull RLMResults *)pendingGroupMessagesForChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(pendingGroupMessages(for:));
+@end

@@ -10,8 +10,9 @@ import XCTest
  read into objects (ChatListContent.unreadCount, holdsUnread). Each case holds it against what reading every row said,
  MediaAlbumLog.unreadCount over all the rows after the read date, on rows of each kind as objcTox stores them, of a
  person and of a group: ours, the lines of a group, rows past their end, synced rows with a key and without, albums with
- their captions, forwarded files and circles with their lines, the rows of hidden members and of those shown again; at
- the read date, at the ends of a caption's 5 s, and with a row of the author between a file and its line.
+ their captions, forwarded files and circles with their lines, the rows of hidden members and of those shown again, the
+ rows of a caption that came in the fields of a BEGIN; at the read date, at the ends of a caption's 5 s, and with a row
+ of the author between a file and its line.
  */
 final class UnreadCountQueryTests: XCTestCase {
     private let t0: TimeInterval = 1_800_000_000
@@ -236,6 +237,29 @@ final class UnreadCountQueryTests: XCTestCase {
         XCTAssertEqual(ChatListContent.unreadCount(for: another, submanagerGroups: bed.groups, submanagerObjects: bed.objects),
                        2, "a row of another member does not stand between")
         assertSame(another, bed, "another member's row between")
+    }
+
+    // MARK: - The caption of a BEGIN
+
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the rows of a caption that came in the fields of a member's BEGIN,
+    /// written as objcTox writes them right after the row of their file, count for nothing: the file counts one, as
+    /// reading every row says, and a text of the member after them one more.
+    func testTheRowsOfTheCaptionOfABeginCountForNothing() throws {
+        let bed = try Bed(self)
+        let group = try bed.chat(group: true)
+        let file = try groupFile(id: String(repeating: "C4", count: 32), by: 1, at: t0 + 10, in: group)
+        try bed.store([file])
+        let written = bed.realmManager.addBeginCaption(texts: ["The sea this morning", "Look"], ofFileRow: file,
+                                                       in: group, tailSha256: Data(repeating: 0x5A, count: 32),
+                                                       authorKeyHex: UnreadCountQueryTests.keys[1],
+                                                       relayerKeyHex: nil) as NSArray
+        XCTAssertEqual(written.count, 2, "the profile wrote no caption")
+        try bed.store([try groupText("And this", by: 1, at: t0 + 20, in: group)])
+        try bed.readUpTo(t0, group)
+        let count = ChatListContent.unreadCount(for: group, submanagerGroups: bed.groups,
+                                                submanagerObjects: bed.objects)
+        XCTAssertEqual(count, 2, "a row of the caption counted")
+        assertSame(group, bed, "the caption of a BEGIN")
     }
 
     // MARK: - Hidden members

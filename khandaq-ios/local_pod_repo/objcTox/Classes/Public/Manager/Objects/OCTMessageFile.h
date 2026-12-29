@@ -119,6 +119,13 @@
 @property (nullable) NSData *fileTail;
 
 /**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4; schema 60): on a member's file whose caption came in the fields of
+ * a BEGIN or of the tail of a record, the hash of the bytes it came in (OCTBeginCaption tailSha256): its rows are
+ * written once, and a later BEGIN or record of the file writes nothing. nil on every other row.
+ */
+@property (nullable) NSData *beginCaptionTail;
+
+/**
  * KHANDAQ (review of PR #283): whether `header` goes beside a file as its reply (packets 191 and 0x45): a reply header
  * with an empty body that ends exactly with "[KQ/end]\n", of 1..1300 bytes of UTF-8. A file sent with any other goes
  * without a reply.

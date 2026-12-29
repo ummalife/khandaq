@@ -179,6 +179,15 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
 @property (nullable) NSString *groupWholeFirst;
 @property NSInteger groupWholeIndex;
 
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4; schema 60): on a row of a caption that came in the fields of the
+ * BEGIN of a member's file, or in the tail of the record of that file, the uniqueIdentifier of the row of that file.
+ * Not the id of the file: two rows of a group can have one (a member's BEGIN with the id of another's file has a row of
+ * its own), and each takes its own caption. Such a row never goes as a text of the group, no serve sends it, it has no
+ * Edit, and a reply or a reaction to it is one to the row of its file. nil on every other row.
+ */
+@property (nullable) NSString *beginCaptionOf;
+
 @property BOOL edited;
 @property NSTimeInterval editedTimestamp;
 @property BOOL editPending;

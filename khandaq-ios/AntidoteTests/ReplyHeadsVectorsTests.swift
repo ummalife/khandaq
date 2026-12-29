@@ -82,6 +82,32 @@ final class ReplyHeadsVectorsTests: XCTestCase {
         XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(asked) heads differ:\n" + wrong.joined(separator: "\n"))
     }
 
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): every case of a caption that came in the fields of a file's BEGIN
+    /// ("beginCaptions"), on the rows of a group as objcTox keeps them. A reply begun as the screen begins one
+    /// (ChatGroupController.startReply), to the file or to a row of its caption, names the file by its id, its author
+    /// and its time, and quotes the label of the file, or of its album, alone; a reply to a text quotes the text, and
+    /// one to a photo whose caption came as a text that caption, as before.
+    func testEveryCaseOfACaptionInTheFieldsOfABegin() throws {
+        let cases = try XCTUnwrap(try Self.heads()["beginCaptions"] as? [[String: Any]], "no cases of the BEGIN")
+        XCTAssertEqual(cases.count, 6)
+        let realmManager = try profile()
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        kept.append(objects)
+        var wrong: [String] = []
+        var asked = 0
+        for (at, one) in cases.enumerated() {
+            let chat = try store(one, number: at + 1, in: realmManager)
+            XCTAssertTrue(chat.group, "\(chat.number). \(chat.says)")
+            let albums = MediaAlbumLog.build(messages: chat.messages, isGroup: true, nowMs: 0, withheld: chat.withholds)
+            for write in one["writes"] as? [[String: Any]] ?? [] {
+                asked += 1
+                wrong += self.wrong(beginCaption: write, albums: albums, objects: objects, in: chat)
+            }
+        }
+        XCTAssertEqual(asked, 16)
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(asked) replies differ:\n" + wrong.joined(separator: "\n"))
+    }
+
     /// Every draft of a reply, those kept by older versions with them, as it comes back and goes out
     /// (ChatReplyController.restoredMeta), and what stands over the field.
     func testEveryDraftOfTheHeads() throws {
@@ -298,6 +324,17 @@ final class ReplyHeadsVectorsTests: XCTestCase {
         for (place, row) in (one["log"] as? [[String: Any]] ?? []).enumerated() {
             let message = try self.row(row, place: place, of: number, group: group, known: known)
             message.chatUniqueIdentifier = chatId
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row of a caption that came in the fields of the BEGIN of
+            // the file of row `inBegin`, as objcTox marks it: the uniqueIdentifier of the row of its file, and the hash
+            // of the tail it came in on the file, whose id every file of a group keeps.
+            if let fileRow = Self.int(row["inBegin"]) {
+                let file = try XCTUnwrap(rows[fileRow]?.messageFile, "\(chatId): row \(fileRow) is no file")
+                message.beginCaptionOf = rows[fileRow]?.uniqueIdentifier
+                file.beginCaptionTail = Data(repeating: 0x5A, count: 32)
+                if file.groupMsgIdHashHex == nil {
+                    file.groupMsgIdHashHex = String(repeating: "C4", count: 31) + String(format: "%02X", fileRow)
+                }
+            }
             realm.add(message)
             rows[try XCTUnwrap(Self.int(row["row"]))] = message
         }
@@ -378,7 +415,8 @@ final class ReplyHeadsVectorsTests: XCTestCase {
         }
         else {
             let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
-            file.fileName = row["name"] as? String ?? (kind == "file" ? "report.pdf" : "photo \(place).png")
+            file.fileName = row["name"] as? String
+                ?? (kind == "file" ? "report.pdf" : kind == "video" ? "clip \(place).mp4" : "photo \(place).png")
             if let album = row["album"] as? [String: Any] {
                 let of = UInt8(Self.int(album["of"]) ?? 1)
                 let tag = MediaAlbum.Tag(album: String(repeating: String(format: "%02x", 0x40 + of), count: 8),
@@ -406,10 +444,11 @@ final class ReplyHeadsVectorsTests: XCTestCase {
                     message.groupPrivatePeerPubkey = key
                 }
                 else {
-                    // The history brought it with a key and a name of its choice.
+                    // The history brought it with a key and a name of its choice, through the member `via`.
                     message.groupHistorySync = true
                     message.messageText?.groupSenderPubkey = key
                     message.messageFile?.groupSenderPubkey = key
+                    message.groupRelayerPubkey = (row["via"] as? String).flatMap { Self.key(of: $0, group: group) }
                 }
                 message.messageText?.groupPeerName = name
                 message.messageFile?.groupPeerName = name
@@ -532,6 +571,77 @@ final class ReplyHeadsVectorsTests: XCTestCase {
         let asked = (try? JSONSerialization.data(withJSONObject: read, options: [.sortedKeys]))
             .flatMap { String(data: $0, encoding: .utf8) } ?? "\(read)"
         return ["\(chat.number). \(chat.says) \(asked): \(got), not \(want)"]
+    }
+
+    /// A reply begun to the row of `write`, of a case of the captions of a BEGIN, as the screen begins one
+    /// (ChatGroupController.startReply): a whole by its first part, a row of such a caption by its file, quoted by the
+    /// label of the file or of its album (BeginCaptionRows.quote), any other item of an album by its album
+    /// (MediaAlbumActions.quote), any other picture by the caption the screen shows under it (captionShown). The id,
+    /// the key, the name, the bar, the time and the words it carries.
+    private func wrong(beginCaption write: [String: Any], albums: MediaAlbumLog, objects: OCTSubmanagerObjects,
+                       in chat: CaseChat) -> [String] {
+        let says = "\(chat.number). \(chat.says)"
+        guard let number = Self.int(write["row"]), let row = chat.rows[number] else {
+            return ["\(says) No row \(write)"]
+        }
+        guard let target = BeginCaptionRows.replyTarget(of: GroupWholeShown.whole(of: row)) else {
+            return ["\(says) Row \(number): no reply begins, its file is gone"]
+        }
+        let replies = ChatReplyController()
+        replies.captionOf = { Self.captionShown(under: $0, albums: albums, in: chat) }
+        let album = albums.album(containing: target).map { MediaAlbumActions.quote(of: $0) }
+        let quoting = BeginCaptionRows.quote(of: target) ?? album
+        let own = ChatReplyController.OwnAuthor(name: chat.name(of: "me"), publicKey: Self.key(of: "me", group: true))
+        replies.startReply(to: target, submanagerObjects: objects, own: own, theme: ThemeAppearance.resolvedTheme(),
+                           withholdsAuthor: chat.withholds(target), quoting: quoting)
+        guard let meta = replies.pendingMeta else {
+            return ["\(says) Row \(number): no reply begins"]
+        }
+        var wrong: [String] = []
+        let named = Self.int(write["id"]).flatMap { chat.rows[$0] }
+        if named.map({ MessageReplyHelper.stableLocalId($0.uniqueIdentifier ?? "") }) != meta.localMessageId {
+            wrong.append("\(says) Row \(number): names another message than row \(String(describing: write["id"]))")
+        }
+        let want = describe(tail: Self.tail(of: write["author"] as? String, group: true),
+                            name: write["name"] as? String ?? "",
+                            over: write["over"] as? String ?? "?")
+        let got = describeSent(meta)
+        if got != want {
+            wrong.append("\(says) Row \(number): \(got), not \(want)")
+        }
+        let carried = MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "Thank you")).reply
+        if carried?.sortTimestampMs != Self.start + Self.int64(write["ms"]) {
+            wrong.append("\(says) Row \(number): carries \(String(describing: carried?.sortTimestampMs)), "
+                         + "not \(Self.start + Self.int64(write["ms"]))")
+        }
+        if carried?.previewText != write["words"] as? String {
+            wrong.append("\(says) Row \(number): quotes \(String(describing: carried?.previewText)), "
+                         + "not \(String(describing: write["words"]))")
+        }
+        return wrong
+    }
+
+    /// The caption the screen shows under `file` (ChatGroupController.captionShown): its album's under an item of an
+    /// album, else the text right after it in the log, by its author and within its 5 s (ChatGroupController.isCaption,
+    /// short of its other rules, which no case of the BEGIN asks for).
+    private static func captionShown(under file: OCTMessageAbstract, albums: MediaAlbumLog,
+                                     in chat: CaseChat) -> OCTMessageAbstract? {
+        guard file.messageFile != nil else {
+            return nil
+        }
+        if let album = albums.album(containing: file) {
+            return album.caption
+        }
+        // The log is the newest first: the row after the file stands before it.
+        let place = chat.messages.indexOfObject(file)
+        guard place > 0, let next = chat.messages.object(at: place - 1), next.messageFile == nil,
+              !(next.messageText?.text ?? "").isEmpty, next.isOutgoing() == file.isOutgoing(),
+              (0 ... 5).contains(next.dateInterval - file.dateInterval),
+              let author = MediaAlbumLog.captionAuthor(of: file, withheld: chat.withholds),
+              MediaAlbumLog.captionAuthor(of: next, withheld: chat.withholds) == author else {
+            return nil
+        }
+        return next
     }
 
     private func describe(tail: String, name: String, over: String) -> String {

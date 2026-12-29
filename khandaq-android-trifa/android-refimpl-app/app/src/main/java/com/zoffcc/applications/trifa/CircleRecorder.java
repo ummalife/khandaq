@@ -489,8 +489,9 @@ final class CircleRecorder implements CircleOverlay.Actions
      */
     static void sweep(final Context context)
     {
+        final Context app = context.getApplicationContext();
         final File dir = new File(context.getCacheDir(), DIR);
-        WORK.execute(() -> sweepNow(dir, MADE));
+        WORK.execute(() -> sweepNow(app, dir, MADE));
     }
 
     /** The file of a new circle in {@code dir}, its name kept as one this process began before the file is made. */
@@ -533,10 +534,13 @@ final class CircleRecorder implements CircleOverlay.Actions
         }
     }
 
-    /** On the worker thread: each file in {@code dir} but those of the circles named in {@code names} is deleted. */
-    private static void sweepNow(final File dir, final Set<String> names)
+    /**
+     * On the worker thread: each file in {@code dir} but those of the circles named in {@code names} is deleted, and
+     * only in a folder of the app's own (DeleteGuard): one the guard refuses keeps all it holds.
+     */
+    private static void sweepNow(final Context context, final File dir, final Set<String> names)
     {
-        final File[] files = dir.listFiles();
+        final File[] files = DeleteGuard.allows(context, dir) ? dir.listFiles() : null;
         if (files == null)
         {
             return;

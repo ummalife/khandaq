@@ -2,12 +2,15 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -37,10 +40,11 @@ import static org.junit.Assert.assertTrue;
  * that records is dropped, as before, and one still being finished after Stop comes to its preview so. The circle
  * goes with its conversation, and nothing is said: at Back, as its screen is destroyed (built again too) and as
  * another conversation comes in front, where a circle let go to be sent still goes; and the files that an app the
- * system stopped left in the cache are deleted as a conversation opens, never one this process began. The recorder
- * is made as begin() makes it, without the camera and the codecs (CircleFramesTest), and with no overlay, whose
- * drawings need the app's resources, which the unit tests lack: the player's work runs on the app's player, the
- * overlay's wiring is read from its source, and CircleOverlayFocusDeviceTest runs the overlay on a device.
+ * system stopped left in the cache are deleted as a conversation opens, never one this process began, and only in a
+ * folder of the app's own (DeleteGuard). The recorder is made as begin() makes it, without the camera and the
+ * codecs (CircleFramesTest), and with no overlay, whose drawings need the app's resources, which the unit tests
+ * lack: the player's work runs on the app's player, the overlay's wiring is read from its source, and
+ * CircleOverlayFocusDeviceTest runs the overlay on a device.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -48,6 +52,10 @@ public class CirclePreviewHoldTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final float EPS = 1e-4f;
+
+    /** A folder outside the app's own, deleted after the test. */
+    @Rule
+    public final TemporaryFolder elsewhere = new TemporaryFolder();
 
     private final List<ActivityController<Activity>> screens = new ArrayList<>();
     /** What the recorder said over its conversation, in turn. */
@@ -333,6 +341,28 @@ public class CirclePreviewHoldTest
             assertTrue("begun while the sweep waited: " + f.getName(), f.exists());
             assertTrue(f.delete());
         }
+    }
+
+    @Test
+    public void the_sweep_goes_only_into_a_folder_of_the_apps_own() throws Exception
+    {
+        final Context app = ApplicationProvider.getApplicationContext();
+        final File cache = elsewhere.newFolder("cache");
+        final Context outside = new ContextWrapper(app)
+        {
+            @Override
+            public File getCacheDir()
+            {
+                return cache;
+            }
+        };
+        final File dir = new File(cache, "circles");
+        assertTrue(dir.mkdirs());
+        assertFalse("a folder of the test that is not the app's own", DeleteGuard.allows(app, dir));
+        final File old = touch(new File(dir, "circle_0f0e0d0c.mp4"));
+        CircleRecorder.sweep(outside);
+        work();
+        assertTrue("a folder the delete guard refuses keeps its files", old.exists());
     }
 
     // ---- the recorder, as begin() and end() leave it, with no camera, no encoder and no overlay ----

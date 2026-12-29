@@ -59,7 +59,10 @@ import static org.junit.Assert.assertTrue;
  * stands as sent when its file's row has the hash of the bytes it went in, and as not sent otherwise, with no Send
  * again; it is in no count of the messages in transit, asks no sync of the history and is no work for the outbox gate.
  * Under rule 7 a caption whose rows are written only after its file's first BEGIN went without them takes the mark of
- * one that did not go. Every lookup of a row by its message id is listed here, and none finds such a row. The switch
+ * one that did not go, and so does one whose file sends no BEGIN: it stays with its file, whose first BEGIN carries
+ * it. A caption that waits for that BEGIN changes in place within the room of its fields, and the preview of a send
+ * weighs a caption in the rows the send writes it in. Every lookup of a row by its message id is listed here, and
+ * none finds such a row. The switch
  * is on for this process (GroupCaptionFields.sendOn), on the SQLite of Android with the app's tables
  * (AppSchemaForTest); toxcore is Tox below: one group of ours, connected, with two members besides us. What rule 7
  * reads of the group, its privacy, Visible and the time this device first ran with the rule, is the test's
@@ -74,6 +77,10 @@ public class GroupCaptionFieldsGuardTest
     private static final int PRIVATE = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value;
     /** The mark of a file's row whose caption went in the fields of its BEGIN: the SHA-256 of those bytes, in hex. */
     private static final String TAIL_HASH = "5b".repeat(32);
+    private static final byte V1 = NgcGroupFileTransfer.VERSION_V1;
+    private static final long MIB = 1024L * 1024L;
+    /** A topic of a group (docs/DESIGN-group-topics.md 12.2). */
+    private static final String TOPIC = "91afa260d5159acd";
     private static final long MEMBER = 6L;
     private static final long SECOND = 7L;
     /** The paths keep what they know per group and per file: every test has a group and files of its own. */
@@ -405,6 +412,99 @@ public class GroupCaptionFieldsGuardTest
         assertEquals(2, released.get());
     }
 
+    /**
+     * Under rule 7 the caption of a file of ours that sent no BEGIN stays with the file once it no longer waits for the
+     * file's offer (OutgoingAttachmentQueue.captionWaitsFor), the file no longer to go: as its watcher lets it go in
+     * this run (the file failed, or stood still), and after a restart, with no hold of the run. Its rows take the mark
+     * of a caption that did not go and stand as not sent, with no Send again, and none goes as a text of the group.
+     * The Send again of the file sends its first BEGIN with them in its fields, and they stand as sent.
+     */
+    @Test(timeout = 30_000L)
+    public void under_rule_7_a_caption_whose_file_sent_no_begin_stays_with_it_and_its_first_begin_carries_it()
+            throws Exception
+    {
+        final GroupMessage failed = ourFile("IMG_4201.jpg", start, null);
+        final List<GroupMessage> rows = caption(failed, "Words that stay with their photo");
+        final AtomicInteger released = new AtomicInteger();
+        waitingCaption(failed, "Words that stay with their photo", datesOf(rows), released::incrementAndGet);
+        assertFalse("it waits no more", OutgoingAttachmentQueue.captionWaitsFor(Tox.group, fresh(failed)));
+        letGo(failed);
+
+        final GroupMessage restarted = ourFile("IMG_4202.jpg", start + 10_000L, null);
+        final List<GroupMessage> earlier = caption(restarted, "Words of a run before");
+        dropHolds(earlier);
+        HelperGroup.flush_pending_group_messages(group);
+
+        assertEquals("no text of the group", Collections.emptyList(), wire.events);
+        assertEquals("none to toxcore", Collections.emptyList(), Tox.texts());
+        assertEquals("what waited for it went on", 1, released.get());
+        for (final GroupMessage file : Arrays.asList(failed, restarted))
+        {
+            final List<GroupMessage> stayed = textsAfter(file);
+            assertEquals(1, stayed.size());
+            assertMarked(stayed, file);
+            assertNull("no BEGIN went", fresh(file).begin_caption);
+            assertEquals("not sent", MessageStatusHelper.OutgoingStatus.FAILED,
+                         MessageStatusHelper.resolveGroupOutgoing(stayed.get(0)));
+            assertFalse("no Send again", MessageDeliveryRetryHelper.canRetryGroup(stayed.get(0)));
+        }
+
+        final GroupMessage again = fresh(failed);
+        final byte[] begin = NgcGroupFileTransfer.beginPacketFor(again, NgcHskStore.fromHex(again.msg_id_hash),
+                                                                 again.filesize,
+                                                                 (int) LargeFileRules.chunks(again.filesize), V1, "",
+                                                                 false);
+        assertNotNull("its first BEGIN goes", begin);
+        final BeginFields.Caption fields = BeginFields.ofBegin(begin, begin.length);
+        assertNotNull("with its caption in its fields", fields);
+        assertEquals(textsOf(rows), utf8(fields.messages));
+        assertEquals("its file keeps the hash of their bytes", 64, fresh(failed).begin_caption.length());
+        assertEquals("sent", MessageStatusHelper.OutgoingStatus.SENT,
+                     MessageStatusHelper.resolveGroupOutgoing(fresh(rows.get(0))));
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("nor after", Collections.emptyList(), wire.events);
+    }
+
+    /**
+     * Such a caption goes as texts of the group, as before, with the switch off and where rule 7 does not decide for
+     * its file, and its rows keep no mark. So does the caption of a send none of whose files was written: it has no
+     * file to stay with, and goes as a text (docs/LONG-TEXTS.md 7.1). Green before the level too.
+     */
+    @Test(timeout = 30_000L)
+    public void with_the_switch_off_outside_rule_7_or_with_no_file_such_a_caption_goes_as_texts_as_before()
+            throws Exception
+    {
+        GroupCaptionFields.sendOn = false;
+        final GroupMessage off = ourFile("IMG_4211.jpg", start, null);
+        final List<GroupMessage> offRows = caption(off, "Off");
+        dropHolds(offRows);
+        HelperGroup.flush_pending_group_messages(group);
+
+        GroupCaptionFields.sendOn = true;
+        privateGroup = false;
+        final GroupMessage open = ourFile("IMG_4212.jpg", start + 10_000L, null);
+        final List<GroupMessage> openRows = caption(open, "Public");
+        dropHolds(openRows);
+        HelperGroup.flush_pending_group_messages(group);
+
+        privateGroup = true;
+        MediaSendPreviewHelper.sendGroupCaption(RuntimeEnvironment.getApplication(), group, "Alone", 0L, null);
+        final List<String> went = new ArrayList<>();
+        for (final String event : wire.events)
+        {
+            went.add(event.replace(" (wakes)", ""));
+        }
+        assertEquals(Arrays.asList("Off", "Public", "Alone"), went);
+        for (final GroupMessage row : with(off, offRows))
+        {
+            assertNull("no mark", fresh(row).begin_caption);
+        }
+        for (final GroupMessage row : with(open, openRows))
+        {
+            assertNull(fresh(row).begin_caption);
+        }
+    }
+
     // ---- how they stand ----
 
     /**
@@ -490,6 +590,87 @@ public class GroupCaptionFieldsGuardTest
         assertTrue("a text of ours that went, not confirmed", HelperGroup.outbox_group_work_pending());
         watchTheUnconfirmed();
         assertEquals("its group asked that sync", 1, resyncs());
+    }
+
+    // ---- the room ----
+
+    /**
+     * Under rule 7 a caption that waits for its file's first BEGIN changes in place only within the room of the fields
+     * of that BEGIN, with the words of its other rows: nine rows at the most of a tail of v1 take no byte more in any
+     * row, and the Save says Too long; words as long, or fewer that leave the room to another row, change as before. A
+     * file of v2 leaves the same rows room. As before, the same Save changes them with the switch off, where rule 7
+     * does not decide, and for a caption whose file's first BEGIN went with it as texts. A caption the switch off left
+     * past the room changes only into it.
+     */
+    @Test(timeout = 30_000L)
+    public void under_rule_7_a_caption_that_waits_for_its_file_changes_in_place_only_within_the_room_of_its_fields()
+            throws Exception
+    {
+        final GroupMessage file = ourFile("IMG_4221.jpg", start, null);
+        final List<GroupMessage> rows = caption(file, "a".repeat(12_266));
+        assertEquals(9, rows.size());
+        final GroupMessage last = rows.get(8);
+        assertEquals("a".repeat(1_290), last.text);
+        assertEquals(HelperMessageEdit.SaveOutcome.TOO_LONG, save(last, "b".repeat(1_291)));
+        assertEquals("its words as they were", "a".repeat(1_290), fresh(last).text);
+        assertEquals(HelperMessageEdit.SaveOutcome.SAVED, save(last, "b".repeat(1_290)));
+        assertEquals("b".repeat(1_290), fresh(last).text);
+        assertEquals(HelperMessageEdit.SaveOutcome.SAVED, save(rows.get(3), "b".repeat(1_000)));
+        assertEquals("the room another row left", HelperMessageEdit.SaveOutcome.SAVED, save(last, "b".repeat(1_372)));
+        assertEquals("b".repeat(1_372), fresh(last).text);
+
+        final GroupMessage v2 = ourFile("lecture.mp4", start + 10_000L, null);
+        TrifaToxService.orma.updateGroupMessage().idEq(v2.id).filesize(300L * MIB).execute();
+        assertEquals("a file of v2", HelperMessageEdit.SaveOutcome.SAVED,
+                     save(caption(v2, "a".repeat(12_266)).get(8), "b".repeat(1_291)));
+        final GroupMessage texts = ourFile("IMG_4222.jpg", start + 20_000L, "");
+        assertEquals("its first BEGIN went with it as texts", HelperMessageEdit.SaveOutcome.SAVED,
+                     save(caption(texts, "a".repeat(12_266)).get(8), "b".repeat(1_291)));
+        final List<GroupMessage> others = caption(ourFile("IMG_4223.jpg", start + 30_000L, null), "a".repeat(12_266));
+        GroupCaptionFields.sendOn = false;
+        assertEquals("the switch off", HelperMessageEdit.SaveOutcome.SAVED, save(others.get(8), "b".repeat(1_291)));
+        GroupCaptionFields.sendOn = true;
+        privateGroup = false;
+        assertEquals("where rule 7 does not decide", HelperMessageEdit.SaveOutcome.SAVED,
+                     save(others.get(7), "b".repeat(1_372)));
+        privateGroup = true;
+        assertEquals("with rule 7 again, past the room", HelperMessageEdit.SaveOutcome.TOO_LONG,
+                     save(others.get(6), "b".repeat(1_372)));
+        assertEquals("within it again", HelperMessageEdit.SaveOutcome.SAVED, save(others.get(6), "b".repeat(1_371)));
+    }
+
+    /**
+     * The preview of a send weighs a caption in the rows the send writes it in (MediaSendPreviewHelper
+     * .groupCaptionMessages): each message the bytes of a row writeWaitingGroupCaption writes, in General and in a
+     * topic, for short words and long, lines and spaces, other alphabets and emoji.
+     */
+    @Test(timeout = 30_000L)
+    public void the_preview_weighs_a_caption_in_the_rows_a_send_writes_it_in() throws Exception
+    {
+        final String[] captions = {
+                "Salam",
+                "  Two lines\nof words  ",
+                "\u0423\u0440\u043e\u043a \u0432 \u043f\u044f\u0442\u044c? ".repeat(400),
+                "a".repeat(12_266) + " " + "a".repeat(3_000),
+                "\uD83D\uDE00 ".repeat(800)};
+        int k = 0;
+        for (final String topic : new String[]{null, TOPIC})
+        {
+            for (final String words : captions)
+            {
+                final List<Long> dates = MediaSendPreviewHelper.writeWaitingGroupCaption(
+                        group, words, start + 100_000L * (++k), topic);
+                held.addAll(dates);
+                assertFalse(dates.isEmpty());
+                final List<String> written = new ArrayList<>();
+                for (final long ms : dates)
+                {
+                    written.add(rowAt(ms).text);
+                }
+                assertEquals(words.length() + " in " + topic, written,
+                             utf8(MediaSendPreviewHelper.groupCaptionMessages(words, topic)));
+            }
+        }
     }
 
     // ---- lookups and wakes ----
@@ -613,14 +794,63 @@ public class GroupCaptionFieldsGuardTest
         final List<GroupMessage> rows = new ArrayList<>();
         for (final long ms : at)
         {
-            final List<GroupMessage> found = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(group)
-                                                                 .sent_timestampEq(ms).directionEq(1)
-                                                                 .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
-                                                                 .toList();
-            assertEquals(1, found.size());
-            rows.add(found.get(0));
+            rows.add(rowAt(ms));
         }
         return rows;
+    }
+
+    /** The one text of ours in the group dated {@code ms}. */
+    private GroupMessage rowAt(final long ms)
+    {
+        final List<GroupMessage> found = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(group)
+                                                             .sent_timestampEq(ms).directionEq(1)
+                                                             .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
+                                                             .toList();
+        assertEquals(1, found.size());
+        return found.get(0);
+    }
+
+    /** No hold of this run on {@code rows} (GroupCaptionHold), as after a restart of the app. */
+    private static void dropHolds(final List<GroupMessage> rows)
+    {
+        for (final GroupMessage row : rows)
+        {
+            GroupCaptionHold.drop(row.group_identifier, row.sent_timestamp);
+        }
+    }
+
+    /**
+     * The watcher of the caption that waits for {@code file} lets it go, as it does once the file no longer waits for
+     * its offer (OutgoingAttachmentQueue.GroupCaption.send).
+     */
+    private static void letGo(final GroupMessage file) throws Exception
+    {
+        final Method key = OutgoingAttachmentQueue.class.getDeclaredMethod("captionKey", String.class, String.class);
+        key.setAccessible(true);
+        final Field captions = OutgoingAttachmentQueue.class.getDeclaredField("groupCaptions");
+        captions.setAccessible(true);
+        final Object caption = ((Map<?, ?>) captions.get(null)).get(
+                key.invoke(null, file.group_identifier, file.msg_id_hash));
+        assertNotNull("its caption waits", caption);
+        final Method send = caption.getClass().getDeclaredMethod("send");
+        send.setAccessible(true);
+        send.invoke(caption);
+    }
+
+    /** A Save of an edit of {@code row}, as it is stored now, with {@code words}. */
+    private static HelperMessageEdit.SaveOutcome save(final GroupMessage row, final String words)
+    {
+        return HelperMessageEdit.saveGroupEdit(Tox.group, fresh(row), words);
+    }
+
+    private static List<String> utf8(final List<byte[]> messages)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final byte[] message : messages)
+        {
+            out.add(new String(message, StandardCharsets.UTF_8));
+        }
+        return out;
     }
 
     /** {@code rows}, with the mark the write of the first BEGIN of {@code file} gives them, as they stand now. */

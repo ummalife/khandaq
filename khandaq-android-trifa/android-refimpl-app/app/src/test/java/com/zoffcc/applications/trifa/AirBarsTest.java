@@ -57,9 +57,9 @@ import java.util.Map;
 public class AirBarsTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final int[] PRESSED = {android.R.attr.state_enabled, android.R.attr.state_pressed};
-    private static final int[] FOCUSED = {android.R.attr.state_enabled, android.R.attr.state_focused};
-    private static final int[] REST = {android.R.attr.state_enabled};
+    static final int[] PRESSED = {android.R.attr.state_enabled, android.R.attr.state_pressed};
+    static final int[] FOCUSED = {android.R.attr.state_enabled, android.R.attr.state_focused};
+    static final int[] REST = {android.R.attr.state_enabled};
 
     /** The bars of emerald by night with a bars seed (theme_vectors.json, app.custom): each role its own colour. */
     private static final Map<String, Integer> ROLES = new LinkedHashMap<>();
@@ -79,7 +79,7 @@ public class AirBarsTest
     }
 
     /** A context that holds a person's bars and no colours of the palette, as a KqActivity with bars alone. */
-    private static final class Holding extends ContextWrapper implements KqPalette.Holder
+    static final class Holding extends ContextWrapper implements KqPalette.Holder
     {
         @Nullable
         private final int[] bars;
@@ -106,7 +106,7 @@ public class AirBarsTest
     }
 
     /** The bars by KqDeriveTokens.BAR_ROLES. */
-    private static int[] bars()
+    static int[] bars()
     {
         final int[] bars = new int[KqDeriveTokens.BAR_ROLES.length];
         for (int i = 0; i < bars.length; i++)
@@ -116,18 +116,18 @@ public class AirBarsTest
         return bars;
     }
 
-    private static int role(final String role)
+    static int role(final String role)
     {
         return ROLES.get(role);
     }
 
     /** The tokens' resources at their numbers (BubbleTokens), no bars. */
-    private static Context tokens()
+    static Context tokens()
     {
         return BubbleTokens.context(ApplicationProvider.getApplicationContext(), 1f);
     }
 
-    private static Context withBars()
+    static Context withBars()
     {
         return new Holding(tokens(), bars());
     }
@@ -318,7 +318,7 @@ public class AirBarsTest
     }
 
     /** A black glyph that fills its bounds: what a tint makes of it shows. */
-    private static Drawable glyph()
+    static Drawable glyph()
     {
         final GradientDrawable black = new GradientDrawable();
         black.setColor(Color.BLACK);
@@ -326,7 +326,7 @@ public class AirBarsTest
     }
 
     /** The button of a toolbar that shows its way back. */
-    private static ImageButton backOf(final Toolbar toolbar)
+    static ImageButton backOf(final Toolbar toolbar)
     {
         for (int i = 0; i < toolbar.getChildCount(); i++)
         {
@@ -340,7 +340,7 @@ public class AirBarsTest
     }
 
     /** A bare icon button of a bar: its glyph in {@code role} at rest, on the plate while pressed, the ring. */
-    private static void barButton(final ImageButton button, final String role)
+    static void barButton(final ImageView button, final String role)
     {
         final ColorStateList glyph = ImageViewCompat.getImageTintList(button);
         assertEquals(role(role), glyph.getColorForState(REST, 0));
@@ -623,11 +623,13 @@ public class AirBarsTest
         assertTrue(bar.contains("DrawableCompat.setTint(back, AirBars.colour(context, AirBars.INK_2, "
                                 + "R.color.kq_ink_2));"));
         assertTrue(bar.contains("        barsOnButtons(toolbar);"));
-        final String buttons = method(kit, "static void barsOnButtons(");
+        assertTrue(method(kit, "static void barsOnButtons(final Toolbar toolbar)")
+                           .contains("barsOnButtons(toolbar, AirBars.INK_2);"));
+        final String buttons = method(kit, "static void barsOnButtons(final Toolbar toolbar, final String role)");
         assertTrue(buttons.contains("if (child instanceof ImageButton && ((ImageButton) child).getDrawable() "
                                     + "== back)"));
-        assertTrue(buttons.contains("AirBars.iconButton((ImageButton) child, context, AirBars.INK_2);"));
-        assertTrue(buttons.contains("DrawableCompat.setTint(more.mutate(), AirBars.colour(context, AirBars.INK_2, "
+        assertTrue(buttons.contains("AirBars.iconButton((ImageButton) child, context, role);"));
+        assertTrue(buttons.contains("DrawableCompat.setTint(more.mutate(), AirBars.colour(context, role, "
                                     + "R.color.kq_ink_2));"));
     }
 
@@ -686,13 +688,13 @@ public class AirBarsTest
 
     // ---- helpers ----
 
-    private static String read(final String file)
+    static String read(final String file)
     {
         return BubbleTokens.read(JAVA + file);
     }
 
     /** A method of a source from its signature to its closing brace at the class's indent. */
-    private static String method(final String source, final String signature)
+    static String method(final String source, final String signature)
     {
         final int start = source.indexOf(signature);
         assertTrue(signature, start >= 0);
@@ -701,7 +703,7 @@ public class AirBarsTest
         return source.substring(start, end);
     }
 
-    private static void lay(final View root)
+    static void lay(final View root)
     {
         root.measure(View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
                      View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
@@ -709,7 +711,7 @@ public class AirBarsTest
     }
 
     /** A drawable 48 by 48 in a state, drawn on white; the colour of one pixel. */
-    private static int pixel(final Drawable drawable, final int[] state, final int x, final int y)
+    static int pixel(final Drawable drawable, final int[] state, final int x, final int y)
     {
         final Bitmap picture = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(picture);
@@ -721,7 +723,7 @@ public class AirBarsTest
         return picture.getPixel(x, y);
     }
 
-    private static Bitmap drawn(final View view)
+    static Bitmap drawn(final View view)
     {
         final Bitmap bitmap = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(bitmap);
@@ -730,7 +732,7 @@ public class AirBarsTest
         return bitmap;
     }
 
-    private static boolean near(final int pixel, final int colour)
+    static boolean near(final int pixel, final int colour)
     {
         return Math.abs(Color.red(pixel) - Color.red(colour)) <= 8
                && Math.abs(Color.green(pixel) - Color.green(colour)) <= 8

@@ -25,7 +25,8 @@ public class SavedHeaderKitTest
         final int first = panel.indexOf("privatevoidbindHeaderOnly()");
         final String before = panel.substring(first, panel.indexOf("privatevoidbindHeader(", first));
         assertTrue(before.contains("setText(presence,activity.getString(R.string.air_hint_saved));"
-                                   + "presence.setTextColor(AirUi.color(activity,R.color.kq_ink_2));"
+                                   + "presence.setTextColor(AirBars.colour(activity,AirBars.INK_2,"
+                                   + "R.color.kq_ink_2));"
                                    + "presence.setVisibility(View.VISIBLE);}else{presence.setVisibility(View.GONE);}"));
         assertTrue(panel.contains("finalStringspokenPresence=saved?activity.getString(R.string.air_hint_saved)"
                                   + ":presenceText(s,own,line);"));

@@ -41,10 +41,11 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (task 56, PARITY APP-15 level 4, design/DESIGN.md "Colours of the whole app", Android): on a device, a
  * person's screens are drawn from Android 11 and not before, nor on a side whose screens hold Apply, whose other
  * seeds are drawn all the same; their bars are drawn on every version: the header of a page and the status bar over
- * it, and on the main screen the tabs, the header of each tab and the system bars beside them. Each is read in the
- * code and in a picture of the screen. The colours go into the test profile (MainScreenDevice) as they reach a person
- * until Your colours shows bars and screens (level 5): in a look imported, since Apply of Your colours keeps the bars
- * and screens stored; the pictures stay in the app's files/app-bars.
+ * it, and on the main screen the tabs, the header of each tab, the band of no network over the header of Chats while
+ * it shows and the system bars beside them. Each is read in the code and in a picture of the screen. The colours go
+ * into the test profile (MainScreenDevice) as they reach a person until Your colours shows bars and screens (level
+ * 5): in a look imported, since Apply of Your colours keeps the bars and screens stored; the pictures stay in the
+ * app's files/app-bars.
  */
 @RunWith(AndroidJUnit4.class)
 public class AppBarsDeviceTest
@@ -151,7 +152,7 @@ public class AppBarsDeviceTest
                 instrumentation.runOnMainSync(tab::performClick);
                 MainScreenDevice.settle();
                 final AtomicReference<Rect> tabBar = new AtomicReference<>();
-                final AtomicReference<Integer> headerTop = new AtomicReference<>();
+                final AtomicReference<Rect> bandShown = new AtomicReference<>();
                 instrumentation.runOnMainSync(() -> {
                     final AirTabBar tabsShown = MainScreenDevice.firstOf(shown.getWindow().getDecorView(),
                                                                          AirTabBar.class);
@@ -165,10 +166,13 @@ public class AppBarsDeviceTest
                                  hex(window.getNavigationBarColor()));
                     tabBar.set(MainScreenDevice.onScreen(tabsShown));
                     // The band of no network stands between the status bar and the header of Chats while the phone
-                    // has no network, as on these runs: the header starts under it.
+                    // has no network, as on these runs: a bar too, and the header starts under it.
                     final View band = shown.findViewById(R.id.air_no_network_band);
-                    headerTop.set(band != null && band.isShown() && band.getHeight() > 0
-                                  ? MainScreenDevice.onScreen(band).bottom : -1);
+                    if (band != null && band.isShown() && band.getHeight() > 0)
+                    {
+                        assertEquals(where + "the band of no network", hex(bar), hex(colourOf(band.getBackground())));
+                        bandShown.set(MainScreenDevice.onScreen(band));
+                    }
                 });
                 final Bitmap picture = MainScreenDevice.shot(shown, FOLDER, side + "-" + tab.tab.key);
                 assertNotNull(where + "a picture", picture);
@@ -177,7 +181,13 @@ public class AppBarsDeviceTest
                 final int height = picture.getHeight();
                 assertEquals(where + "the status bar in the picture", hex(bar),
                              hex(MainScreenDevice.mostOf(picture, new Rect(0, 0, width, system.top))));
-                final int top = headerTop.get() >= 0 ? headerTop.get() : system.top;
+                final Rect bandRect = bandShown.get();
+                if (bandRect != null)
+                {
+                    assertEquals(where + "the band of no network in the picture", hex(bar),
+                                 hex(MainScreenDevice.mostOf(picture, bandRect)));
+                }
+                final int top = bandRect != null ? bandRect.bottom : system.top;
                 assertEquals(where + "the header under it in the picture", hex(bar),
                              hex(MainScreenDevice.mostOf(picture, new Rect(0, top, width, top + header))));
                 assertEquals(where + "the tabs in the picture", hex(bar),

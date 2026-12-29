@@ -802,6 +802,15 @@ final class AirScreenKit
      */
     static void barsOnButtons(final Toolbar toolbar)
     {
+        barsOnButtons(toolbar, AirBars.INK_2);
+    }
+
+    /**
+     * KHANDAQ (task 56, level 4): {@link #barsOnButtons(Toolbar)} with both glyphs in {@code role}: the header of a
+     * conversation draws its way back and its menu in ink, so on a bar they take the bar's ink.
+     */
+    static void barsOnButtons(final Toolbar toolbar, final String role)
+    {
         final Context context = toolbar.getContext();
         if (KqPalette.barsOf(context) == null)
         {
@@ -813,13 +822,13 @@ final class AirScreenKit
             final View child = toolbar.getChildAt(i);
             if (child instanceof ImageButton && ((ImageButton) child).getDrawable() == back)
             {
-                AirBars.iconButton((ImageButton) child, context, AirBars.INK_2);
+                AirBars.iconButton((ImageButton) child, context, role);
             }
         }
         final Drawable more = toolbar.getOverflowIcon();
         if (more != null)
         {
-            DrawableCompat.setTint(more.mutate(), AirBars.colour(context, AirBars.INK_2, R.color.kq_ink_2));
+            DrawableCompat.setTint(more.mutate(), AirBars.colour(context, role, R.color.kq_ink_2));
         }
     }
 

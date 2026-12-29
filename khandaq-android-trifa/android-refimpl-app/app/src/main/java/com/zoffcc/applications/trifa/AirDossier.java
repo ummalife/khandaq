@@ -240,6 +240,12 @@ final class AirDossier
         }
         back.setOnClickListener(v -> listener.onDossierCloseRequested());
         rename.setOnClickListener(v -> listener.onDossierRename());
+        // KHANDAQ (task 56, PARITY APP-15, Android level 4): on a person's bars the page's bar is one: its ground, the
+        // title in the bar's ink, the way back and Rename in its second ink on its plate. Nothing without bars.
+        AirBars.ground(root.findViewById(R.id.air_dossier_bar), activity, AirBars.BAR);
+        AirBars.text(root.findViewById(R.id.air_dossier_title), activity, AirBars.INK);
+        AirBars.iconButton(root.findViewById(R.id.air_dossier_back), activity, AirBars.INK_2);
+        AirBars.iconButton(root.findViewById(R.id.air_dossier_rename), activity, AirBars.INK_2);
         // Open chat is the conversation under the page.
         openChat.setOnClickListener(v -> listener.onDossierCloseRequested());
         call.setOnClickListener(v -> listener.onDossierCall());

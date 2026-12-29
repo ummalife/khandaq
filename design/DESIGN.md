@@ -4545,9 +4545,24 @@ exist only in a palette with a bars seed.
   - The system bars: the status bar over a header takes `bar`, and so does the navigation bar under the tabs (under
     a page it stays on the surface), each with its icons by the side of the bar (`AirBars.light`). Edge to edge the
     frame of a page draws the strip under the status bar in `bar` (`AirBarStrips`).
-  - Not drawn yet: the headers of a conversation and of its choice, the head of a dossier and the QR code, the next
-    step of this level. The media screens, drawn dark, hold the bars and draw none; calls, the global search, the
-    first launch and the old toolbars with colours of their own keep the theme's.
+  - A conversation, a person's or a group's (`AirChatPanel.barsOnHeader`): its header is a bar, and so is the ground
+    of the screen behind it down to its bottom, since the head of a choice stands over it from the top and is lower.
+    The name `bar-ink`; the line under it `bar-ink-2`, online `bar-live` (who is online in the counts of a group too,
+    and in the line under the title of Members); the dot on the photo `bar-live` cut into `bar`; the timer of
+    auto-delete `bar-ink-2` on a disc of `bar` (a bar has no third ink); the tap on the name on the plate; the calls
+    and Search `bar-ink-2`; the way back and the menu `bar-ink`, where the theme draws them in ink; the hairline under
+    it `bar-line`. The status bar over it takes `bar`, the navigation bar stays on the surface under the composer.
+    The head of a choice (`ToolbarActionMode.barsOnHead`): its ground `bar`, the glyphs of its items, of their menu
+    and of the arrow that ends it `bar-ink`, the arrow on the plate; the highlight of the items stays the system's.
+  - The band of no network, over the top row of Chats and under the header of a conversation, is a bar too
+    (`AirNoNetworkBand.barsOnBand`): its ground `bar`, the title `bar-ink`, what the messages do and the glyph of No
+    network and of Connecting `bar-ink-2`, the check of Back online `bar-live`, so that it stays in sight on a green
+    bar, the hairline under it `bar-line`.
+  - The bar of a contact's dossier: its title `bar-ink`, the way back and Rename `bar-ink-2` on the plate. The page of
+    a QR code (`AirQrFullScreen`): its bar the bar of the screen under it, the arrow and the title `bar-ink`, the
+    status bar over it `bar`; the code stays black on white.
+  - Not drawn: the media screens, drawn dark, hold the bars and draw none; calls, the global search, the first
+    launch, the old conference and the old toolbars with colours of their own keep the theme's.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,

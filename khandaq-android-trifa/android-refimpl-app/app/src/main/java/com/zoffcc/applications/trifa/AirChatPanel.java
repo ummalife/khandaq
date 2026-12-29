@@ -44,6 +44,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
@@ -1220,14 +1221,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             // KHANDAQ (redesign v2, C09): Saved Messages say where they are kept, in the presence line's place.
             setText(presence, activity.getString(R.string.air_hint_saved));
-            presence.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
+            presence.setTextColor(AirBars.colour(activity, AirBars.INK_2, R.color.kq_ink_2));
             presence.setVisibility(View.VISIBLE);
         }
         else
         {
             presence.setVisibility(View.GONE);
         }
-        tile.setPresence(false, AirUi.color(activity, R.color.kq_surface), false);
+        AirBars.presence(tile, activity, false, false);
     }
 
     private void bindHeader(final Snapshot s)
@@ -1284,11 +1285,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // from TalkBack, so the presence is said once, in the title. KHANDAQ (PRS-02): somebody whose presence shows
         // approximately may be typing, for that has a switch of its own, and still has no dot.
         final AirConversationModel.PresenceLine.Kind kind = line == null ? null : line.kind;
-        presence.setTextColor(AirUi.color(activity, kind == AirConversationModel.PresenceLine.Kind.ONLINE
-                                                    ? R.color.kq_live : R.color.kq_ink_2));
-        tile.setPresence(kind == AirConversationModel.PresenceLine.Kind.ONLINE
-                         || (kind == AirConversationModel.PresenceLine.Kind.TYPING && !s.reach.approximate),
-                         AirUi.color(activity, R.color.kq_surface), presenceBound);
+        // KHANDAQ (task 56, level 4): on a person's bars in the bar's online and second ink, the dot cut into the bar.
+        presence.setTextColor(kind == AirConversationModel.PresenceLine.Kind.ONLINE
+                              ? AirBars.colour(activity, AirBars.LIVE, R.color.kq_live)
+                              : AirBars.colour(activity, AirBars.INK_2, R.color.kq_ink_2));
+        AirBars.presence(tile, activity, kind == AirConversationModel.PresenceLine.Kind.ONLINE
+                                         || (kind == AirConversationModel.PresenceLine.Kind.TYPING
+                                             && !s.reach.approximate), presenceBound);
         presenceBound = true;
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): a small timer at the picture while the chat's
         // auto-delete timer is on; a screen reader says it after the presence.
@@ -1299,7 +1302,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                                    : "";
         if (autoDeleteMark != null)
         {
-            autoDeleteMark.setImageTintList(ColorStateList.valueOf(AirUi.color(activity, R.color.kq_ink_3)));
+            // KHANDAQ (task 56, level 4): a bar has no third ink; on a person's bars the timer takes the second.
+            autoDeleteMark.setImageTintList(ColorStateList.valueOf(AirBars.colour(activity, AirBars.INK_2,
+                                                                                  R.color.kq_ink_3)));
             autoDeleteMark.setVisibility(autoDelete > 0 ? View.VISIBLE : View.GONE);
         }
         // KHANDAQ (UX-1): the name isolated before our words of presence (docs/NAMES.md §6.2).
@@ -2623,6 +2628,65 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         bars.setAppearanceLightStatusBars(!night);
         bars.setAppearanceLightNavigationBars(!night);
         root.setBackgroundColor(surface);
+        // KHANDAQ (task 56, level 4): on a person's bars the status bar takes the bar of the header under it, its icons
+        // the bar's side whatever the mode; the navigation bar stays on the surface, under the composer.
+        final int[] custom = KqPalette.barsOf(activity);
+        if (custom != null)
+        {
+            final int bar = custom[KqDerive.barIndex(AirBars.BAR)];
+            window.setStatusBarColor(bar);
+            bars.setAppearanceLightStatusBars(AirBars.light(bar));
+            barGrounds(activity, bar, surface);
+        }
+    }
+
+    /**
+     * KHANDAQ (task 56, level 4): the grounds behind a conversation on a person's bars, whichever root styleWindow was
+     * given (the window's content as the conversation starts, the layout as a group's call screen goes). Edge to edge
+     * the content paints the two strips (AirBarStrips), as a page's frame does. The layout is the bar from its top
+     * down to the bottom of the header (AirBars.TopBand): the head of a choice stands over the header from the top and
+     * is lower than it, and the header hides under it.
+     */
+    static void barGrounds(final Activity activity, @ColorInt final int bar, @ColorInt final int surface)
+    {
+        final View content = activity.findViewById(android.R.id.content);
+        if (content != null)
+        {
+            content.setBackground(new AirBarStrips(content, bar, surface));
+        }
+        final View header = activity.findViewById(R.id.toolbar);
+        if (header != null && header.getParent() instanceof View)
+        {
+            final View screen = (View) header.getParent();
+            screen.setBackground(new AirBars.TopBand(header, screen, bar, surface));
+        }
+    }
+
+    /**
+     * KHANDAQ (task 56, PARITY APP-15, Android level 4, design/DESIGN.md "Colours of the whole app"): the header of a
+     * conversation, a person's or a group's, on a person's bars: its ground the bar and the hairline under it
+     * {@code bar-line}, the name in the bar's ink and {@code line}, the counts of a group, in its second ink; the tap
+     * on the name on the plate of the bar, the way back and the menu in its ink, as the chat bar's theme draws them in
+     * ink, the {@code buttons} in its second ink. Nothing without bars.
+     */
+    static void barsOnHeader(final Context context, final Toolbar toolbar, @Nullable final View rule,
+                             final TextView name, @Nullable final TextView line, final View tap,
+                             final ImageView... buttons)
+    {
+        if (KqPalette.barsOf(context) == null)
+        {
+            return;
+        }
+        AirBars.ground(toolbar, context, AirBars.BAR);
+        AirBars.ground(rule, context, AirBars.LINE);
+        AirBars.text(name, context, AirBars.INK);
+        AirBars.text(line, context, AirBars.INK_2);
+        AirBars.plate(tap, context);
+        for (final ImageView button : buttons)
+        {
+            AirBars.iconButton(button, context, AirBars.INK_2);
+        }
+        AirScreenKit.barsOnButtons(toolbar, AirBars.INK);
     }
 
     /** The header in the design's colours; MessageListActivity.apply_chat_header calls it. */
@@ -2652,6 +2716,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         ImageViewCompat.setImageTintList(phone, iconTint);
         video.setImageResource(R.drawable.kq_ic_video);
         ImageViewCompat.setImageTintList(video, iconTint);
+        // KHANDAQ (task 56, level 4): on a person's bars; the line under the name takes its colour as it is bound, and
+        // the timer of auto-delete stands on a disc of the bar.
+        barsOnHeader(activity, toolbar, activity.findViewById(R.id.air_chat_rule), name, null, profileTap, phone,
+                     video);
+        AirBars.disc(autoDeleteMark, activity);
     }
 
     /**

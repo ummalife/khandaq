@@ -725,7 +725,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
      */
     private void showMembersScreen(final State s)
     {
-        final CharSequence line = AirGroupPanel.liveHeaderLine(this, s.group);
+        // KHANDAQ (task 56, level 4): the line stands on the bar, so on a person's bars who is online takes the bar's.
+        final CharSequence line = AirGroupPanel.liveHeaderLine(this, s.group,
+                                                               AirBars.colour(this, AirBars.LIVE, R.color.kq_live));
         if (!TextUtils.equals(line, subtitleShown))
         {
             subtitleShown = line;

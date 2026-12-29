@@ -976,8 +976,9 @@ carries its caption in the fields of item count minus 1 (DESIGN-media-albums.md 
 Where rule 7 decides for a file whose offer sends no first BEGIN, its caption stays with the file once it no longer
 waits for the offer: its rows take the mark of a message that did not go and offer no Send again, and the first
 BEGIN of the file, by its Send again, carries them in its fields. When rule 7 no longer decides for that file as that
-BEGIN goes, the BEGIN carries no fields and those rows go as texts. A caption whose send writes no row of a file, as
-when every file of it was refused, goes as a text (docs/LONG-TEXTS.md 7.1): there is no file for it to stay with.
+BEGIN goes, or a row of that caption went as a text, the BEGIN carries no fields and those rows go as texts. A
+caption whose send writes no row of a file, as when every file of it was refused, goes as a text
+(docs/LONG-TEXTS.md 7.1): there is no file for it to stay with.
 A file Android sent before it first ran with the switch on goes as before: no BEGIN of it carries fields, and its
 caption goes as texts and changes as a text does, as a BEGIN of it may have gone so already. Android keeps the time
 of that first run once in the profile, in Unix seconds (`kqfcap_since`), and weighs a file by the time rule 7 weighs

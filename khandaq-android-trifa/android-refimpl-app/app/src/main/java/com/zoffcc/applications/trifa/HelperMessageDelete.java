@@ -446,6 +446,9 @@ public class HelperMessageDelete
             Log.i(TAG, "deleteGroupMessageHere:EE:" + e.getMessage());
             return;
         }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): and the rows of the caption that came in the fields of
+        // its BEGIN or record, before the list of chats is drawn again.
+        GroupBeginCaption.deleteWith(gm);
         AirRepository.onGroupMessageDeleted(gm.group_identifier);
         try
         {
@@ -862,6 +865,9 @@ public class HelperMessageDelete
             {
                 return;
             }
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): and the rows of the caption that came in the fields
+            // of its BEGIN or record.
+            GroupBeginCaption.deleteWith(gm);
             // KHANDAQ (inbox #61): and the chat list row is drawn again from the messages left. Nothing told the list
             // before: the row kept the deleted message's words and time until something else changed.
             AirRepository.onGroupMessageDeleted(groupIdentifier);

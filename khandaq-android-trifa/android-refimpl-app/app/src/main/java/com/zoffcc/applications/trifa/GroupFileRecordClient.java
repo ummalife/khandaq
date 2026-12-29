@@ -662,6 +662,9 @@ final class GroupFileRecordClient
             // record says it holds the file.
             GroupFileSources.recordCame(groupId, r.fileIdHex, author, senderKey, r.holds(), true, nowMs);
         }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of its tail, under the proof
+        // of its row, before the row is told; a tail the record withheld brings none.
+        GroupBeginCaption.write(m, rowId, BeginFields.ofRecordTail(r.fileId, r.name, r.tail));
         if (tells(sessionRow, proved, senderIsAuthor, m.sent_timestamp, nowMs))
         {
             d.tell(m, rowId, display);
@@ -919,6 +922,10 @@ final class GroupFileRecordClient
                     GroupFileTailBook.keep(row, r.tail);
                 }
                 d.update(row);
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption in the fields of the tail its author
+                // signed, when the row has none; the rows of one that came in a tail of that hash take its proof.
+                GroupBeginCaption.write(row, row.id, BeginFields.ofRecordTail(r.fileId, r.name, r.tail));
+                GroupBeginCaption.named(row, r.tailSha256);
             };
             if (d.bytesHere(row))
             {
@@ -1106,6 +1113,12 @@ final class GroupFileRecordClient
                 }
             }
             d.update(row);
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the rows of a caption a member relayed in a tail of
+            // the hash of the one this BEGIN of its author says take the proof of the row, and come from the author.
+            if (tail != null)
+            {
+                GroupBeginCaption.namedByItsAuthor(row, NgcHistSig.sha256Public(tail));
+            }
             return true;
         }
         catch (Exception e)

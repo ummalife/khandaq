@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import androidx.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -49,43 +51,183 @@ final class BeginFields
         }
     }
 
+    /**
+     * Where the fields of a group BEGIN read to {@code length} start (fields_at), or -1 when it holds none to read. A
+     * BEGIN of v2 that section 3 takes has them from its byte 355. A BEGIN of v1 with a tail of at most 12,303 bytes
+     * has them after the poster when BeginTail.of takes the tail, and after the header for a tail of kind 00 whose
+     * sides, length and poster length are all 0.
+     */
     static int at(@Nullable final byte[] begin, final int length)
     {
-        return -1;
+        if (begin == null || length < 8 || length > begin.length
+            || !BeginTail.startsWith(begin, 0, BeginTail.FILE_MAGIC) || begin[7] != NgcGroupFileTransfer.PKT_FILE_BEGIN)
+        {
+            return -1;
+        }
+        if (begin[6] == NgcGroupFileTransfer.VERSION_V2)
+        {
+            return (LargeFileRules.parseBeginV2(Arrays.copyOf(begin, length)) != null) ? BEGIN_V2_LENGTH : -1;
+        }
+        if (begin[6] != NgcGroupFileTransfer.VERSION_V1 || length < BeginTail.BEGIN_V1_LENGTH + BeginTail.HEADER)
+        {
+            return -1;
+        }
+        final int fields = fieldsOfTail(begin, BeginTail.BEGIN_V1_LENGTH, length);
+        if (fields < 0 || (!kindNone(begin, BeginTail.BEGIN_V1_LENGTH) && BeginTail.of(begin, length) == null))
+        {
+            return -1;
+        }
+        return BeginTail.BEGIN_V1_LENGTH + fields;
     }
 
+    /**
+     * Where the fields of the tail of a record (02 53) start, or -1: the tail read as that of a BEGIN of the record's
+     * file id and name (BeginTail.ofRecord).
+     *
+     * @param name the name field of the record up to its first zero byte
+     */
     static int atTail(@Nullable final byte[] fileId, @Nullable final byte[] name, @Nullable final byte[] tail)
     {
-        return -1;
+        if (tail == null)
+        {
+            return -1;
+        }
+        final int fields = fieldsOfTail(tail, 0, tail.length);
+        if (fields < 0 || (!kindNone(tail, 0) && BeginTail.ofRecord(fileId, name, tail) == null))
+        {
+            return -1;
+        }
+        return fields;
     }
 
+    /**
+     * Where the fields of the tail from {@code from} to {@code length} start, counted from {@code from}: after the
+     * header for kind 00, after the poster for another kind (whose reader has to take the tail too). -1 for a tail cut
+     * short, of another magic or version, longer than 12,303 bytes, or of kind 00 with a side, a length or a poster.
+     */
+    private static int fieldsOfTail(final byte[] data, final int from, final int length)
+    {
+        final int size = length - from;
+        if (size < BeginTail.HEADER || size > TAIL_MAX_BYTES || !BeginTail.startsWith(data, from, BeginTail.TAIL_MAGIC)
+            || data[from + 3] != BeginTail.TAIL_VERSION)
+        {
+            return -1;
+        }
+        if (kindNone(data, from))
+        {
+            for (int i = from + 5; i < from + BeginTail.HEADER; i++)
+            {
+                if (data[i] != 0)
+                {
+                    return -1;
+                }
+            }
+            return BeginTail.HEADER;
+        }
+        return BeginTail.HEADER + (((data[from + 13] & 0xFF) << 8) | (data[from + 14] & 0xFF));
+    }
+
+    private static boolean kindNone(final byte[] data, final int tailFrom)
+    {
+        return data[tailFrom + 4] == TAIL_KIND_NONE;
+    }
+
+    /**
+     * The value of the first field of {@code type} in {@code data} from {@code from} to {@code to} (read_fields), or
+     * null. A field of another type is passed over; a field whose header or value runs past the end ends the reading.
+     */
     @Nullable
     static byte[] field(final byte[] data, final int from, final int to, final int type)
     {
+        int i = from;
+        while (i + FIELD_HEADER <= to)
+        {
+            final int length = ((data[i + 1] & 0xFF) << 8) | (data[i + 2] & 0xFF);
+            if (i + FIELD_HEADER + length > to)
+            {
+                return null;
+            }
+            if ((data[i] & 0xFF) == type)
+            {
+                return Arrays.copyOfRange(data, i + FIELD_HEADER, i + FIELD_HEADER + length);
+            }
+            i += FIELD_HEADER + length;
+        }
         return null;
     }
 
+    /**
+     * The messages of the value of a caption field (caption_messages), or null when it does not hold: a count of 0 or
+     * over 14, a message empty, over 1,372 bytes or past the end of the value, or bytes left after the last message.
+     */
     @Nullable
     static List<byte[]> captionMessages(@Nullable final byte[] value)
     {
-        return null;
+        if (value == null || value.length < 1)
+        {
+            return null;
+        }
+        final int count = value[0] & 0xFF;
+        if (count < 1 || count > CAPTION_MAX_MESSAGES)
+        {
+            return null;
+        }
+        final List<byte[]> messages = new ArrayList<>(count);
+        int i = 1;
+        for (int k = 0; k < count; k++)
+        {
+            final int length = (i + 2 <= value.length) ? (((value[i] & 0xFF) << 8) | (value[i + 1] & 0xFF)) : 0;
+            if (length < 1 || length > MESSAGE_MAX_BYTES || i + 2 + length > value.length)
+            {
+                return null;
+            }
+            messages.add(Arrays.copyOfRange(value, i + 2, i + 2 + length));
+            i += 2 + length;
+        }
+        return (i == value.length) ? messages : null;
     }
 
+    /**
+     * The caption in the fields of a group BEGIN read to {@code length} (read_caption), or null: only the first field
+     * of type 01 counts, and one that does not hold says nothing.
+     */
     @Nullable
     static Caption ofBegin(@Nullable final byte[] begin, final int length)
     {
-        return null;
+        final int at = at(begin, length);
+        if (at < 0)
+        {
+            return null;
+        }
+        final List<byte[]> messages = captionMessages(field(begin, at, length, FIELD_CAPTION));
+        if (messages == null)
+        {
+            return null;
+        }
+        final int from = (begin[6] == NgcGroupFileTransfer.VERSION_V2) ? BEGIN_V2_LENGTH : BeginTail.BEGIN_V1_LENGTH;
+        return new Caption(messages, NgcHistSig.sha256Public(Arrays.copyOfRange(begin, from, length)));
     }
 
+    /** The caption in the fields of the tail of a record (02 53), as {@link #atTail} reads it, or null. */
     @Nullable
     static Caption ofRecordTail(@Nullable final byte[] fileId, @Nullable final byte[] name,
                                 @Nullable final byte[] tail)
     {
-        return null;
+        final int at = atTail(fileId, name, tail);
+        if (at < 0)
+        {
+            return null;
+        }
+        final List<byte[]> messages = captionMessages(field(tail, at, tail.length, FIELD_CAPTION));
+        return (messages == null) ? null : new Caption(messages, NgcHistSig.sha256Public(tail));
     }
 
+    /**
+     * When row {@code j} of a caption, from 0, is dated (caption_rows_ms): 1 + j ms after the row of its file, as its
+     * author dates its own (docs/LONG-TEXTS.md 7.1).
+     */
     static long rowMs(final long fileRowMs, final int j)
     {
-        return fileRowMs;
+        return fileRowMs + 1L + j;
     }
 }

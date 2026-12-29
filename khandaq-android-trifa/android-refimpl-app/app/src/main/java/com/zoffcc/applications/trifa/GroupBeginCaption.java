@@ -1,11 +1,21 @@
 package com.zoffcc.applications.trifa;
 
+import android.util.Log;
+
 import androidx.annotation.Nullable;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
+import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
 /**
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the rows of a caption, or of the line of a forward, that came in
@@ -19,60 +29,296 @@ import java.util.List;
  */
 final class GroupBeginCaption
 {
+    private static final String TAG = "trifa.GroupBeginCapt";
+
     private GroupBeginCaption()
     {
     }
 
+    /** Whether {@code row} is a row of a group's caption that came in the fields of its file. */
     static boolean isCaptionRow(@Nullable final Object row)
     {
-        return false;
+        if (!(row instanceof GroupMessage))
+        {
+            return false;
+        }
+        final GroupMessage m = (GroupMessage) row;
+        return (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value) && (m.begin_caption != null)
+               && !m.begin_caption.isEmpty();
     }
 
+    /** Whether {@code row} is such a row that names the row of its file, for a reaction that goes to the file. */
     static boolean namesItsFile(@Nullable final GroupMessage row)
     {
-        return false;
+        return isCaptionRow(row) && (fileRowIdOf(row) > 0L);
     }
 
+    /** The id of the row of the file of the row of a caption, or -1. */
+    private static long fileRowIdOf(final GroupMessage row)
+    {
+        try
+        {
+            return Long.parseLong(row.begin_caption);
+        }
+        catch (NumberFormatException e)
+        {
+            return -1L;
+        }
+    }
+
+    /** Whether the row of a file has its caption written from its fields. */
     static boolean hasCaption(@Nullable final GroupMessage file)
     {
-        return false;
+        return (file != null) && (file.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && (file.begin_caption != null)
+               && !file.begin_caption.isEmpty();
     }
 
+    /** The row of the file whose caption {@code row} is, of its group and its author, or null. */
     @Nullable
     static GroupMessage fileOf(@Nullable final GroupMessage row)
     {
+        if (!namesItsFile(row) || (row.group_identifier == null))
+        {
+            return null;
+        }
+        try
+        {
+            final List<GroupMessage> found = orma.selectFromGroupMessage().idEq(fileRowIdOf(row)).toList();
+            if (found != null)
+            {
+                for (final GroupMessage file : found)
+                {
+                    if ((file.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                        && row.group_identifier.equalsIgnoreCase(file.group_identifier) && sameAuthor(file, row))
+                    {
+                        return file;
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "fileOf:EE:" + e.getMessage());
+        }
         return null;
     }
 
-    static List<GroupMessage> rowsOf(@Nullable final GroupMessage file)
+    private static boolean sameAuthor(final GroupMessage file, final GroupMessage row)
     {
-        return Collections.emptyList();
+        return (file.tox_group_peer_pubkey != null) && file.tox_group_peer_pubkey.equalsIgnoreCase(
+                row.tox_group_peer_pubkey);
     }
 
+    /** The rows of the caption of the file {@code file}, the first first; none for another row. */
+    static List<GroupMessage> rowsOf(@Nullable final GroupMessage file)
+    {
+        if ((file == null) || (file.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value) || (file.id < 1L)
+            || (file.group_identifier == null))
+        {
+            return Collections.emptyList();
+        }
+        final List<GroupMessage> rows = new ArrayList<>();
+        try
+        {
+            final List<GroupMessage> found = orma.selectFromGroupMessage().
+                    begin_captionEq(Long.toString(file.id)).
+                    orderBySent_timestampAsc().
+                    toList();
+            if (found != null)
+            {
+                for (final GroupMessage row : found)
+                {
+                    if (isCaptionRow(row) && file.group_identifier.equalsIgnoreCase(row.group_identifier)
+                        && sameAuthor(file, row))
+                    {
+                        rows.add(row);
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "rowsOf:EE:" + e.getMessage());
+        }
+        return rows;
+    }
+
+    /**
+     * Writes the rows of {@code caption} for the row of its file, {@code file} stored as {@code fileRowId}: once for a
+     * file, each message a text of the file's author at the file's row + 1 + j ms, read, under the proof of the file's
+     * row. The file's row keeps the hash of the bytes the caption came in, and {@code file} its id.
+     */
     static void write(@Nullable final GroupMessage file, final long fileRowId,
                       @Nullable final BeginFields.Caption caption)
     {
+        try
+        {
+            if ((caption == null) || (fileRowId < 1L) || (file == null)
+                || (file.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value) || (file.group_identifier == null)
+                || hasCaption(file))
+            {
+                return;
+            }
+            file.id = fileRowId;
+            file.begin_caption = NgcHskStore.toHex(caption.sourceSha256);
+            orma.updateGroupMessage().idEq(fileRowId).begin_caption(file.begin_caption).execute();
+            final boolean viewing = (MainActivity.group_message_list_activity != null)
+                                    && file.group_identifier.equalsIgnoreCase(
+                    MainActivity.group_message_list_activity.get_current_group_id());
+            for (int j = 0; j < caption.messages.size(); j++)
+            {
+                HelperGroup.insert_into_group_message_db(rowOf(file, j, caption.messages.get(j)), viewing);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "write:EE:" + e.getMessage());
+        }
     }
 
+    private static GroupMessage rowOf(final GroupMessage file, final int j, final byte[] message)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.message_id_tox = "";
+        m.group_identifier = file.group_identifier;
+        m.tox_group_peer_pubkey = file.tox_group_peer_pubkey;
+        m.tox_group_peer_role = file.tox_group_peer_role;
+        m.private_message = 0;
+        m.tox_group_peername = file.tox_group_peername;
+        m.direction = file.direction;
+        m.TOX_MESSAGE_TYPE = ToxVars.TOX_MESSAGE_TYPE.TOX_MESSAGE_TYPE_NORMAL.value;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.sent_timestamp = BeginFields.rowMs(file.sent_timestamp, j);
+        m.rcvd_timestamp = BeginFields.rowMs(file.rcvd_timestamp, j);
+        m.read = true;
+        m.is_new = false;
+        m.text = new String(message, StandardCharsets.UTF_8);
+        m.was_synced = file.was_synced;
+        m.TRIFA_SYNC_TYPE = file.TRIFA_SYNC_TYPE;
+        m.sync_confirmations = file.sync_confirmations;
+        m.tox_group_peer_pubkey_syncer_01 = file.tox_group_peer_pubkey_syncer_01;
+        m.tox_group_peer_pubkey_syncer_02 = file.tox_group_peer_pubkey_syncer_02;
+        m.tox_group_peer_pubkey_syncer_03 = file.tox_group_peer_pubkey_syncer_03;
+        m.tox_group_peer_pubkey_syncer_01_sent_timestamp = file.tox_group_peer_pubkey_syncer_01_sent_timestamp;
+        m.tox_group_peer_pubkey_syncer_02_sent_timestamp = file.tox_group_peer_pubkey_syncer_02_sent_timestamp;
+        m.tox_group_peer_pubkey_syncer_03_sent_timestamp = file.tox_group_peer_pubkey_syncer_03_sent_timestamp;
+        m.begin_caption = Long.toString(file.id);
+        return m;
+    }
+
+    /**
+     * A record its author's signature proves named the row of {@code file}, over a tail of the hash
+     * {@code signedTailSha256}: the rows of its caption take the proof the file's row has now when they came in a tail
+     * of that hash, and keep the member that relayed them.
+     */
     static void named(@Nullable final GroupMessage file, @Nullable final byte[] signedTailSha256)
     {
+        name(file, signedTailSha256, false);
     }
 
+    /**
+     * The author's own BEGIN named the row of {@code file}, with a tail of the hash {@code tailSha256}: the rows of its
+     * caption take the proof the file's row has now when they came in a tail of that hash, and the author is then the
+     * member they came from.
+     */
     static void namedByItsAuthor(@Nullable final GroupMessage file, @Nullable final byte[] tailSha256)
     {
+        name(file, tailSha256, true);
     }
 
+    private static void name(@Nullable final GroupMessage file, @Nullable final byte[] tailSha256,
+                             final boolean byItsAuthor)
+    {
+        try
+        {
+            if (!hasCaption(file) || (tailSha256 == null)
+                || !file.begin_caption.equalsIgnoreCase(NgcHskStore.toHex(tailSha256)))
+            {
+                return;
+            }
+            for (final GroupMessage row : rowsOf(file))
+            {
+                final boolean relayer = byItsAuthor && !file.tox_group_peer_pubkey.equalsIgnoreCase(
+                        row.tox_group_peer_pubkey_syncer_01);
+                if ((row.TRIFA_SYNC_TYPE == file.TRIFA_SYNC_TYPE) && !relayer)
+                {
+                    continue;
+                }
+                row.TRIFA_SYNC_TYPE = file.TRIFA_SYNC_TYPE;
+                final GroupMessage update = orma.updateGroupMessage().idEq(row.id).
+                        TRIFA_SYNC_TYPE(row.TRIFA_SYNC_TYPE);
+                if (relayer)
+                {
+                    row.tox_group_peer_pubkey_syncer_01 = file.tox_group_peer_pubkey;
+                    update.tox_group_peer_pubkey_syncer_01(row.tox_group_peer_pubkey_syncer_01);
+                }
+                update.execute();
+                HelperGroup.update_group_message_in_list(row);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "named:EE:" + e.getMessage());
+        }
+    }
+
+    /** The rows of the caption of the file {@code file}, deleted here with it, as its row went. */
     static void deleteWith(@Nullable final GroupMessage file)
     {
+        for (final GroupMessage row : rowsOf(file))
+        {
+            HelperMessageDelete.deleteGroupMessageHere(row);
+        }
     }
 
+    /** The ids of the rows of the captions of the files among the rows {@code ids}, but those among them. */
     static List<Long> rowIdsOf(@Nullable final List<Long> ids)
     {
-        return Collections.emptyList();
+        if ((ids == null) || ids.isEmpty())
+        {
+            return Collections.emptyList();
+        }
+        final Set<Long> chosen = new HashSet<>(ids);
+        final List<Long> out = new ArrayList<>();
+        try
+        {
+            for (final Long id : ids)
+            {
+                final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(id).toList();
+                if ((rows == null) || rows.isEmpty())
+                {
+                    continue;
+                }
+                for (final GroupMessage row : rowsOf(rows.get(0)))
+                {
+                    if (chosen.add(row.id))
+                    {
+                        out.add(row.id);
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "rowIdsOf:EE:" + e.getMessage());
+        }
+        return out;
     }
 
+    /** Whether the caption of the file {@code file} mentions us (GroupMentionHelper.isSelfMentioned). */
     static boolean mentionsUs(@Nullable final GroupMessage file)
     {
+        if (!hasCaption(file))
+        {
+            return false;
+        }
+        for (final GroupMessage row : rowsOf(file))
+        {
+            if (GroupMentionHelper.isSelfMentioned(row.text, file.group_identifier))
+            {
+                return true;
+            }
+        }
         return false;
     }
 }

@@ -29,6 +29,8 @@ final class NgcHistoryServePolicy
      *   <li>Never our message that still waits to go out (0.2.56): it has the PENDING placeholder for its id, and a
      *       member served it then kept it under the placeholder and again under its real id.</li>
      *   <li>Never a row without its author ("-1").</li>
+     *   <li>Never a row of a caption that came in the fields of its file's BEGIN or record (GRP-37,
+     *       docs/LARGE-FILES.md section 11.4): it has no message id, and its file carries it.</li>
      * </ul>
      */
     static boolean isServable(final GroupMessage gm)
@@ -50,6 +52,10 @@ final class NgcHistoryServePolicy
             return false;
         }
         if ((gm.direction == 1) && HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox))
+        {
+            return false;
+        }
+        if (GroupBeginCaption.isCaptionRow(gm))
         {
             return false;
         }

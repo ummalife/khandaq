@@ -337,7 +337,7 @@ them is a kind of a newer version: it is skipped and counted. A line with two is
 
 | Key | Lines | Value |
 |---|---|---|
-| `t` | all | the time of the message: the one the client orders its log by and names in a reply's head (Android `sent_timestamp`, iOS `sortTimestamp` times 1000, the desktop's `timestamp`) |
+| `t` | all | the time of the message: the one the client orders its log by and names in a reply's head (Android `sent_timestamp`, iOS `sortTimestamp` times 1000, the desktop's `timestamp`); of a row of a group's history that stands where it came (GRP-16, DESIGN-group-topics.md rule 33), the time it says (iOS `dateInterval` times 1000) |
 | `from` | all | `"me"` for ours, else the author's key (a person's public key; in a group the member's key there); always `"me"` in Saved Messages |
 | `name` | group | the author's name in the group when it came |
 | `text` | text | the words as they travel, 1 to 65,536 bytes: a reply's head (`[KQ\|...]` to `[KQ/end]`) and the forward line (`↪ `) inside them as the sender wrote them; a restore reads them as it reads a text that came (tools/replies, tools/forwards) |

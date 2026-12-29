@@ -990,6 +990,12 @@ public class HelperMessageEdit
                 {
                     return SaveOutcome.TOO_LONG;
                 }
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): under rule 7 a caption that waits for
+                // its file's first BEGIN changes only within the room of that BEGIN's fields, with its other rows.
+                if (GroupCaptionFields.editHasNoRoom(groupNumber, now, newText))
+                {
+                    return SaveOutcome.TOO_LONG;
+                }
                 final boolean[] changed = {false};
                 for (int i = 0; i < IN_PLACE_TRIES; i++)
                 {

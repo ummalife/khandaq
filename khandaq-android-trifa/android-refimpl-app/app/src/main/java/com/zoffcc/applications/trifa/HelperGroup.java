@@ -12145,6 +12145,13 @@ public class HelperGroup
                 {
                     continue;
                 }
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, One way a file): one that waits no more, of a file
+                // whose first BEGIN is still to go while the rule decides for it, stays with the file: that BEGIN
+                // carries it in its fields.
+                if (GroupCaptionFields.stays(group_num, captioned, pending_msg))
+                {
+                    continue;
+                }
                 // KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): a text toxcore refused waits on with its clock, and the
                 // pass goes past it to the texts after it.
                 if (GroupRefusedRows.refused(group_identifier, pending_msg))

@@ -188,6 +188,126 @@ final class GroupCaptionFields
         }
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): whether a caption of {@code messages}, each a
+     * message of the group as it goes, has room in the fields of a BEGIN of {@code version}, as the way of a caption
+     * takes them (takeWay): a field of at most 14 messages, which in a tail of v1 leaves its poster 0 bytes or more.
+     */
+    static boolean hasRoom(@Nullable final List<byte[]> messages, final byte version)
+    {
+        final byte[] field = BeginFields.captionField(messages);
+        if (field == null)
+        {
+            return false;
+        }
+        return (version == NgcGroupFileTransfer.VERSION_V1)
+               ? (BeginFields.posterRoom(field) >= 0)
+               : (BeginFields.BEGIN_V2_LENGTH + field.length <= BeginFields.BEGIN_V2_MAX_BYTES);
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): whether {@code caption}, of a send to a group in the
+     * topic {@code topic} (null for none), has room in the fields of the first BEGIN of its file of {@code version}, in
+     * the rows a send writes it in (MediaSendPreviewHelper.groupCaptionMessages); true for none, and when it cannot be
+     * weighed.
+     */
+    static boolean captionHasRoom(@Nullable final String caption, @Nullable final String topic, final byte version)
+    {
+        try
+        {
+            final List<byte[]> messages = MediaSendPreviewHelper.groupCaptionMessages(caption, topic);
+            return messages.isEmpty() || hasRoom(messages, version);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "captionHasRoom:EE:" + e.getMessage());
+            return true;
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long; docs/LONG-TEXTS.md 7.6 rule 2): whether
+     * {@code newText} in place of the words of {@code row}, a row of the caption of our file whose first BEGIN is still
+     * to go, leaves the caption with the words of its other rows no room in the fields of that BEGIN, where rule 7
+     * decides for the file (GroupFileHolderServe.OwnSend.holds) and the caption takes its way there (takeWay). False
+     * with the switch off, for any other row, and when it cannot be read. Off the main thread: it reads the database.
+     */
+    static boolean editHasNoRoom(final long groupNumber, @Nullable final GroupMessage row,
+                                 @Nullable final String newText)
+    {
+        if (!sendOn || (row == null) || (newText == null))
+        {
+            return false;
+        }
+        try
+        {
+            final GroupMessage file = GroupCaptionRows.fileOf(row);
+            if (!isOurFile(file) || (file.begin_caption != null)
+                || !GroupFileHolderServe.ownSend(file).holds(groupNumber))
+            {
+                return false;
+            }
+            final List<GroupMessage> rows = captionRows(file);
+            if (goesAsTexts(rows, Long.toString(file.id)))
+            {
+                return false;
+            }
+            final List<byte[]> messages = new ArrayList<>(rows.size());
+            for (final GroupMessage m : rows)
+            {
+                final String words = (m.id == row.id) ? newText : m.text;
+                messages.add((words == null) ? new byte[0] : words.getBytes(StandardCharsets.UTF_8));
+            }
+            return !hasRoom(messages, NgcGroupFileTransfer.versionOf(file.filesize));
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "editHasNoRoom:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, One way a file): whether {@code row}, a row that waits of the
+     * caption of our file {@code file} and no longer waits for its offer (OutgoingAttachmentQueue.captionWaitsFor),
+     * stays with the file and goes as no text of the group: where rule 7 decides for the file
+     * (GroupFileHolderServe.OwnSend.holds) and its first BEGIN is still to go. It takes the mark of a caption that did
+     * not go, the id of the file's row and no message id of its own, and wakes nobody of its own; the first BEGIN of
+     * the file, by Send again, takes it in its fields (takeWay). False with the switch off, for no file of ours and
+     * for one whose caption took its way; true, and it waits, when it cannot be read or written. In a pass of the
+     * group's flush, so no way is taken meanwhile.
+     */
+    static boolean stays(final long groupNumber, @Nullable final GroupMessage file, final GroupMessage row)
+    {
+        if (!sendOn || !isOurFile(file) || (file.begin_caption != null))
+        {
+            return false;
+        }
+        try
+        {
+            if (!GroupFileHolderServe.ownSend(file).holds(groupNumber))
+            {
+                return false;
+            }
+            orma.updateGroupMessage().idEq(row.id).begin_caption(Long.toString(file.id)).message_id_tox("").execute();
+            // It wakes nobody of its own: the wake of its file goes (section 11.4, Wakes).
+            GroupCaptionHold.takeWake(row.group_identifier, row.sent_timestamp);
+            // The open chat and the list of chats draw it again, as a text that went (HelperGroup.pending_part_went).
+            final List<GroupMessage> now = orma.selectFromGroupMessage().idEq(row.id).toList();
+            if ((now != null) && !now.isEmpty())
+            {
+                HelperGroup.update_group_message_in_list(now.get(0));
+            }
+            HelperFriend.refresh_chat_list_group_row_wrapper(row.group_identifier.toLowerCase(Locale.ENGLISH));
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "stays:EE:" + e.getMessage());
+            return true;
+        }
+    }
+
     /** The BEGIN of the way of its caption the row {@code file} keeps. */
     @Nullable
     private static byte[] wayTaken(final GroupMessage file, final byte[] head, final byte version)
@@ -244,16 +364,7 @@ final class GroupCaptionFields
     {
         final List<GroupMessage> rows = captionRows(file);
         final String fileId = Long.toString(file.id);
-        boolean asTexts = rows.isEmpty();
-        for (final GroupMessage row : rows)
-        {
-            final boolean waits = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(row.message_id_tox)
-                                  && (row.begin_caption == null);
-            // Marked by a write of this way cut short.
-            final boolean taken = fileId.equals(row.begin_caption) && "".equals(row.message_id_tox);
-            asTexts = asTexts || (!waits && !taken);
-        }
-        if (asTexts)
+        if (goesAsTexts(rows, fileId))
         {
             return fileMarked(file, "") ? plain(file, head, version) : null;
         }
@@ -277,6 +388,24 @@ final class GroupCaptionFields
             return wayWritten(file, rows, null) ? plain(file, head, version) : null;
         }
         return wayWritten(file, rows, kept) ? join(head, kept) : null;
+    }
+
+    /**
+     * Whether a caption of {@code rows}, those of the file whose row has the id {@code fileId}, goes as texts (what
+     * waits of it): none, or one that went as a text; else each of them waits, or keeps the mark a write of its way
+     * cut short gave it (stays, wayWritten).
+     */
+    private static boolean goesAsTexts(final List<GroupMessage> rows, final String fileId)
+    {
+        boolean asTexts = rows.isEmpty();
+        for (final GroupMessage row : rows)
+        {
+            final boolean waits = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(row.message_id_tox)
+                                  && (row.begin_caption == null);
+            final boolean taken = fileId.equals(row.begin_caption) && "".equals(row.message_id_tox);
+            asTexts = asTexts || (!waits && !taken);
+        }
+        return asTexts;
     }
 
     /**

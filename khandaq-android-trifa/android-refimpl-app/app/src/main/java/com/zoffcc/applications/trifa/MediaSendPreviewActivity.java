@@ -111,6 +111,15 @@ public class MediaSendPreviewActivity extends KqActivity
     private SpokenOnce captionErrorSpoken;
     /** Counts the album lines asked for: a size read late for an older line is not shown. */
     private int albumLineAsked = 0;
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): whether the caption goes in the fields of the first
+     * BEGIN of the last item, roomItem, and of which version (weighCaptionRoom); the topic of the send, none for
+     * General (MediaSendPreviewHelper.EXTRA_TOPIC).
+     */
+    private boolean captionInFields = false;
+    private Uri roomItem = null;
+    private byte roomVersion = NgcGroupFileTransfer.VERSION_V1;
+    private String sendTopic = null;
     /** KHANDAQ (task 35a): no player is open over this screen (softInputStateBeforePlayer). */
     static final int NO_PLAYER = -1;
     /**
@@ -160,6 +169,8 @@ public class MediaSendPreviewActivity extends KqActivity
         }
 
         MediaSendPreviewHelper.persistUriPermissions(this, uris);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the room of its caption is that of its topic.
+        sendTopic = getIntent().getStringExtra(MediaSendPreviewHelper.EXTRA_TOPIC);
 
         captionField = findViewById(R.id.media_preview_caption);
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): the caption takes no removed emoji, as the field of a chat.
@@ -490,12 +501,63 @@ public class MediaSendPreviewActivity extends KqActivity
                && (n <= MediaAlbum.MAX_COUNT);
     }
 
-    /** An album's caption is at most 1334 bytes (DESIGN-media-albums.md 6); any other caption goes as a text does. */
+    /**
+     * An album's caption is at most 1334 bytes (DESIGN-media-albums.md 6); any other caption goes as a text does.
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): one that goes in the fields of a BEGIN
+     * (weighCaptionRoom), within their room.
+     */
     private boolean captionAllowed()
     {
         final String caption = (captionField == null || captionField.getText() == null)
                                ? "" : captionField.getText().toString().trim();
+        if (captionInFields && !GroupCaptionFields.captionHasRoom(caption, sendTopic, roomVersion))
+        {
+            return false;
+        }
         return !sendsAlbum() || MediaAlbum.captionFits(caption);
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): with the switch on, whether the caption of a send
+     * to a group goes in the fields of the first BEGIN of the last item, where rule 7 decides
+     * (GroupFileHolderServe.weighs), and the version of that BEGIN, by the size of that item. Read off the main thread
+     * once for each item that comes last, the rule taken and a tail of v1 until then; the limit is shown again as they
+     * come.
+     */
+    private void weighCaptionRoom()
+    {
+        final String group = getIntent().getStringExtra(MediaSendPreviewHelper.EXTRA_GROUP_ID);
+        if (!GroupCaptionFields.sendOn || (group == null) || (uris == null) || uris.isEmpty()
+            || !MediaSendPreviewHelper.TARGET_GROUP.equals(
+                getIntent().getStringExtra(MediaSendPreviewHelper.EXTRA_TARGET)))
+        {
+            captionInFields = false;
+            return;
+        }
+        final Uri last = uris.get(uris.size() - 1);
+        if (last.equals(roomItem))
+        {
+            return;
+        }
+        roomItem = last;
+        captionInFields = true;
+        roomVersion = NgcGroupFileTransfer.VERSION_V1;
+        final Context app = getApplicationContext();
+        new Thread(() -> {
+            final boolean weighs = GroupFileHolderServe.weighs(HelperGroup.tox_group_by_groupid__wrapper(group),
+                                                               group);
+            final long bytes = HelperFiletransfer.resolve_uri_file_size(app, last);
+            final byte version = (bytes > 0L) ? NgcGroupFileTransfer.versionOf(bytes)
+                                              : NgcGroupFileTransfer.VERSION_V1;
+            runOnUiThread(() -> {
+                if (last.equals(roomItem) && !isFinishing())
+                {
+                    captionInFields = weighs;
+                    roomVersion = version;
+                    refreshCaptionLimit();
+                }
+            });
+        }, "caption-room").start();
     }
 
     private void refreshCaptionLimit()
@@ -504,6 +566,7 @@ public class MediaSendPreviewActivity extends KqActivity
         {
             return;
         }
+        weighCaptionRoom();
         final boolean allowed = captionAllowed();
         showCaptionLimit(captionError, captionErrorSpoken, allowed);
         sendButton.setEnabled(allowed);
@@ -707,6 +770,8 @@ public class MediaSendPreviewActivity extends KqActivity
         uris.add(to, uris.remove(from));
         thumbAdapter.notifyItemMoved(from, to);
         previewAdapter.notifyItemMoved(from, to);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the caption goes with the last item.
+        refreshCaptionLimit();
         return true;
     }
 

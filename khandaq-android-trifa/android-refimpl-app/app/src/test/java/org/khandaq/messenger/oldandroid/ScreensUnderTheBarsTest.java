@@ -54,10 +54,6 @@ public class ScreensUnderTheBarsTest extends OnOldAndroid
         for (final ComponentInfo info : ours(PackageManager.GET_ACTIVITIES))
         {
             final String name = info.name.substring(info.name.lastIndexOf('.') + 1);
-            if (name.equals("AirColoursActivity"))
-            {
-                continue; // It cannot stand here: EveryScreenTest says why.
-            }
             final Screen screen = new Screen(intentOf(info.name));
             final View decor = screen.activity().getWindow().getDecorView();
             WindowCompat.setDecorFitsSystemWindows(screen.activity().getWindow(), false);

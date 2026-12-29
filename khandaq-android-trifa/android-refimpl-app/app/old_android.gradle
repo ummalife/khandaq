@@ -169,6 +169,9 @@ afterEvaluate {
         maxHeapSize = '3g'
         systemProperty 'java.awt.headless', 'true'
         systemProperty 'robolectric.alwaysIncludeVariantMarkersInTestName', 'true'
-        jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-XX:-BytecodeVerificationRemote'
+        // java.io opened as the Android Gradle plugin opens it to the unit tests: from Android 14 on Robolectric
+        // closes a file descriptor through it (FileDescriptorInterceptor), and without it that close throws.
+        jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-XX:-BytecodeVerificationRemote',
+                '--add-opens=java.base/java.io=ALL-UNNAMED'
     }
 }

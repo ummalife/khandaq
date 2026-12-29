@@ -3,6 +3,9 @@ package com.zoffcc.applications.trifa;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Resources;
+import android.os.ParcelFileDescriptor;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -19,6 +22,9 @@ import org.robolectric.RuntimeEnvironment;
 
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -62,6 +68,12 @@ public final class OldAndroidProfile
 
     /** The messages of the chat with the contact: each text and each file, theirs and ours, a file in each state. */
     public static final int CONTACT_MESSAGES = (TEXTS.length + FILES.length * FILE_STATES) * DIRECTIONS;
+    /** The look of a link: a person's colours over Sand, by day. */
+    private static final String LINKED = "{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"light\","
+                                         + "\"theme\":\"custom\",\"custom\":{\"base\":\"sand\","
+                                         + "\"light\":{\"accent\":\"#8a4b2a\"}}}";
+    /** The first of the app's attributes a context does not resolve, named after their number. */
+    private static final int NAMED = 5;
 
     private OldAndroidProfile()
     {
@@ -78,6 +90,10 @@ public final class OldAndroidProfile
         ProfileStore.openFiles(RuntimeEnvironment.getApplication(), "a key", true);
         ProfileStore.handOver("a key");
         MainActivity.native_lib_loaded = true;
+        // Task 56 (APP-15 level 5): from Android 11 on the table of a person's colours goes into a file in memory
+        // (KqCustomColours.inMemory), into which Robolectric writes nothing (its Os.write gives 0, and the copy never
+        // ends): here it goes into a file of the app's cache, as the unit tests put it into one of theirs.
+        KqCustomColours.tableFile = OldAndroidProfile::tableIn;
         // The contact is number 0 of the core and online, and so are we: a file under way is under way.
         MainActivity.cache_fnum_pubkey.put(0L, CONTACT);
         TRIFAGlobals.global_self_connection_status = 2;
@@ -108,6 +124,14 @@ public final class OldAndroidProfile
                 orma.insertIntoGroupMessage(groupFile(number, direction, name));
             }
         }
+    }
+
+    private static ParcelFileDescriptor tableIn(@NonNull final byte[] table) throws IOException
+    {
+        final File file = File.createTempFile("kq_custom_colours", ".table",
+                                              RuntimeEnvironment.getApplication().getCacheDir());
+        Files.write(file.toPath(), table);
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     /** What an earlier start of a profile leaves on the disk: its database, which nothing opens here, and its key. */
@@ -531,5 +555,122 @@ public final class OldAndroidProfile
     public static boolean isUnderWay(@NonNull final View row)
     {
         return row.getTag(R.id.air_file_refresh) != null;
+    }
+
+    // ---- the previews of colours (task 56, APP-15 level 5) ----
+
+    /** The screen of an import as a link of a person's colours opens it. */
+    public static Intent importOfColours(final Context from)
+    {
+        final KqExchange.Read read = KqExchange.readFile(LINKED.getBytes(StandardCharsets.UTF_8));
+        if (!read.ok || read.look == null)
+        {
+            throw new AssertionError("the look of the link is not read: " + LINKED);
+        }
+        return AirAppearanceImportActivity.forLink(from, KqExchange.linkOf(read.look));
+    }
+
+    /** Whether the screen of an import shows its preview: the card, read as one, and after it the rows of the list. */
+    public static boolean previewShown(@NonNull final Activity screen)
+    {
+        final View card = described(screen.getWindow().getDecorView(),
+                                    screen.getString(R.string.air_settings_text_preview));
+        if (card == null || !(card.getParent() instanceof ViewGroup))
+        {
+            return false;
+        }
+        final ViewGroup section = (ViewGroup) card.getParent();
+        final View rows = section.getChildAt(section.indexOfChild(card) + 1);
+        return rows != null && rows.findViewById(R.id.air_row_name) != null;
+    }
+
+    /**
+     * What a context drawn on a side of its own (KqPalette.Themed) does not resolve of the attributes {@code screen}
+     * resolves, the platform's by name and the app's by their number: the preview of a person's colours by day and by
+     * night (Your colours, an import), that of an authored theme, a dialog over a media screen (AirUi.appThemed) and
+     * the tile of a call (AirCallStageController.darkContext). Empty when each of them resolves all.
+     */
+    public static List<String> unresolvedOnItsSide(@NonNull final Activity screen)
+    {
+        final List<String> out = new ArrayList<>();
+        final String base = KqPaletteTokens.THEMES[0];
+        for (final String variant : new String[]{AppearanceDocument.VARIANT_LIGHT, AppearanceDocument.VARIANT_DARK})
+        {
+            final int[] palette = KqDerive.themePalette(base, variant).colors;
+            unresolved(out, "a person's colours, " + variant, screen,
+                       new KqPalette.Themed(screen, KqPalette.overlay(base, variant),
+                                            AppearanceDocument.VARIANT_DARK.equals(variant), palette)
+                               .bars(null).lay(new KqCustomColours.Preview()).everyRole());
+        }
+        unresolved(out, "an authored theme", screen,
+                   new KqPalette.Themed(screen, KqPalette.overlay("ink", AppearanceDocument.VARIANT_LIGHT), false, null)
+                           .bars(null).lay(new KqCustomColours.Preview()).everyRole());
+        unresolved(out, "a dialog over a media screen", screen, AirUi.appThemed(screen));
+        unresolved(out, "the tile of a call", screen, AirCallStageController.darkContext(screen));
+        return out;
+    }
+
+    private static void unresolved(@NonNull final List<String> out, @NonNull final String what,
+                                   @NonNull final Context screen, @NonNull final Context shown)
+    {
+        final List<String> platform = new ArrayList<>();
+        final List<String> app = new ArrayList<>();
+        for (final Class<?> attributes : new Class<?>[]{android.R.attr.class, R.attr.class})
+        {
+            for (final Field field : attributes.getFields())
+            {
+                if (!Modifier.isStatic(field.getModifiers()) || field.getType() != int.class)
+                {
+                    continue;
+                }
+                final int id;
+                try
+                {
+                    id = field.getInt(null);
+                }
+                catch (IllegalAccessException e)
+                {
+                    throw new AssertionError(e);
+                }
+                if (resolves(screen.getTheme(), id) && !resolves(shown.getTheme(), id))
+                {
+                    (attributes == R.attr.class ? app : platform).add(field.getName());
+                }
+            }
+        }
+        if (!platform.isEmpty() || !app.isEmpty())
+        {
+            final String first = String.join(" ", app.subList(0, Math.min(NAMED, app.size())));
+            out.add(what + ": the platform's " + platform + ", the app's " + app.size()
+                    + (app.isEmpty() ? "" : " (" + first + " ...)"));
+        }
+    }
+
+    private static boolean resolves(@NonNull final Resources.Theme theme, final int id)
+    {
+        final TypedValue value = new TypedValue();
+        return theme.resolveAttribute(id, value, true) && value.type != TypedValue.TYPE_ATTRIBUTE;
+    }
+
+    /** The view {@code words} describe, in {@code view} or under it, that is shown; null for none. */
+    private static View described(@NonNull final View view, @NonNull final String words)
+    {
+        if (view.isShown() && view.getContentDescription() != null && words.contentEquals(view.getContentDescription()))
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final View found = described(group.getChildAt(i), words);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 }

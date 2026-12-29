@@ -7,6 +7,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.text.Layout;
 import android.text.TextUtils;
 import android.util.AttributeSet;
@@ -46,6 +48,10 @@ import androidx.core.widget.TextViewCompat;
  *
  * <p>TalkBack hears each as a tab ("Chats, tab, 1 of 4, selected"): the collection of the bar, the item's place in it,
  * its state and Material's role word of a tab, which the app says in every language of the set.
+ *
+ * <p>KHANDAQ (task 56, PARITY APP-15, Android level 4): on a person's bars (AirBars) the bar, its hairline and each
+ * tab take their roles of the bar, and a tab under the focus of a keyboard has the ring on the bar around it, outside
+ * its plate (design/DESIGN.md "Colours of the whole app", rule 7).
  */
 final class AirTabBar extends ViewGroup
 {
@@ -87,8 +93,8 @@ final class AirTabBar extends ViewGroup
         target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
         side = res.getDimensionPixelSize(R.dimen.kq_space_4);
         setWillNotDraw(false);
-        setBackgroundColor(AirUi.color(context, R.color.kq_field_fill));
-        rule.setColor(AirUi.color(context, R.color.kq_line));
+        setBackgroundColor(AirBars.colour(context, AirBars.BAR, R.color.kq_field_fill));
+        rule.setColor(AirBars.colour(context, AirBars.LINE, R.color.kq_line));
         ViewCompat.setAccessibilityDelegate(this, new AccessibilityDelegateCompat()
         {
             @Override
@@ -365,6 +371,14 @@ final class AirTabBar extends ViewGroup
             {
                 setForeground(context.getDrawable(ripple.resourceId));
             }
+            // Task 56 (level 4, rule 7): on a person's bars the ring of the focus around the tab, on the bar outside
+            // its plate; the plate at the largest text keeps its room (paintOnBars).
+            final Drawable ring = AirBars.focusRing(context, res.getDimensionPixelSize(R.dimen.kq_space_2));
+            if (ring != null)
+            {
+                final Drawable pressed = getForeground();
+                setForeground(pressed == null ? ring : new LayerDrawable(new Drawable[]{pressed, ring}));
+            }
 
             pill = new FrameLayout(context);
             pillGround.setCornerRadius(res.getDimension(R.dimen.air_tabs_pill_height) / 2f);
@@ -418,6 +432,7 @@ final class AirTabBar extends ViewGroup
                                                 : label.getText() + SpokenJoin.of(getContext()).sentences + offer);
             offered = offer != null;
             showLabelDot();
+            paintOnBars();
         }
 
         /** The dot after the label while the icons are hidden; none otherwise. */
@@ -439,6 +454,45 @@ final class AirTabBar extends ViewGroup
                 label.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_6));
             }
             return labelDot;
+        }
+
+        /**
+         * Task 56 (level 4, design/DESIGN.md rule 7): on a person's bars each part of the tab in its role of the bar,
+         * over the look show gave it. The chosen tab: its plate SELECTED, at the largest text the cell less the room of
+         * the ring; what stands on the plate ON_SELECTED (the icon, the name at the largest text, the dot of an offer);
+         * its name under the plate ACCENT. A tab not chosen: its icon and its name INK_2, the dot INK.
+         */
+        private void paintOnBars()
+        {
+            final int[] bars = KqPalette.barsOf(getContext());
+            if (bars == null)
+            {
+                return;
+            }
+            final int plate = bars[KqDerive.barIndex(AirBars.SELECTED)];
+            final int onPlate = bars[KqDerive.barIndex(AirBars.ON_SELECTED)];
+            final int quiet = bars[KqDerive.barIndex(AirBars.INK_2)];
+            label.setTextColor(!current ? quiet : huge ? onPlate : bars[KqDerive.barIndex(AirBars.ACCENT)]);
+            icon.setImageTintList(ColorStateList.valueOf(current ? onPlate : quiet));
+            pillGround.setColor(current ? plate : android.graphics.Color.TRANSPARENT);
+            if (huge && current)
+            {
+                final Resources res = getResources();
+                final GradientDrawable cell = new GradientDrawable();
+                cell.setColor(plate);
+                cell.setCornerRadius(res.getDimension(R.dimen.kq_radius_control));
+                setBackground(new InsetDrawable(cell, res.getDimensionPixelSize(R.dimen.kq_space_6)));
+            }
+            final int dot = current ? onPlate : bars[KqDerive.barIndex(AirBars.INK)];
+            final Object onIcon = pill.getTag(R.id.air_update_dot);
+            if (onIcon instanceof GradientDrawable)
+            {
+                ((GradientDrawable) onIcon).setColor(dot);
+            }
+            if (labelDot != null)
+            {
+                labelDot.setColor(dot);
+            }
         }
 
         /** Its look while on screen or not, in the bar's size. */
@@ -480,6 +534,7 @@ final class AirTabBar extends ViewGroup
                 setBackground(null);
             }
             showLabelDot();
+            paintOnBars();
         }
     }
 }

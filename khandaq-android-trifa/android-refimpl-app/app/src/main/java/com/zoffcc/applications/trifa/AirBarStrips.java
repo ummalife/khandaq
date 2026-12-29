@@ -19,7 +19,8 @@ import androidx.annotation.Nullable;
  * status bar at the top and the strip under the navigation bar at the bottom, where only its ground shows: the top
  * strip takes the colour of the bar under it, the rest the colour of what stands over the navigation bar (the tab bar or
  * the page). Before edge to edge the window keeps the bars out of both, which then have no such padding, and the
- * window's own colours paint them.
+ * window's own colours paint them. KHANDAQ (task 56, level 4): the content frame of a page (AirScreenActivity) takes
+ * it too on a person's bars, the status bar on the bar of its header and the rest on its ground.
  */
 final class AirBarStrips extends Drawable
 {

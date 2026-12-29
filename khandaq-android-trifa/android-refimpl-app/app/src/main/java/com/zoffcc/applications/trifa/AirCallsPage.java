@@ -141,6 +141,10 @@ public final class AirCallsPage extends Fragment implements AirTabPage
         final View newCall = view.findViewById(R.id.air_calls_new);
         TooltipCompat.setTooltipText(newCall, newCall.getContentDescription());
         newCall.setOnClickListener(v -> pickPersonToCall());
+        // KHANDAQ (task 56, level 4): on a person's bars the bar of the page in its roles.
+        AirBars.ground(view.findViewById(R.id.air_calls_bar), view.getContext(), AirBars.BAR);
+        AirBars.text(view.findViewById(R.id.air_calls_title), view.getContext(), AirBars.INK);
+        AirBars.iconButton(view.findViewById(R.id.air_calls_new), view.getContext(), AirBars.INK_2);
     }
 
     /** New call: the existing contact picker, the people offline too (a call to them offers to wait). */

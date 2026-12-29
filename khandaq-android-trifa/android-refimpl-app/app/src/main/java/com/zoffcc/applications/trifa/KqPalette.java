@@ -70,6 +70,17 @@ final class KqPalette
     {
         @Nullable
         int[] customPalette();
+
+        /**
+         * Task 56 (level 4): the person's bars of its side, by KqDeriveTokens.BAR_ROLES, or null: those in force for
+         * a KqActivity; a context drawn on a side of its own (a dialog over a media screen, the tile of a call) draws
+         * no bar.
+         */
+        @Nullable
+        default int[] customBars()
+        {
+            return null;
+        }
     }
 
     /**
@@ -161,6 +172,26 @@ final class KqPalette
             if (at instanceof ContextThemeWrapper || at instanceof android.view.ContextThemeWrapper)
             {
                 return null;
+            }
+            at = ((ContextWrapper) at).getBaseContext();
+        }
+        return null;
+    }
+
+    /**
+     * Task 56 (level 4, design/DESIGN.md "Colours of the whole app"): the person's bars a context draws, by
+     * KqDeriveTokens.BAR_ROLES: those of the nearest context that holds colours ({@link Holder}), through the theme of
+     * a toolbar (app:theme) or any other wrapper, since a bar is the screen's; null without them.
+     */
+    @Nullable
+    static int[] barsOf(@Nullable final Context context)
+    {
+        Context at = context;
+        while (at instanceof ContextWrapper)
+        {
+            if (at instanceof Holder)
+            {
+                return ((Holder) at).customBars();
             }
             at = ((ContextWrapper) at).getBaseContext();
         }

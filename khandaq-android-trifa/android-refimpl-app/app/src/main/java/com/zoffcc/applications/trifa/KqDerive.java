@@ -75,6 +75,17 @@ final class KqDerive
         return found;
     }
 
+    /** The place of a role of a bar in a palette's bars (KqDeriveTokens.BAR_ROLES); another is a programming error. */
+    static int barIndex(@NonNull final String role)
+    {
+        final Integer found = BAR_INDEX.get(role);
+        if (found == null)
+        {
+            throw new IllegalArgumentException("no role of a bar " + role);
+        }
+        return found;
+    }
+
     /**
      * A colour of a palette by role: one of KqPaletteTokens.ROLES, or one of a bar (KqDeriveTokens.BAR_ROLES), which
      * only a palette with a person's bars has; asking another palette for one is a programming error.

@@ -748,6 +748,8 @@ final class AirScreenKit
         button.setContentDescription(label);
         TooltipCompat.setTooltipText(button, label);
         button.setOnClickListener(v -> action.onTap.run());
+        // KHANDAQ (task 56, level 4): on a person's bars, in the roles of the bar.
+        AirBars.iconButton(button, context, AirBars.INK_2);
         final int target = context.getResources().getDimensionPixelSize(R.dimen.kq_size_target_android);
         toolbar.addView(button, new Toolbar.LayoutParams(target, target, Gravity.END | Gravity.CENTER_VERTICAL));
         return button;
@@ -769,7 +771,7 @@ final class AirScreenKit
      * title 18 from the edge without a way back and 59 after one, an action at the end 6 from the edge
      * (air_bar_*). Every page's bar (AirScreenActivity) and the header over Settings and My profile (MainActivity) take
      * it, so a section of Settings and a page opened from it stand alike. Called again after a change of palette, the
-     * arrow takes the second ink in force.
+     * arrow takes the second ink in force; on a person's bars the bar's (task 56, level 4, {@link #barsOnButtons}).
      */
     static void kitBar(final Toolbar toolbar, @Nullable final ActionBar bar)
     {
@@ -787,8 +789,37 @@ final class AirScreenKit
         if (arrow != null)
         {
             final Drawable back = DrawableCompat.wrap(arrow.mutate());
-            DrawableCompat.setTint(back, AirUi.color(context, R.color.kq_ink_2));
+            DrawableCompat.setTint(back, AirBars.colour(context, AirBars.INK_2, R.color.kq_ink_2));
             bar.setHomeAsUpIndicator(back);
+        }
+        barsOnButtons(toolbar);
+    }
+
+    /**
+     * KHANDAQ (task 56, level 4): on a person's bars, the buttons a toolbar makes itself: its way back, once it shows,
+     * on the plate and the ring of the bar with its arrow in the bar's second ink, as every bare icon button of a bar
+     * (AirBars.iconButton); the glyph of its overflow in the bar's second ink. Nothing without bars.
+     */
+    static void barsOnButtons(final Toolbar toolbar)
+    {
+        final Context context = toolbar.getContext();
+        if (KqPalette.barsOf(context) == null)
+        {
+            return;
+        }
+        final Drawable back = toolbar.getNavigationIcon();
+        for (int i = 0; back != null && i < toolbar.getChildCount(); i++)
+        {
+            final View child = toolbar.getChildAt(i);
+            if (child instanceof ImageButton && ((ImageButton) child).getDrawable() == back)
+            {
+                AirBars.iconButton((ImageButton) child, context, AirBars.INK_2);
+            }
+        }
+        final Drawable more = toolbar.getOverflowIcon();
+        if (more != null)
+        {
+            DrawableCompat.setTint(more.mutate(), AirBars.colour(context, AirBars.INK_2, R.color.kq_ink_2));
         }
     }
 

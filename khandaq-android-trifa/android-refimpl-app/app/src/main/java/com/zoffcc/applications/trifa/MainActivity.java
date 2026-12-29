@@ -2738,8 +2738,9 @@ public class MainActivity extends KqActivity
             return;
         }
         // KHANDAQ (redesign v2, C02): an action of the kit's bar is a bare icon button in the second ink (More over
-        // My profile), as its way back and the actions of every page (Widget.KQ.Air.IconButton); in the palette in force.
-        final int iconTint = AirUi.color(this, R.color.kq_ink_2);
+        // My profile), as its way back and the actions of every page (Widget.KQ.Air.IconButton); in the palette in
+        // force, on a person's bars in the bar's (task 56, level 4).
+        final int iconTint = AirBars.colour(this, AirBars.INK_2, R.color.kq_ink_2);
         for (int i = 0; i < menu.size(); i++)
         {
             final MenuItem item = menu.getItem(i);
@@ -10969,11 +10970,35 @@ public class MainActivity extends KqActivity
         if (getSupportActionBar() != null)
         {
             getSupportActionBar().setDisplayHomeAsUpEnabled(tabId == R.id.bottom_nav_profile || section);
+            // Task 56 (level 4): the way back that shows now, on a person's bars on the plate and the ring of the bar.
+            final Toolbar header = findViewById(R.id.toolbar);
+            if (header != null)
+            {
+                AirScreenKit.barsOnButtons(header);
+            }
         }
         // KHANDAQ (redesign v2, C02): the navigation bar under the tabs on their field fill (the kit's home bar under
         // its tabs), under a page on the surface (applyMainSystemBars); the status bar stays on the surface.
         final int surface = AirUi.color(this, R.color.kq_surface);
-        paintSystemBars(surface, shown ? AirUi.color(this, R.color.kq_field_fill) : surface);
+        final int[] bars = KqPalette.barsOf(this);
+        if (bars == null)
+        {
+            paintSystemBars(surface, shown ? AirUi.color(this, R.color.kq_field_fill) : surface);
+            return;
+        }
+        // Task 56 (level 4, design/DESIGN.md "Colours of the whole app"): on a person's bars the status bar takes the
+        // bar of the header under it (the top bar of a tab, the header over Settings and My profile), the navigation
+        // bar that of the tabs while they show and the surface under a page; their icons the side of what they are on.
+        final int bar = bars[KqDerive.barIndex(AirBars.BAR)];
+        paintSystemBars(bar, shown ? bar : surface);
+        final android.view.Window window = getWindow();
+        if (window != null)
+        {
+            final androidx.core.view.WindowInsetsControllerCompat icons =
+                    androidx.core.view.WindowCompat.getInsetsController(window, window.getDecorView());
+            icons.setAppearanceLightStatusBars(AirBars.light(bar));
+            icons.setAppearanceLightNavigationBars(shown ? AirBars.light(bar) : !is_nightmode_active(this));
+        }
     }
 
     /** KHANDAQ (redesign v2): a section of Settings opened or closed: the up arrow and the tab bar follow. */
@@ -11023,8 +11048,9 @@ public class MainActivity extends KqActivity
             header.setVisibility(air ? View.GONE : View.VISIBLE);
             // KHANDAQ (task 16, APP-01): in the palette in force. KHANDAQ (redesign v2, C02, C11): the kit's top bar is a
             // band of the surface, as the top bar of Chats and every page's; the list of Settings lies on the same
-            // surface, a section of Settings and My profile on the ground under it.
-            final int bar = AirUi.color(this, R.color.kq_surface);
+            // surface, a section of Settings and My profile on the ground under it. Task 56 (level 4): on a person's
+            // bars the bar's.
+            final int bar = AirBars.colour(this, AirBars.BAR, R.color.kq_surface);
             header.setBackgroundColor(bar);
             final View toolbarView = findViewById(R.id.toolbar);
             if (toolbarView != null)

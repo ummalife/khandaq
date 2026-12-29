@@ -19,6 +19,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.ColorInt;
+import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.ImageViewCompat;
@@ -91,6 +92,9 @@ final class AirTileView extends FrameLayout
     private float presenceAlpha;
     @ColorInt
     private int presenceGround;
+    /** KHANDAQ (task 56, level 4): the dot's colour on a person's bar; null for live-dot of the palette in force. */
+    @Nullable
+    private Integer presenceInk;
     private ValueAnimator presenceFade;
 
     public AirTileView(final Context context)
@@ -198,6 +202,34 @@ final class AirTileView extends FrameLayout
      * {@code animate}, at once with reduced motion. Status dots never pulse.
      */
     void setPresence(final boolean shown, @ColorInt final int ground, final boolean animate)
+    {
+        presenceInk = null;
+        showPresence(shown, ground, animate);
+    }
+
+    /**
+     * KHANDAQ (task 56, level 4): {@link #setPresence(boolean, int, boolean)} on a person's bar: the ring of the bar
+     * ({@code ground}) and the dot in {@code dot}, the bar's online (AirBars.LIVE).
+     */
+    void setPresence(final boolean shown, @ColorInt final int ground, @ColorInt final int dot, final boolean animate)
+    {
+        presenceInk = dot;
+        showPresence(shown, ground, animate);
+    }
+
+    @ColorInt
+    int presenceDotColour()
+    {
+        return presenceInk != null ? presenceInk : AirUi.color(getContext(), R.color.kq_live_dot);
+    }
+
+    @ColorInt
+    int presenceGround()
+    {
+        return presenceGround;
+    }
+
+    private void showPresence(final boolean shown, @ColorInt final int ground, final boolean animate)
     {
         presenceGround = ground;
         if (shown == presence)
@@ -422,11 +454,11 @@ final class AirTileView extends FrameLayout
         }
         if (presenceAlpha > 0f)
         {
-            drawPresence(canvas, context);
+            drawPresence(canvas);
         }
     }
 
-    private void drawPresence(final Canvas canvas, final Context context)
+    private void drawPresence(final Canvas canvas)
     {
         final float side = Math.min(getWidth(), getHeight());
         final float dot = Math.min(presenceDot, side * PRESENCE_PART);
@@ -438,7 +470,7 @@ final class AirTileView extends FrameLayout
         fill.setColor(presenceGround);
         fill.setAlpha(Math.round(Color.alpha(presenceGround) * presenceAlpha));
         canvas.drawCircle(cx, cy, outer, fill);
-        fill.setColor(AirUi.color(context, R.color.kq_live_dot));
+        fill.setColor(presenceDotColour());
         fill.setAlpha(alpha);
         canvas.drawCircle(cx, cy, dot / 2f, fill);
         fill.setAlpha(255);

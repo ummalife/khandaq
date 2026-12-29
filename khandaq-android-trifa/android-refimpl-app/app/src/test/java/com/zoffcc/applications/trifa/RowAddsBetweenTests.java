@@ -5,6 +5,7 @@ import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.Message;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
+import org.robolectric.annotation.internal.DoNotInstrument;
 import org.robolectric.pluginapi.TestEnvironmentLifecyclePlugin;
 
 import java.util.ArrayList;
@@ -24,7 +25,12 @@ import java.util.concurrent.TimeUnit;
  * for last on the thread; once it is asked for, the database, the logs and the time of the last row added are back.
  * If it is not asked for within 10 s, they are back too and the test fails with the name of the thread's field; the
  * next test asks again (RowAddsBetweenTestsTest).
+ *
+ * <p>Not instrumented: testOldAndroid instruments the app's packages (OnOldAndroid), and Robolectric makes its
+ * plugins before its class handler is set, so an instrumented constructor of this one could not link and every test
+ * of that task failed before it began.
  */
+@DoNotInstrument
 public final class RowAddsBetweenTests implements TestEnvironmentLifecyclePlugin
 {
     /** The id of a row no test stores, asked for last on each thread. */

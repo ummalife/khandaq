@@ -108,6 +108,45 @@ final class BeginTail
         return out.array();
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the tail of a BEGIN of v1 with {@code fields} after its
+     * poster (write_tail_with_fields); with none, the tail of {@link #write}. A file holds them in a tail of kind 00:
+     * no sides, no length and no poster. Null when it cannot be written, by the rules of {@link #write}, or past
+     * 12,303 bytes.
+     */
+    @Nullable
+    static byte[] writeWithFields(final LargeFileRules.TheirFileKind kind, final int width, final int height,
+                                  final long durationMs, @Nullable final byte[] poster, @Nullable final byte[] fields)
+    {
+        if (fields == null)
+        {
+            return write(kind, width, height, durationMs, poster);
+        }
+        final byte[] head;
+        if (kind == LargeFileRules.TheirFileKind.FILE)
+        {
+            if ((width != 0) || (height != 0) || (durationMs != 0) || ((poster != null) && (poster.length > 0)))
+            {
+                return null;
+            }
+            head = new byte[HEADER];
+            System.arraycopy(TAIL_MAGIC, 0, head, 0, TAIL_MAGIC.length);
+            head[TAIL_MAGIC.length] = TAIL_VERSION;
+            head[TAIL_MAGIC.length + 1] = (byte) BeginFields.TAIL_KIND_NONE;
+        }
+        else
+        {
+            head = write(kind, width, height, durationMs, poster);
+        }
+        if ((head == null) || (head.length + fields.length > HEADER + POSTER_MAX_BYTES))
+        {
+            return null;
+        }
+        final byte[] tail = Arrays.copyOf(head, head.length + fields.length);
+        System.arraycopy(fields, 0, tail, head.length, fields.length);
+        return tail;
+    }
+
     /** What the tail of a group BEGIN says (read_tail), the name and the id not looked at; null when nothing. */
     @Nullable
     static Tail read(@Nullable final byte[] begin, final int length)

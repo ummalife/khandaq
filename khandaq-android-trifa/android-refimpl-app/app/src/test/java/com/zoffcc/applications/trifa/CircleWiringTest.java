@@ -200,7 +200,8 @@ public class CircleWiringTest
         final VideoMessages.Tag tag = BeginTailPictures.circleOf(g);
         assertEquals(12_500, tag.durationMs);
         assertEquals(480, tag.side);
-        assertTrue(read(JAVA + "BeginTailPictures.java").contains("return videoTail(path, circleOf(g));"));
+        assertTrue(read(JAVA + "BeginTailPictures.java").contains(
+                "return videoTail(path, circleOf(g), posterMaxBytes);"));
         // A video that is no circle by the rules tells its own.
         g.file_name = "clip.mov";
         assertEquals(null, BeginTailPictures.circleOf(g));

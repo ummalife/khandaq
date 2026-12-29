@@ -1709,6 +1709,10 @@ final class AirTranscript
                                       : AirConversationModel.EntryStatus.TRANSIT;
             case DELIVERED:
                 return AirConversationModel.EntryStatus.DELIVERED;
+            case FAILED:
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): a row of our caption that did not go
+                // with its file, the group connected or not; the bind of a group offers no Retry.
+                return AirConversationModel.EntryStatus.FAILED;
             case SENT:
             default:
                 return AirConversationModel.EntryStatus.SENT;

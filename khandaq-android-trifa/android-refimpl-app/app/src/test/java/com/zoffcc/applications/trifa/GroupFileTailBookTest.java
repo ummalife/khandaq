@@ -183,8 +183,10 @@ public class GroupFileTailBookTest
         assertEquals("{run_multi_sql(GroupFileTailBook.SCHEMA_SQL);GroupFileTailBook.setTriggers();"
                      + "GroupFileTailBook.fromServedTails();}", bare(body(at, "if (new_version == 10263)")));
         // At the start, before anything is deleted; and the import of a .tox over this profile takes them all.
+        // KHANDAQ (GRP-37): the bytes kept of our files' captions (GroupCaptionFields) start between.
         assertTrue(bare(read(JAVA + "TrifaToxService.java")).contains(
-                "load_and_add_all_friends();GroupFileTailBook.start();EditHistoryBook.start();"));
+                "load_and_add_all_friends();GroupFileTailBook.start();GroupCaptionFields.start();"
+                + "EditHistoryBook.start();"));
         assertInOrder(bare(body(read(JAVA + "HelperGeneric.java"), "static void import_toxsave_file_unsecure(")),
                       "orma.deleteFromGroupMessage().execute();", "GroupFileTailBook.everythingGone();");
         // Never in a backup, which carries no signature.

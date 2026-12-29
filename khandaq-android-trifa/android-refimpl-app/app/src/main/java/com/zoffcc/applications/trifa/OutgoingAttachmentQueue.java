@@ -441,6 +441,12 @@ public final class OutgoingAttachmentQueue
                     {
                         return;
                     }
+                    // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): rows written after the file's
+                    // first BEGIN went without them did not go, and go nowhere.
+                    if (GroupCaptionFields.wentWithout(groupId, msgIdHash, held))
+                    {
+                        return;
+                    }
                 }
                 for (final long at : held)
                 {

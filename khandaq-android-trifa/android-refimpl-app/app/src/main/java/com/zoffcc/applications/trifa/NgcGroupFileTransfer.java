@@ -3171,8 +3171,10 @@ public final class NgcGroupFileTransfer
                                              LargeFileRules.createdOf(g.sent_timestamp)), g);
         }
         final GroupFileHashes.Pair hashes = LargeFileOffer.hashesFor(g, notice, keepNotice);
-        return (hashes == null) ? null
-                                : LargeFileRules.beginV2(msgId, g.file_name, fileSize, hashes.file, hashes.notice, 0);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the first BEGIN of our file takes the way of its caption,
+        // and every BEGIN of it goes that way, its fields the same bytes (GroupCaptionFields); v1 in withTail.
+        return (hashes == null) ? null : GroupCaptionFields.begin(
+                g, LargeFileRules.beginV2(msgId, g.file_name, fileSize, hashes.file, hashes.notice, 0), version);
     }
 
     /**
@@ -3197,11 +3199,25 @@ public final class NgcGroupFileTransfer
     }
 
     /**
+     * The BEGIN of v1 of our file {@code g} with its tail: KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4) with the
+     * switch on, the tail of the way of its caption, the same bytes in every BEGIN of the file (GroupCaptionFields);
+     * else the tail of its picture (withPictureTail).
+     */
+    static byte[] withTail(final byte[] begin, final GroupMessage g)
+    {
+        if (GroupCaptionFields.sendOn && (g != null) && (g.direction == 1))
+        {
+            return GroupCaptionFields.begin(g, begin, VERSION_V1);
+        }
+        return withPictureTail(begin, g);
+    }
+
+    /**
      * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): the BEGIN of a photo or a video of ours with the tail
      * made from its picture, the first time on the worker that sends it and kept for every BEGIN of it after; a file,
      * and one whose picture cannot be read, goes without one.
      */
-    static byte[] withTail(final byte[] begin, final GroupMessage g)
+    static byte[] withPictureTail(final byte[] begin, final GroupMessage g)
     {
         if (g == null || LargeFileRules.kindBeforeBytes(g.file_name) == LargeFileRules.TheirFileKind.FILE)
         {

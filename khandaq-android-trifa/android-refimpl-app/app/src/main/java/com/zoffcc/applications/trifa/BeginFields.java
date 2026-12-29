@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import androidx.annotation.Nullable;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -9,9 +11,10 @@ import java.util.List;
 
 /**
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the fields of a group BEGIN, after the poster of a tail of v1
- * and after the 355 bytes of a BEGIN of v2, as a member reads them. The first field of type 01 is the caption of the
- * file, or the line of a forward of it. The reference is tools/large-files/build_large_file_vectors.py (fields_at,
- * read_fields, caption_messages, read_caption, caption_rows_ms), checked against its vectors (BeginFieldsTest).
+ * and after the 355 bytes of a BEGIN of v2, as a member reads them and as a sender writes them. The first field of
+ * type 01 is the caption of the file, or the line of a forward of it. The reference is
+ * tools/large-files/build_large_file_vectors.py (fields_at, read_fields, caption_messages, read_caption,
+ * caption_rows_ms, caption_field, poster_room), checked against its vectors (BeginFieldsTest, BeginFieldsWriteTest).
  */
 final class BeginFields
 {
@@ -229,5 +232,69 @@ final class BeginFields
     static long rowMs(final long fileRowMs, final int j)
     {
         return fileRowMs + 1L + j;
+    }
+
+    /**
+     * The field of a caption, type 01 (caption_field): its count, then each message of the group as it would go as a
+     * text there, with its length; null when it is never written: no message or more than 14, a message empty or
+     * over 1,372 bytes.
+     */
+    @Nullable
+    static byte[] captionField(@Nullable final List<byte[]> messages)
+    {
+        if ((messages == null) || messages.isEmpty() || (messages.size() > CAPTION_MAX_MESSAGES))
+        {
+            return null;
+        }
+        int length = 1;
+        for (final byte[] message : messages)
+        {
+            if ((message == null) || (message.length < 1) || (message.length > MESSAGE_MAX_BYTES))
+            {
+                return null;
+            }
+            length += 2 + message.length;
+        }
+        final ByteBuffer out = ByteBuffer.allocate(FIELD_HEADER + length).order(ByteOrder.BIG_ENDIAN);
+        out.put((byte) FIELD_CAPTION);
+        out.putShort((short) length);
+        out.put((byte) messages.size());
+        for (final byte[] message : messages)
+        {
+            out.putShort((short) message.length);
+            out.put(message);
+        }
+        return out.array();
+    }
+
+    /**
+     * The most bytes the poster of a tail of v1 may take beside {@code field} (poster_room), so that the tail stays
+     * within 12,303 bytes; -1 when there is no field, or the field alone passes that.
+     */
+    static int posterRoom(@Nullable final byte[] field)
+    {
+        if (field == null)
+        {
+            return -1;
+        }
+        final int room = BeginTail.POSTER_MAX_BYTES - field.length;
+        return (room < 0) ? -1 : room;
+    }
+
+    /**
+     * A BEGIN of v2, its 355 bytes, with {@code field} after them; null when there is no field, or when it would pass
+     * the 37,000 bytes of a packet of a file.
+     */
+    @Nullable
+    static byte[] withField(@Nullable final byte[] beginV2, @Nullable final byte[] field)
+    {
+        if ((beginV2 == null) || (beginV2.length != BEGIN_V2_LENGTH) || (field == null)
+            || (beginV2.length + field.length > BEGIN_V2_MAX_BYTES))
+        {
+            return null;
+        }
+        final byte[] out = Arrays.copyOf(beginV2, beginV2.length + field.length);
+        System.arraycopy(field, 0, out, beginV2.length, field.length);
+        return out;
     }
 }

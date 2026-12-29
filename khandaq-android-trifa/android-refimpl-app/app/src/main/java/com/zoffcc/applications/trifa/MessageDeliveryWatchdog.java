@@ -501,6 +501,8 @@ final class MessageDeliveryWatchdog
         try
         {
             final long deadline = System.currentTimeMillis() - DELIVERY_TIMEOUT_MS;
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): the rows of a caption of ours in the fields
+            // of its file's BEGIN, and of one that did not go, ask no sync, and take no place of the 40 here.
             final List<GroupMessage> stale = orma.selectFromGroupMessage().
                     directionEq(1).
                     TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
@@ -508,6 +510,7 @@ final class MessageDeliveryWatchdog
                     sent_timestampLt(deadline).
                     orderBySent_timestampAsc().
                     limit(40).
+                    begin_captionIsNull().
                     toList();
 
             if ((stale == null) || stale.isEmpty())

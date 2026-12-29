@@ -42,7 +42,17 @@ final class BeginTailPictures
     @Nullable
     static byte[] posterOf(@Nullable final Bitmap picture)
     {
-        if (picture == null || picture.getWidth() < 1 || picture.getHeight() < 1)
+        return posterOf(picture, BeginTail.POSTER_MAX_BYTES);
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Room): as {@link #posterOf(Bitmap)}, at the first quality that
+     * brings it within {@code maxBytes}, what the fields of its tail leave it; null when none does.
+     */
+    @Nullable
+    static byte[] posterOf(@Nullable final Bitmap picture, final int maxBytes)
+    {
+        if (picture == null || picture.getWidth() < 1 || picture.getHeight() < 1 || maxBytes < 1)
         {
             return null;
         }
@@ -63,7 +73,7 @@ final class BeginTailPictures
             try
             {
                 final byte[] bytes = KqPhoto.clean(out.toByteArray());
-                if (bytes.length <= BeginTail.POSTER_MAX_BYTES && BeginTail.posterDrawn(bytes))
+                if (bytes.length <= Math.min(maxBytes, BeginTail.POSTER_MAX_BYTES) && BeginTail.posterDrawn(bytes))
                 {
                     return bytes;
                 }
@@ -84,6 +94,17 @@ final class BeginTailPictures
     @Nullable
     static byte[] tailOf(@Nullable final GroupMessage g)
     {
+        return tailOf(g, BeginTail.POSTER_MAX_BYTES);
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Room): as {@link #tailOf(GroupMessage)}, its poster within
+     * {@code posterMaxBytes} (BeginFields.posterRoom), at the first quality that brings it within, and none when no
+     * quality does: the shape and the length stay.
+     */
+    @Nullable
+    static byte[] tailOf(@Nullable final GroupMessage g, final int posterMaxBytes)
+    {
         final String path = pathOf(g);
         if (path == null)
         {
@@ -94,11 +115,11 @@ final class BeginTailPictures
         {
             if (kind == LargeFileRules.TheirFileKind.PHOTO)
             {
-                return photoTail(path);
+                return photoTail(path, posterMaxBytes);
             }
             if (kind == LargeFileRules.TheirFileKind.VIDEO)
             {
-                return videoTail(path, circleOf(g));
+                return videoTail(path, circleOf(g), posterMaxBytes);
             }
         }
         catch (Exception e)
@@ -168,7 +189,7 @@ final class BeginTailPictures
     }
 
     @Nullable
-    private static byte[] photoTail(@NonNull final String path) throws IOException
+    private static byte[] photoTail(@NonNull final String path, final int posterMaxBytes) throws IOException
     {
         final BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
@@ -194,7 +215,8 @@ final class BeginTailPictures
         byte[] poster = null;
         try
         {
-            poster = posterOf(KqPhotoPictures.decodeSampled(() -> open(path), BeginTail.POSTER_MAX_SIDE));
+            poster = posterOf(KqPhotoPictures.decodeSampled(() -> open(path), BeginTail.POSTER_MAX_SIDE),
+                              posterMaxBytes);
         }
         catch (IOException e)
         {
@@ -220,8 +242,8 @@ final class BeginTailPictures
     }
 
     @Nullable
-    private static byte[] videoTail(@NonNull final String path, @Nullable final VideoMessages.Tag circle)
-        throws IOException
+    private static byte[] videoTail(@NonNull final String path, @Nullable final VideoMessages.Tag circle,
+                                    final int posterMaxBytes) throws IOException
     {
         final MediaMetadataRetriever retriever = VideoPreview.retrievers.get();
         VfsMediaDataSource source = null;
@@ -263,8 +285,10 @@ final class BeginTailPictures
             // it shows once it is here, taken at the file's own length as the conversation takes it; any other video's
             // is its first frame (docs/LARGE-FILES.md section 11.3).
             final byte[] poster = (circle != null)
-                                  ? posterOf(VideoPreview.coverOf(retriever, BeginTail.POSTER_MAX_SIDE, lengthMs))
-                                  : posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE));
+                                  ? posterOf(VideoPreview.coverOf(retriever, BeginTail.POSTER_MAX_SIDE, lengthMs),
+                                             posterMaxBytes)
+                                  : posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE),
+                                             posterMaxBytes);
             return BeginTail.write(LargeFileRules.TheirFileKind.VIDEO, width, height,
                                    Math.min(durationMs, 0xFFFFFFFFL), poster);
         }

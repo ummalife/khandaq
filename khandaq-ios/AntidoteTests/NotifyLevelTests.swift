@@ -424,6 +424,46 @@ final class NotifyLevelTests: XCTestCase {
         XCTAssertEqual(whole.body, NameDisplay.isolate("Bilal") + ": See you at six")
     }
 
+    /// KHANDAQ (GRP-16, docs/PARITY.md): the row of a member's file is written as its offer comes, loading with no path
+    /// yet, and tells of itself as it is written. At each level the app tells of it what it tells once the BEGIN gave
+    /// it its path and once it is here: the kind its name says, never anything of its path.
+    func testAMembersFileAtItsOfferIsToldAsOnceItsPathCame() throws {
+        let notifications = try coordinator()
+        let group = try chats().group
+        let kinds: [(String, PushPreview.Kind)] = [("sea.jpg", .photo), ("lesson.mp4", .video),
+                                                   ("voice_1a2b3c4d.file.m4a", .voice), ("notes.pdf", .file)]
+        for (name, kind) in kinds {
+            let message = try NotifyLevelTests.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = group.uniqueIdentifier
+            message.groupSenderPeerId = 3
+            let file = try NotifyLevelTests.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = name
+            file.fileType = .loading
+            file.groupSenderPubkey = String(repeating: "c3", count: 32)
+            message.messageFile = file
+            XCTAssertNil(file.filePath(), "\(name): a row at its offer has a path")
+            for level in [NotifyLevel.noText, .noSender, .normal] {
+                keep(level: level)
+                let atOffer = notifications.shownObject(message: message)
+                file.internalFilePath = "Documents/notify-level-tests/\(name)"
+                let withPath = notifications.shownObject(message: message)
+                file.fileType = .ready
+                let here = notifications.shownObject(message: message)
+                file.fileType = .loading
+                file.internalFilePath = nil
+                for (told, when) in [(withPath, "with its path"), (here, "here")] {
+                    XCTAssertEqual(told.title, atOffer.title, "\(name) at \(level) \(when)")
+                    XCTAssertEqual(told.body, atOffer.body, "\(name) at \(level) \(when)")
+                }
+                if level == .noSender {
+                    XCTAssertEqual(atOffer.body, PushPreviewText.messageBody(kind: kind, text: NameDisplay.text(name),
+                                                                             language: AppLanguage.current),
+                                   "\(name) is not told by its kind")
+                }
+            }
+        }
+    }
+
     /// The extension reads the level the app mirrors into the Keychain the two share; with none mirrored, the level
     /// "show message preview" maps to, as a phone from before the levels has. The items are put back as they were.
     func testTheExtensionReadsTheLevelTheAppMirrors() throws {

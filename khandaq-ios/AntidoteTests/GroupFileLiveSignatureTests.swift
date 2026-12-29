@@ -161,9 +161,10 @@ final class GroupFileLiveSignatureTests: XCTestCase {
 
     // MARK: - A member's file (rule 3)
 
-    /// A member's 02 52 that came right after the BEGIN of its file, before the row of the file was made, is kept with that
-    /// row: the time and the hash it says, the signature, the tail of the BEGIN and its hash. The signed bytes keep it.
-    func testAMembersSignatureThatCameBeforeTheRowOfItsFileIsKeptWithIt() throws {
+    /// A member's 02 52 that came right after the BEGIN of its file is kept at once with the row its offer wrote
+    /// (GRP-16, docs/PARITY.md): the time and the hash it says, the signature, the tail of the BEGIN and its hash. The
+    /// signed bytes keep it.
+    func testAMembersSignatureThatCameRightAfterTheBeginOfItsFileIsKeptWithItsRow() throws {
         let world = try start()
         try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
         let shared = Self.file(0x4A, name: "photo.jpg", count: Self.chunked, tail: GroupFileVectors.photoTail)
@@ -171,13 +172,11 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let packets = Self.packets(of: shared, created: created)
         let signature = try signaturePacket(of: shared, created: created, signer: authorSigner, in: world.bed)
 
-        // The row of a BEGIN is made on the main queue once the transfer took the BEGIN: after both packets here.
+        // The row of a BEGIN is written on the main queue as its offer comes, before the transfer takes the BEGIN.
         deliver(packets[0], from: Self.authorPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the offer of the file wrote no row")
         deliver(signature, from: Self.authorPeer, in: world)
-        XCTAssertNil(rowOf(shared, in: world), "the row of the BEGIN was made with it")
-        XCTAssertTrue(Self.within(seconds: 10) { self.rowOf(shared, in: world)?.messageFile?.fileSig != nil },
-                      "the 02 52 that came before the row of its file was not kept with it")
-        let row = try XCTUnwrap(rowOf(shared, in: world))
+        XCTAssertNotNil(row.messageFile?.fileSig, "the 02 52 right after the BEGIN was not kept with its row at once")
         let sent = try XCTUnwrap(OCTGroupFileSignature.read(signature))
         try assertKept(sent, tail: shared.tail, on: row, what: "the member's row")
 
@@ -222,7 +221,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     }
 
     /// A 02 52 from another peer than the one the offer of its file came from is not kept, whoever signed it: here the
-    /// other member signs the author's file as its own right after the author's BEGIN, before the row of the file.
+    /// other member signs the author's file as its own right after the author's BEGIN.
     func testASignatureFromAnotherPeerThanItsOffersIsNotKept() throws {
         let world = try start()
         try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)

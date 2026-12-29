@@ -96,7 +96,7 @@ public class GroupFileV2SwitchTest
         {
             final byte version = NgcGroupFileTransfer.sendVersionOf(size, LargeFileRules.GROUP_V2_SEND);
             final byte[] begin = NgcGroupFileTransfer.beginPacketFor(message(), MSG_ID, size, chunks(size), version,
-                                                                     NOTICE);
+                                                                     NOTICE, true);
             if (size <= 200L * MIB)
             {
                 assertEquals("size " + size, NgcGroupFileTransfer.VERSION_V1, version);
@@ -122,9 +122,9 @@ public class GroupFileV2SwitchTest
         }
         // Nor does a version its size does not ask for give a BEGIN.
         assertNull(NgcGroupFileTransfer.beginPacketFor(message(), MSG_ID, 200L * MIB + 1L, chunks(200L * MIB + 1L),
-                                                       NgcGroupFileTransfer.VERSION_V1, NOTICE));
+                                                       NgcGroupFileTransfer.VERSION_V1, NOTICE, true));
         assertNull(NgcGroupFileTransfer.beginPacketFor(message(), MSG_ID, 200L * MIB, chunks(200L * MIB),
-                                                       NgcGroupFileTransfer.VERSION_V2, NOTICE));
+                                                       NgcGroupFileTransfer.VERSION_V2, NOTICE, true));
     }
 
     @Test
@@ -220,7 +220,8 @@ public class GroupFileV2SwitchTest
             final byte version = NgcGroupFileTransfer.sendVersionOf(size, true);
             assertEquals("size " + size, NgcGroupFileTransfer.VERSION_V2, version);
             final int chunks = chunks(size);
-            final byte[] begin = NgcGroupFileTransfer.beginPacketFor(message(), MSG_ID, size, chunks, version, NOTICE);
+            final byte[] begin = NgcGroupFileTransfer.beginPacketFor(message(), MSG_ID, size, chunks, version,
+                                                                     NOTICE, true);
             assertNotNull("size " + size, begin);
             assertEquals(LargeFileRules.BEGIN_V2_LENGTH, begin.length);
 

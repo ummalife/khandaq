@@ -15,6 +15,7 @@ import org.robolectric.annotation.Implements;
 
 import java.io.File;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -255,7 +256,7 @@ public class GroupFileExcludedMemberTest
         final List<Integer> went = new ArrayList<>();
         for (final Tox.Sent sent : Tox.SENT)
         {
-            final Integer chunk = (sent.peer == peer) ? chunkOf(sent.data, m) : null;
+            final Integer chunk = (sent.peer == peer && sent.data != null) ? chunkOf(sent.data, m) : null;
             if (chunk != null)
             {
                 went.add(chunk);
@@ -426,12 +427,15 @@ public class GroupFileExcludedMemberTest
 
     /**
      * toxcore: group 12 of us and the members A, B and C, each online while in the group; it keeps every packet that
-     * goes to a member and hands it to {@link #hook} on the sending thread.
+     * goes to a member and hands it to {@link #hook} on the sending thread, and every text, to a member alone or to
+     * the group, in one order with the packets.
      */
     @Implements(value = MainActivity.class, isInAndroidSdk = false)
     public static class Tox
     {
         static final long NUMBER = 12L;
+        /** The peer of a text that went to the group ({@link Sent#peer}). */
+        static final long GROUP = -1L;
         static final long SELF = 0L;
         static final long A = 1L;
         static final long B = 2L;
@@ -455,12 +459,16 @@ public class GroupFileExcludedMemberTest
         static final class Sent
         {
             final long peer;
+            /** The packet, null for a text. */
             final byte[] data;
+            /** The text, null for a packet. */
+            final String text;
 
-            Sent(final long peer, final byte[] data)
+            Sent(final long peer, final byte[] data, final String text)
             {
                 this.peer = peer;
                 this.data = data;
+                this.text = text;
             }
         }
 
@@ -473,6 +481,12 @@ public class GroupFileExcludedMemberTest
             cIn = false;
             hook = null;
             SENT.clear();
+        }
+
+        /** The number of the group names the group {@code id} from now on, another group's or ours again. */
+        static void numberNames(final String id)
+        {
+            chatId = id;
         }
 
         private static boolean in(final long group_number)
@@ -609,7 +623,7 @@ public class GroupFileExcludedMemberTest
                 return -1;
             }
             final byte[] packet = Arrays.copyOf(data, data_length);
-            SENT.add(new Sent(peer_id, packet));
+            SENT.add(new Sent(peer_id, packet, null));
             final Hook h = hook;
             if (h != null)
             {
@@ -623,6 +637,30 @@ public class GroupFileExcludedMemberTest
                                                           final byte[] data, final int data_length)
         {
             return in(group_number) ? 1 : -1;
+        }
+
+        @Implementation
+        protected static int tox_group_send_private_message(final long group_number, final long peer_id,
+                                                            final int a_TOX_MESSAGE_TYPE, final byte[] message)
+        {
+            if (!member(group_number, peer_id) || peer_id == SELF)
+            {
+                return -1;
+            }
+            SENT.add(new Sent(peer_id, null, new String(message, StandardCharsets.UTF_8)));
+            return 0;
+        }
+
+        @Implementation
+        protected static long tox_group_send_message(final long group_number, final int a_TOX_MESSAGE_TYPE,
+                                                     final byte[] message)
+        {
+            if (!in(group_number))
+            {
+                return -1L;
+            }
+            SENT.add(new Sent(GROUP, null, new String(message, StandardCharsets.UTF_8)));
+            return SENT.size();
         }
     }
 }

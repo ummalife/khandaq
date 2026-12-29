@@ -1254,11 +1254,16 @@ public final class NgcGroupFileTransfer
             return;
         }
 
-        // KHANDAQ (task 14): the notice for old members goes with the first offer of a v2 file only, not again with
-        // a Send again from its first chunk.
-        final String notice = (ownSend && (startChunk == 0) && (version == VERSION_V2) && !LargeFileOffer.noticeSent(g))
-                              ? LargeFileOffer.noticeText(MainActivity.context_s, g, fileSize) : null;
-        final byte[] beginPacket = beginPacketFor(g, msgId, fileSize, totalChunks, version, notice);
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): while rule 7 decides for our file
+        // of v2 as this attempt begins, its notice goes to each member alone right after each BEGIN that goes to it,
+        // and nothing to the group (personalNotice). Else, KHANDAQ (task 14), the notice for old members goes to the
+        // group once, right after the BEGIN of the first attempt that sends it so, not again with a Send again.
+        final String personal = personalNotice(g, version, groupNum, fileSize);
+        final String notice = (personal != null) ? personal
+                              : (ownSend && (version == VERSION_V2) && !LargeFileOffer.noticeSent(g))
+                                ? LargeFileOffer.noticeText(MainActivity.context_s, g, fileSize) : null;
+        final boolean toGroup = (notice != null) && (personal == null);
+        final byte[] beginPacket = beginPacketFor(g, msgId, fileSize, totalChunks, version, notice, toGroup);
         if (beginPacket == null)
         {
             HelperGeneric.logI(TAG, "send:no offer msg=" + g.msg_id_hash.substring(0, 8));
@@ -1268,14 +1273,14 @@ public final class NgcGroupFileTransfer
         // KHANDAQ (0.2.56): the BEGIN goes first, on a resume too: a member that came since has nothing of the file,
         // and one that has a part of it keeps that part (a BEGIN of the same file never wipes an assembly). Without it
         // a resumed send's chunks reached nobody who could keep them.
-        final PacedSend send = new PacedSend(groupNum, sendTargets, g, beginPacket);
+        final PacedSend send = new PacedSend(groupNum, sendTargets, g, beginPacket, personal);
         final int beginRes = send.begin();
         if (beginRes != SEND_OK)
         {
             endUnsent(g, ownSend, beginRes, "BEGIN");
             return;
         }
-        if (notice != null)
+        if (toGroup)
         {
             // Right after its BEGIN, on the same connections: a member gets the BEGIN first (section 3, order).
             LargeFileOffer.sendNotice(groupNum, g.group_identifier, notice);
@@ -3127,10 +3132,11 @@ public final class NgcGroupFileTransfer
      * text that goes with this BEGIN, null when none does. Null when the file is not sent in that version (a version
      * of 0, or one its size does not ask for) or the hash of the file could not be read. KHANDAQ (GRP-24, section 12):
      * a BEGIN of v1 says when its row was sent, the same in every BEGIN of the file, a resend's and one after a
-     * restart too.
+     * restart too. KHANDAQ (GRP-28, section 12 rule 7): {@code keepNotice}: {@code notice} goes to the group with
+     * this BEGIN, and its hash is kept (LargeFileOffer.hashesFor).
      */
     static byte[] beginPacketFor(final GroupMessage g, final byte[] msgId, final long fileSize, final int totalChunks,
-                                 final byte version, final String notice)
+                                 final byte version, final String notice, final boolean keepNotice)
     {
         if ((version == 0) || (version != versionOf(fileSize)))
         {
@@ -3146,9 +3152,25 @@ public final class NgcGroupFileTransfer
             return withTail(buildBeginPacket(msgId, g.file_name, fileSize, totalChunks,
                                              LargeFileRules.createdOf(g.sent_timestamp)), g);
         }
-        final GroupFileHashes.Pair hashes = LargeFileOffer.hashesFor(g, notice);
+        final GroupFileHashes.Pair hashes = LargeFileOffer.hashesFor(g, notice, keepNotice);
         return (hashes == null) ? null
                                 : LargeFileRules.beginV2(msgId, g.file_name, fileSize, hashes.file, hashes.notice, 0);
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 3): the
+     * notice of our file of v2 while rule 7 decides for it as an attempt of its send begins (OwnSend.holds): it goes
+     * to each member alone right after each BEGIN of that attempt that goes to it, a send to one member's request
+     * too, and nothing goes to the group. Null for a file of v1 or not ours, and while the rule does not decide.
+     */
+    private static String personalNotice(final GroupMessage g, final byte version, final long groupNum,
+                                         final long fileSize)
+    {
+        if ((version != VERSION_V2) || (g.direction != 1) || !GroupFileHolderServe.ownSend(g).holds(groupNum))
+        {
+            return null;
+        }
+        return LargeFileOffer.noticeText(MainActivity.context_s, g, fileSize);
     }
 
     private static byte[] buildChunkPacket(final byte[] msgId, final int chunkIndex, final byte[] payload, final int len)
@@ -4114,14 +4136,15 @@ public final class NgcGroupFileTransfer
 
                 final int totalChunks = (int) LargeFileRules.chunks(fileSize);
                 final byte version = sendVersionOf(fileSize, LargeFileRules.GROUP_V2_SEND);
-                final byte[] beginPacket = beginPacketFor(g, msgId, fileSize, totalChunks, version, null);
+                final String personal = personalNotice(g, version, groupNum, fileSize);
+                final byte[] beginPacket = beginPacketFor(g, msgId, fileSize, totalChunks, version, personal, false);
                 if (beginPacket == null)
                 {
                     HelperGeneric.logI(TAG, "send:selective no offer for size " + fileSize);
                     return;
                 }
                 // (Re)send BEGIN so a receiver that lost its assembly can rebuild; existing assemblies dup-skip it.
-                final PacedSend send = new PacedSend(groupNum, targets, g, beginPacket);
+                final PacedSend send = new PacedSend(groupNum, targets, g, beginPacket, personal);
                 if (send.begin() != SEND_OK)
                 {
                     HelperGeneric.logI(TAG, "send:selective BEGIN went to nobody peer=" + targetPeerId);
@@ -4374,14 +4397,21 @@ public final class NgcGroupFileTransfer
          * right after each BEGIN, to the member it went to; made before the first BEGIN, none for a file of v2.
          */
         private byte[] fileSignature;
+        /**
+         * KHANDAQ (GRP-28, section 12 rule 7): the notice that goes right after each BEGIN, to the member it went to
+         * alone (personalNotice); null when none does.
+         */
+        private final String notice;
 
-        PacedSend(final long groupNum, final PeerSendTargets targets, final GroupMessage g, final byte[] beginPkt)
+        PacedSend(final long groupNum, final PeerSendTargets targets, final GroupMessage g, final byte[] beginPkt,
+                  final String notice)
         {
             this.groupNum = groupNum;
             this.targets = targets;
             this.g = g;
             this.beginPkt = beginPkt;
             this.fileKey = beginResendKey(g.group_identifier, g.msg_id_hash);
+            this.notice = notice;
         }
 
         int begin()
@@ -4495,6 +4525,7 @@ public final class NgcGroupFileTransfer
                             HelperFileReply.sendToMember(groupNum, peerId, g);
                             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): and its auto-delete end.
                             AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);
+                            noticeTo(peerId);
                         }
                     }
                 }
@@ -4530,6 +4561,18 @@ public final class NgcGroupFileTransfer
                 {
                     return SEND_STOPPED;
                 }
+            }
+        }
+
+        /**
+         * The notice to the member of {@code peerId} alone, if one goes: right after the BEGIN that went to it and
+         * what follows that BEGIN to it, before any chunk.
+         */
+        private void noticeTo(final long peerId)
+        {
+            if (notice != null)
+            {
+                LargeFileOffer.noticeToMember(groupNum, peerId, notice);
             }
         }
 
@@ -4573,6 +4616,7 @@ public final class NgcGroupFileTransfer
                     GroupFileSignature.toMember(groupNum, peerId, fileSignature);
                     HelperFileReply.sendToMember(groupNum, peerId, g);
                     AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);
+                    noticeTo(peerId);
                 }
             }
             return true;

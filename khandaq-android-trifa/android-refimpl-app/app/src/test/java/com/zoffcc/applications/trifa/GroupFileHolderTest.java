@@ -890,7 +890,7 @@ public class GroupFileHolderTest
         assertEquals(11, chunks);
         stub.row.file_sig_ts = FILE_TS;
         final byte[] begin = NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                                 NgcGroupFileTransfer.VERSION_V1, null);
+                                                                 NgcGroupFileTransfer.VERSION_V1, null, true);
         assertNotNull(begin);
         final GroupFileSignature.Offer offer = GroupFileSignature.ofBegin(begin, begin.length);
         assertNotNull(offer);
@@ -907,37 +907,37 @@ public class GroupFileHolderTest
         own.file_name = "notes.pdf";
         own.sent_timestamp = FILE_TS * 1000L + 731L;
         assertArrayEquals(NgcGroupFileTransfer.beginPacketFor(own, FILE_ID, SIZE, chunks,
-                                                              NgcGroupFileTransfer.VERSION_V1, null),
+                                                              NgcGroupFileTransfer.VERSION_V1, null, true),
                           NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                              NgcGroupFileTransfer.VERSION_V1, null));
+                                                              NgcGroupFileTransfer.VERSION_V1, null, true));
 
         // The bytes the signature covers, those of no UTF-8 too.
         stub.name = new byte[]{(byte) 0xff, 0x41, 0x20};
         final byte[] raw = NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                               NgcGroupFileTransfer.VERSION_V1, null);
+                                                               NgcGroupFileTransfer.VERSION_V1, null, true);
         assertNotNull(raw);
         assertArrayEquals(stub.name, GroupFileSignature.ofBegin(raw, raw.length).name);
 
         // None when it cannot be given back: no signed name, no kept tail, a time a BEGIN cannot carry, another size.
         stub.name = null;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         stub.name = NAME;
         stub.tail = null;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         stub.tail = PHOTO_TAIL;
         stub.row.file_sig_ts = 0x1_0000_0000L;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         stub.row.file_sig_ts = FILE_TS;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE + 1L, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         // Never an offer of v2 for another member's file.
         stub.row.filesize = 200L * 1024L * 1024L + 1L;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, stub.row.filesize,
                                                        GroupFileHolderServe.chunksOf(stub.row.filesize),
-                                                       NgcGroupFileTransfer.VERSION_V2, null));
+                                                       NgcGroupFileTransfer.VERSION_V2, null, true));
     }
 
     @Test

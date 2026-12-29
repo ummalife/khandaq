@@ -413,6 +413,15 @@ from zero while the part is there.
     (`GroupFileHolderServe.memberExcluded`, 29.12.2026); each packet asks again, right before it goes to toxcore,
     whether it goes to each member, so that one banned while the packet waited for the pace gets none of it
     (`PeerSendTargets.goesNow`).
+    On iOS (29.12.2026) its own send of a file in chunks there goes by that rule too, at its first send, a send
+    again and its resume (`OCTGroupFileOwnSendRule`): from the first packet the rule decides for, the file goes only
+    to the members the author would answer there, to each alone, and nothing more of it to the group. The rule and
+    the group's privacy are asked before each packet and again as the pace lets it go, so a ban or a removal of a
+    member there and a change of the group's history for new members count from the next packet; once the rule no
+    longer decides, the file goes on alone to each member online to the end of the send. A member it goes to for the
+    first time in the send, or again, gets its BEGIN and its `02 52` first; one that stopped it gets nothing more
+    until it asks again. While none of them is online the file waits in the group's queue; a send with none for 5 s
+    stops and waits there, and goes on from the chunk it reached.
     A send to one member, the whole file again or the chunks it asked for, goes to that member only while its peer
     id names the key it named as the member asked: Android (28.12.2026) reads that key as the request comes and
     asks before each packet; the desktop finds the member by that key before each packet.

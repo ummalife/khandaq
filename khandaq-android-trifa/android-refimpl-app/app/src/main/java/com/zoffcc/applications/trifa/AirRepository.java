@@ -1254,6 +1254,32 @@ final class AirRepository
         return effectiveTimeMs(second) > effectiveTimeMs(first) ? second : first;
     }
 
+    /**
+     * KHANDAQ (inbox #285, docs/CHATLIST-LINE.md rule 8): what the row of a chat with a person, or of Saved Messages,
+     * takes from its newest messages.
+     */
+    static final class DirectLast
+    {
+        /** The message whose words, mark and time the row shows; null for none. */
+        @Nullable
+        final Message shown;
+        /** When the chat last had something, the row's place in the list; 0 for nothing. */
+        final long activityMs;
+
+        DirectLast(@Nullable final Message shown, final long activityMs)
+        {
+            this.shown = shown;
+            this.activityMs = activityMs;
+        }
+    }
+
+    /** The row of the chat with {@code publicKey}: the message lastDirectMessage gives, and its effectiveTimeMs. */
+    static DirectLast directLast(final String publicKey, final List<Message> near)
+    {
+        final Message last = lastDirectMessage(publicKey, near);
+        return new DirectLast(last, (last == null) ? 0L : effectiveTimeMs(last));
+    }
+
     /** How far a preview looks past messages that ended and wait for the sweep (task 31). */
     static final int HIDDEN_LOOKAHEAD = 64;
 

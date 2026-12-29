@@ -350,7 +350,10 @@ these hold:
 4. C's `K` and push address are known;
 5. for a file of ours in a private group whose first sight decides for it (DESIGN-ngc-signed-history-sync.md
    section 12, rule 7), and for its caption: that member is one the file goes to, first seen in G before
-   the file and not banned (Android, 28.12.2026; iOS, 29.12.2026).
+   the file and not banned (Android, 28.12.2026; iOS, 29.12.2026). On iOS this condition goes for the wake
+   of the caption as the first sight decided for the send of that file in that run of the app, however the
+   privacy of G reads as the caption goes: from the time it was found to decide for the file, or the file
+   was offered to its members alone, and not once the file was offered to G after that (29.12.2026).
 
 Three seconds later conditions 2 and 3 are checked again, then **one** wake goes with the preview:
 

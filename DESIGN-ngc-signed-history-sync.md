@@ -890,6 +890,17 @@ This section takes the second way.
    whom that bullet holds, as the last check of that queue found it, and while its caption waits for its offer, neither
    holds a push wake, and the file does not hold the pace of the loop (docs/POWER.md, iOS step 5, 29.12.2026).
 
+   iOS (29.12.2026) holds to what that bullet decided for the send of its own file in that run of the app, however
+   the privacy of the group reads as the caption of the file goes: once the check of the group's queue found that the
+   bullet decides for the file, its caption waits for the file's offer, and from then on, or once the file was offered
+   to members alone, the wake of its caption is only for the contacts of the members for whom that bullet holds; once
+   the file was offered to the group after that, the wake of its caption is for them all. Where the run decided nothing
+   for the file, the privacy is read as the caption goes. A caption whose rows its send did not write with the file
+   goes, while that bullet decides for the file, only as those rows: written then under the file the app names by its
+   id, 1 + j ms after its row, the first flagged as the caption, and they go once the file was offered. Rows that
+   cannot be written there, or whose place a row of ours holds, are not, and that caption does not go. A text of ours
+   right under such a file is a row of its caption only when it is flagged as one.
+
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;
    - it is for a signed record that the member holds;

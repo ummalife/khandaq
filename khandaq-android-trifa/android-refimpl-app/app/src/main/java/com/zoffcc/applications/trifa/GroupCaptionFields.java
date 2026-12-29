@@ -447,9 +447,10 @@ final class GroupCaptionFields
     }
 
     /**
-     * The way of the caption of {@code file} by its rows as they are now: none, or one that went as a text, and it
-     * goes as texts (what waits of it), with no fields; else its messages in the fields of this BEGIN, the poster of a
-     * tail of v1 within what they leave, or, with no room for them, nowhere, and its file goes without them.
+     * The way of the caption of {@code file} by its rows as they are now: none, or one of which a row went as a text,
+     * and it goes as texts, the rows that stayed with the file too (asTexts), with no fields; else its messages in the
+     * fields of this BEGIN, the poster of a tail of v1 within what they leave, or, with no room for them, nowhere, and
+     * its file goes without them.
      */
     @Nullable
     private static byte[] takeWay(final GroupMessage file, final byte[] head, final byte version)
@@ -458,7 +459,7 @@ final class GroupCaptionFields
         final String fileId = Long.toString(file.id);
         if (goesAsTexts(rows, fileId))
         {
-            return fileMarked(file, "") ? plain(file, head, version) : null;
+            return asTexts(file) ? plain(file, head, version) : null;
         }
         final List<byte[]> messages = new ArrayList<>(rows.size());
         for (final GroupMessage row : rows)
@@ -483,9 +484,9 @@ final class GroupCaptionFields
     }
 
     /**
-     * Whether a caption of {@code rows}, those of the file whose row has the id {@code fileId}, goes as texts (what
-     * waits of it): none, or one that went as a text; else each of them waits, or keeps the mark a write of its way
-     * cut short gave it (stays, wayWritten).
+     * Whether a caption of {@code rows}, those of the file whose row has the id {@code fileId}, goes as texts
+     * (asTexts): none, or one of which a row went as a text; else each of them waits, or keeps the mark a write of its
+     * way cut short gave it (stays, wayWritten).
      */
     private static boolean goesAsTexts(final List<GroupMessage> rows, final String fileId)
     {

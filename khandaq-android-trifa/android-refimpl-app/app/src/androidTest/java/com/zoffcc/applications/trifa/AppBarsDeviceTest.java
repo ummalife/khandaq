@@ -42,8 +42,9 @@ import static org.junit.Assert.assertTrue;
  * person's screens are drawn from Android 11 and not before, nor on a side whose screens hold Apply, whose other
  * seeds are drawn all the same; their bars are drawn on every version: the header of a page and the status bar over
  * it, and on the main screen the tabs, the header of each tab and the system bars beside them. Each is read in the
- * code and in a picture of the screen. The colours go into the test profile (MainScreenDevice) as Apply of Your
- * colours writes them; the pictures stay in the app's files/app-bars.
+ * code and in a picture of the screen. The colours go into the test profile (MainScreenDevice) as they reach a person
+ * until Your colours shows bars and screens (level 5): in a look imported, since Apply of Your colours keeps the bars
+ * and screens stored; the pictures stay in the app's files/app-bars.
  */
 @RunWith(AndroidJUnit4.class)
 public class AppBarsDeviceTest
@@ -184,13 +185,27 @@ public class AppBarsDeviceTest
         }
     }
 
-    /** A person's colours written into the profile as Apply writes them, and the main screen made again in a mode. */
+    /**
+     * A person's colours over Air written into the profile as Apply of a look imported writes them (the profile's look
+     * with them as its own colours), and the main screen made again in a mode. Apply of Your colours would keep the
+     * bars and screens stored (AppearanceDocument.setCustom). The import's own way to make a screen again is taken
+     * here, so that only the main screen made below shows the look.
+     */
     @NonNull
     private MainActivity look(@NonNull final Map<String, String> light, @NonNull final Map<String, String> dark,
                               @NonNull final String choice)
     {
-        instrumentation.runOnMainSync(
-                () -> assertTrue("Apply", ProfileAppearance.applyColours("air", light, dark)));
+        instrumentation.runOnMainSync(() -> {
+            final Map<String, Object> look = ProfileAppearance.exportLook(false);
+            final Map<String, Object> custom = new LinkedHashMap<>();
+            custom.put(KqExchange.KEY_BASE, "air");
+            custom.put(KqExchange.KEY_LIGHT, new LinkedHashMap<String, Object>(light));
+            custom.put(KqExchange.KEY_DARK, new LinkedHashMap<String, Object>(dark));
+            look.put(KqExchange.KEY_THEME, AppearanceDocument.THEME_CUSTOM);
+            look.put(KqExchange.KEY_CUSTOM, custom);
+            assertNotNull("Apply", ProfileAppearance.applyLook(look, null, null, null));
+            ProfileAppearance.takeRemake();
+        });
         return DefaultLookDeviceTest.madeIn(choice);
     }
 

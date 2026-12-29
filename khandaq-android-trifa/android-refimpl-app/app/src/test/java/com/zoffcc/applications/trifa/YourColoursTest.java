@@ -469,6 +469,73 @@ public class YourColoursTest
     }
 
     /**
+     * Task 56, level 4: until Your colours shows bars and screens (level 5) they reach a person in a look imported,
+     * whose Apply puts them in force, as AppBarsDeviceTest puts them on a device: the profile's look with them as its
+     * own colours, the import's own remake taken. Apply of Your colours takes none it is given and keeps those stored.
+     */
+    @Test
+    public void a_look_imported_puts_bars_and_screens_in_force_and_your_colours_keeps_them()
+    {
+        open("{\"format\":\"khandaq-appearance\"}");
+        assertTrue(ProfileAppearance.applyColours("air", seeds("bars", "#00675a", "screens", "#fff4e0"), seeds()));
+        assertNull("Your colours takes no bars", ProfileAppearance.barsInForce(false));
+        assertFalse("nor screens", KqDerive.parse("#fff4e0") == surfaceInForce());
+
+        applyImported(seeds("bars", "#00675a", "screens", "#fff4e0"), seeds());
+        assertEquals(KqDerive.parse("#00675a"), barInForce());
+        assertEquals(KqDerive.parse("#fff4e0"), surfaceInForce());
+        assertNull("the import's own remake taken", ProfileAppearance.takeRemake());
+
+        assertTrue(ProfileAppearance.applyColours("air", seeds(), seeds()));
+        assertEquals("kept by Your colours", KqDerive.parse("#00675a"), barInForce());
+        assertEquals(KqDerive.parse("#fff4e0"), surfaceInForce());
+    }
+
+    /** Task 56, level 4: on Android 9, as on a device of API 28, the bars of a look imported and not its screens. */
+    @Test
+    @Config(sdk = 28)
+    public void on_android_9_a_look_imported_puts_its_bars_in_force_and_not_its_screens()
+    {
+        open("{\"format\":\"khandaq-appearance\"}");
+        applyImported(seeds("bars", "#00675a", "screens", "#fff4e0"), seeds("bars", "#0a3537"));
+        assertEquals(KqDerive.parse("#00675a"), barInForce());
+        final KqDerive.Palette bars = KqDerive.derivePalette(KqDerive.Seeds.of("air", "light").with(
+                KqDerive.colours(seeds("bars", "#00675a"), AppearanceDocument.ALL_SEEDS)), "light");
+        assertTrue("the palette of the bars alone", java.util.Arrays.equals(bars.colors,
+                                                                            ProfileAppearance.customInForce(false)));
+        assertEquals(KqDerive.parse("#0a3537"),
+                     ProfileAppearance.barsInForce(true)[KqDerive.barIndex(AirBars.BAR)]);
+    }
+
+    /** As AppBarsDeviceTest writes a person's colours over Air: Apply of the profile's look with them as its own. */
+    private static void applyImported(final Map<String, String> light, final Map<String, String> dark)
+    {
+        final Map<String, Object> look = ProfileAppearance.exportLook(false);
+        final Map<String, Object> custom = new LinkedHashMap<>();
+        custom.put(KqExchange.KEY_BASE, "air");
+        custom.put(KqExchange.KEY_LIGHT, new LinkedHashMap<String, Object>(light));
+        custom.put(KqExchange.KEY_DARK, new LinkedHashMap<String, Object>(dark));
+        look.put(KqExchange.KEY_THEME, AppearanceDocument.THEME_CUSTOM);
+        look.put(KqExchange.KEY_CUSTOM, custom);
+        assertNotNull("Apply", ProfileAppearance.applyLook(look, null, null, null));
+        ProfileAppearance.takeRemake();
+    }
+
+    private static int barInForce()
+    {
+        final int[] bars = ProfileAppearance.barsInForce(false);
+        assertNotNull("the bars in force", bars);
+        return bars[KqDerive.barIndex(AirBars.BAR)];
+    }
+
+    private static int surfaceInForce()
+    {
+        final int[] palette = ProfileAppearance.customInForce(false);
+        assertNotNull("the palette in force", palette);
+        return palette[KqDerive.index("surface")];
+    }
+
+    /**
      * Opens every case of app.custom as a profile's document, on the case's side, and checks the palette in force
      * there; returns the number of cases whose screens it takes.
      */

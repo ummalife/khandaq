@@ -366,13 +366,15 @@ public final class AirColoursActivity extends AirScreenActivity
 
     /**
      * The row of the preview's conversation in the chat list: the list's own (air_row, bound by AirAdapter) on the
-     * surface it stands on there, which nothing opens.
+     * surface it stands on there, which nothing opens. Its own ground is clear (air_bg_row), so it is given the ground
+     * of a row of the list (AirAdapter.rowGround) over the card's chat-ground.
      */
     @NonNull
     private static View previewRow(@NonNull final Context themed, @NonNull final ViewGroup parent)
     {
         final View row = LayoutInflater.from(themed).inflate(R.layout.air_row, parent, false);
         new AirAdapter(NO_ROW_ACTIONS).new EntryHolder(row).bind(previewEntry(themed));
+        row.setBackgroundColor(AirAdapter.rowGround(themed, false));
         row.setClickable(false);
         row.setLongClickable(false);
         row.setFocusable(false);

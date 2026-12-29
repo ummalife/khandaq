@@ -731,6 +731,14 @@ public class YourColoursTest
         assertTrue(screen.contains(
                 "final View row = LayoutInflater.from(themed).inflate(R.layout.air_row, parent, false);"));
         assertTrue(screen.contains("new AirAdapter(NO_ROW_ACTIONS).new EntryHolder(row).bind(previewEntry(themed));"));
+        // Its own ground is clear (air_bg_row), so the row takes the ground of a row of the list, the screens shown,
+        // and not the chat-ground of the card under it.
+        assertTrue("the row on the screens", screen.contains(
+                "        row.setBackgroundColor(AirAdapter.rowGround(themed, false));\n"));
+        assertTrue(BubbleTokens.read("src/main/res/layout/air_row.xml").contains(
+                "android:background=\"@drawable/air_bg_row\""));
+        assertTrue(BubbleTokens.read("src/main/res/drawable/air_bg_row.xml").contains(
+                "    <item>\n        <color android:color=\"@android:color/transparent\" />\n    </item>\n"));
         assertTrue("Light and Dark say the Mode's words", screen.contains(
                 "{getString(R.string.air_theme_light), getString(R.string.air_theme_dark)}"));
         assertTrue(screen.contains("for (final String seed : AirColours.SEEDS)"));

@@ -142,13 +142,14 @@ public class OldColoursOnRolesTest
         assertTrue(method("MainActivity.java", "private void showTabBar(")
                            .contains("paintSystemBars(surface, shown ? AirUi.color(this, R.color.kq_field_fill) : surface);"));
         assertTrue(method("MainActivity.java", "private void updateMainToolbarForTab(")
-                           .contains("final int bar = AirUi.color(this, R.color.kq_surface);"));
+                           .contains("final int bar = AirBars.colour(this, AirBars.BAR, R.color.kq_surface);"));
         assertTrue(method("MainActivity.java", "private void apply_main_header_icon_tint(")
                            .contains("AirScreenKit.kitBar(toolbar, getSupportActionBar());"));
         assertTrue(method("AirScreenKit.java", "static void kitBar(")
-                           .contains("DrawableCompat.setTint(back, AirUi.color(context, R.color.kq_ink_2));"));
+                           .contains("DrawableCompat.setTint(back, AirBars.colour(context, AirBars.INK_2, "
+                                     + "R.color.kq_ink_2));"));
         assertTrue(method("MainActivity.java", "private void tint_main_options_menu_icons(")
-                           .contains("final int iconTint = AirUi.color(this, R.color.kq_ink_2);"));
+                           .contains("final int iconTint = AirBars.colour(this, AirBars.INK_2, R.color.kq_ink_2);"));
     }
 
     /** The bars of a conversation: reply and edit, the jump to the latest, the recording dot. */

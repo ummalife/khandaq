@@ -24,7 +24,8 @@ import java.util.Arrays;
  * the palette in force.
  * <p>
  * KHANDAQ (task 16, stage 2b, part 3, "Your colours"): it holds the person's colours of its side while they are the
- * theme (KqPalette.Holder), taken with the overlay, and is made again when they changed under it.
+ * theme (KqPalette.Holder), taken with the overlay, and is made again when they changed under it; their bars too
+ * (task 56, level 4), which its menu, its headers and the system bars beside them draw (AirBars).
  * <p>
  * KHANDAQ (task 18, A3; docs/DESIGN-spaces.md 7.1): an activity that shows nothing of the open profile ({@link
  * #profileLook} false: the PIN screens) is made at the system's text size in the default palette instead.
@@ -40,6 +41,9 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     /** The person's colours it was made in, or null. */
     @Nullable
     private int[] custom = null;
+    /** The person's bars it was made in (task 56), or null. */
+    @Nullable
+    private int[] bars = null;
     /** Whether a recreate of the activity before it made this one. */
     private boolean remade = false;
     /** Whether this activity was in front once (onResume). */
@@ -103,11 +107,13 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
         {
             overlay = KqPalette.apply(this);
             custom = ProfileAppearance.customInForce(KqPalette.isNight(getResources().getConfiguration()));
+            bars = ProfileAppearance.barsInForce(KqPalette.isNight(getResources().getConfiguration()));
         }
         else
         {
             overlay = KqPalette.applyDefault(this);
             custom = null;
+            bars = null;
         }
         super.onCreate(savedInstanceState);
     }
@@ -128,6 +134,13 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     public int[] customPalette()
     {
         return custom;
+    }
+
+    @Nullable
+    @Override
+    public int[] customBars()
+    {
+        return bars;
     }
 
     @Override
@@ -153,6 +166,7 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
             return;
         }
         if (overlay != KqPalette.overlayInForce(night)
+            || !Arrays.equals(bars, ProfileAppearance.barsInForce(night))
             || !Arrays.equals(custom, ProfileAppearance.customInForce(night)))
         {
             recreate();

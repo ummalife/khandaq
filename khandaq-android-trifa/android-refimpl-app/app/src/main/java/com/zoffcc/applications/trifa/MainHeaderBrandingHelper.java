@@ -77,6 +77,8 @@ final class MainHeaderBrandingHelper
         connectionDot = custom.findViewById(R.id.main_header_connection_dot);
         connectingSpinner = custom.findViewById(R.id.main_header_connecting_spinner);
         titleView = custom.findViewById(R.id.main_header_title);
+        // KHANDAQ (task 56, level 4): on a person's bars the title in the bar's ink.
+        AirBars.text(titleView, activity, AirBars.INK);
 
         if (connectionDot != null)
         {

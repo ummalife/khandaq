@@ -268,7 +268,8 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         getApplication().registerActivityLifecycleCallbacks(lockWatch);
         final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
         toolbar.setSubtitleTextAppearance(this, R.style.TextAppearance_KQ_Caption);
-        toolbar.setSubtitleTextColor(AirUi.color(this, R.color.kq_ink_2));
+        // KHANDAQ (task 56, level 4): on a person's bars, the bar's second ink.
+        toolbar.setSubtitleTextColor(AirBars.colour(this, AirBars.INK_2, R.color.kq_ink_2));
         buildTabs();
         message = findViewById(R.id.chat_gallery_message);
         messageText = findViewById(R.id.chat_gallery_message_text);

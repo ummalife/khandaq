@@ -300,8 +300,38 @@ public class AirFragment extends Fragment
         setUpPills(inflater, root.findViewById(R.id.air_pills));
         setUpList(context);
         setUpNameBand(root);
+        paintBars(root, context);
         bindYou();
         return root;
+    }
+
+    /**
+     * KHANDAQ (task 56, PARITY APP-15, Android level 4, design/DESIGN.md "Colours of the whole app"): on a person's
+     * bars the top row is the bar of Chats: its ground from the top of the screen down to the row's bottom
+     * (AirBars.TopBand, so a search folds it away with the row, and the header dimmed while chats are chosen keeps
+     * it), the word, the mark and the buttons in their roles of the bar; the search and the filters under it stay on
+     * the screens. The head of a choice is a bar too, with its hairline. Nothing without bars.
+     */
+    private void paintBars(final View root, final Context context)
+    {
+        final int[] bars = KqPalette.barsOf(context);
+        if (bars == null)
+        {
+            return;
+        }
+        root.setBackground(new AirBars.TopBand(topRow, root, bars[KqDerive.barIndex(AirBars.BAR)],
+                                               AirUi.color(context, R.color.kq_surface)));
+        headerArea.setBackground(null);
+        AirBars.glyph(root.findViewById(R.id.air_brand_mark), context, AirBars.ACCENT);
+        AirBars.text(root.findViewById(R.id.air_brand_word), context, AirBars.INK);
+        AirBars.iconButton(root.findViewById(R.id.air_lock), context, AirBars.INK_2);
+        AirBars.plate(you, context);
+        AirBars.iconButton(root.findViewById(R.id.air_create), context, AirBars.ACCENT);
+        AirBars.ground(choiceBar, context, AirBars.BAR);
+        AirBars.textButton(root.findViewById(R.id.air_choice_cancel), context, AirBars.INK);
+        AirBars.text(choiceCount, context, AirBars.INK);
+        AirBars.textButton(root.findViewById(R.id.air_choice_delete), context, AirBars.DANGER);
+        AirBars.ground(choiceLine, context, AirBars.LINE);
     }
 
     @Override
@@ -670,8 +700,18 @@ public class AirFragment extends Fragment
         final AirModel.NetworkState network = current.network;
         if (network != boundNetwork)
         {
-            // KHANDAQ (redesign v2, the kit's top bar): the dot on your photo while your node is online.
-            youTile.setPresence(network.isOnline(), AirUi.color(context, R.color.kq_surface), boundNetwork != null);
+            // KHANDAQ (redesign v2, the kit's top bar): the dot on your photo while your node is online. Task 56 (level
+            // 4): on a person's bars its ring the bar and the dot the bar's online.
+            final int[] bars = KqPalette.barsOf(context);
+            if (bars == null)
+            {
+                youTile.setPresence(network.isOnline(), AirUi.color(context, R.color.kq_surface), boundNetwork != null);
+            }
+            else
+            {
+                youTile.setPresence(network.isOnline(), bars[KqDerive.barIndex(AirBars.BAR)],
+                                    bars[KqDerive.barIndex(AirBars.LIVE)], boundNetwork != null);
+            }
             boundNetwork = network;
         }
         if (nameChanged || network != boundDescriptionNetwork)

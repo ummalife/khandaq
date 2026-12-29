@@ -141,6 +141,10 @@ public final class AirContactsPage extends Fragment implements AirTabPage
         super.onViewCreated(view, savedInstanceState);
         final Context context = view.getContext();
         view.findViewById(R.id.air_contacts_new).setOnClickListener(v -> openNewContact());
+        // KHANDAQ (task 56, level 4): on a person's bars the bar of the page in its roles.
+        AirBars.ground(view.findViewById(R.id.air_contacts_bar), context, AirBars.BAR);
+        AirBars.text(view.findViewById(R.id.air_contacts_title), context, AirBars.INK);
+        AirBars.iconButton(view.findViewById(R.id.air_contacts_new), context, AirBars.INK_2);
 
         final AirQueryField field = AirQueryField.bind(view.findViewById(R.id.air_query));
         // KHANDAQ (QA 18.12.2026, the kit's contacts): on this page of the ground the field stands on the surface.

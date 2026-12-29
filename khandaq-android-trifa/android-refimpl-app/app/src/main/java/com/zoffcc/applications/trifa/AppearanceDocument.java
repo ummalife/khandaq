@@ -374,6 +374,17 @@ final class AppearanceDocument
     }
 
     /**
+     * Task 56 (level 4): every seed of a person's colours of a side (light; dark and black take the dark ones), those
+     * of the conversation and their bars and screens ({@link #ALL_SEEDS}), read as {@link #customSeeds} reads its own:
+     * what the palettes in force are derived from (ProfileAppearance).
+     */
+    @NonNull
+    Map<String, String> everySeed(@NonNull final String variant)
+    {
+        return seedsOf(variant, ALL_SEEDS);
+    }
+
+    /**
      * The seeds named of a side (light; dark and black take the dark ones): the side's, or those at the top of `custom`
      * when the side is not there; each a #rrggbb, in lower case.
      */

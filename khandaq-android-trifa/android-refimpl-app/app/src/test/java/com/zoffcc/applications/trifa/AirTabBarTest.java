@@ -132,12 +132,13 @@ public class AirTabBarTest
         assertEquals("3dp", dimens.get("air_tabs_gap"));
         assertEquals("68dp", BubbleTokens.values("values/kq_dimens.xml").get("kq_size_tabs_android"));
         final String code = BubbleTokens.read(JAVA + "AirTabBar.java");
-        // One row 68 high, rows of two at least 48; the field fill with the line over it.
+        // One row 68 high, rows of two at least 48; the field fill with the line over it, on a person's bars the bar
+        // and its line (task 56, AirBarsTest).
         assertTrue(code.contains("height = res.getDimensionPixelSize(R.dimen.kq_size_tabs_android);"));
         assertTrue(code.contains("target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);"));
         assertTrue(code.contains("final int least = huge ? target : height;"));
-        assertTrue(code.contains("setBackgroundColor(AirUi.color(context, R.color.kq_field_fill));"));
-        assertTrue(code.contains("rule.setColor(AirUi.color(context, R.color.kq_line));"));
+        assertTrue(code.contains("setBackgroundColor(AirBars.colour(context, AirBars.BAR, R.color.kq_field_fill));"));
+        assertTrue(code.contains("rule.setColor(AirBars.colour(context, AirBars.LINE, R.color.kq_line));"));
         assertTrue(code.contains("canvas.drawRect(0f, 0f, getWidth(), ruleWidth, rule);"));
         // The tab on screen: its pill in the tint, icon and label in the accent, the label semibold.
         final String show = method(code, "void show(final boolean current, final boolean huge)");

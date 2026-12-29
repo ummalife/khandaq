@@ -424,13 +424,54 @@ final class ProfileAppearance
     private static final Map<String, int[]> derived = new HashMap<>();
 
     /**
+     * Task 56 (level 4): what the app draws of the person's colours, by base, side, seeds and whether this device
+     * draws screens: worked out once per choice and side.
+     */
+    private static final Map<String, Drawn> drawnSides = new HashMap<>();
+
+    /** What the app draws of a person's colours on a side: the seeds it takes (KqDerive.drawnSeeds), their palette. */
+    private static final class Drawn
+    {
+        @NonNull
+        final KqDerive.Seeds seeds;
+        @NonNull
+        final KqDerive.Palette palette;
+
+        Drawn(@NonNull final KqDerive.Seeds seeds, @NonNull final KqDerive.Palette palette)
+        {
+            this.seeds = seeds;
+            this.palette = palette;
+        }
+    }
+
+    /**
      * The roles of the person's colours on a screen drawn by night or by day (KqPalette.color reads the bubble fills,
-     * inks, meta, links, plates, the seen mark, the accent and the ground of it), in the order of KqPaletteTokens.ROLES:
-     * the base's palette with the person's seeds of that side derived over it. Null while the theme is not "custom", a
-     * theme is previewed, or no profile is open.
+     * inks, meta, links, plates, the seen mark, the accent and the ground of it; on Android 11 and later every role
+     * through KqCustomColours), in the order of KqPaletteTokens.ROLES: the base's palette with the person's seeds of
+     * that side derived over it, their bars and screens among them (task 56) as the app draws them ({@link #drawn}).
+     * Null while the theme is not "custom", a theme is previewed, or no profile is open.
      */
     @Nullable
     static synchronized int[] customInForce(final boolean night)
+    {
+        final Drawn inForce = drawnInForce(night);
+        return inForce == null ? null : inForce.palette.colors;
+    }
+
+    /**
+     * Task 56 (level 4, design/DESIGN.md "Colours of the whole app"): the roles of the person's bars on a screen drawn
+     * by night or by day, by KqDeriveTokens.BAR_ROLES, laid over the palette of {@link #customInForce}; null where that
+     * is, or when the side has no bars seed.
+     */
+    @Nullable
+    static synchronized int[] barsInForce(final boolean night)
+    {
+        final Drawn inForce = drawnInForce(night);
+        return inForce == null ? null : inForce.palette.bars;
+    }
+
+    @Nullable
+    private static Drawn drawnInForce(final boolean night)
     {
         if (document == null || preview != null || !AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
         {
@@ -439,7 +480,33 @@ final class ProfileAppearance
         final String variant = !night ? AppearanceDocument.VARIANT_LIGHT
                                       : document.black() ? AppearanceDocument.VARIANT_BLACK
                                                          : AppearanceDocument.VARIANT_DARK;
-        return customPalette(document.theme(false).base, document.customSeeds(variant), variant);
+        return drawn(document.theme(false).base, document.everySeed(variant), variant);
+    }
+
+    /**
+     * What the app draws of a person's seeds over a base on a side (task 56): every seed, their screens only where
+     * this device draws them (KqCustomColours.drawsScreens) and while no warning of theirs holds Apply
+     * (KqDerive.drawnSeeds); worked out once and kept while the process lives.
+     */
+    @NonNull
+    private static Drawn drawn(@NonNull final String base, @NonNull final Map<String, String> seeds,
+                               @NonNull final String variant)
+    {
+        final boolean screens = KqCustomColours.drawsScreens();
+        final String key = base + "/" + variant + "/" + seeds + "/" + screens;
+        Drawn made = drawnSides.get(key);
+        if (made == null)
+        {
+            if (drawnSides.size() >= 16)
+            {
+                drawnSides.clear();
+            }
+            final KqDerive.Seeds taken = KqDerive.drawnSeeds(
+                    base, KqDerive.colours(seeds, AppearanceDocument.ALL_SEEDS), variant, screens);
+            made = new Drawn(taken, KqDerive.derivePalette(taken, variant));
+            drawnSides.put(key, made);
+        }
+        return made;
     }
 
     /** The palette of a person's seeds over a base on a side, derived once and kept while the process lives. */
@@ -689,15 +756,16 @@ final class ProfileAppearance
 
     /**
      * The palette in force on a side (light, dark or black) by KqPaletteTokens.ROLES, the preview of a theme left
-     * aside: the person's colours over their base while they are the theme, else the authored theme's palette (the
-     * vectors "authored", to the last digit of its overlay). For the fit of a wallpaper on each side; derived once.
+     * aside: the person's colours over their base while they are the theme, as the app draws them (task 56: their
+     * screens where they are drawn, {@link #customInForce}), else the authored theme's palette (the vectors
+     * "authored", to the last digit of its overlay). For the fit of a wallpaper on each side; derived once.
      */
     @NonNull
     static synchronized int[] palette(@NonNull final String variant)
     {
         if (document != null && AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
         {
-            return customPalette(document.theme(false).base, document.customSeeds(variant), variant);
+            return drawn(document.theme(false).base, document.everySeed(variant), variant).palette.colors;
         }
         final String theme = document == null ? KqPaletteTokens.THEMES[0] : document.theme();
         final String key = theme + "/" + variant;
@@ -719,8 +787,7 @@ final class ProfileAppearance
     {
         if (document != null && AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
         {
-            return KqDerive.Seeds.of(document.theme(false).base, variant)
-                                 .with(KqDerive.colours(document.customSeeds(variant)));
+            return drawn(document.theme(false).base, document.everySeed(variant), variant).seeds;
         }
         return KqDerive.Seeds.of(document == null ? KqPaletteTokens.THEMES[0] : document.theme(), variant);
     }

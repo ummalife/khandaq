@@ -101,7 +101,7 @@ public class AirHeaderRuleTest
         // In the palette in force, as the header is shown.
         final String main = read(JAVA + "MainActivity.java");
         final String shown = main.substring(main.indexOf("private void updateMainToolbarForTab("));
-        assertTrue(shown.contains("final int bar = AirUi.color(this, R.color.kq_surface);\n"
+        assertTrue(shown.contains("final int bar = AirBars.colour(this, AirBars.BAR, R.color.kq_surface);\n"
                                   + "            header.setBackgroundColor(bar);"));
         assertTrue(shown.contains("toolbarView.setBackgroundColor(bar);"));
         assertFalse(shown.substring(0, shown.indexOf("applyMainSystemBars();")).contains("R.color.kq_bg"));

@@ -169,7 +169,8 @@ public class UpdateDotTest
                                 + ": null, null);"));
         assertTrue("the offer moves it", bar.contains("offered = offer != null;\n            showLabelDot();"));
         assertTrue("the size of the bar moves it", bar.contains("this.huge = huge;"));
-        assertTrue(bar.contains("            }\n            showLabelDot();\n        }\n    }\n}"));
+        assertTrue(bar.contains("            }\n            showLabelDot();\n            paintOnBars();\n"
+                                + "        }\n    }\n}"));
         // The same dot as on the icon: ink, the size of a dot.
         assertTrue(bar.contains("labelDot.setShape(GradientDrawable.OVAL);"));
         assertTrue(bar.contains("labelDot.setColor(AirUi.color(getContext(), R.color.kq_ink));"));

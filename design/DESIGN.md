@@ -4485,9 +4485,11 @@ exist only in a palette with a bars seed.
   them. A difference that stays.
 - **Android.** On Android 11 and later a person's colours reach every colour of the resources, not only the roles
   drawn in code: a resources loader (`ResourcesLoader`) over a table of the app's own, built on the device, gives each
-  colour role of the theme the person's colour, the accent on every screen among them. On Android 8 to 10 the main
-  elements are coloured in code (the tabs, the headers, the grounds of the lists and the pages); PARITY APP-15 says
-  so. The loader (level 1, 28.12.2026): each role has a colour of its own, `kq_custom_<role>` (`kq_custom.xml`,
+  colour role of the theme the person's colour, the accent on every screen among them. On Android 8 to 10 the bars
+  are drawn in code (the tabs, the headers and the system bars beside them) and the screens stay the theme's
+  (29.12.2026): there the inks of the layouts stay the base's, and on a person's grounds no guard would have
+  measured them; Your colours says so on those versions (level 5), PARITY APP-15 too. The loader (level 1,
+  28.12.2026): each role has a colour of its own, `kq_custom_<role>` (`kq_custom.xml`,
   written by build.py, in `values` alone), Air's in the app; `KqPalette.apply` writes the person's palettes of both
   sides into a table of those colours, the light one by day and the one of the night side by night (`KqColourTable`,
   the format of `resources.arsc`), in memory and never to storage, once per choice, lays it over the activity's
@@ -4513,8 +4515,39 @@ exist only in a palette with a bars seed.
   `app.swatches`); `AppearanceDocument.appSeeds` reads them as `resolve_app` does (vectors `app.documents`);
   `KqExchange` carries them and writes a file of them alone as version 2 (the `app` vectors of the exchange). Apply
   of Your colours keeps them on each side as they hold, those at the top of `custom` on both sides, until level 5
-  shows them on the screen. Nothing draws them yet: the palettes in force take the four seeds only
-  (`KqDerive.colours`).
+  shows them on the screen. Level 4 (29.12.2026): Fix on the screen of an import keeps them the same way
+  (`KqExchange.withCustom`); the palettes in force take every seed of their side (`ProfileAppearance`,
+  `KqDerive.drawnSeeds`), so the table carries the screens on Android 11 and later; Your colours and the preview
+  of an import still derive from the four seeds (`KqDerive.colours`) until level 5.
+- **Android, the bars drawn** (level 4, 29.12.2026), on every version, in code. A screen holds the bars in force of
+  its side (`KqActivity`, `ProfileAppearance.barsInForce`) as it holds the person's palette, and is made again when
+  they change; a view reads them through any context it has, a header's own theme among them (`KqPalette.barsOf`).
+  Each element takes the role of a bar that stands where its colour stood (`AirBars`); without bars it stays as the
+  theme draws it.
+  - The tabs (`AirTabBar`): the ground `bar`, the hairline over them `bar-line`, the plate `bar-selected` with the
+    chosen icon in `bar-on-selected` and its name in `bar-accent`, the other icons and names in `bar-ink-2`, the dot
+    of an update in `bar-on-selected` on the plate and in `bar-ink` elsewhere. At the largest text the plate of the
+    chosen cell stands 6 inside its edge, its name in `bar-on-selected`. The ring of the focus (`bar-focus`) stands 2
+    inside the edge of the cell, so outside the plate: the theme's tabs have only the system's highlight, which a
+    dark bar hides.
+  - The headers: the one over Settings and My profile with its title in `bar-ink`; the top bars of Contacts and
+    Calls (the title `bar-ink`, the action `bar-ink-2`); the closed header of every page (`AirScreenActivity`: the
+    title `bar-ink`, the second line `bar-ink-2`, a link `bar-accent`). A page whose header is open stands on its own
+    ground and draws no bar. Chats has the bar from the top of the screen down to its top row (`AirBars.TopBand`),
+    which folds with the row while a search goes on: the mark `bar-accent`, the word `bar-ink`, the lock `bar-ink-2`,
+    Compose `bar-accent`, your photo on the plate of the bar with its dot in `bar-live` cut into `bar`. The search
+    and the filters under the row stand on the screens. The head of a choice of chats is a bar too: Cancel and the
+    count in `bar-ink`, Delete in `bar-danger`, its hairline `bar-line`.
+  - A bare button of a bar (the way back, an action) has its glyph in `bar-ink-2` (Compose and a link in
+    `bar-accent`), `bar-on-selected` on the plate `bar-selected` while pressed and the ring `bar-focus` under a
+    keyboard (`AirBars.iconButton`, in place of `air_bg_icon_button`). The glyph of an overflow menu takes
+    `bar-ink-2`; its highlight stays the system's.
+  - The system bars: the status bar over a header takes `bar`, and so does the navigation bar under the tabs (under
+    a page it stays on the surface), each with its icons by the side of the bar (`AirBars.light`). Edge to edge the
+    frame of a page draws the strip under the status bar in `bar` (`AirBarStrips`).
+  - Not drawn yet: the headers of a conversation and of its choice, the head of a dossier and the QR code, the next
+    step of this level. The media screens, drawn dark, hold the bars and draw none; calls, the global search, the
+    first launch and the old toolbars with colours of their own keep the theme's.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,
@@ -4534,6 +4567,10 @@ warning that holds Apply has Fix only, as `unreadable` everywhere. Fix is the ne
 warning of that group on that side, darker first at each step, as for a fill; when there is none (`fix` null), the
 person picks another colour or "Theme's". Each warning of the vectors carries `blocks`.
 
+- **In force** (29.12.2026, Android level 4; each client from the level that draws the screens): screens with a
+  warning that holds Apply on a side are not drawn on that side, whatever brought them. Your colours applies no
+  such screens, but a look imported or synced may hold them. That side keeps the theme's screens and draws its
+  other seeds, its bars among them; the screen of an import says why (Android level 5).
 - **Export and import.** `bars` and `screens` travel in `custom` beside the four seeds (`exchange.py` reads
   `Model.SEEDS`; vectors `app`). A client before its level passes them over, as it passes over any key it does not
   know, and keeps the rest. A file of the theme `custom` whose `custom` holds bars and screens only, and none of the

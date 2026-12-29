@@ -28,6 +28,10 @@ import org.khandaq.messenger.R;
  * AirScrollController on iOS. The header carries the way back and the title; the screen fills one
  * scrolling column with AirScreenKit sections. The system bars take the page colour, so the screen
  * reads as one surface from edge to edge in both themes.
+ * <p>
+ * KHANDAQ (task 56, PARITY APP-15, Android level 4): on a person's bars a closed header is a bar (AirBars): its
+ * ground, its title and second line, its way back and its actions, and the status bar over it take their roles of
+ * the bar; the page under it keeps its ground.
  */
 abstract class AirScreenActivity extends KqActivity
 {
@@ -67,7 +71,7 @@ abstract class AirScreenActivity extends KqActivity
             bar.setDisplayHomeAsUpEnabled(true);
             bar.setTitle(screenTitle());
         }
-        final int ink = AirUi.color(this, R.color.kq_ink);
+        final int ink = AirBars.colour(this, AirBars.INK, R.color.kq_ink);
         toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Air_BarTitle);
         toolbar.setTitleTextColor(ink);
         // KHANDAQ (redesign v2, C02): the kit's way back and its title's place, as the header over Settings has them.
@@ -76,6 +80,7 @@ abstract class AirScreenActivity extends KqActivity
         {
             toolbar.setBackgroundColor(AirUi.color(this, R.color.kq_bg));
         }
+        AirBars.ground(toolbar, this, AirBars.BAR);
         column = findViewById(R.id.air_screen_column);
         keepTextMeasure(findViewById(R.id.air_screen_root), column, findViewById(R.id.air_screen_bottom));
         styleWindow();
@@ -89,6 +94,18 @@ abstract class AirScreenActivity extends KqActivity
     protected boolean headerRule()
     {
         return true;
+    }
+
+    /**
+     * KHANDAQ (task 56, level 4): the person's bars of the screen, while its header is closed: an open header stands
+     * on the page's ground and draws none.
+     */
+    @Nullable
+    @Override
+    public int[] customBars()
+    {
+        final int[] bars = super.customBars();
+        return bars != null && headerRule() ? bars : null;
     }
 
     /**
@@ -115,6 +132,8 @@ abstract class AirScreenActivity extends KqActivity
     {
         final TextView link = AirScreenKit.linkButton(this, getString(words), 0);
         link.setOnClickListener(v -> onTap.run());
+        // KHANDAQ (task 56, level 4): on a person's bars, the bar's accent on its plate and ring.
+        AirBars.textButton(link, this, AirBars.ACCENT);
         final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
         toolbar.addView(link, new Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                        ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -151,7 +170,7 @@ abstract class AirScreenActivity extends KqActivity
     {
         final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
         toolbar.setSubtitleTextAppearance(this, R.style.TextAppearance_KQ_Caption);
-        toolbar.setSubtitleTextColor(AirUi.color(this, R.color.kq_ink_2));
+        toolbar.setSubtitleTextColor(AirBars.colour(this, AirBars.INK_2, R.color.kq_ink_2));
         toolbar.setSubtitle(line);
     }
 
@@ -187,6 +206,7 @@ abstract class AirScreenActivity extends KqActivity
      * one. Edge to edge (Android 15 and later) the bars are clear over the content frame, whose padding
      * (ViewUtil.applyImeBottomInsets) shows its background there, so the frame takes the same colour.
      */
+    @SuppressWarnings("deprecation")
     private void styleWindow()
     {
         final int ground = AirUi.color(this, headerRule() ? R.color.kq_surface : R.color.kq_bg);
@@ -195,6 +215,22 @@ abstract class AirScreenActivity extends KqActivity
         if (frame != null)
         {
             frame.setBackgroundColor(ground);
+        }
+        // KHANDAQ (task 56, level 4): on a person's bars the status bar takes the bar of the header under it, its icons
+        // the bar's side whatever the mode; the navigation bar stays on the surface, as the page's bottom. Edge to edge
+        // the frame paints the two strips (AirBarStrips).
+        final int[] bars = KqPalette.barsOf(this);
+        if (bars != null)
+        {
+            final int bar = bars[KqDerive.barIndex(AirBars.BAR)];
+            final Window window = getWindow();
+            window.setStatusBarColor(bar);
+            WindowCompat.getInsetsController(window, window.getDecorView())
+                        .setAppearanceLightStatusBars(AirBars.light(bar));
+            if (frame != null)
+            {
+                frame.setBackground(new AirBarStrips(frame, bar, ground));
+            }
         }
     }
 

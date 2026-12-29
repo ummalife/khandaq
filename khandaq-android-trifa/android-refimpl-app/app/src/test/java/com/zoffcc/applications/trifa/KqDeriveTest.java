@@ -439,11 +439,12 @@ public class KqDeriveTest
     }
 
     /**
-     * Nothing draws bars and screens yet: the colours of a person that every screen derives from pass them over, so a
-     * palette in force has no role of a bar and is the one it was without them.
+     * The colours of the conversation (colours(person): Your colours and the preview of an import, which show no bars
+     * and screens before level 5) pass them over, so a palette of them has no role of a bar and is the one it was
+     * without them; every seed is taken by colours(person, ALL_SEEDS), as the palettes in force take them (level 4).
      */
     @Test
-    public void the_colours_in_force_pass_bars_and_screens_over()
+    public void the_colours_of_the_conversation_pass_bars_and_screens_over()
     {
         final Map<String, String> person = new LinkedHashMap<>();
         person.put("accent", "#2a6fdb");
@@ -468,6 +469,64 @@ public class KqDeriveTest
         catch (final IllegalArgumentException expected)
         {
             assertTrue(expected.getMessage(), expected.getMessage().contains("bar"));
+        }
+    }
+
+    /**
+     * Task 56, level 4: the palette in force takes a person's screens only while no warning of theirs holds Apply (the
+     * guard), on either side, and nowhere the device does not draw them (Android 8 to 10); every other seed, their
+     * bars among them, it takes as it is. Against every case of app.custom: whether the screens of a case hold Apply
+     * is what its warnings say.
+     */
+    @Test
+    public void the_palette_in_force_leaves_out_screens_that_hold_apply_and_those_not_drawn() throws IOException
+    {
+        final Set<String> held = new HashSet<>();
+        final Set<String> drawn = new HashSet<>();
+        for (final JsonElement element : vectors().getAsJsonObject("app").getAsJsonArray("custom"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final String base = vector.get("base").getAsString();
+            final String variant = vector.get("variant").getAsString();
+            final Map<String, Integer> custom = KqDerive.colours(person(vector), ALL_SEEDS);
+            final String name = base + "-" + variant + " " + person(vector);
+            boolean holds = false;
+            for (final JsonElement warning : vector.getAsJsonArray("warnings"))
+            {
+                final JsonObject w = warning.getAsJsonObject();
+                holds |= "screens".equals(w.get("seed").getAsString()) && w.has("blocks")
+                         && w.get("blocks").getAsBoolean();
+            }
+            final Map<String, Integer> withoutScreens = new LinkedHashMap<>(custom);
+            withoutScreens.remove("screens");
+            assertEquals(name, holds, KqDerive.screensHoldApply(base, custom, variant));
+            assertEquals(name, KqDerive.Seeds.of(base, variant).with(holds ? withoutScreens : custom).colors,
+                         KqDerive.drawnSeeds(base, custom, variant, true).colors);
+            assertEquals(name + ", screens not drawn", KqDerive.Seeds.of(base, variant).with(withoutScreens).colors,
+                         KqDerive.drawnSeeds(base, custom, variant, false).colors);
+            if (custom.containsKey("screens"))
+            {
+                (holds ? held : drawn).add(variant);
+            }
+        }
+        assertEquals("screens held on both sides", new HashSet<>(Arrays.asList("light", "dark")), held);
+        assertEquals("screens drawn on every side", new HashSet<>(Arrays.asList("light", "black")), drawn);
+        // A warning of the conversation that holds Apply leaves the screens drawn: the guard is theirs alone.
+        for (final String[] side : new String[][]{{"light", "#fffcf7"}, {"dark", "#262a30"}})
+        {
+            final Map<String, String> person = new LinkedHashMap<>();
+            person.put("bubble-own", "#777777");
+            person.put("screens", side[1]);
+            final Map<String, Integer> custom = KqDerive.colours(person, ALL_SEEDS);
+            boolean bubbleHolds = false;
+            for (final KqDerive.Warning warning : KqDerive.customPalette("air", custom, side[0], false).warnings)
+            {
+                bubbleHolds |= warning.blocks && "bubble-own".equals(warning.seed);
+            }
+            assertTrue(side[0] + ": the bubble holds Apply", bubbleHolds);
+            assertFalse(side[0], KqDerive.screensHoldApply("air", custom, side[0]));
+            assertEquals(side[0], KqDerive.Seeds.of("air", side[0]).with(custom).colors,
+                         KqDerive.drawnSeeds("air", custom, side[0], true).colors);
         }
     }
 

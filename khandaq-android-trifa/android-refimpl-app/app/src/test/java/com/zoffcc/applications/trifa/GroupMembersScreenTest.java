@@ -65,7 +65,8 @@ public class GroupMembersScreenTest
         assertTrue(screen.endsWith("showMembers();}"));
         final String base = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirScreenActivity.java"));
         assertTrue(base.contains("toolbar.setSubtitleTextAppearance(this,R.style.TextAppearance_KQ_Caption);"));
-        assertTrue(base.contains("toolbar.setSubtitleTextColor(AirUi.color(this,R.color.kq_ink_2));"));
+        // On a person's bars the bar's second ink (task 56, AirBarsTest).
+        assertTrue(base.contains("toolbar.setSubtitleTextColor(AirBars.colour(this,AirBars.INK_2,R.color.kq_ink_2));"));
     }
 
     @Test

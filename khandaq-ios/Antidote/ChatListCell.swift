@@ -44,6 +44,8 @@ class ChatListCell: BaseCell {
     fileprivate var marksBeforeCount: Constraint?
     fileprivate var marksAtEnd: Constraint?
     fileprivate var shownModel: ChatListCellModel?
+    /// The colour of the words of the message, kept to draw its glyph anew (showMessage).
+    fileprivate var messageColor: UIColor?
     /// The pill of the unread count: 18 pt, taller once its figures grow with the person's text size.
     fileprivate var badgeHeight: CGFloat {
         return max(18, ceil(unreadBadge.font.lineHeight) + 2)
@@ -100,10 +102,9 @@ class ChatListCell: BaseCell {
         presenceLabel.isHidden = true
         presenceHeightConstraint?.update(offset: 0.0)
 
-        messageLabel.text = chatModel.message
-        messageLabel.textColor = chatModel.isDraft
+        showMessage(of: chatModel, color: chatModel.isDraft
             ? theme.colorForType(.BusyStatus)
-            : theme.colorForType(.ChatListCellMessage)
+            : theme.colorForType(.ChatListCellMessage))
 
         dateLabel.text = chatModel.dateText
         dateLabel.textColor = theme.colorForType(.ChatListCellMessage)
@@ -132,6 +133,31 @@ class ChatListCell: BaseCell {
             marksAtEnd?.deactivate()
             marksBeforeCount?.activate()
         }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // KHANDAQ (inbox #256): the glyph of the message holds the ink it was drawn in (ChatListMedia.ink).
+        if let model = shownModel, model.messageGlyph != nil, let color = messageColor,
+           traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            showMessage(of: model, color: color)
+        }
+    }
+
+    /// The message of `model` in `color`. KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): a photo, a video, a
+    /// voice message or an album after the glyph of its kind, in the second ink of the cell's appearance whatever the
+    /// colour of the words.
+    fileprivate func showMessage(of model: ChatListCellModel, color: UIColor) {
+        messageColor = color
+        guard let glyph = model.messageGlyph, let font = messageLabel.font else {
+            messageLabel.text = model.message
+            messageLabel.textColor = color
+            return
+        }
+        let line = NSMutableAttributedString(attributedString: ChatListMedia.drawn(glyph, font: font, color: color,
+                                                                                      ink: ChatListMedia.ink(for: traitCollection)))
+        line.append(NSAttributedString(string: model.message, attributes: [.font: font, .foregroundColor: color]))
+        messageLabel.attributedText = line
     }
 
     override func createViews() {
@@ -290,7 +316,7 @@ extension ChatListCell {
     override var accessibilityValue: String? {
         get {
             // KHANDAQ (task 19 B): the marks after the words, as the iPhone row says them.
-            var parts = [messageLabel.text ?? "", dateLabel.text ?? ""]
+            var parts = [spokenMessage, dateLabel.text ?? ""]
             if !reactionDisc.isHidden, let model = shownModel {
                 parts.append(String(localized: "air_badge_reactions_a11y", model.reactionCount))
             }
@@ -307,6 +333,15 @@ extension ChatListCell {
                 return UIAccessibilityTraitSelected
         }
         set {}
+    }
+
+    /// KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 12): the message as it is said: its glyph says nothing, and the
+    /// words of a caption come after what their message is, as a label and what it labels ("Photo: The sea").
+    fileprivate var spokenMessage: String {
+        guard let model = shownModel, model.messageGlyph != nil else {
+            return messageLabel.text ?? ""
+        }
+        return model.messageKind.map { $0 + SpokenJoin.current.afterLabel + model.message } ?? model.message
     }
 }
 

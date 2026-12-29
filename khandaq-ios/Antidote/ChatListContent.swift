@@ -72,6 +72,13 @@ enum ChatListContent {
             return Preview(text: event, kind: .message)
         }
 
+        // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rules 9 to 12): a photo, a video, a voice message or an album by
+        // the glyph of its kind, and a picture or an album with its caption by the words of the caption, whichever of
+        // its messages is the last. A caption read in the list as the caption alone, as a text would.
+        if let media = ChatListMedia.of(message, in: chat, groups: groups) {
+            return Preview(text: media.text, kind: .message, glyph: media.glyph, spokenKind: media.spokenKind)
+        }
+
         return Preview(text: line(of: message, in: chat), kind: .message)
     }
 
@@ -85,18 +92,11 @@ enum ChatListContent {
         }
 
         if message.messageText != nil {
-            // KHANDAQ (#109): show the clean visible body in the list preview, not the reply and mention
-            // wire markup ([KQ|...] ... [KQ/end]). KHANDAQ (GRP-16 stage 3; task 50, docs/LONG-TEXTS.md 7.4): the
-            // first part of a whole by the words of the whole, as the conversation shows it.
-            let body = GroupWholeShown.plainBody(of: message) ?? message.messageText?.text ?? ""
-            // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:...".
-            // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left.
-            let shown = LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title
-            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 3): on one line, without what is no words at its ends.
-            // A text with no words says what it is a part of: the caption of an album between two people what the
-            // album holds, as its items do (MediaAlbumLog.listPreview); any other is "Message". Its line was empty,
-            // with its time and its unread beside it.
-            if let words = lineWords(of: shown) {
+            // KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 1 to 3): on one line, without what is no words at its ends
+            // (textWords). A text with no words says what it is a part of: the caption of an album between two people
+            // what the album holds, as its items do (MediaAlbumLog.listPreview); any other is "Message". Its line was
+            // empty, with its time and its unread beside it.
+            if let words = textWords(of: message) {
                 return words
             }
             if !chat.isGroup, let tag = MediaAlbum.readTag(message.messageText?.msgv3HashHex, at: .text) {
@@ -122,6 +122,22 @@ enum ChatListContent {
 
         // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 3): a message that is neither a text, a file nor a call.
         return String(localized: "chat_list_preview_empty")
+    }
+
+    /// The words of the text `message` as the line shows them (rules 1 to 4); nil for a text with no words, and for any
+    /// other message. KHANDAQ (inbox #256): the words of a caption too, after the glyph of its picture (ChatListMedia).
+    static func textWords(of message: OCTMessageAbstract) -> String? {
+        guard message.messageText != nil else {
+            return nil
+        }
+        // KHANDAQ (#109): show the clean visible body in the list preview, not the reply and mention
+        // wire markup ([KQ|...] ... [KQ/end]). KHANDAQ (GRP-16 stage 3; task 50, docs/LONG-TEXTS.md 7.4): the
+        // first part of a whole by the words of the whole, as the conversation shows it.
+        let body = GroupWholeShown.plainBody(of: message) ?? message.messageText?.text ?? ""
+        // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:...".
+        // KHANDAQ (task 27): the words as drawn, "Emoji hidden" when nothing visible is left.
+        let shown = LocationMessage.parse(body) == nil ? EmojiShown.line(body) : LocationMessage.title
+        return lineWords(of: shown)
     }
 
     /// How long the start of a text said to VoiceOver is, as the list of chats starts a text (Android's
@@ -370,17 +386,24 @@ enum ChatListContent {
     /// reads every row of the table, some 0.021 µs a row. So LIKE once the chat holds a tenth of the messages of the
     /// profile, from 1 000 rows; never for an id with a sign LIKE reads as a pattern (* ? \).
     static func namesByLike(_ chatId: String, submanagerObjects: OCTSubmanagerObjects) -> Bool {
+        // Of an index alone Realm counts the rows without reading them.
+        let own = NSPredicate(format: "chatUniqueIdentifier == %@", chatId)
+        return namesByLike(chatId,
+                           rows: { Int(submanagerObjects.objects(for: .messageAbstract, predicate: own)?.count ?? 0) },
+                           table: { Int(submanagerObjects.objects(for: .messageAbstract, predicate: nil)?.count ?? 0) })
+    }
+
+    /// The same of a chat whose rows `rows` counts, among the rows of the table `table` counts, each counted only when
+    /// the answer needs it. KHANDAQ (inbox #256): also the rows the line reads around a picture (ChatListMedia).
+    static func namesByLike(_ chatId: String, rows: () -> Int, table: () -> Int) -> Bool {
         guard !chatId.contains(where: { "*?\\".contains($0) }) else {
             return false
         }
-        // Of an index alone Realm counts the rows without reading them.
-        let own = NSPredicate(format: "chatUniqueIdentifier == %@", chatId)
-        let rows = Int(submanagerObjects.objects(for: .messageAbstract, predicate: own)?.count ?? 0)
-        guard rows >= likeFloor else {
+        let own = rows()
+        guard own >= likeFloor else {
             return false
         }
-        let table = Int(submanagerObjects.objects(for: .messageAbstract, predicate: nil)?.count ?? 0)
-        return rows * likeShare >= table
+        return own * likeShare >= table()
     }
 
     /// KHANDAQ (task 48, C): how many of `unread`, the rows of one chat after its read date, count, as

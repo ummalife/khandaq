@@ -954,10 +954,11 @@ private extension AirListDataSource {
             title = String(localized: "contact_deleted")
         }
 
-        var (preview, style) = previewLine(for: chat, friend: friend)
+        let line = previewLine(for: chat, friend: friend)
+        var preview = line.text
         // KHANDAQ (task 54): a chat with no message to show says "no messages yet" (ChatListContent), a request still
         // waiting for an answer that it was sent.
-        if style == .hint && reach == .pending {
+        if line.style == .hint && reach == .pending {
             preview = String(localized: "air_hint_request_sent")
         }
 
@@ -966,7 +967,7 @@ private extension AirListDataSource {
                         title: title,
                         reach: reach,
                         preview: preview,
-                        previewStyle: style,
+                        previewStyle: line.style,
                         lastDelivery: delivery(of: chat.lastMessage, isGroup: false, personOnline: reach.isLive, seenBy: friend),
                         timeText: timeText(for: chat),
                         activity: chat.lastActivityDateInterval,
@@ -975,13 +976,16 @@ private extension AirListDataSource {
                         isFavorite: isFavorite,
                         avatarData: friend?.avatarData,
                         tone: AirTone.index(for: friend?.publicKey ?? chat.uniqueIdentifier),
-                        isMuted: ChatNotifications.isMuted(chat))
+                        isMuted: ChatNotifications.isMuted(chat),
+                        previewGlyph: line.glyph,
+                        previewKind: line.kind)
     }
 
     func groupEntry(for chat: OCTChat, ownNode: AirNetworkState, transitCount: Int, isFavorite: Bool) -> AirEntry {
         // KHANDAQ (GRP-11, docs/MEMBERS.md v2): as the header counts them, an automated test client left out.
         let online = AirGroupMembers.onlineNow(chat: chat, submanagerGroups: submanagerGroups)
-        let (preview, style) = previewLine(for: chat, friend: nil)
+        let line = previewLine(for: chat, friend: nil)
+        let (preview, style) = (line.text, line.style)
         let last = ChatListContent.shownLastMessage(in: chat)
         let shownAsMessage = style == .message && !preview.isEmpty
         let member = ChatListContent.previewAuthor(of: last, shownAsMessage: shownAsMessage) {
@@ -1009,13 +1013,16 @@ private extension AirListDataSource {
                         tone: AirTone.index(for: chat.uniqueIdentifier),
                         isPinned: KhandaqCommunity.isCommunity(chat),
                         isMuted: ChatNotifications.isMuted(chat),
-                        previewAuthor: author)
+                        previewAuthor: author,
+                        previewGlyph: line.glyph,
+                        previewKind: line.kind)
     }
 
     func savedEntry(for chat: OCTChat, isFavorite: Bool) -> AirEntry {
-        var (preview, style) = previewLine(for: chat, friend: nil)
+        let line = previewLine(for: chat, friend: nil)
+        var preview = line.text
         // KHANDAQ (task 54): with nothing saved, Saved Messages keeps its own words, in place of "no messages yet".
-        if style == .hint {
+        if line.style == .hint {
             preview = String(localized: "air_hint_saved")
         }
         return AirEntry(id: chat.uniqueIdentifier,
@@ -1023,7 +1030,7 @@ private extension AirListDataSource {
                         title: String(localized: "saved_messages_title"),
                         reach: .local,
                         preview: preview,
-                        previewStyle: style,
+                        previewStyle: line.style,
                         lastDelivery: nil,
                         timeText: timeText(for: chat),
                         activity: chat.lastActivityDateInterval,
@@ -1031,22 +1038,30 @@ private extension AirListDataSource {
                         unreadCount: 0,
                         isFavorite: isFavorite,
                         avatarData: nil,
-                        tone: 0)
+                        tone: 0,
+                        previewGlyph: line.glyph,
+                        previewKind: line.kind)
     }
 
-    func previewLine(for chat: OCTChat, friend: OCTFriend?) -> (String, AirEntry.PreviewStyle) {
+    /// The line under the name of `chat`: its words on one line, its style, and KHANDAQ (inbox #256,
+    /// docs/CHATLIST-LINE.md rules 9 and 12) the glyph it opens with and what its message is when it says the words of
+    /// a caption (ChatListMedia).
+    func previewLine(for chat: OCTChat, friend: OCTFriend?)
+        -> (text: String, style: AirEntry.PreviewStyle, glyph: ChatListMedia.Glyph?, kind: String?) {
         let preview = ChatListContent.preview(in: chat, friend: friend, groups: submanagerGroups)
         let text = preview.text.replacingOccurrences(of: "\n", with: " ")
+        let style: AirEntry.PreviewStyle
         switch preview.kind {
             case .message:
-                return (text, .message)
+                style = .message
             case .draft:
-                return (text, .draft)
+                style = .draft
             case .typing:
-                return (text, .typing)
+                style = .typing
             case .hint:
-                return (text, .hint)
+                style = .hint
         }
+        return (text, style, preview.glyph, preview.spokenKind)
     }
 
     func timeText(for chat: OCTChat) -> String {

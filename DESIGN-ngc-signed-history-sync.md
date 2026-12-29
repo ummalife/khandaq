@@ -871,6 +871,15 @@ This section takes the second way.
    as a text of the group, to the members online, and its wake goes only to the contacts of the members for whom
    that bullet holds. While it waits so, it is no work for the outbox passes.
 
+   iOS (29.12.2026) sends its own file in chunks in such a group by that bullet too, at its first send, a send again
+   and its resume: from the first packet that bullet decides for, a file written after the time this device first ran
+   with that condition, its BEGIN and what follows it, its `02 52` and its chunks among them, go only to a member for
+   whom that bullet holds, to each alone, and nothing more of it to the group. Whether the bullet decides, with the
+   privacy of the group read then, and for whom it holds are asked before each packet and again as the pace lets it
+   go: a ban or a removal of a member there, and a change of the group's history for new members, count from the next
+   packet, and once the bullet no longer decides the file goes on alone to each member online to the end of the send.
+   While none of them is online the file waits in the group's queue.
+
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;
    - it is for a signed record that the member holds;

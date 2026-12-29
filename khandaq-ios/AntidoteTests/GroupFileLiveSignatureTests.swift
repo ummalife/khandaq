@@ -44,6 +44,9 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     /// A member a moderator banned in a private group.
     private static let bannedKey = String(repeating: "F6F6", count: 16)
     private static let bannedPeer: UInt32 = 19
+    /// The founder of a group, whose word on the group's history for new members this device takes (02 66).
+    private static let founderKey = String(repeating: "9A9A", count: 16)
+    private static let founderPeer: UInt32 = 21
     /// Where this device keeps the time it first ran with the condition of rule 7 in a private group, in Unix seconds.
     private static let privateRuleKey = "kqgroupfile_private_rule_since"
     private static let groupsSource =
@@ -52,6 +55,9 @@ final class GroupFileLiveSignatureTests: XCTestCase {
     private static let chunkPayload = 37000 - 48
     /// A file in chunks: two whole chunks and a part.
     private static let chunked = 2 * chunkPayload + 77
+    /// A file of ours in ten chunks, and what of it goes to a member alone (GRP-28, rule 7).
+    private static let tenChunks = 9 * chunkPayload + 500
+    private static let tenChunksAlone = ["01 12", "02 52"] + Array(repeating: "01 13", count: 10)
 
     /// The history-signing keys of the members, made for this run and never written anywhere.
     private let authorSigner = Curve25519.Signing.PrivateKey()
@@ -1138,6 +1144,257 @@ final class GroupFileLiveSignatureTests: XCTestCase {
                         "nothing keeps the time this device first ran with the rule")
     }
 
+    // MARK: - A file of ours in chunks under rule 7 (GRP-28, 29.12.2026)
+
+    /// In a private group, a file of ours in chunks written after this device first ran with the condition of rule 7
+    /// there goes to members alone: to each member online this device first saw there before it, its BEGIN and its
+    /// 02 52 first, and nothing of it to the group or to a member never seen there.
+    func testInAPrivateGroupOurFileInChunksGoesAloneToEachMemberFirstSeenThereBeforeIt() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 100_000, seed: 0x3A),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)),
+                       ["01 12", "02 52", "01 13", "01 13", "01 13"],
+                       "our file did not go alone to the member first seen there before it, its BEGIN first")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+        for peer in [Self.authorPeer, Self.writerPeer] {
+            XCTAssertTrue(world.tox.toMember(peer, ofFile: fileId).isEmpty,
+                          "our file went to a member never seen there")
+        }
+    }
+
+    /// In a public group a file of ours in chunks goes to the group as before, though this device first ran with the
+    /// condition of rule 7 before it.
+    func testInAPublicGroupOurFileInChunksGoesToTheGroupAsBefore() throws {
+        let world = try start(privacy: .public)
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 100_000, seed: 0x3C),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try ourRowOnceSent(in: world)
+        let fileId = try Self.fileId(of: row)
+
+        XCTAssertEqual(Self.kinds(world.tox.toGroup(ofFile: fileId)), ["01 12", "02 52", "01 13", "01 13", "01 13"],
+                       "our file did not go to the group")
+        XCTAssertTrue(world.tox.toMembers(ofFile: fileId).isEmpty, "a packet of our file went to a member alone")
+    }
+
+    /// In a private group, a member banned there while a file of ours in chunks goes to it alone gets nothing more of
+    /// it from the next packet, one that waited for its pace too; the other member first seen there before the file
+    /// gets it whole.
+    func testInAPrivateGroupAMemberBannedWhileOurFileGoesToItGetsNothingMoreOfIt() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        firstSee(Self.authorKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, pace) = try ourFileHeldInItsPace(in: world, seed: 0x3D)
+        let before = world.tox.toMember(Self.authorPeer, ofFile: fileId).count
+        XCTAssertGreaterThan(before, 0, "our file did not go to the member first seen there before it")
+
+        try ban(Self.authorKey, at: now - 60, in: world)
+        pace.open()
+
+        _ = try ourRowOnceSent(in: world)
+        XCTAssertEqual(world.tox.toMember(Self.authorPeer, ofFile: fileId).count, before,
+                       "our file went on to the member banned there")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)), Self.tenChunksAlone,
+                       "our file did not go whole to the other member first seen there before it")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a private group, a member a moderator removes while a file of ours in chunks goes to it alone gets nothing
+    /// more of it from the next packet, one that waited for its pace too; the other member first seen there before the
+    /// file gets it whole.
+    func testInAPrivateGroupAMemberRemovedWhileOurFileGoesToItGetsNothingMoreOfIt() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        firstSee(Self.authorKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, pace) = try ourFileHeldInItsPace(in: world, seed: 0x3E)
+        let before = world.tox.toMember(Self.authorPeer, ofFile: fileId).count
+        XCTAssertGreaterThan(before, 0, "our file did not go to the member first seen there before it")
+
+        world.groups.tox(world.tox, groupModerationWithGroupNumber: world.bed.group, sourcePeerId: Self.moderatorPeer,
+                         targetPeerId: Self.authorPeer, event: .kick)
+        pace.open()
+
+        _ = try ourRowOnceSent(in: world)
+        XCTAssertEqual(world.tox.toMember(Self.authorPeer, ofFile: fileId).count, before,
+                       "our file went on to the member removed there")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)), Self.tenChunksAlone,
+                       "our file did not go whole to the other member first seen there before it")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a private group, a member we remove while a file of ours in chunks goes to it alone gets nothing more of it
+    /// from the next packet, one that waited for its pace too, though toxcore still lists it; the other member first
+    /// seen there before the file gets it whole.
+    func testInAPrivateGroupAMemberWeRemoveWhileOurFileGoesToItGetsNothingMoreOfIt() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        firstSee(Self.authorKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, pace) = try ourFileHeldInItsPace(in: world, seed: 0x45)
+        let before = world.tox.toMember(Self.authorPeer, ofFile: fileId).count
+        XCTAssertGreaterThan(before, 0, "our file did not go to the member first seen there before it")
+
+        try world.api.kickPeer(withId: Self.authorPeer, in: world.bed.chat)
+        pace.open()
+
+        _ = try ourRowOnceSent(in: world)
+        XCTAssertEqual(world.tox.members.kicked, [Self.authorPeer], "the member was not removed")
+        XCTAssertEqual(world.tox.toMember(Self.authorPeer, ofFile: fileId).count, before,
+                       "our file went on to the member we removed")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)), Self.tenChunksAlone,
+                       "our file did not go whole to the other member first seen there before it")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a private group, once its founder says the group's history for new members is Visible while a file of ours
+    /// in chunks goes to members alone, the file goes on from the next packet alone to each member online, one never
+    /// seen there with its BEGIN first, and nothing of it to the group.
+    func testInAPrivateGroupOurFileGoesOnAloneToEachMemberOnlineOnceItsFounderSaysItsHistoryIsVisible() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        join(Self.founderKey, peer: Self.founderPeer, name: "Founder", role: .founder, in: world)
+        let (fileId, pace) = try ourFileHeldInItsPace(in: world, seed: 0x3F)
+        XCTAssertTrue(world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty,
+                      "our file went to a member never seen there")
+
+        deliver(OCTNewMemberHistory.settingPacket(visible: true), from: Self.founderPeer, in: world)
+        pace.open()
+
+        _ = try ourRowOnceSent(in: world)
+        assertWentOnAlone(fileId, to: Self.writerPeer, in: world, what: "a member never seen there")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)), Self.tenChunksAlone,
+                       "our file did not go whole to the member first seen there before it")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a private group whose history for new members this device holds Visible, a file of ours in chunks goes to the
+    /// group; once its founder says the history is Hidden in the middle of the send, the file goes from the next
+    /// packet, one that waited for its pace too, alone to each member online first seen there before it, its BEGIN
+    /// first, and to no member never seen there.
+    func testInAPrivateGroupOurFileGoesAloneFromTheNextPacketOnceItsFounderSaysItsHistoryIsHidden() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        try holdVisible(in: world.bed)
+        join(Self.founderKey, peer: Self.founderPeer, name: "Founder", role: .founder, in: world)
+        let (fileId, pace) = try ourFileHeldInItsPace(in: world, seed: 0x40)
+        let toGroup = world.tox.toGroup(ofFile: fileId).count
+        XCTAssertGreaterThan(toGroup, 0, "our file did not go to the group of a history held Visible")
+
+        deliver(OCTNewMemberHistory.settingPacket(visible: false), from: Self.founderPeer, in: world)
+        pace.open()
+
+        _ = try ourRowOnceSent(in: world)
+        XCTAssertEqual(world.tox.toGroup(ofFile: fileId).count, toGroup, "our file went on to the group")
+        assertWentOnAlone(fileId, to: Self.otherPeer, in: world, what: "the member first seen there before it")
+        XCTAssertTrue(world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty,
+                      "our file went to a member never seen there")
+    }
+
+    /// In a private group we founded, once we say the group's history for new members is Visible while a file of ours
+    /// in chunks goes to members alone, the file goes on from the next packet alone to each member online, one never
+    /// seen there with its BEGIN first, and nothing of it to the group.
+    func testInAPrivateGroupOurFileGoesOnAloneToEachMemberOnlineOnceWeSayItsHistoryIsVisible() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, pace) = try ourFileHeldInItsPace(in: world, seed: 0x41)
+        XCTAssertTrue(world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty,
+                      "our file went to a member never seen there")
+
+        try world.api.setNewMemberHistoryVisible(true, in: world.bed.chat)
+        pace.open()
+
+        _ = try ourRowOnceSent(in: world)
+        assertWentOnAlone(fileId, to: Self.writerPeer, in: world, what: "a member never seen there")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a private group, a file of ours in chunks that rule 7 decides for waits in the queue of the group while no
+    /// member online is one it goes to: nothing of it goes and no send of it runs, as it is sent and as the queue goes;
+    /// once a member first seen there before it is online, the queue sends it to that member alone.
+    func testInAPrivateGroupOurFileInChunksWaitsQueuedWhileNoMemberItGoesToIsOnline() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 100_000, seed: 0x42),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        XCTAssertTrue(Self.within(seconds: 10) { ((try? self.fileRows(in: world.bed)) ?? []).count == 1 },
+                      "the file has no row")
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first)
+        let fileId = try Self.fileId(of: row)
+        XCTAssertTrue(Self.within(seconds: 1) { row.groupPendingSend }, "our file was not queued")
+        XCTAssertEqual(try sendsInFlight(in: world), 0, "a send of our file runs")
+
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertEqual(try sendsInFlight(in: world), 0, "the queue sent our file to no member it goes to")
+        XCTAssertFalse(Self.within(seconds: 1) {
+            !world.tox.toMembers(ofFile: fileId).isEmpty || !world.tox.toGroup(ofFile: fileId).isEmpty
+        }, "a packet of our file went")
+        XCTAssertTrue(row.groupPendingSend, "our file is not queued")
+
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        XCTAssertTrue(world.groups.flushPendingGroupMessages(for: world.bed.chat))
+        XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the file did not go")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.otherPeer, ofFile: fileId)),
+                       ["01 12", "02 52", "01 13", "01 13", "01 13"],
+                       "our file did not go alone to the member first seen there before it")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a group whose shared state comes in the middle of a send of a file of ours in chunks, as right after a join,
+    /// the file goes to the group until its privacy reads as private, then from the next packet alone to each member
+    /// online this device first saw there before it, its BEGIN first: that member, which the send did not know at its
+    /// start, is looked up as the send meets it, and the file goes to it in the same send.
+    func testOurFileInChunksGoesAloneInTheSameSendOnceItsGroupReadsAsPrivate() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        world.tox.unsynced = true
+        let (fileId, pace) = try ourFileHeldInItsPace(in: world, seed: 0x43)
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first)
+        let toGroup = world.tox.toGroup(ofFile: fileId).count
+        XCTAssertGreaterThan(toGroup, 0, "our file did not go to the group before its privacy read as private")
+        XCTAssertTrue(world.tox.toMembers(ofFile: fileId).isEmpty, "a packet of our file went to a member alone")
+
+        world.tox.unsynced = false
+        pace.open()
+
+        var queued = false
+        XCTAssertTrue(Self.within(seconds: 30) {
+            queued = queued || row.groupPendingSend
+            return row.messageFile?.fileType == .ready
+        }, "the file did not go")
+        XCTAssertFalse(queued, "the send ended for want of a member: the member online was not looked up")
+        XCTAssertEqual(world.tox.toGroup(ofFile: fileId).count, toGroup, "our file went on to the group")
+        assertWentOnAlone(fileId, to: Self.otherPeer, in: world, what: "the member first seen there before it")
+        for peer in [Self.authorPeer, Self.writerPeer] {
+            XCTAssertTrue(world.tox.toMember(peer, ofFile: fileId).isEmpty,
+                          "our file went to a member never seen there")
+        }
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another member
@@ -1179,6 +1436,7 @@ final class GroupFileLiveSignatureTests: XCTestCase {
                                                      role: .user, online: true),
                                  ])
         let tox = LiveFileTox(members: members)
+        tox.real = bed.tox
         let source = LiveFileSource(tox: tox, realmManager: bed.realmManager, folder: bed.directory.path)
         let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
         groups.setValue(source, forKey: "dataSource")
@@ -1257,6 +1515,51 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         // The app's copy of the class, which this bundle's Swift does not take for its own.
         let transfer = unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
         transfer.cancelSend(forMsgIdHex: fileId.map { String(format: "%02x", $0) }.joined())
+    }
+
+    /// The pace of the file transfer of `world` held (LivePace), the transfer set up for it: a send of ours goes as far
+    /// as the credit of its pace takes it, then sleeps there until the test opens it.
+    private func heldPace(in world: World) throws -> LivePace {
+        _ = world.groups.perform(NSSelectorFromString("setupFileTransferIfNeeded"))
+        let object = try XCTUnwrap(world.groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        // The app's copy of the class, which this bundle's Swift does not take for its own.
+        let transfer = unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
+        let pace = LivePace()
+        pace.drive(transfer)
+        kept.append(pace)
+        return pace
+    }
+
+    /// A file of ours in ten chunks sent to the group of `world`, whose pace is held (heldPace(in:)), once its send
+    /// sleeps in that pace: the id of the file and the pace, which the test opens.
+    private func ourFileHeldInItsPace(in world: World, seed: UInt8) throws -> (Data, LivePace) {
+        let pace = try heldPace(in: world)
+        world.api.sendFile(atPath: try Self.ourFile("notes.bin", bytes: Self.bytes(Self.tenChunks, seed: seed),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        XCTAssertTrue(Self.within(seconds: 10) { pace.sleeping.value }, "the send did not reach its pace")
+        let row = try XCTUnwrap(try fileRows(in: world.bed).first, "the file has no row")
+        return (try Self.fileId(of: row), pace)
+    }
+
+    /// The sends of files of ours that the queue of the group runs now (groupFileSendsInFlight).
+    private func sendsInFlight(in world: World) throws -> Int {
+        return try XCTUnwrap(world.groups.value(forKey: "groupFileSendsInFlight") as? NSSet, "no sends in flight").count
+    }
+
+    /// The file `fileId` went on to the member `peer` alone to its last chunk, its BEGIN and its 02 52 first, once.
+    private func assertWentOnAlone(_ fileId: Data, to peer: UInt32, in world: World, what: String,
+                                   file: StaticString = #filePath, line: UInt = #line) {
+        let packets = world.tox.toMember(peer, ofFile: fileId)
+        let kinds = Self.kinds(packets)
+        XCTAssertEqual(Array(kinds.prefix(2)), ["01 12", "02 52"], "our file did not go on to \(what), its BEGIN first",
+                       file: file, line: line)
+        XCTAssertEqual(kinds.filter { $0 == "01 12" }.count, 1, "our file began more than once to \(what)",
+                       file: file, line: line)
+        let last = packets.last.map { [UInt8]($0) } ?? []
+        let lastChunk = last.count >= 44 && kinds.last == "01 13"
+            ? last[40 ..< 44].reduce(UInt32(0)) { $0 << 8 | UInt32($1) } : nil
+        XCTAssertEqual(lastChunk, 9, "our file did not go on to \(what) to its last chunk", file: file, line: line)
     }
 
     /// The member of `key` is listed in the group at `peer`, online.
@@ -1693,6 +1996,9 @@ private final class LiveFileTox: NSObject {
     private var sentToGroup: [Data] = []
     private var sentToMembers: [(peer: UInt32, data: Data)] = []
     private var onSent: ((Data) -> Bool)?
+    private var notSynced = false
+    /// The bed's Tox, which names the group (GRP-28, rule 7).
+    weak var real: OCTTox?
 
     init(members: MembersTox) {
         self.members = members
@@ -1750,9 +2056,35 @@ private final class LiveFileTox: NSObject {
         }
     }
 
+    /// While true, the group has not synced its shared state, as right after a join: toxcore gives it no name, so its
+    /// privacy reads as no privacy (groupSyncedOnTox). Otherwise the bed's Tox names it.
+    var unsynced: Bool {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return notSynced
+        }
+        set {
+            lock.lock()
+            notSynced = newValue
+            lock.unlock()
+        }
+    }
+
     @objc(groupConnectionStatusForGroupNumber:error:)
     func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
         return 1
+    }
+
+    @objc(groupNameForGroupNumber:error:)
+    func groupName(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> String? {
+        if unsynced {
+            return ""
+        }
+        guard let real = real else {
+            return nil
+        }
+        return try? real.groupName(forGroupNumber: groupNumber)
     }
 
     @objc(groupSendCustomPacket:groupNumber:lossless:error:)
@@ -1848,5 +2180,40 @@ private final class LiveFileSource: NSObject {
 
     @objc var pathForTemporaryFilesDirectory: String {
         return folder
+    }
+}
+
+/// The clock and the sleeps of the pace of the file transfer of a world, as a test runs them (heldPace(in:)): the clock
+/// stands still but for the sleeps. Held, a sleep waits until open(), 20 s at most, so a send goes as far as the credit
+/// of its pace takes it, then sleeps there; open, a sleep takes a tenth of its time, then moves the clock.
+private final class LivePace {
+    private let clock = GroupFileStopValue<UInt64>(1_000_000)
+    private let opened = GroupFileStopValue(false)
+    private let gate = DispatchSemaphore(value: 0)
+    /// Whether a send slept in the pace while it was held.
+    let sleeping = GroupFileStopValue(false)
+
+    func drive(_ transfer: OCTNgcGroupFileTransfer) {
+        let clock = self.clock
+        let opened = self.opened
+        let gate = self.gate
+        let sleeping = self.sleeping
+        transfer.nowMsBlock = { clock.value }
+        transfer.sleepMsBlock = { ms in
+            if opened.value {
+                Thread.sleep(forTimeInterval: Double(min(ms, 1_000)) / 10_000)
+            } else {
+                sleeping.value = true
+                _ = gate.wait(timeout: .now() + 20)
+            }
+            clock.value += ms
+        }
+    }
+
+    func open() {
+        opened.value = true
+        for _ in 0 ..< 4 {
+            gate.signal()
+        }
     }
 }

@@ -15,6 +15,8 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import androidx.annotation.Nullable;
 
@@ -339,6 +341,13 @@ final class GroupFileHolderServe
     private static String servingKey = null;
     private static GroupMessage servingRow = null;
     private static long servingPeer = -1L;
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): the members removed from a group or banned there in this run, by group
+     * and key, each with the number of its last removal (EXCLUSIONS): a send of ours that began before it sends that
+     * member nothing more ({@link #memberExcluded}).
+     */
+    private static final ConcurrentHashMap<String, Long> EXCLUDED = new ConcurrentHashMap<>();
+    private static final AtomicLong EXCLUSIONS = new AtomicLong();
 
     private GroupFileHolderServe()
     {
@@ -356,6 +365,7 @@ final class GroupFileHolderServe
             servingRow = null;
             servingPeer = -1L;
         }
+        EXCLUDED.clear();
     }
 
     /**
@@ -511,13 +521,34 @@ final class GroupFileHolderServe
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): the member of {@code memberKey} is out of
+     * the group {@code groupId}: toxcore's kick named its key, we removed it, or a ban of it came to hold here. Each
+     * send of ours that goes there now sends it nothing more, as to a member banned, from its next packet to its
+     * end, also once the member is back or its ban lifted. A send that begins later reads its first sight again.
+     */
+    static void memberExcluded(@Nullable final String groupId, @Nullable final String memberKey)
+    {
+        if ((groupId == null) || (memberKey == null))
+        {
+            return;
+        }
+        EXCLUDED.put(excludedKey(groupId, memberKey), EXCLUSIONS.incrementAndGet());
+    }
+
+    private static String excludedKey(final String groupId, final String memberKey)
+    {
+        return groupId.toLowerCase(Locale.ROOT) + "|" + memberKey.toUpperCase(Locale.ROOT);
+    }
+
+    /**
      * KHANDAQ (GRP-28, section 12 rule 7): the members online that one send of our own file goes to, weighed as
      * {@link #authorServes} weighs a REQUEST of it: in a group whose privacy reads as private and whose history for new
      * members this device does not hold Visible, a file newer than {@link #keepPrivateRuleSince} goes only to a member
      * first seen there before it and not banned. The send asks it before each of its packets: the time this device
      * first ran with that condition and the first sight of each member, which do not change, are read once in it; the
      * group's privacy, Visible and a ban at each packet. A member whose first sight cannot be read gets nothing, and
-     * it is read again. Asked by one thread, the send's, or that of the wakes of the file (admits).
+     * it is read again. A member removed there or banned while it goes gets nothing more of it, to its end
+     * ({@link #memberExcluded}). Asked by one thread, the send's, or that of the wakes of the file (admits).
      */
     static final class OwnSend
     {
@@ -528,6 +559,8 @@ final class GroupFileHolderServe
         private long ruleSince = -1L;
         /** The first sight of each member read, in ms, by its key. */
         private final HashMap<String, Long> firstSeenMs = new HashMap<>();
+        /** The number of the last removal of a member before this send began (memberExcluded). */
+        private final long born = EXCLUSIONS.get();
 
         private OwnSend(final String groupId, final long ts)
         {
@@ -578,7 +611,8 @@ final class GroupFileHolderServe
             }
         }
 
-        private boolean goesTo(final long groupNumber, final long peerId)
+        /** Whether this send goes to the member of {@code peerId} now, as {@link #of} weighs each member. */
+        boolean goesTo(final long groupNumber, final long peerId)
         {
             try
             {
@@ -642,7 +676,18 @@ final class GroupFileHolderServe
                 seen = d.firstSeenMs(groupId, key);
                 firstSeenMs.put(key, seen);
             }
+            // A member removed or banned since this send began is never seen for it (memberExcluded).
+            if (excludedSinceBorn(key))
+            {
+                seen = 0L;
+            }
             memberFacts(c, ts, ruleSince, seen, key != null && d.banned(groupId, key));
+        }
+
+        private boolean excludedSinceBorn(@Nullable final String key)
+        {
+            final Long at = (key == null) ? null : EXCLUDED.get(excludedKey(groupId, key));
+            return (at != null) && (at > born);
         }
     }
 

@@ -239,6 +239,15 @@ public final class NgcGroupFileTransfer
             this.peerIds = ownSend.of(groupNum, HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));
         }
 
+        /**
+         * KHANDAQ (GRP-28, section 12 rule 7): whether a packet the pace lets go now goes to {@code peerId} too: the
+         * own send asks again (OwnSend), so that a member removed or banned while the packet waited gets none of it.
+         */
+        boolean goesNow(final long groupNum, final long peerId)
+        {
+            return (ownSend == null) || ownSend.goesTo(groupNum, peerId);
+        }
+
         void refreshOnlinePeers(final long groupNum)
         {
             if (groupNum < 0)
@@ -4464,8 +4473,15 @@ public final class NgcGroupFileTransfer
                     return SEND_STOPPED;
                 }
                 int took = 0;
+                int out = 0;
                 for (final long peerId : targets.peerIds)
                 {
+                    // KHANDAQ (GRP-28, section 12 rule 7): asked again as the pace lets the packet go (goesNow).
+                    if (!targets.goesNow(groupNum, peerId))
+                    {
+                        out++;
+                        continue;
+                    }
                     final int res = tox_group_send_custom_private_packet(groupNum, peerId, 1, pkt, pkt.length);
                     if (HelperGroup.is_ngc_custom_packet_send_ok(res))
                     {
@@ -4486,6 +4502,11 @@ public final class NgcGroupFileTransfer
                 {
                     spendPace(pkt.length, took, overRelay);
                     return SEND_OK;
+                }
+                if (out > 0)
+                {
+                    // A member it was to go to is out now: the next round weighs the members again.
+                    continue;
                 }
 
                 // Every member refused it: their send arrays are full until they acknowledge, or they are gone.
@@ -4537,6 +4558,10 @@ public final class NgcGroupFileTransfer
                 if (!awaitPace(g, overRelay))
                 {
                     return false;
+                }
+                if (!targets.goesNow(groupNum, peerId))
+                {
+                    continue;
                 }
                 final int res = tox_group_send_custom_private_packet(groupNum, peerId, 1, beginPkt,
                                                                      beginPkt.length);

@@ -5627,6 +5627,9 @@ public class HelperGroup
         }
         try
         {
+            // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): our sends going there send it
+            // nothing more (GroupFileHolderServe.memberExcluded).
+            GroupFileHolderServe.memberExcluded(group_identifier, pubkey);
             GroupPeerKeys.noteRemoved(group_identifier, pubkey, System.currentTimeMillis());
             // A leave notice of the member is used up by its exit, which this removal does not have: the key is out of
             // the count as a removed one, which toxcore counts among its saved peers from the kick on.
@@ -5649,6 +5652,7 @@ public class HelperGroup
      * KHANDAQ (docs/NETWORK.md rule 74): this device forgets when it first saw the member in the group, at toxcore's
      * kick event naming its key or a ban of it that comes to hold here: its next sight is its first, and a long
      * catch-up of the group serves it nothing written before that. Its rows stay; a quit and an unban change nothing.
+     * Each send of ours going there sends it nothing more (DESIGN-ngc-signed-history-sync.md section 12 rule 7).
      */
     static void forget_group_peer_first_sight(final String group_identifier, final String pubkey)
     {
@@ -5658,6 +5662,7 @@ public class HelperGroup
         }
         try
         {
+            GroupFileHolderServe.memberExcluded(group_identifier, pubkey);
             // Rows carry the key in either case (see lookup_group_peer_by_pubkey).
             for (final GroupPeerDB row : orma.selectFromGroupPeerDB().
                     group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).toList())

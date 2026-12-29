@@ -275,6 +275,7 @@ after the question of a send of more than 15 minutes (27.12.2026). On iOS (28.12
 into that place as to a group without topics, its photos and videos through the preview of the screen of the place.
 Several: the shared text, link or files go to each as in §5, with the comment first. A file opened in Khandaq on iOS
 asks Send to contact or Send to group instead; the groups of Send to group are those of §4, so not one we left (G11).
+Send to group asks a group with topics for its place too (section 8, 29.12.2026).
 
 The desktop (parity SYS-01, 14.12.2026) takes files another program hands it, and only files:
 
@@ -374,6 +375,11 @@ log of the copy said only that no file of its name was there.
   to it alone its files go nowhere, its text is kept as the draft of the place (Android fills its field with it, as
   with a text shared to an open topic; iOS keeps the comment and the text after the draft the place had), and the
   place opens with its bar "The topic is closed" in place of its field.
+  A file opened in Khandaq on iOS (Open in, then Send to group; 29.12.2026) asks a group with topics for its place in
+  the same sheet, over the list of groups; Cancel and a swipe of the sheet go back to the list, which takes a tap
+  again. The file goes into the place chosen as a file of a share goes, its id carrying the topic, and that place
+  opens alone; a topic closed to us since it was chosen takes nothing, and its place opens with its bar "The topic is
+  closed". A group without topics takes the file as before.
 
 ## 9. Strings, tests, PARITY, order
 

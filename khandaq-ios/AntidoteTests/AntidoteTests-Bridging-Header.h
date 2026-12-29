@@ -1939,6 +1939,11 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (nonnull OCTMessageAbstract *)addAutoDeleteLineWithText:(nonnull NSString *)text
                                                   payload:(nonnull NSString *)payload
                                                    inChat:(nonnull OCTChat *)chat;
+// GRP-16 on iOS: a copy of a text of ours that a member's history brought, made ours where it is (inbox #74), its
+// times kept within their second as each add of a row of a group keeps them (ForumTopicStoreTests).
+- (void)makeGroupSyncedMessageOwn:(null_unspecified OCTMessageAbstract *)message
+                  authorPubkeyHex:(nonnull NSString *)authorPubkeyHex
+                     dateInterval:(NSTimeInterval)dateInterval;
 @end
 
 // 25.12.2026 (GRP-16, docs/DESIGN-group-topics.md rule 9 of 12.3 and 12.5): the topics a device holds for a group, from

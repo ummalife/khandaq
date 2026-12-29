@@ -60,6 +60,21 @@ static BOOL sOCTForumTopicRecordsWalkedRows;
 static NSMutableArray<NSString *> *sOCTForumTopicWalkedRowIds;
 /// The pass the next write of a walk goes on with, nil when none: read again when it does not go on from its record.
 static OCTForumTopicWalkPass *sOCTForumTopicWalkPass;
+#if DEBUG
+/// The reads of the rows of a group through the index of its chat the places made, as the tests count them.
+static NSUInteger sOCTForumTopicChatReads;
+#endif
+
+/// One read of the rows of a group through the index of its chat, every row of the group read for it: counted for the
+/// tests in a Debug build, and in a Release build neither counted nor paid for.
+static inline void OCTFTCountChatRead(void)
+{
+#if DEBUG
+    @synchronized([OCTForumTopicPlaces class]) {
+        sOCTForumTopicChatReads++;
+    }
+#endif
+}
 
 /// A time of a row in ms as a reply carries it (MessageReplyHelper.replyDateMs): 0 for none.
 static int64_t OCTFTMs(NSTimeInterval interval)
@@ -155,6 +170,35 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
     return lastId.length > 0 ? lastId : nil;
 }
 
+/// The order of the latest rows before a text, the latest first: the order of the chat
+/// (OCTMessageAbstract chatOrderSortDescriptorsAscending:NO, by sortTimestamp, then dateInterval), then, of rows of the
+/// same two times, which that order leaves as Realm finds them, the order of a walk of their ids. One order for both
+/// reads of them, through the chat while the walk of the group waits and by the times kept once it ended: the same rows
+/// in the same order either way.
+static NSComparisonResult OCTFTLatestFirst(OCTMessageAbstract *one, OCTMessageAbstract *other)
+{
+    if (one.sortTimestamp != other.sortTimestamp) {
+        return one.sortTimestamp > other.sortTimestamp ? NSOrderedAscending : NSOrderedDescending;
+    }
+    if (one.dateInterval != other.dateInterval) {
+        return one.dateInterval > other.dateInterval ? NSOrderedAscending : NSOrderedDescending;
+    }
+    return OCTFTWalkOrder(one.uniqueIdentifier, other.uniqueIdentifier);
+}
+
+/// The first kOCTForumTopicLatestRows of `rows` in the order of the latest rows (OCTFTLatestFirst).
+static NSArray<OCTMessageAbstract *> *OCTFTLatestOf(NSMutableArray<OCTMessageAbstract *> *rows)
+{
+    [rows sortUsingComparator:^NSComparisonResult (OCTMessageAbstract *one, OCTMessageAbstract *other) {
+        return OCTFTLatestFirst(one, other);
+    }];
+    const NSUInteger most = kOCTForumTopicLatestRows;
+    if (rows.count > most) {
+        [rows removeObjectsInRange:NSMakeRange(most, rows.count - most)];
+    }
+    return rows;
+}
+
 @implementation OCTForumTopicPlaces
 
 + (void)initialize
@@ -218,8 +262,20 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
         sOCTForumTopicTimesWritten = 0;
         sOCTForumTopicWalkPasses = 0;
         [sOCTForumTopicWalkedRowIds removeAllObjects];
+#if DEBUG
+        sOCTForumTopicChatReads = 0;
+#endif
     }
 }
+
+#if DEBUG
++ (NSUInteger)chatReads
+{
+    @synchronized(self) {
+        return sOCTForumTopicChatReads;
+    }
+}
+#endif
 
 /// One query of the profile made to place a row or to keep its times, as the tests count them.
 + (void)countQuery
@@ -727,28 +783,57 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
 
 /// The rows of the chat the chat shows before `row` within kOCTForumTopicLatestWithinMs and in the second after it
 /// (the second a time of a row is kept in), the latest first, at most kOCTForumTopicLatestRows: those whose caption or
-/// line it may be. Read through the index of the chat of a row.
+/// line it may be, rows of the same two times by their ids (OCTFTLatestFirst). Read by the index of the seconds of the
+/// times kept, as the rows near the time a reply names are: each row of a group with topics stands in the order of its
+/// chat within the second of a time of it kept (each add of a row of a group in OCTRealmManager;
+/// -sortTimestampOfSyncedRowAt:inChat: there for a row of the history). While the walk of the group waits, a row stored
+/// before its label may keep no time yet: read through the index of the chat of a row, as before, in the same order.
 + (NSArray<OCTMessageAbstract *> *)latestRowsBeforeRow:(OCTMessageAbstract *)row
                                                 inChat:(NSString *)chatId
                                                  realm:(RLMRealm *)realm
 {
     const NSTimeInterval at = OCTFTOrderTime(row);
     const NSTimeInterval within = (NSTimeInterval)kOCTForumTopicLatestWithinMs / 1000.0;
+    const NSTimeInterval from = at - within;
+    const NSTimeInterval to = at + 1.0;
+    const int64_t fromMs = OCTFTMs(from);
+    const int64_t toMs = OCTFTMs(to);
     [self countQuery];
+    NSMutableArray<OCTMessageAbstract *> *latest = [NSMutableArray new];
+    if (chatId.length > 0 && fromMs > 0 && toMs > 0 && [self walkOfChat:chatId realm:realm] == nil) {
+        // The rows the query through the chat below finds: read by the seconds of the while, the chat and the while
+        // to the ms told apart here.
+        NSArray<OCTMessageAbstract *> *kept = [self rowsOfChat:chatId
+                                                keptFromSecond:OCTFTFloorDiv(fromMs, 1000)
+                                                      toSecond:OCTFTFloorDiv(toMs, 1000)
+                                                         realm:realm];
+        for (OCTMessageAbstract *one in kept) {
+            if ([one.chatUniqueIdentifier isEqualToString:chatId] && ! one.groupSystemMessage
+                && one.sortTimestamp >= from && one.sortTimestamp <= to) {
+                [latest addObject:one];
+            }
+        }
+        return OCTFTLatestOf(latest);
+    }
+    OCTFTCountChatRead();
     // The bounds go as numbers of their own: a %f of NSPredicate is a float, whose steps are 128 s at today's times.
     RLMResults *near = [OCTMessageAbstract objectsInRealm:realm
                                                     where:@"chatUniqueIdentifier == %@ AND groupSystemMessage == NO "
                                                           @"AND sortTimestamp >= %@ AND sortTimestamp <= %@",
-                                                          chatId, @(at - within), @(at + 1.0)];
+                                                          chatId, @(from), @(to)];
     near = [near sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:NO]];
-    NSMutableArray<OCTMessageAbstract *> *latest = [NSMutableArray new];
+    // The first kOCTForumTopicLatestRows by the order of the chat and each next row of the same two times as the last
+    // of them: the rows of the same times where they end are all there for their ids to tell apart.
+    OCTMessageAbstract *last = nil;
     for (OCTMessageAbstract *one in near) {
-        if (latest.count >= kOCTForumTopicLatestRows) {
+        if (latest.count >= kOCTForumTopicLatestRows
+            && (one.sortTimestamp != last.sortTimestamp || one.dateInterval != last.dateInterval)) {
             break;
         }
         [latest addObject:one];
+        last = one;
     }
-    return latest;
+    return OCTFTLatestOf(latest);
 }
 
 #pragma mark - The times kept
@@ -859,6 +944,7 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
         // the rows are of the same snapshot.
         NSNumber *from = @((double)first);
         NSNumber *to = @((double)(last + 1));
+        OCTFTCountChatRead();
         RLMResults *near = [OCTMessageAbstract objectsInRealm:realm
                                                         where:@"chatUniqueIdentifier == %@ AND groupSystemMessage == NO "
                                                               @"AND ((dateInterval >= %@ AND dateInterval < %@) "
@@ -872,23 +958,13 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
         }
     }
     else {
-        NSMutableArray<NSNumber *> *seconds = [NSMutableArray new];
-        for (int64_t second = first; second <= last; second++) {
-            [seconds addObject:@(second)];
-        }
-        // By the index of the seconds, of every group: the chat is told apart here, as an index of it would read the
-        // rows through the chat (task 48).
-        RLMResults *dated = [OCTForumTopicDated objectsInRealm:realm where:@"second IN %@", seconds];
-        NSMutableOrderedSet<NSString *> *ids = [NSMutableOrderedSet new];
-        for (OCTForumTopicDated *one in dated) {
-            if ([one.chatUniqueIdentifier isEqualToString:chatUniqueIdentifier]) {
-                [ids addObject:one.messageUniqueIdentifier];
-            }
-        }
-        for (NSString *messageId in ids) {
-            OCTMessageAbstract *row = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:messageId];
+        NSArray<OCTMessageAbstract *> *kept = [self rowsOfChat:chatUniqueIdentifier
+                                                keptFromSecond:first
+                                                      toSecond:last
+                                                         realm:realm];
+        for (OCTMessageAbstract *row in kept) {
             // A second is read whole; the while itself is kept to the ms.
-            if (row != nil && ! row.isInvalidated && OCTFTDatedWithin(row, timeMs, withinMs)) {
+            if (OCTFTDatedWithin(row, timeMs, withinMs)) {
                 [rows addObject:row];
             }
         }
@@ -904,6 +980,35 @@ static NSString *OCTFTWalkRecordLastId(NSString *record, NSUInteger *walked)
         }
         return NSOrderedSame;
     }];
+    return rows;
+}
+
+/// The rows of the chat `chatId` of which a time is kept in a second from `first` to `last`, each once: by the index of
+/// the seconds, of every group, the chat told apart here, as an index of it would read the rows through the chat (task
+/// 48). A row gone since its times were kept is none.
++ (NSArray<OCTMessageAbstract *> *)rowsOfChat:(NSString *)chatId
+                               keptFromSecond:(int64_t)first
+                                     toSecond:(int64_t)last
+                                        realm:(RLMRealm *)realm
+{
+    NSMutableArray<NSNumber *> *seconds = [NSMutableArray new];
+    for (int64_t second = first; second <= last; second++) {
+        [seconds addObject:@(second)];
+    }
+    RLMResults *dated = [OCTForumTopicDated objectsInRealm:realm where:@"second IN %@", seconds];
+    NSMutableOrderedSet<NSString *> *ids = [NSMutableOrderedSet new];
+    for (OCTForumTopicDated *one in dated) {
+        if ([one.chatUniqueIdentifier isEqualToString:chatId]) {
+            [ids addObject:one.messageUniqueIdentifier];
+        }
+    }
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:ids.count];
+    for (NSString *messageId in ids) {
+        OCTMessageAbstract *row = [OCTMessageAbstract objectInRealm:realm forPrimaryKey:messageId];
+        if (row != nil && ! row.isInvalidated) {
+            [rows addObject:row];
+        }
+    }
     return rows;
 }
 

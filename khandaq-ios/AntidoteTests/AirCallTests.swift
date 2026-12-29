@@ -992,7 +992,7 @@ class AirCallSelfViewTests: XCTestCase {
 /// AVFoundation shows a camera: the sensor's frame turned clockwise by the turn its connection has, so the person stands
 /// upright only when that turn matches how the phone is held (`heldAngle`, 90 for upright). No camera is opened.
 final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
-    let sensorFrame: CGSize?
+    var sensorFrame: CGSize?
     /// How the made-up phone is held, as the turn that would show the person upright.
     var heldAngle: CGFloat = 90
     /// Every turn the call screen asked for.

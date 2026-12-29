@@ -1139,6 +1139,11 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTCallVideoLadder.h"
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTYuvScale.h"
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTCallNetwork.h"
+// KHANDAQ (task 55, 29.12.2026): the camera a call, a group's live video and a video message take at a side, how a
+// session takes it, and the square format and the tall shape the front camera that stands upright is asked for
+// (private to objcTox), imported so the tests can run them on made-up cameras, formats and sessions.
+#import <objcTox/OCTCameraChoice.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Video/OCTCameraShape.h"
 
 // KHANDAQ (calls, 27.11): the sizes a call's camera is asked for, declared here so a test can read them; since task 55
 // those of Camera quality (OCTCameraQuality).

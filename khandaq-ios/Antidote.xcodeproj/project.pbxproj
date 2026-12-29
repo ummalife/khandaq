@@ -606,6 +606,7 @@
 		KQT55CAMQ000000000000001 /* CameraQualityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT55CAMQ000000000000002 /* CameraQualityTests.swift */; };
 		KQT55LADR000000000000001 /* CallVideoLadderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT55LADR000000000000002 /* CallVideoLadderTests.swift */; };
 		KQT55SHRK000000000000001 /* RecordedVideoShrinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT55SHRK000000000000002 /* RecordedVideoShrinkTests.swift */; };
+		KQT55SHAP000000000000001 /* CameraShapeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT55SHAP000000000000002 /* CameraShapeTests.swift */; };
 		B3C344226833130000000003 /* YouScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344226833130000000002 /* YouScreenSnapshotTest.swift */; };
 		B3C344225361610000000003 /* AirYouTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344225361610000000002 /* AirYouTests.swift */; };
 		B3C344205657780000000003 /* CallScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344205657780000000002 /* CallScreenSnapshotTest.swift */; };
@@ -1682,6 +1683,7 @@
 		KQT55CAMQ000000000000002 /* CameraQualityTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraQualityTests.swift; sourceTree = "<group>"; };
 		KQT55LADR000000000000002 /* CallVideoLadderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallVideoLadderTests.swift; sourceTree = "<group>"; };
 		KQT55SHRK000000000000002 /* RecordedVideoShrinkTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RecordedVideoShrinkTests.swift; sourceTree = "<group>"; };
+		KQT55SHAP000000000000002 /* CameraShapeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CameraShapeTests.swift; sourceTree = "<group>"; };
 		B3C344226833130000000002 /* YouScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = YouScreenSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344225361610000000002 /* AirYouTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirYouTests.swift; sourceTree = "<group>"; };
 		B3C344205657780000000002 /* CallScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallScreenSnapshotTest.swift; sourceTree = "<group>"; };
@@ -2262,6 +2264,7 @@
 				KQT55CAMQ000000000000002 /* CameraQualityTests.swift */,
 				KQT55LADR000000000000002 /* CallVideoLadderTests.swift */,
 				KQT55SHRK000000000000002 /* RecordedVideoShrinkTests.swift */,
+				KQT55SHAP000000000000002 /* CameraShapeTests.swift */,
 				B3C344226833130000000002 /* YouScreenSnapshotTest.swift */,
 				B3C344225361610000000002 /* AirYouTests.swift */,
 				B4D4AC000000000000000007 /* AirProfileAccessTests.swift */,
@@ -4513,6 +4516,7 @@
 				KQT55CAMQ000000000000001 /* CameraQualityTests.swift in Sources */,
 				KQT55LADR000000000000001 /* CallVideoLadderTests.swift in Sources */,
 				KQT55SHRK000000000000001 /* RecordedVideoShrinkTests.swift in Sources */,
+				KQT55SHAP000000000000001 /* CameraShapeTests.swift in Sources */,
 				B3C344226833130000000003 /* YouScreenSnapshotTest.swift in Sources */,
 				B3C344225361610000000003 /* AirYouTests.swift in Sources */,
 				B4D4AC000000000000000008 /* AirProfileAccessTests.swift in Sources */,

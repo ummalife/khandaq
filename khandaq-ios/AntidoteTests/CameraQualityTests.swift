@@ -119,16 +119,28 @@ final class CameraQualityTests: XCTestCase {
 
         let text = try ForumTopicWiringTests.source(Self.cameraQuality)
         let asked = try XCTUnwrap(ForumTopicWiringTests.methods(of: text)["fullHdAvailable"], "no fullHdAvailable")
+        // Task 55 (29.12.2026): the camera of calls at each side, as a call takes it (OCTCameraChoice), and Full HD of
+        // it as a call takes it (OCTCameraShape: of the front camera that stands upright, a square of 1920 with 9x16).
         try ForumTopicWiringTests.assertInOrder(asked, [
             "dispatch_once(",
             "#if TARGET_OS_SIMULATOR",
-            "[AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo]",
-            "supportsAVCaptureSessionPreset:AVCaptureSessionPreset1920x1080",
+            "[OCTCameraChoice cameraAtPosition:AVCaptureDevicePositionFront]",
+            "[OCTCameraChoice cameraAtPosition:AVCaptureDevicePositionBack]",
+            "[self callTakesFullHdOfCamera:frontCamera]",
+            "[self callTakesFullHdOfCamera:backCamera]",
             "[self fullHdAvailableWithFront:front back:back]",
         ])
+        let byCamera = try XCTUnwrap(ForumTopicWiringTests.methods(of: text)["callTakesFullHdOfCamera:"],
+                                     "no callTakesFullHdOfCamera:")
+        try ForumTopicWiringTests.assertInOrder(byCamera, [
+            "[camera supportsAVCaptureSessionPreset:AVCaptureSessionPreset1920x1080]",
+            "[OCTCameraShape fullHdOfCamera:camera preset:preset]",
+        ])
+        let choice = try ForumTopicWiringTests.source(CameraChoiceTests.choice)
         for never in ["requestAccessForMediaType", "authorizationStatusForMediaType", "AVCaptureDeviceInput",
                       "AVCaptureSession alloc", "AVCaptureSession new", "startRunning", "lockForConfiguration"] {
             XCTAssertFalse(text.contains(never), never)
+            XCTAssertFalse(choice.contains(never), "OCTCameraChoice: " + never)
         }
         let settings = try ForumTopicWiringTests.source("Antidote/AirSettingsScreens.swift")
         let calls = try XCTUnwrap(Self.callsController(in: settings), "no AirCallsController")
@@ -217,9 +229,11 @@ final class CallVideoWiringTests: XCTestCase {
             .contains("[OCTCameraQuality capturePresetsForChoice:[OCTCameraQuality effectiveChoice]]"))
         XCTAssertNil(methods["capturePresetsInOrderForHD:"], "Standard went")
         XCTAssertFalse(text.contains("KhandaqCallVideoResolution"), "the key is OCTCameraQuality's")
+        // Task 55 (29.12.2026): the square and the tall shape of the front camera that stands upright, else the sizes
+        // of Camera quality (CameraShapeWiringTests).
         try ForumTopicWiringTests.assertInOrder(try body("startSendingVideo", of: methods), [
             "[self allowCameraWhileMultitasking];",
-            "[self applyCapturePresetForDevice:[self cameraInUse]];",
+            "[self applyCaptureFormatForDevice:[self cameraInUse]];",
             "[self.captureSession startRunning];",
         ])
     }

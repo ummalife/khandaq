@@ -467,6 +467,14 @@ enum AirCallCamera {
     /// The shape of a camera's frames while it has not said its own: Standard, 640x480 (CALL-05).
     static let unknownSensorFrame = CGSize(width: 4, height: 3)
 
+    /// Task 55 (29.12.2026): the size of a camera's pictures, unturned. Not read yet.
+    static func pictureSize(format: CMVideoDimensions, switched: CMVideoDimensions?) -> CGSize? {
+        guard format.width > 0, format.height > 0 else {
+            return nil
+        }
+        return CGSize(width: CGFloat(format.width), height: CGFloat(format.height))
+    }
+
     /// Task 23: the turn your preview takes on a screen standing in `orientation`, clockwise in degrees, by the
     /// mapping of AVCaptureConnection (landscape right, the home button on the right, is the camera's own 0). It
     /// follows the screen, never the phone: a preview turned by the phone stands on its side on an upright screen.

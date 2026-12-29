@@ -104,4 +104,11 @@ static const NSInteger kOCTCameraQualityFullHDKbps = 4000;
     return @[AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
 }
 
++ (NSArray<NSNumber *> *)squareSidesForChoice:(OCTCameraQualityChoice)choice
+{
+    // Task 55: not given yet (the tests of OCTCameraShape come first).
+    (void)choice;
+    return @[];
+}
+
 @end

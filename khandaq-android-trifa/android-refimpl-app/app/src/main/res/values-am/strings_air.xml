@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">ቀለም</string>
     <string name="air_colours_lightness">ብርሃንነት</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">ምናሌ እና ራስጌዎች</string>
+    <string name="air_colours_screens">የማያ ገጽ ዳራ</string>
+    <string name="air_colours_screens_live">የ«መስመር ላይ» ዳራ ይመስላል</string>
+    <string name="air_colours_screens_transit">በመንገድ ላይ ያለ መልእክት ዳራ ይመስላል</string>
+    <string name="air_colours_screens_danger">የስህተት ዳራ ይመስላል</string>
+    <string name="air_colours_screens_private">የግል መልእክት ዳራ ይመስላል</string>
+    <string name="air_colours_screens_not_drawn">በዚህ የAndroid ስሪት ላይ ማያ ገጾች የገጽታውን ዳራ ይይዛሉ።</string>
     <string name="air_wallpaper_title">የውይይት ልጣፍ</string>
     <string name="air_wallpaper_none">የለም</string>
     <string name="air_wallpaper_gradient">ቅልመት</string>

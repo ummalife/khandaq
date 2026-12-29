@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Reňk</string>
     <string name="air_colours_lightness">Ýagtylyk</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menýu we sözbaşylar</string>
+    <string name="air_colours_screens">Ekranlaryň fony</string>
+    <string name="air_colours_screens_live">“Onlaýn” fonuna meňzeýär</string>
+    <string name="air_colours_screens_transit">Ýoldaky habaryň fonuna meňzeýär</string>
+    <string name="air_colours_screens_danger">Ýalňyşlygyň fonuna meňzeýär</string>
+    <string name="air_colours_screens_private">Şahsy habaryň fonuna meňzeýär</string>
+    <string name="air_colours_screens_not_drawn">Androidiň bu wersiýasynda ekranlar temanyň fonuny saklaýar.</string>
     <string name="air_wallpaper_title">Çatyň bezegi</string>
     <string name="air_wallpaper_none">Ýok</string>
     <string name="air_wallpaper_gradient">Gradiýent</string>

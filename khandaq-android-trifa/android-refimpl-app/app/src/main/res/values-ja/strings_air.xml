@@ -265,6 +265,13 @@
     <string name="air_colours_chroma">彩度</string>
     <string name="air_colours_lightness">明度</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">メニューとヘッダー</string>
+    <string name="air_colours_screens">画面の背景</string>
+    <string name="air_colours_screens_live">オンラインの背景のように見えます</string>
+    <string name="air_colours_screens_transit">送信待ちのメッセージの背景のように見えます</string>
+    <string name="air_colours_screens_danger">エラーの背景のように見えます</string>
+    <string name="air_colours_screens_private">プライベートメッセージの背景のように見えます</string>
+    <string name="air_colours_screens_not_drawn">このバージョンの Android では、画面の背景はテーマのままです。</string>
     <string name="air_wallpaper_title">チャットの壁紙</string>
     <string name="air_wallpaper_none">なし</string>
     <string name="air_wallpaper_gradient">グラデーション</string>

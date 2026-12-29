@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Xoogga midabka</string>
     <string name="air_colours_lightness">Iftiinka</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menu-ga iyo madaxyada</string>
+    <string name="air_colours_screens">Gadaasha shaashadaha</string>
+    <string name="air_colours_screens_live">Wuxuu u eg yahay gadaasha “khadka ku jira”</string>
+    <string name="air_colours_screens_transit">Wuxuu u eg yahay gadaasha fariin jidka ku jirta</string>
+    <string name="air_colours_screens_danger">Wuxuu u eg yahay gadaasha khaladka</string>
+    <string name="air_colours_screens_private">Wuxuu u eg yahay gadaasha fariin gaar ah</string>
+    <string name="air_colours_screens_not_drawn">Noocan Android-ka, shaashaduhu waxay haystaan gadaasha muuqaalka.</string>
     <string name="air_wallpaper_title">Sawirka gadaasha wada-sheekaysiga</string>
     <string name="air_wallpaper_none">Midna</string>
     <string name="air_wallpaper_gradient">Midab is-beddelaya</string>

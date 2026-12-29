@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">رنگ</string>
     <string name="air_colours_lightness">روشنی</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">منو و نوارهای عنوان</string>
+    <string name="air_colours_screens">پس‌زمینهٔ صفحه‌ها</string>
+    <string name="air_colours_screens_live">شبیه پس‌زمینهٔ «آنلاین» است</string>
+    <string name="air_colours_screens_transit">شبیه پس‌زمینهٔ پیامی در راه است</string>
+    <string name="air_colours_screens_danger">شبیه پس‌زمینهٔ خطا است</string>
+    <string name="air_colours_screens_private">شبیه پس‌زمینهٔ پیام خصوصی است</string>
+    <string name="air_colours_screens_not_drawn">در این نسخهٔ Android، صفحه‌ها پس‌زمینهٔ تم را نگه می‌دارند.</string>
     <string name="air_wallpaper_title">تصویر زمینهٔ گفت‌وگو</string>
     <string name="air_wallpaper_none">هیچ</string>
     <string name="air_wallpaper_gradient">گرادیان</string>

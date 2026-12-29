@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Ukolezaji wa rangi</string>
     <string name="air_colours_lightness">Mwangaza</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menyu na vichwa</string>
+    <string name="air_colours_screens">Usuli wa skrini</string>
+    <string name="air_colours_screens_live">Inafanana na usuli wa mtandaoni</string>
+    <string name="air_colours_screens_transit">Inafanana na usuli wa ujumbe ulio njiani</string>
+    <string name="air_colours_screens_danger">Inafanana na usuli wa hitilafu</string>
+    <string name="air_colours_screens_private">Inafanana na usuli wa ujumbe wa faragha</string>
+    <string name="air_colours_screens_not_drawn">Kwenye toleo hili la Android, skrini hubaki na usuli wa mandhari.</string>
     <string name="air_wallpaper_title">Mandharinyuma ya gumzo</string>
     <string name="air_wallpaper_none">Hakuna</string>
     <string name="air_wallpaper_gradient">Upinde rangi</string>

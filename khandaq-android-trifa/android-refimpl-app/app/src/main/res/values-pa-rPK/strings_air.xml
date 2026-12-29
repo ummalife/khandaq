@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">رنگ دی تیزی</string>
     <string name="air_colours_lightness">روشنی</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">مینو تے ہیڈر</string>
+    <string name="air_colours_screens">سکریناں دا پچھوکڑ</string>
+    <string name="air_colours_screens_live">“آن لائن” والے پچھوکڑ ورگا لگدا اے</string>
+    <string name="air_colours_screens_transit">رستے وچ پئے سنیہے دے پچھوکڑ ورگا لگدا اے</string>
+    <string name="air_colours_screens_danger">غلطی والے پچھوکڑ ورگا لگدا اے</string>
+    <string name="air_colours_screens_private">نجی سنیہے دے پچھوکڑ ورگا لگدا اے</string>
+    <string name="air_colours_screens_not_drawn">Android دے ایس ورژن اُتے سکریناں دا پچھوکڑ تھیم والا ای رہندا اے۔</string>
     <string name="air_wallpaper_title">چیٹ دا وال پیپر</string>
     <string name="air_wallpaper_none">کوئی نہیں</string>
     <string name="air_wallpaper_gradient">گریڈیئنٹ</string>

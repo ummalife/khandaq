@@ -41,9 +41,11 @@ import java.util.concurrent.Executors;
  * KHANDAQ (task 16, stage 2b, part 3, design/DESIGN.md "Your colours"): the screen of a person's colours, pushed from
  * Appearance. Top to bottom: the preview (the conversation of the text settings, AirTextPreview, in the palette the
  * colours being chosen make, on the side being edited) with the warnings of both sides under it in words, each with
- * Fix and Keep; Light and Dark, the side edited; Accent, Your messages, Their messages and Chat background, each
- * "Theme's", its swatches and "Other colour"; Reset colours; and from the first change on the bar of Cancel and Apply.
- * Nothing is written until Apply (AirColours); Back, and the app going to the background, write nothing.
+ * Fix and Keep; Light and Dark, the side edited; Accent, Your messages, Their messages and Chat background, then Menu
+ * and headers and Screen background (task 56, level 5), each "Theme's", its swatches and "Other colour"; Reset colours;
+ * and from the first change on the bar of Cancel and Apply. Nothing is written until Apply (AirColours); Back, and the
+ * app going to the background, write nothing. Where the device does not draw a person's screens (Android 8 to 10),
+ * Screen background says so under its name, before its colours.
  * <p>
  * KHANDAQ (accessibility A-20, 22.12.2026; docs/PARITY-settings.md, Appearance, "Where the focus stays"): a choice
  * draws the whole column again; the focus stays on the control chosen (AirFocusKeep). Cancel and Apply go with the
@@ -180,7 +182,7 @@ public final class AirColoursActivity extends AirScreenActivity
                 index -> changed(AirFocusKeep.key(KEY_SIDE, index), () -> model.editDark(index == 1)), KEY_SIDE));
         for (final String seed : AirColours.SEEDS)
         {
-            AirScreenKit.addSection(column, getString(AirColours.groupName(seed)), null, group(seed));
+            AirScreenKit.addSection(column, getString(AirColours.groupName(seed)), null, groupNote(seed), group(seed));
         }
         final TextView reset = AirScreenKit.button(this, getString(R.string.air_colours_reset), false);
         reset.setEnabled(model.anyColour());
@@ -439,6 +441,17 @@ public final class AirColoursActivity extends AirScreenActivity
 
     // ---- the groups ----
 
+    /**
+     * Task 56 (level 5): the line under the name of a group (AirColours.noteOf), seen and read before its colours;
+     * null for none.
+     */
+    @Nullable
+    private TextView groupNote(@NonNull final String seed)
+    {
+        final int note = AirColours.noteOf(seed);
+        return note != 0 ? AirScreenKit.note(this, getString(note)) : null;
+    }
+
     /** A group: "Theme's", its swatches on the side edited, "Other colour"; the ring on the one chosen. */
     @NonNull
     private View group(@NonNull final String seed)
@@ -449,7 +462,7 @@ public final class AirColoursActivity extends AirScreenActivity
         flow.addView(AirFocusKeep.mark(pill(this, getString(R.string.air_colours_themes), model.themes(seed),
                                             chosen == AirColours.CHOSEN_THEMES,
                                             () -> changed(themes, () -> model.pickThemes(seed))), themes));
-        final int[][] swatches = KqDerive.swatches(seed);
+        final int[][] swatches = AirColours.swatches(seed);
         for (int i = 0; i < swatches.length; i++)
         {
             final int index = i;

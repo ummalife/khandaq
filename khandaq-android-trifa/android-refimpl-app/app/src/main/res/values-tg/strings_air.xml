@@ -265,6 +265,13 @@
     <string name="air_colours_chroma">Тундии ранг</string>
     <string name="air_colours_lightness">Равшанӣ</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Меню ва сарлавҳаҳо</string>
+    <string name="air_colours_screens">Заминаи экранҳо</string>
+    <string name="air_colours_screens_live">Ба заминаи «дар шабака» монанд аст</string>
+    <string name="air_colours_screens_transit">Ба заминаи паёми дар роҳ монанд аст</string>
+    <string name="air_colours_screens_danger">Ба заминаи хато монанд аст</string>
+    <string name="air_colours_screens_private">Ба заминаи паёми шахсӣ монанд аст</string>
+    <string name="air_colours_screens_not_drawn">Дар ин версияи Android экранҳо заминаи мавзӯъро нигоҳ медоранд.</string>
     <string name="air_wallpaper_title">Тасвири заминаи чат</string>
     <string name="air_wallpaper_none">Нест</string>
     <string name="air_wallpaper_gradient">Градиент</string>

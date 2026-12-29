@@ -22,15 +22,26 @@ import java.util.Set;
  * chosen, the side edited, the warnings kept, and the palettes and warnings of both sides derived on each change
  * (KqDerive). Nothing is written until {@link #apply}. The fixes take hundreds of derivations, so the screen asks for
  * them apart ({@link #job}) and hands them back ({@link #take}); until then a warning stands without its Fix.
+ * <p>
+ * Task 56 (PARITY APP-15, Android level 5, design/DESIGN.md "Colours of the whole app"): two more groups, the person's
+ * bars and screens, with their swatches and their warnings, named by their group after those of the conversation; a
+ * warning that holds Apply ({@link KqDerive.Warning#blocks}) has Fix only, and Apply waits for it. Apply writes them as
+ * it writes the other seeds.
  */
 final class AirColours
 {
     static final String LIGHT = AppearanceDocument.VARIANT_LIGHT;
     static final String DARK = AppearanceDocument.VARIANT_DARK;
-    /** The groups of the screen in their order: the seeds of KqDeriveTokens.SEEDS. */
-    static final String[] SEEDS = KqDeriveTokens.SEEDS;
-    /** The role each group shows of the base as "Theme's". */
-    static final String[] THEME_ROLES = {"accent", "bubble-own", "bubble-other", "chat-ground"};
+    /**
+     * The groups of the screen in their order: the four seeds of the conversation (KqDeriveTokens.SEEDS), then bars
+     * and screens (KqDeriveTokens.APP_SEEDS, task 56).
+     */
+    static final String[] SEEDS = AppearanceDocument.ALL_SEEDS;
+    /**
+     * The role each group shows of the base as "Theme's": bars that of the headers of the theme, which stand on its
+     * surface, as the header of the preview does.
+     */
+    static final String[] THEME_ROLES = {"accent", "bubble-own", "bubble-other", "chat-ground", "surface", "surface"};
     /** The ring of a group on "Theme's" (the side edited has no seed of it). */
     static final int CHOSEN_THEMES = -1;
     /** The ring of a group on "Other colour" (a seed that is none of the swatches). */
@@ -75,8 +86,8 @@ final class AirColours
         light = new LinkedHashMap<>(startLight);
         dark = new LinkedHashMap<>(startDark);
         editingDark = screenNight;
-        lightDerived = KqDerive.customPalette(base, KqDerive.colours(light), LIGHT, false);
-        darkDerived = KqDerive.customPalette(base, KqDerive.colours(dark), darkVariant, false);
+        lightDerived = KqDerive.customPalette(base, KqDerive.colours(light, SEEDS), LIGHT, false);
+        darkDerived = KqDerive.customPalette(base, KqDerive.colours(dark, SEEDS), darkVariant, false);
     }
 
     /** The screen opening on the open profile, on the side of the screen. */
@@ -91,7 +102,7 @@ final class AirColours
     private static Map<String, String> clean(@NonNull final Map<String, String> seeds)
     {
         final Map<String, String> out = new LinkedHashMap<>();
-        for (final Map.Entry<String, Integer> seed : KqDerive.colours(seeds).entrySet())
+        for (final Map.Entry<String, Integer> seed : KqDerive.colours(seeds, SEEDS).entrySet())
         {
             out.put(seed.getKey(), KqDerive.hex(seed.getValue()));
         }
@@ -173,7 +184,7 @@ final class AirColours
         {
             return CHOSEN_THEMES;
         }
-        final int[][] swatches = KqDerive.swatches(seed);
+        final int[][] swatches = swatches(seed);
         for (int i = 0; i < swatches.length; i++)
         {
             if (KqDerive.hex(swatches[i][editingDark ? 1 : 0]).equals(value))
@@ -197,6 +208,16 @@ final class AirColours
         return palette.get(THEME_ROLES[indexOf(seed)]);
     }
 
+    /**
+     * The swatches of a group, {light, dark} each: those of the conversation (KqDerive.swatches), or of bars and
+     * screens (KqDerive.appSwatches), the neutral pair first.
+     */
+    @NonNull
+    static int[][] swatches(@NonNull final String seed)
+    {
+        return KqDerive.isApp(seed) ? KqDerive.appSwatches(seed) : KqDerive.swatches(seed);
+    }
+
     static int indexOf(@NonNull final String seed)
     {
         for (int i = 0; i < SEEDS.length; i++)
@@ -214,7 +235,7 @@ final class AirColours
     /** A swatch writes both sides: its light colour into the light side, its dark one into the dark side. */
     void pickSwatch(@NonNull final String seed, final int index)
     {
-        final int[] swatch = KqDerive.swatches(seed)[index];
+        final int[] swatch = swatches(seed)[index];
         light.put(seed, KqDerive.hex(swatch[0]));
         dark.put(seed, KqDerive.hex(swatch[1]));
         derive();
@@ -254,7 +275,7 @@ final class AirColours
 
     /**
      * Apply: `theme` custom and the colours of both sides written into the open profile. The screen goes on with them
-     * as what it opened with. False when nothing was written (no profile, or Apply waits on an unreadable colour).
+     * as what it opened with. False when nothing was written (no profile, or Apply waits on a warning that holds it).
      */
     boolean apply()
     {
@@ -272,8 +293,8 @@ final class AirColours
     private void derive()
     {
         version++;
-        lightDerived = KqDerive.customPalette(base, KqDerive.colours(light), LIGHT, false);
-        darkDerived = KqDerive.customPalette(base, KqDerive.colours(dark), darkVariant, false);
+        lightDerived = KqDerive.customPalette(base, KqDerive.colours(light, SEEDS), LIGHT, false);
+        darkDerived = KqDerive.customPalette(base, KqDerive.colours(dark, SEEDS), darkVariant, false);
         lightFixed = null;
         darkFixed = null;
     }
@@ -292,14 +313,17 @@ final class AirColours
         return (ofDark ? darkDerived : lightDerived).palette;
     }
 
-    /** While `unreadable` stands on either side, Apply is not available. */
+    /**
+     * While a warning that holds Apply stands on either side, Apply is not available: `unreadable`, and for bars and
+     * screens `marks` too ({@link KqDerive.Warning#blocks}).
+     */
     boolean applyWaits()
     {
         for (final KqDerive.Custom side : new KqDerive.Custom[]{lightDerived, darkDerived})
         {
             for (final KqDerive.Warning warning : side.warnings)
             {
-                if (KqDerive.UNREADABLE.equals(warning.code))
+                if (warning.blocks)
                 {
                     return true;
                 }
@@ -357,7 +381,7 @@ final class AirColours
         {
             return null;
         }
-        return new Job(version, base, darkVariant, KqDerive.colours(light), KqDerive.colours(dark));
+        return new Job(version, base, darkVariant, KqDerive.colours(light, SEEDS), KqDerive.colours(dark, SEEDS));
     }
 
     /** The fixes a job worked out, when the colours are still those it was given. True when taken. */
@@ -405,10 +429,10 @@ final class AirColours
             return (light != null && light.fix != null) || (dark != null && dark.fix != null);
         }
 
-        /** `unreadable` has Fix only: a Keep would hide a warning that still holds Apply. */
+        /** A warning that holds Apply has Fix only: a Keep would hide a warning that still holds it. */
         boolean canKeep()
         {
-            return !KqDerive.UNREADABLE.equals(first().code);
+            return !first().blocks;
         }
 
         @NonNull
@@ -503,7 +527,9 @@ final class AirColours
 
     // ---- the words ----
 
-    /** The name of a group: Accent, Your messages, Their messages, Chat background. */
+    /**
+     * The name of a group: Accent, Your messages, Their messages, Chat background; Menu and headers, Screen background.
+     */
     @StringRes
     static int groupName(@NonNull final String seed)
     {
@@ -515,6 +541,10 @@ final class AirColours
                 return R.string.air_colours_own;
             case KqDerive.SEED_OTHER:
                 return R.string.air_colours_other;
+            case KqDerive.SEED_BARS:
+                return R.string.air_colours_bars;
+            case KqDerive.SEED_SCREENS:
+                return R.string.air_colours_screens;
             default:
                 return R.string.air_colours_ground;
         }
@@ -536,6 +566,10 @@ final class AirColours
             case "sides":
                 return R.string.air_colours_sides;
             case "meaning":
+                if (KqDerive.SEED_SCREENS.equals(warning.seed))
+                {
+                    return screensMeaning(against);
+                }
                 if (against.startsWith("private"))
                 {
                     return R.string.air_colours_meaning_private;
@@ -560,5 +594,33 @@ final class AirColours
             default:
                 return R.string.air_colours_marks;
         }
+    }
+
+    /**
+     * The line under the name of a group, read before its colours, or 0 for none: under Screen background where this
+     * device does not draw a person's screens (before Android 11, KqCustomColours.drawsScreens), that they keep the
+     * theme's background here.
+     */
+    @StringRes
+    static int noteOf(@NonNull final String seed)
+    {
+        return KqDerive.SEED_SCREENS.equals(seed) && !KqCustomColours.drawsScreens()
+               ? R.string.air_colours_screens_not_drawn : 0;
+    }
+
+    /** The words of screens near the background of a meaning: online, a message on its way, an error, private. */
+    @StringRes
+    private static int screensMeaning(@NonNull final String against)
+    {
+        if (against.startsWith("live"))
+        {
+            return R.string.air_colours_screens_live;
+        }
+        if (against.startsWith("transit"))
+        {
+            return R.string.air_colours_screens_transit;
+        }
+        return against.startsWith("private") ? R.string.air_colours_screens_private
+                                             : R.string.air_colours_screens_danger;
     }
 }

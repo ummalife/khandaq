@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">رەڭ قويۇقلۇقى</string>
     <string name="air_colours_lightness">يورۇقلۇق</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">تىزىملىك ۋە ماۋزۇ بالداقلىرى</string>
+    <string name="air_colours_screens">ئېكران تەگلىكى</string>
+    <string name="air_colours_screens_live">«توردا» تەگلىكىگە ئوخشايدۇ</string>
+    <string name="air_colours_screens_transit">يولدىكى ئۇچۇرنىڭ تەگلىكىگە ئوخشايدۇ</string>
+    <string name="air_colours_screens_danger">خاتالىقنىڭ تەگلىكىگە ئوخشايدۇ</string>
+    <string name="air_colours_screens_private">شەخسىي ئۇچۇرنىڭ تەگلىكىگە ئوخشايدۇ</string>
+    <string name="air_colours_screens_not_drawn">Android نىڭ بۇ نەشرىدە ئېكرانلار تېمىنىڭ تەگلىكىنى ساقلايدۇ.</string>
     <string name="air_wallpaper_title">سۆھبەت تام قەغىزى</string>
     <string name="air_wallpaper_none">يوق</string>
     <string name="air_wallpaper_gradient">تەدرىجىي رەڭ</string>

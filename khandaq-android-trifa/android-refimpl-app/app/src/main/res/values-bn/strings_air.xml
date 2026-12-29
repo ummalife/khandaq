@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">রং</string>
     <string name="air_colours_lightness">উজ্জ্বলতা</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">মেনু ও হেডার</string>
+    <string name="air_colours_screens">স্ক্রিনের ব্যাকগ্রাউন্ড</string>
+    <string name="air_colours_screens_live">“অনলাইন”-এর ব্যাকগ্রাউন্ডের মতো দেখায়</string>
+    <string name="air_colours_screens_transit">পথে থাকা মেসেজের ব্যাকগ্রাউন্ডের মতো দেখায়</string>
+    <string name="air_colours_screens_danger">ত্রুটির ব্যাকগ্রাউন্ডের মতো দেখায়</string>
+    <string name="air_colours_screens_private">ব্যক্তিগত মেসেজের ব্যাকগ্রাউন্ডের মতো দেখায়</string>
+    <string name="air_colours_screens_not_drawn">Android-এর এই সংস্করণে স্ক্রিনগুলো থিমের ব্যাকগ্রাউন্ডই রাখে।</string>
     <string name="air_wallpaper_title">চ্যাটের ওয়ালপেপার</string>
     <string name="air_wallpaper_none">নেই</string>
     <string name="air_wallpaper_gradient">গ্রেডিয়েন্ট</string>

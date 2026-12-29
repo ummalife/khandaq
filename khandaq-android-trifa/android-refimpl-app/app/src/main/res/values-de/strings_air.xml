@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Sättigung</string>
     <string name="air_colours_lightness">Helligkeit</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menü und Kopfzeilen</string>
+    <string name="air_colours_screens">Bildschirmhintergrund</string>
+    <string name="air_colours_screens_live">Sieht aus wie der Hintergrund für „online“</string>
+    <string name="air_colours_screens_transit">Sieht aus wie der Hintergrund einer Nachricht unterwegs</string>
+    <string name="air_colours_screens_danger">Sieht aus wie der Hintergrund eines Fehlers</string>
+    <string name="air_colours_screens_private">Sieht aus wie der Hintergrund einer privaten Nachricht</string>
+    <string name="air_colours_screens_not_drawn">In dieser Android-Version behalten Bildschirme den Hintergrund des Designs.</string>
     <string name="air_wallpaper_title">Chat-Hintergrundbild</string>
     <string name="air_wallpaper_none">Ohne</string>
     <string name="air_wallpaper_gradient">Farbverlauf</string>

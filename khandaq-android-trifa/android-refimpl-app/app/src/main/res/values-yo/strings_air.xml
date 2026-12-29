@@ -265,6 +265,13 @@
     <string name="air_colours_chroma">Agbára àwọ̀</string>
     <string name="air_colours_lightness">Ìmọ́lẹ̀</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Mẹ́nù àti àwọn àkọlé</string>
+    <string name="air_colours_screens">Ẹ̀yìn ojú ìbòjú</string>
+    <string name="air_colours_screens_live">Ó jọ ẹ̀yìn “lórí ayélujára”</string>
+    <string name="air_colours_screens_transit">Ó jọ ẹ̀yìn ìfiránṣẹ́ tí ó wà lójú ọ̀nà</string>
+    <string name="air_colours_screens_danger">Ó jọ ẹ̀yìn àṣìṣe</string>
+    <string name="air_colours_screens_private">Ó jọ ẹ̀yìn ìfiránṣẹ́ àdáni</string>
+    <string name="air_colours_screens_not_drawn">Lórí ẹ̀yà Android yìí, ojú ìbòjú máa ń lo ẹ̀yìn àkòrí.</string>
     <string name="air_wallpaper_title">Àwòrán ẹ̀yìn ìjíròrò</string>
     <string name="air_wallpaper_none">Kò sí</string>
     <string name="air_wallpaper_gradient">Ìdàpọ̀ àwọ̀</string>

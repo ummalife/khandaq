@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Rang</string>
     <string name="air_colours_lightness">Yorug‘lik</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menyu va sarlavhalar</string>
+    <string name="air_colours_screens">Ekranlar foni</string>
+    <string name="air_colours_screens_live">«Onlayn» foniga o‘xshaydi</string>
+    <string name="air_colours_screens_transit">Yo‘ldagi xabar foniga o‘xshaydi</string>
+    <string name="air_colours_screens_danger">Xato foniga o‘xshaydi</string>
+    <string name="air_colours_screens_private">Shaxsiy xabar foniga o‘xshaydi</string>
+    <string name="air_colours_screens_not_drawn">Androidning bu versiyasida ekranlar mavzu fonida qoladi.</string>
     <string name="air_wallpaper_title">Chat fon rasmi</string>
     <string name="air_wallpaper_none">Yo‘q</string>
     <string name="air_wallpaper_gradient">Gradiyent</string>

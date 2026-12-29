@@ -1739,8 +1739,7 @@ final class KqExchange
     /**
      * A copy of a look with a person's colours in place of its own (the Fix of a warning), each side as chosen. The
      * look's bars and screens (task 56), which the screen of an import does not show yet, stay on each side as they
-     * held, those at the top of its custom on both sides, as Apply of Your colours keeps them
-     * (AppearanceDocument.setCustom); a side chosen with its own bars or screens takes those.
+     * held, those at the top of its custom on both sides; a side chosen with its own bars or screens takes those.
      */
     @NonNull
     static Map<String, Object> withCustom(@NonNull final Map<String, Object> look, @NonNull final String base,

@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Rəng</string>
     <string name="air_colours_lightness">Açıqlıq</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menyu və başlıqlar</string>
+    <string name="air_colours_screens">Ekran fonu</string>
+    <string name="air_colours_screens_live">«Onlayn» fonuna bənzəyir</string>
+    <string name="air_colours_screens_transit">Yolda olan mesajın fonuna bənzəyir</string>
+    <string name="air_colours_screens_danger">Xəta fonuna bənzəyir</string>
+    <string name="air_colours_screens_private">Şəxsi mesajın fonuna bənzəyir</string>
+    <string name="air_colours_screens_not_drawn">Android-in bu versiyasında ekranlar mövzunun fonunu saxlayır.</string>
     <string name="air_wallpaper_title">Çatın divar kağızı</string>
     <string name="air_wallpaper_none">Yoxdur</string>
     <string name="air_wallpaper_gradient">Qradiyent</string>

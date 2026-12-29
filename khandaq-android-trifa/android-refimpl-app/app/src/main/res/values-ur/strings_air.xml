@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">رنگ کی شدت</string>
     <string name="air_colours_lightness">روشنی</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">مینو اور ہیڈر</string>
+    <string name="air_colours_screens">اسکرین کا پس منظر</string>
+    <string name="air_colours_screens_live">آن لائن کے پس منظر جیسا لگتا ہے</string>
+    <string name="air_colours_screens_transit">راستے میں موجود پیغام کے پس منظر جیسا لگتا ہے</string>
+    <string name="air_colours_screens_danger">خرابی کے پس منظر جیسا لگتا ہے</string>
+    <string name="air_colours_screens_private">نجی پیغام کے پس منظر جیسا لگتا ہے</string>
+    <string name="air_colours_screens_not_drawn">Android کے اس ورژن پر اسکرینوں کا پس منظر تھیم والا ہی رہتا ہے۔</string>
     <string name="air_wallpaper_title">چیٹ وال پیپر</string>
     <string name="air_wallpaper_none">کوئی نہیں</string>
     <string name="air_wallpaper_gradient">گریڈیئنٹ</string>

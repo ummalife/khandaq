@@ -277,6 +277,13 @@
     <string name="air_colours_chroma">Renk</string>
     <string name="air_colours_lightness">Açıklık</string>
     <string name="air_colours_hex_hint">#rrggbb</string>
+    <string name="air_colours_bars">Menü ve başlık çubukları</string>
+    <string name="air_colours_screens">Ekran arka planı</string>
+    <string name="air_colours_screens_live">Çevrimiçi arka planına benziyor</string>
+    <string name="air_colours_screens_transit">Yoldaki mesaj arka planına benziyor</string>
+    <string name="air_colours_screens_danger">Hata arka planına benziyor</string>
+    <string name="air_colours_screens_private">Özel mesaj arka planına benziyor</string>
+    <string name="air_colours_screens_not_drawn">Android\'in bu sürümünde ekranlar temanın arka planını korur.</string>
     <string name="air_wallpaper_title">Sohbet duvar kâğıdı</string>
     <string name="air_wallpaper_none">Yok</string>
     <string name="air_wallpaper_gradient">Gradyan</string>

@@ -445,6 +445,58 @@ static OCTNgcMemberResend *_Nullable OCTNgcTakeMemberResend(OCTNgcSentChunkedFil
     return nil;
 }
 
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): what a packet
+// of a send of a file of ours to members alone came to (sendOwnPacket:targets:context:signature:msgIdHex:error:).
+typedef NS_ENUM(NSInteger, OCTNgcAloneSend) {
+    // It went to one member at least.
+    OCTNgcAloneSendWent,
+    // It went to no member for kOCTNgcNoMemberGraceMs, or the number of the group no longer names it: it waits.
+    OCTNgcAloneSendNoMember,
+    // Each member it was to go to stopped the file (STOP).
+    OCTNgcAloneSendAllStopped,
+    // The file was cancelled.
+    OCTNgcAloneSendCancelled,
+};
+
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): one send of a
+// file of ours in chunks, as rule 7 weighs it (ownSendRuleBlock): whether it goes to members alone, which it does from
+// the first packet rule 7 decided for its file at to its end, and the members that had its BEGIN alone in it, each by
+// its peer id with the key that peer id named then. On the upload queue alone.
+@interface OCTNgcOwnSendTargets : NSObject
+@property (nonatomic, strong, readonly, nullable) id<OCTNgcOwnSendRule> rule;
+@property (nonatomic, assign) BOOL alone;
+@property (nonatomic, strong, readonly) NSMutableDictionary<NSNumber *, NSString *> *begun;
+- (instancetype)initWithRule:(nullable id<OCTNgcOwnSendRule>)rule;
+// A member no longer among `members`, or whose peer id names another member there now, has its BEGIN again once the
+// send goes to it again.
+- (void)keepBegunOf:(NSDictionary<NSNumber *, NSString *> *)members;
+@end
+
+@implementation OCTNgcOwnSendTargets
+
+- (instancetype)initWithRule:(nullable id<OCTNgcOwnSendRule>)rule
+{
+    self = [super init];
+
+    if (self) {
+        _rule = rule;
+        _begun = [NSMutableDictionary new];
+    }
+
+    return self;
+}
+
+- (void)keepBegunOf:(NSDictionary<NSNumber *, NSString *> *)members
+{
+    for (NSNumber *peer in self.begun.allKeys) {
+        if (! OCTNgcSameMemberKey(members[peer], self.begun[peer])) {
+            [self.begun removeObjectForKey:peer];
+        }
+    }
+}
+
+@end
+
 // KHANDAQ (0.2.60): the requests for files of ours this transfer no longer holds, while the app looks them up
 // (sentFileLookupBlock); the desktop's Air::SentFileLookups, with its numbers. A request for such a file asks the app
 // once; those that come meanwhile wait for its answer, the newest of each member, a few at most, and are answered
@@ -1106,6 +1158,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSString *(^chatIdAt)(uint32_t, uint32_t, NSString **) = self.groupChatIdHexBlock;
     NSString *chatIdHex = chatIdAt ? chatIdAt(groupNumber, 0, NULL) : nil;
     const BOOL groupKnown = ! chatIdAt || chatIdHex.length > 0;
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): and what rule 7 says of this send, which
+    // its packets ask on the queue that sends.
+    id<OCTNgcOwnSendRule> (^ruleOf)(uint32_t, NSString *) = self.ownSendRuleBlock;
+    id<OCTNgcOwnSendRule> rule = ruleOf ? ruleOf(groupNumber, msgIdHex) : nil;
 
     dispatch_async(self.uploadQueue, ^{
         NSError *error = nil;
@@ -1117,6 +1173,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                             created:[OCTLargeFileRules createdOfSentMs:(int64_t)(sentAt * 1000.0)]
                                          noticeWent:noticeWent
                                           keptChunk:keptChunk
+                                               rule:rule
                                             offered:offeredBlock
                                            progress:progressBlock
                                               error:&error];
@@ -1139,6 +1196,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                        created:(uint32_t)created
                     noticeWent:(BOOL)noticeWent
                      keptChunk:(NSInteger)keptChunk
+                          rule:(nullable id<OCTNgcOwnSendRule>)rule
                        offered:(void (^)(void))offeredBlock
                       progress:(void (^)(float))progressBlock
                          error:(NSError **)error
@@ -1188,6 +1246,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                    created:created
                                 noticeWent:noticeWent
                                  keptChunk:keptChunk
+                                      rule:rule
                                    offered:offeredBlock
                                   progress:progressBlock
                                      error:error];
@@ -1303,6 +1362,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                       created:(uint32_t)created
                    noticeWent:(BOOL)noticeWent
                     keptChunk:(NSInteger)keptChunk
+                         rule:(nullable id<OCTNgcOwnSendRule>)rule
                       offered:(void (^)(void))offeredBlock
                      progress:(void (^)(float))progressBlock
                         error:(NSError **)error
@@ -1399,28 +1459,55 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of a BEGIN of v1, made before the
     // BEGIN goes (the file is read for its hash), goes right after it to the group; the file goes whether it goes or not.
     NSData *signature = [self signatureOfSentContext:sentContext msgIdHex:msgIdHex];
+    // KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): whether its packets go to members alone,
+    // weighed before each of them, and again as the pace lets one go to the group
+    // (ownSendGoesAlone:groupNumber:msgIdHex:): once rule 7 decides for it then, that packet goes to members alone too.
+    OCTNgcOwnSendTargets *targets = [[OCTNgcOwnSendTargets alloc] initWithRule:rule];
+    const BOOL beginsAlone = [self ownSendGoesAlone:targets groupNumber:groupNumber msgIdHex:msgIdHex];
+    BOOL (^toGroup)(void) = rule ? ^BOOL {
+        return ! [self ownSendGoesAlone:targets groupNumber:groupNumber msgIdHex:msgIdHex];
+    } : nil;
+    NSError *sendError = nil;
 
     NSError *noMember = nil;
-    if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
+    if (! beginsAlone && ! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
         return endWithoutMember(noMember);
     }
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): sent again in this run once each member it goes to stopped it
     // (STOP), and none asked for it again: nothing of it goes, and it ends as a send that went whole.
-    if ([self everyMemberStoppedFileWithGroupNumber:groupNumber msgIdHex:msgIdHex]) {
+    if (! beginsAlone && [self everyMemberStoppedFileWithGroupNumber:groupNumber msgIdHex:msgIdHex]) {
         OCTLogInfo(@"NGC group file %@: each member it goes to stopped it: nothing of it goes",
                    OCTNgcShortMsgId(msgIdHex));
         return endUpload(YES);
     }
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its group no longer at its number, it ends as a send with no
     // member, from where it stands (sendPacedPacket:groupNumber:chatIdHex:msgIdHex:error:).
-    NSError *sendError = nil;
-    if (! [self sendPacedPacket:beginPacket groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex
-                          error:&sendError]) {
+    if (! beginsAlone && ! [self sendPacedPacket:beginPacket groupNumber:groupNumber chatIdHex:chatIdHex
+                                        msgIdHex:msgIdHex goes:toGroup error:&sendError] && ! targets.alone) {
         return endWithoutMember(sendError);
     }
 
-    if (signature) {
-        [self sendPacedPacket:signature groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex error:nil];
+    if (! targets.alone && signature) {
+        [self sendPacedPacket:signature groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex goes:toGroup
+                        error:nil];
+    }
+
+    if (targets.alone) {
+        // KHANDAQ (GRP-28, rule 7): its BEGIN, its 02 52 and what goes with them to each member it goes to, alone.
+        const OCTNgcAloneSend begun = [self sendOwnPacket:nil
+                                                  targets:targets
+                                                  context:sentContext
+                                                signature:signature
+                                                 msgIdHex:msgIdHex
+                                                    error:&sendError];
+        if (begun == OCTNgcAloneSendAllStopped) {
+            OCTLogInfo(@"NGC group file %@: each member it goes to alone stopped it: nothing of it goes",
+                       OCTNgcShortMsgId(msgIdHex));
+            return endUpload(YES);
+        }
+        if (begun != OCTNgcAloneSendWent) {
+            return endWithoutMember(sendError);
+        }
     }
 
     // KHANDAQ (task 14, part 2): the notice for old members, as an ordinary text right after the first BEGIN of v2 that
@@ -1439,7 +1526,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
     }
 
-    void (^offerSent)(uint32_t, NSString *, NSString *) = self.offerSentBlock;
+    // KHANDAQ (GRP-28, rule 7): nothing of a send to members alone goes to the group: what goes with its BEGIN went to
+    // each member with it (privateOfferSentBlock).
+    void (^offerSent)(uint32_t, NSString *, NSString *) = targets.alone ? self.offerSentAloneBlock
+                                                                         : self.offerSentBlock;
     if (offerSent) {
         offerSent(groupNumber, msgIdHex, fileName);
     }
@@ -1481,26 +1571,47 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         [self appendU32BE:(uint32_t)payload.length toData:chunkPacket];
         [chunkPacket appendData:payload];
 
+        // KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): to members alone from the first packet
+        // rule 7 decided for it at, as the pace let a packet go to the group too, to the end of the send.
+        const BOOL alone = [self ownSendGoesAlone:targets groupNumber:groupNumber msgIdHex:msgIdHex];
         // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): to a group with a member only. With none it went on to
         // nobody, at the pace of one member, to its end, and was marked sent.
-        if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
+        if (! alone && ! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:&noMember]) {
             [handle closeFile];
             return endWithoutMember(noMember);
         }
         // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a packet to the group goes to each member, so it goes on
         // while one member it goes to did not stop it (STOP), and ends as a send that went whole once each did: a
         // member that wants it later asks for it.
-        if ([self everyMemberStoppedFileWithGroupNumber:groupNumber msgIdHex:msgIdHex]) {
+        if (! alone && [self everyMemberStoppedFileWithGroupNumber:groupNumber msgIdHex:msgIdHex]) {
             [handle closeFile];
             OCTLogInfo(@"NGC group file %@: each member it goes to stopped it at chunk %d of %d: it ends as sent",
                        OCTNgcShortMsgId(msgIdHex), chunkIndex, totalChunks);
             return endUpload(YES);
         }
         // KHANDAQ (0.2.57): at the pace, so a member's send array never fills.
-        if (! [self sendPacedPacket:chunkPacket groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex
-                              error:&sendError]) {
+        if (! alone && ! [self sendPacedPacket:chunkPacket groupNumber:groupNumber chatIdHex:chatIdHex
+                                      msgIdHex:msgIdHex goes:toGroup error:&sendError] && ! targets.alone) {
             [handle closeFile];
             return endWithoutMember(sendError);
+        }
+        if (targets.alone) {
+            const OCTNgcAloneSend sent = [self sendOwnPacket:chunkPacket
+                                                     targets:targets
+                                                     context:sentContext
+                                                   signature:signature
+                                                    msgIdHex:msgIdHex
+                                                       error:&sendError];
+            if (sent == OCTNgcAloneSendAllStopped) {
+                [handle closeFile];
+                OCTLogInfo(@"NGC group file %@: each member it goes to alone stopped it at chunk %d of %d: it ends as "
+                           @"sent", OCTNgcShortMsgId(msgIdHex), chunkIndex, totalChunks);
+                return endUpload(YES);
+            }
+            if (sent != OCTNgcAloneSendWent) {
+                [handle closeFile];
+                return endWithoutMember(sendError);
+            }
         }
         @synchronized (sentContext) {
             sentContext.chunksHandedOver = (NSUInteger)chunkIndex + 1;
@@ -1561,6 +1672,218 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             return YES;
         }
     }
+}
+
+#pragma mark - KHANDAQ (GRP-28) rule 7 for a send of a file of ours (docs/LARGE-FILES.md section 5)
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): whether the
+ * next packet of the send of `targets` goes to members alone: from the first packet rule 7 decided for its file at,
+ * asked before each packet with the privacy of the group read then, to the end of the send. On the upload queue.
+ */
+- (BOOL)ownSendGoesAlone:(OCTNgcOwnSendTargets *)targets groupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+{
+    if (! targets.alone && targets.rule
+        && [targets.rule decidesInPrivateGroup:[self groupReadsPrivateOfGroupNumber:groupNumber]]) {
+        targets.alone = YES;
+        OCTLogInfo(@"NGC group file %@: rule 7 decides for it: from here on it goes to members alone",
+                   OCTNgcShortMsgId(msgIdHex));
+    }
+    return targets.alone;
+}
+
+/// KHANDAQ (GRP-28, rule 7): whether the privacy of the group reads as private now (groupReadsPrivateBlock); it does
+/// without that block. On the upload queue.
+- (BOOL)groupReadsPrivateOfGroupNumber:(uint32_t)groupNumber
+{
+    BOOL (^reads)(uint32_t) = self.groupReadsPrivateBlock;
+    return reads ? reads(groupNumber) : YES;
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): the members
+ * online now (membersOnlineBlock) the next packet of the send of `targets` goes to alone, each by its peer id with its
+ * key: while rule 7 decides, with the privacy of the group read now, each it lets the file go to; each once it no
+ * longer does. A member that stopped the file (STOP) is left out until it asks for it again; `allStopped` says YES
+ * when each member left was. On the upload queue.
+ */
+- (NSDictionary<NSNumber *, NSString *> *)ownSendMembersOf:(OCTNgcOwnSendTargets *)targets
+                                               groupNumber:(uint32_t)groupNumber
+                                                  msgIdHex:(NSString *)msgIdHex
+                                                allStopped:(BOOL *)allStopped
+{
+    NSDictionary<NSNumber *, NSString *> *_Nullable (^online)(uint32_t) = self.membersOnlineBlock;
+    NSDictionary<NSNumber *, NSString *> *members = online ? online(groupNumber) : nil;
+    const BOOL decides = [targets.rule decidesInPrivateGroup:[self groupReadsPrivateOfGroupNumber:groupNumber]];
+    NSString *fileKey = [self stopFileKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex];
+    const BOOL anyStopped = [self.stops anyOfFile:fileKey];
+    NSMutableDictionary<NSNumber *, NSString *> *goesTo = [NSMutableDictionary dictionary];
+    NSUInteger stopped = 0;
+
+    for (NSNumber *peer in members) {
+        NSString *key = members[peer];
+        if (key.length == 0 || (decides && ! [targets.rule admitsMemberKey:key])) {
+            continue;
+        }
+        if (anyStopped && [self.stops hasFile:fileKey member:key]) {
+            stopped++;
+            continue;
+        }
+        goesTo[peer] = key;
+    }
+
+    *allStopped = goesTo.count == 0 && stopped > 0;
+    return goesTo;
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): whether a packet of the send of `targets` goes
+ * to the member of `memberKey` alone now, asked as the pace lets it go: not once that member stopped the file (STOP)
+ * and did not ask for it again; while rule 7 decides, with the privacy of the group read now, only when it lets the
+ * file go to that member. On the upload queue.
+ */
+- (BOOL)ownSend:(OCTNgcOwnSendTargets *)targets
+    goesToMemberKey:(NSString *)memberKey
+        groupNumber:(uint32_t)groupNumber
+           msgIdHex:(NSString *)msgIdHex
+{
+    if ([self.stops hasFile:[self stopFileKeyOfGroupNumber:groupNumber msgIdHex:msgIdHex] member:memberKey]) {
+        return NO;
+    }
+    return ! [targets.rule decidesInPrivateGroup:[self groupReadsPrivateOfGroupNumber:groupNumber]]
+        || [targets.rule admitsMemberKey:memberKey];
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): the packet
+ * `packet` of the send of the file of ours of `context`, a chunk, or nil for its BEGIN, to each member it goes to now
+ * (ownSendMembersOf:groupNumber:msgIdHex:allStopped:), alone, at the pace of one member each, and only while the peer
+ * id of that member still names it and it still goes to that member as the pace lets it go
+ * (ownSend:goesToMemberKey:groupNumber:msgIdHex:): before it, to each that has not had them in the send, its BEGIN, its
+ * 02 52 `signature` and what goes with them (sendOwnBeginOfContext:signature:toPeerId:peerKeyHex:msgIdHex:goes:).
+ * While it goes to none, it looks again, for kOCTNgcNoMemberGraceMs at most. On the upload queue.
+ */
+- (OCTNgcAloneSend)sendOwnPacket:(nullable NSData *)packet
+                         targets:(OCTNgcOwnSendTargets *)targets
+                         context:(OCTNgcSentChunkedFile *)context
+                       signature:(nullable NSData *)signature
+                        msgIdHex:(NSString *)msgIdHex
+                           error:(NSError **)error
+{
+    const uint32_t groupNumber = context.groupNumber;
+    NSString *chatIdHex = context.chatIdHex;
+    const uint64_t since = self.nowMsBlock();
+
+    while (YES) {
+        if ([self isSendCancelledForMsgIdHex:msgIdHex]) {
+            [self fillError:error code:OCTNgcGroupFileTransferErrorCancelled reason:@"Transfer cancelled"];
+            return OCTNgcAloneSendCancelled;
+        }
+        // KHANDAQ (MED-16): as to the group, only while the number of the group still names the group of the file.
+        if (! [self groupNumber:groupNumber namesChatIdHex:chatIdHex peerId:0 peerKeyHex:nil alone:NO]) {
+            [self fillError:error
+                       code:OCTNgcGroupFileTransferErrorNoMember
+                     reason:@"The group of the file is not at its number"];
+            return OCTNgcAloneSendNoMember;
+        }
+
+        BOOL allStopped = NO;
+        NSDictionary<NSNumber *, NSString *> *members = [self ownSendMembersOf:targets
+                                                                   groupNumber:groupNumber
+                                                                      msgIdHex:msgIdHex
+                                                                    allStopped:&allStopped];
+        if (allStopped) {
+            return OCTNgcAloneSendAllStopped;
+        }
+        [targets keepBegunOf:members];
+
+        NSUInteger took = 0;
+        for (NSNumber *peer in [members.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+            const uint32_t peerId = peer.unsignedIntValue;
+            NSString *key = members[peer];
+            BOOL (^goes)(void) = ^BOOL {
+                return [self ownSend:targets goesToMemberKey:key groupNumber:groupNumber msgIdHex:msgIdHex];
+            };
+
+            if (! targets.begun[peer]) {
+                if (! [self sendOwnBeginOfContext:context
+                                        signature:signature
+                                         toPeerId:peerId
+                                       peerKeyHex:key
+                                         msgIdHex:msgIdHex
+                                             goes:goes]) {
+                    continue;
+                }
+                targets.begun[peer] = key;
+                if (! packet) {
+                    took++;
+                }
+            }
+            if (packet && [self sendPacedPacket:packet
+                                    groupNumber:groupNumber
+                                      chatIdHex:chatIdHex
+                                       toPeerId:peerId
+                                     peerKeyHex:key
+                                       msgIdHex:msgIdHex
+                                            goes:goes]) {
+                took++;
+            }
+        }
+
+        if (took > 0) {
+            return OCTNgcAloneSendWent;
+        }
+        if ([self isSendCancelledForMsgIdHex:msgIdHex]) {
+            continue;
+        }
+        const uint64_t now = self.nowMsBlock();
+        if (now >= since && now - since >= kOCTNgcNoMemberGraceMs) {
+            [self fillError:error code:OCTNgcGroupFileTransferErrorNoMember reason:@"No member to send to"];
+            return OCTNgcAloneSendNoMember;
+        }
+        self.sleepMsBlock(kOCTNgcNoMemberLookMs);
+    }
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the BEGIN of the file of ours of `context` to
+ * the member `peerId` of `peerKeyHex` alone, its 02 52 `signature` right after it, and what goes with them
+ * (privateOfferSentBlock), as the whole file goes to a member that asks for it, each packet while `goes` says YES as
+ * the pace lets it go: YES once the BEGIN went. On the upload queue.
+ */
+- (BOOL)sendOwnBeginOfContext:(OCTNgcSentChunkedFile *)context
+                    signature:(nullable NSData *)signature
+                     toPeerId:(uint32_t)peerId
+                   peerKeyHex:(NSString *)peerKeyHex
+                     msgIdHex:(NSString *)msgIdHex
+                         goes:(BOOL (^)(void))goes
+{
+    if (! [self sendPacedPacket:context.beginPacket
+                    groupNumber:context.groupNumber
+                      chatIdHex:context.chatIdHex
+                       toPeerId:peerId
+                     peerKeyHex:peerKeyHex
+                       msgIdHex:msgIdHex
+                           goes:goes]) {
+        return NO;
+    }
+
+    if (signature) {
+        [self sendPacedPacket:signature
+                  groupNumber:context.groupNumber
+                    chatIdHex:context.chatIdHex
+                     toPeerId:peerId
+                   peerKeyHex:peerKeyHex
+                     msgIdHex:msgIdHex
+                         goes:goes];
+    }
+
+    void (^privateOfferSent)(uint32_t, uint32_t, NSString *) = self.privateOfferSentBlock;
+    if (privateOfferSent) {
+        privateOfferSent(context.groupNumber, peerId, msgIdHex);
+    }
+    OCTLogInfo(@"NGC group file %@: its BEGIN to peer %u alone", OCTNgcShortMsgId(msgIdHex), peerId);
+    return YES;
 }
 
 /**
@@ -1698,17 +2021,31 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 }
 
+/// KHANDAQ (GRP-28): as sendPacedPacket:groupNumber:chatIdHex:msgIdHex:goes:error:, whatever goes with it.
+- (BOOL)sendPacedPacket:(NSData *)packet
+            groupNumber:(uint32_t)groupNumber
+              chatIdHex:(nullable NSString *)chatIdHex
+               msgIdHex:(NSString *)msgIdHex
+                  error:(NSError **)error
+{
+    return [self sendPacedPacket:packet groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex goes:nil
+                           error:error];
+}
+
 /**
  * KHANDAQ (0.2.57): a packet of the group file `msgIdHex` to its group, once the pace lets it go (OCTNgcUploadPace),
  * and the pace of the relays too while a member of the group is over a relay (anyMemberRelayedBlock).
  * NO, with the error "cancelled", once that file is cancelled, while it waits too. KHANDAQ (MED-16, docs/LARGE-FILES.md
  * section 5): and only while its number still names `chatIdHex`, the group of the file, as the pace lets it go: NO
- * otherwise, with OCTNgcGroupFileTransferErrorNoMember, or "cancelled" for a file cancelled meanwhile.
+ * otherwise, with OCTNgcGroupFileTransferErrorNoMember, or "cancelled" for a file cancelled meanwhile. KHANDAQ (GRP-28,
+ * DESIGN-ngc-signed-history-sync.md section 12 rule 7): and only while `goes`, asked then, says YES: NO otherwise,
+ * with no error.
  */
 - (BOOL)sendPacedPacket:(NSData *)packet
             groupNumber:(uint32_t)groupNumber
               chatIdHex:(nullable NSString *)chatIdHex
                msgIdHex:(NSString *)msgIdHex
+                   goes:(nullable BOOL (^)(void))goes
                   error:(NSError **)error
 {
     BOOL (^anyMemberRelayedBlock)(uint32_t) = self.anyMemberRelayedBlock;
@@ -1732,6 +2069,10 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return NO;
     }
 
+    if (goes && ! goes()) {
+        return NO;
+    }
+
     if (! [self sendPacket:packet groupNumber:groupNumber error:error]) {
         return NO;
     }
@@ -1743,12 +2084,26 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     return YES;
 }
 
+/// KHANDAQ (GRP-28): as sendPacedPacket:groupNumber:chatIdHex:toPeerId:peerKeyHex:msgIdHex:goes:, whatever goes with
+/// it.
+- (BOOL)sendPacedPacket:(NSData *)packet
+            groupNumber:(uint32_t)groupNumber
+              chatIdHex:(nullable NSString *)chatIdHex
+               toPeerId:(uint32_t)peerId
+             peerKeyHex:(nullable NSString *)peerKeyHex
+               msgIdHex:(NSString *)msgIdHex
+{
+    return [self sendPacedPacket:packet groupNumber:groupNumber chatIdHex:chatIdHex toPeerId:peerId
+                      peerKeyHex:peerKeyHex msgIdHex:msgIdHex goes:nil];
+}
+
 /**
  * KHANDAQ (0.2.57): as sendPacedPacket:groupNumber:chatIdHex:msgIdHex:error:, to the member `peerId` alone
  * (sendPrivatePacketBlock), which the pace counts as one member. It waits for the pace of the relays only when that
  * member is over a relay (memberRelayedBlock), whatever the other members are. NO once the file is cancelled, or when
  * the packet did not go. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): NO too unless, as the pace lets it go, the
  * number still names `chatIdHex`, the group of the file, and `peerId` still the member of `peerKeyHex` it went to.
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): and unless `goes`, asked then, says YES.
  */
 - (BOOL)sendPacedPacket:(NSData *)packet
             groupNumber:(uint32_t)groupNumber
@@ -1756,6 +2111,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                toPeerId:(uint32_t)peerId
              peerKeyHex:(nullable NSString *)peerKeyHex
                msgIdHex:(NSString *)msgIdHex
+                    goes:(nullable BOOL (^)(void))goes
 {
     OCTNgcGroupFileTransferSendPrivatePacketBlock sendPrivatePacketBlock = self.sendPrivatePacketBlock;
 
@@ -1774,6 +2130,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (! [self groupNumber:groupNumber namesChatIdHex:chatIdHex peerId:peerId peerKeyHex:peerKeyHex alone:YES]) {
         OCTLogInfo(@"NGC group file %@: group %u or its peer %u is not the one it went to: it stops",
                    OCTNgcShortMsgId(msgIdHex), groupNumber, peerId);
+        return NO;
+    }
+
+    if (goes && ! goes()) {
+        OCTLogInfo(@"NGC group file %@: it no longer goes to peer %u", OCTNgcShortMsgId(msgIdHex), peerId);
         return NO;
     }
 

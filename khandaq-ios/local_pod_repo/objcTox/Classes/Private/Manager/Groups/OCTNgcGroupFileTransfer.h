@@ -116,6 +116,21 @@ typedef void (^OCTNgcGroupFileTransferIncomingRowBlock)(uint32_t groupNumber,
 
 @end
 
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): what rule 7
+ * says of one send of a file of ours in chunks, its first send, a send again or its resume (ownSendRuleBlock): whether
+ * it decides for the file and, while it does, the members the file goes to. The send asks it before each of its
+ * packets, on the queue that sends: it answers at once, from what it holds, and never waits for the main thread.
+ */
+@protocol OCTNgcOwnSendRule <NSObject>
+
+/// Whether rule 7 decides for the file now, in a group whose privacy reads as private now (`privateGroup`) or not.
+- (BOOL)decidesInPrivateGroup:(BOOL)privateGroup NS_SWIFT_NAME(decides(privateGroup:));
+/// Whether the file goes to the member of `memberKey`, 64 hex digits of any case, while rule 7 decides; NO for none.
+- (BOOL)admitsMemberKey:(nullable NSString *)memberKey NS_SWIFT_NAME(admits(memberKey:));
+
+@end
+
 @interface OCTNgcGroupFileTransfer : NSObject
 
 /**
@@ -304,8 +319,40 @@ typedef void (^OCTNgcGroupFileTransferIncomingRowBlock)(uint32_t groupNumber,
 /// again offers itself again. Called on the queues that send, never on the main one.
 @property (atomic, copy, nullable) void (^offerSentBlock)(uint32_t groupNumber, NSString *msgIdHex, NSString *fileName);
 /// KHANDAQ (28.11.2026): the BEGIN of a file this device sent the group went to the member `peerId` alone, which
-/// asked for the whole file (sendPrivatePacketBlock). Called on the queues that send, never on the main one.
+/// asked for the whole file (sendPrivatePacketBlock). Called on the queues that send, never on the main one. KHANDAQ
+/// (GRP-28, rule 7): and to a member a send that goes to members alone goes to (ownSendRuleBlock).
 @property (atomic, copy, nullable) void (^privateOfferSentBlock)(uint32_t groupNumber, uint32_t peerId, NSString *msgIdHex);
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): what rule 7
+ * says of a send of the file of ours `msgIdHex` that starts (OCTNgcOwnSendRule), which a file in chunks goes by; nil
+ * where it never decides for the file. Asked on the thread of the caller of sendFileAtPath:..., as
+ * keptOwnSendPlaceBlock. Before each packet of the send, and again as the pace lets it go, the rule is asked whether it
+ * decides, with the privacy of the group read then (groupReadsPrivateBlock). From the first packet it decides at, the
+ * send goes to members alone to its end, and nothing more of it to the group: to each member online
+ * (membersOnlineBlock) the rule lets the file go to while it decides, and to each member online once it no longer
+ * does, a packet to a member only while that holds as the pace lets it go. A member it goes to alone for the first
+ * time in the send, or again once it was gone or stopped the file, gets its BEGIN, its 02 52 and what goes with them
+ * (privateOfferSentBlock) alone before its next chunk; a member that stopped the file (STOP) gets nothing more of it
+ * until it asks for it again, and the send ends as one that went whole once each member left did. With no member to
+ * go to for 5 s, the send stops before its next packet, ends with OCTNgcGroupFileTransferErrorNoMember and waits for
+ * one. Without it every send goes to the group.
+ */
+@property (atomic, copy, nullable) id<OCTNgcOwnSendRule> _Nullable (^ownSendRuleBlock)(uint32_t groupNumber,
+                                                                                       NSString *msgIdHex);
+/// KHANDAQ (GRP-28, rule 7): whether the privacy of the group reads as private now, for each packet of a send of a
+/// file of ours that ownSendRuleBlock answered. Called on the upload queue, never on the main one. Without it the
+/// group reads as private.
+@property (atomic, copy, nullable) BOOL (^groupReadsPrivateBlock)(uint32_t groupNumber);
+/// KHANDAQ (GRP-28, rule 7): the members online now, each by its peer id with its key in upper case: the peers toxcore
+/// confirmed but this device, and none while our own node is not online. Called on the upload queue, never on the main
+/// one. Without it a send that goes to members alone has none to go to.
+@property (atomic, copy, nullable) NSDictionary<NSNumber *, NSString *> *_Nullable (^membersOnlineBlock)
+    (uint32_t groupNumber);
+/// KHANDAQ (GRP-28, rule 7): a send of a file of ours that went to members alone before its first chunk sent its BEGIN
+/// to one member at least: once in the send, in place of offerSentBlock. Called on the queues that send, never on the
+/// main one.
+@property (atomic, copy, nullable) void (^offerSentAloneBlock)(uint32_t groupNumber, NSString *msgIdHex,
+                                                                NSString *fileName);
 /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of the file of ours of v1 at
 /// `filePath` whose offer is `offer` (its 01 11 or its BEGIN), to go right after each offer of it, to the members that
 /// offer goes to; nil for none. A file in chunks is read for its hash here: `stop` says YES once its send is cancelled.

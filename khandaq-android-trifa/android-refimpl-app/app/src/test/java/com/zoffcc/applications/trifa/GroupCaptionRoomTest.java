@@ -42,9 +42,10 @@ import static org.robolectric.Shadows.shadowOf;
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the room of our caption in the fields of its file's
  * first BEGIN, where rule 7 decides for the file, as the preview of a send weighs it: at most 14 messages, and in a
  * tail of v1 their bytes within 12,284 less 2 for each, the messages counted as the send writes its rows, the block
- * of the topic of the send in each. Every screen that opens the preview gives it the topic of its send. The vectors
- * are read from the repository; the screen of the preview, which needs the app's resources this JVM run has not, is
- * read from its source, as the other tests of the screen do.
+ * of the topic of the send in each; a video recorded here, which its send makes smaller first, in a tail of v1.
+ * Every screen that opens the preview gives it the topic of its send. The vectors are read from the repository; the
+ * screen of the preview, which needs the app's resources this JVM run has not, is read from its source, as the other
+ * tests of the screen do.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -151,8 +152,8 @@ public class GroupCaptionRoomTest
     /**
      * With the switch on, the preview of a send to a group where rule 7 decides keeps Send off, and shows the line of
      * an album's caption too long, for a caption with no room in the fields of the first BEGIN of its last item: in
-     * the topic the screen that opened it gave, by the version the size of that item makes, read off the main thread
-     * once that item is another, a tail of v1 until then. An album's caption keeps its own limit.
+     * the topic the screen that opened it gave, by the version of that item (GroupCaptionFields.previewVersion), read
+     * off the main thread once that item is another, a tail of v1 until then. An album's caption keeps its own limit.
      */
     @Test
     public void the_preview_keeps_send_off_for_a_caption_with_no_room_in_the_fields_of_its_last_item()
@@ -175,13 +176,32 @@ public class GroupCaptionRoomTest
                       "finalbooleanweighs=GroupFileHolderServe.weighs(HelperGroup.tox_group_by_groupid__wrapper("
                       + "group),group);",
                       "finallongbytes=HelperFiletransfer.resolve_uri_file_size(app,last);",
-                      "finalbyteversion=(bytes>0L)?NgcGroupFileTransfer.versionOf(bytes)"
-                      + ":NgcGroupFileTransfer.VERSION_V1;",
+                      "finalbyteversion=GroupCaptionFields.previewVersion(last.toString(),bytes);",
                       "runOnUiThread(()->{if(last.equals(roomItem)&&!isFinishing()){captionInFields=weighs;"
                       + "roomVersion=version;refreshCaptionLimit();}});");
         // The caption goes with the last item: a move of the items weighs it again.
         assertInOrder(body(screen, "privatebooleanmoveItem(finalintfrom,finalintto)"),
                       "uris.add(to,uris.remove(from));", "refreshCaptionLimit();", "returntrue;");
+    }
+
+    /**
+     * The preview weighs the caption of a video the camera recorded for a chat here by a tail of v1, whatever its size:
+     * the send fits that video into the box of Camera quality first (VideoShrink), and a tail of v1 has the least room.
+     * Any other item is weighed by the version its size makes, by a tail of v1 while its size is unread.
+     */
+    @Test
+    public void the_preview_weighs_a_video_recorded_here_by_a_tail_of_v1()
+    {
+        final String here = "content://" + KhandaqProviders.STD_FILE_PROVIDER + "/tmpdir/";
+        final String picked = "content://media/external/video/media/41";
+        final long large = TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES + 1L;
+        assertEquals("recorded here", V1, GroupCaptionFields.previewVersion(here + "VID_1766000000.mp4", large));
+        assertEquals(V1, GroupCaptionFields.previewVersion(here + "VID_1766000000.mp4", 1_000L));
+        assertEquals("picked", V2, GroupCaptionFields.previewVersion(picked, large));
+        assertEquals("of another name there", V2, GroupCaptionFields.previewVersion(here + "clip.mp4", large));
+        assertEquals(V1, GroupCaptionFields.previewVersion(picked, TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES));
+        assertEquals("its size unread", V1, GroupCaptionFields.previewVersion(picked, 0L));
+        assertEquals(V2, GroupCaptionFields.previewVersion(null, large));
     }
 
     /**

@@ -226,6 +226,16 @@ final class GroupCaptionFields
     }
 
     /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the version of the first BEGIN the preview of a
+     * send weighs a caption by, for its last item at {@code address}, of {@code bytes}, 0 or less while unread. Stub
+     * here.
+     */
+    static byte previewVersion(@Nullable final String address, final long bytes)
+    {
+        return (bytes > 0L) ? NgcGroupFileTransfer.versionOf(bytes) : NgcGroupFileTransfer.VERSION_V1;
+    }
+
+    /**
      * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long; docs/LONG-TEXTS.md 7.6 rule 2): whether
      * {@code newText} in place of the words of {@code row}, a row of the caption of our file whose first BEGIN is still
      * to go, leaves the caption with the words of its other rows no room in the fields of that BEGIN, where rule 7

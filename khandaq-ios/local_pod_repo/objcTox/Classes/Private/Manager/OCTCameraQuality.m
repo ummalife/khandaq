@@ -3,6 +3,8 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTCameraQuality.h"
+#import "OCTCameraChoice.h"
+#import "OCTCameraShape.h"
 
 @import AVFoundation;
 
@@ -58,19 +60,13 @@ static const NSInteger kOCTCameraQualityFullHDKbps = 4000;
 #if TARGET_OS_SIMULATOR
         available = NO;
 #else
-        // The cameras as the call's engine finds them (getDeviceForPosition:), the first of each side. Asking a device
-        // what it supports opens nothing: no capture session, no permission, no question to the person.
-        NSNumber *front = nil;
-        NSNumber *back = nil;
-        for (AVCaptureDevice *device in [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo]) {
-            const BOOL gives = [device supportsAVCaptureSessionPreset:AVCaptureSessionPreset1920x1080];
-            if ((device.position == AVCaptureDevicePositionFront) && (front == nil)) {
-                front = @(gives);
-            }
-            else if ((device.position == AVCaptureDevicePositionBack) && (back == nil)) {
-                back = @(gives);
-            }
-        }
+        // The camera of calls at each side, as the call's engine takes it (OCTCameraChoice, task 55), and Full HD of it
+        // as a call takes it (callTakesFullHdOfCamera:). Asking a device what it supports opens nothing: no capture
+        // session, no permission, no question to the person.
+        AVCaptureDevice *frontCamera = [OCTCameraChoice cameraAtPosition:AVCaptureDevicePositionFront];
+        AVCaptureDevice *backCamera = [OCTCameraChoice cameraAtPosition:AVCaptureDevicePositionBack];
+        NSNumber *front = frontCamera ? @([self callTakesFullHdOfCamera:frontCamera]) : nil;
+        NSNumber *back = backCamera ? @([self callTakesFullHdOfCamera:backCamera]) : nil;
         available = [self fullHdAvailableWithFront:front back:back];
 #endif
     });
@@ -83,6 +79,14 @@ static const NSInteger kOCTCameraQualityFullHDKbps = 4000;
         return front.boolValue;
     }
     return back.boolValue;
+}
+
+/// Task 55 (29.12.2026): whether a call takes Full HD of `camera`: of the front camera that stands upright, a square of
+/// 1920 or larger in 9x16; of every other camera, its preset of 1920x1080, as before (OCTCameraShape).
++ (BOOL)callTakesFullHdOfCamera:(AVCaptureDevice *)camera
+{
+    const BOOL preset = [camera supportsAVCaptureSessionPreset:AVCaptureSessionPreset1920x1080];
+    return [OCTCameraShape fullHdOfCamera:camera preset:preset];
 }
 
 + (NSInteger)ceilingKbpsForChoice:(OCTCameraQualityChoice)choice
@@ -102,6 +106,11 @@ static const NSInteger kOCTCameraQualityFullHDKbps = 4000;
         return @[AVCaptureSessionPreset1920x1080, AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
     }
     return @[AVCaptureSessionPreset1280x720, AVCaptureSessionPreset640x480];
+}
+
++ (NSArray<NSNumber *> *)squareSidesForChoice:(OCTCameraQualityChoice)choice
+{
+    return (choice == OCTCameraQualityChoiceFullHD) ? @[@1920, @1280] : @[@1280];
 }
 
 @end

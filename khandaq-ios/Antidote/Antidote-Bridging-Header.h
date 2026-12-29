@@ -12,6 +12,8 @@
 #import <objcTox/OCTProfileDefaults.h>
 // KHANDAQ (task 55): Camera quality of Settings > Calls, HD or Full HD, for the screen and for a video recorded here.
 #import <objcTox/OCTCameraQuality.h>
+// KHANDAQ (task 55, 29.12.2026): the camera at a side, as a call, a group's live video and a video message take it.
+#import <objcTox/OCTCameraChoice.h>
 #import <objcTox/OCTGroupPeer.h>
 #import <objcTox/OCTGroupMember.h>
 #import <objcTox/OCTChatBadge.h>

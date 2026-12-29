@@ -309,7 +309,8 @@ enum AirCallStage {
 /// the call screen stays upright, and the box read its shape from that turn. The screen turns the preview now, by the
 /// orientation of the screen, and the box takes its shape from the same turn.
 protocol AirCallCameraPreview: AnyObject {
-    /// The camera's frames as its active format gives them, unturned; nil while no camera is attached.
+    /// The camera's frames as it gives them, unturned: in the shape it switched them to (task 55, OCTCameraShape), else
+    /// as its active format gives them; nil while no camera is attached.
     var sensorFrame: CGSize? { get }
     /// The turn the preview gives its frames now, clockwise in degrees; nil while it has no connection to a camera.
     var shownRotationAngle: CGFloat? { get }
@@ -335,10 +336,13 @@ protocol AirCallPreviewLevel: AnyObject {
 
 /// Task 55: the level of a camera's preview by AVCaptureDevice.RotationCoordinator: its angle for a preview level with
 /// the horizon, told on the main queue as it changes, until this is let go. Held by the call screen, not by the layer.
+/// Task 55 (29.12.2026): a change of the shape of the camera's pictures is told too, so that the box takes it.
 @available(iOS 17.0, *)
 final class AirCallRotationLevel: AirCallPreviewLevel {
     private let coordinator: AVCaptureDevice.RotationCoordinator
     private var observation: NSKeyValueObservation?
+    /// The size of the camera's pictures in the shape it switched them to (dynamicDimensions), followed from iOS 26.
+    private var shapeObservation: NSKeyValueObservation?
 
     init(camera: AVCaptureDevice, previewLayer: CALayer, changed: @escaping () -> Void) {
         coordinator = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: previewLayer)
@@ -346,10 +350,20 @@ final class AirCallRotationLevel: AirCallPreviewLevel {
         observation = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { _, _ in
             changed()
         }
+        // The front camera that stands upright switches its pictures to a tall shape as it is asked (OCTCameraShape),
+        // and tells it on a queue of its own.
+        if #available(iOS 26.0, *) {
+            shapeObservation = camera.observe(\.dynamicDimensions, options: []) { _, _ in
+                DispatchQueue.main.async {
+                    changed()
+                }
+            }
+        }
     }
 
     deinit {
         observation?.invalidate()
+        shapeObservation?.invalidate()
     }
 
     var previewAngle: CGFloat {
@@ -428,11 +442,13 @@ extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {
         guard let camera = airShownCamera else {
             return nil
         }
-        let dimensions = CMVideoFormatDescriptionGetDimensions(camera.activeFormat.formatDescription)
-        guard dimensions.width > 0, dimensions.height > 0 else {
-            return nil
+        // Task 55 (29.12.2026): the size of the shape the camera switched its pictures to, from iOS 26.
+        var switched: CMVideoDimensions?
+        if #available(iOS 26.0, *) {
+            switched = camera.dynamicDimensions
         }
-        return CGSize(width: CGFloat(dimensions.width), height: CGFloat(dimensions.height))
+        let format = camera.activeFormat.formatDescription
+        return AirCallCamera.pictureSize(format: CMVideoFormatDescriptionGetDimensions(format), switched: switched)
     }
 
     var shownRotationAngle: CGFloat? {
@@ -466,6 +482,20 @@ extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {
 enum AirCallCamera {
     /// The shape of a camera's frames while it has not said its own: Standard, 640x480 (CALL-05).
     static let unknownSensorFrame = CGSize(width: 4, height: 3)
+
+    /// Task 55 (29.12.2026): the size of a camera's pictures, unturned: the size of the shape it switched them to
+    /// (`switched`, dynamicDimensions of iOS 26, {0, 0} for a format that switches none), else its format's; nil for
+    /// no size. The front camera that stands upright gives pictures taller than wide in its square format once it
+    /// switched them (OCTCameraShape).
+    static func pictureSize(format: CMVideoDimensions, switched: CMVideoDimensions?) -> CGSize? {
+        if let switched = switched, switched.width > 0, switched.height > 0 {
+            return CGSize(width: CGFloat(switched.width), height: CGFloat(switched.height))
+        }
+        guard format.width > 0, format.height > 0 else {
+            return nil
+        }
+        return CGSize(width: CGFloat(format.width), height: CGFloat(format.height))
+    }
 
     /// Task 23: the turn your preview takes on a screen standing in `orientation`, clockwise in degrees, by the
     /// mapping of AVCaptureConnection (landscape right, the home button on the right, is the camera's own 0). It

@@ -223,6 +223,13 @@ struct VideoMessageOutgoing: Equatable {
 /// The connection used to be turned a fixed quarter from the sensor, which stood the owner's circle on its side
 /// (13.12.2026): a camera mounted otherwise (Apple: the Center Stage front camera of the iPhone 17 line) and a phone held
 /// on its side need another.
+///
+/// KHANDAQ (task 55, 29.12.2026): the camera at a side is the one a call takes there (OCTCameraChoice): at the front
+/// the Center Stage front camera where the phone has one, a builtInUltraWideCamera by Apple's account, which the
+/// wide-angle camera alone is not. Its preset and its shape stay as they were: the writer cuts the centre square of
+/// whatever shape its pictures come in. The camera comes first and its preset after it, set only where the session can
+/// take it with that camera; else the wide-angle camera at that side with it, the camera taken before; else the
+/// smallest format of 480 lines or more (OCTCameraChoice take). The session never stays without a camera there.
 final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoDataOutputSampleBufferDelegate,
                                 AVCaptureAudioDataOutputSampleBufferDelegate {
     /// How the session is made, in one place, so that it can be read without a camera.
@@ -339,9 +346,7 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         defer {
             session.commitConfiguration()
         }
-        if session.canSetSessionPreset(plan.preset) {
-            session.sessionPreset = plan.preset
-        }
+        // The preset comes with the camera, after it (attachCamera).
         guard attachCamera(at: position),
               let microphone = AVCaptureDevice.default(for: .audio),
               let micInput = try? AVCaptureDeviceInput(device: microphone),
@@ -362,14 +367,15 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         return true
     }
 
+    /// The camera at `position` into the session, which holds none: the camera first, then the plan's preset, set only
+    /// where the session can take it with that camera; else the wide-angle camera at that side, else the smallest
+    /// format (OCTCameraChoice take). On the session queue, within its configuration.
     private func attachCamera(at position: AVCaptureDevice.Position) -> Bool {
         let plan = VideoMessageCamera.plan
-        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
-              let input = try? AVCaptureDeviceInput(device: camera),
-              session.canAddInput(input) else {
+        guard let camera = OCTCameraChoice.take(OCTCameraChoice.camera(at: position), into: session,
+                                                preset: plan.preset) else {
             return false
         }
-        session.addInput(input)
         follow(camera)
         if (try? camera.lockForConfiguration()) != nil {
             let frame = CMTime(value: 1, timescale: CMTimeScale(plan.fps))

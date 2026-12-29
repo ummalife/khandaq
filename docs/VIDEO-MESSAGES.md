@@ -145,6 +145,12 @@ assumed:
   follows the screen. Before 13.12.2026 the connection was turned a fixed quarter from the sensor: right for most
   iPhone cameras held upright, a quarter to the side for a camera mounted otherwise (Apple: the Center Stage front
   camera of the iPhone 17 line) and for a phone held on its side.
+  The camera at a side is the one a call takes there since 29.12.2026 (task 55, `OCTCameraChoice`): at the front the
+  Center Stage front camera where the phone has one, a builtInUltraWideCamera by Apple's account, where the wide-angle
+  camera was asked for alone. The session takes it first and its preset after it, only where it can take the preset
+  with that camera; else the wide-angle camera takes its place with the preset, as before, else it takes the smallest
+  format of 480 lines or more (`OCTCameraShape`). The shape of its pictures stays as it was, and the centre square is
+  cut of whatever shape they come in.
 - **Android**: the turn of the file is CameraX's turn of the bound camera for the rotation of how the phone is held
   (`CameraInfo.getSensorRotationDegrees` of the rotation an orientation listener reads while the camera records),
   applied to the picture as the sensor gives it; the live circle takes CameraX's turn for the screen (the Preview's

@@ -9,6 +9,8 @@
 #import "OCTLogging.h"
 #import "OCTCaptureLevel.h"
 #import "OCTCameraQuality.h"
+#import "OCTCameraChoice.h"
+#import "OCTCameraShape.h"
 #import "OCTCallVideoLadder.h"
 #import "OCTYuvScale.h"
 
@@ -74,8 +76,9 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     // Disabling captureSession for simulator due to bug in iOS 10.
     // See https://forums.developer.apple.com/thread/62230
 #if ! TARGET_OS_SIMULATOR
+    // KHANDAQ (task 55, 29.12.2026): no preset before the camera: the camera first, then its square or its preset
+    // (setupAndReturnError:). A preset set before a camera that does not give it keeps that camera out of the session.
     _captureSession = [AVCaptureSession new];
-    [self applyCapturePresetForPosition:AVCaptureDevicePositionFront];
     // KHANDAQ (CALL-04): the camera stops giving pictures while the system interrupts its session; the call is told.
     NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
     [center addObserver:self
@@ -144,14 +147,20 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 #else
     AVCaptureDevice *videoCaptureDevice = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
 #endif
-    AVCaptureDeviceInput *videoInput = [AVCaptureDeviceInput deviceInputWithDevice:videoCaptureDevice error:error];
+    // KHANDAQ (task 55, 29.12.2026): the camera first, then its square or the first preset of Camera quality the
+    // session can take with it; else the wide-angle camera at that side, else the smallest format (OCTCameraShape).
+    videoCaptureDevice = [OCTCameraShape takeCamera:videoCaptureDevice
+                                        intoSession:self.captureSession
+                                            presets:[OCTVideoEngine capturePresetsInOrder]
+                                             forUse:OCTCameraShapeUseCall];
 
-    if (! videoInput) {
+    if (! videoCaptureDevice) {
+        if (error) {
+            *error = [NSError errorWithDomain:@"OCTVideoEngine"
+                                         code:1
+                                     userInfo:@{NSLocalizedDescriptionKey: @"No camera could be taken"}];
+        }
         return NO;
-    }
-
-    if ([self.captureSession canAddInput:videoInput]) {
-        [self.captureSession addInput:videoInput];
     }
 
     self.dataOutput.alwaysDiscardsLateVideoFrames = YES;
@@ -212,31 +221,48 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 
     NSArray *inputs = [self.captureSession inputs];
 
+    AVCaptureDevice *before = nil;
     AVCaptureInput *current = [inputs firstObject];
     if ([current isKindOfClass:[AVCaptureDeviceInput class]]) {
         AVCaptureDeviceInput *inputDevice = (AVCaptureDeviceInput *)current;
         if ([inputDevice.device.uniqueID isEqualToString:dev.uniqueID]) {
             return YES;
         }
+        before = inputDevice.device;
     }
 
     for (AVCaptureInput *input in inputs) {
         [self.captureSession removeInput:input];
     }
 
-    AVCaptureDeviceInput *videoInput = [AVCaptureDeviceInput deviceInputWithDevice:dev error:error];
+    // KHANDAQ (task 55, 29.12.2026): the camera first, then its square or the first preset of Camera quality the
+    // session can take with it; else the wide-angle camera at that side, else the smallest format (OCTCameraShape).
+    // Where the session takes no camera at that side, the camera before is taken again: it never stays without one.
+    NSArray<AVCaptureSessionPreset> *presets = [OCTVideoEngine capturePresetsInOrder];
+    AVCaptureDevice *taken = [OCTCameraShape takeCamera:dev
+                                            intoSession:self.captureSession
+                                                presets:presets
+                                                 forUse:OCTCameraShapeUseCall];
+    const BOOL switched = (taken != nil);
 
-    if (! videoInput) {
+    if (! switched) {
+        taken = [OCTCameraShape takeCamera:before
+                               intoSession:self.captureSession
+                                   presets:presets
+                                    forUse:OCTCameraShapeUseCall];
+        if (error) {
+            *error = [NSError errorWithDomain:@"OCTVideoEngine"
+                                         code:2
+                                     userInfo:@{NSLocalizedDescriptionKey: @"No camera at that side could be taken"}];
+        }
+    }
+
+    if (! taken) {
         return NO;
     }
 
-    if (! [self.captureSession canAddInput:videoInput]) {
-        return NO;
-    }
-
-    [self.captureSession addInput:videoInput];
-
-    [self applyCapturePresetForDevice:dev];
+    // The camera the session holds from here on.
+    dev = taken;
 
 #if TARGET_OS_IPHONE
     self.captureFromFrontCamera = (dev.position != AVCaptureDevicePositionBack);
@@ -245,41 +271,33 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
     // of its own.
     [self followLevelOfCamera:dev];
 
-    return YES;
+    return switched;
 }
 
 // KHANDAQ (calls, VI3 and F4 of docs/DESIGN-call-quality.md): the sizes a call's camera is asked for, first the one it
 // can give. Task 55 (section 8): those of Camera quality of Settings > Calls (OCTCameraQuality), as on Android and the
 // desktop, HD 1280x720 by default or Full HD 1920x1080 where the camera of calls gives it, each with the smaller after
 // it. It was Camera resolution, Standard 640x480 by default or HD; before that the iFrame 960x540, with no row.
+// KHANDAQ (calls, 27.11): both cameras send the same size; the back one sent 1920x1080 and the front one 1280x720. At
+// low rates the smaller picture is the clearer one: measured offline with this VP8 encoder, 600 kbit/s give quantizer
+// 26 at 960x540 and 31 at 1280x720, 300 kbit/s 37 against 50. Since task 55 the camera opens at the size of Camera
+// quality and the ladder sends fewer lines while the rate is low (captureOutput).
 + (NSArray<AVCaptureSessionPreset> *)capturePresetsInOrder
 {
     return [OCTCameraQuality capturePresetsForChoice:[OCTCameraQuality effectiveChoice]];
 }
 
-- (void)applyCapturePresetForPosition:(AVCaptureDevicePosition)position
+// KHANDAQ (task 55, 29.12.2026): the format of the camera in use, after its input and before its session runs: the
+// square format and the tall shape of the front camera that stands upright, in place of the preset, which is never set
+// over them; else the first preset of Camera quality the session can take with it, as before; else the format it has
+// (OCTCameraShape).
+- (void)applyCaptureFormatForDevice:(AVCaptureDevice *)dev
 {
 #if ! TARGET_OS_SIMULATOR
-    // KHANDAQ (calls, 27.11): both cameras send the same size; the back one sent 1920x1080 and the front one
-    // 1280x720. At low rates the smaller picture is the clearer one: measured offline with this VP8 encoder, 600 kbit/s
-    // give quantizer 26 at 960x540 and 31 at 1280x720, 300 kbit/s 37 against 50. Since task 55 the camera opens at the
-    // size of Camera quality and the ladder sends fewer lines while the rate is low (captureOutput).
-    for (AVCaptureSessionPreset preset in [OCTVideoEngine capturePresetsInOrder]) {
-        if ([self.captureSession canSetSessionPreset:preset]) {
-            self.captureSession.sessionPreset = preset;
-            return;
-        }
-    }
-#endif
-}
-
-- (void)applyCapturePresetForDevice:(AVCaptureDevice *)dev
-{
-#if ! TARGET_OS_SIMULATOR
-    if (dev == nil) {
-        return;
-    }
-    [self applyCapturePresetForPosition:dev.position];
+    [OCTCameraShape setUpCameraInUse:dev
+                           ofSession:self.captureSession
+                             presets:[OCTVideoEngine capturePresetsInOrder]
+                              forUse:OCTCameraShapeUseCall];
 #endif
 }
 
@@ -301,8 +319,9 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
         }
         [self allowCameraWhileMultitasking];
 #if TARGET_OS_IPHONE
-        // KHANDAQ (task 55): the sizes of Camera quality as it is now: a change counts from the next call.
-        [self applyCapturePresetForDevice:[self cameraInUse]];
+        // KHANDAQ (task 55): the sizes of Camera quality as it is now: a change counts from the next call. Since
+        // 29.12.2026 the square and the tall shape of the front camera that stands upright in their place.
+        [self applyCaptureFormatForDevice:[self cameraInUse]];
 #endif
         [self.captureSession startRunning];
     });
@@ -1025,14 +1044,9 @@ static const int64_t kOCTQAFramesPerSecond = 30;
 {
     OCTLogVerbose(@"getDeviceForPosition");
 
-    NSArray *devices = [AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo];
-    for (AVCaptureDevice *device in devices) {
-        if ([device position] == position) {
-            return device;
-        }
-    }
-
-    return nil;
+    // KHANDAQ (task 55, 29.12.2026): one rule with a group's live video and a video message (OCTCameraChoice): the
+    // first camera the system lists at the side, as before; at the front the one that stands upright, where one does.
+    return [OCTCameraChoice cameraAtPosition:position];
 }
 
 - (void)registerOrientationNotification

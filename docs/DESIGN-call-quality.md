@@ -174,6 +174,7 @@ permission), Full HD stands greyed in the segment and takes no tap, the line "Fu
 device." stands under the segment, and a Full HD kept from before acts as HD. On iOS the camera's device says whether
 it takes the session preset of 1920x1080 (`AVCaptureDevice`, asked once: no capture session, no permission, no
 question to the person), VoiceOver says the option dimmed, and the simulator, which has no camera, has no Full HD.
+Of the front camera that stands upright, Full HD is a square format of 1920 or larger in 9x16 (8.5).
 On the desktop the camera of calls is the Video device of Settings > Calls; it gives Full HD where its modes hold
 1920x1080 at 24 to 60 frames a second (`CallVideoMode::givesFullHd`; the modes are read from the device, which is
 not opened for them). Full HD stands in `ink-3` there and takes neither a click nor an arrow; a computer with no
@@ -186,6 +187,8 @@ lines or more.
 | A call's video climbs to, on Wi-Fi and on a network the phone does not name | 2000 kbit/s | 4000 kbit/s |
 | A call's video climbs to on a mobile network | 1000 kbit/s, 400 on a link under 1500 (as before) | the same |
 | A video recorded in the app | into 1280x720, at 2000 kbit/s | into 1920x1080, at 4000 kbit/s |
+
+On iOS the front camera that stands upright opens at a square in 9x16 in place of these presets (8.5).
 
 A call's video starts at 600 kbit/s as before (VI1). A network the phone does not name took the mobile ceiling; it
 takes the ceiling of Wi-Fi now, as on iOS and the desktop. iOS takes the same ceilings as Android (`OCTCallNetwork`):
@@ -284,10 +287,40 @@ of a circle opens at the size of the choice, and the circle is the square of the
 
 ### 8.4 Not handled here
 
-- The live video of a group (CALL-03) keeps its own 640x480.
+- The live video of a group (CALL-03) keeps its own 640x480 (from the front camera that stands upright, 3x4 of a
+  square of 1280, which 480x640 takes whole, 8.5).
 - The limit of 2700 kbit/s of zoff's toxav (section 8, under the table), on the desktop and on Android: raising it is
   an item of its own (the two copies of the fork, `scripts/check-toxav-calls.py`, the native libraries of Android).
 - Android keeps a video recorded in Saved Messages as the camera wrote it: its copy into Saved Messages does not go
   through the preparation of a send (by the code).
 - The second space (DESIGN-spaces.md): on Android Camera quality is the space's own, as its other settings; on iOS the
   call settings are the device's, one for both spaces. Both spaces stay behind the switch of the build.
+
+### 8.5 The front camera that stands upright (iOS, 29.12.2026)
+
+The Center Stage front camera, by Apple's account (WWDC26 session 341), is a builtInUltraWideCamera at the front with a
+square sensor mounted upright: its pictures stand level at the turn of 0, and with a preset an upright phone showed
+and sent them wider than tall. Its square formats, 1280 up to 4032 a side, switch the shape of their pictures while it
+runs (`dynamicAspectRatio`, iOS 26), cutting it out of the square. From iOS 26 that camera takes, in place of the
+preset, the smallest square format of the side asked or larger that switches to the tall shape, takes 30 frames a
+second and gives 8 bits 4:2:0, and is asked for that shape under the same lock, the format first (`OCTCameraShape`):
+
+| | HD | Full HD |
+|---|---|---|
+| A call | 9x16 of a square of 1280 | 9x16 of a square of 1920, else of 1280 |
+| A group's live video | 3x4 of a square of 1280 | the same |
+
+A session takes its camera in one place (`OCTCameraShape`): a call as it sets its camera up and on a switch of camera, a
+group's live video as it starts and on Flip, a circle as it opens. The camera comes first; then its square in place of
+the preset, or a preset, set only where the session can take it with that camera (`canSetSessionPreset`), so that no
+preset set before keeps a camera out. A camera that takes none of the presets gives its place to the wide-angle camera
+at its side, which takes the preset as before; where there is none, or it takes none either, the camera takes the
+smallest format of 480 lines or more, at 30 frames a second in 8 bits, through its format. The session holds a camera
+wherever one can be added. As a call starts, its camera in use takes its square again, else its preset; a preset is
+never set over the square. Where no square fits, and on every other camera, the preset as before. A call, a group's
+live video and a circle take their camera by one rule (`OCTCameraChoice`): the first the system lists at the side, as a
+call took it; at the front, with the wide-angle and ultra-wide cameras a discovery finds there after them, the first
+that stands upright. A circle asks no square, keeps its shape and cuts its centre square as before. Each session writes
+one line in the log, a Release build too ("camera shape": the use, the side, type and format of the camera, its square
+formats, what was asked, what was done and the way the session took). Not seen on a device here: the simulator has no
+camera; to be checked in TestFlight on a phone with such a camera.

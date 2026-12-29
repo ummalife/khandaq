@@ -68,6 +68,10 @@ typedef NS_ENUM(NSInteger, OCTCameraQualityChoice) {
 /// 1920x1080, 1280x720 then 640x480 for Full HD; 1280x720 then 640x480 for HD.
 + (NSArray<NSString *> *)capturePresetsForChoice:(OCTCameraQualityChoice)choice NS_SWIFT_NAME(capturePresets(for:));
 
+/// Task 55 (29.12.2026): the sides of the square formats the front camera that stands upright is asked for in a call
+/// with `choice` in force, the first it gives (OCTCameraShape): 1920 then 1280 for Full HD, 1280 for HD.
++ (NSArray<NSNumber *> *)squareSidesForChoice:(OCTCameraQualityChoice)choice NS_SWIFT_NAME(squareSides(for:));
+
 @end
 
 NS_ASSUME_NONNULL_END

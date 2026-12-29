@@ -497,7 +497,9 @@ has it.
    row of a caption by its date (7.1), 1 ms after the row of its file or after the row of the caption before it,
    or by the edit opened on its picture; so a text of ours dated 1 ms after the last row of a caption is one too.
    A caption that went in the fields of its file's BEGIN (docs/LARGE-FILES.md section 11.4) has no Edit, on any
-   row of it.
+   row of it. Where rule 7 decides for its file as its first BEGIN goes (11.4 there), a row of a caption that waits
+   changes only within the room of that BEGIN's fields, with the words of the other rows: past it, the Save says
+   Too long.
 3. **Delete for everyone** sends 0x42 for each part, which a client before this version takes part by part. A client
    of this version takes any delete of a part of a whole, 0x42, a moderator's or the end of its timer, as the delete of
    the whole: all of its parts go, each with its tombstone. **Delete for me** takes all its parts too. A delete of a

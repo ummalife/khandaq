@@ -913,9 +913,10 @@ carries no fields.
 **Who writes them.** No client writes these fields yet. iOS reads them (29.12.2026), in a BEGIN of v1 and of v2
 and in the tail of the record of a file, and Android reads them. Android writes them under a switch that stays off
 until the readers of iOS and the desktop are in the stores (29.12.2026): while it is off, Android sends a caption
-there as section 12 rule 7 there says. The levels after these:
-- On Android the preview of a send keeps Send off for a caption with no room, and a caption that waits changes in
-  place only within it (Too long, below). A level of one line then turns the switch on.
+there as section 12 rule 7 there says. With it on, the preview of a send and an edit of a caption that waits keep the
+caption within its room (Too long, below), and a caption whose file sends no BEGIN stays with the file (One way a
+file, below). The levels after these:
+- On Android a level of one line turns the switch on.
 - iOS writes them once its own sends go by rule 7 there.
 - The desktop reads them. It writes none while its sends do not go by rule 7.
 
@@ -961,13 +962,19 @@ which is drawn as section 11.1 draws it. A client that sends a file of one packe
   less 2 for each message has no room in a tail. The preview of a send of a file to a group where rule 7 would decide
   now keeps Send off for either and says "The caption is too long: shorten it", as the field of an album does
   (DESIGN-media-albums.md), and a caption that waits takes no change in place past either (docs/LONG-TEXTS.md 7.6,
-  rule 2). When the group comes to be such between Send and the first BEGIN, such a caption never goes: its rows stay
-  in the author's log with the mark of a message that did not go, and offer no Send again.
+  rule 2). Android weighs a caption there in the rows its send writes it in, the block of the send's topic opening
+  each, in the fields of the first BEGIN of the last item: of v1 or of v2 by the size of that item, and of v1 until
+  the size is read. When the group comes to be such between Send and the first BEGIN, such a caption never goes: its
+  rows stay in the author's log with the mark of a message that did not go, and offer no Send again.
 
 **One way a file.** The way is taken once for a file, as its first BEGIN goes. Then every BEGIN of the file carries the
 same fields: each attempt, Send again, a resume, a BEGIN to a member that comes, the answer to a REQUEST, and the
 answer of a member that holds the file, which sends the tail as it keeps it (section 12 rule 7 there). An album
 carries its caption in the fields of item count minus 1 (DESIGN-media-albums.md 2.3), and its other items none.
+Where rule 7 decides for a file whose offer sends no first BEGIN, its caption stays with the file once it no longer
+waits for the offer: its rows take the mark of a message that did not go and offer no Send again, and the first
+BEGIN of the file, by its Send again, carries them in its fields. A caption whose send writes no row of a file, as
+when every file of it was refused, goes as a text (docs/LONG-TEXTS.md 7.1): there is no file for it to stay with.
 
 **Signed.** The fields of a tail of v1 are bytes of that tail: the author's signature covers them (`sha256(tail)`,
 section 12 rule 1 there), the record of the file carries them with the tail (rule 4), and no other member can change

@@ -599,13 +599,17 @@ final class CircleOverlay extends FrameLayout
         sayPreview();
     }
 
-    /** The preview pauses where it stands, or plays on from there. */
+    /**
+     * The preview pauses where it stands, or plays on from there. KHANDAQ (APP-13 a15): in a call with no sound,
+     * from then on.
+     */
     void togglePreview()
     {
         if (player == null)
         {
             return;
         }
+        quiet(player, KhandaqSounds.inCall(getContext()));
         toggle(player);
         sayPreview();
     }
@@ -620,6 +624,45 @@ final class CircleOverlay extends FrameLayout
         else
         {
             player.play();
+        }
+    }
+
+    /**
+     * KHANDAQ (APP-13 a15): a screen over the conversation: the preview pauses where it stands and says Play, its
+     * Send and Delete as they were; after a call's screen with no sound from then on, the file keeping its sound.
+     */
+    void hold(final boolean call)
+    {
+        if (player == null)
+        {
+            return;
+        }
+        hold(player, call);
+        sayPreview();
+    }
+
+    /** The player of a preview under a screen: paused, and with no sound from then on after a call's. */
+    static void hold(final Player player, final boolean call)
+    {
+        player.pause();
+        quiet(player, call);
+    }
+
+    /** KHANDAQ (APP-13 a15): back on the screen, still paused: with a call on, no sound from then on. */
+    void quiet(final boolean call)
+    {
+        if (player != null)
+        {
+            quiet(player, call);
+        }
+    }
+
+    /** With a call on, the player's sound off from then on; the file keeps its sound. */
+    static void quiet(final Player player, final boolean call)
+    {
+        if (call)
+        {
+            player.setVolume(0f);
         }
     }
 
@@ -695,6 +738,12 @@ final class CircleOverlay extends FrameLayout
     boolean previewPlays()
     {
         return player != null && player.getPlayWhenReady();
+    }
+
+    /** The preview's volume: 1 with its sound, 0 with none (APP-13 a15); 1 where there is none. */
+    float previewVolume()
+    {
+        return (player == null) ? 1f : player.getVolume();
     }
 
     Rect circleBox()

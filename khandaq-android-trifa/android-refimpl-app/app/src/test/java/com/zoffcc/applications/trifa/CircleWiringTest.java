@@ -72,7 +72,6 @@ public class CircleWiringTest
             assertTrue(chat, source.contains("AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder("));
             assertTrue(chat, source.contains("if (CircleChat.clicked("));
             assertTrue(chat, source.contains("if (CircleChat.onPermissionsResult(this, requestCode))"));
-            assertTrue(chat, source.contains("CircleRecorder.leave();"));
             assertTrue(chat, source.contains("CirclePlayback.stopAll();"));
             // Sent as any file is, under its name, its tag the file id of every offer (DESIGN-media-albums.md 2.5).
             assertTrue(chat, source.contains("MediaAlbumSend.writing(new String[]{tagHex, name},"));
@@ -82,6 +81,38 @@ public class CircleWiringTest
         assertTrue(access.contains("{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}"));
         assertTrue(access.contains("R.string.circle_needs_access"));
         assertTrue(access.contains("R.string.air_call_open_settings"));
+    }
+
+    /**
+     * KHANDAQ (APP-13 a15; docs/VIDEO-MESSAGES.md sections 1 and 6): both conversations hold their circle under a
+     * screen over them at onPause, where a circle that records is dropped, take it back at onResume, where another
+     * conversation's circle goes, let it go with them at onDestroy, and sweep the files left by an app the system
+     * stopped at onCreate; a new circle's name is kept as this process's before its file is made, which the sweep
+     * keeps. CirclePreviewHoldTest runs the work.
+     */
+    @Test
+    public void both_conversations_hold_their_circle_under_a_screen_and_let_it_go_with_them()
+    {
+        for (final String chat : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
+        {
+            final String source = read(JAVA + chat);
+            ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source, "protected void onCreate(")),
+                                       "super.onCreate(savedInstanceState);", "CircleRecorder.sweep(this);");
+            ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source, "protected void onPause()")),
+                                       "super.onPause();", "CircleRecorder.away(this);",
+                                       "CirclePlayback.stopAll();");
+            ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source, "protected void onResume()")),
+                                       "super.onResume();", "CircleRecorder.back(this);");
+            ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.body(source, "protected void onDestroy()")),
+                                       "CircleRecorder.gone(this);", "super.onDestroy();");
+            assertFalse(chat, source.contains("CircleRecorder.leave("));
+        }
+        final String recorder = ChatPinsTest.bare(read(JAVA + "CircleRecorder.java"));
+        assertTrue("a new circle's name kept before its file is made",
+                   ChatPinsTest.body(recorder, "privatebooleanbegin(").contains("finalFilefile=newFile(dir);"));
+        assertEquals("the name is kept, then the file named",
+                     "{finalStringname=VideoMessages.newFileName(RANDOM);MADE.add(name);returnnewFile(dir,name);}",
+                     ChatPinsTest.body(recorder, "staticFilenewFile(finalFiledir)"));
     }
 
     @Test

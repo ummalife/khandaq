@@ -88,15 +88,20 @@ button, as in another messenger, in every conversation: with a person, in a grou
 **The preview** (a locked recording only): the circle plays with sound, looping, in the middle of the screen; Send and
 Delete (Delete asks nothing: recording again is as easy). Nothing goes until Send. A tap on the circle pauses it where
 it stands and the next plays it on from there (v1.3, task 47; Send and Delete stay as they are); off the screen it is
-silent and back on it plays on, unless a tap paused it. To a screen reader the circle is a button that says what it
-does, Pause while it plays and Play while it is paused, in the words a circle in the log has for them, and its double
-tap is the tap.
+silent and back on it plays on, unless a tap paused it, where on Android a screen over the conversation pauses it
+until a tap (APP-13 a15, below). To a screen reader the circle is a button that says what it does, Pause while it
+plays and Play while it is paused, in the words a circle in the log has for them, and its double tap is the tap.
 
 **A call's screen** coming over the app drops a live voice note or circle, held or locked, with nothing said and
 nothing sent, so that the finger lifted to answer sends nothing, as Android's going screen does; the preview of a
-circle pauses with no sound and stays with its Send and Delete, where Android deletes it with any screen that comes
-over the conversation (`CircleRecorder.leave` from `onPause`), a candidate for Android, which loses the recording so
-to a dialog or the recent apps as much as to a call (APP-13 i25, 26.12.2026; on iOS `CallScreen.willShow`).
+circle pauses with no sound and stays with its Send and Delete (APP-13 i25, 26.12.2026; on iOS
+`CallScreen.willShow`). On Android any screen that comes over the conversation, a call's, a dialog or the recent
+apps, holds the preview so (APP-13 a15, 29.12.2026, `CircleRecorder.away` from `onPause`): paused, it says Play and
+keeps its Send and Delete, and with a call on its sound is off from then on, the file keeping its sound; back on the
+conversation it stays paused until a tap. A circle stopped and still being finished when the screen comes over goes
+on to its preview, held so; a live one is dropped as before. A circle stopped for its preview whose conversation goes
+while it is finished (Back, another conversation, the screen built again) is not kept: its file is deleted, and
+nothing is said; one let go to be sent still goes.
 
 **Access.** The camera and the microphone are both needed. The first hold asks for what is missing (the camera first,
 then the microphone); the answer comes after the finger has left, so a recording starts only while its hold is on and
@@ -311,7 +316,8 @@ in its viewer with the same libraries since MED-04 (10.12.2026); a circle keeps 
   in any direction of the interface).
 - **Privacy:** recording happens only while the hold or the lock is on; the camera is released the moment it ends.
   Nothing of a circle is written before Send but its own file in the app's private storage, deleted on Delete or
-  Cancel. Logs name no path, no file name and no length of a person's circle beyond the step that failed.
+  Cancel; on Android also as its conversation goes, and one an app stopped before left as a conversation next opens
+  (APP-13 a15). Logs name no path, no file name and no length of a person's circle beyond the step that failed.
 
 ## 7. The desktop: what its build has, and how it records
 

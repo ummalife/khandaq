@@ -16,6 +16,8 @@ import org.khandaq.messenger.R;
 
 import java.io.File;
 import java.security.SecureRandom;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.LongSupplier;
@@ -28,6 +30,9 @@ import java.util.function.LongSupplier;
  * sends and Delete deletes. At a minute it stops by itself, as if lifted or stopped. The file lives in the app's
  * private cache until it is sent (the conversation copies it, as a voice note) or deleted, and nothing else of it is
  * written. One recording at a time, on the main thread; the file is finished and sent on a thread of its own.
+ * KHANDAQ (APP-13 a15): a screen over the conversation holds its preview, paused (away, back); the circle goes with
+ * its conversation (gone, and another conversation in front), and the files of circles that an app the system
+ * stopped left are deleted as a conversation opens (sweep).
  */
 final class CircleRecorder implements CircleOverlay.Actions
 {
@@ -40,6 +45,14 @@ final class CircleRecorder implements CircleOverlay.Actions
         return t;
     });
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    /**
+     * KHANDAQ (APP-13 a15): the names of the circles this process began, each kept before its file is made
+     * (newFile), from any thread; the sweep keeps their files and those finish() makes of them.
+     */
+    private static final Set<String> MADE = ConcurrentHashMap.newKeySet();
+    /** The files finish() makes of a circle's own: its retry, and the scratch of its cleaning. */
+    private static final String RETRY = "retry_";
+    private static final String CLEAN = ".clean";
 
     /** What a conversation does with a circle that goes. */
     interface Host
@@ -94,6 +107,21 @@ final class CircleRecorder implements CircleOverlay.Actions
     private CircleOverlay overlay;
     @Nullable
     private Made previewing;
+    /**
+     * KHANDAQ (APP-13 a15): a screen came over the conversation: its preview waits there paused, and a circle still
+     * being finished comes to its preview so (hold), until the conversation is on the screen again (back).
+     */
+    private boolean away;
+    /**
+     * KHANDAQ (APP-13 a15): a call was on as a screen came over the conversation or as it came back: the preview has
+     * no sound from then on.
+     */
+    private boolean muted;
+    /**
+     * KHANDAQ (APP-13 a15): the conversation went while the file was being finished (Back, its screen destroyed,
+     * another conversation in front): nothing of it stays, and nothing is said.
+     */
+    private boolean gone;
     private int width;
     private int height;
     /**
@@ -161,7 +189,7 @@ final class CircleRecorder implements CircleOverlay.Actions
             Log.i(TAG, "start: no folder");
             return false;
         }
-        final File file = new File(dir, VideoMessages.newFileName(RANDOM));
+        final File file = newFile(dir);
         mirrorOn = CircleMirror.isOn(PreferenceManager.getDefaultSharedPreferences(activity));
         source = CircleSource.forRecording(activity);
         encoder = new CircleEncoder(file, VideoMessages.VIDEO_KBPS, source.sound());
@@ -370,21 +398,175 @@ final class CircleRecorder implements CircleOverlay.Actions
         }
     }
 
-    /** The conversation goes away: whatever records or waits in its preview is dropped. */
-    static void leave()
+    // ---- a screen over the conversation, and its end (APP-13 a15) ----
+
+    /** What a screen that comes over the conversation, or the conversation's end, does to its circle. */
+    enum Away
+    {
+        /** The preview, or a circle still being finished after Stop, waits under it, paused. */
+        HOLD,
+        /** A circle that records is dropped, nothing sent. */
+        DROP,
+        /** The conversation goes, and its circle with it, the file too, said nowhere. */
+        GONE
+    }
+
+    /**
+     * A screen over the conversation, a call's, a dialog's or the recent apps: a circle that records ({@code live})
+     * is dropped, as before; the preview, and a circle still being finished after Stop, wait under it, paused. With
+     * the conversation finishing (Back) its circle goes.
+     */
+    @VisibleForTesting
+    static Away away(final boolean live, final boolean finishing)
+    {
+        if (finishing)
+        {
+            return Away.GONE;
+        }
+        return live ? Away.DROP : Away.HOLD;
+    }
+
+    /** The conversation's onPause: a screen comes over it, or it goes (away(boolean, boolean)). */
+    static void away(final Activity activity)
     {
         final CircleRecorder r = current;
-        if (r != null)
+        if (r == null || r.activity != activity)
         {
-            if (r.previewing != null)
-            {
-                r.delete();
-            }
-            else
-            {
+            return;
+        }
+        switch (away(!r.ending, activity.isFinishing()))
+        {
+            case DROP:
                 r.drop(false);
+                return;
+            case GONE:
+                r.goneNow();
+                return;
+            case HOLD:
+            default:
+                r.hold();
+        }
+    }
+
+    /**
+     * The conversation's onResume: its preview stays paused and plays on at the first tap, with no sound once a call
+     * was seen; the circle of another conversation goes, one circle being in the app at a time.
+     */
+    static void back(final Activity activity)
+    {
+        final CircleRecorder r = current;
+        if (r == null)
+        {
+            return;
+        }
+        if (r.activity != activity)
+        {
+            r.goneNow();
+            return;
+        }
+        r.away = false;
+        r.muted = r.muted || KhandaqSounds.inCall(activity);
+        if (r.previewing != null && r.overlay != null)
+        {
+            r.overlay.quiet(r.muted);
+        }
+    }
+
+    /** The conversation's onDestroy, its screen built again too: its circle goes with it. */
+    static void gone(final Activity activity)
+    {
+        final CircleRecorder r = current;
+        if (r != null && r.activity == activity)
+        {
+            r.goneNow();
+        }
+    }
+
+    /**
+     * The conversation's onCreate: the files of circles that an app the system stopped left in the cache are
+     * deleted, after what waits on the worker thread; the circles this process began stay, one begun while the sweep
+     * waits too, as their names are read when it runs.
+     */
+    static void sweep(final Context context)
+    {
+        final Context app = context.getApplicationContext();
+        final File dir = new File(context.getCacheDir(), DIR);
+        WORK.execute(() -> sweepNow(app, dir, MADE));
+    }
+
+    /** The file of a new circle in {@code dir}, its name kept as one this process began before the file is made. */
+    static File newFile(final File dir)
+    {
+        final String name = VideoMessages.newFileName(RANDOM);
+        MADE.add(name);
+        return new File(dir, name);
+    }
+
+    /**
+     * A screen comes over the conversation: the preview pauses where it stands and says Play (CircleOverlay.hold).
+     */
+    private void hold()
+    {
+        away = true;
+        muted = muted || KhandaqSounds.inCall(activity);
+        if (previewing != null && overlay != null)
+        {
+            overlay.hold(muted);
+        }
+    }
+
+    /** The conversation goes: the preview with its file, a circle that records, or one still being finished. */
+    private void goneNow()
+    {
+        if (previewing != null)
+        {
+            delete();
+        }
+        else if (!ending)
+        {
+            drop(false);
+        }
+        else
+        {
+            // Off the screen now; its file is deleted once it is made, and nothing is said (finished).
+            gone = true;
+            close();
+        }
+    }
+
+    /**
+     * On the worker thread: each file in {@code dir} but those of the circles named in {@code names} is deleted, and
+     * only in a folder of the app's own (DeleteGuard): one the guard refuses keeps all it holds.
+     */
+    private static void sweepNow(final Context context, final File dir, final Set<String> names)
+    {
+        final File[] files = DeleteGuard.allows(context, dir) ? dir.listFiles() : null;
+        if (files == null)
+        {
+            return;
+        }
+        for (final File f : files)
+        {
+            if (!madeHere(names, f.getName()) && !f.delete())
+            {
+                Log.i(TAG, "sweep: not deleted");
             }
         }
+    }
+
+    /** Whether {@code fileName} is a file of a circle named in {@code names}: its own, its retry, their cleaning. */
+    private static boolean madeHere(final Set<String> names, final String fileName)
+    {
+        String name = fileName;
+        if (name.startsWith(".") && name.endsWith(CLEAN))
+        {
+            name = name.substring(1, name.length() - CLEAN.length());
+        }
+        if (name.startsWith(RETRY))
+        {
+            name = name.substring(RETRY.length());
+        }
+        return names.contains(name);
     }
 
     // ---- the end ----
@@ -422,14 +604,28 @@ final class CircleRecorder implements CircleOverlay.Actions
         if (made == null)
         {
             close();
-            host.say(R.string.circle_failed);
+            // KHANDAQ (APP-13 a15): nothing is said over a conversation that went.
+            if (!gone)
+            {
+                host.say(R.string.circle_failed);
+            }
             return;
         }
-        switch (then(after, overlay != null && !activity.isFinishing()))
+        switch (then(after, !gone && overlay != null && !activity.isFinishing()))
         {
             case PREVIEW:
                 previewing = made;
                 overlay.showPreview(made.file);
+                // KHANDAQ (APP-13 a15): finished under a screen over the conversation, it waits there held; on the
+                // screen, with no sound once a call was seen.
+                if (away)
+                {
+                    hold();
+                }
+                else
+                {
+                    overlay.quiet(muted);
+                }
                 return;
             case SEND:
                 close();
@@ -451,15 +647,15 @@ final class CircleRecorder implements CircleOverlay.Actions
     }
 
     /**
-     * A held one goes; a locked one waits in its preview while its conversation is on screen, and nothing of it goes
-     * without Send: with the conversation gone it is deleted.
+     * A held one goes; a locked one waits in its preview while its conversation stands, on the screen or under a
+     * screen over it (APP-13 a15), and nothing of it goes without Send: with the conversation gone it is deleted.
      */
     @VisibleForTesting
-    static Then then(final VideoMessages.After after, final boolean onScreen)
+    static Then then(final VideoMessages.After after, final boolean stands)
     {
         if (after == VideoMessages.After.PREVIEW)
         {
-            return onScreen ? Then.PREVIEW : Then.FORGET;
+            return stands ? Then.PREVIEW : Then.FORGET;
         }
         return (after == VideoMessages.After.SEND) ? Then.SEND : Then.FORGET;
     }
@@ -536,7 +732,7 @@ final class CircleRecorder implements CircleOverlay.Actions
         CapStep step = capStep(file.length(), false);
         if (step == CapStep.RETRY)
         {
-            final File again = new File(file.getParentFile(), "retry_" + file.getName());
+            final File again = new File(file.getParentFile(), RETRY + file.getName());
             final boolean made = CircleReencode.run(file, again, VideoMessages.RETRY_VIDEO_KBPS);
             forget(file);
             if (!made)
@@ -560,7 +756,7 @@ final class CircleRecorder implements CircleOverlay.Actions
         // for sending). Our encoder writes no place and no device, so one this cannot walk still goes.
         try
         {
-            MediaMetadata.cleanFile(file, new File(file.getParentFile(), "." + file.getName() + ".clean"));
+            MediaMetadata.cleanFile(file, new File(file.getParentFile(), "." + file.getName() + CLEAN));
         }
         catch (MediaMetadata.Unreadable | java.io.IOException e)
         {

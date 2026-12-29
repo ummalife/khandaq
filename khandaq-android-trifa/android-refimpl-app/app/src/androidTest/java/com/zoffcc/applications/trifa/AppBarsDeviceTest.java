@@ -42,10 +42,11 @@ import static org.junit.Assert.assertTrue;
  * person's screens are drawn from Android 11 and not before, nor on a side whose screens hold Apply, whose other
  * seeds are drawn all the same; their bars are drawn on every version: the header of a page and the status bar over
  * it, and on the main screen the tabs, the header of each tab, the band of no network over the header of Chats while
- * it shows and the system bars beside them. Each is read in the code and in a picture of the screen. The colours go
- * into the test profile (MainScreenDevice) as they reach a person until Your colours shows bars and screens (level
- * 5): in a look imported, since Apply of Your colours keeps the bars and screens stored; the pictures stay in the
- * app's files/app-bars.
+ * it shows and the system bars beside them, and in a conversation (Saved Messages) its header, the status bar over it
+ * and the band under it. Each is read in the code and in a picture of the screen. The colours go into the test
+ * profile (MainScreenDevice) as they reach a person until Your colours shows bars and screens (level 5): in a look
+ * imported, since Apply of Your colours keeps the bars and screens stored; the pictures stay in the app's
+ * files/app-bars.
  */
 @RunWith(AndroidJUnit4.class)
 public class AppBarsDeviceTest
@@ -199,6 +200,85 @@ public class AppBarsDeviceTest
             instrumentation.runOnMainSync(tabs.get(0)::performClick);
             MainScreenDevice.settle();
         }
+    }
+
+    @Test
+    public void a_conversation_draws_its_header_the_status_bar_and_the_band_under_it_on_the_bars()
+    {
+        for (final String choice : new String[]{ProfileAppearance.LIGHT, ProfileAppearance.DARK})
+        {
+            final boolean night = ProfileAppearance.DARK.equals(choice);
+            final String side = night ? "dark: " : "light: ";
+            final MainActivity shown = look(seeds("bars", "#00675a"), seeds("bars", "#0a3537"), choice);
+            final int[] bars = ProfileAppearance.barsInForce(night);
+            assertNotNull(side + "the bars in force", bars);
+            final int bar = role(bars, AirBars.BAR);
+            final MessageListActivity chat = savedMessages(shown);
+            try
+            {
+                final AtomicReference<Rect> header = new AtomicReference<>();
+                final AtomicReference<Rect> bandShown = new AtomicReference<>();
+                instrumentation.runOnMainSync(() -> {
+                    final Toolbar toolbar = chat.findViewById(R.id.toolbar);
+                    assertNotNull(side + "the header", toolbar);
+                    assertEquals(side + "the header is the bar", hex(bar), hex(colourOf(toolbar.getBackground())));
+                    final TextView name = chat.findViewById(R.id.ml_maintext);
+                    assertNotNull(side + "the name", name);
+                    assertEquals(side + "the name in the bar's ink", hex(role(bars, AirBars.INK)),
+                                 hex(name.getCurrentTextColor()));
+                    assertEquals(side + "the status bar is the bar", hex(bar),
+                                 hex(chat.getWindow().getStatusBarColor()));
+                    header.set(MainScreenDevice.onScreen(toolbar));
+                    // Without a network, as on these runs, the band stands under the header, a bar too.
+                    final View band = chat.findViewById(R.id.air_no_network_band);
+                    if (band != null && band.isShown() && band.getHeight() > 0)
+                    {
+                        assertEquals(side + "the band of no network", hex(bar), hex(colourOf(band.getBackground())));
+                        bandShown.set(MainScreenDevice.onScreen(band));
+                    }
+                });
+                final Bitmap picture = MainScreenDevice.shot(chat, FOLDER, (night ? "dark" : "light") + "-saved");
+                assertNotNull(side + "a picture", picture);
+                final Insets system = MainScreenDevice.systemBars(chat);
+                assertEquals(side + "the status bar in the picture", hex(bar),
+                             hex(MainScreenDevice.mostOf(picture, new Rect(0, 0, picture.getWidth(), system.top))));
+                assertEquals(side + "the header in the picture", hex(bar),
+                             hex(MainScreenDevice.mostOf(picture, header.get())));
+                final Rect band = bandShown.get();
+                if (band != null)
+                {
+                    assertTrue(side + "the band under the header", band.top >= header.get().bottom);
+                    assertEquals(side + "the band of no network in the picture", hex(bar),
+                                 hex(MainScreenDevice.mostOf(picture, band)));
+                }
+            }
+            finally
+            {
+                close(chat);
+            }
+        }
+    }
+
+    /**
+     * Saved Messages, the conversation every profile has, opened over the main screen as its row opens it
+     * (FavoritesChatHelper.openChat), once it stands in front.
+     */
+    @NonNull
+    private static MessageListActivity savedMessages(@NonNull final MainActivity main)
+    {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> FavoritesChatHelper.openChat(main));
+        final AtomicReference<MessageListActivity> shown = new AtomicReference<>();
+        for (int i = 0; i < 40 && shown.get() == null; i++)
+        {
+            MainScreenDevice.settle();
+            final Activity now = MainScreenDevice.resumed();
+            if (now instanceof MessageListActivity)
+            {
+                shown.set((MessageListActivity) now);
+            }
+        }
+        assertNotNull("Saved Messages in front", shown.get());
+        return shown.get();
     }
 
     /**

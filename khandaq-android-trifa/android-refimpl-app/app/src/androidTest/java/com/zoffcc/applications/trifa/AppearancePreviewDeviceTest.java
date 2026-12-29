@@ -184,12 +184,14 @@ public class AppearancePreviewDeviceTest
     public void talkback_hears_the_preview_of_your_colours_as_one_element()
     {
         open(String.format(YOURS, BARS_AND_SCREENS));
+        // A keyboard's mode before the screen, as in AppearanceFocusDeviceTest: before Android 13 a window that has
+        // its focus learns the mode only at its next change of focus or from a key, and a change made after that
+        // does not reach it.
+        instrumentation.setInTouchMode(false);
         try (ActivityScenario<AirColoursActivity> screen = ActivityScenario.launch(AirColoursActivity.class))
         {
             final Activity shown = shownOf(screen);
             final ViewGroup card = waitForCard(shown);
-            instrumentation.setInTouchMode(false);
-            settle();
             final boolean[] keyboard = onMain(() -> {
                 final boolean took = card.requestFocus();
                 return new boolean[]{took, card.isFocused(), card.findFocus() == card};

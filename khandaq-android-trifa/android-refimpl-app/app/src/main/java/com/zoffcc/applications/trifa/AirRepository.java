@@ -1097,7 +1097,8 @@ final class AirRepository
         }
 
         final AirModel.Reach reach = friendReach(friend, publicKey, nowSeconds, selfLinkSettling).known(network);
-        final Message last = lastDirectMessage(publicKey);
+        final List<Message> near = new ArrayList<>(ChatListMediaLine.NEAR);
+        final Message last = lastDirectMessage(publicKey, near);
         final long activity = last == null ? 0L : effectiveTimeMs(last);
         // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none, as an empty one.
         final String draft = ChatDraftHelper.shown_draft(ChatDraftHelper.load_friend_draft(publicKey));
@@ -1123,7 +1124,7 @@ final class AirRepository
             // of its caption after the glyph of its kind, else what it is; any other message its own line
             // (ChatListMediaLine).
             final ChatListUiHelper.Preview shown =
-                    ChatListMediaLine.direct(context, lineLog(publicKey, last), last).preview;
+                    ChatListMediaLine.direct(context, lineLog(publicKey, last, near), last).preview;
             preview = shown.text;
             media = shown.media;
             spokenKind = shown.kind;
@@ -1215,13 +1216,17 @@ final class AirRepository
     /**
      * The newest message of a chat. An outgoing message keeps rcvd_timestamp at 0 until its receipt, so
      * ordering by that column alone misses what we just sent: ask by both columns and keep the later.
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): {@code near} gets the newest ChatListMediaLine.NEAR by
+     * the time they were sent, as that read takes them: they tell whether a picture may stand beside the last, with
+     * no read of their own (lineLog).
      */
-    private static Message lastDirectMessage(final String publicKey)
+    static Message lastDirectMessage(final String publicKey, final List<Message> near)
     {
         // KHANDAQ (task 48, PWR-03): each read by index_newest_sent_on_Message or index_newest_rcvd_on_Message, from
         // the newest row on, not a sort of every message of the person (Message.tox_friendpubkeyNewestEq).
         List<Message> bySent = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyNewestEq(publicKey)
-                .orderBySent_timestampDesc().limit(1).toList();
+                .orderBySent_timestampDesc().limit(ChatListMediaLine.NEAR).toList();
+        near.addAll(bySent);
         List<Message> byReceived = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyNewestEq(publicKey)
                 .orderByRcvd_timestampDesc().limit(1).toList();
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 4): a message past its end is no preview, before the
@@ -1255,18 +1260,13 @@ final class AirRepository
     /**
      * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the newest messages of the chat with {@code publicKey}
      * among which the line of its last, {@code last}, finds the album or the caption of a picture
-     * (ChatListMediaLine): the newest ChatListMediaLine.LOOK when it may be one; else, for a text of no album, the
-     * newest two tell whether a file stands beside it, and none past them is read (task 48, PWR-03).
+     * (ChatListMediaLine): {@code near}, the newest two lastDirectMessage read with it, when no picture may stand
+     * among them, with no read of its own (task 48, PWR-03); else the newest ChatListMediaLine.LOOK.
      */
-    private static List<Message> lineLog(final String publicKey, final Message last)
+    static List<Message> lineLog(final String publicKey, final Message last, final List<Message> near)
     {
         try
         {
-            if (ChatListMediaLine.mayShowAPicture(last, null))
-            {
-                return newestBySent(publicKey, ChatListMediaLine.LOOK);
-            }
-            final List<Message> near = newestBySent(publicKey, ChatListMediaLine.NEAR);
             return ChatListMediaLine.mayShowAPicture(last, near) ? newestBySent(publicKey, ChatListMediaLine.LOOK)
                                                                  : near;
         }
@@ -1927,7 +1927,8 @@ final class AirRepository
 
     private static AirModel.Entry savedEntry(final Context context)
     {
-        final Message last = lastDirectMessage(FavoritesChatHelper.CHAT_ID);
+        final List<Message> near = new ArrayList<>(ChatListMediaLine.NEAR);
+        final Message last = lastDirectMessage(FavoritesChatHelper.CHAT_ID, near);
         final long activity = last == null ? 0L : effectiveTimeMs(last);
         final String preview;
         final AirModel.PreviewStyle style;
@@ -1938,7 +1939,8 @@ final class AirRepository
             // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): our photo with its caption says its words after
             // the glyph, as a person's does (ChatListMediaLine).
             final ChatListUiHelper.Preview shown =
-                    ChatListMediaLine.direct(context, lineLog(FavoritesChatHelper.CHAT_ID, last), last).preview;
+                    ChatListMediaLine.direct(context, lineLog(FavoritesChatHelper.CHAT_ID, last, near),
+                                             last).preview;
             preview = shown.text;
             media = shown.media;
             spokenKind = shown.kind;

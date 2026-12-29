@@ -79,7 +79,7 @@ public class ChatListAfterDeleteWiringTest
     {
         final String repository = code("AirRepository.java");
         final String friend = bare(body(repository, "private static AirModel.Entry friendEntry("));
-        assertInOrder(friend, "finalMessagelast=lastDirectMessage(publicKey);",
+        assertInOrder(friend, "finalMessagelast=lastDirectMessage(publicKey,near);",
                       "finallongactivity=last==null?0L:effectiveTimeMs(last);");
         // Inbox #81: the open conversation reads a group's row too.
         final String group = bare(body(repository, "static AirModel.Entry groupEntry(final Context context, final GroupDB group, "

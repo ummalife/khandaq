@@ -329,6 +329,8 @@ final class ChatListUiHelper
             // KHANDAQ (task 48, PWR-03): both reads by index_newest_on_GroupMessage, from the newest row on, not a sort
             // of the whole group (GroupMessage.group_identifierNewestEq).
             final java.util.Set<String> hidden = GroupHiddenMembers.keysIn(lower);
+            // KHANDAQ (inbox #256): whether a run of members hidden here was read on past the first read (below).
+            boolean readOn = false;
             List<GroupMessage> messages = GroupHiddenMembers.shown(orma.selectFromGroupMessage().
                     group_identifierNewestEq(lower).
                     orderByRcvd_timestampDesc().limit(20).toList(), hidden);
@@ -341,6 +343,7 @@ final class ChatListUiHelper
             messages = GroupWholeShown.shown(messages);
             if (messages.isEmpty() && (!hidden.isEmpty() || read == 20))
             {
+                readOn = true;
                 messages = AutoDeleteGroup.shown(GroupHiddenMembers.shown(orma.selectFromGroupMessage().
                         group_identifierNewestEq(lower).
                         orderByRcvd_timestampDesc().limit(HIDDEN_RUN_READ).toList(), hidden));
@@ -359,6 +362,16 @@ final class ChatListUiHelper
                         latest = candidate;
                         latestTs = candidateTs;
                     }
+                }
+                // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): an album of the most items, its caption and
+                // the messages between them may reach past a first read that was full, or whose size cannot say so
+                // (as above): when the newest is an item of an album, the newest ChatListMediaLine.LOOK are read for
+                // its line, by the same index, and only then.
+                if (!readOn && ((read == 20) || !hidden.isEmpty()) && ChatListMediaLine.mayBeAnAlbumItem(latest))
+                {
+                    messages = GroupWholeShown.shown(AutoDeleteGroup.shown(
+                            GroupHiddenMembers.shown(orma.selectFromGroupMessage().group_identifierNewestEq(lower).
+                                    orderByRcvd_timestampDesc().limit(ChatListMediaLine.LOOK).toList(), hidden)));
                 }
                 final int kept = Math.min(messages.size(), ChatListMediaLine.LOOK);
                 v = new GroupLastMsg(latest, normalize_message_timestamp_ms(latestTs),

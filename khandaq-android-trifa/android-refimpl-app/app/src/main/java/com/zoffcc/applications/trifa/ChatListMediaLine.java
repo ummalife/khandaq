@@ -95,6 +95,17 @@ final class ChatListMediaLine
     }
 
     /**
+     * Whether the line of the last message of a group, or of a place of it, may need more of its messages than the
+     * first read of its newest took: an item of an album may, whose other items and caption may stand past them
+     * (rule 11). Any other's stands among them: a caption 0 to 5 s after the item or the picture it follows (rule
+     * 10), and a picture that is the last has none after it.
+     */
+    static boolean mayBeAnAlbumItem(final GroupMessage last)
+    {
+        return isFile(last) && MediaAlbumUi.mayBeTag(last.msg_id_hash);
+    }
+
+    /**
      * The line of a chat with a person, or of Saved Messages, whose last message is {@code last}, among the messages
      * of {@code log} around it, in any order.
      */

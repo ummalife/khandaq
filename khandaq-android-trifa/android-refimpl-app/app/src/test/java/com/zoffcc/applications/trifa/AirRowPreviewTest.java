@@ -229,7 +229,8 @@ public class AirRowPreviewTest
     {
         final String repository = java("AirRepository.java");
         final String friend = body(repository, "private static AirModel.Entry friendEntry(");
-        assertTrue(friend.contains("ChatListMediaLine.direct(context, lineLog(publicKey, last), last).preview;"));
+        assertTrue(friend.contains("ChatListMediaLine.direct(context, lineLog(publicKey, last, near), "
+                                   + "last).preview;"));
         assertTrue(friend.contains(".withPreview(\"\", media, spokenKind);"));
         // KHANDAQ (inbox #256): a message that is no picture, album or caption keeps its own line.
         assertTrue(body(java("ChatListMediaLine.java"), "private static ChatListUiHelper.Preview own(").contains(
@@ -244,8 +245,8 @@ public class AirRowPreviewTest
         assertTrue(conference.contains("author = last.direction == 1 ? \"\" : sender;"));
         assertTrue(conference.contains(".withPreview(author, AirModel.PreviewMedia.NONE);"));
         final String saved = body(repository, "private static AirModel.Entry savedEntry(");
-        assertTrue(saved.contains("ChatListMediaLine.direct(context, lineLog(FavoritesChatHelper.CHAT_ID, last), "
-                                  + "last).preview;"));
+        assertTrue(saved.contains("ChatListMediaLine.direct(context, lineLog(FavoritesChatHelper.CHAT_ID, last, "
+                                  + "near), last).preview;"));
         assertTrue(saved.contains(".withPreview(\"\", media, spokenKind);"));
     }
 }

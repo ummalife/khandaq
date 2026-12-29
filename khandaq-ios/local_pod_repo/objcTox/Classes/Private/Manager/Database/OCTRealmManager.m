@@ -2518,16 +2518,35 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
     dispatch_sync(self.queue, ^{
         OCTMessageFile *file = fileRow.isInvalidated ? nil : fileRow.messageFile;
         NSString *fileRowId = file ? fileRow.uniqueIdentifier : nil;
-        // Once a file, and never on a row of ours: the mark goes in with the rows.
-        if (! file || file.groupMsgIdHashHex.length == 0 || fileRowId.length == 0 || file.beginCaptionTail.length > 0
-            || [fileRow isOutgoing] || fileRow.groupPrivateMessage
+        // The caption of a tail once, and never on a row of ours: the mark goes in with the rows.
+        if (! file || file.groupMsgIdHashHex.length == 0 || fileRowId.length == 0
+            || [file.beginCaptionTail isEqualToData:tailSha256] || [fileRow isOutgoing] || fileRow.groupPrivateMessage
             || ! [fileRow.chatUniqueIdentifier isEqualToString:chatId]) {
             return;
         }
         const BOOL history = fileRow.groupHistorySync;
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a caption of another tail the file took gives its place to this
+        // one, as the groups submanager lets it (takeBeginCaption:ofRow:inChat:fromKey:): its rows go, with their marks
+        // of the chat list, in the write that adds the new ones.
+        NSMutableArray<OCTMessageAbstract *> *earlier = [NSMutableArray new];
+        NSMutableArray<NSString *> *earlierIds = [NSMutableArray new];
+        if (file.beginCaptionTail.length > 0) {
+            for (OCTMessageAbstract *row in [OCTMessageAbstract objectsInRealm:self.realm
+                                                                         where:@"beginCaptionOf == %@", fileRowId]) {
+                [earlier addObject:row];
+                if (row.uniqueIdentifier.length > 0) {
+                    [earlierIds addObject:row.uniqueIdentifier];
+                }
+            }
+        }
 
         [self.realm beginWriteTransaction];
 
+        if (earlier.count > 0) {
+            [self.realm deleteObjects:[OCTChatBadge objectsInRealm:self.realm
+                                                             where:@"messageUniqueIdentifier IN %@", earlierIds]];
+            [self removeMessagesWithSubmessages:earlier];
+        }
         for (NSUInteger j = 0; j < texts.count; j++) {
             // At the row of the file plus 1 + j ms, as its author dates its own (docs/LONG-TEXTS.md 7.1).
             const NSTimeInterval after = (NSTimeInterval)(1 + j) / 1000.0;
@@ -2546,6 +2565,11 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
                                                                                 : fileRow.dateInterval) + after;
             if (fileRow.tssent > 0) {
                 row.tssent = fileRow.tssent + after;
+            }
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): they came with their file, as a row of the
+            // history stands where it came.
+            if (fileRow.tsrcvd > 0) {
+                row.tsrcvd = fileRow.tsrcvd + after;
             }
             row.senderUniqueIdentifier = nil;
             row.groupSenderPeerId = fileRow.groupSenderPeerId;
@@ -2579,10 +2603,13 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
         }
         file.beginCaptionTail = tailSha256;
         OCTMessageAbstract *last = rows.lastObject;
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): the chat's last is the row that stands last, and
+        // the chat was active when that row came. A chat whose last was a row of a caption that gave its place lost it
+        // with that row: the new rows stand where those stood.
         if (last && ! chat.isInvalidated
-            && (! chat.lastMessage || chat.lastMessage.dateInterval <= last.dateInterval)) {
+            && (! chat.lastMessage || OCTChatBadgeOrderOfMessage(chat.lastMessage) <= last.sortTimestamp)) {
             chat.lastMessage = last;
-            chat.lastActivityDateInterval = last.dateInterval;
+            chat.lastActivityDateInterval = OCTArrivalOfRow(last);
         }
 
         [self.realm commitWriteTransaction];

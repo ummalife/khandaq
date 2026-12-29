@@ -3640,7 +3640,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     }
 
     // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row of a caption that came in the fields of a BEGIN, or in the tail
-    // of a record, takes the proof of the row of its file.
+    // of a record, names its author only when the author proves the caption and the row of its file names the author.
     if (message.beginCaptionOf.length > 0) {
         return [self isBeginCaptionRowAttributable:message inChat:chat];
     }
@@ -18991,13 +18991,14 @@ static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
 
 /// The caption a member's BEGIN of v1 or of v2 carries in its fields, from the peer of `fromKey`: kept for the row of
 /// its file that the transfer makes after it (takeWaitingBeginCaptionForRow:inChat:fromKey:), and taken at once by a
-/// row of the file that is here. Main thread, before the transfer takes the packet.
+/// row of the file that is here. A BEGIN whose sender's key is not known (no `fromKey`) is kept for no row: a row of
+/// its file here takes its caption as no one's (takeBeginCaption:ofRow:inChat:fromKey:). Main thread, before the
+/// transfer takes the packet.
 - (void)noteBeginCaptionOfPacket:(NSData *)data groupNumber:(uint32_t)groupNumber fromKey:(nullable NSString *)fromKey
 {
     const uint8_t *p = data.bytes;
     // A BEGIN longer than a BEGIN of v1, looked at before anything is read of it.
-    if (fromKey.length == 0 || data.length <= 315 || p[7] != 0x12
-        || (p[6] != kOCTLargeFileVersionV1 && p[6] != kOCTLargeFileVersionV2)) {
+    if (data.length <= 315 || p[7] != 0x12 || (p[6] != kOCTLargeFileVersionV1 && p[6] != kOCTLargeFileVersionV2)) {
         return;
     }
     OCTBeginCaption *caption = [OCTBeginCaption captionOfBegin:data];
@@ -19010,14 +19011,16 @@ static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
     for (NSUInteger i = 8; i < 40; i++) {
         [fileIdHex appendFormat:@"%02X", p[i]];
     }
-    if (! self.beginCaptions) {
-        self.beginCaptions = [OCTBeginCaptions new];
+    if (fromKey.length > 0) {
+        if (! self.beginCaptions) {
+            self.beginCaptions = [OCTBeginCaptions new];
+        }
+        [self.beginCaptions noteCaption:caption
+                              fileIdHex:fileIdHex
+                                fromKey:fromKey
+                               groupKey:chat.uniqueIdentifier
+                                  nowMs:OCTGroupWrittenNowMs()];
     }
-    [self.beginCaptions noteCaption:caption
-                          fileIdHex:fileIdHex
-                            fromKey:fromKey
-                           groupKey:chat.uniqueIdentifier
-                              nowMs:OCTGroupWrittenNowMs()];
     // The rows of the file here: a BEGIN of a file that has a row (a record made it, or it waits for a tap) writes its
     // caption now, as the rules of takeBeginCaption:ofRow:inChat:fromKey: let it.
     NSPredicate *ofTheFile = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@"
@@ -19052,11 +19055,15 @@ static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
 }
 
 /// Writes the rows of `caption`, which the member of `fromKey` brought in a BEGIN or in the tail of a record, for the
-/// member's file of `row`, once a file: when that member is the file's author, or the tail it came in has the hash the
-/// row keeps of the tail of the file (OCTMessageFile fileTailSha256). They take the proof of the row
-/// (isBeginCaptionRowAttributable:inChat:), and a mention of us in them is unread. A row of ours, a private one, one
-/// that kept no key of its author, one whose bytes the group's moderation keeps out, or one that took a caption before
-/// takes none: the author's own caption of the tail the one it took came in names its rows. Main thread.
+/// member's file of `row`: when that member is the file's author, or the tail it came in has the hash the row keeps of
+/// the tail of the file (OCTMessageFile fileTailSha256). A BEGIN whose sender's key is not known (no `fromKey`) is no
+/// one's: it names no relayer of the rows it writes. Once a file, but for one case: a caption the author proves, by the
+/// author's own BEGIN or record or by the author's signature the row keeps over the tail it came in, takes the place of
+/// one nothing proved (isBeginCaptionOfFileRowProved:), whose rows go with their marks in the write of the new ones.
+/// Nothing takes the place of one the author proved, and the author's own BEGIN or record of the tail of the caption
+/// the file took names its rows. Which rows name the author: isBeginCaptionRowAttributable:inChat:. A mention of us in
+/// them is unread. A row of ours, a private one, one that kept no key of its author or one whose bytes the group's
+/// moderation keeps out takes none. Main thread.
 - (void)takeBeginCaption:(nullable OCTBeginCaption *)caption
                    ofRow:(nullable OCTMessageAbstract *)row
                   inChat:(OCTChat *)chat
@@ -19064,24 +19071,29 @@ static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
 {
     OCTMessageFile *file = row.isInvalidated ? nil : row.messageFile;
 
-    if (! caption || ! file || [row isOutgoing] || row.groupPrivateMessage || fromKey.length == 0 || ! chat
-        || chat.isInvalidated) {
+    if (! caption || ! file || [row isOutgoing] || row.groupPrivateMessage || ! chat || chat.isInvalidated) {
         return;
     }
     NSString *authorKey = file.groupSenderPubkey;
     if (authorKey.length != 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE) {
         return;
     }
-    const BOOL byAuthor = [authorKey caseInsensitiveCompare:fromKey] == NSOrderedSame;
-    if (file.beginCaptionTail.length > 0) {
-        // Once a file. A BEGIN or a record that names the file's row later names its caption only when its tail has
-        // the hash of the tail the caption came in: the author's own one does so here.
-        if (byAuthor && [file.beginCaptionTail isEqualToData:caption.tailSha256]) {
+    const BOOL byAuthor = fromKey.length > 0 && [authorKey caseInsensitiveCompare:fromKey] == NSOrderedSame;
+    const BOOL tookOne = file.beginCaptionTail.length > 0;
+    if (tookOne && [file.beginCaptionTail isEqualToData:caption.tailSha256]) {
+        // The caption the file took: the author's own BEGIN or record of its tail names its rows.
+        if (byAuthor) {
             [self nameBeginCaptionRowsOfFileRow:row authorKey:authorKey];
         }
         return;
     }
-    const BOOL ofTheTail = file.fileTailSha256.length > 0 && [file.fileTailSha256 isEqualToData:caption.tailSha256];
+    if (tookOne && [self isBeginCaptionOfFileRowProved:row]) {
+        return;
+    }
+    // The tail the caption came in is the file's when the row keeps its hash; once the file took another caption, only
+    // when the author's signature the row keeps is over it.
+    const BOOL ofTheTail = file.fileTailSha256.length > 0 && [file.fileTailSha256 isEqualToData:caption.tailSha256]
+        && (! tookOne || file.fileSig.length > 0);
     if ((! byAuthor && ! ofTheTail) || [self moderationKeepsOutBytesOfGroupFileRow:row inChat:chat]) {
         return;
     }
@@ -19098,9 +19110,9 @@ static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
     }
     if (rows.count > 0) {
         NSString *fileId = file.groupMsgIdHashHex;
-        OCTLogInfo(@"NGC group file %@: %lu messages of its caption from the fields",
+        OCTLogInfo(@"NGC group file %@: %lu messages of its caption from the fields%@",
                    [fileId substringToIndex:MIN((NSUInteger)8, fileId.length)].lowercaseString,
-                   (unsigned long)rows.count);
+                   (unsigned long)rows.count, tookOne ? @", in the place of the caption it took" : @"");
     }
 }
 
@@ -19144,10 +19156,12 @@ static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
 }
 
 /// Whether a row of the history of a caption that came in the fields of a BEGIN, or in the tail of a record, names its
-/// author: the row of its file does, and the caption came from that author (or its rows were named by the author's own
-/// BEGIN or record of the same tail), or in the tail the author signed for that row. The hash of a tail a record nobody
-/// proved said is no proof, though the row of its file comes to name its author later (its author's 01 11 or 01 03, its
-/// bytes from the author): a caption another member brought in it names nobody.
+/// author: the author proves the caption, and the row of its file names the author, from the time it does. The author
+/// proves it by the author's own BEGIN or record (its rows came from the author, or the author's of the same tail named
+/// them), or by the author's signature the row of the file keeps over the tail they came in. The member that brought
+/// them proves nothing, nor the proof of the row of the file: the hash of a tail a record nobody proved said is no
+/// proof, though the row of its file comes to name its author later (its author's 01 11 or 01 03, its bytes from the
+/// author), and a caption another member brought in it, or a BEGIN whose sender's key is not known, names nobody.
 - (BOOL)isBeginCaptionRowAttributable:(OCTMessageAbstract *)row inChat:(OCTChat *)chat
 {
     OCTMessageAbstract *fileRow = [self fileRowOfBeginCaptionRow:row inChat:chat];
@@ -19161,6 +19175,33 @@ static const NSUInteger kOCTGroupOwnFileHashesMost = 64;
     }
     return file.fileSig.length > 0 && file.fileTailSha256.length > 0
         && [file.fileTailSha256 isEqualToData:file.beginCaptionTail];
+}
+
+/// Whether the author proved the caption the file of `row` took (docs/LARGE-FILES.md 11.4): its rows came live with
+/// the file, from the author, or the author's own BEGIN or record brought or named them, or the author's signature the
+/// row keeps is over the tail they came in. The proof of the row of the file is not asked. Main thread.
+- (BOOL)isBeginCaptionOfFileRowProved:(OCTMessageAbstract *)row
+{
+    OCTMessageFile *file = row.isInvalidated ? nil : row.messageFile;
+    NSString *rowId = row.uniqueIdentifier;
+
+    if (file.beginCaptionTail.length == 0 || rowId.length == 0) {
+        return NO;
+    }
+    // A live row of a file is its author's own, and the rows of its caption came with it (addBeginCaptionTexts:...).
+    if (! row.groupHistorySync) {
+        return YES;
+    }
+    if (file.fileSig.length > 0 && [file.fileTailSha256 isEqualToData:file.beginCaptionTail]) {
+        return YES;
+    }
+    // The rows keep the key of the member that brought them in upper case (addBeginCaptionTexts:...).
+    NSString *author = file.groupSenderPubkey.uppercaseString ?: @"";
+    NSPredicate *byAuthor = [NSPredicate predicateWithFormat:@"beginCaptionOf == %@ AND groupRelayerPubkey == %@",
+                             rowId, author];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    return author.length > 0
+        && [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:byAuthor].count > 0;
 }
 
 /// Rule 3: a member's row keeps a 02 52 that verified, and its bytes, once all here, are read for the signed hash off the

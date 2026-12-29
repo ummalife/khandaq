@@ -245,6 +245,29 @@ enum ChatListContent {
         return message.messageText?.groupSenderPubkey != nil || message.messageFile?.groupSenderPubkey != nil
     }
 
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): whether `message` is a row of the history of a group
+    /// that stands where it came, as on Android and the desktop: it keeps when it came in tsrcvd, apart from the time
+    /// it says (dateInterval), by which what is unread is told. A row of the history stored before keeps no such time.
+    static func standsWhereItCame(_ message: OCTMessageAbstract) -> Bool {
+        return message.groupHistorySync && message.tsrcvd > 0
+    }
+
+    /// When `message` came to this device: a row of the history that stands where it came by tsrcvd, any other by its
+    /// dateInterval.
+    static func arrival(of message: OCTMessageAbstract) -> TimeInterval {
+        return standsWhereItCame(message) ? message.tsrcvd : message.dateInterval
+    }
+
+    /// KHANDAQ (GRP-16, rule 33): whether the last message of `chat`, a group, came after its read date as a row of the
+    /// history that stands where it came: it may say a time read, or count for nothing, over rows that came unread, so
+    /// what is unread is told by the rows after the read date (holdsUnread), not by it.
+    static func lastMayHideUnread(_ chat: OCTChat) -> Bool {
+        guard chat.isGroup, let last = chat.lastMessage, standsWhereItCame(last) else {
+            return false
+        }
+        return last.tsrcvd > chat.lastReadDateInterval
+    }
+
     /// KHANDAQ (task 48, C4): countsAsUnread as a query reads it at `now`, all of it but the hide of a member, whose
     /// rows AirHiddenMembers.judgedPredicate names for countsAsUnread to judge: not ours (OCTMessageAbstract
     /// isOutgoing), not a line of the group, not a part of a whole after its first, not past its end, not a synced row
@@ -798,12 +821,16 @@ extension AirUnreadBand {
     /// date is asked of the log (firstCame), not read from it message by message.
     /// KHANDAQ (task 48 H): and so is which of those above that first one is the oldest that counts (oldestCounting).
     /// `judge` is countsAsUnread; a test counts what it is asked.
+    /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): a row of the history that stands where it came came
+    /// when its tsrcvd says (ChatListContent.arrival(of:)), and counts only when the time it says is after the read
+    /// date, as the unread count tells it: one that came after the read and says a time before it is read.
     init(messages: Results<OCTMessageAbstract>, lastRead: TimeInterval,
          judge: @escaping (OCTMessageAbstract) -> Bool = ChatListContent.countsAsUnread) {
+        let readUntil = lastRead - AirUnreadBand.creationLead
         self.init(count: messages.count,
                   lastRead: lastRead,
-                  arrival: { messages[$0].dateInterval },
-                  countsAsUnread: { judge(messages[$0]) },
+                  arrival: { ChatListContent.arrival(of: messages[$0]) },
+                  countsAsUnread: { messages[$0].dateInterval > readUntil && judge(messages[$0]) },
                   id: { messages[$0].uniqueIdentifier },
                   boundary: { AirUnreadBand.firstCame(by: $0, in: messages) },
                   oldestCounting: { readUntil, range in
@@ -840,9 +867,13 @@ extension AirUnreadBand {
 
     /// KHANDAQ (task 48 F): the index in `messages` (newest first) of the first of them that came by `readUntil`: a
     /// query of the same list for those that came by then, in its order, its first message found in the list;
-    /// `messages.count` for none, nil when the list does not hold it.
+    /// `messages.count` for none, nil when the list does not hold it. KHANDAQ (GRP-16, rule 33): not a row of the
+    /// history that came after it, whatever time it says (ChatListContent.arrival(of:)).
     static func firstCame(by readUntil: TimeInterval, in messages: Results<OCTMessageAbstract>) -> Int? {
-        let came = messages.objects(with: NSPredicate(format: "dateInterval <= %@", NSNumber(value: readUntil)))
+        let until = NSNumber(value: readUntil)
+        let came = messages.objects(with: NSPredicate(format: "dateInterval <= %@"
+                                                          + " AND NOT (groupHistorySync == YES AND tsrcvd > %@)",
+                                                      until, until))
         guard let first = came.object(at: 0) else {
             return messages.count
         }

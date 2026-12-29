@@ -484,8 +484,8 @@ A lossless group custom packet of version `0x02`, which every shipped client dro
       history by DESIGN-ngc-signed-history-sync.md section 13 rule 6. A picture there is a file the chat draws as a
       photo or a video by the type its name gives: an image, an AVIF or a HEIC where the device decodes it, or a video,
       never audio or a voice note; its bytes, here or not, change nothing. The rows are in the order this device stored
-      them, as they came (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4, rule 5), not by the times they say: a text that came
-      before a photo or a video alone is no caption of it;
+      them, as they came (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4, rule 5), the rows of the history too, not by the times
+      they say: a text that came before a photo or a video alone is no caption of it;
     - an event: in the topic that it names, taken or not;
     - a reply: where the message that it quotes stands, when that message is here; else as a text. That message is the
       one that its head finds among the rows stored before it, a picture by the words of its caption; when it is a

@@ -190,22 +190,34 @@ extension ProfileBackupExport {
         let messages = manager.objects.messages(predicate: predicate)
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
         var last: Int64 = 0
+        // KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the rows of the history that stand where they came, each with
+        // the time it says, go in by that time once the others are in.
+        var byTime: [(row: ProfileBackupRow, file: FileRef?)] = []
         for message in messages.allObjects() where !message.isInvalidated {
             // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): a backup never holds a message that has ended.
             guard let plain = ProfileBackupExport.row(of: message, chat: chat, kind: kind, friend: friend, manager: manager),
                   var row = withAutoDeleteEnd(plain, expiresMs: message.autoDeleteExpires, kind: kind, now: now) else {
                 continue
             }
+            row.pinned = pinned.contains(message.uniqueIdentifier)
+            var file: FileRef?
+            if choice.includeFiles, case .file = row.content, let messageFile = message.messageFile,
+               messageFile.fileType == .ready, let path = messageFile.filePath(), let size = fileSize(path), size > 0 {
+                file = FileRef(path: path, size: size)
+            }
+            if ChatListContent.standsWhereItCame(message) {
+                byTime.append((row, file))
+                continue
+            }
             // The lines go in the order of their time: a row Realm sorts before an earlier one keeps the later time.
             row.timeMs = max(row.timeMs, last)
             last = row.timeMs
-            row.pinned = pinned.contains(message.uniqueIdentifier)
-            if choice.includeFiles, case .file = row.content, let file = message.messageFile,
-               file.fileType == .ready, let path = file.filePath(), let size = fileSize(path), size > 0 {
-                made.files[made.rows.count] = FileRef(path: path, size: size)
+            if let file = file {
+                made.files[made.rows.count] = file
             }
             made.rows.append(row)
         }
+        insertByTime(byTime, into: &made)
         if kind != .saved {
             appendNotSent(store.failedSends(chatId: chat.uniqueIdentifier), to: &made)
         }
@@ -224,6 +236,41 @@ extension ProfileBackupExport {
             row.expiresMs = expiresMs
         }
         return row
+    }
+
+    /// KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): `entries`, in the order of the log, into the lines of `chat`,
+    /// which are in the order of their times: each by its time, after the lines of the same time, a file with its file.
+    /// Those of the same time keep the order given.
+    static func insertByTime(_ entries: [(row: ProfileBackupRow, file: FileRef?)], into chat: inout Chat) {
+        guard !entries.isEmpty else {
+            return
+        }
+        let sorted = entries.enumerated().sorted { one, other in
+            return one.element.row.timeMs != other.element.row.timeMs
+                ? one.element.row.timeMs < other.element.row.timeMs : one.offset < other.offset
+        }.map { $0.element }
+        var rows: [ProfileBackupRow] = []
+        var files: [Int: FileRef] = [:]
+        rows.reserveCapacity(chat.rows.count + sorted.count)
+        var next = 0
+        func take(_ row: ProfileBackupRow, _ file: FileRef?) {
+            if let file = file {
+                files[rows.count] = file
+            }
+            rows.append(row)
+        }
+        for (index, line) in chat.rows.enumerated() {
+            while next < sorted.count, sorted[next].row.timeMs < line.timeMs {
+                take(sorted[next].row, sorted[next].file)
+                next += 1
+            }
+            take(line, chat.files[index])
+        }
+        for entry in sorted[next...] {
+            take(entry.row, entry.file)
+        }
+        chat.rows = rows
+        chat.files = files
     }
 
     /// The texts the network refused, which wait in air-local.json with Send again: lines of ours that were not sent
@@ -257,7 +304,10 @@ extension ProfileBackupExport {
             return nil
         }
         let ours = kind == .saved || message.isOutgoing()
-        let seconds = message.sortTimestamp > 0 ? message.sortTimestamp : message.dateInterval
+        // KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): a row of the history that stands where it came goes with the
+        // time it says, as on Android and the desktop; any other with the time it stands at.
+        let seconds = ChatListContent.standsWhereItCame(message) ? message.dateInterval
+            : (message.sortTimestamp > 0 ? message.sortTimestamp : message.dateInterval)
         let timeMs = ProfileBackup.milliseconds(seconds)
         var author: String?
         if !ours {

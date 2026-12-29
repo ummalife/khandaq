@@ -793,18 +793,6 @@ private extension ChatListTableManager {
         return count
     }
 
-    func chatShowsUnreadIndicator(for chat: OCTChat, privateUnreadCount: Int = 0) -> Bool {
-        if privateUnreadCount > 0 {
-            return true
-        }
-
-        guard chat.hasUnreadMessages(), let lastMessage = chat.lastMessage else {
-            return false
-        }
-
-        return messageCountsAsUnread(lastMessage)
-    }
-
     func messageCountsAsUnread(_ message: OCTMessageAbstract) -> Bool {
         return ChatListContent.countsAsUnread(message)
     }
@@ -835,6 +823,30 @@ private extension ChatListTableManager {
 
     func unreadMessageCount(for chat: OCTChat) -> Int {
         return ChatListContent.unreadCount(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
+    }
+}
+
+// MARK: - The dot of a row
+
+extension ChatListTableManager {
+    /// Whether the row of `chat` shows the dot of what is unread. KHANDAQ (GRP-16, 29.12.2026): out of the private
+    /// extension, as it is, so the tests read the dot of the iPad's list (GroupHistoryArrivalTests).
+    func chatShowsUnreadIndicator(for chat: OCTChat, privateUnreadCount: Int = 0) -> Bool {
+        if privateUnreadCount > 0 {
+            return true
+        }
+
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): a last row of the history that came after the
+        // read may say a time read, or count for nothing, over rows that came unread: they tell.
+        if ChatListContent.lastMayHideUnread(chat) {
+            return ChatListContent.holdsUnread(chat, submanagerObjects: submanagerObjects)
+        }
+
+        guard chat.hasUnreadMessages(), let lastMessage = chat.lastMessage else {
+            return false
+        }
+
+        return messageCountsAsUnread(lastMessage)
     }
 }
 

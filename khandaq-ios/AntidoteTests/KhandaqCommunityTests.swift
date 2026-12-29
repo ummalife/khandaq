@@ -329,6 +329,14 @@ class KhandaqCommunityTests: XCTestCase {
         // A synced row stored before the author's key was kept names nobody, and stays out as before.
         let legacy = try group()
         XCTAssertFalse(ChatListContent.countsAsUnread(try syncedText(in: legacy, author: nil)))
+        // As an older build stored it (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): with no time it came, where
+        // the time it says puts it; the storer of now keeps when a row of the history came.
+        let stored = try XCTUnwrap(legacy.lastMessage)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        stored.tsrcvd = 0
+        stored.sortTimestamp = stored.dateInterval
+        try realm.commitWriteTransaction()
         XCTAssertEqual(unreadCount(legacy), 0)
         XCTAssertFalse(badged(legacy))
 

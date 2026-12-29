@@ -3732,6 +3732,9 @@ extension ChatGroupController {
         // stable order that matches displayed times. (Group LIVE cross-device order still depends on
         // per-device arrival — no sender wire ts on the NGC live path — but 1:1 + sync are now stable.)
         // KHANDAQ (0.2.56): then by arrival: synced rows carry whole seconds.
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): a row of a member the history brings stands where
+        // it came, as a live one does and as on Android and the desktop; a row of the history stored before keeps the
+        // clamped original.
         return submanagerObjects.messages(predicate: predicate)
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
     }

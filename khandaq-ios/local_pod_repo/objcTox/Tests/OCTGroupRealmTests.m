@@ -1196,14 +1196,19 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
 
 // KHANDAQ (0.2.56): the history sync carries the time of a message in whole seconds too. The parts of a long text
 // a member wrote in the group, synced to somebody who joined later, tied on sortTimestamp and dateInterval alike.
+// KHANDAQ (GRP-16): each stands where it came, as on Android and the desktop (sortTimestamp, and tsrcvd, which says
+// it came then), so they keep the order they came in.
 - (void)testThePartsOfALongTextSyncedIntoAGroupKeepTheOrderTheyCameIn
 {
     OCTChat *chat = [self groupChat];
     const NSTimeInterval sentSecond = floor([[NSDate date] timeIntervalSince1970]) - 60.0;
     NSArray<NSString *> *parts = [self partsOfALongText];
     NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+    NSMutableArray<NSNumber *> *cameFrom = [NSMutableArray new];
+    NSMutableArray<NSNumber *> *cameBy = [NSMutableArray new];
 
     for (NSUInteger index = 0; index < parts.count; index++) {
+        [cameFrom addObject:@([[NSDate date] timeIntervalSince1970])];
         [rows addObject:[self.realmManager addGroupSyncedMessageWithText:parts[index]
                                                                     type:OCTToxMessageTypeNormal
                                                                     chat:chat
@@ -1212,17 +1217,21 @@ static NSString *const kGroupRealmTestsGoneKeyHex = @"5D4C3B2A190807F6E5D4C3B2A1
                                                          senderPubkeyHex:kGroupRealmTestsPeerKeyHex
                                                                messageId:(OCTToxMessageId)(index + 1)
                                                             dateInterval:sentSecond]];
+        [cameBy addObject:@([[NSDate date] timeIntervalSince1970])];
     }
 
     XCTAssertEqualObjects([self textsInTheOrderOfChat:chat ascending:NO], parts.reverseObjectEnumerator.allObjects,
                           @"the synced parts of a long text are out of order, newest first");
     XCTAssertEqualObjects([self textsInTheOrderOfChat:chat ascending:YES], parts, @"the synced parts are out of order");
 
-    // The time shown and the dedup keep the time the member sent them at.
-    for (OCTMessageAbstract *row in rows) {
+    // The time shown and the dedup keep the time the member sent them at; each stands at the moment it came here.
+    for (NSUInteger index = 0; index < rows.count; index++) {
+        OCTMessageAbstract *row = rows[index];
         XCTAssertEqual(row.dateInterval, sentSecond);
         XCTAssertEqual(row.groupSyncDedupTimestamp, sentSecond);
-        XCTAssertLessThan(row.sortTimestamp, sentSecond + 1.0);
+        XCTAssertGreaterThanOrEqual(row.sortTimestamp, cameFrom[index].doubleValue);
+        XCTAssertLessThanOrEqual(row.sortTimestamp, cameBy[index].doubleValue);
+        XCTAssertEqual(row.tsrcvd, row.sortTimestamp);
     }
 
     // With a part removed, the chat's last message is still the last part.

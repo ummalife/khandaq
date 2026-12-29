@@ -143,6 +143,21 @@ final class AirBars
     }
 
     /**
+     * Your tile on a bar (Chats, level 5), without a photo: its ground {@link #ACCENT} and your initials {@link #BAR},
+     * in place of the accent and on-accent: the accent can be the colour of the bar, and the tile went with it, its
+     * initials alone on the bar. The two stand 4.5:1 apart on any bar, and ACCENT is the accent where the accent stands
+     * so already. A photo is drawn as it is; nothing without bars.
+     */
+    static void you(@Nullable final AirTileView tile, @NonNull final Context context)
+    {
+        final int[] bars = KqPalette.barsOf(context);
+        if (tile != null && bars != null)
+        {
+            tile.setOwnColours(bars[KqDerive.barIndex(ACCENT)], bars[KqDerive.barIndex(BAR)]);
+        }
+    }
+
+    /**
      * The dot of online on a photo of a bar (a conversation's header): its ring {@link #BAR}, cut into the photo, and
      * the dot {@link #LIVE}; without bars the ring the surface and the dot the theme's, as before.
      */

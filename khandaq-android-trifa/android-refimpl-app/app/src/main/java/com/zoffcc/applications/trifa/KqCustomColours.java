@@ -74,6 +74,16 @@ final class KqCustomColours
     }
 
     /**
+     * Task 56 (level 4): whether a person's screens are drawn on this device: on Android 11 and later, where the table
+     * reaches every ground of the layouts. Before, the inks of the layouts stay the base's, which the guard of
+     * contrast never measured on the person's grounds: the screens stay the theme's (ProfileAppearance).
+     */
+    static boolean drawsScreens()
+    {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
+    }
+
+    /**
      * Lays the person's colours in force over the resources of a context (an activity's, before its first view), on
      * Android 11 and later, and says whether they are there, so that its theme may point the roles at them: the
      * resources are asked every colour of the table on their side, and the loader stays only when each is the table's.

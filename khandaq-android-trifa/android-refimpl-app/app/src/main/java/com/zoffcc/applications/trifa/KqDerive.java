@@ -945,7 +945,8 @@ final class KqDerive
 
     /**
      * A person's colours of the conversation by seed (KqDeriveTokens.SEEDS) from #rrggbb, those that are not colours
-     * left out; bars and screens are passed over, as everything that draws a person's colours takes them from here.
+     * left out; bars and screens are passed over: Your colours and the preview of an import take these alone until
+     * they show bars and screens (task 56, level 5), the palettes in force take every seed ({@link #drawnSeeds}).
      */
     @NonNull
     static Map<String, Integer> colours(@Nullable final Map<String, String> person)
@@ -1052,6 +1053,39 @@ final class KqDerive
             warnings.addAll(appWarnings(seeds, variant, palette, known, withFixes));
         }
         return new Custom(palette, warnings);
+    }
+
+    /**
+     * Task 56 (level 4, design/DESIGN.md "Colours of the whole app"): the seeds the app draws of a person's colours
+     * over a theme on a side, those of its palette in force: every one of them, their screens only where the device
+     * draws them ({@code screens}: Android 11 and later, where the resources take them) and while no warning of theirs
+     * holds Apply (the guard: Your colours applies no such screens, but a look imported or synced may bring them, and
+     * drawn they would leave a text that cannot be read or a mark that cannot be seen).
+     */
+    @NonNull
+    static Seeds drawnSeeds(@NonNull final String baseTheme, @NonNull final Map<String, Integer> custom,
+                            @NonNull final String variant, final boolean screens)
+    {
+        final Map<String, Integer> drawn = new LinkedHashMap<>(custom);
+        if (custom.containsKey(SEED_SCREENS) && (!screens || screensHoldApply(baseTheme, custom, variant)))
+        {
+            drawn.remove(SEED_SCREENS);
+        }
+        return Seeds.of(baseTheme, variant).with(drawn);
+    }
+
+    /** Whether a person's screens give a warning that holds Apply on a side ({@link Warning#blocks}). */
+    static boolean screensHoldApply(@NonNull final String baseTheme, @NonNull final Map<String, Integer> custom,
+                                    @NonNull final String variant)
+    {
+        for (final Warning warning : customPalette(baseTheme, custom, variant, false).warnings)
+        {
+            if (SEED_SCREENS.equals(warning.seed) && warning.blocks)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The better ratio of the theme's two inks on a fill. */

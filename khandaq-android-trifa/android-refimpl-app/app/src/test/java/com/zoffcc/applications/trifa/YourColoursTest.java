@@ -445,6 +445,101 @@ public class YourColoursTest
         }
     }
 
+    /**
+     * Task 56, level 4: the palette in force takes the person's bars and screens of its side as derive.py lays them
+     * (vectors app.custom), the roles of a bar with bars alone; screens that hold Apply it leaves out (the guard), and
+     * there it is the palette of the other seeds, bars among them. The fit of a wallpaper derives from the same palette
+     * and seeds.
+     */
+    @Test
+    public void the_palette_in_force_takes_bars_and_screens_but_no_screens_that_hold_apply() throws Exception
+    {
+        assertEquals("the cases whose screens are drawn", 4, inForceOfTheAppVectors(true));
+    }
+
+    /**
+     * Task 56, level 4: on Android 8 to 10 the palette in force takes no screens, since the inks of the layouts would
+     * stay the base's on them; it takes the bars, which are drawn in code on every version.
+     */
+    @Test
+    @Config(sdk = 29)
+    public void before_android_11_the_palette_in_force_takes_the_bars_and_no_screens() throws Exception
+    {
+        assertEquals("the cases whose screens are drawn", 0, inForceOfTheAppVectors(false));
+    }
+
+    /**
+     * Opens every case of app.custom as a profile's document, on the case's side, and checks the palette in force
+     * there; returns the number of cases whose screens it takes.
+     */
+    private static int inForceOfTheAppVectors(final boolean screensDrawn) throws Exception
+    {
+        final JsonObject vectors = KqContrastTest.vectors();
+        final int tolerance = vectors.get("tolerance").getAsInt();
+        final List<String> barRoles = java.util.Arrays.asList(KqDeriveTokens.BAR_ROLES);
+        int taken = 0;
+        int checked = 0;
+        for (final JsonElement element : vectors.getAsJsonObject("app").getAsJsonArray("custom"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final String base = vector.get("base").getAsString();
+            final String variant = vector.get("variant").getAsString();
+            final boolean night = !"light".equals(variant);
+            final Map<String, String> person = new LinkedHashMap<>();
+            for (final Map.Entry<String, JsonElement> seed : vector.getAsJsonObject("custom").entrySet())
+            {
+                person.put(seed.getKey(), seed.getValue().getAsString());
+            }
+            boolean holds = false;
+            for (final JsonElement warning : vector.getAsJsonArray("warnings"))
+            {
+                final JsonObject w = warning.getAsJsonObject();
+                holds |= "screens".equals(w.get("seed").getAsString()) && w.has("blocks")
+                         && w.get("blocks").getAsBoolean();
+            }
+            final boolean screens = person.containsKey("screens") && screensDrawn && !holds;
+            final String what = base + " " + variant + " " + person;
+            ProfileAppearance.close();
+            open(documentOf(vector));
+            final int[] palette = ProfileAppearance.customInForce(night);
+            final int[] bars = ProfileAppearance.barsInForce(night);
+            assertNotNull(what, palette);
+            assertEquals(what + ": the roles of a bar with bars alone", person.containsKey("bars"), bars != null);
+            if (screens || !person.containsKey("screens"))
+            {
+                for (final Map.Entry<String, JsonElement> role : vector.getAsJsonObject("palette").entrySet())
+                {
+                    final int expected = KqDerive.parse(role.getValue().getAsString());
+                    final int bar = barRoles.indexOf(role.getKey());
+                    final int made = bar >= 0 ? bars[bar] : palette[KqDerive.index(role.getKey())];
+                    assertEquals(what + " " + role.getKey(), expected >>> 24, made >>> 24);
+                    for (final int shift : new int[]{16, 8, 0})
+                    {
+                        assertTrue(what + " " + role.getKey(),
+                                   Math.abs(((expected >> shift) & 0xff) - ((made >> shift) & 0xff)) <= tolerance);
+                    }
+                }
+            }
+            else
+            {
+                final Map<String, String> others = new LinkedHashMap<>(person);
+                others.remove("screens");
+                final KqDerive.Palette without = KqDerive.derivePalette(KqDerive.Seeds.of(base, variant).with(
+                        KqDerive.colours(others, AppearanceDocument.ALL_SEEDS)), variant);
+                assertTrue(what + ": the palette of the other seeds", java.util.Arrays.equals(without.colors, palette));
+                assertTrue(what + ": their bars", java.util.Arrays.equals(without.bars, bars));
+            }
+            assertSame(what, palette, ProfileAppearance.palette(variant));
+            assertEquals(what, KqDerive.drawnSeeds(base, KqDerive.colours(person, AppearanceDocument.ALL_SEEDS),
+                                                   variant, screensDrawn).colors,
+                         ProfileAppearance.seeds(variant).colors);
+            taken += screens ? 1 : 0;
+            checked++;
+        }
+        assertEquals(14, checked);
+        return taken;
+    }
+
     @Test
     public void the_roles_drawn_in_code_take_the_persons_colours_of_the_context_that_holds_them()
     {

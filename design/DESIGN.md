@@ -4485,9 +4485,11 @@ exist only in a palette with a bars seed.
   them. A difference that stays.
 - **Android.** On Android 11 and later a person's colours reach every colour of the resources, not only the roles
   drawn in code: a resources loader (`ResourcesLoader`) over a table of the app's own, built on the device, gives each
-  colour role of the theme the person's colour, the accent on every screen among them. On Android 8 to 10 the main
-  elements are coloured in code (the tabs, the headers, the grounds of the lists and the pages); PARITY APP-15 says
-  so. The loader (level 1, 28.12.2026): each role has a colour of its own, `kq_custom_<role>` (`kq_custom.xml`,
+  colour role of the theme the person's colour, the accent on every screen among them. On Android 8 to 10 the bars
+  are drawn in code (the tabs, the headers and the system bars beside them) and the screens stay the theme's
+  (29.12.2026): there the inks of the layouts stay the base's, and on a person's grounds no guard would have
+  measured them; Your colours says so on those versions (level 5), PARITY APP-15 too. The loader (level 1,
+  28.12.2026): each role has a colour of its own, `kq_custom_<role>` (`kq_custom.xml`,
   written by build.py, in `values` alone), Air's in the app; `KqPalette.apply` writes the person's palettes of both
   sides into a table of those colours, the light one by day and the one of the night side by night (`KqColourTable`,
   the format of `resources.arsc`), in memory and never to storage, once per choice, lays it over the activity's
@@ -4513,8 +4515,10 @@ exist only in a palette with a bars seed.
   `app.swatches`); `AppearanceDocument.appSeeds` reads them as `resolve_app` does (vectors `app.documents`);
   `KqExchange` carries them and writes a file of them alone as version 2 (the `app` vectors of the exchange). Apply
   of Your colours keeps them on each side as they hold, those at the top of `custom` on both sides, until level 5
-  shows them on the screen. Nothing draws them yet: the palettes in force take the four seeds only
-  (`KqDerive.colours`).
+  shows them on the screen. Level 4 (29.12.2026): Fix on the screen of an import keeps them the same way
+  (`KqExchange.withCustom`); the palettes in force take every seed of their side (`ProfileAppearance`,
+  `KqDerive.drawnSeeds`), so the table carries the screens on Android 11 and later; Your colours and the preview
+  of an import still derive from the four seeds (`KqDerive.colours`) until level 5.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,
@@ -4534,6 +4538,10 @@ warning that holds Apply has Fix only, as `unreadable` everywhere. Fix is the ne
 warning of that group on that side, darker first at each step, as for a fill; when there is none (`fix` null), the
 person picks another colour or "Theme's". Each warning of the vectors carries `blocks`.
 
+- **In force** (29.12.2026, Android level 4; each client from the level that draws the screens): screens with a
+  warning that holds Apply on a side are not drawn on that side, whatever brought them. Your colours applies no
+  such screens, but a look imported or synced may hold them. That side keeps the theme's screens and draws its
+  other seeds, its bars among them; the screen of an import says why (Android level 5).
 - **Export and import.** `bars` and `screens` travel in `custom` beside the four seeds (`exchange.py` reads
   `Model.SEEDS`; vectors `app`). A client before its level passes them over, as it passes over any key it does not
   know, and keeps the rest. A file of the theme `custom` whose `custom` holds bars and screens only, and none of the

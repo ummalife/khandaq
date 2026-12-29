@@ -10,8 +10,14 @@ import XCTest
  device when nothing was sent. Cancel and a swipe down take it away at every step (OpenedFileQuestion), so does a chat that
  refused the file, and so do the pages of an import once they are left (LoginCoordinator). What was left behind before
  goes at a start, but neither a file a message shows nor one that has just come (OpenedFileCopies).
+
+ KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): Send to group asks a group with topics for its place, as a
+ forward and a share do, and the file goes into it; a topic closed to us since it was chosen takes nothing. Hence the
+ rules of the topics for each test (ForumTopicTestCase).
  */
-final class OpenedFileTests: XCTestCase {
+final class OpenedFileTests: ForumTopicTestCase {
+    private typealias Bed = ForumTopicBed
+
     private var directory: URL!
     /// Named as the system's own.
     private var folder: URL!
@@ -23,6 +29,8 @@ final class OpenedFileTests: XCTestCase {
     private var movedIn: [URL] = []
     /// Whom a file went to, and whether the chat took it.
     private var sent: [String] = []
+    /// The place each file handed to a group went with, in their order: nil for none.
+    private var placesSent: [ForumTopicPlace?] = []
     private var takes = true
 
     override func setUpWithError() throws {
@@ -198,6 +206,149 @@ final class OpenedFileTests: XCTestCase {
         XCTAssertFalse(isHere(file))
     }
 
+    // MARK: - A group with topics (GRP-16, docs/DESIGN-forward-multi.md section 8)
+
+    /// Send to group asks a group with topics for its place in the sheet of a forward, over the list of groups and
+    /// under the group's name: General first, then its topics as their list has them, a topic closed to us dimmed with
+    /// why. Nothing goes before a place is chosen, and the copy waits. Before, the file went into General at once.
+    func testSendToGroupAsksAGroupWithTopicsForItsPlaceAndSendsNothingBefore() throws {
+        let (bed, groups, objects) = try topicProfile("asks")
+        let file = try opened("letter.pdf")
+        question(about: file, objects: objects, groups: groups).ask()
+        try answer("file_send_to_group")
+        let list = try XCTUnwrap(try self.list() as? GroupSelectController)
+        try choose("Lessons", in: list)
+        let sheet = try placeSheet()
+
+        XCTAssertTrue(list.navigationController?.presentedViewController === sheet, "the sheet is not over the list")
+        XCTAssertEqual(sheet.groupTitle, "Lessons")
+        let offered = ForwardPicker.Place.places(of: bed.chat, groups: groups, objects: objects)
+        XCTAssertEqual(sheet.places, offered, "the sheet offers other places than that of a forward")
+        XCTAssertEqual(offered.first?.place, .general, "General is not first")
+        XCTAssertEqual(offered.filter { !$0.dimmed }.count, 2, "General and Lessons")
+        XCTAssertEqual(offered.first { $0.place == .topic(Bed.news) }?.refusal,
+                       String(localized: "air_forum_topic_closed"), "News, closed to us")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        XCTAssertEqual(sent, [], "the file went before its place was chosen")
+        XCTAssertTrue(isHere(file), "the copy went before its place was chosen")
+    }
+
+    /// The place chosen closes the sheet and the list, and the file goes with it: into a topic, and into General. A tap
+    /// on a topic closed to us chooses nothing. Before, no place went with it.
+    func testThePlaceChosenGoesWithTheFileAndATopicClosedToUsIsNotChosen() throws {
+        let (_, groups, objects) = try topicProfile("chosen")
+        for (turn, target) in [ForumTopicPlace.topic(Bed.lessons), .general].enumerated() {
+            let file = try opened("letter \(turn).pdf")
+            question(about: file, objects: objects, groups: groups).ask()
+            try answer("file_send_to_group")
+            try choose("Lessons", in: try XCTUnwrap(try list() as? GroupSelectController))
+            let sheet = try placeSheet()
+            let closed = try XCTUnwrap(sheet.places.first { $0.dimmed }, "no topic closed to us")
+            XCTAssertFalse(sheet.tap(closed), "a topic closed to us was chosen")
+            XCTAssertEqual(placesSent.count, turn, "a tap on a topic closed to us sent the file")
+
+            XCTAssertTrue(sheet.tap(try XCTUnwrap(sheet.places.first { $0.place == target })), "\(target)")
+            waitUntil("the file did not go, \(target)") { self.placesSent.count == turn + 1 }
+            XCTAssertEqual(placesSent.last ?? nil, target)
+            waitUntil("the sheet or the list stayed, \(target)") { self.tabs.presentedViewController == nil }
+            assertGone(file, "sent, \(target)")
+        }
+        XCTAssertEqual(sent, ["Lessons", "Lessons"])
+    }
+
+    /// Cancel and a swipe of the sheet choose no place: the list stands again and answers again, nothing goes and the
+    /// copy waits; the group chosen again asks again. Before, there was no sheet to leave.
+    func testCancelOrASwipeOfTheSheetGoesBackToTheListWhichAnswersAgain() throws {
+        let (_, groups, objects) = try topicProfile("cancel")
+        let file = try opened("letter.pdf")
+        question(about: file, objects: objects, groups: groups).ask()
+        try answer("file_send_to_group")
+        let list = try XCTUnwrap(try self.list() as? GroupSelectController)
+        let stack = try XCTUnwrap(list.navigationController)
+
+        try choose("Lessons", in: list)
+        let sheet = try placeSheet()
+        let cancel = ChatPickRowsTests.views(in: sheet.view)
+            .first { $0.accessibilityIdentifier == "forward.places.cancel" }
+        try XCTUnwrap(cancel as? UIButton, "no Cancel on the sheet").sendActions(for: .touchUpInside)
+        waitUntil("Cancel left the sheet") { stack.presentedViewController == nil }
+
+        // A swipe, as UIKit tells it once the sheet is gone.
+        try choose("Lessons", in: list)
+        let swiped = try placeSheet()
+        let presentation = try XCTUnwrap(swiped.presentationController)
+        XCTAssertTrue(presentation.delegate === swiped, "nobody hears of a swipe of the sheet")
+        swiped.dismiss(animated: false)
+        waitUntil("the sheet stayed") { stack.presentedViewController == nil }
+        presentation.delegate?.presentationControllerDidDismiss?(presentation)
+        XCTAssertEqual(sent, [], "a sheet left sent the file")
+        XCTAssertTrue(isHere(file), "a sheet left took the copy away")
+
+        try choose("Lessons", in: list)
+        let again = try placeSheet()
+        XCTAssertTrue(again.tap(try XCTUnwrap(again.places.first { $0.place == .general })))
+        waitUntil("nothing went") { self.sent == ["Lessons"] }
+        XCTAssertEqual(placesSent, [.general])
+        assertGone(file, "sent")
+    }
+
+    /// A group without topics asks for no place: the file goes to it at once, as before. Holds before its code.
+    func testAGroupWithoutTopicsAsksForNoPlace() throws {
+        let (_, groups, objects) = try topicProfile("without")
+        let file = try opened("letter.pdf")
+        question(about: file, objects: objects, groups: groups).ask()
+        try answer("file_send_to_group")
+        try choose("Hiking", in: try XCTUnwrap(try list() as? GroupSelectController))
+        waitUntil("nothing went") { self.sent == ["Hiking"] }
+        XCTAssertEqual(placesSent, [nil], "a group without topics went with a place")
+        waitUntil("the list stayed") { self.tabs.presentedViewController == nil }
+        assertGone(file, "sent")
+    }
+
+    /// What the session does with the file and its place: into a topic it goes with the topic, which its id carries as
+    /// a file of a share does (sendGroupFiles), and the place opens alone, as after a share; into General with none. A
+    /// topic closed to us since it was chosen takes nothing, and its place opens all the same, its bar saying "The
+    /// topic is closed"; a moderator still writes there. With no place, a group without topics, it goes and opens as
+    /// before. Before, the file went into General and the group opened as from its row.
+    func testTheFileGoesIntoThePlaceChosenWhichOpensAlone() throws {
+        let (bed, groups, _) = try topicProfile("session")
+        let hiking = try bed.otherChat()
+        let notes = bed.directory.appendingPathComponent("notes.pdf")
+        try Data(repeating: 0x5A, count: 64).write(to: notes)
+        var topics: [String?] = []
+        func give(_ place: ForumTopicPlace?, to chat: OCTChat) -> ForumTopicOpening.Reason {
+            return ActiveSessionCoordinator.openedFile(to: chat, at: place, groups: groups) { topic in
+                topics.append(topic)
+                ActiveSessionCoordinator.sendGroupFiles([notes.path], to: chat, groups: groups, topic: topic)
+            }
+        }
+
+        XCTAssertEqual(give(.topic(Bed.lessons), to: bed.chat), .sharedInto(.topic(Bed.lessons)), "the topic")
+        XCTAssertEqual(give(.general, to: bed.chat), .sharedInto(.general), "General")
+        XCTAssertEqual(topics, [Bed.lessons, nil], "the file went outside the place chosen")
+
+        XCTAssertTrue(ForumTopicScreens.closedToUs(Bed.news, in: bed.chat, groups: groups))
+        XCTAssertEqual(give(.topic(Bed.news), to: bed.chat), .sharedInto(.topic(Bed.news)), "a topic closed to us")
+        XCTAssertEqual(topics, [Bed.lessons, nil], "a topic closed to us took the file")
+        groups.selfRoles[bed.chat.groupNumber] = .moderator
+        XCTAssertEqual(give(.topic(Bed.news), to: bed.chat), .sharedInto(.topic(Bed.news)), "a moderator")
+        XCTAssertEqual(give(nil, to: hiking), .open, "a group without topics opens otherwise than before")
+        XCTAssertEqual(topics, [Bed.lessons, nil, Bed.news, nil], "a moderator, or a group without topics")
+        XCTAssertEqual(groups.sentFileMsgIds.map { OCTForumTopicRules.fileTopic(ofId: $0, inGroup: true) },
+                       [Bed.lessons, nil, Bed.news, nil], "the id of a file stands outside its place")
+
+        // The session hands the place on, sends the file with the topic told, and opens the chat as told.
+        let session = try ForumTopicWiringTests.source("Antidote/ActiveSessionCoordinator.swift")
+        try ForumTopicWiringTests.assertInOrder(session, [
+            "toGroup: { [weak self] file, chat, place in", "self?.sendOpenedFile(file.path, toGroup: chat, at: place)"])
+        let sends = Self.body(of: "    func sendOpenedFile(_ filePath: String, toGroup chat: OCTChat,", in: session)
+        try ForumTopicWiringTests.assertInOrder(sends, [
+            "at place: ForumTopicPlace? = nil) {",
+            "let opening = ActiveSessionCoordinator.openedFile(to: chat, at: place, groups: toxManager.groups) {",
+            "self.sendSharePayload(payload, to: chat, openedFile: filePath, topic: topic)",
+            "showChat(chat, for: opening)"])
+    }
+
     // MARK: - The pages of an import
 
     func testThePagesOfAnImportLetTheCopyGo() throws {
@@ -278,7 +429,10 @@ final class OpenedFileTests: XCTestCase {
         return url
     }
 
-    private func question(about file: URL, isProfile: Bool = false, over root: (() -> UIViewController?)? = nil) -> OpenedFileQuestion {
+    /// Over the profile of the test, or over `objects` and `groups` when given.
+    private func question(about file: URL, isProfile: Bool = false, over root: (() -> UIViewController?)? = nil,
+                          objects: OCTSubmanagerObjects? = nil,
+                          groups: OCTSubmanagerGroups? = nil) -> OpenedFileQuestion {
         let hand: (URL, String) -> Void = { file, name in
             self.sent.append(name)
             if self.takes {
@@ -294,9 +448,12 @@ final class OpenedFileTests: XCTestCase {
         let moveIn: ((URL) -> Void)? = isProfile ? { self.movedIn.append($0) } : nil
         let answers = OpenedFileQuestion.Answers(moveIn: moveIn,
                                                  toPerson: { hand($0, $1.nickname) },
-                                                 toGroup: { hand($0, $1.groupName ?? "") })
-        return OpenedFileQuestion(file: file, objects: profile.objects, groups: profile.groups, theme: theme,
-                                  root: root ?? { self.tabs }, answers: answers)
+                                                 toGroup: { file, chat, place in
+                                                     self.placesSent.append(place)
+                                                     hand(file, chat.groupName ?? "")
+                                                 })
+        return OpenedFileQuestion(file: file, objects: objects ?? profile.objects, groups: groups ?? profile.groups,
+                                  theme: theme, root: root ?? { self.tabs }, answers: answers)
     }
 
     /// The question about a file that has just been opened, on the screen; nothing of the test keeps it.
@@ -352,6 +509,61 @@ final class OpenedFileTests: XCTestCase {
             table = try XCTUnwrap(list.view.subviews.compactMap { $0 as? UITableView }.first)
         }
         table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+    }
+
+    /// The row of the group `title` in `list` tapped.
+    private func choose(_ title: String, in list: GroupSelectController, file: StaticString = #file,
+                        line: UInt = #line) throws {
+        let row = try XCTUnwrap(list.shown.firstIndex { $0.title == title }, "no \(title)", file: file, line: line)
+        list.table.delegate?.tableView?(list.table, didSelectRowAt: IndexPath(row: row, section: 0))
+    }
+
+    /// The sheet of the places of a group, once it is on the screen.
+    private func placeSheet(file: StaticString = #file, line: UInt = #line) throws -> ForwardPlaceSheet {
+        waitUntil("no sheet of places came", file: file, line: line) {
+            self.top() is ForwardPlaceSheet && !self.top().isBeingPresented
+        }
+        return try XCTUnwrap(top() as? ForwardPlaceSheet, file: file, line: line)
+    }
+
+    /// A profile of the test's own with two groups: Lessons, with topics, which holds Lessons, open, and News, closed;
+    /// and Hiking, without topics. With the managers the question asks over.
+    private func topicProfile(_ name: String) throws
+        -> (ForumTopicBed, OCTSubmanagerGroupsMock, OCTSubmanagerObjectsMock) {
+        let bed = try makeBed("opened-file-" + name)
+        try bed.knowTopics()
+        _ = try bed.otherChat()
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = bed.realm
+        let objects = OCTSubmanagerObjectsMock(realm: bed.realm)
+        let lessons = try TopicEvents.appTopic(openedAt: 1_798_106_300, opener: Bed.memberA, namedAt: 1_798_106_300,
+                                               icon: "\u{1F4DA}", title: "Lessons", stateAt: 1_798_106_300,
+                                               closed: false)
+        let news = try TopicEvents.appTopic(openedAt: 1_798_106_000, opener: Bed.memberB, namedAt: 1_798_106_000,
+                                            icon: nil, title: "News", stateAt: 1_798_106_500, closed: true)
+        let hidden = AirHiddenMembers.keys
+        AirHiddenMembers.keys = { [] }
+        let chatId: String = bed.chat.uniqueIdentifier
+        ForumTopicScreens.heldChanged(groupId: nil)
+        ForumTopicScreens.forgetLeftGroups()
+        addTeardownBlock {
+            AirHiddenMembers.keys = hidden
+            ForumTopicScreens.groupGone(chatId)
+            ForumTopicScreens.heldChanged(groupId: nil)
+            ForumTopicScreens.forgetLeftGroups()
+        }
+        groups.setForumTopicsHeld([Bed.lessons: lessons, Bed.news: news], in: bed.chat)
+        return (bed, groups, objects)
+    }
+
+    /// The text of the member of `source` whose first line begins with `signature`, from the end of `signature` to the
+    /// line that closes it; "" for none.
+    private static func body(of signature: String, in source: String) -> String {
+        guard let start = source.range(of: signature),
+              let end = source.range(of: "\n    }\n", range: start.upperBound ..< source.endIndex) else {
+            return ""
+        }
+        return String(source[start.upperBound ..< end.lowerBound])
     }
 
     private func isHere(_ url: URL) -> Bool {

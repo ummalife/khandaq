@@ -145,7 +145,8 @@ public class GroupPrivateMessagesTest
      * than a group message: every released toxcore refuses 1372 when it arrives, and the sender then drops the
      * member. Each way one goes, the member's sheet (also opened by Write to a moderator and by Reply on a
      * private message) and the member's own screen, sends through sendPrivateGroupMessage, which checks the
-     * length before toxcore; nothing else in the app calls toxcore's private send.
+     * length before toxcore. KHANDAQ (GRP-28): so does the notice of our file of v2 to each member alone
+     * (LargeFileOffer.noticeToMember). Nothing else in the app calls toxcore's private send.
      */
     @Test
     public void every_private_message_is_checked_for_its_length_before_toxcore() throws Exception
@@ -158,6 +159,13 @@ public class GroupPrivateMessagesTest
         assertTrue(check > send);
         assertTrue(tox > check);
         assertTrue(read("GroupPeerInfoActivity.java").contains("GroupMemberActions.sendPrivateGroupMessage("));
+        final String offer = read("LargeFileOffer.java");
+        final int notice = offer.indexOf("static void noticeToMember(");
+        final int noticeCheck = offer.indexOf("AirGroupModel.privateOverflow(notice)", notice);
+        final int noticeTox = offer.indexOf("tox_group_send_private_message(groupNum", notice);
+        assertTrue(notice >= 0);
+        assertTrue(noticeCheck > notice);
+        assertTrue(noticeTox > noticeCheck);
 
         final Pattern call = Pattern.compile("tox_group_send_private_message\\w*\\s*\\(");
         int calls = 0;
@@ -177,11 +185,16 @@ public class GroupPrivateMessagesTest
                     continue;
                 }
                 calls++;
+                if ("LargeFileOffer.java".equals(source.getFileName().toString()))
+                {
+                    assertEquals(noticeTox, found.start());
+                    continue;
+                }
                 assertEquals(source.toString(), "GroupMemberActions.java", source.getFileName().toString());
                 assertEquals(tox, found.start());
             }
         }
-        assertEquals(1, calls);
+        assertEquals(2, calls);
     }
 
     private static String read(final String name) throws IOException

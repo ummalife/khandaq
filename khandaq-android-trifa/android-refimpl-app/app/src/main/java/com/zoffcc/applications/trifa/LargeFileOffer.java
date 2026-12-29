@@ -54,10 +54,15 @@ final class LargeFileOffer
     /**
      * The hashes the BEGIN of {@code g} names, kept by group and message (GroupFileHashes): the file's, read once when
      * the copy did not keep it; the notice's, that of {@code notice} when it goes with this BEGIN, else the one kept.
-     * Null when the file cannot be read, or when no notice was ever chosen for a BEGIN without one.
+     * Null when the file cannot be read, or when no notice was ever chosen for a BEGIN without one. KHANDAQ (GRP-28,
+     * DESIGN-ngc-signed-history-sync.md section 12 rule 7): the notice's hash is kept with {@code keepNotice} alone,
+     * as the notice goes to the group with this BEGIN (noticeSent). The hash of a notice that goes to each member
+     * alone (NgcGroupFileTransfer.personalNotice), and the one a BEGIN with no notice for the group names, are
+     * named, not kept.
      */
     @Nullable
-    static GroupFileHashes.Pair hashesFor(final GroupMessage g, @Nullable final String notice)
+    static GroupFileHashes.Pair hashesFor(final GroupMessage g, @Nullable final String notice,
+                                          final boolean keepNotice)
     {
         final GroupFileHashes.Pair kept = GroupFileHashes.get(GroupFileHashes.G_OPTS, g.group_identifier,
                                                               g.msg_id_hash);
@@ -78,15 +83,16 @@ final class LargeFileOffer
         {
             return null;
         }
-        final GroupFileHashes.Pair pair = new GroupFileHashes.Pair(file, chosen);
-        if (kept == null || !Arrays.equals(kept.file, file) || !Arrays.equals(kept.notice, chosen))
+        final byte[] keptNotice = keepNotice ? chosen : ((kept == null) ? NO_NOTICE : kept.notice);
+        if (kept == null || !Arrays.equals(kept.file, file) || !Arrays.equals(kept.notice, keptNotice))
         {
-            GroupFileHashes.put(GroupFileHashes.G_OPTS, g.group_identifier, g.msg_id_hash, pair);
+            GroupFileHashes.put(GroupFileHashes.G_OPTS, g.group_identifier, g.msg_id_hash,
+                                new GroupFileHashes.Pair(file, keptNotice));
         }
-        return pair;
+        return new GroupFileHashes.Pair(file, chosen);
     }
 
-    /** Whether the notice of {@code g} went already: a notice hash is kept for it (hashesFor). */
+    /** Whether the notice of {@code g} went to the group already: a notice hash is kept for it (hashesFor). */
     static boolean noticeSent(final GroupMessage g)
     {
         final GroupFileHashes.Pair kept = GroupFileHashes.get(GroupFileHashes.G_OPTS, g.group_identifier,
@@ -134,6 +140,33 @@ final class LargeFileOffer
         catch (Exception e)
         {
             HelperGeneric.logI(TAG, "sendNotice:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 3): the
+     * notice to the member of {@code peerId} alone, a private text of the group, right after a BEGIN that went to
+     * it, on the thread of the send, while nothing goes to the group. A private text is no part of a whole, so it
+     * takes no lane of the group. It is not kept in our chat. Nothing longer than a private text holds goes
+     * (AirGroupModel.PRIVATE_LIMIT_BYTES): the member's toxcore would never take it, and would hold back all that
+     * follows it.
+     */
+    static void noticeToMember(final long groupNum, final long peerId, final String notice)
+    {
+        final int over = AirGroupModel.privateOverflow(notice);
+        if (over > 0)
+        {
+            HelperGeneric.logI(TAG, "noticeToMember:not sent, bytes over the limit=" + over);
+            return;
+        }
+        try
+        {
+            final int res = MainActivity.tox_group_send_private_message(groupNum, peerId, 0, notice);
+            HelperGeneric.logI(TAG, "noticeToMember:gn=" + groupNum + " peer=" + peerId + " res=" + res);
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "noticeToMember:EE:" + e.getMessage());
         }
     }
 

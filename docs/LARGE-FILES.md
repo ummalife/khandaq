@@ -251,11 +251,20 @@ three ids are reserved in section 5.1 of that document. All numbers are big-endi
 the cap, or whose `chunks` or `chunkPayload` does not match its size.
 
 **The notice for old members.**
-- Right after a v2 BEGIN, the sender sends one ordinary group text, in its own language, with the name isolated
-  (section 7): `name (1.2 GB): update Khandaq to get this file.`
+- The sender sends a text in its own language, with the name isolated (section 7):
+  `name (1.2 GB): update Khandaq to get this file.`
+- In a group where DESIGN-ngc-signed-history-sync.md section 12 rule 7 decides for the file as an attempt of its send
+  begins, the notice goes to each member alone, as a private text of the group, right after each BEGIN that goes to
+  that member: in each attempt of the send, to a member that comes while it goes, and in a send to a member that
+  asked for the file. Nothing goes to the group, so a member the file does not go to gets no notice either. The way
+  of the notice is taken once, as an attempt begins, and kept to its end. A notice longer than the 1,371 bytes a
+  private text holds goes to no member: the member's toxcore would never take it, and would hold back all that
+  follows it.
+- Elsewhere it goes as one ordinary group text, right after the BEGIN of the first attempt that sends it so.
 - An old client shows this text: the file is not lost without a word.
 
-**The new receiver and the notice.** The new receiver hides the text whose hash a v2 BEGIN named:
+**The new receiver and the notice.** The new receiver hides the text whose hash a v2 BEGIN named, one that came to
+the group and one that came to it alone:
 - if that BEGIN came before the text, or within 10 s after it, the text is hidden;
 - otherwise the text is shown 10 s after it came.
 
@@ -265,7 +274,8 @@ A new client therefore holds such a text back for up to 10 s, and the notificati
 **Order (checked in toxcore before any code).**
 - A group text (`GP_BROADCAST`) and a lossless custom packet (`GP_CUSTOM_PACKET`) both go through
   `gcc_send_lossless_packet`. They take one `send_message_id` sequence per peer connection (`group_connection.c`,
-  `add_to_send_array`).
+  `add_to_send_array`). So do a text to one member alone (`GP_BROADCAST` of `GM_PRIVATE_MESSAGE`, to its connection)
+  and a lossless custom packet to it alone (`GP_CUSTOM_PRIVATE_PACKET`).
 - The receiver hands them over in that order: `gcc_handle_received_message` keeps a later id in `recv_array` until the
   gap is filled.
 - So on one connection the BEGIN comes before its text.
@@ -398,6 +408,11 @@ from zero while the part is there.
     packet (`GroupFileHolderServe.ownSend`), and the send waits while none of them is online. A file of one packet
     goes so too while the first sight of that rule decides for it (`OwnSend.holds`): as its BEGIN and its one
     chunk, in place of its `01 11` to the group.
+    A member removed there, kicked or banned while that send goes (our removal, toxcore's kick naming its key, a ban
+    that came to hold here) gets nothing more of it, to its end, also once back in the group
+    (`GroupFileHolderServe.memberExcluded`, 29.12.2026); each packet asks again, right before it goes to toxcore,
+    whether it goes to each member, so that one banned while the packet waited for the pace gets none of it
+    (`PeerSendTargets.goesNow`).
     A send to one member, the whole file again or the chunks it asked for, goes to that member only while its peer
     id names the key it named as the member asked: Android (28.12.2026) reads that key as the request comes and
     asks before each packet; the desktop finds the member by that key before each packet.

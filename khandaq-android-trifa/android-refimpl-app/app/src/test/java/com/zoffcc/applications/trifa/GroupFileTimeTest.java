@@ -156,14 +156,14 @@ public class GroupFileTimeTest
         BeginTail.keepOurs(id, new byte[0]);
         final GroupMessage lesson = row(v.get("name").getAsString(), id, v.get("sentMs").getAsLong());
         final byte[] begin = NgcGroupFileTransfer.beginPacketFor(lesson, hex(id), size, chunks,
-                                                                 NgcGroupFileTransfer.VERSION_V1, null);
+                                                                 NgcGroupFileTransfer.VERSION_V1, null, true);
         assertNotNull(begin);
         assertEquals(v.get("expectHex").getAsString(), hex(begin));
         assertEquals(v.get("expectSentMs").getAsLong(), LargeFileRules.createdSentMs(begin, begin.length));
         // A resend minutes later, and the row read again after a restart: the time of the row, not of the packet.
         final GroupMessage again = row(v.get("name").getAsString(), id, v.get("sentMs").getAsLong());
         assertArrayEquals(begin, NgcGroupFileTransfer.beginPacketFor(again, hex(id), size, chunks,
-                                                                     NgcGroupFileTransfer.VERSION_V1, null));
+                                                                     NgcGroupFileTransfer.VERSION_V1, null, true));
     }
 
     /**

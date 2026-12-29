@@ -218,11 +218,11 @@ public class LargeFileGroupOfferTest
         final int begin = send.indexOf("send.begin()");
         final int notice = send.indexOf("LargeFileOffer.sendNotice(");
         assertTrue("the notice goes right after the BEGIN", begin > 0 && notice > begin);
-        assertTrue(send.contains("beginPacketFor(g, msgId, fileSize, totalChunks, version, notice)"));
+        assertTrue(send.contains("beginPacketFor(g, msgId, fileSize, totalChunks, version, notice, toGroup)"));
         assertTrue(send.contains("(version == VERSION_V2) && !LargeFileOffer.noticeSent(g)"));
         assertTrue(send.contains("buildChunkPacket(msgId, idx, readBuf, toRead, version)"));
         final String selective = body(ngc, "private static void sendGroupFileSelectiveOnWorker(");
-        assertTrue(selective.contains("beginPacketFor(g, msgId, fileSize, totalChunks, version, null)"));
+        assertTrue(selective.contains("beginPacketFor(g, msgId, fileSize, totalChunks, version, personal, false)"));
         assertTrue(selective.contains("buildChunkPacket(msgId, idx, readBuf, toRead, version)"));
         assertTrue(body(ngc, "static byte[] beginPacketFor(").contains(
                 "LargeFileRules.beginV2(msgId, g.file_name, fileSize, hashes.file, hashes.notice, 0)"));

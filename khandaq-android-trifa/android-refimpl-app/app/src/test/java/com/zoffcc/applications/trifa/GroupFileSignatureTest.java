@@ -340,7 +340,7 @@ public class GroupFileSignatureTest
         final GroupMessage g = ours("notes.pdf");
         g.sent_timestamp = FILE_TS * 1000L + 731L;
         final byte[] beginPkt = NgcGroupFileTransfer.beginPacketFor(g, FILE_ID, PHOTO.length, 1,
-                                                                    NgcGroupFileTransfer.VERSION_V1, null);
+                                                                    NgcGroupFileTransfer.VERSION_V1, null, true);
         assertNotNull(beginPkt);
         final GroupFileSignature.Offer offer = GroupFileSignature.ofBegin(beginPkt, beginPkt.length);
         assertNotNull(offer);

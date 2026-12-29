@@ -5627,6 +5627,9 @@ public class HelperGroup
         }
         try
         {
+            // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): our sends going there send it
+            // nothing more (GroupFileHolderServe.memberExcluded).
+            GroupFileHolderServe.memberExcluded(group_identifier, pubkey);
             GroupPeerKeys.noteRemoved(group_identifier, pubkey, System.currentTimeMillis());
             // A leave notice of the member is used up by its exit, which this removal does not have: the key is out of
             // the count as a removed one, which toxcore counts among its saved peers from the kick on.
@@ -5649,6 +5652,7 @@ public class HelperGroup
      * KHANDAQ (docs/NETWORK.md rule 74): this device forgets when it first saw the member in the group, at toxcore's
      * kick event naming its key or a ban of it that comes to hold here: its next sight is its first, and a long
      * catch-up of the group serves it nothing written before that. Its rows stay; a quit and an unban change nothing.
+     * Each send of ours going there sends it nothing more (DESIGN-ngc-signed-history-sync.md section 12 rule 7).
      */
     static void forget_group_peer_first_sight(final String group_identifier, final String pubkey)
     {
@@ -5658,6 +5662,7 @@ public class HelperGroup
         }
         try
         {
+            GroupFileHolderServe.memberExcluded(group_identifier, pubkey);
             // Rows carry the key in either case (see lookup_group_peer_by_pubkey).
             for (final GroupPeerDB row : orma.selectFromGroupPeerDB().
                     group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).toList())
@@ -7269,12 +7274,13 @@ public class HelperGroup
      * BEGIN has not come, waits 10 s from when it came, and its notification with it. Then it is hidden when the BEGIN
      * came meanwhile, and otherwise given to the receive path again, which takes it as any text (takeReleased), under
      * the peer number its sender has then (LargeFileNotices.peerAtRelease). KHANDAQ (task 48): once, also when its
-     * session ends before the 10 s (release_held_large_file_notices).
+     * session ends before the 10 s (release_held_large_file_notices). KHANDAQ (GRP-28): one that came to us alone
+     * goes back as one that came to us alone.
      */
     private static void hold_large_file_notice(final long group_number, final long peer_id, final int message_type,
                                                final String message_orig, final long length, final long message_id,
-                                               final String group_id, final String sender_pubkey,
-                                               final long came_at_ms)
+                                               final boolean is_private_message, final String group_id,
+                                               final String sender_pubkey, final long came_at_ms)
     {
         final LargeFileNotices.Holds.Hold hold = held_large_file_notices.hold("gn=" + group_number, () -> {
             if (LargeFileNotices.SHARED.release(group_id, sender_pubkey, message_orig, came_at_ms)
@@ -7294,7 +7300,8 @@ public class HelperGroup
             }
             LargeFileNotices.SHARED.markReleased(group_number, sender_now, message_id, message_orig);
             android_tox_callback_group_message_cb_method_wrapper(group_number, sender_now, message_type,
-                                                                 message_orig, length, message_id, false);
+                                                                 message_orig, length, message_id,
+                                                                 is_private_message);
         });
         final Runnable release = () -> TrifaToxService.tox_thread_tasks.run("ngc_notice_release", hold::release,
                                                                             hold::lost);
@@ -7353,7 +7360,8 @@ public class HelperGroup
 
         // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): the text that tells an old member to update Khandaq for a
         // file over 200 MiB is hidden here, where the file comes, and waits 10 s for its BEGIN when that has not come.
-        if (!is_private_message && LargeFileNotices.looksLikeNotice(message_)
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): one that came to us alone too.
+        if (LargeFileNotices.looksLikeNotice(message_)
             && !LargeFileNotices.SHARED.takeReleased(group_number, peer_id, message_id, message_))
         {
             final String notice_group_id = tox_group_by_groupnum__wrapper(group_number);
@@ -7369,7 +7377,7 @@ public class HelperGroup
             if (fate == LargeFileNotices.Fate.HOLD)
             {
                 hold_large_file_notice(group_number, peer_id, a_TOX_MESSAGE_TYPE, message_orig, length, message_id,
-                                       notice_group_id, sender_pubkey_for_echo, came_at_ms);
+                                       is_private_message, notice_group_id, sender_pubkey_for_echo, came_at_ms);
                 return;
             }
         }

@@ -853,6 +853,13 @@ This section takes the second way.
    this device first ran with that condition: as its BEGIN and its one chunk, in place of its `01 11` to the group;
    elsewhere it goes as before.
 
+   A member removed there, kicked or banned while such a send goes (our removal, toxcore's kick naming its key, a ban
+   that came to hold here) gets nothing more of it, to its end, also once back in the group; each packet asks again,
+   right before it goes to toxcore, whether it goes to each member (Android, 29.12.2026). While that bullet decides
+   for a file of v2 of ours as an attempt of its send begins, the notice for old members
+   (docs/LARGE-FILES.md section 3) goes to each member alone, right after each BEGIN that goes to it, and nothing
+   goes to the group (Android, 29.12.2026).
+
    Android (28.12.2026) wakes for such a file only the contacts of the members for whom that bullet holds, online or
    not (docs/PUSH_PREVIEWS.md, "Who is woken"). While the first sight decides for the file, the caption written with
    it, and the line of a forward of it, goes to the group only once the file was offered in that run of the app,

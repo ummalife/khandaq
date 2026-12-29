@@ -487,6 +487,64 @@ public class GroupFileHolderTest
     }
 
     /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a member removed there or banned while
+     * a send of ours goes (GroupFileHolderServe.memberExcluded: toxcore's kick, our removal, a ban that came to
+     * hold) gets nothing more of it, from its next packet to its end, nor its wake, also while its first sight reads
+     * as before: back in the group, or its ban lifted. The group's id and the key in either case. A send that begins
+     * later reads its first sight again; held Visible, where the rule does not decide, the send goes to each member.
+     */
+    @Test
+    public void a_member_removed_or_banned_while_our_send_goes_gets_nothing_more_of_it() throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long[] two = {21L, 22L};
+        stub.reset();
+        stub.privateGroup = true;
+        stub.ruleSince = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        member(21L, "B1", (ts - 3_600L) * 1000L);
+        member(22L, "B2", (ts - 60L) * 1000L);
+        final Object send = ownSend(ours(ts));
+        assertArrayEquals(two, of(send, two));
+        GroupFileHolderServe.memberExcluded(GROUP, "B1".repeat(32));
+        assertArrayEquals("from its next packet", new long[]{22L}, of(send, two));
+        assertFalse("nor its wake", admits(send, "B1".repeat(32)));
+        assertTrue(admits(send, "B2".repeat(32)));
+        assertArrayEquals("to its end", new long[]{22L}, of(send, two));
+        GroupFileHolderServe.memberExcluded(GROUP.toUpperCase(Locale.ROOT), "b2".repeat(32));
+        assertArrayEquals("the group's id and the key in either case", new long[0], of(send, two));
+        assertArrayEquals("a send that begins later", two, of(ownSend(ours(ts)), two));
+        stub.visible = true;
+        assertArrayEquals("held Visible", two, of(send, two));
+    }
+
+    /**
+     * KHANDAQ (GRP-28, section 12 rule 7): what counts for a send of ours is a removal or a ban while it goes, of a
+     * member of its group: one before it began, one in another group, of another member, or with no group or key
+     * changes nothing for it.
+     */
+    @Test
+    public void a_removal_before_our_send_began_in_another_group_or_of_another_member_changes_nothing()
+            throws Exception
+    {
+        final long ts = System.currentTimeMillis() / 1000L - 3_600L;
+        final long[] two = {21L, 22L};
+        stub.reset();
+        stub.privateGroup = true;
+        stub.ruleSince = ts - 7L * GroupFileHolderServe.DAY_SECONDS;
+        member(21L, "B1", (ts - 3_600L) * 1000L);
+        member(22L, "B2", (ts - 60L) * 1000L);
+        GroupFileHolderServe.memberExcluded(GROUP, "B1".repeat(32));
+        final Object send = ownSend(ours(ts));
+        GroupFileHolderServe.memberExcluded("ab".repeat(32), "B2".repeat(32));
+        GroupFileHolderServe.memberExcluded(GROUP, "B3".repeat(32));
+        GroupFileHolderServe.memberExcluded(null, "B2".repeat(32));
+        GroupFileHolderServe.memberExcluded(GROUP, null);
+        assertArrayEquals(two, of(send, two));
+        assertTrue(admits(send, "B1".repeat(32)));
+        assertTrue(admits(send, "B2".repeat(32)));
+    }
+
+    /**
      * KHANDAQ (GRP-28, section 12 rule 7): whether the rule holds for the file of one send of ours (OwnSend.holds): in
      * a group whose privacy reads as private and whose history for new members this device does not hold Visible, for
      * a file newer than the time this device first ran with that condition, which is read once in a send; and when
@@ -832,7 +890,7 @@ public class GroupFileHolderTest
         assertEquals(11, chunks);
         stub.row.file_sig_ts = FILE_TS;
         final byte[] begin = NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                                 NgcGroupFileTransfer.VERSION_V1, null);
+                                                                 NgcGroupFileTransfer.VERSION_V1, null, true);
         assertNotNull(begin);
         final GroupFileSignature.Offer offer = GroupFileSignature.ofBegin(begin, begin.length);
         assertNotNull(offer);
@@ -849,37 +907,37 @@ public class GroupFileHolderTest
         own.file_name = "notes.pdf";
         own.sent_timestamp = FILE_TS * 1000L + 731L;
         assertArrayEquals(NgcGroupFileTransfer.beginPacketFor(own, FILE_ID, SIZE, chunks,
-                                                              NgcGroupFileTransfer.VERSION_V1, null),
+                                                              NgcGroupFileTransfer.VERSION_V1, null, true),
                           NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                              NgcGroupFileTransfer.VERSION_V1, null));
+                                                              NgcGroupFileTransfer.VERSION_V1, null, true));
 
         // The bytes the signature covers, those of no UTF-8 too.
         stub.name = new byte[]{(byte) 0xff, 0x41, 0x20};
         final byte[] raw = NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                               NgcGroupFileTransfer.VERSION_V1, null);
+                                                               NgcGroupFileTransfer.VERSION_V1, null, true);
         assertNotNull(raw);
         assertArrayEquals(stub.name, GroupFileSignature.ofBegin(raw, raw.length).name);
 
         // None when it cannot be given back: no signed name, no kept tail, a time a BEGIN cannot carry, another size.
         stub.name = null;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         stub.name = NAME;
         stub.tail = null;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         stub.tail = PHOTO_TAIL;
         stub.row.file_sig_ts = 0x1_0000_0000L;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         stub.row.file_sig_ts = FILE_TS;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE + 1L, chunks,
-                                                       NgcGroupFileTransfer.VERSION_V1, null));
+                                                       NgcGroupFileTransfer.VERSION_V1, null, true));
         // Never an offer of v2 for another member's file.
         stub.row.filesize = 200L * 1024L * 1024L + 1L;
         assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, stub.row.filesize,
                                                        GroupFileHolderServe.chunksOf(stub.row.filesize),
-                                                       NgcGroupFileTransfer.VERSION_V2, null));
+                                                       NgcGroupFileTransfer.VERSION_V2, null, true));
     }
 
     @Test

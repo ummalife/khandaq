@@ -2133,9 +2133,11 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             // title (its words are a label inside), so it had no accessibility label of its own. The row
             // is one element named by its action; the label and the icon inside are not read on their own.
             row.accessibilityLabel = action.title
-            if action.selected {
-                row.accessibilityTraits = UIAccessibilityTraitButton | UIAccessibilityTraitSelected
-            }
+            // KHANDAQ (MSG-46): a button to VoiceOver, chosen or not, by the trait the menu gives it, as the emoji of
+            // the bar have theirs; the system gives a plain button that role only where its accessibility has loaded
+            // in the app.
+            row.accessibilityTraits = action.selected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected
+                : UIAccessibilityTraitButton
 
             let words = action.destructive ? ChatReactionPopup.dangerColor(dark: dark) : KQColor.ink.resolvedColor(with: traits)
             let tint = action.destructive ? words : KQColor.accent.resolvedColor(with: traits)
@@ -2217,6 +2219,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         row.contentHorizontalAlignment = .fill
         row.accessibilityLabel = line.spoken
         row.accessibilityIdentifier = "chat.menu.reactions"
+        // KHANDAQ (MSG-46): a button to VoiceOver by the trait the menu gives it, as its items have theirs.
+        row.accessibilityTraits = UIAccessibilityTraitButton
         row.addTarget(self, action: #selector(reactionsRowTapped(_:)), for: .touchUpInside)
         reactionsHandler = line.open
 

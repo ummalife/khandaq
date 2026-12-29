@@ -940,6 +940,16 @@ final class ChatMessageMenuCardTests: XCTestCase {
         XCTAssertNotEqual(rows.first?.subviews.compactMap { $0 as? UILabel }.first?.textColor, delete.textColor)
     }
 
+    /// KHANDAQ (MSG-46): an item not chosen is a button to VoiceOver by the trait the menu gives it, as the line of
+    /// reactions is; the system gives a plain button that role only where its accessibility has loaded in the app.
+    func testAnItemNotChosenIsAButtonByTheTraitTheMenuGivesIt() throws {
+        let (_, card) = try presentMenu(titles: ["Reply", "Delete"], footer: nil)
+
+        let reply = card.descendants.compactMap { $0 as? UIButton }.first { $0.accessibilityLabel == "Reply" }
+        XCTAssertTrue((reply?.accessibilityTraits ?? 0) & UIAccessibilityTraitButton != 0,
+                      "an item not chosen is no button")
+    }
+
     func testTheFooterStandsUnderTheRows() throws {
         let footer = ChatMessageMenuFooter(status: .seen, text: "today at 15:32")
         let (host, card) = try presentMenu(titles: ["Reply", "Delete"], footer: footer)

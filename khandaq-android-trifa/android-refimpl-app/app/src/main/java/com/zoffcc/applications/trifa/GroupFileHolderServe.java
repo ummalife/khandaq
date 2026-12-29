@@ -521,10 +521,24 @@ final class GroupFileHolderServe
     }
 
     /**
+     * KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): one send of the file {@code row} to the
+     * one member that asked for it, the whole file or the chunks it asked for (NgcGroupFileTransfer
+     * .PeerSendTargets): of ours, by its time, as {@link #authorServes} weighed the request; of another member's
+     * held here, by the time its author signed, as the 02 54 was weighed. Before each packet it asks rule 7 alone
+     * again: what else a holder weighs was weighed as the member asked.
+     */
+    static OwnSend toMember(final GroupMessage row)
+    {
+        return new OwnSend(row.group_identifier.toLowerCase(Locale.ROOT),
+                           (row.direction == 1) ? ownTs(row) : row.file_sig_ts);
+    }
+
+    /**
      * KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): the member of {@code memberKey} is out of
      * the group {@code groupId}: toxcore's kick named its key, we removed it, or a ban of it came to hold here. Each
-     * send of ours that goes there now sends it nothing more, as to a member banned, from its next packet to its
-     * end, also once the member is back or its ban lifted. A send that begins later reads its first sight again.
+     * send that goes there now, of our file or of one held here, sends it nothing more, as to a member banned, from
+     * its next packet to its end, also once the member is back or its ban lifted. A send that begins later reads its
+     * first sight again.
      */
     static void memberExcluded(@Nullable final String groupId, @Nullable final String memberKey)
     {
@@ -548,12 +562,13 @@ final class GroupFileHolderServe
      * first ran with that condition and the first sight of each member, which do not change, are read once in it; the
      * group's privacy, Visible and a ban at each packet. A member whose first sight cannot be read gets nothing, and
      * it is read again. A member removed there or banned while it goes gets nothing more of it, to its end
-     * ({@link #memberExcluded}). Asked by one thread, the send's, or that of the wakes of the file (admits).
+     * ({@link #memberExcluded}). Asked by one thread, the send's, or that of the wakes of the file (admits). A send
+     * of a file to the one member that asked for it, ours or held here, is weighed so too ({@link #toMember}).
      */
     static final class OwnSend
     {
         private final String groupId;
-        /** The file's time (ownTs), in Unix seconds. */
+        /** The file's time (ownTs; of a file held here, the time its author signed), in Unix seconds. */
         private final long ts;
         /** The time this device first ran with that condition, once read; -1 before. */
         private long ruleSince = -1L;

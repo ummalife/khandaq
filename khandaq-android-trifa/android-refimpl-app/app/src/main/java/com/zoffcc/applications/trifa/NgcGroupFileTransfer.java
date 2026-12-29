@@ -206,7 +206,8 @@ public final class NgcGroupFileTransfer
         final boolean fanOutAllOnline;
         /**
          * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): of the own send, the members online it
-         * goes to (GroupFileHolderServe.ownSend); null for a resend.
+         * goes to (GroupFileHolderServe.ownSend); of a send to the member that asked, whether it goes to that member
+         * (GroupFileHolderServe.toMember).
          */
         private final GroupFileHolderServe.OwnSend ownSend;
         /**
@@ -220,13 +221,14 @@ public final class NgcGroupFileTransfer
 
         /**
          * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a send to the one member of {@code peerId} that asked, by
-         * the key {@code memberKey} that peer id named then.
+         * the key {@code memberKey} that peer id named then. KHANDAQ (GRP-28, section 12 rule 7): while rule 7 lets
+         * the file go to that member ({@code toMember}), asked before each packet.
          */
-        PeerSendTargets(final long peerId, final String memberKey)
+        PeerSendTargets(final long peerId, final String memberKey, final GroupFileHolderServe.OwnSend toMember)
         {
             this.peerIds = new long[]{peerId};
             this.fanOutAllOnline = false;
-            this.ownSend = null;
+            this.ownSend = toMember;
             this.memberKey = memberKey;
         }
 
@@ -241,7 +243,8 @@ public final class NgcGroupFileTransfer
 
         /**
          * KHANDAQ (GRP-28, section 12 rule 7): whether a packet the pace lets go now goes to {@code peerId} too: the
-         * own send asks again (OwnSend), so that a member removed or banned while the packet waited gets none of it.
+         * own send and a send to the member that asked ask again (OwnSend), so that a member removed or banned while
+         * the packet waited gets none of it.
          */
         boolean goesNow(final long groupNum, final long peerId)
         {
@@ -259,10 +262,13 @@ public final class NgcGroupFileTransfer
                 peerIds = ownSend.of(groupNum, HelperGroup.pickChunkedFileUnicastPeerIds(groupNum));
             }
             else if (peerIds.length > 0 && !(isGroupPeer(groupNum, peerIds[0])
-                                             && sameMember(memberKey, peerPubkeyOf(groupNum, peerIds[0]))))
+                                             && sameMember(memberKey, peerPubkeyOf(groupNum, peerIds[0]))
+                                             && goesNow(groupNum, peerIds[0])))
             {
                 // KHANDAQ (0.2.56): the member who asked has left: nobody to serve. KHANDAQ (MED-16): nor once its
-                // peer id names another key.
+                // peer id names another key. KHANDAQ (GRP-28, section 12 rule 7): nor once rule 7 lets the file go
+                // to it no more: the send then waits for a member and ends, as it does once its member left. Were
+                // the member kept, each round would find it out at once and go round again with no pause.
                 peerIds = new long[0];
             }
         }
@@ -1197,10 +1203,11 @@ public final class NgcGroupFileTransfer
         FileTransferDebug.logGroupConnection(groupNum);
 
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the own send goes to the members
-        // online rule 7 lets the file go to, at its start and before each packet; a resend to the member that asked.
+        // online rule 7 lets the file go to, at its start and before each packet; a resend to the member that asked,
+        // while rule 7 lets the file go to that member, asked before each packet too.
         final PeerSendTargets sendTargets = ownSend
                 ? new PeerSendTargets(groupNum, GroupFileHolderServe.ownSend(g))
-                : new PeerSendTargets(targetPeerId, memberKey);
+                : new PeerSendTargets(targetPeerId, memberKey, GroupFileHolderServe.toMember(g));
         if (!sendTargets.hasPrivatePeer())
         {
             // KHANDAQ (0.2.56): nobody else in the group, or nobody online: the file waits for a member.
@@ -4094,7 +4101,9 @@ public final class NgcGroupFileTransfer
      * (0.2.56): at the pace, like every other packet of a group file; it pushed them back to back and gave up at the
      * first refusal (-99) of toxcore's full send array. KHANDAQ (0.2.57): the chunks are those of the member's resend
      * of the file ({@code serveKey}, NgcFileServes), which the member's requests add to while it runs. KHANDAQ
-     * (MED-16): they go by {@code memberKey}, the key that peer id named as the member asked.
+     * (MED-16): they go by {@code memberKey}, the key that peer id named as the member asked. KHANDAQ (GRP-28,
+     * section 12 rule 7): and while rule 7 lets the file go to that member, asked before each packet
+     * (GroupFileHolderServe.toMember).
      */
     private static void sendGroupFileSelectiveOnWorker(final GroupMessage g, final long targetPeerId,
                                                        final String memberKey, final String serveKey)
@@ -4116,7 +4125,8 @@ public final class NgcGroupFileTransfer
                 {
                     return;
                 }
-                final PeerSendTargets targets = new PeerSendTargets(targetPeerId, memberKey);
+                final PeerSendTargets targets = new PeerSendTargets(targetPeerId, memberKey,
+                                                                    GroupFileHolderServe.toMember(g));
 
                 byte[] msgId;
                 try

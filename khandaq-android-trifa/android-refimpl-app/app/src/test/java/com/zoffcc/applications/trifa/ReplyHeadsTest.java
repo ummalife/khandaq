@@ -758,7 +758,9 @@ public class ReplyHeadsTest
             final int at = (int) number(ask, "row") - 1;
             if (group)
             {
-                ChatReplyPreviewController.startReplyToGroupMessage(context, groupMessages.get(at));
+                // KHANDAQ (GRP-37): with the plurals of an album, whose label a reply quotes (ReplyCaptionTest).
+                ChatReplyPreviewController.startReplyToGroupMessage(ReplyCaptionTest.words(context),
+                                                                    groupMessages.get(at));
             }
             else
             {

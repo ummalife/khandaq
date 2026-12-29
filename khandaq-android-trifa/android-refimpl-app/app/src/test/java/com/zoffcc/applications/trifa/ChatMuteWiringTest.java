@@ -66,7 +66,7 @@ public class ChatMuteWiringTest
                 {"HelperGeneric.java", "ChatMute.isMutedNow(f.muted_until)", "3"},
                 {"HelperGeneric.java", "ChatMute.isMutedNow(conf_temp.muted_until)", "1"},
                 {"HelperGroup.java", "ChatMute.isMutedNow(group_temp.muted_until)", "5"},
-                {"HelperGroup.java", "ChatMute.isMutedNow(groupDb.muted_until)", "1"},
+                {"HelperGroup.java", "ChatMute.isMutedNow(groupDb.muted_until)", "2"},
                 {"HelperMessageReaction.java", "ChatMute.isMutedNow(f.muted_until)", "1"},
                 {"HelperMessageReaction.java", "ChatMute.isMutedNow(group_temp.muted_until)", "1"},
                 {"HelperMsgNotification.java", "ChatMute.isMutedNow(inviter.muted_until)", "1"},

@@ -220,9 +220,9 @@ public class GroupBeginCaptionTest
         assertCaption(begins(large), v2.getAsJsonArray("captionHex"),
                       Arrays.copyOfRange(large, BeginFields.BEGIN_V2_LENGTH, large.length));
 
-        final JsonObject voice = tailRead("a forwarded voice note, a tail of kind 00");
-        final byte[] plain = withId(hex(voice.get("hex")), 0x22);
-        assertCaption(begins(plain), voice.getAsJsonObject("expect").getAsJsonArray("captionHex"),
+        final JsonObject notes = tailRead("a file without a picture, a tail of kind 00");
+        final byte[] plain = withId(hex(notes.get("hex")), 0x22);
+        assertCaption(begins(plain), notes.getAsJsonObject("expect").getAsJsonArray("captionHex"),
                       Arrays.copyOfRange(plain, BeginTail.BEGIN_V1_LENGTH, plain.length));
     }
 

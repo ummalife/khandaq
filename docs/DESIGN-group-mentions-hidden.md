@@ -55,7 +55,9 @@ document gets fixed.
    mention us is counted unread as any other (the chat list's count, the unread line of the log), but makes no sound,
    no vibration, no system notification, no in-app band, no tray or taskbar mark and no flash. It does not count for
    the burst clock of docs/SOUNDS.md rule 4. Files never mention anyone, so a file alone is always quiet; the caption
-   of an album is a text and mentions as one.
+   of an album is a text and mentions as one. A caption that came in the fields of its file's BEGIN
+   (docs/LARGE-FILES.md 11.4) makes no notification of its own: when it mentions us, the notification of its file is
+   that of a mention.
 4. **What still notifies** with the switch on, by the rules that hold without it (mutes, levels, the chat on the
    screen):
    - a message that mentions us, in every group, Khandaq Community included (in Khandaq Community a mention still
@@ -146,8 +148,10 @@ was marked read becomes unread again.
 
 1. **The sender** of a group text that wakes a contact (docs/PUSH_PREVIEWS.md "Group message wakes") puts `"m": 1`
    in that contact's sealed preview when the text's mention block lists the key of the contact's member in the group
-   (the key the 190/03 match gave). Nothing else sets it: no `m` for a file, a voice or video message, a photo, or a
-   text that names the member only by handle or name. A preview stays at most 900 bytes; `m` is counted in that.
+   (the key the 190/03 match gave). The sender of a file whose caption goes in the fields of its BEGIN
+   (docs/LARGE-FILES.md 11.4) puts it in the wake of that file by the caption's mention block, as the caption as a
+   text would. Nothing else sets it: no `m` for another file, a voice or video message, a photo, or a text that names
+   the member only by handle or name. A preview stays at most 900 bytes; `m` is counted in that.
 2. **The receiver** with GRP-08 on: a group preview of kind `text`, `voice`, `video`, `photo` or `file` without
    `"m": 1` (an older sender never sets it) does not alert: Android posts nothing and wakes Tox as every wake does;
    iOS delivers it passive and without a sound. A group `reaction` preview alerts as before. When Tox then brings the

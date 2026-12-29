@@ -777,7 +777,8 @@ its long catch-up there, drops every `02 53` there, and answers a `02 54` or a `
       - only rows they can send signed, `02 02` before each `01 02`, and only rows written after their first sight
         of the asker;
       - never a private row, one deleted, one edited, one of the asker's own, a second-hand one, one that ends by
-        auto-delete in 60 s or less, or one that GROUP-MODERATION.md rules 36 and 37 keep out of the history;
+        auto-delete in 60 s or less, one that GROUP-MODERATION.md rules 36 and 37 keep out of the history, or a
+        row of a caption that goes in the fields of its file's BEGIN (docs/LARGE-FILES.md section 11.4);
       - at most 500 rows and 512 KiB of their `01 02` and `02 02`, the texts stopping at the first that would pass
         either, from the 2000 newest such rows at most (Android `NgcHistoryCatchUp.LONG_PART_READ`, iOS
         `kOCTNgcHistoryCatchUpLongPartRead`); one serve to a member in 30 minutes;
@@ -1247,7 +1248,8 @@ signed:
     (DESIGN-ngc-signed-history-sync.md section 12, rule 4, 22.12.2026).
     The long part holds the rows after `since` that are 130 minutes old or older, the 130 minutes
     holding those younger, each newer than the time the server first saw the asker; as in every
-    serve, never a row of the asker's own, a second-hand one, or one that ends by auto-delete in
+    serve, never a row of the asker's own, a second-hand one, a row of a caption that goes in the
+    fields of its file's BEGIN (docs/LARGE-FILES.md section 11.4), or one that ends by auto-delete in
     60 s or less (docs/AUTO-DELETE.md section 8, rule 1). Its 500 rows and 512 KiB are texts and the
     bytes of their `01 02` and `02 02`; the texts stop at the first that would pass either, and its
     files go on after them, under the cap of the records. A long

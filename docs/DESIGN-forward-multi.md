@@ -173,6 +173,11 @@ same header a forward of a text writes for that row (`write`, `to` people), and 
 video or an album when the chat shows one; with no caption the header alone. That text is **the line of the file**:
 it goes right after the file, as a caption goes, and nothing else of the sender goes between the two.
 
+In a group where the first sight decides for the file (DESIGN-ngc-signed-history-sync.md section 12, rule 7), the
+line goes as its caption goes there, by the contract of docs/LARGE-FILES.md section 11.4 (29.12.2026), which no
+client writes yet: in the fields of the file's BEGIN, never as a text, and the receiver writes it as the author's
+text 1 ms after the file's row, taken by the rules below.
+
 **The forward tag.** The id the sender chooses for a single file (DESIGN-media-albums.md 2.2: the Tox file id to a
 person, the 32 bytes at `[8..39]` of a group's file packets) is the forward tag:
 

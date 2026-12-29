@@ -844,6 +844,8 @@ its rule in `tokens.json`):
   stands 4 before the name in the name's colour. A
   tap brings the quoted message and lights it. A reply to a photo or a video with a caption quotes the
   caption, as one to an album does, and names the picture; to one without, it quotes what it is ("Photo").
+  A picture whose caption came in the fields of its BEGIN, in a group where the first sight decides for it, is
+  quoted by what it is alone, and a reply to a row of that caption is one to the picture (docs/LARGE-FILES.md 11.4).
   The caption is the one the client shows under the picture: of the picture's author, or, for a picture and words
   that nobody confirmed, of the author both claim through the one member that relayed both
   (DESIGN-ngc-signed-history-sync.md section 13). A quote of the picture or of its caption leads

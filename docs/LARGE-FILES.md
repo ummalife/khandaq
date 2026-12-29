@@ -231,6 +231,8 @@ three ids are reserved in section 5.1 of that document. All numbers are big-endi
   - `noticeHash` is the first 8 bytes of SHA-256 over the UTF-8 bytes of the notice text, exactly as sent.
   - `flags` is 0 for now. A receiver ignores bits it does not know.
   - The vector `beginV2` gives every byte.
+  - Fields may follow its 355 bytes, the caption of section 11.4 (GRP-37, which no client writes yet), the
+    BEGIN with them within 37,000 bytes. A receiver reads the 355 bytes at their offsets, whatever follows.
 - **CHUNK `02 13`** and **REQUEST `02 14`** have the layout of v1:
   `magic | 02 | 13 | msgId | u32 index | u32 len | payload`, and `magic | 02 | 14 | msgId | n | u32 indices`, at most
   256 indices.
@@ -876,7 +878,7 @@ Vectors: `beginTail` (every byte of a BEGIN of a video with its tail), `beginTai
 - the file id is a circle's on an `.mp4` (docs/VIDEO-MESSAGES.md section 3) and the tail does not say the circle's
   length and its side as width and height.
 
-Bytes after the poster are passed over.
+Bytes after the poster are passed over here: they are the fields of section 11.4.
 
 **The poster** (vectors `posterChecks`). The receiver checks it before any decoder sees it, and drops it without a word
 when a check fails; the box is drawn without it then, with the rest of the tail:
@@ -891,12 +893,150 @@ The poster is made from that picture only, never from anything else on the devic
 most 160 px, written as a JPEG with nothing but its pixels (as a photo of stage 3), at a quality that brings it within
 12,288 bytes, and left out (length 0) when it cannot. Without a picture (a video the client cannot read) the tail says
 the kind, and the shape and the length when known. Send again, a resend and every BEGIN of the same file carry the
-same tail. A voice note, a file and a file of v2 carry none.
+same tail. A voice note, a file and a file of v2 carry none; where the first sight decides, section 11.4 gives
+them its fields (the first two in a tail of kind `00`), which no client writes yet.
 
 **Drawing.** The box takes the shape of the original when the tail gives it, the shape of section 11.1 otherwise. The
 poster fills it blurred under the mark of section 11.1, the length of a video stands on it as on a video that is here,
 until the bytes come; then the picture of the file takes its place. In Khandaq Community the poster is drawn only after
 Show, as everything of a file of another member there; its shape and length may stand before.
+
+### 11.4 The caption in the BEGIN, where the first sight decides (GRP-37)
+
+A contract of 29 December 2026. In a group where DESIGN-ngc-signed-history-sync.md section 12 rule 7 decides for a
+file as its first BEGIN goes (a private group, by the first sight of each member there), the caption written with the
+file, and the line of a forward of it (docs/DESIGN-forward-multi.md 5.1), go in the fields of its BEGIN, to the
+members the file goes to, and never as a text of the group. A member the file does not go to gets neither the file nor
+its words. Where rule 7 does not decide, a caption goes as a text, as before (docs/LONG-TEXTS.md 7.1), and a BEGIN
+carries no fields.
+
+**Who writes them.** No client writes these fields yet, and none reads them. The levels after this contract:
+- Android reads them, and writes them under a switch that stays off until the readers of iOS and the desktop are in
+  the stores. While it is off, Android sends a caption there as section 12 rule 7 there says it does now. A level of
+  one line then turns the switch on.
+- iOS reads them, and writes them once its own sends go by rule 7 there.
+- The desktop reads them. It writes none while its sends do not go by rule 7.
+
+**The fields** follow what a group BEGIN holds today: the poster of a tail of v1 (section 11.3), and the 355 bytes of a
+BEGIN of v2 (section 3). They go one after another to the end of the packet; numbers big-endian:
+
+```
+type(1) | length(2) | value(length)
+```
+
+- **Type `01`, the caption:** `count(1)`, 1 to 14, then for each message `length(2)`, 1 to 1,372, and its bytes: one
+  message of the group exactly as it would go as a text there (docs/LONG-TEXTS.md 7.1), the block of a topic opening
+  each (docs/DESIGN-group-topics.md 12.2), the head of the text in the first. The line of a forward is its header lines
+  and the caption after them, as 5.1 there writes it.
+- A sender writes the caption field once, and no field of another type yet.
+- A reader passes over a field of a type it does not know, and reads only the first field of a type. A field whose
+  header or value runs past the end of the packet ends the reading: it and all after it are passed over, those before
+  it stand.
+- A caption field says nothing, and the file comes without its caption, when its count is 0 or over 14, a message is
+  empty, over 1,372 bytes or past the end of the value, or bytes are left after its last message.
+
+Vectors: `tailFields` and `beginV2Fields` (every byte), `tailFieldsRead` and `beginV2FieldsRead` (what a reader takes),
+`fieldsConstants`.
+
+**A tail of kind `00`.** A file with no picture (a file, a voice note) carries its fields in a tail of kind `00`: the
+header of section 11.3 with the width, the height, the length and the poster length all 0, then the fields, whatever
+its name. A tail of kind `00` with any of the four not 0 is ignored, its fields with it. It says nothing of the file,
+which is drawn as section 11.1 draws it. A client that sends a file of one packet there as its BEGIN and its one chunk
+(Android, section 12 rule 7 there) writes the fields in that BEGIN.
+
+**Room.**
+- **v1:** the tail stays within 12,303 bytes, the most that the history keeps and serves of a tail
+  (DESIGN-ngc-signed-history-sync.md section 12, rules 3 to 5): the poster and the fields within 12,288 together. The
+  poster gives way: it is written within what the fields leave, at a quality that brings it within, and left out when
+  it cannot. A caption is never cut. A reader takes no field from a tail of more than 12,303 bytes. Vectors:
+  `tailFieldsWrite`.
+- **v2:** the BEGIN with its fields stays within 37,000 bytes. Android passes no file packet longer than
+  `TOX_MAX_NGC_FILE_AND_HEADER_SIZE`, 37,000, to its transfer (`MainActivity.routeNgcChunkedFileTransferPacket`, in
+  the release 0.2.119 too), so a longer BEGIN would bring an Android member no file at all. The largest caption, 14
+  messages of 1,372 bytes, makes a BEGIN of 19,595 bytes.
+- **Too long.** A caption of more than 14 messages has no field, in v1 and in v2 alike (vectors `tailFieldsWrite`,
+  the case of fifteen messages). In v1 the room holds as well: a caption whose messages take more than 12,284 bytes
+  less 2 for each message has no room in a tail. The preview of a send of a file to a group where rule 7 would decide
+  now keeps Send off for either and says "The caption is too long: shorten it", as the field of an album does
+  (DESIGN-media-albums.md), and a caption that waits takes no change in place past either (docs/LONG-TEXTS.md 7.6,
+  rule 2). When the group comes to be such between Send and the first BEGIN, such a caption never goes: its rows stay
+  in the author's log with the mark of a message that did not go, and offer no Send again.
+
+**One way a file.** The way is taken once for a file, as its first BEGIN goes. Then every BEGIN of the file carries the
+same fields: each attempt, Send again, a resume, a BEGIN to a member that comes, the answer to a REQUEST, and the
+answer of a member that holds the file, which sends the tail as it keeps it (section 12 rule 7 there). An album
+carries its caption in the fields of item count minus 1 (DESIGN-media-albums.md 2.3), and its other items none.
+
+**Signed.** The fields of a tail of v1 are bytes of that tail: the author's signature covers them (`sha256(tail)`,
+section 12 rule 1 there), the record of the file carries them with the tail (rule 4), and no other member can change
+them under the author's name. A BEGIN of v2 is signed by nobody and comes only from its author (section 3).
+
+**Taking it.** A member reads the fields of each BEGIN it takes, and of the tail of each record it takes (section 12
+rule 5 there), by the rules above.
+- It writes the messages of the caption as texts of the file's author to the group, each a row of its own, at the row
+  of the file plus 1 + j ms, j from 0, as the author dates its own (docs/LONG-TEXTS.md 7.1; vectors `captionRows`).
+  So a caption, an album's caption and the line of a forward join their file by the rules that join them now
+  (design/DESIGN.md "Replies, forwards, reactions", DESIGN-media-albums.md 2.3, docs/DESIGN-forward-multi.md 5.1).
+- It writes them once for a file, and a later BEGIN or record of the file writes nothing, but for one case: a caption
+  its author proves, by the author's own BEGIN or record of the file or by the author's signature over the tail it
+  came in, takes the place of one nothing proved, and the rows of the earlier caption go with their marks in the same
+  write. Nothing takes the place of a caption its author proved.
+- Only that proves a caption: the author's own BEGIN or record of the file, or the author's signature over a tail
+  with the hash of the one it came in. Neither the member that brought it nor the proof of the file's row proves it.
+  A later BEGIN or record of the author with the same tail, or the author's signature over it, proves the rows
+  written before. Rows nothing proves name nobody, and so do the rows of a file whose own row names nobody: they are
+  shown as section 13 there shows such a row, and joined by its rule 6. Rows the author proves name the author from
+  the time the file's own row does: a later BEGIN or record of the author, or the author's signature over the tail,
+  that names the file's row names them too.
+- A BEGIN whose sender's key is not known names no one as the relayer of the rows it writes, and proves nothing: the
+  author's signature over its tail alone proves them.
+- They make no notification and no unread of their own: the file's row does. A caption that mentions the member is
+  an unread mention all the same, for the `@` of the chat list (DESIGN-chatlist-badges.md 2.2), and with Only when
+  someone mentions you on, the notification of the file's row is that of a mention (DESIGN-group-mentions-hidden.md
+  section 2).
+- They end with the file's row, by its auto-delete end.
+- A record that withholds its tail brings no caption: a BEGIN of the file that brings that tail does.
+
+**Replies, reactions, deletes.** The rows of such a caption have no message id of their own (0): they never went as
+messages.
+- A reply or a reaction to one of them is one to the file's row, and names that row.
+- A reply to the file, or to a row of its caption, quotes only the label of the file's kind ("Photo") or of its album
+  ("Album: 2 photos"), never the words of the caption: the reply goes to the whole group, the caption only to the
+  members the file goes to. A file whose caption came as a text is quoted by its caption, as before. Vectors:
+  `heads.beginCaptions` of `tools/replies`.
+- A delete of the file, for everyone (`0x42`), by a moderator, by its end or for me, takes the rows of its caption
+  with it. A row of the caption alone is deleted only on the device that deletes it: no `0x42` can name it.
+
+**The mark.** Each row of such a caption keeps a mark, on the author's device and on a member's, and with it:
+- it never goes as a text of the group: not from the outbox, not by Send again, not as an edit;
+- no serve sends it as a text (NETWORK.md C6 rule 36 and rule 74, docs/DESIGN-history-new-members.md rule 10). The
+  record of its file carries it, in the tail, where records go;
+- it has no Edit (docs/LONG-TEXTS.md 7.6, rule 2): an edit `0x41` goes to the whole group. A caption that waits for
+  its file's first BEGIN changes in place, within the limits above.
+
+Each client keeps the mark with the row in its store. iOS keeps it in `beginCaptionOf` of each row of the caption,
+which names its file, and keeps the hash of the tail the caption came from in `beginCaptionTail` of the file's row:
+two properties that step 60 of its Realm schema adds, nil on every row before it.
+
+**Wakes.** A caption in the fields wakes nobody of its own. The wake of its file goes only to the contacts of the
+members it goes to (docs/PUSH_PREVIEWS.md, "Who is woken", condition 5) and carries `ac` and `fc` as before, and `m`
+when the caption's mention block lists the key of the woken contact's member, as the wake of the caption as a text
+would (DESIGN-group-mentions-hidden.md section 4). The wake of a single photo or video carries no word of its caption:
+it says only its kind.
+
+**Old clients.** Read in the code of the last releases, Android 0.2.119, iOS 1.4.45 and the desktop 0.2.116:
+- a member on one of them that the file goes to gets the file without its caption, and nothing says that one was
+  there:
+  - a tail of v1 with fields: Android `BeginTail.read`, iOS `OCTBeginTail readBegin:` and the desktop
+    `Air::BeginTail::read` check only that the poster fits in the tail, and pass over what follows it;
+  - a tail of kind `00`: the same readers give no tail for a kind other than `01` and `02`, and the BEGIN goes on as
+    one without a tail;
+  - a BEGIN of v2 with fields: Android `LargeFileRules.parseBeginV2`, iOS `OCTLargeFileRules parseBeginV2:` and the
+    desktop `Air::LargeFiles::parseBeginV2` refuse one only when it is shorter than 355 bytes, and read it at fixed
+    offsets. Android drops a file packet over 37,000 bytes before that; iOS and the desktop take any length there;
+- a member the file does not go to gets nothing of it, its caption with it;
+- an old client that keeps the file or its record sends the tail as it came, the fields in it;
+- an old author sends a caption as a text, as before, and a member of this contract takes it as before.
 
 ## 12. The time a group's file was sent (GRP-24)
 

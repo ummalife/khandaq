@@ -330,6 +330,11 @@ dedup already take this id as it is.
   when the file is written: Android does (`HelperGroup.java:8616-8617, 12018-12019`), iOS since #382
   (`OCTSubmanagerGroupsImpl.m:7514-7527`), the desktop since 0.2.95 (`Widget::startGroupFileEntry`,
   which ends §0.3, item 1).
+- **In a group where the first sight decides** for the album (DESIGN-ngc-signed-history-sync.md
+  section 12, rule 7), by the contract of docs/LARGE-FILES.md section 11.4 (29.12.2026), which no
+  client writes yet: the caption goes in the fields of the BEGIN of item count minus 1, never as a
+  text, and the receiver writes it as the author's text 1 ms after that item's row, taken by the rule
+  above.
 - **For an old client** the caption is in both cases an ordinary text after the photos, sent when it
   is sent today.
 - The caption carries no reply header: an album sent as a reply carries the reply on item 0 (§5.1).

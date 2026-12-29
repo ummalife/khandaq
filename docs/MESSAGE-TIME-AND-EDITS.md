@@ -142,10 +142,11 @@ a new message: it says the time of the forward itself, never the time of the fil
 stand at the end of the log with the time of a day long past and the times of the log would no longer run in order
 (main, 15.12.2026).
 
-What 2.4 does not change: the order of the list of chats stays the order of what came last (a message that came late
-lifts its chat, and its row then says the moment of that message, which may be earlier than the row under it); the
-order of the log (but for a person's text, 2.4.3), the unread mark and count, the notifications, auto-delete and the
-days of the log stay as each client has them. The row of a chat says the moment of the message it shows.
+What 2.4 does not change: the order of the list of chats stays the order of what came last, and a message that came
+late still lifts its chat. The order of the log (but for a person's text, 2.4.3), the unread mark and count, the
+notifications, auto-delete and the days of the log stay as each client has them. The row of a chat shows the message
+its conversation shows last, in the order of 2.4.3 ([CHATLIST-LINE.md](CHATLIST-LINE.md) rule 8), and says the moment
+of that message, which may be earlier than the row under it.
 
 #### 2.4.1 What each client did, and does
 

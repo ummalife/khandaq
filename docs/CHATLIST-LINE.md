@@ -1,4 +1,4 @@
-# The line under a chat's name (v2)
+# The line under a chat's name (v3)
 
 Task 54 (the owner, 28.12.2026): a row of the list of chats showed an empty line under the name, beside its time and
 an unread count of 1. The line under the name shows the last message, short and on one line, as each new message
@@ -8,8 +8,12 @@ Inbox #256 (29.12.2026): a photo with its caption read in the list as the captio
 client. Since version 2 the line of a photo, a video, a voice message and an album opens with the glyph of its kind,
 and that of a picture with its caption says both (section 5).
 
-**Status:** contract, version 2 (29.12.2026): version 1 (28.12.2026) and section 5, the decisions of both approved by
-the coordinator. iOS follows each first, then Android, then the desktop (section 6). **PARITY:** MSG-48 (version 1)
+Inbox #285 (30.12.2026): since version 3 the line of a chat shows the message its conversation shows last, in the
+order of the conversation, and the row keeps its place in the list by when the chat last had something (rule 8).
+
+**Status:** contract, version 3 (30.12.2026): version 1 (28.12.2026), section 5 (version 2, 29.12.2026) and rule 8
+(version 3), the decisions of each approved by the coordinator. iOS follows versions 1 and 2 first, then Android,
+then the desktop; version 3 goes on Android first, then on iOS (section 6). **PARITY:** MSG-48 (versions 1 and 3)
 and MSG-49 (section 5), beside MSG-12 (drafts), MSG-20 (a photo and its caption as one message) and MSG-26 (a file in
 the list of chats). Nothing new travels: the line is read from what each client keeps.
 
@@ -62,12 +66,15 @@ showed nothing for a message it could not name, and for a chat whose messages ha
    them (the sweep is [AUTO-DELETE.md](AUTO-DELETE.md) 7.4). A request still waiting for an answer says "request
    sent", and Saved Messages keeps its own words, as before.
 
-## 4. The time
+## 4. The last message and its time
 
-8. The row says the time of the message its line shows, as the bubble of that message says it
-   ([MESSAGE-TIME-AND-EDITS.md](MESSAGE-TIME-AND-EDITS.md) 2.4), and no time when the line shows no message. The row
-   keeps its place in the list by when its chat last had something, as before. Every list of chats of a client says
-   it so, the one beside a conversation on a wide screen too.
+8. The line shows the message the chat's conversation shows last, in its order (version 3): a person's text that
+   came late stands at the second it says, one that came live where it came
+   ([MESSAGE-TIME-AND-EDITS.md](MESSAGE-TIME-AND-EDITS.md) 2.4.3), and a message past its end is not shown. The row
+   says the time of that message, as the bubble of that message says it (2.4 there), and no time when the line shows
+   no message. The row keeps its place in the list by when its chat last had something, as before: a message that
+   came late lifts its chat, whatever its line shows. Every list of chats of a client says it so, the one beside a
+   conversation on a wide screen too.
 
 ## 5. A picture and its caption
 
@@ -135,6 +142,14 @@ its colon, as the row writes them (`AirStrings::groupRowWords`), and the kind be
 `tools/chatlist-line/caption_vectors.json` in its tests, its logs built as its tests of `tools/replies` build
 them; the desktop's keeps a text of a person by when it came, so one case goes as it shows it there
 ([MESSAGE-TIME-AND-EDITS.md](MESSAGE-TIME-AND-EDITS.md) 2.4.4 is not on the desktop yet).
+
+Version 3 (rule 8) goes on **Android** first: the row of a person and of Saved Messages (`AirRepository.directLast`)
+takes, of the newest messages it reads (two by the time they were sent, one by the time it came), the one that stands
+last in the conversation's order (`ChatListMediaLine.inLogOrder`), and keeps its place by the later time of those two
+newest; the row of a group takes the newest in its conversation's order already (`ChatListUiHelper`, by
+`GroupMessageLayoutHelper.effectiveSortTimestampMs`). **iOS** next, in a level of its own; the check by the vectors
+of `tools/chatlist-line` comes with it. **The desktop** keeps a person's text by when it came, in the row and the
+conversation alike.
 
 ## 7. Not in this version
 

@@ -207,7 +207,7 @@ public class ChatListLineTest
      * The app's words (GroupRelayedHistoryTest.AppStrings, a unit test has no resources of the app) with the counted
      * words of an album in English.
      */
-    private static Context appWords()
+    static Context appWords()
     {
         final Context base = ApplicationProvider.getApplicationContext();
         final Resources words = new GroupRelayedHistoryTest.AppStrings(base).getResources();

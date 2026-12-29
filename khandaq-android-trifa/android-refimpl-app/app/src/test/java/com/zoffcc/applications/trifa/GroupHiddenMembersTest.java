@@ -349,7 +349,10 @@ public class GroupHiddenMembersTest
     {
         assertTrue(read("GroupMessageListFragment.java").contains(
                 "return GroupHiddenMembers.shown(load_group_messages_stored(), GroupHiddenMembers.keysIn(current_group_id));"));
-        assertEquals(2, count(read("ChatListUiHelper.java"), "GroupHiddenMembers.shown(orma.selectFromGroupMessage()."));
+        // KHANDAQ (inbox #256): the first read, its read on past a run of members hidden here, and the newest
+        // ChatListMediaLine.LOOK for the line of an album.
+        assertEquals(3, count(read("ChatListUiHelper.java"),
+                              "GroupHiddenMembers.shown(orma.selectFromGroupMessage()."));
         assertTrue(read("AirRepository.java").contains("|| GroupHiddenMembers.hides(message))"));
         for (final String holder : new String[]{"GroupMessageListHolder_text_incoming_not_read.java",
                                                 "GroupMessageListHolder_text_outgoing_read.java",

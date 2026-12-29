@@ -547,7 +547,9 @@ final class AirModel
         NONE,
         PHOTO,
         VIDEO,
-        VOICE
+        VOICE,
+        /** KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): an album, whatever it holds. */
+        ALBUM
     }
 
     /** One row of the list: a conversation, or a contact who has no conversation yet. */
@@ -567,6 +569,11 @@ final class AirModel
         final String previewAuthor;
         /** KHANDAQ (redesign v2, C02): the kind {@link #preview} names, drawn as its glyph. */
         final PreviewMedia previewMedia;
+        /**
+         * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 12): what a screen reader hears before {@link #preview}
+         * when it is the caption of a picture or of an album, its kind ("Photo", "Album: 5 photos"); "" for none.
+         */
+        final String previewKind;
         /** Null when the last message is not ours. */
         final Delivery lastDelivery;
         final String timeText;
@@ -631,14 +638,14 @@ final class AirModel
               final long activity, final int transitCount, final int unreadCount, final boolean isFavorite,
               final String photoKey, final int tone, final boolean pinned)
         {
-            this(id, kind, title, reach, preview, "", PreviewMedia.NONE, previewStyle, lastDelivery, timeText,
+            this(id, kind, title, reach, preview, "", PreviewMedia.NONE, "", previewStyle, lastDelivery, timeText,
                  activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0,
                  "", 0, false, "");
         }
 
         private Entry(final String id, final EntryKind kind, final String title, final Reach reach,
                       final String preview, final String previewAuthor, final PreviewMedia previewMedia,
-                      final PreviewStyle previewStyle, final Delivery lastDelivery,
+                      final String previewKind, final PreviewStyle previewStyle, final Delivery lastDelivery,
                       final String timeText, final long activity, final int transitCount, final int unreadCount,
                       final boolean isFavorite, final String photoKey, final int tone, final int pinRank,
                       final int reactionCount, final String reactionEmoji, final int mentionCount,
@@ -651,6 +658,7 @@ final class AirModel
             this.preview = preview == null ? "" : preview;
             this.previewAuthor = previewAuthor == null ? "" : previewAuthor;
             this.previewMedia = previewMedia == null ? PreviewMedia.NONE : previewMedia;
+            this.previewKind = previewKind == null ? "" : previewKind;
             this.previewStyle = previewStyle;
             this.lastDelivery = lastDelivery;
             this.timeText = timeText == null ? "" : timeText;
@@ -679,9 +687,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
-                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, rank,
-                             reactionCount, reactionEmoji, mentionCount, muted, decor);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewKind, previewStyle,
+                             lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone,
+                             rank, reactionCount, reactionEmoji, mentionCount, muted, decor);
         }
 
         /**
@@ -690,15 +698,25 @@ final class AirModel
          */
         Entry withPreview(final String author, final PreviewMedia media)
         {
+            return withPreview(author, media, "");
+        }
+
+        /**
+         * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 12): the same, with {@code spokenKind}, what a screen
+         * reader hears before the caption {@link #preview} holds ("" for none).
+         */
+        Entry withPreview(final String author, final PreviewMedia media, final String spokenKind)
+        {
             final String shownAuthor = author == null ? "" : author;
             final PreviewMedia shownMedia = media == null ? PreviewMedia.NONE : media;
-            if (shownAuthor.equals(previewAuthor) && shownMedia == previewMedia)
+            final String heard = spokenKind == null ? "" : spokenKind;
+            if (shownAuthor.equals(previewAuthor) && shownMedia == previewMedia && heard.equals(previewKind))
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, shownAuthor, shownMedia, previewStyle, lastDelivery,
-                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount, muted, decor);
+            return new Entry(id, kind, title, reach, preview, shownAuthor, shownMedia, heard, previewStyle,
+                             lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone,
+                             pinRank, reactionCount, reactionEmoji, mentionCount, muted, decor);
         }
 
         /** KHANDAQ (task 19 B): the same row with the marks of its chat (ChatBadgeBook.summaryOf). */
@@ -711,9 +729,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
-                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactions, emoji, mentions, muted, decor);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewKind, previewStyle,
+                             lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone,
+                             pinRank, reactions, emoji, mentions, muted, decor);
         }
 
         /** KHANDAQ (redesign v2, C02): the same row, muted now or not (ChatMute.isMuted of its muted_until). */
@@ -723,9 +741,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
-                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount, mutedNow, decor);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewKind, previewStyle,
+                             lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone,
+                             pinRank, reactionCount, reactionEmoji, mentionCount, mutedNow, decor);
         }
 
         /** KHANDAQ (GRP-16): the same row with what it draws of its own ({@link #decor}). */
@@ -736,9 +754,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
-                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount, muted, shown);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewKind, previewStyle,
+                             lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone,
+                             pinRank, reactionCount, reactionEmoji, mentionCount, muted, shown);
         }
 
         /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
@@ -828,9 +846,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, now, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
-                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount, muted, decor);
+            return new Entry(id, kind, title, now, preview, previewAuthor, previewMedia, previewKind, previewStyle,
+                             lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone,
+                             pinRank, reactionCount, reactionEmoji, mentionCount, muted, decor);
         }
 
         @Override
@@ -856,6 +874,7 @@ final class AirModel
                    && pinRank == that.pinRank && id.equals(that.id) && kind == that.kind && title.equals(that.title)
                    && preview.equals(that.preview)
                    && previewAuthor.equals(that.previewAuthor) && previewMedia == that.previewMedia
+                   && previewKind.equals(that.previewKind)
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
                    && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey)
                    && reactionCount == that.reactionCount && mentionCount == that.mentionCount
@@ -865,9 +884,10 @@ final class AirModel
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle,
-                                lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey,
-                                tone, pinRank, reactionCount, reactionEmoji, mentionCount, muted, decor);
+            return Objects.hash(id, kind, title, reach, preview, previewAuthor, previewMedia, previewKind,
+                                previewStyle, lastDelivery, timeText, activity, transitCount, unreadCount,
+                                isFavorite, photoKey, tone, pinRank, reactionCount, reactionEmoji, mentionCount,
+                                muted, decor);
         }
 
         @Override

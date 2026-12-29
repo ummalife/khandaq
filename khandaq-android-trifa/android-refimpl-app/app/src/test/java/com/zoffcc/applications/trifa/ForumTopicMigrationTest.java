@@ -624,6 +624,9 @@ public class ForumTopicMigrationTest
      * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15): the newest rows of a topic, that the list of the group's
      * topics shows (ForumTopicScreens.newestOfTopic), are read by the index of the rows of topics, newest first, never
      * sorted: the one statement of the app with the plain term of a topic. Without statistics and after ANALYZE.
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): at three places: the first read, its read on past
+     * members hidden here, and the newest ChatListMediaLine.LOOK for the line of an album
+     * (ForumTopicScreens.placeLog).
      */
     @Test
     public void the_newest_rows_of_a_topic_are_read_by_their_index_newest_first()
@@ -640,7 +643,7 @@ public class ForumTopicMigrationTest
             }
         }
         assertEquals(topics.toString(), 1, topics.size());
-        assertTrue(sites, sites.matches("ForumTopicScreens\\.java:\\d+, ForumTopicScreens\\.java:\\d+"));
+        assertTrue(sites, sites.matches("ForumTopicScreens\\.java:\\d+(, ForumTopicScreens\\.java:\\d+){2}"));
         final String newest = topics.get(0);
         assertTrue(newest, newest.contains(" order by  sent_timestamp DESC "));
         for (final boolean analyzed : new boolean[]{false, true})

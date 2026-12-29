@@ -783,7 +783,10 @@ final class ForumTopicScreens
             final ForumTopicPlace place = general ? ForumTopicPlace.GENERAL : ForumTopicPlace.ofTopic(id);
             final ForumTopicListRules.Topic topic = general ? null : topics.get(id);
             final String title = general ? context.getString(R.string.forum_topic_general) : title(context, topic);
-            final GroupMessage last = general ? newestOfGeneral(g, hidden) : newestOfTopic(g, id, hidden);
+            // KHANDAQ (inbox #256): the rows its newest was read from, for its line (placeLog).
+            final List<GroupMessage> firstRead = new ArrayList<>();
+            final GroupMessage last = general ? newestOfGeneral(g, hidden, firstRead)
+                                              : newestOfTopic(g, id, hidden, firstRead);
             final long activity = (last == null) ? 0L : ChatListUiHelper.normalize_message_timestamp_ms(
                     GroupMessageLayoutHelper.effectiveSortTimestampMs(last));
             // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none, as an empty one.
@@ -798,7 +801,10 @@ final class ForumTopicScreens
             }
             else if (last != null)
             {
-                parts = ChatListUiHelper.air_group_preview_parts(context, last);
+                // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): a photo, a video or an album with the
+                // words of its caption, among the messages the place shows around its last (ChatListMediaLine).
+                parts = ChatListMediaLine.group(context, placeLog(g, general ? null : id, hidden, last, firstRead),
+                                                last).preview;
                 preview = parts.text;
             }
             else
@@ -823,7 +829,7 @@ final class ForumTopicScreens
                                            activity > 0L ? ChatListUiHelper.format_chat_list_time(
                                                    context, AirRepository.shownMs(last)) : "",
                                            activity, 0, (count == null) ? 0 : count, false, null, tone)
-                                .withPreview(parts.author, parts.media)
+                                .withPreview(parts.author, parts.media, parts.kind)
                                 .withBadges((book == null) ? ChatBadges.Summary.NONE
                                                            : book.summary(ChatBadgeBook.groupChat(place.viewId(g))))
                                 .withMuted(muted).withDecor(tile.key()));
@@ -904,6 +910,17 @@ final class ForumTopicScreens
     @Nullable
     static GroupMessage newestOfGeneral(final String groupId, final Set<String> hidden)
     {
+        return newestOfGeneral(groupId, hidden, null);
+    }
+
+    /**
+     * As above. KHANDAQ (inbox #256): {@code firstRead}, when given, gets the rows General's own first read took;
+     * none when its newest is the group's (placeLog).
+     */
+    @Nullable
+    static GroupMessage newestOfGeneral(final String groupId, final Set<String> hidden,
+                                        @Nullable final List<GroupMessage> firstRead)
+    {
         final GroupMessage newest = ChatListUiHelper.group_last_message(groupId);
         if ((newest != null) && !ForumTopicRules.isTopicId(newest.forum_topic))
         {
@@ -914,6 +931,10 @@ final class ForumTopicScreens
             final List<GroupMessage> read = TrifaToxService.orma.selectFromGroupMessage().
                     group_identifierNewestEq(groupId).forum_topicIsNull().
                     orderByRcvd_timestampDesc().limit(NEWEST_READ).toList();
+            if (firstRead != null)
+            {
+                firstRead.addAll(read);
+            }
             GroupMessage shown = newestShown(read, hidden);
             if ((shown == null) && (read.size() == NEWEST_READ))
             {
@@ -930,15 +951,69 @@ final class ForumTopicScreens
         }
     }
 
+    /**
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the newest messages a place shows, General's
+     * ({@code topic} null) or a topic's, among which the line of its last, {@code last}, finds the album or the
+     * caption of a picture (ChatListMediaLine), with no read of their own: {@code firstRead}, the rows
+     * newestOfGeneral or newestOfTopic read it from, or General's among those the group's newest was read with
+     * (ChatListUiHelper.group_last_log). Past a first read that was full, when the last is an item of an album, the
+     * newest ChatListMediaLine.LOOK of the place. Without those of members hidden here, past their end, or other
+     * parts of a whole; empty when they cannot be read.
+     */
+    static List<GroupMessage> placeLog(final String groupId, @Nullable final String topic, final Set<String> hidden,
+                                       final GroupMessage last, final List<GroupMessage> firstRead)
+    {
+        try
+        {
+            if ((topic == null) && firstRead.isEmpty())
+            {
+                return ForumTopicPlace.GENERAL.shownOf(ChatListUiHelper.group_last_log(groupId));
+            }
+            final List<GroupMessage> near = GroupWholeShown.shown(
+                    AutoDeleteGroup.shown(GroupHiddenMembers.shown(firstRead, hidden)));
+            if ((firstRead.size() < NEWEST_READ) || !ChatListMediaLine.mayBeAnAlbumItem(last))
+            {
+                return (near == null) ? Collections.emptyList() : near;
+            }
+            final List<GroupMessage> read = (topic == null)
+                    ? TrifaToxService.orma.selectFromGroupMessage().group_identifierNewestEq(groupId)
+                            .forum_topicIsNull().orderByRcvd_timestampDesc().limit(ChatListMediaLine.LOOK).toList()
+                    : TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(groupId)
+                            .forum_topicEq(topic).orderBySent_timestampDesc().limit(ChatListMediaLine.LOOK).toList();
+            final List<GroupMessage> shown = GroupWholeShown.shown(
+                    AutoDeleteGroup.shown(GroupHiddenMembers.shown(read, hidden)));
+            return (shown == null) ? Collections.emptyList() : shown;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "placeLog:EE:" + e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
     /** The newest message a topic shows, from its newest rows on (index_forum_topic_on_GroupMessage). */
     @Nullable
     static GroupMessage newestOfTopic(final String groupId, final String topic, final Set<String> hidden)
+    {
+        return newestOfTopic(groupId, topic, hidden, null);
+    }
+
+    /**
+     * As above. KHANDAQ (inbox #256): {@code firstRead}, when given, gets the rows its first read took (placeLog).
+     */
+    @Nullable
+    static GroupMessage newestOfTopic(final String groupId, final String topic, final Set<String> hidden,
+                                      @Nullable final List<GroupMessage> firstRead)
     {
         try
         {
             final List<GroupMessage> read = TrifaToxService.orma.selectFromGroupMessage().
                     group_identifierEq(groupId).forum_topicEq(topic).
                     orderBySent_timestampDesc().limit(NEWEST_READ).toList();
+            if (firstRead != null)
+            {
+                firstRead.addAll(read);
+            }
             GroupMessage shown = newestShown(read, hidden);
             if ((shown == null) && (read.size() == NEWEST_READ))
             {

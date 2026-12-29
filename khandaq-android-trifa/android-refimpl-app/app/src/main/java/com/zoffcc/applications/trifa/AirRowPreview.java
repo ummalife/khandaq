@@ -65,15 +65,20 @@ final class AirRowPreview
         return line;
     }
 
-    /** What TalkBack hears of the preview: "Sender: words" for a group's message, else the words. */
+    /**
+     * What TalkBack hears of the preview: "Sender: words" for a group's message, else the words. KHANDAQ (inbox
+     * #256, docs/CHATLIST-LINE.md rule 12): the caption of a picture or of an album after its kind, as a label and
+     * what it labels (docs/SPOKEN.md section 1): "Photo: The sea this morning".
+     */
     static String spoken(final Context context, final AirModel.Entry entry)
     {
-        if (entry.previewAuthor.isEmpty() || entry.preview.isEmpty())
+        final String words = (entry.previewKind.isEmpty() || entry.preview.isEmpty())
+                             ? entry.preview : entry.previewKind + SpokenJoin.of(context).label + entry.preview;
+        if (entry.previewAuthor.isEmpty() || words.isEmpty())
         {
-            return entry.preview;
+            return words;
         }
-        return context.getString(R.string.chat_list_preview_sender, NameRules.isolate(entry.previewAuthor),
-                                 entry.preview);
+        return context.getString(R.string.chat_list_preview_sender, NameRules.isolate(entry.previewAuthor), words);
     }
 
     /** The kit's glyph of a kind of media; 0 for none. */
@@ -92,6 +97,9 @@ final class AirRowPreview
                 return R.drawable.kq_ic_video;
             case VOICE:
                 return R.drawable.kq_ic_mic;
+            case ALBUM:
+                // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): an album's own, whatever it holds.
+                return R.drawable.kq_ic_images;
             case NONE:
             default:
                 return 0;

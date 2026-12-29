@@ -267,6 +267,12 @@ final class MediaAlbumUi
             }
             signature = sig;
             assembly = assemble(now);
+            if (adapter == null)
+            {
+                // KHANDAQ (inbox #256): the albums of rows read for the list of chats (ChatListMediaLine), off the
+                // main thread: no row of an adapter to draw again, no album to assemble again when it stops waiting.
+                return assembly;
+            }
             redrawChanged();
             if (assembly.quietAtMs > 0)
             {

@@ -229,17 +229,24 @@ public class AirRowPreviewTest
     {
         final String repository = java("AirRepository.java");
         final String friend = body(repository, "private static AirModel.Entry friendEntry(");
-        assertTrue(friend.contains("ChatListUiHelper.air_message_preview(context, HelperCall.shownText(context, last),"
-                                   + " last.filename_fullpath);"));
-        assertTrue(friend.contains(".withPreview(\"\", media);"));
+        assertTrue(friend.contains("ChatListMediaLine.direct(context, lineLog(publicKey, last, near), "
+                                   + "last).preview;"));
+        assertTrue(friend.contains(".withPreview(\"\", media, spokenKind);"));
+        // KHANDAQ (inbox #256): a message that is no picture, album or caption keeps its own line.
+        assertTrue(body(java("ChatListMediaLine.java"), "private static ChatListUiHelper.Preview own(").contains(
+                "ChatListUiHelper.air_message_preview(context, HelperCall.shownText(context, last),"
+                + " last.filename_fullpath);"));
         final String group = body(repository, "static AirModel.Entry groupEntry(final Context context, final GroupDB group, "
                                                           + "final int transitCount,");
-        assertTrue(group.contains("parts = ChatListUiHelper.air_group_preview_parts(context, last); preview = parts.text;"));
-        assertTrue(group.contains(".withPreview(parts.author, parts.media);"));
+        assertTrue(group.contains("parts = ChatListMediaLine.group(context, ChatListUiHelper.group_last_log("
+                                  + "groupId), last).preview; preview = parts.text;"));
+        assertTrue(group.contains(".withPreview(parts.author, parts.media, parts.kind);"));
         final String conference = body(repository, "private static AirModel.Entry conferenceEntry(");
         assertTrue(conference.contains("author = last.direction == 1 ? \"\" : sender;"));
         assertTrue(conference.contains(".withPreview(author, AirModel.PreviewMedia.NONE);"));
         final String saved = body(repository, "private static AirModel.Entry savedEntry(");
-        assertTrue(saved.contains(".withPreview(\"\", media);"));
+        assertTrue(saved.contains("ChatListMediaLine.direct(context, lineLog(FavoritesChatHelper.CHAT_ID, last, "
+                                  + "near), last).preview;"));
+        assertTrue(saved.contains(".withPreview(\"\", media, spokenKind);"));
     }
 }

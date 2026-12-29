@@ -378,6 +378,11 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return false
     }
 
+    /// KHANDAQ (GRP-28, rule 7, docs/POWER.md): no row of the demo world waits under rule 7.
+    func groupMessageWaitsUnderRule7(_ message: OCTMessageAbstract?) -> Bool {
+        return false
+    }
+
     func sendMessage(_ message: String!, type: OCTToxMessageType, groupNumber: OCTToxGroupNumber, messageId: UnsafeMutablePointer<UInt32>?) throws {
         // nop
     }

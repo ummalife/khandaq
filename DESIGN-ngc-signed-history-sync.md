@@ -886,7 +886,9 @@ This section takes the second way.
    holds, online or not (docs/PUSH_PREVIEWS.md, "Who is woken"). While the bullet decides for the file, its caption,
    and the line of a forward of it, goes to the group only once the file was offered in that run of the app, after a
    restart too, as long as the file is still to go: not sent, or called off or failed, which Send again sends. It goes
-   then as a text of the group, to the members online.
+   then as a text of the group, to the members online. While such a file waits in the group's queue for a member for
+   whom that bullet holds, as the last check of that queue found it, and while its caption waits for its offer, neither
+   holds a push wake, and the file does not hold the pace of the loop (docs/POWER.md, iOS step 5, 29.12.2026).
 
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;

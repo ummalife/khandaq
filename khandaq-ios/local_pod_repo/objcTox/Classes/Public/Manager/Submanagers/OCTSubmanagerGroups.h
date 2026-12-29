@@ -350,6 +350,18 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
                                          inChat:(OCTChat *)chat
                                        wakeAway:(BOOL)wakeAway;
 
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/POWER.md, 29.12.2026): whether
+ * `message`, a row of ours that waits in a private group, waits there under rule 7 as the last check of its group's
+ * queue found it: a file of ours for a member it goes to, the check at its send and at each flush, until a member
+ * joins that group; or a row of the caption of a file of ours for the offer of that file, the check at each flush,
+ * until that offer goes. Nothing of such a row can go then: it is no work for a push wake or for the pace of the loop.
+ * Read from memory alone, never from the database or on the tox queue: NO for every other row, and after a start of
+ * the app until a check finds it waiting. Main thread.
+ */
+- (BOOL)groupMessageWaitsUnderRule7:(nullable OCTMessageAbstract *)message
+    NS_SWIFT_NAME(groupMessageWaitsUnderRule7(_:));
+
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup;
 
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;

@@ -8,6 +8,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
 
 python3 "$HERE/system/build.py" --check
+# The icons of the kit (tools/icons/kit_icons.py): every icon of the catalog converts, and each variant iOS draws
+# shape by shape keeps the shapes of its source (catalog.json ios.variants); Android draws none of them.
+python3 -I -W error "$ROOT/tools/icons/kit_icons.py" --self-test
 # The site links its token copy with a content stamp; a token change must restamp the pages.
 python3 "$ROOT/scripts/version-site-assets.py" --check
 # Appearance (task 16): the theme vectors every client tests against, the font cascade over the real

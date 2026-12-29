@@ -191,6 +191,110 @@ final class AppearanceThemeTests: XCTestCase {
         XCTAssertEqual(try object(second)["black"] as? Bool, true)
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2a, design/DESIGN.md "Colours of the whole app"): the palette in force draws the
+    /// person's bars and screens of each side as KQDerive.app derives them, the black side taking the dark ones, and
+    /// the roles of a bar only on a side with bars. A second profile with the same colours of the conversation and
+    /// other bars and screens draws its own: the palette kept from the first is not taken for it.
+    func testThePaletteInForceDrawsTheBarsAndScreensOfEachSide() throws {
+        let accent: UInt32 = 0x2A6FDBFF
+        let sides: [(light: KQSeeds, dark: KQSeeds)] = [
+            (KQSeeds(accent: accent, bars: 0xFFFFFFFF, screens: 0xFFFCF7FF),
+             KQSeeds(accent: accent, screens: 0x1F1820FF)),
+            (KQSeeds(accent: accent, bars: 0x1C252FFF),
+             KQSeeds(accent: accent, bars: 0x0A3537FF, screens: 0x1F1820FF)),
+        ]
+        for (index, side) in sides.enumerated() {
+            let custom: [String: Any] = ["base": "rose", "light": side.light.document, "dark": side.dark.document]
+            ThemeAppearance.openProfile(stored: try stored(["theme": "custom", "black": true, "custom": custom]),
+                                        before: .system) { _ in }
+            let light = KQDerive.app(base: "rose", colours: side.light, variant: .light)
+            let dark = KQDerive.app(base: "rose", colours: side.dark, variant: .black)
+            XCTAssertEqual(KQPalette.current, KQPalette(theme: "rose", black: true, light: light.palette,
+                                                        dark: dark.palette, lightBars: light.bars, darkBars: dark.bars),
+                           "profile \(index + 1)")
+            XCTAssertEqual(hex(KQColor.surface, self.light),
+                           KQDerive.hex(side.light.screens ?? light.palette[KQColorRole.surface.rawValue]),
+                           "profile \(index + 1): the screens of the light side")
+            XCTAssertEqual(hex(KQColor.surface, self.dark), "#1f1820",
+                           "profile \(index + 1): the screens of the dark side")
+            XCTAssertEqual(hex(KQColor.bar(.bar, or: KQColor.surface), self.light), KQDerive.hex(side.light.bars ?? 0),
+                           "profile \(index + 1): the bars of the light side")
+            XCTAssertEqual(hex(KQColor.bar(.bar, or: KQColor.surface), self.dark),
+                           side.dark.bars.map(KQDerive.hex) ?? "#1f1820",
+                           "profile \(index + 1): the bars of the dark side, else its screens")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a): a document another device wrote, or a look imported from a link, may bring
+    /// screens that hold Apply (Your colours applies none): the palette in force draws the theme's screens on that side
+    /// with the person's bars there, derived on them, and the other side as it is, its screens and its bars. The
+    /// document keeps what it was given.
+    func testScreensThatHoldApplyOnOneSideDrawTheThemesThere() throws {
+        let light = KQSeeds(bars: 0x808080FF, screens: 0x1C252FFF)
+        let dark = KQSeeds(bars: 0x0A3537FF, screens: 0x262A30FF)
+        let custom: [String: Any] = ["base": "air", "light": light.document, "dark": dark.document]
+        XCTAssertTrue(KQDerive.app(base: "air", colours: light, variant: .light).appWarnings
+            .contains { $0.seed == .screens && $0.blocks }, "the screens of the light side hold Apply")
+        XCTAssertTrue(KQDerive.app(base: "air", colours: dark, variant: .dark).appWarnings.isEmpty,
+                      "those of the dark side give no warning")
+        var drawn = light
+        drawn.screens = nil
+        let shownLight = KQDerive.app(base: "air", colours: drawn, variant: .light)
+        let shownDark = KQDerive.app(base: "air", colours: dark, variant: .dark)
+        let expected = KQPalette(theme: "air", black: false, light: shownLight.palette, dark: shownDark.palette,
+                                 lightBars: shownLight.bars, darkBars: shownDark.bars)
+
+        var synced: String? = try stored(["theme": "custom", "custom": custom])
+        ThemeAppearance.openProfile(stored: synced, before: .system) { synced = $0 }
+        XCTAssertEqual(KQPalette.current, expected, "a document another device wrote")
+        let themes = KQDerive.customPalette(base: "air", colours: KQSeeds(), variant: .light)
+        XCTAssertEqual(hex(KQColor.surface, self.light), KQDerive.hex(themes[KQColorRole.surface.rawValue]),
+                       "the theme's screens, light")
+        XCTAssertEqual(hex(KQColor.surface, self.dark), "#262a30", "the person's screens, dark")
+
+        var imported: String? = try stored(["theme": "air"])
+        ThemeAppearance.openProfile(stored: imported, before: .system) { imported = $0 }
+        let look: [String: Any] = ["theme": "custom", "custom": custom]
+        let json = try JSONSerialization.data(withJSONObject: look, options: [.sortedKeys])
+        let head = "1." + KQExchange.base64url(json)
+        let link = "https://khandaq.org/a#" + head + "." + KhandaqLink.linkCheck(kind: "a", head: head)
+        XCTAssertTrue(ThemeAppearance.applyLook(try XCTUnwrap(KQExchange.readLink(link).look), announce: false))
+        XCTAssertEqual(KQPalette.current, expected, "a look imported from a link")
+        let written = try XCTUnwrap(try object(imported)["custom"] as? [String: Any])
+        XCTAssertEqual((written["light"] as? [String: Any])?["screens"] as? String, "#1c252f",
+                       "the document keeps the screens it was given")
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a): a change of a person's bars alone makes the app again, though the table of
+    /// the side on the screen stays as it was (AppCoordinator.makesAgain, KQPalette.drawsSide): the bar of the tabs
+    /// takes the bars in force as it is made. Bars that come or go on the side not on the screen only restyle the
+    /// window, as any change there does.
+    func testAChangeOfBarsAloneMakesTheAppAgain() throws {
+        func opened(_ light: KQSeeds) throws -> KQPalette {
+            let custom: [String: Any] = ["base": "air", "light": light.document, "dark": [String: Any]()]
+            ThemeAppearance.openProfile(stored: try stored(["theme": "custom", "custom": custom]),
+                                        before: .system) { _ in }
+            return KQPalette.current
+        }
+        var light = KQSeeds(screens: 0xFFF4E0FF)
+        let withoutBars = try opened(light)
+        light.bars = 0x00675AFF
+        let withBars = try opened(light)
+        XCTAssertEqual(withBars.light, withoutBars.light, "the table of the light side stays")
+        XCTAssertNotNil(withBars.lightBars, "the bars of the light side are drawn")
+        for (palette, applied, what) in [(withBars, withoutBars, "bars that come"),
+                                         (withoutBars, withBars, "bars that go")] {
+            XCTAssertTrue(AppCoordinator.makesAgain(dark: false, appliedDark: false, palette: palette,
+                                                    applied: applied), "\(what), the light side on the screen")
+            XCTAssertFalse(AppCoordinator.makesAgain(dark: true, appliedDark: true, palette: palette,
+                                                     applied: applied), "\(what), the dark side on the screen")
+        }
+        XCTAssertFalse(AppCoordinator.makesAgain(dark: false, appliedDark: false, palette: withBars,
+                                                 applied: withBars), "the same bars")
+        XCTAssertTrue(AppCoordinator.makesAgain(dark: true, appliedDark: false, palette: withBars,
+                                                applied: withBars), "the other side on the screen")
+    }
+
     func testAPreviewWritesNothingUntilApplyAndCancelPutsTheThemeInForceBack() throws {
         var saves = 0
         var kept: String? = try stored(["theme": "air", "x-newer": 7])

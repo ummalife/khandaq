@@ -436,9 +436,300 @@ def filled(icon, name=None):
 
 def load_item(item):
     """The icon of an item of android_drawables or ios_image_sets: its source, with its ink, filled for a
-    filled variant."""
+    filled variant, drawn shape by shape for a variant of iOS (ios.variants)."""
     icon = load_svg(item["source"], item["icon"], ink=item.get("ink"))
+    if item.get("shapes"):
+        return shaped(icon, item["shapes"])
     return filled(icon) if item.get("fill") else icon
+
+
+# ---- an icon drawn shape by shape (catalog.json ios.variants) ---------------------------------------
+
+# The Lucide sources are written to three decimals: two lengths nearer than NEAR are one, and two directions
+# nearer than SMOOTH (in radians) are one.
+NEAR = 1e-3
+SMOOTH = 1e-2
+
+
+def tracked(commands):
+    """[(command, values, start, end)] for parsed path data: each command with the absolute points it starts and
+    ends at."""
+    result = []
+    current = first = (0.0, 0.0)
+    for command, values in commands:
+        lower = command.lower()
+        relative = command == lower
+        x, y = current
+        if lower == "z":
+            end = first
+        elif lower == "h":
+            end = (x + values[0] if relative else values[0], y)
+        elif lower == "v":
+            end = (x, y + values[0] if relative else values[0])
+        else:
+            end = (x + values[-2], y + values[-1]) if relative else (values[-2], values[-1])
+        result.append((command, values, current, end))
+        if lower == "m":
+            first = end
+        current = end
+    return result
+
+
+def closed_subpaths(data):
+    """Path data with each subpath closed, as a fill closes it (an open one by its chord), and each moveto
+    absolute, so the subpaths keep their places when others are joined to them."""
+    out = []
+    for command, values, _, end in tracked(parse_path(data)):
+        if command in "Mm":
+            if out and out[-1][0] not in "Zz":
+                out.append(("Z", []))
+            out.append(("M", list(end)))
+        else:
+            out.append((command, values))
+    if out and out[-1][0] not in "Zz":
+        out.append(("Z", []))
+    return write_path(out)
+
+
+def distance(a, b):
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def arc_segment(start, end, values, where):
+    """A circular arc of path data as a segment: its centre, radius, start angle and turn (radians, positive
+    clockwise on the screen), from the endpoints as the SVG specification takes them (F.6.5, F.6.6)."""
+    rx, ry, _, large, sweep = values[:5]
+    rx, ry = abs(rx), abs(ry)
+    if rx <= NEAR or ry <= NEAR:
+        return ("line", start, end, None)
+    if abs(rx - ry) > NEAR:
+        raise IconError(f"{where}: an elliptical arc, whose offset is no arc")
+    half = ((start[0] - end[0]) / 2, (start[1] - end[1]) / 2)
+    squared = half[0] ** 2 + half[1] ** 2
+    radius = max(rx, math.sqrt(squared))
+    factor = math.sqrt(max(0.0, (radius * radius - squared) / squared))
+    if large == sweep:
+        factor = -factor
+    centre = (factor * half[1] + (start[0] + end[0]) / 2, -factor * half[0] + (start[1] + end[1]) / 2)
+    first = math.atan2(start[1] - centre[1], start[0] - centre[0])
+    turn = math.atan2(end[1] - centre[1], end[0] - centre[0]) - first
+    if sweep and turn < 0:
+        turn += 2 * math.pi
+    elif not sweep and turn > 0:
+        turn -= 2 * math.pi
+    return ("arc", start, end, (centre, radius, first, turn))
+
+
+def outline(data, where):
+    """The one subpath of path data as segments [(kind, start, end, arc)], each a line or a circular arc, and
+    whether it is closed. More than one subpath, a curve or an elliptical arc is refused: their offsets are no
+    lines and arcs."""
+    segments = []
+    closed = False
+    for index, (command, values, start, end) in enumerate(tracked(parse_path(data))):
+        lower = command.lower()
+        if lower == "m" and index == 0:
+            continue
+        if lower == "m" or closed:
+            raise IconError(f"{where}: more than one subpath")
+        if lower in "cqst":
+            raise IconError(f"{where}: a curve ({command}), whose offset is no line or arc")
+        closed = lower == "z"
+        if distance(start, end) <= NEAR:
+            continue
+        segments.append(arc_segment(start, end, values, where) if lower == "a" else ("line", start, end, None))
+    if not segments:
+        raise IconError(f"{where}: nothing to close along")
+    return segments, closed or distance(segments[0][1], segments[-1][2]) <= NEAR
+
+
+def segment_length(segment):
+    kind, start, end, arc = segment
+    return distance(start, end) if kind == "line" else abs(arc[3]) * arc[1]
+
+
+def segment_point(segment, t):
+    kind, start, end, arc = segment
+    if kind == "line":
+        return (start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t)
+    centre, radius, first, turn = arc
+    angle = first + turn * t
+    return (centre[0] + radius * math.cos(angle), centre[1] + radius * math.sin(angle))
+
+
+def segment_direction(segment, t):
+    """The unit direction of a segment at t, the way the path draws it."""
+    kind, start, end, arc = segment
+    if kind == "line":
+        size = distance(start, end)
+        return ((end[0] - start[0]) / size, (end[1] - start[1]) / size)
+    _, _, first, turn = arc
+    angle = first + turn * t
+    sign = 1.0 if turn > 0 else -1.0
+    return (-math.sin(angle) * sign, math.cos(angle) * sign)
+
+
+def segment_foot(segment, point):
+    """(distance, t): the point of a segment nearest to `point`."""
+    kind, start, end, arc = segment
+    if kind == "line":
+        dx, dy = end[0] - start[0], end[1] - start[1]
+        t = min(1.0, max(0.0, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / (dx * dx + dy * dy)))
+    else:
+        centre, _, first, turn = arc
+        angle = math.atan2(point[1] - centre[1], point[0] - centre[0])
+        along = (angle - first) % (2 * math.pi) if turn > 0 else (first - angle) % (2 * math.pi)
+        if along <= abs(turn):
+            t = along / abs(turn)
+        else:
+            t = 0.0 if distance(point, start) <= distance(point, end) else 1.0
+    return distance(point, segment_point(segment, t)), t
+
+
+def closing(data, along, width, where):
+    """The path data that closes the open path `data` along the shape `along` at the gap the source keeps
+    between them: its ends must stand as far from that shape, square on; the gap is that distance less half of
+    the line, so the fill stops where the line's round caps stop. From the end of the path the closing goes to
+    the shape's offset at the gap, along it the shorter way to the start's foot, then back to the start. The way
+    along the shape must be lines and circular arcs without a corner: anything else is refused."""
+    commands = tracked(parse_path(data))
+    letters = [command for command, _, _, _ in commands]
+    if sum(command in "Mm" for command in letters) != 1 or any(command in "Zz" for command in letters):
+        raise IconError(f"{where}: only one open path closes along another shape")
+    segments, closed = outline(along, where)
+    lengths = [segment_length(segment) for segment in segments]
+    feet = []
+    for point in (commands[-1][3], commands[0][3]):
+        away, t, index = min(segment_foot(segment, point) + (index,) for index, segment in enumerate(segments))
+        feet.append((point, away, index, t))
+    (_, end_gap, end_index, end_t), (_, start_gap, start_index, start_t) = feet
+    if abs(end_gap - start_gap) > NEAR:
+        raise IconError(f"{where}: its ends stand {num(end_gap)} and {num(start_gap)} from the shape it closes along")
+    gap = end_gap - width / 2
+    if gap <= NEAR:
+        raise IconError(f"{where}: its line meets the shape it closes along")
+    total = sum(lengths)
+    end_at = sum(lengths[:end_index]) + lengths[end_index] * end_t
+    start_at = sum(lengths[:start_index]) + lengths[start_index] * start_t
+    if closed:
+        ahead, back = (start_at - end_at) % total, (end_at - start_at) % total
+        if abs(ahead - back) <= NEAR:
+            raise IconError(f"{where}: both ways along the shape it closes along are as long")
+        forward, left = (True, ahead) if ahead < back else (False, back)
+    else:
+        forward, left = start_at >= end_at, abs(start_at - end_at)
+
+    def heading(index, t):
+        dx, dy = segment_direction(segments[index], t)
+        return (dx, dy) if forward else (-dx, -dy)
+
+    sides = []
+    for point, away, index, t in feet:
+        dx, dy = heading(index, t)
+        foot = segment_point(segments[index], t)
+        cross = dx * (point[1] - foot[1]) - dy * (point[0] - foot[0])
+        if abs(abs(cross) - away) > SMOOTH * away:
+            raise IconError(f"{where}: an end of it does not face the shape it closes along square on")
+        sides.append(1.0 if cross > 0 else -1.0)
+    if sides[0] != sides[1]:
+        raise IconError(f"{where}: its ends stand on two sides of the shape it closes along")
+    side = sides[0]
+
+    def offset(index, t):
+        point, (dx, dy) = segment_point(segments[index], t), heading(index, t)
+        return [point[0] - dy * side * gap, point[1] + dx * side * gap]
+
+    pieces = []
+    index, t = end_index, end_t
+    for _ in range(2 * len(segments) + 1):
+        room = lengths[index] * ((1 - t) if forward else t)
+        if left <= room + NEAR:
+            pieces.append((index, t, start_t if index == start_index else (1.0 if forward else 0.0)))
+            break
+        pieces.append((index, t, 1.0 if forward else 0.0))
+        left -= room
+        index = (index + (1 if forward else -1)) % len(segments)
+        t = 0.0 if forward else 1.0
+    out = [("L", offset(end_index, end_t))]
+    before = heading(end_index, end_t)
+    for index, first, last in pieces + [(start_index, start_t, start_t)]:
+        after = heading(index, first)
+        if before[0] * after[0] + before[1] * after[1] < math.cos(SMOOTH):
+            corner = segment_point(segments[index], first)
+            raise IconError(f"{where}: the shape it closes along turns a corner at "
+                            f"({num(corner[0])}, {num(corner[1])})")
+        before = heading(index, last)
+        if lengths[index] * abs(last - first) <= NEAR:
+            continue
+        kind, _, _, arc = segments[index]
+        if kind == "line":
+            out.append(("L", offset(index, last)))
+            continue
+        centre, radius, _, turn = arc
+        point, (dx, dy) = segment_point(segments[index], first), after
+        outward = (point[0] - centre[0]) * -dy * side + (point[1] - centre[1]) * dx * side > 0
+        radius = radius + gap if outward else radius - gap
+        if radius <= NEAR:
+            raise IconError(f"{where}: the gap is wider than a round of the shape it closes along")
+        span = abs(turn) * abs(last - first)
+        flags = [1.0 if span > math.pi else 0.0, 1.0 if (turn > 0) == forward else 0.0]
+        out.append(("A", [radius, radius, 0.0] + flags + offset(index, last)))
+    return write_path(out + [("Z", [])])
+
+
+def shaped(icon, actions, name=None):
+    """The icon drawn shape by shape (catalog.json ios.variants), one action for each shape of the source in its
+    order, so that a source redrawn with another number of shapes fails rather than drifting:
+    - "line": the shape as the source draws it;
+    - "fill": the shape filled in the ink and still drawn with its line, without the shapes cut out of it;
+    - {"cut": k, "line": true or false}: the shape cut out of the fill of shape k (an open one closed by its
+      chord), its line drawn or not;
+    - {"close": j}: an open shape filled, closed along shape j at the gap the source keeps between them
+      (closing), its line drawn.
+    The icon must be lines only, without groups."""
+    shapes = icon.root.children
+    if icon.root.transform is not None or not all(isinstance(shape, Shape) for shape in shapes):
+        raise IconError(f"{icon.name}: drawn shape by shape only without groups")
+    if not all(shape.style["stroke"] and not shape.style["fill"] for shape in shapes):
+        raise IconError(f"{icon.name}: drawn shape by shape only from lines")
+    if not isinstance(actions, list) or len(actions) != len(shapes):
+        raise IconError(f"{icon.name}: {len(actions) if isinstance(actions, list) else actions!r} actions for "
+                        f"{len(shapes)} shapes")
+    steps = []
+    for index, action in enumerate(actions):
+        if action in ("line", "fill"):
+            steps.append((action, None, True))
+        elif isinstance(action, dict) and set(action) == {"cut", "line"} and isinstance(action["line"], bool):
+            steps.append(("cut", action["cut"], action["line"]))
+        elif isinstance(action, dict) and set(action) == {"close"}:
+            steps.append(("close", action["close"], True))
+        else:
+            raise IconError(f"{icon.name}: shape {index}: {action!r} is no action (line, fill, cut or close)")
+        kind, other, _ = steps[-1]
+        if other is not None and (type(other) is not int or not 0 <= other < len(shapes) or other == index):
+            raise IconError(f"{icon.name}: shape {index}: {kind} names shape {other!r}")
+    for index, (kind, other, _) in enumerate(steps):
+        if kind == "cut" and steps[other][0] != "fill":
+            raise IconError(f"{icon.name}: shape {index} is cut out of shape {other}, which is not filled")
+    if all(kind == "line" for kind, _, _ in steps):
+        raise IconError(f"{icon.name}: every shape is a line, so the variant is the icon itself")
+    out = []
+    for index, (shape, (kind, other, line)) in enumerate(zip(shapes, steps)):
+        fill = dict(shape.style, fill=True, fill_alpha=shape.style["stroke_alpha"])
+        holes = [shapes[hole].data for hole, (cut, target, _) in enumerate(steps) if cut == "cut" and target == index]
+        if kind == "fill" and not holes:
+            out.append(Shape(shape.data, fill))
+            continue
+        if kind == "fill":
+            data = "".join(closed_subpaths(part) for part in [shape.data] + holes)
+            out.append(Shape(data, dict(fill, stroke=False, even_odd=True)))
+        elif kind == "close":
+            data = shape.data + closing(shape.data, shapes[other].data, shape.style["width"],
+                                        f"{icon.name}: shape {index}")
+            out.append(Shape(data, dict(fill, stroke=False)))
+        if line:
+            out.append(shape)
+    return Icon(name or icon.name, icon.view_box, icon.stroke, Group(None, out))
 
 
 # ---- Android VectorDrawable -------------------------------------------------------------------------
@@ -663,6 +954,27 @@ def variants(path=CATALOG):
     return result
 
 
+def ios_variants(path=CATALOG):
+    """[{name, icon, source, mirrored, shapes}] of the variants iOS draws shape by shape from an icon of the set
+    (catalog.json ios.variants: name -> {icon, shapes, role}; shaped), the filled glyphs of the chosen tab. Android
+    draws none of them."""
+    catalog = load_catalog(path)
+    icons = {name: (source, mirrored) for name, source, mirrored in catalog_icons(path)}
+    taken = set(icons) | set(catalog.get("variants", {}))
+    result = []
+    for name, spec in catalog.get("ios", {}).get("variants", {}).items():
+        if spec.get("icon") not in icons:
+            raise IconError(f"ios.variants: {name} names {spec.get('icon')}, which the set does not ship")
+        if name in taken:
+            raise IconError(f"ios.variants: {name} is already an icon or a variant of the set")
+        if not isinstance(spec.get("shapes"), list):
+            raise IconError(f"ios.variants: {name} gives no action for each shape (shapes)")
+        source, mirrored = icons[spec["icon"]]
+        result.append({"name": name, "icon": spec["icon"], "source": source, "mirrored": mirrored,
+                       "shapes": spec["shapes"]})
+    return result
+
+
 def brand_marks(path=CATALOG):
     """[{name, source, ink, android, ios, colour}] of the kit's brand marks (catalog.json brand): drawn whole,
     in one colour, at their own size."""
@@ -725,8 +1037,9 @@ def android_drawables(path=CATALOG):
 
 def ios_image_sets(path=CATALOG):
     """[{asset, icon, source, mirrored, kind, ink}] for every image set iOS ships from the set: each icon as
-    <prefix><name> (kind icon), the older names the catalog keeps (ios.keep: asset -> icon), and the brand
-    marks (kind brand). Each is a template image in black that the view's tint colours."""
+    <prefix><name> (kind icon), the variants (kind variant: those of every client, then those iOS draws shape by
+    shape, ios.variants, with their shapes), the older names the catalog keeps (ios.keep: asset -> icon), and the
+    brand marks (kind brand). Each is a template image in black that the view's tint colours."""
     catalog = load_catalog(path)
     ios = catalog.get("ios", {})
     prefix = ios.get("prefix", "kq-")
@@ -736,6 +1049,10 @@ def ios_image_sets(path=CATALOG):
     for variant in variants(path):
         result.append({"asset": prefix + variant["name"], "icon": variant["icon"], "source": variant["source"],
                        "mirrored": variant["mirrored"], "kind": "variant", "ink": None, "fill": True})
+    for variant in ios_variants(path):
+        result.append({"asset": prefix + variant["name"], "icon": variant["icon"], "source": variant["source"],
+                       "mirrored": variant["mirrored"], "kind": "variant", "ink": None, "fill": True,
+                       "shapes": variant["shapes"]})
     for asset, name in ios.get("keep", {}).items():
         if name not in icons:
             raise IconError(f"ios: {asset} names {name}, which the set does not ship")
@@ -931,6 +1248,72 @@ def self_test():
     assert sets["kq-trash"]["icon"] == "trash-2" and sets["kq-reply"]["mirrored"] and not sets["kq-x"]["mirrored"]
     assert {item["asset"] for item in sets.values() if item["kind"] == "icon"} == {
         "kq-" + name for name, _, _ in catalog_icons()}
+
+    # iOS draws its variants shape by shape (ios.variants), from the sources of the set; Android draws none of them.
+    shaped_sets = {item["asset"]: item for item in sets.values() if item.get("shapes")}
+    assert set(shaped_sets) == {"kq-messages-square-filled", "kq-contact-round-filled", "kq-phone-filled",
+                                "kq-settings-filled"}, sorted(shaped_sets)
+    assert {variant["name"] for variant in ios_variants()} == {name[3:] for name in shaped_sets}
+    assert not {item["icon"] for item in items.values() if item["kind"] == "variant"} & {"settings", "contact-round"}
+    assert not {android_name("kq_ic_", name[3:]) for name in shaped_sets} & set(items), "Android draws iOS's variants"
+
+    def drawn(asset):
+        """The paths of an image set: (d, filled, even odd, stroked)."""
+        text = normalised_svg(load_item(shaped_sets[asset]), stroke=1.8, colour="#000000")
+        return [(path["d"], path["fill"] != "none", path.get("fill-rule") == "evenodd", path["stroke"] != "none")
+                for path in (dict(re.findall(r'([a-z-]+)="([^"]*)"', line)) for line in text.splitlines()
+                             if line.lstrip().startswith("<path"))]
+
+    front = normalise_path("M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 "
+                           "1 2-2h10a2 2 0 0 1 2 2z")
+    back = normalise_path("M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 "
+                          "0 0 1-2-2v-1")
+    # The back bubble stops at the gap of the source: 4 from the front one at both ends, less half of the line.
+    assert drawn("kq-messages-square-filled") == [
+        (front, True, False, True), (back + "L8 15.1L14 15.1A5.1 5.1 0 0 0 19.1 10L19.1 9Z", True, False, False),
+        (back, False, False, True)], drawn("kq-messages-square-filled")
+    card = rect_path(3, 3, 18, 18, 2, 2)
+    head = ellipse_path(12, 11, 4, 4)
+    shoulders = "M17.915 21a6 6 0 1 0 -12 0"
+    assert drawn("kq-contact-round-filled") == [
+        ("M16 2v2" + shoulders + "M8 2v2" + head, False, False, True),
+        (card + shoulders + "Z" + head, True, True, False), (card, False, False, True)], drawn("kq-contact-round-filled")
+    assert len(drawn("kq-phone-filled")) == 1 and drawn("kq-phone-filled")[0][1:] == (True, False, True)
+    gear = drawn("kq-settings-filled")
+    assert len(gear) == 2 and gear[0][0] == gear[1][0] + "Z" + ellipse_path(12, 12, 3, 3), gear
+    assert gear[0][1:] == (True, True, False) and gear[1][1:] == (False, False, True), gear
+
+    def refused(body, actions, text):
+        try:
+            shaped(svg(body), actions)
+        except IconError as error:
+            assert text in str(error), (text, str(error))
+            return
+        raise AssertionError(f"accepted {actions} for {body}")
+
+    two = '<path d="M2 2h4"/><path d="M2 6h4"/>'
+    refused(two, ["fill"], "1 actions for 2 shapes")
+    refused(two, ["fill", "glow"], "is no action")
+    refused(two, ["fill", {"cut": 0}], "is no action")
+    refused(two, ["line", {"cut": 0, "line": True}], "which is not filled")
+    refused(two, ["fill", {"cut": 1, "line": True}], "names shape 1")
+    refused(two, ["fill", {"close": 2}], "names shape 2")
+    refused(two, ["line", "line"], "every shape is a line")
+    refused('<g><path d="M2 2h4"/></g>', ["fill"], "without groups")
+    refused('<path d="M2 2h4" fill="currentColor"/>', ["fill"], "only from lines")
+    square = '<path d="M2 2h10v10h-10z"/>'
+    # The way along the square from the foot of one end to the other's passes its corner at (12, 12).
+    refused(square + '<path d="M16 8L16 16L8 16"/>', ["fill", {"close": 0}], "turns a corner at (12, 12)")
+    refused(square + '<path d="M16 8L16 16L8 17"/>', ["fill", {"close": 0}], "ends stand 5 and 4")
+    refused(square + '<path d="M16 8h2v2z"/>', ["fill", {"close": 0}], "only one open path")
+    refused(square + '<path d="M13 8L13 13L8 13"/>', ["fill", {"close": 0}], "its line meets")
+    refused('<path d="M2 12C2 2 22 2 22 12"/><path d="M4 16h16"/>', ["fill", {"close": 0}], "a curve (C)")
+    refused('<path d="M2 12A10 5 0 0 1 22 12"/><path d="M4 16h16"/>', ["fill", {"close": 0}], "elliptical arc")
+    refused('<path d="M2 2h4M2 6h4"/><path d="M8 9h4"/>', ["fill", {"close": 0}], "more than one subpath")
+    # A hole without its line: the hole is the shape's own outline, and only the outer shape keeps its line.
+    plate = shaped(svg('<rect x="2" y="2" width="20" height="20"/><circle cx="12" cy="12" r="4"/>'),
+                   ["fill", {"cut": 0, "line": False}])
+    assert [shape.data for shape in plate.shapes()] == ["M2 2H22V22H2Z" + ellipse_path(12, 12, 4, 4), "M2 2H22V22H2Z"]
     print("kit_icons self-test: ok")
 
 

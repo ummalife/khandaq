@@ -41,6 +41,49 @@ final class KQPaletteTests: XCTestCase {
         return String(format: "#%08X", value)
     }
 
+    /// Within the vectors' tolerance in every channel, alpha included.
+    private func near(_ a: UInt32, _ b: UInt32, tolerance: Int) -> Bool {
+        let x = KQDerive.channels(a), y = KQDerive.channels(b)
+        return abs(x.red - y.red) <= tolerance && abs(x.green - y.green) <= tolerance
+            && abs(x.blue - y.blue) <= tolerance && abs(x.alpha - y.alpha) <= tolerance
+    }
+
+    /// A case of the vectors "app" "custom" (task 56: a person's bars and screens): its base, its side, a person's
+    /// colours with their bars and screens, and whether its screens hold Apply, as its warnings say.
+    private typealias AppCase = (vector: [String: Any], base: String, variant: KQVariant, colours: KQSeeds, holds: Bool,
+                                 name: String)
+
+    private func appCases() throws -> [AppCase] {
+        let app = try XCTUnwrap(try vectors()["app"] as? [String: Any], "no \"app\"")
+        let custom = try XCTUnwrap(app["custom"] as? [[String: Any]], "no \"app\".\"custom\"")
+        return try custom.map { vector -> AppCase in
+            let base = try XCTUnwrap(vector["base"] as? String)
+            let variant = try XCTUnwrap(KQVariant(rawValue: try XCTUnwrap(vector["variant"] as? String)))
+            let colours = KQSeeds(document: try XCTUnwrap(vector["custom"] as? [String: String]), app: true)
+            let warnings = try XCTUnwrap(vector["warnings"] as? [[String: Any]])
+            let holds = warnings.contains { $0["seed"] as? String == "screens" && $0["blocks"] as? Bool == true }
+            return (vector, base, variant, colours, holds, "\(base)-\(variant.rawValue) \(colours.document)")
+        }
+    }
+
+    /// The palette in force of a person's colours on the side of `variant` over `base`, none on the other side.
+    private func inForce(_ base: String, _ variant: KQVariant, _ colours: KQSeeds) -> KQPalette {
+        let light = variant == .light ? colours : KQSeeds(), dark = variant == .light ? KQSeeds() : colours
+        return KQPalette(base: base, black: variant == .black, light: light, dark: dark)
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a): the authored palette of `base` with a person's bars on a side or both, the
+    /// roles of a bar derived as KQDerive.app derives them (the vectors "app"): the palette the views of a bar are
+    /// drawn in, whatever the palette in force is made of (AirTabsTests, ThemeChromeTest).
+    static func withBars(base: String = "air", light: UInt32?, dark: UInt32?) -> KQPalette {
+        let authored = KQPalette(theme: base, black: false)
+        func bars(_ seed: UInt32?, _ variant: KQVariant) -> [UInt32]? {
+            return seed.flatMap { KQDerive.app(base: base, colours: KQSeeds(bars: $0), variant: variant).bars }
+        }
+        return KQPalette(theme: authored.theme, black: false, light: authored.light, dark: authored.dark,
+                         lightBars: bars(light, .light), darkBars: bars(dark, .dark))
+    }
+
     func testEveryTableIsTheAuthoredVectors() throws {
         let authored = try XCTUnwrap(try vectors()["authored"] as? [String: [String: String]], "no \"authored\"")
         XCTAssertEqual(authored.count, KQPalette.themes.count * KQPalette.sides.count)
@@ -117,6 +160,108 @@ final class KQPaletteTests: XCTestCase {
                                            custom: item["custom"] as? [String: String])
             XCTAssertEqual(document.theme(systemDark: systemDark), expected, "\(item)")
         }
+    }
+
+    // MARK: - Colours of the whole app (task 56, APP-15 level 2a)
+
+    /// KHANDAQ (task 56, APP-15 level 2a, design/DESIGN.md "Colours of the whole app"): the palette in force draws a
+    /// person's bars and screens of a side as the vectors "app" "custom" give them: every role of the palette within
+    /// the tolerance, and the roles of a bar there exactly when the person set bars; the other side, with none of the
+    /// person's colours, is drawn as before and has no bars. The cases whose screens hold Apply are those of
+    /// testTheScreensThatHoldApplyStayTheThemes.
+    func testThePaletteInForceDrawsTheBarsAndScreensOfTheVectors() throws {
+        let tolerance = try XCTUnwrap(try vectors()["tolerance"] as? Int)
+        var drawn = 0
+        for (vector, base, variant, colours, holds, name) in try appCases() where !holds {
+            drawn += 1
+            let palette = inForce(base, variant, colours)
+            let isDark = variant != .light
+            let table = isDark ? palette.dark : palette.light
+            let want = try XCTUnwrap(vector["palette"] as? [String: String], name)
+            XCTAssertEqual(table.count, KQColorRole.allCases.count, name)
+            for role in KQColorRole.allCases where role.rawValue < table.count {
+                let expected = try packed(try XCTUnwrap(want[role.token], "\(name) \(role.token)"))
+                XCTAssertTrue(near(table[role.rawValue], expected, tolerance: tolerance),
+                              "\(name) \(role.token): \(hex(table[role.rawValue])), wants \(hex(expected))")
+            }
+            for role in KQBarRole.allCases {
+                let got = palette.bar(role, dark: isDark)
+                guard colours.bars != nil else {
+                    XCTAssertNil(got, "\(name) \(role.token): no bars set")
+                    continue
+                }
+                let expected = try packed(try XCTUnwrap(want[role.token], "\(name) \(role.token)"))
+                guard let value = got else {
+                    XCTFail("\(name): no \(role.token) in the palette in force")
+                    continue
+                }
+                XCTAssertTrue(near(value, expected, tolerance: tolerance),
+                              "\(name) \(role.token): \(hex(value)), wants \(hex(expected))")
+            }
+            let other: KQVariant = isDark ? .light : .dark
+            XCTAssertEqual(isDark ? palette.light : palette.dark,
+                           KQDerive.customPalette(base: base, colours: KQSeeds(), variant: other),
+                           "\(name), the other side")
+            XCTAssertNil(isDark ? palette.lightBars : palette.darkBars, "\(name), the other side")
+        }
+        XCTAssertEqual(drawn, 10, "the cases that set no screens or draw them")
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a): bars on one side only: that side of the palette in force has the roles of a
+    /// bar, the other none. KQColor.bar draws a role of a bar where the side the traits ask for has one, and there
+    /// the colour given where it has none, and follows the palette in force as it changes; a picture of one side
+    /// keeps that side's bars; the side with bars is not drawn as it is without them, though its table is the same, so
+    /// the app is made again when they come or go (AppCoordinator).
+    func testBarsOfOneSideAreThatSidesAlone() throws {
+        let seed: UInt32 = 0x00675AFF
+        let palette = KQPalette(base: "air", black: false, light: KQSeeds(bars: seed), dark: KQSeeds())
+        let derived = try XCTUnwrap(KQDerive.app(base: "air", colours: KQSeeds(bars: seed), variant: .light).bars)
+        XCTAssertEqual(palette.lightBars, derived)
+        XCTAssertNil(palette.darkBars)
+        XCTAssertEqual(palette.bar(.bar, dark: false), seed)
+        XCTAssertNil(palette.bar(.bar, dark: true))
+        XCTAssertEqual(palette.onlySide(dark: false).darkBars, derived, "a picture of the light side")
+        XCTAssertNil(palette.onlySide(dark: true).lightBars, "a picture of the dark side")
+        let plain = KQPalette(theme: palette.theme, black: palette.black, light: palette.light, dark: palette.dark)
+        XCTAssertFalse(palette.drawsSide(dark: false, like: plain), "the light side: its bars")
+        XCTAssertTrue(palette.drawsSide(dark: true, like: plain), "the dark side: bars on neither")
+
+        KQPalette.current = palette
+        let ground = KQColor.bar(.bar, or: KQColor.surface)
+        let chosen = KQColor.bar(.barAccent, or: KQColor.accent)
+        XCTAssertEqual(hex(packed(ground, light)), hex(seed))
+        XCTAssertEqual(hex(packed(chosen, light)), hex(derived[KQBarRole.barAccent.rawValue]))
+        XCTAssertEqual(hex(packed(ground, dark)), hex(packed(KQColor.surface, dark)))
+        XCTAssertEqual(hex(packed(chosen, dark)), hex(packed(KQColor.accent, dark)))
+        // The same colour object draws the palette in force once it changes: an authored theme has no bars.
+        KQPalette.current = KQPalette(theme: "sand", black: false)
+        XCTAssertEqual(hex(packed(ground, light)), hex(packed(KQColor.surface, light)))
+        XCTAssertEqual(hex(packed(chosen, light)), hex(packed(KQColor.accent, light)))
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a): a side whose screens hold Apply (the guard; Your colours applies none, but a
+    /// look imported or synced may bring them) draws the theme's screens and every other seed of the person, their
+    /// bars among them, derived on the theme's screens: the cases of the vectors "app" "custom" whose screens hold
+    /// Apply.
+    func testTheScreensThatHoldApplyStayTheThemes() throws {
+        var held = 0
+        var withBars = 0
+        for (_, base, variant, colours, holds, name) in try appCases() where holds {
+            held += 1
+            var without = colours
+            without.screens = nil
+            let palette = inForce(base, variant, colours)
+            let isDark = variant != .light
+            let expected = KQDerive.app(base: base, colours: without, variant: variant)
+            XCTAssertEqual(isDark ? palette.dark : palette.light, expected.palette, name)
+            XCTAssertEqual(isDark ? palette.darkBars : palette.lightBars, expected.bars, "\(name): the bars")
+            if colours.bars != nil {
+                withBars += 1
+                XCTAssertNotNil(isDark ? palette.darkBars : palette.lightBars, "\(name): the bars are drawn")
+            }
+        }
+        XCTAssertEqual(held, 4, "the cases whose screens hold Apply")
+        XCTAssertGreaterThanOrEqual(withBars, 1, "a case with bars beside the screens held")
     }
 
     /// A value that only looks like true leaves the dark side as it is: JSON's 1 is a number, not true.

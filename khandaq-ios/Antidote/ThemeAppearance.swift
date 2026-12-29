@@ -217,7 +217,8 @@ struct AppearanceDocument {
 
     /// KHANDAQ (task 56, APP-15, design/DESIGN.md "Colours of the whole app"): the person's bars and screens of the
     /// side in force with the system dark or not (derive.resolve_app, its vectors "app"), read from `custom` as
-    /// `theme` reads the other seeds; nil for an authored theme. Nothing on iOS draws them yet (APP-15 level 2).
+    /// `theme` reads the other seeds; nil for an authored theme. The palette in force reads them the same way
+    /// (coloursInForce).
     func appSeeds(systemDark: Bool) -> [String: String]? {
         let drawn = theme(systemDark: systemDark)
         guard drawn.theme == "custom" else {
@@ -244,9 +245,20 @@ struct AppearanceDocument {
     /// side drawn: the base an authored id, else Air; a side's seeds its own object, else the seeds at the top of
     /// `custom`; a colour only as #rrggbb.
     var colours: AppearanceColours {
+        return readColours(app: false)
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2a, design/DESIGN.md "Colours of the whole app"): the colours the palette in
+    /// force draws: those of `colours`, each side with the person's bars and screens of that side, read as its other
+    /// seeds. Your colours reads `colours` (its level 3).
+    var coloursInForce: AppearanceColours {
+        return readColours(app: true)
+    }
+
+    private func readColours(app: Bool) -> AppearanceColours {
         let custom = object["custom"] as? [String: Any] ?? [:]
         let base = AppearanceDocument.authored(custom["base"] as? String) ?? "air"
-        let side = { (name: String) in KQSeeds(document: custom[name] as? [String: Any] ?? custom) }
+        let side = { (name: String) in KQSeeds(document: custom[name] as? [String: Any] ?? custom, app: app) }
         return AppearanceColours(base: base, light: side("light"), dark: side("dark"))
     }
 
@@ -429,7 +441,7 @@ enum ThemeAppearance {
     }
 
     /// The palette of the person's colours last derived, kept so a preview, Cancel or black derives them only when
-    /// they or black changed.
+    /// they or black changed; their bars and screens among them (task 56).
     private static var customInForce: (colours: AppearanceColours, black: Bool, palette: KQPalette)?
 
     /// KHANDAQ (task 18, I9): another space opens: the palette derived from the closed one's colours is not kept.
@@ -448,9 +460,10 @@ enum ThemeAppearance {
         guard let document = profile?.document else {
             return KQPalette(theme: "air", black: false)
         }
-        // KHANDAQ (task 16, stage 2b, part 3): a person's colours, each side derived over the base once per choice.
+        // KHANDAQ (task 16, stage 2b, part 3): a person's colours, each side derived over the base once per choice;
+        // with their bars and screens (task 56, APP-15 level 2a).
         if previewTheme == nil, document.themeChoice == "custom" {
-            let colours = document.colours
+            let colours = document.coloursInForce
             if let made = customInForce, made.colours == colours, made.black == black {
                 return made.palette
             }

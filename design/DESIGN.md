@@ -4431,7 +4431,8 @@ them readable. The reference is `tools/appearance/derive.py` (`Model.APP`, `lay_
 follow, each counting its own levels: Android (level 1: a person's colours through its resources, the accent on every
 screen; level 2: the same in a context drawn on a side of its own; level 3: the model of bars and screens; level 4:
 bars and screens drawn; level 5: your tile on a bar, then their two groups in Your colours), iOS (level 1: the
-model; level 2: drawn; level 3: Your colours), the desktop (from level 1). PARITY APP-15.
+model; level 2: drawn, 2a the palettes in force and the bar of the tabs, 2b the headers and the status bar; level 3:
+Your colours), the desktop (from level 1). PARITY APP-15.
 
 | Seed | Group | The phones | The desktop |
 | --- | --- | --- | --- |
@@ -4490,8 +4491,8 @@ exist only in a palette with a bars seed.
 - **Rule 7: the chosen tab has a sign besides its colour** (28.12.2026), on every client:
   - Android: the plate under its icon (the active indicator) and its name in semibold (`AirTabBar`); at the largest
     text the whole cell of the chosen tab takes the plate, with no icon.
-  - iOS: its name at weight 600 (`AirTabButton`); its icon is the same chosen or not (`AirTabs.item`), so iOS level
-    2 gives the chosen tab a filled icon. There is no plate on iOS.
+  - iOS: its name at weight 600 and its icon filled, `kq-<name>-filled` (`AirTabButton`, `AirTabsController.item`;
+    level 2a, 29.12.2026). There is no plate on iOS.
   - The desktop: the filter chosen in the band is a filled pill (its ground in `ink`, its words in `on-ink`,
     `AirPill`), and a toggle that is on stands on a plate (`selected`, `AirIconButton`).
 
@@ -4613,6 +4614,16 @@ exist only in a palette with a bars seed.
   import keeps them. Apply of Your colours keeps them on each side as they hold, those at the top of `custom` on both
   sides, as Android's level 3. The palettes in force, Your colours and the preview of an import still derive from the
   four seeds of the conversation.
+- **iOS, the palettes in force and the bar of the tabs** (level 2a, 29.12.2026): the palettes in force take every
+  seed of their side (`AppearanceDocument.coloursInForce`, `KQDerive.drawnSeeds`), screens with a warning that holds
+  Apply on a side not drawn there (In force), and a change of bars alone makes the app again
+  (`AppCoordinator.makesAgain`, `KQPalette.drawsSide`). The bar of the tabs (`AirTabBar`, `KQColor.bar`): the ground
+  `bar`, the hairline over it `bar-line`, the tabs `bar-ink-2`, the chosen one `bar-accent` with its icon filled
+  (rule 7, on every theme), the dot of an update `bar-ink`; without bars it stays as the theme draws it. The theme's
+  pass over the chrome (`ThemeChrome.apply(to:)`) paints nothing inside the bar, which draws its own ground. The
+  headers and the status bar take the bars at level 2b: until then, with bars set, the bar of the tabs stands in
+  their colour and the headers in the colour of the screens; without bars both stand in the colour of the screens,
+  as before. Your colours and the preview of an import still derive from the four seeds of the conversation.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,

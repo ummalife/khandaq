@@ -71,6 +71,14 @@ kit's `mirrorRTL` mirrors and, as Material does, log out, the direction of a cal
   ink and still stroked with its round joins (`kq_ic_play_filled`, `kq-play-filled`), as the kit's page
   draws play under `svg{fill:currentColor}` on a video's length plate; `pause-filled` likewise for the
   video's play bar. `verify_render.py` draws the source under that same rule.
+- `catalog.json` `ios.variants` draws an icon of the set shape by shape, on iOS alone: the filled glyph of the chosen
+  tab (`kq-messages-square-filled`, `kq-contact-round-filled`, `kq-phone-filled`, `kq-settings-filled`; DESIGN.md,
+  rule 7 of the bars). `shapes` gives one action for each shape of the source, in its order, so a source redrawn
+  with another number of shapes fails the build rather than drifting: `line` keeps the shape as the source draws it,
+  `fill` fills it in its ink with its line, `{"cut": k, "line": true|false}` cuts it out of the fill of shape k (an
+  open one closed by its chord) with its line or without, and `{"close": j}` fills an open shape closed along shape j
+  at the gap the source keeps between them (both ends as far from j, square on; the fill stops where the line's
+  round caps stop), the way along j lines and circular arcs without a corner. Android draws none of them.
 - The kit's brand mark (`brand/mark.svg`, `catalog.json` `brand`) is generated whole at its own size:
   Android `kq_brand_mark`, filled with `?attr/kqAccent` (no colour literal; a view's tint still
   overrides it), and iOS `kq-brand-mark`, a template image set in black coloured by the view's tint.

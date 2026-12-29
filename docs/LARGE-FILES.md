@@ -416,6 +416,10 @@ from zero while the part is there.
     A send to one member, the whole file again or the chunks it asked for, goes to that member only while its peer
     id names the key it named as the member asked: Android (28.12.2026) reads that key as the request comes and
     asks before each packet; the desktop finds the member by that key before each packet.
+    On Android (29.12.2026) such a send, of our file or of another member's held here, goes only while
+    DESIGN-ngc-signed-history-sync.md section 12 rule 7 lets the file go to that member, asked before each packet as
+    for our own send (`GroupFileHolderServe.toMember`): a member removed there, kicked or banned while it goes gets
+    nothing more of it, and the send ends as it does once its member left.
   - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back. On iOS (MED-16,
     24.12.2026) a member's file whose sender is not in the group keeps its part and waits for them, its entry
     "Waiting for the connection" with its bar and Cancel: it sends no request and counts no silence meanwhile, and

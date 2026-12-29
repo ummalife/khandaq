@@ -860,6 +860,10 @@ This section takes the second way.
    (docs/LARGE-FILES.md section 3) goes to each member alone, right after each BEGIN that goes to it, and nothing
    goes to the group (Android, 29.12.2026).
 
+   A send of a file to the one member that asked for it, ours or one held here, asks that bullet before each packet
+   too, and ends once it no longer holds for that member: a member removed there, kicked or banned while it goes gets
+   nothing more of it (Android, 29.12.2026).
+
    Android (28.12.2026) wakes for such a file only the contacts of the members for whom that bullet holds, online or
    not (docs/PUSH_PREVIEWS.md, "Who is woken"). While the first sight decides for the file, the caption written with
    it, and the line of a forward of it, goes to the group only once the file was offered in that run of the app,

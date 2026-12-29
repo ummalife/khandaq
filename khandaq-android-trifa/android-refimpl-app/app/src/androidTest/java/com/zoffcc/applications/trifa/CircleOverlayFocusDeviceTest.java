@@ -1,7 +1,9 @@
 package com.zoffcc.applications.trifa;
 
+import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
@@ -9,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Rect;
+import android.os.Bundle;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
@@ -72,6 +75,11 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (APP-13 a8): keys of a keyboard, pressed as a keyboard presses them, move its focus round the overlay's
  * controls and never under it, and the first key after a circle begun at a touch takes it to the overlay; a finger's
  * tap on the overlay's veil, which takes nothing, puts the window back in touch mode.
+ * KHANDAQ (APP-13 a15): the preview under a screen over it, held at the pause of the app's screen as a
+ * conversation's onPause holds it (CircleRecorder.away): the app goes to the background at Home and comes back as
+ * a tap on its icon brings it (StartMainActivityWrapper), the screen the same. The preview stays paused, says Play,
+ * keeps its Send and Delete and the conversation under it out of the reading, and plays on at the first tap; after
+ * a call's screen it has no sound from then on.
  */
 @RunWith(AndroidJUnit4.class)
 public class CircleOverlayFocusDeviceTest
@@ -578,6 +586,66 @@ public class CircleOverlayFocusDeviceTest
     }
 
     /**
+     * KHANDAQ (APP-13 a15): the preview held at the pause of the screen, which goes to the background and comes
+     * back: paused, the circle says Play to the service as TalkBack is, Send and Delete stay, Back and the camera
+     * button out of the reading still; TalkBack's double tap on the circle plays it on. Nothing announced.
+     */
+    @Test
+    public void the_preview_under_a_screen_over_it_stays_paused_with_send_and_delete_and_the_first_tap_plays_it()
+    {
+        asTalkBack(true);
+        spoken(true);
+        front(false);
+        showPreview();
+        assertTrue("the preview plays", onMain(() -> overlay.previewPlays()));
+        inOverlay(PAUSE);
+        awayAndBack(false);
+        log("back from Home: TalkBack's focus on " + serviceFocus());
+        assertFalse("back: the preview paused", onMain(() -> overlay.previewPlays()));
+        assertEquals("back: the circle says Play", PLAY, read(PLAY));
+        assertEquals("back: Send", SEND, read(SEND));
+        assertEquals("back: Delete", DELETE, read(DELETE));
+        assertTrue("back: Send and Delete stand", onMain(() -> overlay.showsPreviewButtons()));
+        assertEquals("back: Back out of the reading", NOT_READ, read(BACK));
+        assertEquals("back: the camera button out of the reading", NOT_READ, read(CAMERA));
+        final View circle = inOverlay(PLAY);
+        assertTrue("the circle takes TalkBack's double tap",
+                   onMain(() -> circle.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null)));
+        settle();
+        assertTrue("the first tap plays it on", onMain(() -> overlay.previewPlays()));
+        inOverlay(PAUSE);
+        assertEquals("nothing announced", Collections.emptyList(), announced);
+    }
+
+    /**
+     * KHANDAQ (APP-13 a15): the preview held at the pause of the screen with a call on, as under a call's screen:
+     * back, it is paused with no sound, and after the call, as the conversation's onResume finds none, the first tap
+     * plays it on with no sound still; the file is not touched, only the player's volume.
+     */
+    @Test
+    public void a_calls_screen_over_the_preview_turns_its_sound_off_from_then_on()
+    {
+        front(false);
+        showPreview();
+        assertEquals("the preview with its sound", 1f, onMain(() -> overlay.previewVolume()), 0.0001f);
+        final long bytes = preview.length();
+        awayAndBack(true);
+        assertFalse("back: the preview paused", onMain(() -> overlay.previewPlays()));
+        assertEquals("back: no sound", 0f, onMain(() -> overlay.previewVolume()), 0.0001f);
+        onMain(() -> {
+            overlay.quiet(false);
+            return null;
+        });
+        final View circle = inOverlay(PLAY);
+        onMain(circle::performClick);
+        settle();
+        assertTrue("the first tap plays it on", onMain(() -> overlay.previewPlays()));
+        assertEquals("with no sound from then on", 0f, onMain(() -> overlay.previewVolume()), 0.0001f);
+        assertEquals("the file as it was", bytes, preview.length());
+        assertEquals("nothing announced", Collections.emptyList(), announced);
+    }
+
+    /**
      * Brightness clicked as TalkBack clicks it: each click is one event of a click, the system's, and turns the switch
      * and the window's brightness, on and then off.
      */
@@ -679,6 +747,116 @@ public class CircleOverlayFocusDeviceTest
                 announced.add(words(event));
             }
         });
+    }
+
+    /** The overlay over the row in its preview of the test's file, as Stop on a locked circle leaves it. */
+    private void showPreview()
+    {
+        final File file = previewFile();
+        onMain(() -> {
+            overlay = CircleOverlay.show(screen, NONE, false);
+            overlay.setLocked();
+            overlay.setEnding();
+            overlay.showPreview(file);
+            return null;
+        });
+        settle();
+    }
+
+    /**
+     * The screen to the background at Home and back in front as a tap on the app's icon brings it, the same screen;
+     * at its pause the overlay held as a conversation's onPause holds it (CircleRecorder.away), with a call on or
+     * none.
+     */
+    private void awayAndBack(final boolean call)
+    {
+        final Application application = (Application) app.getApplicationContext();
+        final AtomicReference<Throwable> thrown = new AtomicReference<>();
+        final Application.ActivityLifecycleCallbacks holds = atPause(screen, () -> {
+            try
+            {
+                overlay.hold(call);
+            }
+            catch (Throwable t)
+            {
+                thrown.set(t);
+            }
+        });
+        application.registerActivityLifecycleCallbacks(holds);
+        try
+        {
+            assertTrue("Home", ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME));
+            assertTrue("the screen under Home", waitFor(() -> inStage(Stage.STOPPED), 10_000L));
+        }
+        finally
+        {
+            application.unregisterActivityLifecycleCallbacks(holds);
+        }
+        if (thrown.get() != null)
+        {
+            throw new AssertionError("held at the pause: " + thrown.get(), thrown.get());
+        }
+        final Intent start = app.getPackageManager().getLaunchIntentForPackage(PKG);
+        assertNotNull(start);
+        start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        app.startActivity(start);
+        assertTrue("the same screen in front again", waitFor(() -> inStage(Stage.RESUMED), 10_000L));
+        settle();
+    }
+
+    /** Whether the test's screen stands in {@code stage}. */
+    private boolean inStage(@NonNull final Stage stage)
+    {
+        return onMain(() -> ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(stage)
+                .contains(screen));
+    }
+
+    /** At the pause of {@code screen} alone, {@code then}, on the main thread, as a conversation's onPause runs. */
+    @NonNull
+    private static Application.ActivityLifecycleCallbacks atPause(@NonNull final Activity screen,
+                                                                  @NonNull final Runnable then)
+    {
+        return new Application.ActivityLifecycleCallbacks()
+        {
+            @Override
+            public void onActivityPaused(@NonNull final Activity activity)
+            {
+                if (activity == screen)
+                {
+                    then.run();
+                }
+            }
+
+            @Override
+            public void onActivityCreated(@NonNull final Activity activity, @Nullable final Bundle state)
+            {
+            }
+
+            @Override
+            public void onActivityStarted(@NonNull final Activity activity)
+            {
+            }
+
+            @Override
+            public void onActivityResumed(@NonNull final Activity activity)
+            {
+            }
+
+            @Override
+            public void onActivityStopped(@NonNull final Activity activity)
+            {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(@NonNull final Activity activity, @NonNull final Bundle state)
+            {
+            }
+
+            @Override
+            public void onActivityDestroyed(@NonNull final Activity activity)
+            {
+            }
+        };
     }
 
     /** An empty file of the test's own for the preview: the player finds nothing in it to play. */

@@ -387,6 +387,70 @@ final class CircleRecorder implements CircleOverlay.Actions
         }
     }
 
+    // ---- a screen over the conversation, and its end (APP-13 a15) ----
+
+    /** What a screen that comes over the conversation, or the conversation's end, does to its circle. */
+    enum Away
+    {
+        /** The preview, or a circle still being finished after Stop, waits under it, paused. */
+        HOLD,
+        /** A circle that records is dropped, nothing sent. */
+        DROP,
+        /** The conversation goes, and its circle with it, the file too, said nowhere. */
+        GONE
+    }
+
+    /**
+     * A screen over the conversation, a call's, a dialog's or the recent apps: a circle that records ({@code live})
+     * is dropped, as before; the preview, and a circle still being finished after Stop, wait under it, paused. With
+     * the conversation finishing (Back) its circle goes.
+     */
+    @VisibleForTesting
+    static Away away(final boolean live, final boolean finishing)
+    {
+        // Today's: the preview is deleted at the conversation's onPause.
+        return live ? Away.DROP : Away.GONE;
+    }
+
+    /** The conversation's onPause: a screen comes over it, or it goes (away(boolean, boolean)). */
+    static void away(final Activity activity)
+    {
+        // Today's: as leave().
+        leave();
+    }
+
+    /**
+     * The conversation's onResume: its preview stays paused and plays on at the first tap; the circle of another
+     * conversation goes, one circle being in the app at a time.
+     */
+    static void back(final Activity activity)
+    {
+        // Today's: nothing.
+    }
+
+    /** The conversation's onDestroy, its screen built again too: its circle goes with it. */
+    static void gone(final Activity activity)
+    {
+        // Today's: nothing.
+    }
+
+    /**
+     * The conversation's onCreate: the files of circles that an app the system stopped left in the cache are
+     * deleted, after what waits on the worker thread; the circles this process began stay, one begun while the sweep
+     * waits too.
+     */
+    static void sweep(final Context context)
+    {
+        // Today's: nothing.
+    }
+
+    /** The file of a new circle in {@code dir}, its name kept as one this process began before the file is made. */
+    static File newFile(final File dir)
+    {
+        // Today's: the name alone.
+        return new File(dir, VideoMessages.newFileName(RANDOM));
+    }
+
     // ---- the end ----
 
     private void end()

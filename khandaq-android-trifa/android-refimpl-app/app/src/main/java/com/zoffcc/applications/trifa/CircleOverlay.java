@@ -623,6 +623,33 @@ final class CircleOverlay extends FrameLayout
         }
     }
 
+    /**
+     * KHANDAQ (APP-13 a15): a screen over the conversation: the preview pauses where it stands and says Play, its
+     * Send and Delete as they were; after a call's screen with no sound from then on, the file keeping its sound.
+     */
+    void hold(final boolean call)
+    {
+        // Today's: nothing holds the preview.
+    }
+
+    /** The player of a preview under a screen: paused, and with no sound from then on after a call's. */
+    static void hold(final Player player, final boolean call)
+    {
+        // Today's: nothing.
+    }
+
+    /** KHANDAQ (APP-13 a15): back on the screen, still paused: with a call on, no sound from then on. */
+    void quiet(final boolean call)
+    {
+        // Today's: nothing.
+    }
+
+    /** With a call on, the player's sound off from then on; the file keeps its sound. */
+    static void quiet(final Player player, final boolean call)
+    {
+        // Today's: nothing.
+    }
+
     /** What a tap on the circle of the preview does, in the words of a circle's player: Pause, or Play. */
     static int previewWords(final boolean plays)
     {
@@ -695,6 +722,12 @@ final class CircleOverlay extends FrameLayout
     boolean previewPlays()
     {
         return player != null && player.getPlayWhenReady();
+    }
+
+    /** The preview's volume: 1 with its sound, 0 with none (APP-13 a15); 1 where there is none. */
+    float previewVolume()
+    {
+        return (player == null) ? 1f : player.getVolume();
     }
 
     Rect circleBox()

@@ -26,8 +26,8 @@
 #include "src/model/friend.h"
 #include "src/model/group.h"
 #include "src/persistence/igroupsettings.h"
-#include "src/video/callvideomode.h"
 #include "src/video/corevideosource.h"
+#include "src/video/ivideosettings.h"
 #include "src/video/videoframe.h"
 #include "util/compatiblerecursivemutex.h"
 #include "util/toxcoreerrorparser.h"
@@ -39,7 +39,9 @@
 
 #include <tox/toxav.h>
 
+#include <algorithm>
 #include <cassert>
+#include <chrono>
 #include <vector>
 
 /**
@@ -61,9 +63,10 @@
  * @brief Where the video of a call starts, in kbit/s. KHANDAQ (parity 28.11.2026, calls #240):
  * 600, as on iOS (OCTVideoBitRateAdapter); it was 2500, more than a mobile link carries.
  *
- * @var CoreAV::VIDEO_MAX_BITRATE
- * @brief The most toxav takes the video of a call to as it adapts to the link, in kbit/s: iOS's
- * 1200. Without it toxav climbs to 2700 on a link that loses nothing for a while.
+ * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the most toxav takes the video of a
+ * call to as it adapts to the link is the ceiling of Camera quality in force, 2000 kbit/s in HD
+ * and 4000 in Full HD, as on the phones (CallVideoSetup::CallVideoQuality::ceilingKbps); it was
+ * iOS's 1200 before. toxav's own climb stops at 2700 whatever the ceiling.
  */
 
 /**
@@ -84,7 +87,8 @@
  */
 
 CoreAV::CoreAV(std::unique_ptr<ToxAV, ToxAVDeleter> toxav_, CompatibleRecursiveMutex& toxCoreLock,
-               IAudioSettings& audioSettings_, IGroupSettings& groupSettings_, CameraSource& cameraSource_)
+               IAudioSettings& audioSettings_, IGroupSettings& groupSettings_,
+               IVideoSettings& videoSettings_, CameraSource& cameraSource_)
     : audio{nullptr}
     , toxav{std::move(toxav_)}
     , coreavThread{new QThread{this}}
@@ -92,6 +96,7 @@ CoreAV::CoreAV(std::unique_ptr<ToxAV, ToxAVDeleter> toxav_, CompatibleRecursiveM
     , coreLock{toxCoreLock}
     , audioSettings{audioSettings_}
     , groupSettings{groupSettings_}
+    , videoSettings{videoSettings_}
     , cameraSource{cameraSource_}
 {
     assert(coreavThread);
@@ -124,7 +129,7 @@ void CoreAV::connectCallbacks()
  */
 CoreAV::CoreAVPtr CoreAV::makeCoreAV(Tox* core, CompatibleRecursiveMutex& toxCoreLock,
                                      IAudioSettings& audioSettings, IGroupSettings& groupSettings,
-                                     CameraSource& cameraSource)
+                                     IVideoSettings& videoSettings, CameraSource& cameraSource)
 {
     Toxav_Err_New err;
     std::unique_ptr<ToxAV, ToxAVDeleter> toxav{toxav_new(core, &err)};
@@ -145,7 +150,7 @@ CoreAV::CoreAVPtr CoreAV::makeCoreAV(Tox* core, CompatibleRecursiveMutex& toxCor
     assert(toxav != nullptr);
 
     return CoreAVPtr{new CoreAV{std::move(toxav), toxCoreLock, audioSettings,
-        groupSettings, cameraSource}};
+        groupSettings, videoSettings, cameraSource}};
 }
 
 /**
@@ -228,6 +233,12 @@ bool CoreAV::anyCall() const
 {
     QReadLocker locker{&callsLock};
     return !calls.empty() || !groupCalls.empty();
+}
+
+bool CoreAV::anyFriendCall() const
+{
+    QReadLocker locker{&callsLock};
+    return !calls.empty();
 }
 
 /**
@@ -396,6 +407,8 @@ bool CoreAV::startCall(uint32_t friendNum, bool video, CallError* error)
     QWriteLocker locker{&callsLock};
     // KHANDAQ (calls video, 30.11.2026): the video of the call starts on VP8.
     encoderSwitches.forget(friendNum);
+    // KHANDAQ (task 55): in Camera quality as it is now, to the end of the call.
+    callQuality.begin(friendNum, videoSettings.getCameraQuality(), VIDEO_DEFAULT_BITRATE);
     calls.emplace(friendNum, std::move(call));
     locker.unlock();
     loop->wake();
@@ -488,6 +501,9 @@ void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
     // So be careful not to deadlock with anything while toxav locks in toxav_video_send_frame
     // KHANDAQ (review of #240, 29.11.2026): nor does any toxav function here run under callsLock,
     // for toxav calls back into CoreAV under the mutexes it waits for (CallVideoSetup).
+    // KHANDAQ (task 55): the lines of the camera, on the short side of its frames.
+    const QSize source = vframe->getSourceDimensions().size();
+    const int lines = std::min(source.width(), source.height());
     const bool sending = CallVideoSetup::prepare(
         callsLock, calls, callId,
         [this, callId]() -> bool {
@@ -495,19 +511,26 @@ void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
             QMutexLocker coreLocker{&coreLock};
             Toxav_Err_Bit_Rate_Set err;
             toxav_video_set_bit_rate(toxav.get(), callId, VIDEO_DEFAULT_BITRATE, &err);
-            return PARSE_ERR(err);
+            if (!PARSE_ERR(err)) {
+                return false;
+            }
+            // KHANDAQ (task 55): the ladder goes on from the rate the video starts again at.
+            callQuality.rate(callId, VIDEO_DEFAULT_BITRATE);
+            return true;
         },
         // KHANDAQ (parity 28.11.2026, calls #240): toxav takes an encoder option only while the
         // call runs, and only when the call is not busy at that instant; a frame that finds it busy
         // leaves it to the next one.
-        [this, callId]() -> bool {
+        // KHANDAQ (task 55): the ceiling of Camera quality in force on the lines of the camera.
+        [this, callId, lines]() -> bool {
+            const int ceiling = callQuality.ceilingKbps(callId, lines);
             QMutexLocker coreLocker{&coreLock};
             TOXAV_ERR_OPTION_SET err;
-            if (!toxav_option_set(toxav.get(), callId, TOXAV_ENCODER_VIDEO_MAX_BITRATE,
-                                  VIDEO_MAX_BITRATE, &err)) {
+            if (!toxav_option_set(toxav.get(), callId, TOXAV_ENCODER_VIDEO_MAX_BITRATE, ceiling,
+                                  &err)) {
                 return false;
             }
-            qDebug() << "Video to friend" << callId << "goes up to" << VIDEO_MAX_BITRATE << "kbit/s";
+            qDebug() << "Video to friend" << callId << "goes up to" << ceiling << "kbit/s";
             return true;
         });
     if (!sending) {
@@ -520,6 +543,8 @@ void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
         QMutexLocker coreLocker{&coreLock};
         Toxav_Err_Bit_Rate_Set err;
         if (toxav_video_set_bit_rate(toxav.get(), callId, VIDEO_DEFAULT_BITRATE, &err)) {
+            // KHANDAQ (task 55): and the ladder from there (CallVideoSetup::told).
+            callQuality.rate(callId, VIDEO_DEFAULT_BITRATE);
             qDebug() << "Video to friend" << callId << "starts H.264 at" << VIDEO_DEFAULT_BITRATE
                      << "kbit/s";
         } else {
@@ -527,9 +552,15 @@ void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
         }
     }
 
-    // KHANDAQ (calls video, 30.11.2026): no frame of a camera goes over 1280x720.
-    ToxYUVFrame frame =
-        vframe->toToxYUVFrame(CallVideoMode::capped(vframe->getSourceDimensions().size()));
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the whole picture of the camera at
+    // the lines of the ladder of the call within Camera quality; no frame is fitted into 1280x720
+    // and none is cropped.
+    using std::chrono::duration_cast;
+    using std::chrono::milliseconds;
+    using std::chrono::steady_clock;
+    const qint64 nowMs =
+        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+    ToxYUVFrame frame = vframe->toToxYUVFrame(callQuality.next(callId, source, nowMs));
 
     if (!frame) {
         return;
@@ -540,8 +571,13 @@ void CoreAV::sendCallVideo(uint32_t callId, std::shared_ptr<VideoFrame> vframe)
     Toxav_Err_Send_Frame err;
     int retries = 0;
     do {
-        if (!toxav_video_send_frame(toxav.get(), callId, frame.width, frame.height, frame.y,
-                                    frame.u, frame.v, &err)) {
+        // KHANDAQ (task 55): the send encodes the frame; how long it took tells the ladder.
+        const steady_clock::time_point began = steady_clock::now();
+        if (toxav_video_send_frame(toxav.get(), callId, frame.width, frame.height, frame.y,
+                                   frame.u, frame.v, &err)) {
+            callQuality.encoded(callId,
+                                duration_cast<milliseconds>(steady_clock::now() - began).count());
+        } else {
             if (err == TOXAV_ERR_SEND_FRAME_SYNC) {
                 ++retries;
                 QThread::usleep(500);
@@ -901,6 +937,11 @@ void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool vid
     // KHANDAQ (calls video, 30.11.2026): the video of the call starts on VP8.
     self->encoderSwitches.forget(friendNum);
     auto it = self->calls.emplace(friendNum, std::move(call));
+    if (it.second) {
+        // KHANDAQ (task 55): in Camera quality as it is now, to the end of the call.
+        self->callQuality.begin(friendNum, self->videoSettings.getCameraQuality(),
+                                VIDEO_DEFAULT_BITRATE);
+    }
     if (it.second == false) {
         // KHANDAQ (review of #240, 29.11.2026): toxav with callsLock free, as in answerCall.
         locker.unlock();
@@ -1026,8 +1067,9 @@ void CoreAV::callCommCallback(ToxAV* toxAV, uint32_t friendNum, TOXAV_CALL_COMM_
                               int64_t number, void* vSelf)
 {
     std::ignore = toxAV;
-    std::ignore = number;
-    static_cast<CoreAV*>(vSelf)->encoderSwitches.inUse(friendNum, info);
+    CoreAV* self = static_cast<CoreAV*>(vSelf);
+    // KHANDAQ (task 55): the encoder in use, and the rate of the video for its ladder.
+    CallVideoSetup::told(self->encoderSwitches, self->callQuality, friendNum, info, number);
 }
 
 void CoreAV::audioFrameCallback(ToxAV* toxAV, uint32_t friendNum, const int16_t* pcm, size_t sampleCount,

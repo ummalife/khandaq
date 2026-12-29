@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Standart aniqlik</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>O‘chirilgan</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Kirish qurilmangizning faollashish darajasini sozlash uchun slayderdan foydalaning.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Kamerangiz aniqligi. U qanchalik yuqori bo‘lsa, kontaktlaringiz shunchalik tiniq tasvir oladi va video qo‘ng‘iroq uchun shunchalik yaxshi ulanish kerak bo‘ladi.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Kirish qurilmangiz kuchaytirishini %1 va %2 oralig‘ida sozlash uchun slayderdan foydalaning.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Qo‘ng‘iroq videosi</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Kamera aniqligi</translation>
+        <source>Camera quality</source>
+        <translation>Kamera sifati</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Qo‘ng‘iroqlar va Khandaq’da yozib olgan videolaringiz uchun. Full HD tiniqroq va ko‘proq trafik sarflaydi; shunday bo‘lsa-da, qo‘ng‘iroq faqat tarmoq ko‘tara oladigan qadarini yuboradi. Keyingi qo‘ng‘iroqdan boshlab amal qiladi.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Bu qurilmada Full HD mavjud emas.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Past</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

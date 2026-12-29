@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Сифати тасвири пешфарз</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Хомӯш</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Бо лағжанда баландии фаъолшавии дастгоҳи воридотии худро танзим кунед.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Сифати тасвири камераи шумо. Ҳар қадар баландтар бошад, тасвире, ки мухотабонатон мегиранд, ҳамон қадар возеҳтар аст ва занги видеоӣ алоқаи беҳтарро талаб мекунад.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Бо лағжанда тақвияти дастгоҳи воридотии худро аз %1 то %2 танзим кунед.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Видео дар зангҳо</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Сифати тасвири камера</translation>
+        <source>Camera quality</source>
+        <translation>Сифати камера</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Барои зангҳо ва барои видеоҳое, ки шумо дар Khandaq сабт мекунед. Full HD равшантар аст ва маълумоти бештар сарф мекунад; бо вуҷуди ин, занг танҳо ҳамон қадар мефиристад, ки шабака бардошта метавонад. Аз занги навбатӣ амал мекунад.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD дар ин дастгоҳ дастрас нест.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Паст</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

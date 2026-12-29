@@ -123,7 +123,8 @@ private:
     };
 
 private:
-    static FrameBufferKey getFrameKey(const QSize& frameSize, const int pixFmt, const int linesize);
+    static FrameBufferKey getFrameKey(const QSize& frameSize, const int pixFmt,
+                                      const AVFrame& frame);
     static FrameBufferKey getFrameKey(const QSize& frameSize, const int pixFmt,
                                       const bool frameAligned);
 

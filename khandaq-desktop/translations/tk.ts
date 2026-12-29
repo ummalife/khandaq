@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Deslapky çözgüt</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Öçürilen</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Giriş enjamyňyzyň işjeňleşme ses güýjüni sazlamak üçin süýşgüji ulanyň.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Kameraňyzyň çözgüdi. Ol näçe ýokary bolsa, kontaktlaryňyz şonça aýdyň şekil alýar we wideo jaň üçin şonça gowy baglanyşyk gerek bolýar.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Giriş enjamyňyzyň güýçlendirişini %1 bilen %2 aralygynda sazlamak üçin süýşgüji ulanyň.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Jaňdaky wideo</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Kameranyň çözgüdi</translation>
+        <source>Camera quality</source>
+        <translation>Kameranyň hili</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Jaňlar we Khandaq-da ýazga alýan wideolaryňyz üçin. Full HD has aýdyň we has köp maglumat sarp edýär; emma jaň barybir diňe toruň göterip bilýän mukdaryny iberýär. Indiki jaňdan güýje girýär.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Bu enjamda Full HD elýeterli däl.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Pes</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

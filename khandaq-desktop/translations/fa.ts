@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>وضوح پیش‌فرض</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>غیرفعال</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>با لغزنده، بلندی صدای فعال‌سازی دستگاه ورودی خود را تنظیم کنید.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>وضوح دوربین شما. هرچه بیشتر باشد، تصویری که مخاطبانتان می‌بینند واضح‌تر است و تماس تصویری به اتصال بهتری نیاز دارد.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>با لغزنده، بهرهٔ دستگاه ورودی خود را از %1 تا %2 تنظیم کنید.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>ویدیوی تماس</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>وضوح دوربین</translation>
+        <source>Camera quality</source>
+        <translation>کیفیت دوربین</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>برای تماس‌ها و ویدیوهایی که در Khandaq ضبط می‌کنید. Full HD واضح‌تر است و دادهٔ بیشتری مصرف می‌کند؛ با این حال تماس فقط به اندازه‌ای می‌فرستد که شبکه تاب بیاورد. از تماس بعدی اعمال می‌شود.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD در این دستگاه در دسترس نیست.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>پایین</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

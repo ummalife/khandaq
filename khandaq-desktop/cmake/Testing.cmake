@@ -71,6 +71,10 @@ auto_test(core callvideosetup "" "")
 auto_test(core toxcallaudio "" "")
 # KHANDAQ (calls video, 30.11.2026): the size of the camera in a call.
 auto_test(video callvideomode "" "")
+# KHANDAQ (29.12.2026): the planes of a frame a call hands to toxav, with nothing between their rows.
+auto_test(video videoframe "" "")
+# KHANDAQ (task 55): the ladder of a call's picture, with the vectors of the phones.
+auto_test(video callvideoladder "" "")
 auto_test(core chatid "" "")
 auto_test(core toxid "" "")
 auto_test(core toxstring "" "")
@@ -491,6 +495,8 @@ auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 auto_test(model aircircleencoder "" "")
 # KHANDAQ (parity MED-07): the size, rate and length of a video of the camera of the attach menu.
 auto_test(model aircamerashot "" "")
+# KHANDAQ (task 55): Camera quality, HD or Full HD, and what a call takes of it.
+auto_test(model aircameraquality "" "")
 # KHANDAQ (MED-07): the words of a Send to a person wait for the offer of the file they caption.
 auto_test(model airwordsafterfile "" "")
 # KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md 2.5): when a text of a group that waited was written

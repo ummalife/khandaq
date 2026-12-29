@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>默认分辨率</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>已禁用</translation>
     </message>
@@ -96,10 +92,6 @@
         <translation>测试麦克风</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>摄像头的分辨率。分辨率越高，联系人看到的画面越清晰，视频通话对网络连接的要求也越高。</translation>
-    </message>
-    <message>
         <source>Screen %1 (%2 fps)</source>
         <translation>屏幕 %1（%2 fps）</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>通话视频</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>摄像头分辨率</translation>
+        <source>Camera quality</source>
+        <translation>摄像头画质</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>用于通话和你在 Khandaq 中录制的视频。全高清更清晰，也更耗流量；通话仍按网络能承载的发送。从下一次通话起生效。</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>此设备不支持全高清。</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>低</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>全高清</translation>
     </message>
 </context>
 <context>

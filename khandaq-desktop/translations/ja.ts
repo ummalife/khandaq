@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>デフォルトの解像度</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>無効</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>スライダーで入力デバイスが反応する音量を設定します。</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>カメラの解像度です。高いほど連絡先に届く映像は鮮明になり、ビデオ通話にはより良い接続が必要になります。</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>スライダーで入力デバイスのゲインを%1から%2の範囲で設定します。</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>通話の映像</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>カメラの解像度</translation>
+        <source>Camera quality</source>
+        <translation>カメラの画質</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>通話と、Khandaqで録画する動画に使われます。Full HDはより鮮明ですが、データ使用量が増えます。通話では、ネットワークが運べる分だけが送信されます。次の通話から適用されます。</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>この端末ではFull HDを利用できません。</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>低</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

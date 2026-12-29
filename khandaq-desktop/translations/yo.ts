@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Ìpele àwòrán àtilẹ̀wá</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Ó wà ní pípa</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Ẹ fa ọ̀pá náà láti ṣètò ìwọ̀n ohùn tí yóò mú ẹ̀rọ ìgbohùn yín ṣiṣẹ́.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Ìpele àwòrán kámẹ́rà yín. Bí ó bá ṣe ga tó, bẹ́ẹ̀ ni àwòrán tí àwọn olùbásọ̀rọ̀ yín ń rí yóò ṣe kedere tó, bẹ́ẹ̀ sì ni ìpè fídíò yóò ṣe nílò ìsopọ̀ tí ó dára tó.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Ẹ fa ọ̀pá náà láti ṣètò ìmúpọ̀sí ẹ̀rọ ìgbohùn yín láti %1 sí %2.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Fídíò nínú ìpè</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Ìpele àwòrán kámẹ́rà</translation>
+        <source>Camera quality</source>
+        <translation>Dídára kámẹ́rà</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Fún àwọn ìpè àti fún àwọn fídíò tí ẹ ń gbà sílẹ̀ nínú Khandaq. Full HD mọ́ kedere jù, ó sì ń lo dátà púpọ̀ sí i; síbẹ̀, ìpè kan ń fi ohun tí nẹ́tíwọ̀ọ̀kì lè gbé nìkan ránṣẹ́. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD kò sí lórí ẹ̀rọ yìí.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Rírẹlẹ̀</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

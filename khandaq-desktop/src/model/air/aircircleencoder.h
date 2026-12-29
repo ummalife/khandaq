@@ -84,6 +84,11 @@ struct Format
     int maxKbps = 0;
     /** level_idc: 31 for 3.1 (up to 1280 by 720 at 30 a second). */
     int level = 31;
+    /**
+     * KHANDAQ (task 55): the threads of x264: one, as a circle's, for a picture of up to 720
+     * lines; a video of Full HD has more.
+     */
+    int threads = 1;
 
     /** A circle's: 480 by 480 at kbps, its peak in the proportion of section 2. */
     static Format circle(int kbps);

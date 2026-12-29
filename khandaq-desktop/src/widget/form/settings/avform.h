@@ -25,12 +25,14 @@
 
 #include "genericsettings.h"
 #include "ui_avform.h"
+#include "src/model/air/aircameraquality.h"
 #include "src/video/videomode.h"
 
 #include <memory>
 
 #include <QMetaObject>
 
+class AirSegment;
 class IAudioControl;
 class IAudioSettings;
 class IAudioSink;
@@ -53,14 +55,22 @@ private:
     void getAudioOutDevices();
     void getVideoDevices();
 
-    static int getModeSize(VideoMode mode);
-    void selectBestModes(QVector<VideoMode>& allVideoModes);
-    void fillCameraModesComboBox();
     void fillScreenModesComboBox();
     void fillAudioQualityComboBox();
     /** KHANDAQ (K5, X-2): High, Medium and Low in the language of the interface. */
     void nameAudioQualities();
     int searchPreferredIndex();
+    /** KHANDAQ (task 55): HD and Full HD in the language of the interface. */
+    void nameCameraQualities();
+    /**
+     * KHANDAQ (task 55): Camera quality as chosen, with Full HD off where the camera of calls
+     * cannot give it (available).
+     */
+    void showCameraQuality(bool available);
+    /** KHANDAQ (task 55): the choice of Camera quality at index, 0 for HD and 1 for Full HD. */
+    void chooseCameraQuality(int index);
+    /** KHANDAQ (task 55): the camera set up again in Camera quality as chosen. */
+    void takeCameraQuality();
 
     void createVideoSurface();
     void killVideoSurface();
@@ -113,6 +123,14 @@ private:
     CameraSource& camera;
     QVector<QPair<QString, QString>> videoDeviceList;
     QVector<VideoMode> videoModes;
+    /** KHANDAQ (task 55): Camera quality, made in code; the list of the screens keeps its row. */
+    AirSegment* cameraQualitySegment = nullptr;
+    /**
+     * KHANDAQ (task 55): the quality the camera of calls is set up in; one chosen in a call takes
+     * its place once no call is left (qualityAfterCalls).
+     */
+    Air::CameraQuality::Choice cameraQualityInForce = Air::CameraQuality::Choice::Hd;
+    QMetaObject::Connection qualityAfterCalls;
     uint alSource;
     const uint totalSliderSteps = 100; // arbitrary number of steps to give slider a good "feel"
     QMetaObject::Connection micTestConnection;

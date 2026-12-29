@@ -470,7 +470,7 @@ void TestCoreAvCalls::make(Node& node)
     node.camera.reset(new CameraSource(*settings));
     node.camera->setStandIn(&node.madeUpCamera);
     node.av = CoreAV::makeCoreAV(node.core->getTox(), node.core->getCoreLoopLock(), *settings,
-                                 *settings, *node.camera);
+                                 *settings, *settings, *node.camera);
     QVERIFY(node.av);
     node.av->setAudio(node.audio);
     const std::shared_ptr<Told> told = node.told;

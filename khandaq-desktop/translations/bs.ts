@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Zadana rezolucija</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Isključeno</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Klizačem postavite jačinu pri kojoj se ulazni uređaj aktivira.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Rezolucija vaše kamere. Što je veća, oštriju sliku dobijaju vaši kontakti i bolja veza je potrebna za video poziv.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Klizačem postavite pojačanje ulaznog uređaja, od %1 do %2.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Video u pozivima</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Rezolucija kamere</translation>
+        <source>Camera quality</source>
+        <translation>Kvalitet kamere</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Za pozive i za videozapise koje snimate u Khandaqu. Full HD je oštriji i troši više podataka; poziv i dalje šalje samo onoliko koliko mreža može prenijeti. Važi od sljedećeg poziva.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD nije dostupan na ovom uređaju.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Nizak</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

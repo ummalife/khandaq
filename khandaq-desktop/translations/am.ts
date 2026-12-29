@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>ነባሪ ጥራት</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>ጠፍቷል</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>የግቤት መሣሪያዎ መላክ የሚጀምርበትን የድምፅ ደረጃ ለማዘጋጀት ተንሸራታቹን ይጠቀሙ።</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>የካሜራዎ ጥራት። በጨመረ ቁጥር እውቂያዎችዎ የሚያገኙት ምስል የበለጠ ጥርት ይላል፣ የቪዲዮ ጥሪውም የተሻለ ግንኙነት ይፈልጋል።</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>የግቤት መሣሪያዎን ማጉያ ከ%1 እስከ %2 ለማዘጋጀት ተንሸራታቹን ይጠቀሙ።</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>በጥሪ ውስጥ ቪዲዮ</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
+        <source>Camera quality</source>
         <translation>የካሜራ ጥራት</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>ለጥሪዎች እና በKhandaq ውስጥ ለሚቀርጿቸው ቪዲዮዎች። Full HD የበለጠ ጥርት ያለ ነው፣ ብዙ ውሂብም ይጠቀማል፤ ጥሪ ግን አሁንም አውታረ መረቡ የሚሸከመውን ያህል ብቻ ይልካል። ከሚቀጥለው ጥሪ ጀምሮ ይተገበራል።</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>በዚህ መሣሪያ ላይ Full HD አይገኝም።</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>ዝቅተኛ</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

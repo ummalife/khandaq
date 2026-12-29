@@ -111,7 +111,7 @@ protected:
     QMetaObject::Connection videoInConn;
     bool videoEnabled{false};
     bool nullVideoBitrate{false};
-    // KHANDAQ (parity 28.11.2026, calls #240): whether toxav took CoreAV::VIDEO_MAX_BITRATE.
+    // KHANDAQ (parity 28.11.2026, calls #240): whether toxav took the ceiling of the call's video.
     bool videoBitrateCapped{false};
     // KHANDAQ (review of #240, 29.11.2026): getVideoStops.
     quint64 videoStops{0};

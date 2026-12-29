@@ -40,6 +40,11 @@ public:
     explicit CameraSource(Settings& settings);
     ~CameraSource();
     void setupDefault();
+    /**
+     * KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the camera set up again at the size
+     * of Camera quality as it is now (CallVideoMode::preferred); a screen and no device stay.
+     */
+    void setupQuality();
     bool isNone() const;
 
     // VideoSource interface

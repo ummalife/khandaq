@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Varsayılan çözünürlük</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Devre dışı</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Giriş aygıtınızın etkinleşme ses düzeyini ayarlamak için kaydırıcıyı kullanın.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Kameranızın çözünürlüğü. Ne kadar yüksekse kişileriniz o kadar net görüntü alır ve görüntülü arama o kadar iyi bir bağlantı gerektirir.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Giriş aygıtınızın kazancını %1 ile %2 arasında ayarlamak için kaydırıcıyı kullanın.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Arama görüntüsü</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Kamera çözünürlüğü</translation>
+        <source>Camera quality</source>
+        <translation>Kamera kalitesi</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Aramalar ve Khandaq’ta çektiğiniz videolar için. Full HD daha nettir ve daha fazla veri kullanır; yine de arama yalnızca ağın taşıyabildiği kadarını gönderir. Bir sonraki aramadan itibaren geçerli olur.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Bu cihazda Full HD kullanılamıyor.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Düşük</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

@@ -459,6 +459,8 @@ void Settings::loadGlobal()
         screenRegion = s.value("screenRegion", QRect()).toRect();
         screenGrabbed = s.value("screenGrabbed", false).toBool();
         camVideoFPS = static_cast<quint16>(s.value("camVideoFPS", 0).toUInt());
+        // KHANDAQ (task 55): Camera quality, HD for a key this version does not know.
+        cameraQuality = Air::CameraQuality::fromKey(s.value("cameraQuality", QString()).toString());
         // KHANDAQ (CALL-04, 13.12.2026): the small window of a call.
         callOnTop = s.value("callOnTop", true).toBool();
         callWindowScreen = s.value("callWindowScreen", QString()).toString();
@@ -1188,6 +1190,7 @@ void Settings::saveGlobal()
         s.setValue("videoDev", videoDev);
         s.setValue("camVideoRes", camVideoRes);
         s.setValue("camVideoFPS", camVideoFPS);
+        s.setValue("cameraQuality", Air::CameraQuality::key(cameraQuality));
         s.setValue("screenRegion", screenRegion);
         s.setValue("screenGrabbed", screenGrabbed);
         s.setValue("callOnTop", callOnTop);
@@ -2930,6 +2933,17 @@ void Settings::setCamVideoFPS(float newValue)
     if (setVal(camVideoFPS, newValue)) {
         emit camVideoFPSChanged(newValue);
     }
+}
+
+Air::CameraQuality::Choice Settings::getCameraQuality() const
+{
+    QMutexLocker locker{&bigLock};
+    return cameraQuality;
+}
+
+void Settings::setCameraQuality(Air::CameraQuality::Choice quality)
+{
+    setVal(cameraQuality, quality);
 }
 
 bool Settings::getCallOnTop() const

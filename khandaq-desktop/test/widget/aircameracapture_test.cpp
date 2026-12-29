@@ -20,6 +20,7 @@
 #include "src/widget/air/aircameracapture.h"
 
 #include "audio/iaudiosource.h"
+#include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/platform/mediaaccess.h"
@@ -186,8 +187,10 @@ private slots:
     void aPhotoIsWrittenWithItsPixelsAlone();
     void aVideoRecordsFromTheMicrophonesClock();
     void aVideoStopsAtItsLongest();
+    void aVideoOfFullHdHas1080LinesAndItsOwnLimit();
     void theDialogTakesAPhotoAndCloses();
     void theDialogRecordsAVideoAndCloses();
+    void theDialogSaysTheLimitOfFullHd();
     void theViewIsMirrored();
     void noCameraIsSaid();
     void aCameraTheSystemRefusesSaysHowToAllowIt();
@@ -372,6 +375,48 @@ void TestAirCameraCapture::aVideoStopsAtItsLongest()
     QCOMPARE(duration, qint64{1000});
 }
 
+void TestAirCameraCapture::aVideoOfFullHdHas1080LinesAndItsOwnLimit()
+{
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8.3): Full HD of Settings > Calls,
+    // from a camera of 1080 lines: 1920 by 1080, for five minutes while the build sends no group
+    // file over 200 MiB.
+    AirCameraCapture::Camera fullHd = AirCameraShot::camera();
+    fullHd.quality = [] { return Air::CameraQuality::Choice::FullHd; };
+    AirCameraCapture capture;
+    QVERIFY(capture.open(fullHd));
+    camera->push(halves(1920, 1080));
+    QTRY_VERIFY(capture.hasPicture());
+    auto* const tone = new ToneMicrophone();
+    QVERIFY(capture.startVideo(std::unique_ptr<IAudioSource>(tone)));
+    QCOMPARE(capture.videoLimitMs(),
+             Air::LargeFiles::groupV2Send ? qint64{600000} : qint64{300000});
+    camera->push(halves(1920, 1080));
+    QTest::qWait(50);
+    tone->say(1000);
+    bool handed = false;
+    AirCameraCapture::Recorded got;
+    QVERIFY(capture.stopVideo([&](AirCameraCapture::Recorded recorded) {
+        handed = true;
+        got = std::move(recorded);
+    }));
+    QTRY_VERIFY_WITH_TIMEOUT(handed, 20000);
+    QVERIFY(got.fine);
+    QCOMPARE(got.video.width, 1920);
+    QCOMPARE(got.video.height, 1080);
+    QCOMPARE(static_cast<int>(got.video.samples.size()), 30);
+    capture.close();
+    // A camera of 720 lines: a video of HD, for ten minutes.
+    AirCameraCapture hd;
+    QVERIFY(hd.open(fullHd));
+    camera->push(halves(1280, 720));
+    QTRY_VERIFY(hd.hasPicture());
+    QVERIFY(hd.startVideo(std::unique_ptr<IAudioSource>(new ToneMicrophone())));
+    QCOMPARE(hd.videoLimitMs(), qint64{600000});
+    hd.cancelVideo();
+    hd.close();
+    QCOMPARE(camera->subscribers, 0);
+}
+
 void TestAirCameraCapture::theDialogTakesAPhotoAndCloses()
 {
     QList<AirCameraShot::Shot> given;
@@ -420,7 +465,9 @@ void TestAirCameraCapture::theDialogRecordsAVideoAndCloses()
     camera->push(halves());
     QTest::qWait(50);
     microphone->say(1500);
-    QTRY_COMPARE(time->text(), Air::CameraShot::timeText(1500));
+    const qint64 limit = Air::CameraShot::videoLimitMs(Air::CameraQuality::Choice::Hd,
+                                                       Air::LargeFiles::groupV2Send);
+    QTRY_COMPARE(time->text(), Air::CameraShot::timeText(1500, limit));
     shutter->click();
     QTRY_COMPARE_WITH_TIMEOUT(given.size(), 1, 20000);
     QVERIFY(given.first().video);
@@ -430,6 +477,30 @@ void TestAirCameraCapture::theDialogRecordsAVideoAndCloses()
     QVERIFY(!given.first().picture.isNull());
     QCOMPARE(camera->subscribers, 0);
     QTRY_VERIFY(shownDialog(window.get()) == nullptr);
+}
+
+void TestAirCameraCapture::theDialogSaysTheLimitOfFullHd()
+{
+    AirCameraCapture::Camera fullHd = AirCameraShot::camera();
+    fullHd.quality = [] { return Air::CameraQuality::Choice::FullHd; };
+    AirCameraShot::setCamera(fullHd);
+    QWidget* const dialog = AirCameraShot::open(window.get(), [](const AirCameraShot::Shot&) {});
+    QVERIFY(dialog);
+    camera->push(halves(1920, 1080));
+    auto* const shutter = dialog->findChild<QAbstractButton*>(QStringLiteral("cameraShotShutter"));
+    auto* const video = dialog->findChild<QAbstractButton*>(QStringLiteral("cameraShotVideo"));
+    auto* const time = dialog->findChild<QLabel*>(QStringLiteral("cameraShotTime"));
+    QVERIFY(shutter && video && time);
+    QTRY_VERIFY(shutter->isEnabled());
+    video->click();
+    shutter->click();
+    QCOMPARE(shutter->text(), said(Text::CameraShotStop));
+    QCOMPARE(time->text(), Air::LargeFiles::groupV2Send ? QStringLiteral("0:00 / 10:00")
+                                                        : QStringLiteral("0:00 / 5:00"));
+    QAbstractButton* const cancel = buttonSaying(dialog, said(Text::Cancel));
+    QVERIFY(cancel);
+    cancel->click();
+    QCOMPARE(camera->subscribers, 0);
 }
 
 void TestAirCameraCapture::theViewIsMirrored()

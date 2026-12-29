@@ -20,11 +20,11 @@
 #include "avform.h"
 
 #include <cassert>
-#include <map>
 
 #include <QDebug>
 #include <QScreen>
 #include <QShowEvent>
+#include <QSignalBlocker>
 
 #include "audio/audio.h"
 #include "audio/iaudiosettings.h"
@@ -38,6 +38,7 @@
 #include "src/video/videosurface.h"
 #include "src/widget/tool/recursivesignalblocker.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airwidgets.h"
 #include "src/widget/tool/screenshotgrabber.h"
 #include "src/widget/translator.h"
 
@@ -109,6 +110,21 @@ AVForm::AVForm(IAudioControl& audio_, CoreAV* coreAV_, CameraSource& camera_,
     volumeDisplay->setMaximum(totalSliderSteps);
 
     fillAudioQualityComboBox();
+
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): Camera quality, HD or Full HD, in
+    // place of Camera resolution, with its line under it; the list of the screens keeps its row,
+    // for a screen alone. Full HD stands off until the devices are known (showEvent).
+    cameraQualityInForce = videoSettings_->getCameraQuality();
+    cameraQualitySegment = new AirSegment(videoGroup);
+    cameraQualitySegment->setObjectName(QStringLiteral("cameraQualitySegment"));
+    cameraQualitySegment->setChoices(2, [this](int index) { chooseCameraQuality(index); });
+    nameCameraQualities();
+    gridLayout_2->addWidget(cameraQualitySegment, 2, 1, Qt::AlignLeading);
+    setTabOrder(videoModescomboBox, cameraQualitySegment->choice(0));
+    setTabOrder(cameraQualitySegment->choice(0), cameraQualitySegment->choice(1));
+    setTabOrder(cameraQualitySegment->choice(1), rescanButton);
+    videoModescomboBox->hide();
+    showCameraQuality(false);
 
     eventsInit();
 
@@ -239,113 +255,6 @@ void AVForm::on_videoModescomboBox_currentIndexChanged(int index)
     open(devName, newMode);
 }
 
-void AVForm::selectBestModes(QVector<VideoMode>& allVideoModes)
-{
-    if (allVideoModes.isEmpty()) {
-        qCritical() << "Trying to select best mode from empty modes list";
-        return;
-    }
-
-    // Identify the best resolutions available for the supposed XXXXp resolutions.
-    std::map<int, VideoMode> idealModes;
-    idealModes[120] = VideoMode(160, 120);
-    idealModes[240] = VideoMode(430, 240);
-    idealModes[360] = VideoMode(640, 360);
-    idealModes[480] = VideoMode(854, 480);
-    idealModes[720] = VideoMode(1280, 720);
-    idealModes[1080] = VideoMode(1920, 1080);
-    idealModes[1440] = VideoMode(2560, 1440);
-    idealModes[2160] = VideoMode(3840, 2160);
-
-    std::map<int, int> bestModeInds;
-    for (int i = 0; i < allVideoModes.size(); ++i) {
-        VideoMode mode = allVideoModes[i];
-
-        // PS3-Cam protection, everything above 60fps makes no sense
-        if (mode.FPS > 60)
-            continue;
-
-        for (auto iter = idealModes.begin(); iter != idealModes.end(); ++iter) {
-            int res = iter->first;
-            VideoMode idealMode = iter->second;
-            // don't take approximately correct resolutions unless they really
-            // are close
-            if (mode.norm(idealMode) > idealMode.tolerance())
-                continue;
-
-            if (bestModeInds.find(res) == bestModeInds.end()) {
-                bestModeInds[res] = i;
-                continue;
-            }
-
-            int index = bestModeInds[res];
-            VideoMode best = allVideoModes[index];
-            if (mode.norm(idealMode) < best.norm(idealMode)) {
-                bestModeInds[res] = i;
-                continue;
-            }
-
-            if (mode.norm(idealMode) == best.norm(idealMode)) {
-                // prefer higher FPS and "better" pixel formats
-                if (mode.FPS > best.FPS) {
-                    bestModeInds[res] = i;
-                    continue;
-                }
-
-                bool better = CameraDevice::betterPixelFormat(mode.pixel_format, best.pixel_format);
-                if (mode.FPS >= best.FPS && better)
-                    bestModeInds[res] = i;
-            }
-        }
-    }
-
-    QVector<VideoMode> newVideoModes;
-    for (auto it = bestModeInds.rbegin(); it != bestModeInds.rend(); ++it) {
-        VideoMode mode_ = allVideoModes[it->second];
-
-        if (newVideoModes.empty()) {
-            newVideoModes.push_back(mode_);
-        } else {
-            int size = getModeSize(mode_);
-            auto result = std::find_if(newVideoModes.cbegin(), newVideoModes.cend(),
-                                       [size](VideoMode mode) { return getModeSize(mode) == size; });
-
-            if (result == newVideoModes.end())
-                newVideoModes.push_back(mode_);
-        }
-    }
-    allVideoModes = newVideoModes;
-}
-
-void AVForm::fillCameraModesComboBox()
-{
-    qDebug() << "selected Modes:";
-    bool previouslyBlocked = videoModescomboBox->blockSignals(true);
-    videoModescomboBox->clear();
-
-    for (int i = 0; i < videoModes.size(); ++i) {
-        VideoMode mode = videoModes[i];
-
-        QString str;
-        std::string pixelFormat = CameraDevice::getPixelFormatString(mode.pixel_format).toStdString();
-        qDebug("width: %d, height: %d, FPS: %f, pixel format: %s", mode.width, mode.height,
-               static_cast<double>(mode.FPS), pixelFormat.c_str());
-
-        if (mode.height && mode.width) {
-            str += QString("%1p").arg(mode.height);
-        } else {
-            str += tr("Default resolution");
-        }
-
-        videoModescomboBox->addItem(str);
-    }
-
-    if (videoModes.isEmpty())
-        videoModescomboBox->addItem(tr("Default resolution"));
-
-    videoModescomboBox->blockSignals(previouslyBlocked);
-}
-
 int AVForm::searchPreferredIndex()
 {
     QRect prefRes = videoSettings->getCamVideoRes();
@@ -416,15 +325,27 @@ void AVForm::updateVideoModes(int curIndex)
 
     qDebug("available Modes:");
     bool isScreen = CameraDevice::isScreen(devName);
+    videoModescomboBox->setVisible(isScreen);
     if (isScreen) {
         // Add extra video mode to region selection
         allVideoModes.push_back(VideoMode());
         videoModes = allVideoModes;
         fillScreenModesComboBox();
+        // KHANDAQ (task 55): a screen of 1080 lines goes in Full HD (Air::CameraQuality::acting).
+        showCameraQuality(true);
     } else {
-        selectBestModes(allVideoModes);
+        // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): a camera opens at the size of
+        // Camera quality in force (CallVideoMode::preferred), which takes the place of the modes
+        // the list offered; nothing is saved but the quality. A camera that lists no modes, and
+        // no device, are left as they are.
         videoModes = allVideoModes;
-        fillCameraModesComboBox();
+        const QSignalBlocker blocker(videoModescomboBox);
+        videoModescomboBox->clear();
+        showCameraQuality(CallVideoMode::givesFullHd(videoModes));
+        if (!videoModes.isEmpty()) {
+            camera.setupDevice(devName, CallVideoMode::preferred(videoModes, cameraQualityInForce));
+        }
+        return;
     }
 
     int preferedIndex = searchPreferredIndex();
@@ -437,30 +358,13 @@ void AVForm::updateVideoModes(int curIndex)
         return;
     }
 
-    if (isScreen) {
-        QRect rect = videoSettings->getScreenRegion();
-        VideoMode mode(rect);
-        mode.FPS = 24.0f;
+    QRect rect = videoSettings->getScreenRegion();
+    VideoMode mode(rect);
+    mode.FPS = 24.0f;
 
-        videoSettings->setScreenGrabbed(true);
-        videoModescomboBox->setCurrentIndex(videoModes.size() - 1);
-        open(devName, mode);
-        return;
-    }
-
-    // KHANDAQ (calls, VI5 of docs/DESIGN-call-quality.md): no mode is saved yet. The list shows the
-    // mode a call opens (CallVideoMode::preferred, 640x480 at 30 fps where the camera has it), and
-    // nothing is saved until a mode is picked: the middle of the list was selected here with the
-    // signals on, so opening Settings saved it as the person's choice, and every call took it.
-    if (videoModes.isEmpty()) {
-        return;
-    }
-    const int preferred = CallVideoMode::preferredIndex(videoModes);
-    const int shown = preferred >= 0 ? preferred : (videoModes.size() - 1) / 2;
-    const bool previouslyBlocked = videoModescomboBox->blockSignals(true);
-    videoModescomboBox->setCurrentIndex(shown);
-    videoModescomboBox->blockSignals(previouslyBlocked);
-    camera.setupDevice(devName, videoModes[shown]);
+    videoSettings->setScreenGrabbed(true);
+    videoModescomboBox->setCurrentIndex(videoModes.size() - 1);
+    open(devName, mode);
 }
 
 void AVForm::on_videoDevCombobox_currentIndexChanged(int index)
@@ -478,14 +382,19 @@ void AVForm::on_videoDevCombobox_currentIndexChanged(int index)
         return;
     }
 
-    int modeIndex = videoModescomboBox->currentIndex();
+    // KHANDAQ (task 55): a screen at the mode of its list, a camera in Camera quality in force.
     VideoMode mode = VideoMode();
-    if (0 <= modeIndex && modeIndex < videoModes.size()) {
-        mode = videoModes[modeIndex];
+    if (CameraDevice::isScreen(dev)) {
+        const int modeIndex = videoModescomboBox->currentIndex();
+        if (0 <= modeIndex && modeIndex < videoModes.size()) {
+            mode = videoModes[modeIndex];
+        }
+    } else {
+        mode = CallVideoMode::preferred(videoModes, cameraQualityInForce);
     }
 
     camera.setupDevice(dev, mode);
-    if (dev == "none") {
+    if (dev == "none" && coreAV) {
         coreAV->sendNoVideo();
     }
 }
@@ -512,11 +421,6 @@ void AVForm::getVideoDevices()
     videoDevCombobox->setCurrentIndex(videoDevIndex);
     videoDevCombobox->blockSignals(false);
     updateVideoModes(videoDevIndex);
-}
-
-int AVForm::getModeSize(VideoMode mode)
-{
-    return qRound(mode.height / 120.0) * 120;
 }
 
 void AVForm::getAudioInDevices()
@@ -729,10 +633,61 @@ void AVForm::nameAudioQualities()
     }
 }
 
+void AVForm::nameCameraQualities()
+{
+    // KHANDAQ (task 55): the names follow the language of the interface, as Audio quality's do.
+    cameraQualitySegment->setTexts({tr("HD"), tr("Full HD")});
+}
+
+void AVForm::showCameraQuality(bool available)
+{
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): where the camera of calls cannot
+    // give Full HD, Full HD stands off and takes neither a click nor an arrow (AirSegment), and the
+    // line under the row says so; a Full HD kept shows as HD, as it acts, and stays kept until HD
+    // is taken.
+    const bool fullHd = videoSettings->getCameraQuality() == Air::CameraQuality::Choice::FullHd;
+    cameraQualitySegment->choice(1)->setEnabled(available);
+    cameraQualitySegment->setCurrent(fullHd && available ? 1 : 0);
+    cameraQualityOffNote->setVisible(!available);
+}
+
+void AVForm::chooseCameraQuality(int index)
+{
+    using Air::CameraQuality::Choice;
+    videoSettings->setCameraQuality(index == 1 ? Choice::FullHd : Choice::Hd);
+    // KHANDAQ (task 55): nothing changes in a call going on, neither its camera nor its ceiling
+    // nor the top of its ladder ("Applies from the next call"); once no call is left, the camera
+    // takes the quality chosen. Out of a call it takes it now, the picture here with it.
+    if (coreAV && coreAV->anyFriendCall()) {
+        if (!qualityAfterCalls) {
+            qualityAfterCalls = connect(
+                coreAV, &CoreAV::avEnd, this,
+                [this] {
+                    if (coreAV->anyFriendCall()) {
+                        return;
+                    }
+                    disconnect(qualityAfterCalls);
+                    qualityAfterCalls = QMetaObject::Connection();
+                    takeCameraQuality();
+                },
+                Qt::QueuedConnection);
+        }
+        return;
+    }
+    takeCameraQuality();
+}
+
+void AVForm::takeCameraQuality()
+{
+    cameraQualityInForce = videoSettings->getCameraQuality();
+    camera.setupQuality();
+}
+
 void AVForm::retranslateUi()
 {
     Ui::AVForm::retranslateUi(this);
     nameAudioQualities();
+    nameCameraQualities();
 }
 
 int AVForm::getStepsFromValue(qreal val, qreal valMin, qreal valMax)

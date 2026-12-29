@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Standaardresolutie</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Uitgeschakeld</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Stel met de schuifregelaar het activeringsvolume van je invoerapparaat in.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>De resolutie van je camera. Hoe hoger, hoe scherper het beeld dat je contacten krijgen, en hoe beter de verbinding die een videogesprek nodig heeft.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Stel met de schuifregelaar de versterking van je invoerapparaat in, van %1 tot %2.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Video bij gesprekken</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Cameraresolutie</translation>
+        <source>Camera quality</source>
+        <translation>Camerakwaliteit</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Voor gesprekken en voor video’s die je in Khandaq opneemt. Full HD is scherper en gebruikt meer data; een gesprek stuurt toch alleen wat het netwerk aankan. Geldt vanaf het volgende gesprek.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD is niet beschikbaar op dit apparaat.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Laag</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

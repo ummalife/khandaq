@@ -506,6 +506,9 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airtimestretch.h
   src/model/air/aircamerashot.cpp
   src/model/air/aircamerashot.h
+  # KHANDAQ (task 55): Camera quality, HD or Full HD.
+  src/model/air/aircameraquality.cpp
+  src/model/air/aircameraquality.h
   src/model/air/airwordsafterfile.cpp
   src/model/air/airwordsafterfile.h
   src/model/air/airwrittentime.cpp
@@ -726,6 +729,9 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos.
   src/persistence/wallpaperphotos.cpp
   src/persistence/wallpaperphotos.h
+  # KHANDAQ (task 55): the ladder of a call's picture.
+  src/video/callvideoladder.cpp
+  src/video/callvideoladder.h
   src/video/callvideomode.cpp
   src/video/callvideomode.h
   src/video/cameradevice.cpp

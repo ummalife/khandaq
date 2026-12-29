@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>كۆڭۈلدىكى ئېنىقلىق</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>تاقاق</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>كىرگۈزۈش ئۈسكۈنىڭىزنىڭ ئاكتىپلىنىش ئاۋاز كۈچىنى بەلگىلەش ئۈچۈن سۈرگۈچنى ئىشلىتىڭ.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>كامېراڭىزنىڭ ئېنىقلىقى. ئۇ قانچە يۇقىرى بولسا، ئالاقىداشلىرىڭىز شۇنچە ئېنىق رەسىم كۆرىدۇ ۋە سىنلىق چاقىرىققا شۇنچە ياخشى ئۇلىنىش كېرەك بولىدۇ.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>كىرگۈزۈش ئۈسكۈنىڭىزنىڭ كۈچەيتىشىنى %1 بىلەن %2 ئارىلىقىدا بەلگىلەش ئۈچۈن سۈرگۈچنى ئىشلىتىڭ.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>چاقىرىق سىنى</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>كامېرا ئېنىقلىقى</translation>
+        <source>Camera quality</source>
+        <translation>كامېرا سۈپىتى</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>چاقىرىقلار ۋە Khandaq دا خاتىرىلىگەن سىنلىرىڭىز ئۈچۈن. Full HD تېخىمۇ ئېنىق ۋە كۆپرەك سانلىق مەلۇمات سەرپ قىلىدۇ؛ شۇنداقتىمۇ چاقىرىق پەقەت تور كۆتۈرەلىگەن مىقداردىلا ئەۋەتىدۇ. كېيىنكى چاقىرىقتىن باشلاپ كۈچكە ئىگە.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>بۇ ئۈسكۈنىدە Full HD ئىشلىمەيدۇ.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>تۆۋەن</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Résolution par défaut</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Désactivé</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Utilisez le curseur pour régler le volume d’activation de votre périphérique d’entrée.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>La résolution de votre caméra. Plus elle est élevée, plus l’image que reçoivent vos contacts est nette, et meilleure doit être la connexion pour un appel vidéo.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Utilisez le curseur pour régler le gain de votre périphérique d’entrée, de %1 à %2.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Vidéo des appels</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>Résolution de la caméra</translation>
+        <source>Camera quality</source>
+        <translation>Qualité de la caméra</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Pour les appels et pour les vidéos que vous enregistrez dans Khandaq. La Full HD est plus nette et consomme plus de données ; un appel n’envoie toutefois que ce que le réseau permet. S’applique à partir du prochain appel.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>La Full HD n’est pas disponible sur cet appareil.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Faible</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

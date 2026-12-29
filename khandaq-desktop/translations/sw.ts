@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>Ubora chaguomsingi wa picha</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>Imezimwa</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>Tumia kitelezi kuweka kiwango cha sauti kinachowasha kifaa chako cha kuingiza sauti.</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Ubora wa picha ya kamera yako. Kadiri ulivyo juu, ndivyo picha wanayopata waasiliani wako inavyokuwa wazi zaidi, na ndivyo simu ya video inavyohitaji muunganisho bora zaidi.</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>Tumia kitelezi kuweka ukuzaji wa kifaa chako cha kuingiza sauti kuanzia %1 hadi %2.</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>Video ya simu</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
+        <source>Camera quality</source>
         <translation>Ubora wa kamera</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>Kwa simu na kwa video unazorekodi kwenye Khandaq. Full HD ni wazi zaidi na hutumia data zaidi; hata hivyo simu hutuma tu kiasi ambacho mtandao unaweza kubeba. Hutumika kuanzia simu inayofuata.</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>Full HD haipatikani kwenye kifaa hiki.</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>Chini</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

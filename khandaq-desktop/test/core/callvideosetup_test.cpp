@@ -31,6 +31,7 @@
 
 namespace {
 const uint32_t theFriend = 7;
+using Air::CameraQuality::Choice;
 
 /** A friend call as CallVideoSetup reads and marks one (ToxFriendCall). */
 class Call
@@ -133,6 +134,13 @@ private slots:
     void aSwitchBackAndForthIsTakenAgain();
     void aBitRateToxavDidNotTakeIsTriedAgain();
     void theNextCallStartsOnVp8();
+    void aCallSendsTheRungOfItsRateWithinItsQuality();
+    void aCameraOfFewerLinesSendsItsOwn();
+    void withoutACallAFrameGoesAtTheLinesOfHd();
+    void theCeilingIsThatOfTheQualityInForce();
+    void slowEncodesTakeACallDownAndTheNextStartsAfresh();
+    void theRateOfASwitchToH264CountsOnceTheSwitchIsTaken();
+    void eachCallHasItsOwnLadder();
 };
 
 void TestCallVideoSetup::toxavWorksWithTheLockFree()
@@ -495,6 +503,119 @@ void TestCallVideoSetup::theNextCallStartsOnVp8()
     switches.forget(theFriend);
     switches.inUse(theFriend, TOXAV_CALL_COMM_ENCODER_IN_USE_H264);
     QVERIFY(switches.take(theFriend));
+}
+
+void TestCallVideoSetup::aCallSendsTheRungOfItsRateWithinItsQuality()
+{
+    // KHANDAQ (task 55, docs/DESIGN-call-quality.md section 8): the ladder within the lines of
+    // Camera quality, 720 in HD and 1080 in Full HD, with the proportions of the camera.
+    CallVideoSetup::CallVideoQuality hd;
+    hd.begin(theFriend, Choice::Hd, 600);
+    QCOMPARE(hd.next(theFriend, QSize(1920, 1080), 0), QSize(1280, 720));
+    hd.rate(theFriend, 4000);
+    QCOMPARE(hd.next(theFriend, QSize(1920, 1080), 1), QSize(1280, 720));
+    QCOMPARE(hd.next(theFriend, QSize(1920, 1080), 60000), QSize(1280, 720));
+    CallVideoSetup::CallVideoQuality fullHd;
+    fullHd.begin(theFriend, Choice::FullHd, 2000);
+    QCOMPARE(fullHd.next(theFriend, QSize(1920, 1080), 0), QSize(1920, 1080));
+    fullHd.rate(theFriend, 500);
+    QCOMPARE(fullHd.next(theFriend, QSize(1920, 1080), 1), QSize(848, 480));
+    // A call begins at 600 kbit/s: 720 lines, and up to 1080 when the rate holds.
+    CallVideoSetup::CallVideoQuality starting;
+    starting.begin(theFriend, Choice::FullHd, 600);
+    QCOMPARE(starting.next(theFriend, QSize(1920, 1080), 0), QSize(1280, 720));
+    starting.rate(theFriend, 1800);
+    QCOMPARE(starting.next(theFriend, QSize(1920, 1080), 1), QSize(1280, 720));
+    QCOMPARE(starting.next(theFriend, QSize(1920, 1080), 10001), QSize(1920, 1080));
+}
+
+void TestCallVideoSetup::aCameraOfFewerLinesSendsItsOwn()
+{
+    CallVideoSetup::CallVideoQuality quality;
+    quality.begin(theFriend, Choice::FullHd, 4000);
+    QCOMPARE(quality.next(theFriend, QSize(1280, 720), 0), QSize(1280, 720));
+    // The other camera: what it gives, at once.
+    QCOMPARE(quality.next(theFriend, QSize(640, 480), 1), QSize(640, 480));
+    QCOMPARE(quality.next(theFriend, QSize(320, 240), 2), QSize(320, 240));
+    // Sides toxav's H.264 takes.
+    QCOMPARE(quality.next(theFriend, QSize(321, 241), 3), QSize(320, 240));
+}
+
+void TestCallVideoSetup::withoutACallAFrameGoesAtTheLinesOfHd()
+{
+    CallVideoSetup::CallVideoQuality quality;
+    QCOMPARE(quality.next(theFriend, QSize(641, 481), 0), QSize(640, 480));
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 0), QSize(1280, 720));
+    quality.begin(theFriend + 1, Choice::FullHd, 4000);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 1), QSize(1280, 720));
+}
+
+void TestCallVideoSetup::theCeilingIsThatOfTheQualityInForce()
+{
+    CallVideoSetup::CallVideoQuality quality;
+    QCOMPARE(quality.ceilingKbps(theFriend, 1080), 2000);
+    quality.begin(theFriend, Choice::FullHd, 600);
+    QCOMPARE(quality.ceilingKbps(theFriend, 1080), 4000);
+    // Full HD chosen, a camera of 720 lines: HD's.
+    QCOMPARE(quality.ceilingKbps(theFriend, 720), 2000);
+    quality.begin(theFriend, Choice::Hd, 600);
+    QCOMPARE(quality.ceilingKbps(theFriend, 1080), 2000);
+}
+
+void TestCallVideoSetup::slowEncodesTakeACallDownAndTheNextStartsAfresh()
+{
+    CallVideoSetup::CallVideoQuality quality;
+    quality.begin(theFriend, Choice::FullHd, 4000);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 0), QSize(1920, 1080));
+    for (int i = 0; i < CallVideoLadder::encodesMeasured; ++i) {
+        quality.encoded(theFriend, 50);
+    }
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 1), QSize(1280, 720));
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 60000), QSize(1280, 720));
+    // The next call with the friend: nothing of the slow encodes of the last.
+    quality.begin(theFriend, Choice::FullHd, 4000);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 60001), QSize(1920, 1080));
+    quality.begin(theFriend, Choice::Hd, 4000);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 60002), QSize(1280, 720));
+}
+
+void TestCallVideoSetup::theRateOfASwitchToH264CountsOnceTheSwitchIsTaken()
+{
+    CallVideoSetup::EncoderSwitches switches;
+    CallVideoSetup::CallVideoQuality quality;
+    quality.begin(theFriend, Choice::FullHd, 600);
+    const auto told = [&switches, &quality](TOXAV_CALL_COMM_INFO info, int64_t number) {
+        CallVideoSetup::told(switches, quality, theFriend, info, number);
+    };
+    told(TOXAV_CALL_COMM_ENCODER_CURRENT_BITRATE, 2000);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 0), QSize(1920, 1080));
+    // toxav switches to H.264 and starts its encoder at 180 kbit/s: not the rate of the call, until
+    // the next frame takes the switch and sets the rate of a call (CoreAV::sendCallVideo).
+    told(TOXAV_CALL_COMM_ENCODER_IN_USE_H264, 0);
+    told(TOXAV_CALL_COMM_ENCODER_CURRENT_BITRATE, 180);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 1), QSize(1920, 1080));
+    QVERIFY(switches.take(theFriend));
+    quality.rate(theFriend, 600);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 2), QSize(1280, 720));
+    told(TOXAV_CALL_COMM_ENCODER_CURRENT_BITRATE, 500);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 3), QSize(848, 480));
+    // What else toxav tells is no rate of the video sent.
+    told(TOXAV_CALL_COMM_DECODER_CURRENT_BITRATE, 4000);
+    told(TOXAV_CALL_COMM_NETWORK_ROUND_TRIP_MS, 4000);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 4), QSize(848, 480));
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 20000), QSize(848, 480));
+}
+
+void TestCallVideoSetup::eachCallHasItsOwnLadder()
+{
+    CallVideoSetup::CallVideoQuality quality;
+    quality.begin(theFriend, Choice::FullHd, 2000);
+    quality.begin(theFriend + 1, Choice::Hd, 2000);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 0), QSize(1920, 1080));
+    QCOMPARE(quality.next(theFriend + 1, QSize(1920, 1080), 0), QSize(1280, 720));
+    quality.rate(theFriend + 1, 300);
+    QCOMPARE(quality.next(theFriend, QSize(1920, 1080), 1), QSize(1920, 1080));
+    QCOMPARE(quality.next(theFriend + 1, QSize(1920, 1080), 1), QSize(848, 480));
 }
 
 QTEST_GUILESS_MAIN(TestCallVideoSetup)

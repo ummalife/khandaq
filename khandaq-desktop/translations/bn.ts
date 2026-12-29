@@ -4,10 +4,6 @@
 <context>
     <name>AVForm</name>
     <message>
-        <source>Default resolution</source>
-        <translation>ডিফল্ট রেজোলিউশন</translation>
-    </message>
-    <message>
         <source>Disabled</source>
         <translation>বন্ধ</translation>
     </message>
@@ -100,10 +96,6 @@
         <translation>ইনপুট ডিভাইস চালু হওয়ার ভলিউম ঠিক করতে স্লাইডার ব্যবহার করুন।</translation>
     </message>
     <message>
-        <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>আপনার ক্যামেরার রেজোলিউশন। এটি যত বেশি, আপনার কন্টাক্টরা তত স্পষ্ট ছবি পান, আর ভিডিও কলের জন্য তত ভালো সংযোগ দরকার হয়।</translation>
-    </message>
-    <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
         <translation>ইনপুট ডিভাইসের গেইন %1 থেকে %2-এর মধ্যে ঠিক করতে স্লাইডার ব্যবহার করুন।</translation>
     </message>
@@ -120,8 +112,16 @@
         <translation>কলের ভিডিও</translation>
     </message>
     <message>
-        <source>Camera resolution</source>
-        <translation>ক্যামেরার রেজোলিউশন</translation>
+        <source>Camera quality</source>
+        <translation>ক্যামেরার মান</translation>
+    </message>
+    <message>
+        <source>For calls and for videos you record in Khandaq. Full HD is sharper and takes more data; a call still sends what the network carries. Applies from the next call.</source>
+        <translation>কল এবং Khandaq-এ আপনার রেকর্ড করা ভিডিওর জন্য। Full HD বেশি স্পষ্ট, তবে ডেটা বেশি খরচ হয়; তবু কল ততটুকুই পাঠায় যতটুকু নেটওয়ার্ক বহন করতে পারে। পরের কল থেকে কার্যকর হবে।</translation>
+    </message>
+    <message>
+        <source>Full HD is not available on this device.</source>
+        <translation>এই ডিভাইসে Full HD পাওয়া যায় না।</translation>
     </message>
     <message>
         <source>High</source>
@@ -134,6 +134,14 @@
     <message>
         <source>Low</source>
         <translation>নিম্ন</translation>
+    </message>
+    <message>
+        <source>HD</source>
+        <translation>HD</translation>
+    </message>
+    <message>
+        <source>Full HD</source>
+        <translation>Full HD</translation>
     </message>
 </context>
 <context>

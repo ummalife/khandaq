@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR-кодты сканерлеу</string>
     <string name="air_appearance_apply_replaces">«Қолдану» тақырыпты, түстеріңізді, тұсқағазды және мәтін баптауларын ауыстырады. Жеке чаттардың тұсқағаздары өзгермейді.</string>
     <string name="air_appearance_photo_not_included">Фото қосылмаған: тұсқағазыңыз сол күйінде қалады.</string>
+    <string name="air_appearance_screens_until_fixed">Бұл түзетілгенше экрандар тақырыптың фонын сақтайды.</string>
     <string name="air_appearance_refused_too_large">Бұл файл Khandaq сыртқы түрі болу үшін тым үлкен.</string>
     <string name="air_appearance_refused_not_appearance">Бұл Khandaq сыртқы түр файлы емес.</string>
     <string name="air_appearance_refused_damaged">Бұл сыртқы түр бүлінген, оны импорттау мүмкін емес.</string>

@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR-code scannen</string>
     <string name="air_appearance_apply_replaces">‘Toepassen’ vervangt je thema, kleuren, achtergrond en tekstinstellingen. Achtergronden van afzonderlijke chats blijven behouden.</string>
     <string name="air_appearance_photo_not_included">De foto zit er niet bij: je achtergrond blijft zoals hij is.</string>
+    <string name="air_appearance_screens_until_fixed">Tot dit is opgelost, houden schermen de achtergrond van het thema.</string>
     <string name="air_appearance_refused_too_large">Dit bestand is te groot voor een Khandaq-weergave.</string>
     <string name="air_appearance_refused_not_appearance">Dit is geen Khandaq-weergavebestand.</string>
     <string name="air_appearance_refused_damaged">Deze weergave is beschadigd en kan niet worden geïmporteerd.</string>

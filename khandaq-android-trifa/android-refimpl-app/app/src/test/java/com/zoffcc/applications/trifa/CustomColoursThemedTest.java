@@ -383,16 +383,22 @@ public class CustomColoursThemedTest
         assertTrue("the palette as the device draws it", screen.contains("finalint[]palette=model.shownPalette();"));
     }
 
-    /** The preview of an imported look does the same with the look's palette, when it has a person's colours. */
+    /**
+     * The preview of an imported look does the same with the look's palette, when it has a person's colours, and with
+     * its bars, both as the device will draw them once the look is applied (task 56, level 5).
+     */
     @Test
     public void the_preview_of_an_imported_look_lays_its_palette_from_the_screens_table()
     {
         final String screen = bare(BubbleTokens.read(JAVA + "AirAppearanceImportActivity.java"));
         assertTrue("one table for the screen",
                    screen.contains("privatefinalKqCustomColours.PreviewpreviewTable=newKqCustomColours.Preview();"));
-        assertTrue("the preview in the look's palette on every role", screen.contains(
+        assertTrue("the preview in the look's palette on every role, with its bars", screen.contains(
                 "finalContextthemed=newKqPalette.Themed(this,KqPalette.overlay(theme.base,theme.variant),night,"
-                + "theme.custom!=null?palette:null).lay(previewTable).everyRole();"));
+                + "drawn!=null?palette:null).bars(drawn!=null?drawn.bars:null).lay(previewTable).everyRole();"));
+        assertTrue("as the device will draw it", screen.contains(
+                "finalKqDerive.Palettedrawn=ProfileAppearance.drawnOf(document,theme.variant);finalint[]palette="
+                + "drawn!=null?drawn.colors:KqDerive.themePalette(theme.base,theme.variant).colors;"));
     }
 
     /**

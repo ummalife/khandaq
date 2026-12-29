@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR ڪوڊ اسڪين ڪريو</string>
     <string name="air_appearance_apply_replaces">“لاڳو ڪريو” اوهان جو ٿيم، رنگ، وال پيپر ۽ لکت جون سيٽنگون بدلائي ڇڏيندو. الڳ الڳ چيٽن جا وال پيپر ساڳيا رهندا.</string>
     <string name="air_appearance_photo_not_included">تصوير شامل ناهي: اوهان جو وال پيپر جيئن آهي تيئن رهندو.</string>
+    <string name="air_appearance_screens_until_fixed">جيستائين اهو درست نه ٿئي، اسڪرينون ٿيم وارو پسمنظر رکن ٿيون.</string>
     <string name="air_appearance_refused_too_large">هي فائل Khandaq جي ڏيک لاءِ تمام وڏي آهي.</string>
     <string name="air_appearance_refused_not_appearance">هي Khandaq جي ڏيک جي فائل ناهي.</string>
     <string name="air_appearance_refused_damaged">هي ڏيک خراب آهي ۽ ان کي امپورٽ نٿو ڪري سگھجي.</string>

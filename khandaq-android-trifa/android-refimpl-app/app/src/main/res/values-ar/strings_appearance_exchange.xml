@@ -10,6 +10,7 @@
     <string name="air_appearance_scan_code">مسح رمز</string>
     <string name="air_appearance_apply_replaces">يستبدل «تطبيق» السمة والألوان والخلفية وإعدادات النص. تبقى خلفيات الدردشات المنفردة.</string>
     <string name="air_appearance_photo_not_included">الصورة غير مضمّنة: تبقى خلفيتك كما هي.</string>
+    <string name="air_appearance_screens_until_fixed">حتى يتم إصلاحه، تبقى خلفية الشاشات كما في السمة.</string>
     <string name="air_appearance_refused_too_large">هذا الملف أكبر من أن يكون مظهرًا لـ Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">هذا ليس ملف مظهر Khandaq.</string>
     <string name="air_appearance_refused_damaged">هذا المظهر تالف ولا يمكن استيراده.</string>

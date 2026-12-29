@@ -37,12 +37,15 @@ import java.util.concurrent.RejectedExecutionException;
  * KHANDAQ (task 16, stage 5, design/DESIGN.md "Export and import, in detail", "Applying"): the preview of an imported
  * appearance, from a file chosen with Import appearance or a link of kind a (scanned, or opened from outside through
  * the router). The file is read off the main thread, a ring standing meanwhile; a refusal says its words in the line of
- * the screen. A look read is drawn as Apply would write it: the conversation of the theme screens over its wallpaper,
- * two rows of the chat list in its density, in its palette on the side its mode shows here, in its text settings; the
- * warnings of a person's colours with Fix and Keep; the line of what Apply replaces and, when its photo did not
- * travel, the line that the wallpaper stays. Nothing is written until Apply, which waits for a colour that cannot be
- * read; Cancel, Back and leaving put nothing in place. Apply replaces the look as a whole, and the screen under this
- * one is made again in it (ProfileAppearance.takeRemake).
+ * the screen. A look read is drawn as Apply would write it and as this device will draw it then (task 56, level 5):
+ * the header of a conversation on its bars over the conversation of the theme screens on its wallpaper, one element
+ * for TalkBack, then two rows of the chat list in its density on its screens, in its palette on the side its mode
+ * shows here, in its text settings; the warnings of a person's colours with Fix and Keep, those of its bars and
+ * screens among them, a warning of the screens that holds Apply with the line that they keep the theme's background
+ * until it is fixed; the line of what Apply replaces and, when its photo did not travel, the line that the wallpaper
+ * stays. Nothing is written until Apply, which waits for a colour that cannot be read but for the screens (their side
+ * keeps the theme's); Cancel, Back and leaving put nothing in place. Apply replaces the look as a whole, and the screen
+ * under this one is made again in it (ProfileAppearance.takeRemake).
  */
 public final class AirAppearanceImportActivity extends AirScreenActivity implements KqLookWork.Listener
 {
@@ -261,8 +264,8 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
 
     /**
      * The warnings of a look's colours, with Fix and Keep, as Your colours shows them: those of the person's colours of
-     * {@code document} (a preview's) on both sides, edited on the side drawn ({@code night}); null for an authored
-     * theme, which has none.
+     * {@code document} (a preview's) on both sides, every seed of each (task 56, level 5: its bars and screens among
+     * them), edited on the side drawn ({@code night}); null for an authored theme, which has none.
      */
     @Nullable
     static AirColours coloursOf(@NonNull final AppearanceDocument document, final boolean night)
@@ -272,8 +275,37 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
             return null;
         }
         return new AirColours(new ProfileAppearance.Opening(
-                document.theme(false).base, document.customSeeds(AppearanceDocument.VARIANT_LIGHT),
-                document.customSeeds(AppearanceDocument.VARIANT_DARK), document.black()), night);
+                document.theme(false).base, document.everySeed(AppearanceDocument.VARIANT_LIGHT),
+                document.everySeed(AppearanceDocument.VARIANT_DARK), document.black()), night);
+    }
+
+    /**
+     * Task 56 (level 5): the line under the preview of a look whose person's colours hold screens, where this device
+     * draws no screens of a person (Android 8 to 10, KqCustomColours.drawsScreens): that its screens keep the theme's
+     * background, the line of Your colours; or 0.
+     */
+    @StringRes
+    static int screensNote(@NonNull final AppearanceDocument document)
+    {
+        if (KqCustomColours.drawsScreens() || !AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
+        {
+            return 0;
+        }
+        return document.everySeed(AppearanceDocument.VARIANT_LIGHT).containsKey(KqDerive.SEED_SCREENS)
+               || document.everySeed(AppearanceDocument.VARIANT_DARK).containsKey(KqDerive.SEED_SCREENS)
+               ? R.string.air_colours_screens_not_drawn : 0;
+    }
+
+    /**
+     * Task 56 (level 5, Q1 of the import): the line under a warning, where this device draws a person's screens: under
+     * one of the screens that holds Apply, that they keep the theme's background until it is fixed, Apply passing it
+     * (AirColours.importWaits); or 0.
+     */
+    @StringRes
+    static int lineNote(@NonNull final AirColours.Line line)
+    {
+        return KqCustomColours.drawsScreens() && line.holdsScreensBack() ? R.string.air_appearance_screens_until_fixed
+                                                                         : 0;
     }
 
     private void buildPreview()
@@ -292,14 +324,15 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         final boolean night = ProfileAppearance.nightOf(ProfileAppearance.choiceOf(document.mode()),
                                                         systemNightOfSystem());
         final AppearanceDocument.Theme theme = document.theme(systemNightOfSystem());
-        final int[] palette = theme.custom != null
-                              ? ProfileAppearance.customPalette(theme.base, theme.custom, theme.variant)
-                              : KqDerive.themePalette(theme.base, theme.variant).colors;
+        // As the app will draw the look once applied (task 56, level 5): every seed, its screens where this device
+        // draws them and no warning of theirs holds Apply, and its bars; null for an authored theme.
+        final KqDerive.Palette drawn = ProfileAppearance.drawnOf(document, theme.variant);
+        final int[] palette = drawn != null ? drawn.colors : KqDerive.themePalette(theme.base, theme.variant).colors;
         // A look with a person's colours draws them on every role of its preview on Android 11 and later (APP-15);
         // an authored theme's stays on its overlay.
         final Context themed = new KqPalette.Themed(this, KqPalette.overlay(theme.base, theme.variant), night,
-                                                    theme.custom != null ? palette : null)
-                .lay(previewTable).everyRole();
+                                                    drawn != null ? palette : null)
+                .bars(drawn != null ? drawn.bars : null).lay(previewTable).everyRole();
         if (colours == null || !AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
         {
             // Made once per look: a Fix changes the model, and the look follows it (fixed()).
@@ -307,8 +340,10 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         }
         warnings = new LinearLayout(this);
         warnings.setOrientation(LinearLayout.VERTICAL);
+        final int note = screensNote(document);
         AirScreenKit.addSection(column, null, null, conversation(themed, document, palette, theme.variant),
-                                rows(themed, document.density()), warnings);
+                                rows(themed, document.density()),
+                                note != 0 ? AirScreenKit.body(this, getString(note)) : null, warnings);
         final TextView replaces = AirScreenKit.body(this, getString(R.string.air_appearance_apply_replaces));
         final TextView stays = KqExchange.photoLeftBehind(look)
                                ? AirScreenKit.body(this, getString(R.string.air_appearance_photo_not_included))
@@ -331,14 +366,20 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
     }
 
     /**
-     * The conversation of the theme screens (AirTextPreview) in the look's palette and text settings, over its
-     * wallpaper: the picture that came with it, or this phone's own when the look's photo stays behind.
+     * The card of the conversation: the header of a conversation (AirColoursActivity.previewHeader, on the look's bars
+     * or as its theme draws that header), then the conversation of the theme screens (AirTextPreview) in the look's
+     * palette and text settings, over its wallpaper: the picture that came with it, or this phone's own when the
+     * look's photo stays behind. For TalkBack one element, "Preview", and one stop for a keyboard, as the conversation
+     * alone was.
      */
     @NonNull
     private View conversation(@NonNull final Context themed, @NonNull final AppearanceDocument document,
                               @NonNull final int[] palette, @NonNull final String side)
     {
         final Resources res = getResources();
+        final LinearLayout card = new LinearLayout(themed);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.addView(AirColoursActivity.previewHeader(themed), AirScreenKit.matchWidth());
         final FrameLayout ground = new FrameLayout(themed);
         final int edge = res.getDimensionPixelSize(R.dimen.kq_space_8);
         ground.setPadding(0, edge, 0, edge);
@@ -348,8 +389,9 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         final android.graphics.Bitmap picture = KqExchange.travelled(look) ? work.picture()
                                                 : KqExchange.photoLeftBehind(look) ? work.own() : null;
         ground.setBackground(new KqWallpaper(background, palette, side, res.getDisplayMetrics().density, picture));
+        card.addView(ground, AirScreenKit.matchWidth());
         final float radius = res.getDimension(R.dimen.kq_radius_card);
-        ground.setOutlineProvider(new ViewOutlineProvider()
+        card.setOutlineProvider(new ViewOutlineProvider()
         {
             @Override
             public void getOutline(final View v, final Outline outline)
@@ -357,11 +399,12 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
                 outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius);
             }
         });
-        ground.setClipToOutline(true);
-        return ground;
+        card.setClipToOutline(true);
+        AirColoursActivity.oneElement(card, getString(R.string.air_settings_text_preview));
+        return card;
     }
 
-    /** Two rows of the chat list in the look's density, on the ground of its list. */
+    /** Two rows of the chat list in the look's density, on the ground of its list: its screens (task 56, level 5). */
     @NonNull
     private View rows(@NonNull final Context themed, @NonNull final String density)
     {
@@ -369,7 +412,7 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         list.setOrientation(LinearLayout.VERTICAL);
         final GradientDrawable fill = new GradientDrawable();
         fill.setCornerRadius(getResources().getDimension(R.dimen.kq_radius_card));
-        fill.setColor(AirUi.color(themed, R.color.kq_bg));
+        fill.setColor(AirUi.color(themed, R.color.kq_surface));
         list.setBackground(fill);
         list.setClipToOutline(true);
         list.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -434,6 +477,16 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         final TextView words = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
         words.setText(AirColoursActivity.lineText(this, line));
         row.addView(words, AirScreenKit.matchWidth());
+        final int note = lineNote(line);
+        if (note != 0)
+        {
+            // What Apply leaves of the screens on that side until a Fix, read with its warning as one.
+            final TextView after = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+            after.setText(note);
+            after.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            words.setContentDescription(words.getText() + SpokenJoin.of(this).sentences + after.getText());
+            row.addView(after, AirScreenKit.matchWidth());
+        }
         final LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         if (line.canFix())
@@ -539,7 +592,7 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         });
         applyButton = AirScreenKit.button(this, getString(R.string.air_theme_apply), true);
         applyButton.setOnClickListener(v -> {
-            if (look != null && (colours == null || !colours.applyWaits()))
+            if (look != null && (colours == null || !colours.importWaits()))
             {
                 applyFailed = false;
                 work.apply(look);
@@ -551,7 +604,10 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         bar.addView(AirScreenKit.buttonRow(this, cancel, applyButton), row);
     }
 
-    /** The bar while a look is shown; Apply waits while a colour cannot be read, and while Apply works. */
+    /**
+     * The bar while a look is shown; Apply waits while a colour cannot be read, but for the screens
+     * (AirColours.importWaits), and while Apply works.
+     */
     private void showBar()
     {
         if (bar == null)
@@ -560,7 +616,7 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         }
         final KqLookWork.State state = work.state();
         final boolean shown = state == KqLookWork.State.READY || state == KqLookWork.State.APPLYING;
-        final boolean blocked = colours != null && colours.applyWaits();
+        final boolean blocked = colours != null && colours.importWaits();
         bar.setVisibility(shown ? View.VISIBLE : View.GONE);
         applyButton.setEnabled(state == KqLookWork.State.READY && !blocked);
         waits.setVisibility(blocked ? View.VISIBLE : View.GONE);

@@ -10,6 +10,7 @@
     <string name="air_appearance_scan_code">Сканировать код</string>
     <string name="air_appearance_apply_replaces">«Применить» заменит тему, цвета, обои и настройки текста. Обои отдельных чатов останутся.</string>
     <string name="air_appearance_photo_not_included">Фото не включено: ваши обои останутся прежними.</string>
+    <string name="air_appearance_screens_until_fixed">Пока это не исправлено, у экранов остаётся фон темы.</string>
     <string name="air_appearance_refused_too_large">Файл слишком большой для оформления Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Это не файл оформления Khandaq.</string>
     <string name="air_appearance_refused_damaged">Оформление повреждено, импортировать его нельзя.</string>

@@ -1737,9 +1737,10 @@ final class KqExchange
     }
 
     /**
-     * A copy of a look with a person's colours in place of its own (the Fix of a warning), each side as chosen. The
-     * look's bars and screens (task 56), which the screen of an import does not show yet, stay on each side as they
-     * held, those at the top of its custom on both sides; a side chosen with its own bars or screens takes those.
+     * A copy of a look with a person's colours in place of its own (the Fix of a warning), each side as chosen. A side
+     * chosen with its own bars or screens (task 56) takes those, as the screen of an import chooses every seed (level
+     * 5); the look's bars and screens that a side chosen does not hold stay on it as they held, those at the top of its
+     * custom on both sides.
      */
     @NonNull
     static Map<String, Object> withCustom(@NonNull final Map<String, Object> look, @NonNull final String base,

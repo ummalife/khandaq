@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR কোড স্ক্যান করুন</string>
     <string name="air_appearance_apply_replaces">“প্রয়োগ করুন” আপনার থিম, রং, ওয়ালপেপার ও লেখার সেটিংস বদলে দেবে। আলাদা আলাদা চ্যাটের ওয়ালপেপার যেমন আছে তেমনই থাকবে।</string>
     <string name="air_appearance_photo_not_included">ছবি যুক্ত করা হয়নি: আপনার ওয়ালপেপার যেমন আছে তেমনই থাকবে।</string>
+    <string name="air_appearance_screens_until_fixed">এটি ঠিক না হওয়া পর্যন্ত স্ক্রিনগুলো থিমের ব্যাকগ্রাউন্ডই রাখে।</string>
     <string name="air_appearance_refused_too_large">এই ফাইলটি Khandaq-এর চেহারা হওয়ার জন্য খুব বড়।</string>
     <string name="air_appearance_refused_not_appearance">এটি Khandaq-এর চেহারার ফাইল নয়।</string>
     <string name="air_appearance_refused_damaged">এই চেহারাটি ক্ষতিগ্রস্ত, তাই ইমপোর্ট করা যাবে না।</string>

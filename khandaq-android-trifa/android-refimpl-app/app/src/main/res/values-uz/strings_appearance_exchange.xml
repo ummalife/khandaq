@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR-kodni skanerlash</string>
     <string name="air_appearance_apply_replaces">“Qo‘llash” mavzu, ranglar, fon rasmi va matn sozlamalaringizni almashtiradi. Alohida chatlarning fon rasmlari o‘zgarmaydi.</string>
     <string name="air_appearance_photo_not_included">Rasm qo‘shilmagan: fon rasmingiz o‘zgarishsiz qoladi.</string>
+    <string name="air_appearance_screens_until_fixed">Bu tuzatilmaguncha ekranlar mavzu fonida qoladi.</string>
     <string name="air_appearance_refused_too_large">Bu fayl Khandaq ko‘rinishi bo‘lishi uchun juda katta.</string>
     <string name="air_appearance_refused_not_appearance">Bu Khandaq ko‘rinishi fayli emas.</string>
     <string name="air_appearance_refused_damaged">Bu ko‘rinish buzilgan, uni import qilib bo‘lmaydi.</string>

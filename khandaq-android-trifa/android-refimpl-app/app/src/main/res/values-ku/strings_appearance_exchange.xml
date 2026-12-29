@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Koda QR bixwînin</string>
     <string name="air_appearance_apply_replaces">“Bisepînin” tema, reng, wêneyê paşxaneyê û mîhengên nivîsê yên we diguherîne. Wêneyên paşxaneyê yên sohbetên taybet wekî xwe dimînin.</string>
     <string name="air_appearance_photo_not_included">Wêne tê de nîne: wêneyê paşxaneyê yê we wekî xwe dimîne.</string>
+    <string name="air_appearance_screens_until_fixed">Heta ku ev neyê rastkirin, ekran paşxaneya temayê diparêzin.</string>
     <string name="air_appearance_refused_too_large">Ev pel ji bo ku bibe xuyanga Khandaq pir mezin e.</string>
     <string name="air_appearance_refused_not_appearance">Ev ne pelê xuyanga Khandaq e.</string>
     <string name="air_appearance_refused_damaged">Ev xuyang xera bûye û nayê têxistin.</string>

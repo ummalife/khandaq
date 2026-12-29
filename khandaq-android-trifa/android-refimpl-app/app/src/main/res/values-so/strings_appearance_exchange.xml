@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Iskaan garee koodhka QR</string>
     <string name="air_appearance_apply_replaces">“Dhaqan geli” wuxuu beddelayaa muuqaalkaaga, midabbadaada, sawirka gadaashaada iyo dejinta qoraalka. Sawirrada gadaasha ee wada-sheekaysi kasta oo gaar ah isma beddelayaan.</string>
     <string name="air_appearance_photo_not_included">Sawirka laguma darin: sawirka gadaashaadu sidiisa ayuu ahaanayaa.</string>
+    <string name="air_appearance_screens_until_fixed">Ilaa tan la saxo, shaashaduhu waxay haystaan gadaasha muuqaalka.</string>
     <string name="air_appearance_refused_too_large">Faylkan aad ayuu u weyn yahay inuu noqdo qaab muuqaal Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Kani ma aha fayl qaab muuqaal Khandaq.</string>
     <string name="air_appearance_refused_damaged">Qaabkan muuqaalka waa uu jaban yahay, lamana soo gelin karo.</string>

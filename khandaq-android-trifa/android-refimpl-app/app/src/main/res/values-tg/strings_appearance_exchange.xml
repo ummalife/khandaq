@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Скан кардани QR-код</string>
     <string name="air_appearance_apply_replaces">«Татбиқ кардан» мавзӯъ, рангҳо, тасвири замина ва танзимоти матни шуморо иваз мекунад. Тасвирҳои заминаи чатҳои алоҳида бетағйир мемонанд.</string>
     <string name="air_appearance_photo_not_included">Акс дохил нашудааст: тасвири заминаи шумо ҳамон тавр мемонад.</string>
+    <string name="air_appearance_screens_until_fixed">То ин ислоҳ нашавад, экранҳо заминаи мавзӯъро нигоҳ медоранд.</string>
     <string name="air_appearance_refused_too_large">Ин файл барои намуди зоҳирии Khandaq будан хеле калон аст.</string>
     <string name="air_appearance_refused_not_appearance">Ин файли намуди зоҳирии Khandaq нест.</string>
     <string name="air_appearance_refused_damaged">Ин намуди зоҳирӣ вайрон шудааст ва ворид карда намешавад.</string>

@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR कोड स्कैन करें</string>
     <string name="air_appearance_apply_replaces">“लागू करें” आपकी थीम, रंग, वॉलपेपर और टेक्स्ट की सेटिंग्स बदल देगा। अलग-अलग चैट के वॉलपेपर वैसे ही रहेंगे।</string>
     <string name="air_appearance_photo_not_included">फ़ोटो शामिल नहीं है: आपका वॉलपेपर जैसा है वैसा ही रहेगा।</string>
+    <string name="air_appearance_screens_until_fixed">जब तक इसे ठीक नहीं किया जाता, स्क्रीन का बैकग्राउंड थीम वाला ही रहता है।</string>
     <string name="air_appearance_refused_too_large">यह फ़ाइल Khandaq दिखावट होने के लिए बहुत बड़ी है।</string>
     <string name="air_appearance_refused_not_appearance">यह Khandaq दिखावट की फ़ाइल नहीं है।</string>
     <string name="air_appearance_refused_damaged">यह दिखावट ख़राब है और इसे इंपोर्ट नहीं किया जा सकता।</string>

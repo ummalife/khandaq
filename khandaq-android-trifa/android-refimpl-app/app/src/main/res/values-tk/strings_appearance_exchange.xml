@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR kody skanirle</string>
     <string name="air_appearance_apply_replaces">“Ulan” temaňyzy, reňkleriňizi, bezegiňizi we tekst sazlamalaryňyzy çalyşýar. Aýratyn çatlaryň bezegleri üýtgemeýär.</string>
     <string name="air_appearance_photo_not_included">Surat goşulmandyr: bezegiňiz şol durşuna galýar.</string>
+    <string name="air_appearance_screens_until_fixed">Bu düzedilýänçä ekranlar temanyň fonuny saklaýar.</string>
     <string name="air_appearance_refused_too_large">Bu faýl Khandaq daşky görnüşi bolmak üçin örän uly.</string>
     <string name="air_appearance_refused_not_appearance">Bu Khandaq daşky görnüş faýly däl.</string>
     <string name="air_appearance_refused_damaged">Bu daşky görnüş zaýalanan, ony import edip bolmaýar.</string>

@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR-Code scannen</string>
     <string name="air_appearance_apply_replaces">„Anwenden“ ersetzt Ihr Design, Ihre Farben, Ihr Hintergrundbild und Ihre Texteinstellungen. Die Hintergrundbilder einzelner Chats bleiben erhalten.</string>
     <string name="air_appearance_photo_not_included">Das Foto ist nicht enthalten: Ihr Hintergrundbild bleibt unverändert.</string>
+    <string name="air_appearance_screens_until_fixed">Bis das behoben ist, behalten Bildschirme den Hintergrund des Designs.</string>
     <string name="air_appearance_refused_too_large">Diese Datei ist zu groß für eine Khandaq-Darstellung.</string>
     <string name="air_appearance_refused_not_appearance">Das ist keine Khandaq-Darstellungsdatei.</string>
     <string name="air_appearance_refused_damaged">Diese Darstellung ist beschädigt und kann nicht importiert werden.</string>

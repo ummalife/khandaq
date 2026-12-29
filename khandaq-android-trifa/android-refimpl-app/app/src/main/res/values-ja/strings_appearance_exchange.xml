@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QRコードをスキャン</string>
     <string name="air_appearance_apply_replaces">「適用」すると、テーマ、マイカラー、壁紙、文字の設定が置き換わります。個別のチャットの壁紙はそのまま残ります。</string>
     <string name="air_appearance_photo_not_included">写真は含まれていません。壁紙は現在のままです。</string>
+    <string name="air_appearance_screens_until_fixed">これが修正されるまで、画面の背景はテーマのままです。</string>
     <string name="air_appearance_refused_too_large">このファイルはKhandaqの外観としては大きすぎます。</string>
     <string name="air_appearance_refused_not_appearance">Khandaqの外観ファイルではありません。</string>
     <string name="air_appearance_refused_damaged">この外観は破損しているため、インポートできません。</string>

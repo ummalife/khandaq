@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Scanner un QR code</string>
     <string name="air_appearance_apply_replaces">« Appliquer » remplace votre thème, vos couleurs, votre fond d’écran et vos réglages du texte. Les fonds d’écran des conversations individuelles sont conservés.</string>
     <string name="air_appearance_photo_not_included">La photo n’est pas incluse : votre fond d’écran reste tel quel.</string>
+    <string name="air_appearance_screens_until_fixed">Tant que ce n’est pas corrigé, les écrans gardent le fond du thème.</string>
     <string name="air_appearance_refused_too_large">Ce fichier est trop volumineux pour être une apparence Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Ce n’est pas un fichier d’apparence Khandaq.</string>
     <string name="air_appearance_refused_damaged">Cette apparence est endommagée et ne peut pas être importée.</string>

@@ -10,6 +10,7 @@
     <string name="air_appearance_scan_code">扫描二维码</string>
     <string name="air_appearance_apply_replaces">“应用”将替换你的主题、颜色、壁纸和文字设置。单个聊天的壁纸保持不变。</string>
     <string name="air_appearance_photo_not_included">未包含照片：你的壁纸保持不变。</string>
+    <string name="air_appearance_screens_until_fixed">在修复之前，屏幕保持主题的背景。</string>
     <string name="air_appearance_refused_too_large">此文件太大，不是 Khandaq 外观文件。</string>
     <string name="air_appearance_refused_not_appearance">这不是 Khandaq 外观文件。</string>
     <string name="air_appearance_refused_damaged">此外观已损坏，无法导入。</string>

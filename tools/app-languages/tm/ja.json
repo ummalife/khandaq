@@ -2405,6 +2405,7 @@
   "Unsupported message type.": "サポートされていないメッセージの種類です。",
   "Unsupported or corrupted image format": "サポートされていないか、破損した画像形式です",
   "Until a date and time": "日時を指定",
+  "Until it is fixed, screens keep the theme's background.": "これが修正されるまで、画面の背景はテーマのままです。",
   "Until you choose here, system notifications leave out the name too, as they did with Show message text off.": "ここで選ぶまでは、「メッセージの本文を表示」がオフのときと同じく、システムの通知に名前も表示されません。",
   "Up to 20 photos and videos at once": "一度に送れる写真と動画は20件まで",
   "Up to 8 nodes. Delete one to add another.": "ノードは8件までです。追加するには、どれかを削除してください。",

@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR-кодду скандоо</string>
     <string name="air_appearance_apply_replaces">«Колдонуу» теманы, түстөрүңүздү, тушкагазды жана текст жөндөөлөрүн алмаштырат. Айрым маектердин тушкагаздары өзгөрбөйт.</string>
     <string name="air_appearance_photo_not_included">Сүрөт кошулган эмес: тушкагазыңыз ошол бойдон калат.</string>
+    <string name="air_appearance_screens_until_fixed">Бул оңдолмоюнча экрандар теманын фонун сактайт.</string>
     <string name="air_appearance_refused_too_large">Бул файл Khandaq көрүнүшү болуш үчүн өтө чоң.</string>
     <string name="air_appearance_refused_not_appearance">Бул Khandaq көрүнүш файлы эмес.</string>
     <string name="air_appearance_refused_damaged">Бул көрүнүш бузулган, аны импорттоого болбойт.</string>

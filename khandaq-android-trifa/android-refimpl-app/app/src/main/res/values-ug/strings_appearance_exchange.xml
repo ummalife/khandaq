@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR كودنى سكانېرلاش</string>
     <string name="air_appearance_apply_replaces">«قوللىنىش» تېما، رەڭ، تام قەغىزى ۋە تېكىست تەڭشەكلىرىڭىزنى ئالماشتۇرىدۇ. ئايرىم سۆھبەتلەرنىڭ تام قەغەزلىرى ئۆزگەرمەيدۇ.</string>
     <string name="air_appearance_photo_not_included">سۈرەت قوشۇلمىغان: تام قەغىزىڭىز ئەينى پېتى قالىدۇ.</string>
+    <string name="air_appearance_screens_until_fixed">بۇ تۈزىتىلمىگۈچە ئېكرانلار تېمىنىڭ تەگلىكىنى ساقلايدۇ.</string>
     <string name="air_appearance_refused_too_large">بۇ ھۆججەت Khandaq كۆرۈنۈشى بولۇشقا بەك چوڭ.</string>
     <string name="air_appearance_refused_not_appearance">بۇ Khandaq كۆرۈنۈش ھۆججىتى ئەمەس.</string>
     <string name="air_appearance_refused_damaged">بۇ كۆرۈنۈش بۇزۇلغان، ئۇنى ئەكىرگىلى بولمايدۇ.</string>

@@ -10,9 +10,10 @@ import XCTest
  member of tells the members that send its files that they stopped here, each alone (STOP), before it leaves the group;
  then it leaves it and takes it from this device. Clear history stops the files by the same rule, Android's (#2475): a
  member's file that still comes stops whatever its age, and one that waits for a tap only when it was sent within 210
- minutes; an older one tells nobody, as a group such as Khandaq Community holds thousands. A file of ours is called
- off, and the place its send kept goes. A serve here of a member's file whole to another member ends, and the copies of
- the files go once it ended, 3 s at most.
+ minutes; an older one tells nobody, as a group such as Khandaq Community holds thousands. Delete calls a send of ours
+ off; Clear history calls off none, and one that goes goes on to its end in this run, as on Android
+ (GroupCaptionAfterOfferTests). The place its send kept goes at both. A serve here of a member's file whole to another
+ member ends, and the copies of the files go once it ended, 3 s at most.
 
  Leave the group (rules 2 and 3) stops the group's files the same way before the group is left, while a member alone
  can still be told, and its rows stay: a member's file is stopped as its Cancel stops it, and a send of ours that has
@@ -25,8 +26,8 @@ import XCTest
  On the groups submanager of objcTox with a profile of the test's own (GroupTestBed) and a stand-in for toxcore
  (DeleteStopTox) that keeps what reaches it, in order. Before, Delete left the group first, and each STOP after it was
  refused: nothing goes to one member alone in a group whose leave waits for its notice. Clear history told every file
- that waits for a tap, whatever its age, and the copies went while a serve still read one. Leave and keep the history
- stopped no file, and Leave and delete the history left first, so no STOP could go.
+ that waits for a tap, whatever its age, the copies went while a serve still read one, and a send of ours was called
+ off. Leave and keep the history stopped no file, and Leave and delete the history left first, so no STOP could go.
  */
 final class GroupDeleteStopTests: XCTestCase {
     /// The member the files come from, peer 1 of the group.
@@ -223,9 +224,10 @@ final class GroupDeleteStopTests: XCTestCase {
         XCTAssertEqual(try fileRows(), 0)
     }
 
-    /// Clear history calls off a file of ours that goes to the group, as before, and now the place its send kept goes
-    /// too, as Cancel takes it. Before, the place stayed in the profile.
-    func testClearHistoryCallsOffASendOfOursAndDropsThePlaceItKept() throws {
+    /// Clear history calls off no file of ours that goes to the group: its send goes on to its end in this run, as on
+    /// Android (docs/LARGE-FILES.md section 5, GroupCaptionAfterOfferTests). The place its send kept goes with its row,
+    /// so that no restart of the app goes on with it, and nobody is told of it. Before, the clear called the send off.
+    func testClearHistoryCallsOffNoSendOfOursAndDropsThePlaceItKept() throws {
         let (bed, tox, groups) = try start()
         let id = Self.id(0x76)
         let place = try keptPlace(ofOurFile: id)
@@ -233,8 +235,9 @@ final class GroupDeleteStopTests: XCTestCase {
         groups.removeAllMessages(in: bed.chat, removeChat: false, leaveGroup: false)
 
         try settle()
-        XCTAssertTrue(try cancelled().contains(id.lowercased()), "the send of ours was not called off")
+        XCTAssertFalse(try cancelled().contains(id.lowercased()), "the clear called the send of ours off")
         XCTAssertNil(bed.realmManager.ngcValue(forKey: place), "the place its send kept stayed")
+        XCTAssertEqual(try fileRows(), 0)
         XCTAssertEqual(tox.stops, [])
     }
 

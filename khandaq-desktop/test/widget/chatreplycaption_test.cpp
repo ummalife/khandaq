@@ -3213,6 +3213,10 @@ void TestChatReplyCaption::everyCaseOfTheCaptionVectors_data()
  */
 void TestChatReplyCaption::everyCaseOfTheCaptionVectors()
 {
+    // The words of the vectors are English, their plurals too ("2 photos"): the language is set
+    // here, as the other tests that read words set it, so that this function run alone reads them
+    // as the whole binary does.
+    Translator::translate(QStringLiteral("en"));
     QFETCH(QJsonObject, one);
     const bool group = one.value(QStringLiteral("group")).toBool();
     const bool saved = one.value(QStringLiteral("saved")).toBool();

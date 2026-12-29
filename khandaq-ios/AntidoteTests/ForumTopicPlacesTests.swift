@@ -929,22 +929,23 @@ final class ForumTopicPlacedTests: ForumTopicTestCase {
         return id
     }
 
-    /// When the row of `item` came here, in ms, `message` dated so. A live row of a group is dated as iOS dates one
-    /// (OCTRealmManager, KHANDAQ #H5): where it came, by its arrival in dateInterval and sortTimestamp, and the time it
-    /// says in tssent, never later than it came. The rows of a case come in its order, so a live row comes at its time,
-    /// or 1 ms after the row stored before it when that one came later. A row of the history keeps its own time: iOS
-    /// sorts it by that time (-sortTimestampOfSyncedRowAt:inChat:), not where it came, which the reference does (GRP-16
-    /// in docs/PARITY.md, case 2).
+    /// When the row of `item` came here, in ms, `message` dated so. A row of a group stands where it came, as iOS
+    /// stores one (OCTRealmManager): by its arrival in sortTimestamp. A live row is dated by its arrival too
+    /// (dateInterval, KHANDAQ #H5) and says its time in tssent, never later than it came; a row of the history keeps
+    /// the time it says in dateInterval and its arrival in tsrcvd, as the reference stands it. The rows of a case come
+    /// in its order, so a row comes at the time it says, or 1 ms after the row stored before it when that one came
+    /// later.
     private func came(_ item: [String: Any], _ message: OCTMessageAbstract, after earlierMs: Int64?,
                       id: String) throws -> Int64 {
         let saysMs = try ForumTopicBed.t + Int64(XCTUnwrap(item["ms"] as? Int, id))
-        guard item["history"] as? Bool != true, let earlierMs = earlierMs else {
-            return saysMs
+        let cameMs = earlierMs.map { max(saysMs, $0 + 1) } ?? saysMs
+        message.sortTimestamp = Double(cameMs) / 1000
+        if item["history"] as? Bool == true {
+            message.tsrcvd = message.sortTimestamp
+        } else {
+            message.dateInterval = message.sortTimestamp
+            message.tssent = Double(saysMs) / 1000
         }
-        let cameMs = max(saysMs, earlierMs + 1)
-        message.dateInterval = Double(cameMs) / 1000
-        message.sortTimestamp = message.dateInterval
-        message.tssent = Double(saysMs) / 1000
         return cameMs
     }
 

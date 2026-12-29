@@ -78,9 +78,9 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
     /// GRP-16 on iOS: the latest rows before a text are read by the seconds of the times kept, so every row the realm
     /// manager adds to a group with topics stands in the order of the chat within the second of a time of it kept: a
     /// member's text and file, ours as toxcore takes it, waiting and in its parts, a text of ours and a caption in
-    /// their messages, rows of the history a millisecond apart in one second and one that would go past its last
-    /// millisecond, a row of the history made ours in another second and in its own, ours that the history brought
-    /// back, and a private message.
+    /// their messages, rows of the history where they came (the second they came in, tsrcvd), whatever second they
+    /// say, a row of the history made ours in another second and in its own, ours that the history brought back, and
+    /// a private message.
     func testEveryRowOfAGroupStandsWithinTheSecondOfATimeOfItKept() throws {
         let bed = try makeBed("seconds")
         let manager = bed.realmManager
@@ -101,10 +101,11 @@ final class ForumTopicStoreTests: ForumTopicTestCase {
                                                           groupMsgIdHashHex: Bed.photoOfQA, groupTransferProgress: 0))
         _ = manager.addOwnGroupCaptionTexts(["The sea this morning", "and the boats"], chat: chat,
                                             firstMs: Int64(photo.dateInterval * 1000) + 1)
-        // In the second whose last millisecond the first message of that text of ours stands at: it goes no further.
+        // Saying the second whose last millisecond the first message of that text of ours stands at: it stands where
+        // it came.
         _ = manager.addGroupSyncedMessage(withText: "Before", type: .normal, chat: chat, peerId: 9, peerName: "Member",
                                           senderPubkeyHex: member, messageId: 13, dateInterval: floor(then))
-        // Three in a second of their own, a millisecond apart.
+        // Three that say a second of their own.
         _ = manager.addGroupSyncedMessage(withText: "One", type: .normal, chat: chat, peerId: 9, peerName: "Member",
                                           senderPubkeyHex: member, messageId: 14, dateInterval: floor(then) + 100)
         _ = manager.addGroupSyncedMessage(withText: "Two", type: .normal, chat: chat, peerId: 9, peerName: "Member",

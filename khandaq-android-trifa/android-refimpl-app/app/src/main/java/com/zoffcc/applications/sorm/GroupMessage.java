@@ -195,8 +195,8 @@ public class GroupMessage
     public int whole_index = 0;
 
     // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): on a row of a caption that came in the fields of its file's
-    // BEGIN or record, the id of its file (msg_id_hash); on the row of that file, the SHA-256 in hex of the bytes the
-    // caption came in. Null on every other row and on every row stored before schema step 10266.
+    // BEGIN or record, the id of its file's row here, in decimal; on the row of that file, the SHA-256 in hex of the
+    // bytes the caption came in. Null on every other row and on every row stored before schema step 10266.
     public String begin_caption;
 
     public GroupMessage begin_caption(String begin_caption)

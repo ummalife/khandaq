@@ -845,16 +845,14 @@ public class ReplyHeadsTest
                 m.msg_id_hash = row.has("album") ? tagOf(row) : null;
             }
             // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a file whose caption came in the fields of its BEGIN
-            // keeps the hash of the bytes it came in, and each row of that caption the id of the file.
+            // keeps the hash of the bytes it came in, and each row of that caption the id of the file's row.
             if (inBegin(one, number(row, "row")) != null)
             {
-                m.msg_id_hash = row.has("album") ? tagOf(row) : fileId(number(row, "row"));
                 m.begin_caption = "5e".repeat(32);
             }
             if (row.has("inBegin"))
             {
-                final JsonObject file = rowOf(one, number(row, "inBegin"));
-                m.begin_caption = file.has("album") ? tagOf(file) : fileId(number(file, "row"));
+                m.begin_caption = Long.toString(number(row, "inBegin"));
             }
             if (row.has("via"))
             {
@@ -1114,24 +1112,6 @@ public class ReplyHeadsTest
             }
         }
         return null;
-    }
-
-    private static JsonObject rowOf(final JsonObject one, final long id)
-    {
-        for (final JsonElement e : one.getAsJsonArray("log"))
-        {
-            if (number(e.getAsJsonObject(), "row") == id)
-            {
-                return e.getAsJsonObject();
-            }
-        }
-        throw new AssertionError("no row " + id);
-    }
-
-    /** The id of the file of a row, as a file of a group has one (msg_id_hash). */
-    private static String fileId(final long row)
-    {
-        return String.format(java.util.Locale.ROOT, "%064X", row);
     }
 
     /** A head; author null names nobody by a key. */

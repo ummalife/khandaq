@@ -11,8 +11,10 @@ import java.util.List;
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the rows of a caption, or of the line of a forward, that came in
  * the fields of its file's BEGIN or record (BeginFields). They are texts of the file's author, written once for the
  * file at its row + 1 + j ms, read, with no notification and no unread of their own, under the proof of the file's
- * row. Each keeps the id of its file in begin_caption; the file's row keeps there the SHA-256, in hex, of the bytes its
- * caption came in. Such a row has no message id: a reply or a reaction to it goes to its file, a delete of its file
+ * row. Each keeps in begin_caption the id of its file's row here, which no other row has, where a file id can be that
+ * of two members' rows; the file's row keeps there the SHA-256, in hex, of the bytes its caption came in. A caption a
+ * member relayed for its author is named only by its author: a signature over a tail of that hash, or the author's
+ * own BEGIN with one. Such a row has no message id: a reply or a reaction to it goes to its file, a delete of its file
  * takes it, a delete of it alone is of this device alone, and no serve of the history sends it.
  */
 final class GroupBeginCaption
@@ -52,7 +54,11 @@ final class GroupBeginCaption
     {
     }
 
-    static void named(@Nullable final GroupMessage file, @Nullable final byte[] tailSha256)
+    static void named(@Nullable final GroupMessage file, @Nullable final byte[] signedTailSha256)
+    {
+    }
+
+    static void namedByItsAuthor(@Nullable final GroupMessage file, @Nullable final byte[] tailSha256)
     {
     }
 

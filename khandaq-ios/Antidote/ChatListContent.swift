@@ -19,6 +19,12 @@ enum ChatListContent {
 
         let text: String
         let kind: Kind
+        /// KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): the glyph the line opens with, of a photo, a video, a
+        /// voice message or an album (ChatListMedia); nil for any other line.
+        var glyph: ChatListMedia.Glyph? = nil
+        /// KHANDAQ (inbox #256, rule 12): what the message is ("Photo", "Album: 5 photos") when the line shows the words
+        /// of its caption: a screen reader hears it before them, as a label; nil otherwise.
+        var spokenKind: String? = nil
     }
 
     /// The line under a conversation's name: "typing" while the friend types, then an unsent draft,

@@ -316,7 +316,8 @@ final class AirRowCell: UITableViewCell {
     /// The last message as the row draws it: in a group, the member who wrote it at 600 in ink, isolated in its own
     /// direction, then the dot between them (ForwardHeaders.dot, as a hit of the search) and the message (on Android
     /// AirRowPreview.line).
-    static func previewText(for entry: AirEntry, font: UIFont, color: UIColor) -> NSAttributedString {
+    static func previewText(for entry: AirEntry, font: UIFont, color: UIColor,
+                            traits: UITraitCollection? = nil) -> NSAttributedString {
         let text = NSMutableAttributedString()
         if !entry.previewAuthor.isEmpty {
             let strong = KQFont.font(.label, weight: 600)

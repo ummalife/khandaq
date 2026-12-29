@@ -4603,6 +4603,14 @@ exist only in a palette with a bars seed.
     status bar over it `bar`; the code stays black on white.
   - Not drawn: the media screens, drawn dark, hold the bars and draw none; calls, the global search, the first
     launch, the old conference and the old toolbars with colours of their own keep the theme's.
+- **iOS, the model** (level 1, 29.12.2026), which nothing draws yet: `KQDerive.app` lays bars and screens and gives
+  their warnings, each with `blocks` and its fix, and `KQDerive.appSwatches` their swatches, as `derive.py` does
+  (`KQDeriveTokens` holds `app-colours`; vectors `app.custom` and `app.swatches`); `AppearanceDocument.appSeeds`
+  reads them as `resolve_app` does (vectors `app.documents`); `KQExchange` carries them, writes a file of them alone
+  as version 2 and reads every file up to version 2 (the `app` vectors of the exchange), and Fix on the screen of an
+  import keeps them. Apply of Your colours keeps them on each side as they hold, those at the top of `custom` on both
+  sides, as Android's level 3. The palettes in force, Your colours and the preview of an import still derive from the
+  four seeds of the conversation.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,

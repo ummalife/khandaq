@@ -145,7 +145,10 @@ Message size and Interface size, Heavier text, Line spacing, Default); Cancel an
 and the focus comes to the theme in force, its card or Your colours. On Your colours: the side edited, each colour and
 Other colour; Reset, disabled once it is done, hands a keyboard's focus on to Apply; Cancel and Apply of the bar give it
 to the colour chosen last; Fix and Keep of a warning go with it, and the focus comes to the warning now in its place,
-else to the side edited. On Chat wallpaper: each tile, Your photo, the colours of Solid colour, the sliders, Set back,
+else to the side edited. On the screen of an import: Fix and Keep of a warning go with it, and the focus comes to the
+warning now in its place, else to the preview; while the fixes of the warnings are worked out a keyboard's focus waits
+on that warning's Keep or on the preview and comes to its Fix as they come, unless it is moved meanwhile.
+On Chat wallpaper: each tile, Your photo, the colours of Solid colour, the sliders, Set back,
 Fix, Choose another photo and Reset for this chat; Set back and Reset go with their choice and give the focus to the
 wallpaper chosen, a Fix to the colour chosen; Cancel and Apply of the bar give it to the control chosen last, and the
 system's picker gives it back to the control that opened it. On Sound set (Sounds): the set picked, also as the phone's
@@ -155,8 +158,8 @@ even scrolled. A field that opens the keyboard gets TalkBack's focus only. The E
 choice makes the screen again, is chosen 1.5 s after the last step of a keyboard's arrows or TalkBack's adjusting; each
 step starts the pause again, a drag is chosen as it ends, and a step that waits is chosen at once as the section or the
 screen is left, so the size shown is the size kept; a screen that closes keeps it and is not made again. Android does it
-(`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, on a device `AppearanceFocusDeviceTest`); iOS and
-the desktop are not checked against it yet.
+(`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, `ImportFocusTest` on Android 8.1, 9, 10, 11 and
+14, on a device `AppearanceFocusDeviceTest`); iOS and the desktop are not checked against it yet.
 
 ### Notifications
 

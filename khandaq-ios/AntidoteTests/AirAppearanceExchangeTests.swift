@@ -404,7 +404,7 @@ final class AirAppearanceExchangeTests: XCTestCase {
             "too_large": Data(count: KQExchange.fileMaxBytes + 1),
             "not_appearance": Data(#"{"format":"khandaq-profile","version":1}"#.utf8),
             "damaged": Data(#"{"format":"khandaq-appearance","version":1,"x":[[[[[[1]]]]]]}"#.utf8),
-            "newer": Data(#"{"format":"khandaq-appearance","version":2}"#.utf8),
+            "newer": Data(#"{"format":"khandaq-appearance","version":3}"#.utf8),
             "photo": Data(#"{"format":"khandaq-appearance","version":1,"background":{"kind":"photo"},"picture":"AAAA"}"#.utf8),
         ]
         for (code, data) in files {
@@ -468,6 +468,32 @@ final class AirAppearanceExchangeTests: XCTestCase {
         XCTAssertTrue(controller.apply())
         let custom = try XCTUnwrap(try stored(store)["custom"] as? [String: Any])
         XCTAssertEqual((custom["light"] as? [String: Any])?["bubble-own"] as? String, "#ababab")
+        XCTAssertTrue(ThemeAppearance.isCustom)
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 1): the bars and screens of an import, which the preview does not show yet, go
+    /// through its Fix and its Apply as they came; its warnings are those of the conversation's colours alone.
+    func testFixOfAnImportKeepsItsBarsAndScreens() throws {
+        let store = try open([:])
+        var look = unreadable
+        look["custom"] = ["base": "air", "light": ["bubble-own": "#777777", "bars": "#ffffff", "screens": "#fffcf7"],
+                          "dark": ["bars": "#262626"]]
+        let controller = preview(.read(KQExchange.readFile(try JSONSerialization.data(withJSONObject: look))))
+        XCTAssertEqual(controller.lines.map { $0.warning.code }, [.unreadable])
+        let line = try XCTUnwrap(controller.lines.first)
+        XCTAssertEqual(line.warning.seed, .bubbleOwn)
+        XCTAssertFalse(line.dark)
+        controller.fix(line)
+        XCTAssertEqual(controller.look?.custom?.light,
+                       ["bubble-own": "#ababab", "bars": "#ffffff", "screens": "#fffcf7"])
+        XCTAssertEqual(controller.look?.custom?.dark, ["bars": "#262626"])
+        XCTAssertTrue(controller.lines.isEmpty)
+        XCTAssertTrue(controller.apply())
+        let custom = try XCTUnwrap(try stored(store)["custom"] as? [String: Any])
+        XCTAssertEqual(NSDictionary(dictionary: try XCTUnwrap(custom["light"] as? [String: Any])),
+                       NSDictionary(dictionary: ["bubble-own": "#ababab", "bars": "#ffffff", "screens": "#fffcf7"]))
+        XCTAssertEqual(NSDictionary(dictionary: try XCTUnwrap(custom["dark"] as? [String: Any])),
+                       NSDictionary(dictionary: ["bars": "#262626"]))
         XCTAssertTrue(ThemeAppearance.isCustom)
     }
 
@@ -706,7 +732,7 @@ final class AirAppearanceExchangeTests: XCTestCase {
                                     style: style)
                 try shoot(photo, "preview-photo-travelled-\(suffix)", in: folder)
                 close()
-                try shoot(preview(.read(KQExchange.readFile(Data(#"{"format":"khandaq-appearance","version":2}"#.utf8))),
+                try shoot(preview(.read(KQExchange.readFile(Data(#"{"format":"khandaq-appearance","version":3}"#.utf8))),
                                   style: style), "preview-refused-newer-\(suffix)", in: folder)
                 close()
                 ThemeAppearance.closeProfile()

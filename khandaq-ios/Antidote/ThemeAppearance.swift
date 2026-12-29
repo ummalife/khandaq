@@ -215,6 +215,12 @@ struct AppearanceDocument {
         return AppearanceTheme(theme: "custom", base: base, variant: variant, custom: colours)
     }
 
+    /// KHANDAQ (task 56, APP-15, design/DESIGN.md "Colours of the whole app"): the person's bars and screens of the
+    /// side in force. Not yet: none (APP-15 level 1, the red step).
+    func appSeeds(systemDark: Bool) -> [String: String]? {
+        return nil
+    }
+
     /// KHANDAQ (task 16, stage 2b, part 3): the person's colours as stored, each side read as derive.resolve reads the
     /// side drawn: the base an authored id, else Air; a side's seeds its own object, else the seeds at the top of
     /// `custom`; a colour only as #rrggbb.

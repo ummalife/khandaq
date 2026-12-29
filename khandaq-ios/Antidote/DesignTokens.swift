@@ -2094,6 +2094,116 @@ enum KQDeriveTokens {
         (.ground, 300.0, 0xF5F1FEFF, 0x0C0912FF),
         (.ground, 330.0, 0xFBEFF9FF, 0x10080FFF),
     ]
+
+    /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): tokens.json "app-colours". The grounds of
+    /// the screens on a person's seed: surface is the seed; each of screenSteps stands from it in the seed's hue
+    /// and chroma, each of screenKept in its own, by the lightness the theme has between it and surface before
+    /// black; screenFitted is fitted with `fitted`.
+    static let screenSteps: [KQColorRole] = [.bg, .raised, .sunken, .fieldFill, .line]
+    static let screenKept: [KQColorRole] = [.selected]
+    static let screenFitted: [KQColorRole] = [.lineStrong]
+    /// The separation of a person's screens from the grounds of the meanings, as `separation` above.
+    static let screenSeparation: [(fill: KQColorRole, from: [KQColorRole], min: Double, colourAlone: Bool,
+                                   warning: KQWarningCode)] = [
+        (.surface, [.liveSoft, .transitSoft, .dangerSoft, .privateSoft], 0.03, false, .meaning),
+    ]
+    /// The roles of a bar that start from a colour of the palette in force, in the order they are fitted.
+    static let barFrom: [(role: KQBarRole, from: KQColorRole)] = [(.barInk2, .ink2), (.barAccent, .accent), (.barOnSelected, .accent), (.barLive, .live), (.barDanger, .danger), (.barFocus, .focus)]
+    /// The plate of the chosen tab and the hairline of a bar: steps of the bar in lightness, that of a light bar
+    /// (OKLCH lightness 0.5 or more) or of a dark one, and the chroma factor.
+    static let barSelected = (onLight: -0.055, onDark: 0.06, chroma: 1.25)
+    static let barLine = (onLight: -0.08, onDark: 0.12, chroma: 1.0)
+    /// The contrast rules of a bar: a role, the roles it stands on, its minimum ratio.
+    static let barRules: [(fg: KQBarRole, on: [KQBarRole], min: Double)] = [
+        (.barInk, [.bar], 7.0),
+        (.barInk2, [.bar], 4.5),
+        (.barAccent, [.bar], 4.5),
+        (.barSelected, [.bar], 3.0),
+        (.barOnSelected, [.barSelected], 4.5),
+        (.barLive, [.bar], 4.5),
+        (.barDanger, [.bar], 4.5),
+        (.barFocus, [.bar], 3.0),
+    ]
+    /// The warnings of bars and screens that hold Apply.
+    static let appBlocking: [KQWarningCode] = [.unreadable, .marks]
+
+    /// The swatches of bars and screens (derive.app_swatches): per seed, the OKLCH lightness of its neutral pair on
+    /// the light and the dark side, the lightness and chroma of each side, and its hues.
+    static let appSwatchSpecs: [(seed: KQAppSeed, neutral: (light: Double, dark: Double),
+                                 light: (lightness: Double, chroma: Double),
+                                 dark: (lightness: Double, chroma: Double), hues: [Double])] = [
+        (.bars, (1.0, 0.27), (0.955, 0.035), (0.3, 0.045), [20.0, 50.0, 80.0, 110.0, 140.0, 170.0, 200.0, 230.0, 260.0, 290.0, 320.0]),
+        (.screens, (1.0, 0.22), (0.992, 0.012), (0.22, 0.02), [20.0, 50.0, 80.0, 110.0, 140.0, 170.0, 200.0, 230.0, 260.0, 290.0, 320.0]),
+    ]
+
+    /// The swatches of bars and screens as derive.py makes them, #RRGGBBAA: the neutral pair first, with no hue,
+    /// then a pair at each hue of the specs above.
+    static let appSwatches: [(seed: KQAppSeed, hue: Double?, light: UInt32, dark: UInt32)] = [
+        (.bars, nil, 0xFFFFFFFF, 0x262626FF),
+        (.bars, 20.0, 0xFFEBEAFF, 0x422424FF),
+        (.bars, 50.0, 0xFFECE2FF, 0x402719FF),
+        (.bars, 80.0, 0xFDEED6FF, 0x3A2B11FF),
+        (.bars, 110.0, 0xF1F3D8FF, 0x2F3014FF),
+        (.bars, 140.0, 0xE4F6E0FF, 0x21331DFF),
+        (.bars, 170.0, 0xDAF8ECFF, 0x12352AFF),
+        (.bars, 200.0, 0xD6F8F9FF, 0x0A3537FF),
+        (.bars, 230.0, 0xDFF4FFFF, 0x123240FF),
+        (.bars, 260.0, 0xE8F1FFFF, 0x202E44FF),
+        (.bars, 290.0, 0xEFEEFFFF, 0x2D2A43FF),
+        (.bars, 320.0, 0xFBE9FFFF, 0x38263CFF),
+        (.screens, nil, 0xFFFFFFFF, 0x1B1B1BFF),
+        (.screens, 20.0, 0xFFFBFBFF, 0x231717FF),
+        (.screens, 50.0, 0xFFFCFAFF, 0x221812FF),
+        (.screens, 80.0, 0xFFFCF7FF, 0x201A10FF),
+        (.screens, 110.0, 0xFDFDF4FF, 0x1B1B11FF),
+        (.screens, 140.0, 0xF8FFF7FF, 0x161D14FF),
+        (.screens, 170.0, 0xF6FFFBFF, 0x111E19FF),
+        (.screens, 200.0, 0xF5FFFFFF, 0x0F1D1EFF),
+        (.screens, 230.0, 0xF9FDFFFF, 0x111C22FF),
+        (.screens, 260.0, 0xFBFCFFFF, 0x151B24FF),
+        (.screens, 290.0, 0xFCFCFFFF, 0x1A1923FF),
+        (.screens, 320.0, 0xFEFBFFFF, 0x1F1820FF),
+    ]
+}
+
+/// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a colour of the whole app a person may set
+/// beside the four of the conversation (tokens.json "app-colours" seeds, derive.py Model.APP), by its name in the
+/// document.
+enum KQAppSeed: String, CaseIterable {
+    case bars
+    case screens
+}
+
+/// KHANDAQ (task 56): the roles of the main menu and the headers (tokens.json "app-colours" bars.roles), which a
+/// palette holds only with a person's bars; a table of them is in this order.
+enum KQBarRole: Int, CaseIterable {
+    /// ground of the main menu and of the headers, and of the system bars beside them
+    case bar
+    /// the plate of the tab chosen in the main menu, where a client draws one
+    case barSelected
+    /// what stands on the plate of the chosen tab: its icon, and its name where the name stands on the plate
+    case barOnSelected
+    /// the hairline between a bar and the screen
+    case barLine
+    /// the titles and the glyphs on a bar
+    case barInk
+    /// a tab not chosen, the second line of a header
+    case barInk2
+    /// the chosen tab where it stands on the bar, the words of a header's text buttons
+    case barAccent
+    /// online in a header, and the presence dot there
+    case barLive
+    /// a header's button that deletes
+    case barDanger
+    /// the ring of the keyboard focus, on a bar around what it marks
+    case barFocus
+
+    /// The role's name in tokens.json.
+    var token: String {
+        return KQBarRole.tokens[rawValue]
+    }
+
+    private static let tokens = ["bar", "bar-selected", "bar-on-selected", "bar-line", "bar-ink", "bar-ink-2", "bar-accent", "bar-live", "bar-danger", "bar-focus"]
 }
 
 /// KHANDAQ (task 16, stage 3): what the chat wallpapers of the phone (KQBackground, ChatWallpaperView) read

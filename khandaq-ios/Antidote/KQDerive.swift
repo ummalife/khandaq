@@ -46,14 +46,20 @@ struct KQSeeds: Equatable {
     var bubbleOwn: UInt32?
     var bubbleOther: UInt32?
     var ground: UInt32?
+    /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a person's bars and screens (KQAppSeed); no
+    /// authored theme has them.
+    var bars: UInt32?
+    var screens: UInt32?
 
     init(tint: KQTint? = nil, accent: UInt32? = nil, bubbleOwn: UInt32? = nil, bubbleOther: UInt32? = nil,
-         ground: UInt32? = nil) {
+         ground: UInt32? = nil, bars: UInt32? = nil, screens: UInt32? = nil) {
         self.tint = tint
         self.accent = accent
         self.bubbleOwn = bubbleOwn
         self.bubbleOther = bubbleOther
         self.ground = ground
+        self.bars = bars
+        self.screens = screens
     }
 
     subscript(seed: KQSeed) -> UInt32? {
@@ -75,9 +81,32 @@ struct KQSeeds: Equatable {
         }
     }
 
+    /// KHANDAQ (task 56): a person's bars or screens.
+    subscript(app seed: KQAppSeed) -> UInt32? {
+        get {
+            switch seed {
+                case .bars: return bars
+                case .screens: return screens
+            }
+        }
+        set {
+            switch seed {
+                case .bars: bars = newValue
+                case .screens: screens = newValue
+            }
+        }
+    }
+
     /// The person's colours of a side of the appearance document (design/DESIGN.md, "The document"): each seed a
-    /// #rrggbb in any case; anything else is left out.
+    /// #rrggbb in any case; anything else is left out. The four of the conversation only: bars and screens are
+    /// passed over until iOS draws them (APP-15 level 2).
     init(document: [String: Any]) {
+        self.init(document: document, app: false)
+    }
+
+    /// The person's colours of a side of the appearance document, and with `app` their bars and screens too (task 56).
+    /// Not yet: the four of the conversation only (APP-15 level 1, the red step).
+    init(document: [String: Any], app: Bool) {
         self.init()
         for seed in KQSeed.allCases {
             if let text = document[seed.rawValue] as? String, let colour = KQDerive.colour(text) {
@@ -95,6 +124,20 @@ struct KQSeeds: Equatable {
             }
         }
         return out
+    }
+
+    /// KHANDAQ (task 56): these seeds without a person's bars and screens, what the conversation's palette derives
+    /// from (KQDerive.palette).
+    var conversation: KQSeeds {
+        var out = self
+        out.bars = nil
+        out.screens = nil
+        return out
+    }
+
+    /// KHANDAQ (task 56): whether a person's bars or screens are set.
+    var holdsApp: Bool {
+        return bars != nil || screens != nil
     }
 
     /// These seeds with a person's colours laid on top.
@@ -148,6 +191,45 @@ struct KQSeparationFailure: Equatable {
     let other: KQColorRole
     let gap: Double
     let min: Double
+}
+
+/// KHANDAQ (task 56): a colour a warning of bars and screens names: a role of the palette or a role of a bar.
+enum KQAppRole: Equatable {
+    case palette(KQColorRole)
+    case bar(KQBarRole)
+
+    /// Its name in tokens.json.
+    var token: String {
+        switch self {
+            case .palette(let role): return role.token
+            case .bar(let role): return role.token
+        }
+    }
+}
+
+/// KHANDAQ (task 56): a warning of a person's bars or screens (derive.Model.app_warnings): its code, the seed, the
+/// colour that fails and what it fails against, the value and its minimum, the fix (the nearest lightness of the seed
+/// that clears every warning of that seed, darker first; nil when there is none), and whether it holds Apply
+/// (tokens.json app-colours.blocking).
+struct KQAppWarning: Equatable {
+    let code: KQWarningCode
+    let seed: KQAppSeed
+    let token: KQAppRole
+    let against: KQAppRole
+    let value: Double
+    let min: Double
+    let fix: UInt32?
+    let blocks: Bool
+}
+
+/// KHANDAQ (task 56): a person's colours of a side with their bars and screens (derive.Model.custom_palette): the
+/// palette, the roles of a bar (only with bars), the warnings of the conversation's seeds, then those of bars and
+/// screens.
+struct KQAppColours: Equatable {
+    let palette: [UInt32]
+    let bars: [UInt32]?
+    let warnings: [KQWarning]
+    let appWarnings: [KQAppWarning]
 }
 
 /// KHANDAQ (task 16, stage 2b, part 3): a palette from a few seeds on the phone, the port of
@@ -678,6 +760,18 @@ enum KQDerive {
             }
         }
         return nil
+    }
+
+    /// KHANDAQ (task 56): a person's colours of a side with their bars and screens. Not yet: the conversation's
+    /// colours alone, no roles of a bar and no warnings of bars and screens (APP-15 level 1, the red step).
+    static func app(base theme: String, colours: KQSeeds, variant: KQVariant) -> KQAppColours {
+        let made = custom(base: theme, colours: colours, variant: variant)
+        return KQAppColours(palette: made.palette, bars: nil, warnings: made.warnings, appWarnings: [])
+    }
+
+    /// KHANDAQ (task 56): the swatches of bars or screens. Not yet: none (APP-15 level 1, the red step).
+    static func appSwatches(_ seed: KQAppSeed) -> [(hue: Double?, light: UInt32, dark: UInt32)] {
+        return []
     }
 
     /// Whether a colour for this seed leaves no warning that the seed causes (derive.Model.clean).

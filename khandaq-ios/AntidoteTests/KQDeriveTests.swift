@@ -41,6 +41,39 @@ final class KQDeriveTests: XCTestCase {
         return try XCTUnwrap(vectors[key] as? [[String: Any]], "no \"\(key)\"")
     }
 
+    /// A section of the vectors "app" (task 56: a person's bars and screens).
+    private func app(_ key: String) throws -> Any {
+        let app = try XCTUnwrap(vectors["app"] as? [String: Any], "no \"app\"")
+        return try XCTUnwrap(app[key], "no \"app\".\"\(key)\"")
+    }
+
+    /// A warning as the vectors give it: code, seed, token, against, the value to the third digit, the minimum, and the
+    /// fix within the tolerance.
+    private func check(_ expected: [String: Any], code: KQWarningCode, seed: String, token: String, against: String?,
+                       value: Double, min: Double, fix: UInt32?, _ name: String) throws {
+        XCTAssertEqual(code.rawValue, expected["code"] as? String, name)
+        XCTAssertEqual(seed, expected["seed"] as? String, name)
+        XCTAssertEqual(token, expected["token"] as? String, name)
+        XCTAssertEqual(against, expected["against"] as? String, name)
+        XCTAssertEqual(value, try XCTUnwrap(expected["value"] as? Double, name), accuracy: 0.001, name)
+        XCTAssertEqual(min, try XCTUnwrap(expected["min"] as? Double, name), name)
+        if let want = expected["fix"] as? String {
+            let got = try XCTUnwrap(fix, "\(name): no fix, wants \(want)")
+            XCTAssertTrue(try near(got, try packed(want)), "\(name) fix \(hex(got)), wants \(want)")
+        } else {
+            XCTAssertNil(fix, name)
+        }
+    }
+
+    /// A case of the vectors "app" "custom": its base, its side and a person's colours, bars and screens among them.
+    private func appCase(_ vector: [String: Any]) throws -> (base: String, variant: KQVariant, colours: KQSeeds,
+                                                            name: String) {
+        let base = try XCTUnwrap(vector["base"] as? String)
+        let variant = try XCTUnwrap(KQVariant(rawValue: try XCTUnwrap(vector["variant"] as? String)))
+        let colours = KQSeeds(document: try XCTUnwrap(vector["custom"] as? [String: String]), app: true)
+        return (base, variant, colours, "\(base)-\(variant.rawValue) \(colours.document)")
+    }
+
     func testOklchThereAndBack() throws {
         let oklch = try cases("oklch")
         XCTAssertFalse(oklch.isEmpty)
@@ -241,6 +274,122 @@ final class KQDeriveTests: XCTestCase {
                 XCTAssertEqual(hex(written[index].light), hex(light), "\(seed.rawValue) \(index) light, written")
                 XCTAssertEqual(hex(written[index].dark), hex(dark), "\(seed.rawValue) \(index) dark, written")
             }
+        }
+    }
+
+    // MARK: - Colours of the whole app (task 56, APP-15 level 1)
+
+    /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a person's bars and screens over an authored
+    /// theme, the vectors "app": every colour of the palette within the tolerance, and the roles of a bar there exactly
+    /// when the person set bars.
+    func testAPersonsBarsAndScreensDeriveTheVectors() throws {
+        let custom = try XCTUnwrap(try app("custom") as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(custom.count, 14)
+        for vector in custom {
+            let (base, variant, colours, name) = try appCase(vector)
+            let got = KQDerive.app(base: base, colours: colours, variant: variant)
+            let palette = try XCTUnwrap(vector["palette"] as? [String: String])
+            XCTAssertEqual(got.palette.count, KQColorRole.allCases.count, name)
+            for role in KQColorRole.allCases where role.rawValue < got.palette.count {
+                let want = try packed(try XCTUnwrap(palette[role.token], "\(name) \(role.token)"))
+                XCTAssertTrue(try near(got.palette[role.rawValue], want),
+                              "\(name) \(role.token): \(hex(got.palette[role.rawValue])), wants \(hex(want))")
+            }
+            let barRoles = colours.bars == nil ? 0 : KQBarRole.allCases.count
+            XCTAssertEqual(palette.count, KQColorRole.allCases.count + barRoles, name)
+            guard colours.bars != nil else {
+                XCTAssertNil(got.bars, name)
+                continue
+            }
+            let bars = try XCTUnwrap(got.bars, "\(name): no roles of a bar")
+            XCTAssertEqual(bars.count, KQBarRole.allCases.count, name)
+            for role in KQBarRole.allCases where role.rawValue < bars.count {
+                let want = try packed(try XCTUnwrap(palette[role.token], "\(name) \(role.token)"))
+                XCTAssertTrue(try near(bars[role.rawValue], want),
+                              "\(name) \(role.token): \(hex(bars[role.rawValue])), wants \(hex(want))")
+            }
+        }
+    }
+
+    /// KHANDAQ (task 56): the warnings of a person's colours with their bars and screens, in the order of the vectors:
+    /// those of the conversation's seeds first, a rule counted there only when it breaks without bars and screens too,
+    /// then those of bars and screens, each with its fix and whether it holds Apply.
+    func testAPersonsBarsAndScreensWarnAsTheVectors() throws {
+        for vector in try XCTUnwrap(try app("custom") as? [[String: Any]]) {
+            let (base, variant, colours, name) = try appCase(vector)
+            let got = KQDerive.app(base: base, colours: colours, variant: variant)
+            let expected = try XCTUnwrap(vector["warnings"] as? [[String: Any]])
+            let split = expected.firstIndex { $0["blocks"] != nil } ?? expected.count
+            let conversation = Array(expected[..<split]), barsAndScreens = Array(expected[split...])
+            XCTAssertTrue(barsAndScreens.allSatisfy { $0["blocks"] != nil },
+                          "\(name): those of bars and screens come last")
+            XCTAssertEqual(got.warnings.count, conversation.count, "\(name): \(got.warnings)")
+            for (warning, want) in zip(got.warnings, conversation) {
+                try check(want, code: warning.code, seed: warning.seed.rawValue, token: warning.token.token,
+                          against: warning.against?.token, value: warning.value, min: warning.min, fix: warning.fix,
+                          name)
+            }
+            XCTAssertEqual(got.appWarnings.count, barsAndScreens.count, "\(name): \(got.appWarnings)")
+            for (warning, want) in zip(got.appWarnings, barsAndScreens) {
+                try check(want, code: warning.code, seed: warning.seed.rawValue, token: warning.token.token,
+                          against: warning.against.token, value: warning.value, min: warning.min, fix: warning.fix,
+                          name)
+                XCTAssertEqual(warning.blocks, want["blocks"] as? Bool, "\(name) \(warning.code.rawValue)")
+            }
+        }
+    }
+
+    /// KHANDAQ (task 56): the swatches of bars and screens, as derive.py makes them: the neutral pair first, with no
+    /// hue, then a pair at each hue; computed from their spec on the phone and as build.py wrote them.
+    func testTheSwatchesOfBarsAndScreensAreTheVectorsExactly() throws {
+        let swatches = try XCTUnwrap(try app("swatches") as? [String: [[String: Any]]])
+        XCTAssertEqual(Set(swatches.keys), Set(KQAppSeed.allCases.map { $0.rawValue }))
+        for seed in KQAppSeed.allCases {
+            let expected = try XCTUnwrap(swatches[seed.rawValue])
+            let derived = KQDerive.appSwatches(seed)
+            let written = KQDeriveTokens.appSwatches.filter { $0.seed == seed }
+            XCTAssertEqual(expected.count, 12, seed.rawValue)
+            XCTAssertEqual(derived.count, expected.count, seed.rawValue)
+            XCTAssertEqual(written.count, expected.count, seed.rawValue)
+            for (index, vector) in expected.enumerated() where index < derived.count && index < written.count {
+                let light = try packed(try XCTUnwrap(vector["light"] as? String))
+                let dark = try packed(try XCTUnwrap(vector["dark"] as? String))
+                let hue = vector["hue"] as? Double
+                XCTAssertEqual(hue == nil, index == 0, "\(seed.rawValue) \(index): only the neutral pair has no hue")
+                XCTAssertEqual(derived[index].hue, hue, "\(seed.rawValue) \(index)")
+                XCTAssertEqual(written[index].hue, hue, "\(seed.rawValue) \(index), written")
+                XCTAssertEqual(hex(derived[index].light), hex(light), "\(seed.rawValue) \(index) light")
+                XCTAssertEqual(hex(derived[index].dark), hex(dark), "\(seed.rawValue) \(index) dark")
+                XCTAssertEqual(hex(written[index].light), hex(light), "\(seed.rawValue) \(index) light, written")
+                XCTAssertEqual(hex(written[index].dark), hex(dark), "\(seed.rawValue) \(index) dark, written")
+            }
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 1): nothing on iOS draws a person's bars and screens yet. The seeds a document's
+    /// side gives, a person's colours with their warnings and the palette in force are those of the conversation's
+    /// seeds alone, whatever bars and screens lie beside them.
+    func testThePaletteInForcePassesOverBarsAndScreens() throws {
+        let custom = try XCTUnwrap(try app("custom") as? [[String: Any]])
+        XCTAssertTrue(custom.contains { ($0["custom"] as? [String: String])?["screens"] != nil })
+        for vector in custom {
+            let (base, variant, every, name) = try appCase(vector)
+            let four = KQSeeds(document: try XCTUnwrap(vector["custom"] as? [String: String]))
+            XCTAssertTrue(every.holdsApp, name)
+            XCTAssertFalse(four.holdsApp, name)
+            XCTAssertEqual(four, every.conversation, name)
+            XCTAssertEqual(KQDerive.customPalette(base: base, colours: every, variant: variant),
+                           KQDerive.customPalette(base: base, colours: four, variant: variant), name)
+            let withThem = KQDerive.custom(base: base, colours: every, variant: variant)
+            let without = KQDerive.custom(base: base, colours: four, variant: variant)
+            XCTAssertEqual(withThem.palette, without.palette, name)
+            XCTAssertEqual(withThem.warnings, without.warnings, name)
+            let light = variant == .light ? every : KQSeeds(), dark = variant == .light ? KQSeeds() : every
+            let drawn = KQPalette(base: base, black: variant == .black, light: light, dark: dark)
+            let plain = KQPalette(base: base, black: variant == .black, light: light.conversation,
+                                  dark: dark.conversation)
+            XCTAssertEqual(drawn.light, plain.light, name)
+            XCTAssertEqual(drawn.dark, plain.dark, name)
         }
     }
 

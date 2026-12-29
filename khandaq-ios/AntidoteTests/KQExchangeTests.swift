@@ -53,6 +53,14 @@ final class KQExchangeTests: XCTestCase {
         return items
     }
 
+    /// A section of the vectors "app" (task 56: a person's bars and screens).
+    private func appSection(_ name: String) throws -> [[String: Any]] {
+        let app = try XCTUnwrap(vectors["app"] as? [String: Any], "app")
+        let items = try XCTUnwrap(app[name] as? [[String: Any]], "app.\(name)")
+        XCTAssertFalse(items.isEmpty, "app.\(name)")
+        return items
+    }
+
     private var clean: Data {
         let jpegs = vectors["jpegs"] as? [String: String] ?? [:]
         return Data(base64Encoded: jpegs["clean"] ?? "") ?? Data()
@@ -97,7 +105,13 @@ final class KQExchangeTests: XCTestCase {
     }
 
     func testEveryExport() throws {
-        for item in try section("exports") {
+        try exports(try section("exports"))
+    }
+
+    /// The exports of the vectors: the look, the link character for character, the code, the version of the file
+    /// where the vector names one, and this client's own file read back to the same look.
+    private func exports(_ items: [[String: Any]]) throws {
+        for item in items {
             let name = item["case"] as? String ?? ""
             let document = try XCTUnwrap(item["document"] as? [String: Any], name)
             let include = item["include_photo"] as? Bool ?? false
@@ -107,14 +121,24 @@ final class KQExchangeTests: XCTestCase {
             XCTAssertEqual(link, item["link"] as? String, name)
             XCTAssertEqual(KQExchange.qrOffered(link), item["qr"] as? Bool, name)
             XCTAssertEqual(KQExchange.readLink(link).look?.json, KQExchangeTests.json(item["link_look"]), name)
+            let bytes = KQExchange.fileBytes(look, picture: include ? clean : nil)
+            if let version = item["file_version"] as? Int {
+                let file = try XCTUnwrap(try JSONSerialization.jsonObject(with: bytes) as? [String: Any], name)
+                XCTAssertEqual(file["version"] as? Int, version, name)
+            }
             // This client's own file reads back to the same look, its picture with it.
-            let read = KQExchange.readFile(KQExchange.fileBytes(look, picture: include ? clean : nil))
+            let read = KQExchange.readFile(bytes)
             XCTAssertEqual(read, .look(look, picture: look.background.photoTravels ? clean : nil), name)
         }
     }
 
     func testEveryFile() throws {
-        for item in try section("files") {
+        try files(try section("files"))
+    }
+
+    /// The files of the vectors: the look and whether a picture came with it, or the refusal's code.
+    private func files(_ items: [[String: Any]]) throws {
+        for item in items {
             let name = item["case"] as? String ?? ""
             let read = KQExchange.readFile(try bytes(try XCTUnwrap(item["input"] as? [String: Any], name)))
             if item["ok"] as? Bool == true {
@@ -144,7 +168,11 @@ final class KQExchangeTests: XCTestCase {
 
     /// What Apply writes, exactly; the look of each case read as a file gives it (the vectors hold the look read).
     func testEveryApply() throws {
-        for item in try section("applies") {
+        try applies(try section("applies"))
+    }
+
+    private func applies(_ items: [[String: Any]]) throws {
+        for item in items {
             let name = item["case"] as? String ?? ""
             let look = try lookOfVector(item)
             let photo = (item["photo_id"] as? String).map { (id: $0, samples: item["samples"] as? [String] ?? []) }
@@ -159,6 +187,28 @@ final class KQExchangeTests: XCTestCase {
         object["version"] = KQExchange.version
         let parsed = try KQStrictJSON.parse([UInt8](try JSONSerialization.data(withJSONObject: object)))
         return try KQExchange.lookIn(parsed, hasPicture: item["photo_id"] is String)
+    }
+
+    // MARK: - Colours of the whole app (task 56, APP-15 level 1)
+
+    /// KHANDAQ (task 56, design/DESIGN.md "Colours of the whole app"): a person's bars and screens travel beside the
+    /// seeds of the conversation, in the look, the link and the file; the file is of version 2 when they are all its
+    /// custom holds, so that a client that knows only the conversation's seeds says it is newer
+    /// (exchange.file_version).
+    func testEveryExportOfBarsAndScreens() throws {
+        try exports(try appSection("exports"))
+    }
+
+    /// KHANDAQ (task 56): files with bars and screens read with them, a file of version 2 among them; bars or screens
+    /// that are no colour are damaged.
+    func testEveryFileOfBarsAndScreens() throws {
+        try files(try appSection("files"))
+    }
+
+    /// KHANDAQ (task 56): Apply writes the look's bars and screens with it, and a look of an authored theme takes the
+    /// device's away with the rest of custom.
+    func testEveryApplyOfBarsAndScreens() throws {
+        try applies(try appSection("applies"))
     }
 
     func testTheEdgeOfTheCode() throws {

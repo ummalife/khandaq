@@ -224,9 +224,15 @@
     "mark": {"source": "brand/mark.svg", "role": "The Khandaq mark (call and waiting screens, About)", "ink": "#066755", "android": "kq_brand_mark", "ios": "kq-brand-mark", "colour": "?attr/kqAccent"}
   },
   "ios": {
-    "about": "iOS draws every icon as the template image set <prefix><name> of Images.xcassets/Air (design/system/build.py), mirrored in right-to-left layouts where the kit mirrors it. keep: older names of the app that stay, drawn as the named icon.",
+    "about": "iOS draws every icon as the template image set <prefix><name> of Images.xcassets/Air (design/system/build.py), mirrored in right-to-left layouts where the kit mirrors it. keep: older names of the app that stay, drawn as the named icon. variants: icons iOS alone draws shape by shape from an icon of the set, one action for each shape of its source in its order (tools/icons/kit_icons.py shaped): line, fill, {cut: k, line} or {close: j}.",
     "prefix": "kq-",
-    "keep": {"kq-alert": "circle-alert", "kq-check-double": "check-check", "kq-more": "ellipsis", "kq-refresh": "refresh-cw", "kq-scan": "scan-qr-code", "kq-trash": "trash-2"}
+    "keep": {"kq-alert": "circle-alert", "kq-check-double": "check-check", "kq-more": "ellipsis", "kq-refresh": "refresh-cw", "kq-scan": "scan-qr-code", "kq-trash": "trash-2"},
+    "variants": {
+      "messages-square-filled": {"icon": "messages-square", "shapes": ["fill", {"close": 0}], "role": "Chats, the chosen tab (DESIGN.md, rule 7 of the bars): both bubbles filled, the back one up to the gap the source keeps between them"},
+      "contact-round-filled": {"icon": "contact-round", "shapes": ["line", {"cut": 4, "line": true}, "line", {"cut": 4, "line": true}, "fill"], "role": "Contacts, the chosen tab: the card filled, the head and the shoulders cut out of it, their lines kept"},
+      "phone-filled": {"icon": "phone", "shapes": ["fill"], "role": "Calls, the chosen tab: the handset filled"},
+      "settings-filled": {"icon": "settings", "shapes": ["fill", {"cut": 0, "line": false}], "role": "Settings, the chosen tab: the gear filled, the hub a hole of its own circle, its line not drawn"}
+    }
   },
   "android": {
     "about": "Android draws every icon as res/drawable/<prefix><name> (design/system/build.py). keep: older names of the app that stay, drawn as the named icon; swap: older drawables redrawn in place, with their own tint.",

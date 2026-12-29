@@ -67,7 +67,9 @@ enum OpenedFileCopies {
 /// contact, a group), the step after it, and its end. Cancel, a tap beside and a swipe down end it at any step, and then
 /// its copy leaves the device (OpenedFileCopies); so it does when the file could not go. Cancel of the question, Cancel
 /// of moving a profile in and a swipe down left it there for good. A step comes over whatever is on the screen: where a
-/// screen was open over the tabs already, no question came at all and the copy stayed.
+/// screen was open over the tabs already, no question came at all and the copy stayed. KHANDAQ (GRP-16, docs/DESIGN-
+/// forward-multi.md section 8): a group with topics asks for its place in a sheet over the list of groups, whose Cancel
+/// and swipe go back to the list instead.
 final class OpenedFileQuestion {
     /// What the app does with an answer. A file is taken out of the folder before `toPerson` and `toGroup` return.
     struct Answers {
@@ -219,10 +221,31 @@ extension OpenedFileQuestion: FriendSelectControllerDelegate {
 }
 
 extension OpenedFileQuestion: GroupSelectControllerDelegate {
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): a group with topics asks for its place first, in the
+    /// sheet of a forward over the list, with the places the picker of a forward offers: General first, a topic closed
+    /// to us dimmed. The place chosen goes with the file; Cancel and a swipe of the sheet leave the list, which answers
+    /// again. A group without topics, or with no place to offer, takes the file as before.
     func groupSelectController(_ controller: GroupSelectController, didSelectGroup chat: OCTChat) {
+        let places = ForumTopicScreens.hasTopics(chat, groups: groups)
+            ? ForwardPicker.Place.places(of: chat, groups: groups, objects: objects) : []
+        guard !places.isEmpty else {
+            give(chat, at: nil)
+            return
+        }
+        let title = controller.shown.first { $0.chat === chat }?.title ?? ""
+        let sheet = ForwardPlaceSheet(group: title, places: places, left: { [weak controller] in
+            controller?.answerAgain()
+        }) { place in
+            self.give(chat, at: place.place)
+        }
+        show { _ in sheet }
+    }
+
+    /// The group chosen takes the file, with `place`, once nothing stands over the tabs.
+    private func give(_ chat: OCTChat, at place: ForumTopicPlace?) {
         hand {
             if !chat.isInvalidated {
-                self.answers.toGroup(self.file, chat, nil)
+                self.answers.toGroup(self.file, chat, place)
             }
         }
     }

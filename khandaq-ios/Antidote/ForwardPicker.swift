@@ -699,25 +699,31 @@ final class AirChatPickCell: UITableViewCell {
 /// picker of a forward or a share: the group's name, then its places, General first, then its topics in the order of
 /// the list of its topics, each with its tile and title; a topic closed to us dimmed, why under it. A tap on a place
 /// closes the sheet and hands the place on, once; a tap on a dimmed one says why and chooses nothing; Cancel and a
-/// swipe choose nothing. As Android's AirForwardPicker.choosePlace shows it.
+/// swipe choose nothing. As Android's AirForwardPicker.choosePlace shows it. KHANDAQ (GRP-16, section 8): over the list
+/// of Send to group of a file opened in Khandaq too (OpenedFileQuestion).
 final class ForwardPlaceSheet: UIViewController {
     /// The name of the group, the heading of the sheet.
     let groupTitle: String
     let places: [ForwardPicker.Place]
     private let chosen: (ForwardPicker.Place) -> Void
+    private let left: (() -> Void)?
     private var answered = false
     private let tableView = UITableView(frame: .zero, style: .plain)
 
-    init(group title: String, places: [ForwardPicker.Place], chosen: @escaping (ForwardPicker.Place) -> Void) {
+    /// `left`: told once when Cancel or a swipe chose nothing; nil when that needs no word.
+    init(group title: String, places: [ForwardPicker.Place], left: (() -> Void)? = nil,
+         chosen: @escaping (ForwardPicker.Place) -> Void) {
         groupTitle = title
         self.places = places
         self.chosen = chosen
+        self.left = left
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .pageSheet
         if let sheet = sheetPresentationController {
             sheet.detents = [.medium(), .large()]
             sheet.prefersGrabberVisible = true
         }
+        presentationController?.delegate = self
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -792,7 +798,20 @@ final class ForwardPlaceSheet: UIViewController {
             return
         }
         answered = true
+        // Told at once: what stands under the sheet may take a tap again while the sheet goes.
+        left?()
         dismiss(animated: true, completion: nil)
+    }
+}
+
+extension ForwardPlaceSheet: UIAdaptivePresentationControllerDelegate {
+    /// Swiped away: it chose nothing, as Cancel.
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        guard !answered else {
+            return
+        }
+        answered = true
+        left?()
     }
 }
 

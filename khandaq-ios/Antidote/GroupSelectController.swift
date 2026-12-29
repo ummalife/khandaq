@@ -14,9 +14,10 @@ protocol GroupSelectControllerDelegate: class {
 /// groups a file opened in Khandaq may go to (Send to group), on the page the contacts of Send to contact stand on
 /// (FriendSelectController): the kit's search field at the top, the groups under it on one card, a hairline between
 /// two, each with its tile or its photo, its name and its topic under it; the one with the latest activity first. The
-/// rows are those the list opened with: none moves while it is open. A tap hands the group on, once; Cancel and a swipe
-/// down leave the list. Before, a plain table with no search. Only the groups we are in: one we left is not listed, as
-/// it is not in Forward (docs/DESIGN-forward-multi.md section 4), since nothing sent there would reach it.
+/// rows are those the list opened with: none moves while it is open. A tap hands the group on, once (again after its
+/// place was not chosen, answerAgain); Cancel and a swipe down leave the list. Before, a plain table with no search.
+/// Only the groups we are in: one we left is not listed, as it is not in Forward (docs/DESIGN-forward-multi.md
+/// section 4), since nothing sent there would reach it.
 final class GroupSelectController: UIViewController {
     /// A group of the list, with the words and the tile it opened with.
     struct Row {
@@ -97,6 +98,12 @@ final class GroupSelectController: UIViewController {
 
     @objc func cancelButtonPressed() {
         leave()
+    }
+
+    /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): the group handed on asked for its place, and its sheet
+    /// was left with none chosen: the list answers again, a tap and Cancel alike.
+    func answerAgain() {
+        answered = false
     }
 
     private func leave() {

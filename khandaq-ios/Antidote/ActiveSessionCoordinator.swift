@@ -885,8 +885,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             }
             self.sendFile(file.path, toChat: chat)
             self.askAgainOfShare()
-        }, toGroup: { [weak self] file, chat, _ in
-            self?.sendOpenedFile(file.path, toGroup: chat)
+        }, toGroup: { [weak self] file, chat, place in
+            self?.sendOpenedFile(file.path, toGroup: chat, at: place)
             self?.askAgainOfShare()
         })
         OpenedFileQuestion(file: url, objects: toxManager.objects, groups: toxManager.groups, theme: theme,
@@ -1059,11 +1059,20 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
 
     /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): a file opened in Khandaq handed to the group of `chat`
     /// with `place`, the place chosen for a group with topics: `send` sends it with the topic it goes into, nil for
-    /// General and a group without topics; what comes back is why the chat opens after it.
+    /// General and a group without topics; what comes back is why the chat opens after it: on that place alone, as
+    /// after a share. A topic closed to us since it was chosen takes nothing (rule 60), and its place opens all the
+    /// same, its bar saying "The topic is closed"; a founder and a moderator still write there. With no place, a group
+    /// without topics, the file goes and the group opens as before.
     static func openedFile(to chat: OCTChat, at place: ForumTopicPlace?, groups: OCTSubmanagerGroups,
                            send: (String?) -> Void) -> ForumTopicOpening.Reason {
-        send(nil)
-        return .open
+        guard let place = place else {
+            send(nil)
+            return .open
+        }
+        if !ForumTopicScreens.closedToUs(place.topicId, in: chat, groups: groups) {
+            send(place.topicId)
+        }
+        return ForumTopicOpening.shared(chat, into: place, groups: groups)
     }
 
     /// KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8, rule 60): the comment and the texts of a share to a
@@ -2251,12 +2260,15 @@ private extension ActiveSessionCoordinator {
     }
 
     /// A file opened in Khandaq goes to a group as a share of one file: refused over the group's cap, asked about when it
-    /// would take long, else as it is.
-    func sendOpenedFile(_ filePath: String, toGroup chat: OCTChat) {
+    /// would take long, else as it is. KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): into `place`, the
+    /// place chosen for a group with topics, nil for a group without; the chat opens as openedFile says.
+    func sendOpenedFile(_ filePath: String, toGroup chat: OCTChat, at place: ForumTopicPlace? = nil) {
         let item = ShareInboxItem(type: .file, text: nil, fileName: (filePath as NSString).lastPathComponent, relativePath: nil)
         let payload = ShareInboxPayload(version: 1, createdAt: Date().timeIntervalSince1970, items: [item])
-        sendSharePayload(payload, to: chat, openedFile: filePath)
-        showChat(chat)
+        let opening = ActiveSessionCoordinator.openedFile(to: chat, at: place, groups: toxManager.groups) { topic in
+            self.sendSharePayload(payload, to: chat, openedFile: filePath, topic: topic)
+        }
+        showChat(chat, for: opening)
     }
 
     /// Sends what was shared into `chat`: a group and a person through the calls of their composers,

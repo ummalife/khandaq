@@ -383,6 +383,26 @@ final class AirColours
         return false;
     }
 
+    /**
+     * Task 56 (level 5, design/DESIGN.md "Export and import, in detail"): while a warning that holds Apply stands on
+     * either side, the Apply of an import is not available, but for one of the screens: the look is written with
+     * them, and that side keeps the theme's screens until it is fixed (ProfileAppearance.drawnOf, "In force").
+     */
+    boolean importWaits()
+    {
+        for (final KqDerive.Custom side : new KqDerive.Custom[]{lightDerived, darkDerived})
+        {
+            for (final KqDerive.Warning warning : side.warnings)
+            {
+                if (warning.blocks && !KqDerive.SEED_SCREENS.equals(warning.seed))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Whether the fixes of the colours now chosen are known. */
     boolean fixesKnown()
     {
@@ -484,6 +504,15 @@ final class AirColours
         boolean canKeep()
         {
             return !first().blocks;
+        }
+
+        /**
+         * Task 56 (level 5): a warning of the screens that holds Apply, whose side does not draw them until it is
+         * fixed (KqDerive.drawnSeeds); the same code and seed hold it on both sides of a line.
+         */
+        boolean holdsScreensBack()
+        {
+            return KqDerive.SEED_SCREENS.equals(first().seed) && first().blocks;
         }
 
         @NonNull

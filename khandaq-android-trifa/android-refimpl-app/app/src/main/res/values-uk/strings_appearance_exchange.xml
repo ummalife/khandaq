@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Сканувати код</string>
     <string name="air_appearance_apply_replaces">«Застосувати» замінить вашу тему, кольори, шпалери й налаштування тексту. Шпалери окремих чатів залишаться.</string>
     <string name="air_appearance_photo_not_included">Фото не включено: ваші шпалери залишаться такими, як є.</string>
+    <string name="air_appearance_screens_until_fixed">Поки це не виправлено, фон екранів лишається як у темі.</string>
     <string name="air_appearance_refused_too_large">Файл завеликий для оформлення Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Це не файл оформлення Khandaq.</string>
     <string name="air_appearance_refused_damaged">Оформлення пошкоджене, імпортувати його неможливо.</string>

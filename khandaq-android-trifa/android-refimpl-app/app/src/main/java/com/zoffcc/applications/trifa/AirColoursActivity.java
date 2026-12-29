@@ -282,10 +282,10 @@ public final class AirColoursActivity extends AirScreenActivity
     /**
      * The header of the preview's conversation, as the header of a conversation stands (activity_message_list): the
      * way back, the tile of the preview's person with the dot of online, the name and "online", the call and the
-     * menu, and the hairline under it; in the colours of {@link #paintHeader}.
+     * menu, and the hairline under it; in the colours of {@link #paintHeader}. The preview of an import has it too.
      */
     @NonNull
-    private static View previewHeader(@NonNull final Context themed)
+    static View previewHeader(@NonNull final Context themed)
     {
         final Resources res = themed.getResources();
         final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);

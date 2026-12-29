@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Karanta QR code</string>
     <string name="air_appearance_apply_replaces">“Aiwatar” zai maye gurbin yanayinku, launukanku, hoton bangonku da saitunan rubutu. Hotunan bango na hirarraki ɗaya-ɗaya ba za su canza ba.</string>
     <string name="air_appearance_photo_not_included">Ba a haɗa hoton ba: hoton bangonku zai zauna yadda yake.</string>
+    <string name="air_appearance_screens_until_fixed">Har sai an gyara wannan, allo suna riƙe bangon yanayi.</string>
     <string name="air_appearance_refused_too_large">Wannan fayil ya yi girma da yawa ya zama kamannin Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Wannan ba fayil ɗin kamannin Khandaq ba ne.</string>
     <string name="air_appearance_refused_damaged">Wannan kamanni ya lalace, ba za a iya shigar da shi ba.</string>

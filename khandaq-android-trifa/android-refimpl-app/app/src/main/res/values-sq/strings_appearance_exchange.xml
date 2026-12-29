@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Skano një kod QR</string>
     <string name="air_appearance_apply_replaces">«Zbato» zëvendëson temën, ngjyrat, sfondin dhe cilësimet e tekstit tuaj. Sfondet e bisedave të veçanta mbeten siç janë.</string>
     <string name="air_appearance_photo_not_included">Fotoja nuk është përfshirë: sfondi juaj mbetet siç është.</string>
+    <string name="air_appearance_screens_until_fixed">Derisa të rregullohet, ekranet ruajnë sfondin e temës.</string>
     <string name="air_appearance_refused_too_large">Ky skedar është shumë i madh për të qenë pamje Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Ky nuk është skedar pamjeje Khandaq.</string>
     <string name="air_appearance_refused_damaged">Kjo pamje është e dëmtuar dhe nuk mund të importohet.</string>

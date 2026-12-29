@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Escanear um QR code</string>
     <string name="air_appearance_apply_replaces">“Aplicar” substitui seu tema, suas cores, seu papel de parede e suas configurações de texto. Os papéis de parede de conversas individuais continuam como estão.</string>
     <string name="air_appearance_photo_not_included">A foto não está incluída: seu papel de parede continua como está.</string>
+    <string name="air_appearance_screens_until_fixed">Até que isso seja corrigido, as telas mantêm o fundo do tema.</string>
     <string name="air_appearance_refused_too_large">Este arquivo é grande demais para ser uma aparência do Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Este não é um arquivo de aparência do Khandaq.</string>
     <string name="air_appearance_refused_damaged">Esta aparência está danificada e não pode ser importada.</string>

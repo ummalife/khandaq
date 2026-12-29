@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import org.json.JSONObject;
+import org.khandaq.messenger.R;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -57,9 +58,10 @@ import static org.robolectric.Shadows.shadowOf;
  * dropped (the coordinator, 09.12.2026, d). A photo that travelled is decoded and written again clean under a new id,
  * its samples taken again, and the sweep removes the one it replaced. Export then import gives the same look, by the
  * file and by the link; Include my photo is there only while the photo's file is. Reading a file or a link and routing
- * it write nothing; a look whose colours warn shows the warnings and Apply waits for an unreadable one; the preview
- * draws in the look's text on its own thread only; the next screen is made again in an applied look once. The words
- * are the contract's in English, Russian, Arabic and Chinese. Nothing logged names a path, a link or a colour.
+ * it write nothing; a look whose colours warn shows the warnings and Apply waits for an unreadable one, but for
+ * screens, which keep the theme's background until fixed (task 56); the preview draws in the look's text on its own
+ * thread only, and its colours as they will be in force; the next screen is made again in an applied look once. The
+ * words are the contract's in English, Russian, Arabic and Chinese. Nothing logged names a path, a link or a colour.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -467,9 +469,9 @@ public class AppearanceExchangeTest
 
     /**
      * Task 56 (APP-15): Fix on the screen of an import writes the look again with the person's colours as fixed
-     * (KqExchange.withCustom); the look's bars and screens, which that screen does not show yet, stay as they held:
-     * each side its own, those at the top of custom on both sides. Then Apply writes them, and Your colours opens with
-     * them beside the Fix (level 5).
+     * (KqExchange.withCustom); the look's bars and screens, among the colours that screen warns of (level 5), stay as
+     * they held: each side its own, those at the top of custom on both sides. Then Apply writes them, and Your colours
+     * opens with them beside the Fix (level 5).
      */
     @Test
     public void a_fix_on_the_screen_of_an_import_keeps_the_looks_bars_and_screens_on_each_side() throws Exception
@@ -514,6 +516,175 @@ public class AppearanceExchangeTest
             assertEquals(item[0], light, ProfileAppearance.openColours().light);
             assertEquals(item[0], dark, ProfileAppearance.openColours().dark);
         }
+    }
+
+    /** Air light (vectors app.custom): bars that warn without holding Apply and screens that hold it. */
+    private static final String HELD_SCREENS = "{\"base\":\"air\",\"light\":{\"bubble-other\":\"#dfe8f5\","
+                                               + "\"bars\":\"#808080\",\"screens\":\"#1c252f\"}}";
+    /** Air light (vectors app.custom): screens near the background of a message on its way, which hold nothing. */
+    private static final String DRAWN_SCREENS = "{\"base\":\"air\",\"light\":{\"screens\":\"#fff4e0\"}}";
+
+    /** A look of the theme custom whose custom is {@code custom}, read from a file. */
+    private static Map<String, Object> lookOf(final String custom) throws Exception
+    {
+        final KqExchange.Read read = KqExchange.readFile(
+                ("{\"format\":\"khandaq-appearance\",\"version\":1,\"theme\":\"custom\",\"custom\":" + custom
+                 + "}").getBytes(StandardCharsets.UTF_8));
+        assertTrue(custom, read.ok);
+        return read.look;
+    }
+
+    /** The preview of a look over the profile open, as the screen of an import makes it. */
+    private static AppearanceDocument previewOf(final Map<String, Object> look)
+    {
+        return AirAppearanceImportActivity.previewDocument(ProfileAppearance.documentJson(), look, null, null);
+    }
+
+    /** Each line of the warnings of an import: seed, code, whether it holds Apply, holds screens back, its line. */
+    private static List<String> said(final AirColours colours)
+    {
+        final List<String> out = new ArrayList<>();
+        for (final AirColours.Line line : colours.lines())
+        {
+            final KqDerive.Warning first = line.first();
+            out.add(first.seed + " " + first.code + " " + first.blocks + " " + line.holdsScreensBack() + " "
+                    + AirAppearanceImportActivity.lineNote(line));
+        }
+        return out;
+    }
+
+    /**
+     * Task 56 (APP-15, level 5, design/DESIGN.md "Export and import, in detail"): the screen of an import warns of
+     * every seed of a look's colours, those of its bars and screens after the conversation's, and its Apply waits for
+     * a warning that holds it but for one of the screens, which that side does not draw until a Fix (In force); under
+     * each such warning, the line that they keep the theme's background until it is fixed.
+     */
+    @Test
+    public void the_screen_of_an_import_warns_of_every_seed_and_its_apply_passes_the_screens_that_hold_it()
+            throws Exception
+    {
+        open(new JsonObject());
+        final String until = String.valueOf(R.string.air_appearance_screens_until_fixed);
+        final AirColours held = AirAppearanceImportActivity.coloursOf(previewOf(lookOf(HELD_SCREENS)), false);
+        assertNotNull(held);
+        assertEquals(Arrays.asList("bars hard-to-read false false 0", "screens unreadable true true " + until,
+                                   "screens marks true true " + until), said(held));
+        assertTrue("Your colours would wait", held.applyWaits());
+        assertFalse("an import does not", held.importWaits());
+        assertEquals("Android 11 and later draw them", 0,
+                     AirAppearanceImportActivity.screensNote(previewOf(lookOf(HELD_SCREENS))));
+        // Screens that warn without holding Apply have no line under them.
+        final AirColours near = AirAppearanceImportActivity.coloursOf(previewOf(lookOf(DRAWN_SCREENS)), false);
+        assertNotNull(near);
+        assertEquals(Arrays.asList("screens meaning false false 0"), said(near));
+        assertFalse(near.importWaits());
+        // A warning of the conversation that holds Apply holds it, beside screens that hold it on the other side
+        // (air dark, white screens), until its Fix.
+        final AirColours both = AirAppearanceImportActivity.coloursOf(previewOf(lookOf(
+                "{\"base\":\"air\",\"light\":{\"bubble-own\":\"#777777\"},\"dark\":{\"screens\":\"#ffffff\"}}")),
+                                                                      false);
+        assertNotNull(both);
+        assertEquals(Arrays.asList("bubble-own unreadable true false 0", "screens unreadable true true " + until,
+                                   "screens marks true true " + until), said(both));
+        assertTrue(both.importWaits());
+        final AirColours.Job job = both.job();
+        assertNotNull(job);
+        job.run();
+        assertTrue(both.take(job));
+        both.fix(both.lines().get(0));
+        assertFalse("the screens alone are left", both.importWaits());
+        assertTrue(both.applyWaits());
+    }
+
+    /**
+     * Task 56 (level 5): the preview of an import draws a look's colours as the device will once the look is applied,
+     * the palette and the bars Apply puts in force (ProfileAppearance.customInForce, barsInForce): screens that hold
+     * Apply on a side left out there, other screens drawn, the bars as they are; nothing for an authored theme.
+     */
+    @Test
+    public void the_preview_of_an_import_draws_the_colours_as_they_will_be_in_force() throws Exception
+    {
+        open(new JsonObject());
+        final Map<String, Object> look = lookOf(HELD_SCREENS);
+        final KqDerive.Palette held = ProfileAppearance.drawnOf(previewOf(look), AppearanceDocument.VARIANT_LIGHT);
+        assertNotNull(held);
+        assertEquals("the theme's screens", "#ffffff", KqDerive.hex(held.get("surface")));
+        assertEquals("#edf3f1", KqDerive.hex(held.get("bg")));
+        assertEquals("the look's bars", "#808080", KqDerive.hex(held.get(AirBars.BAR)));
+        assertEquals("the side without colours is the base's", KqDerive.themePalette("air", "dark").hexes(),
+                     ProfileAppearance.drawnOf(previewOf(look), AppearanceDocument.VARIANT_DARK).hexes());
+        final KqDerive.Palette drawn = ProfileAppearance.drawnOf(previewOf(lookOf(DRAWN_SCREENS)),
+                                                                 AppearanceDocument.VARIANT_LIGHT);
+        assertNotNull(drawn);
+        assertEquals("the look's screens", "#fff4e0", KqDerive.hex(drawn.get("surface")));
+        assertEquals("#f1e6d3", KqDerive.hex(drawn.get("bg")));
+        assertNull("no bars", drawn.bars);
+        final Map<String, String> previewed = held.hexes();
+        assertNotNull(ProfileAppearance.applyLook(look, null, null, null));
+        assertEquals("what Apply puts in force", previewed,
+                     new KqDerive.Palette(ProfileAppearance.customInForce(false), ProfileAppearance.barsInForce(false),
+                                          new ArrayList<>()).hexes());
+        final Map<String, Object> authored = new LinkedHashMap<>(look);
+        authored.put("theme", "ink");
+        assertNull(ProfileAppearance.drawnOf(previewOf(authored), AppearanceDocument.VARIANT_LIGHT));
+    }
+
+    /**
+     * Task 56 (level 5): on Android 8 to 10, which draw no screens of a person, the preview of an import draws the
+     * theme's screens and says so once, under the preview, when the look holds screens on either side, and no line
+     * stands under a warning of them; its Apply still passes them.
+     */
+    @Test
+    @Config(sdk = 29)
+    public void on_android_10_the_preview_of_an_import_draws_the_themes_screens_and_says_so_once() throws Exception
+    {
+        open(new JsonObject());
+        final KqDerive.Palette drawn = ProfileAppearance.drawnOf(previewOf(lookOf(DRAWN_SCREENS)),
+                                                                 AppearanceDocument.VARIANT_LIGHT);
+        assertNotNull(drawn);
+        assertEquals("the theme's screens", "#ffffff", KqDerive.hex(drawn.get("surface")));
+        final int notDrawn = R.string.air_colours_screens_not_drawn;
+        assertEquals(notDrawn, AirAppearanceImportActivity.screensNote(previewOf(lookOf(DRAWN_SCREENS))));
+        assertEquals("screens of the dark side", notDrawn, AirAppearanceImportActivity.screensNote(previewOf(lookOf(
+                "{\"base\":\"air\",\"dark\":{\"screens\":\"#ffffff\"}}"))));
+        assertEquals("bars only", 0, AirAppearanceImportActivity.screensNote(previewOf(lookOf(
+                "{\"base\":\"air\",\"light\":{\"bars\":\"#808080\"}}"))));
+        final Map<String, Object> authored = new LinkedHashMap<>(lookOf(DRAWN_SCREENS));
+        authored.put("theme", "ink");
+        assertEquals("an authored theme", 0, AirAppearanceImportActivity.screensNote(previewOf(authored)));
+        final AirColours held = AirAppearanceImportActivity.coloursOf(previewOf(lookOf(HELD_SCREENS)), false);
+        assertNotNull(held);
+        assertEquals(Arrays.asList("bars hard-to-read false false 0", "screens unreadable true true 0",
+                                   "screens marks true true 0"), said(held));
+        assertFalse(held.importWaits());
+    }
+
+    /**
+     * Task 56 (level 5), where the JVM loads no layout of the app: the card of the preview of an import, the header of
+     * Your colours over the conversation and one element; the rows on the screens; the line under the preview and the
+     * line under a warning, read with it as one; Apply and its bar waiting as an import waits.
+     */
+    @Test
+    public void the_card_and_the_lines_of_the_preview_of_an_import_are_wired()
+    {
+        final String screen = BubbleTokens.read(JAVA + "AirAppearanceImportActivity.java");
+        assertTrue("the header over the conversation", screen.contains(
+                "card.addView(AirColoursActivity.previewHeader(themed), AirScreenKit.matchWidth());"));
+        assertTrue(screen.contains("card.addView(ground, AirScreenKit.matchWidth());"));
+        assertTrue("one element", screen.contains(
+                "AirColoursActivity.oneElement(card, getString(R.string.air_settings_text_preview));"));
+        assertTrue("the rows on the screens",
+                   screen.contains("fill.setColor(AirUi.color(themed, R.color.kq_surface));"));
+        assertFalse(screen.contains("R.color.kq_bg"));
+        assertTrue("the line under the preview", screen.contains(
+                "note != 0 ? AirScreenKit.body(this, getString(note)) : null, warnings);"));
+        assertTrue("the line under a warning, read with it", screen.contains(
+                "after.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);\n            "
+                + "words.setContentDescription(words.getText() + SpokenJoin.of(this).sentences + after.getText());"));
+        assertEquals("Apply and its bar", 2, screen.split("colours\\.importWaits\\(\\)", -1).length - 1);
+        assertFalse(screen.contains("applyWaits()"));
+        assertTrue("one header for both previews", BubbleTokens.read(JAVA + "AirColoursActivity.java")
+                .contains("    static View previewHeader(@NonNull final Context themed)\n"));
     }
 
     @Test
@@ -584,7 +755,7 @@ public class AppearanceExchangeTest
         for (int i = 0; i < nodes.getLength(); i++)
         {
             final org.w3c.dom.Element element = (org.w3c.dom.Element) nodes.item(i);
-            out.put(element.getAttribute("name"), element.getTextContent());
+            out.put(element.getAttribute("name"), element.getTextContent().replace("\\'", "'"));
         }
         return out;
     }
@@ -599,7 +770,7 @@ public class AppearanceExchangeTest
         final Map<String, String> ru = strings("values-ru");
         final Map<String, String> ar = strings("values-ar");
         final Map<String, String> zh = strings("values-zh-rCN");
-        assertEquals(17, en.size());
+        assertEquals(18, en.size());
         final Map<String, String> keyOf = new LinkedHashMap<>();
         for (final Map.Entry<String, String> entry : en.entrySet())
         {
@@ -623,8 +794,9 @@ public class AppearanceExchangeTest
             assertEquals(english, row.group(4).trim(), zh.get(key).replace("%1$s", "%1"));
         }
         // The contract's words on Android: all but Copy link (link_copy, the profile's), Paste a link and Import (the
-        // desktop's); and the two words of a written file the coordinator gave (09.12.2026), not in its tables.
-        assertEquals(15, matched);
+        // desktop's), the line under a warning of the screens in the table of task 56 among them; and the two words of
+        // a written file the coordinator gave (09.12.2026), not in its tables.
+        assertEquals(16, matched);
         assertEquals("Appearance exported", en.get("air_appearance_exported"));
         assertEquals("The appearance did not go into the file you chose. Try again.",
                      en.get("air_appearance_export_failed"));

@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Scansiona un QR code</string>
     <string name="air_appearance_apply_replaces">«Applica» sostituisce il tuo tema, i tuoi colori, lo sfondo e le impostazioni del testo. Gli sfondi delle singole chat restano invariati.</string>
     <string name="air_appearance_photo_not_included">La foto non è inclusa: il tuo sfondo resta com’è.</string>
+    <string name="air_appearance_screens_until_fixed">Finché non viene corretto, le schermate mantengono lo sfondo del tema.</string>
     <string name="air_appearance_refused_too_large">Questo file è troppo grande per essere un aspetto di Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Questo non è un file di aspetto di Khandaq.</string>
     <string name="air_appearance_refused_damaged">Questo aspetto è danneggiato e non può essere importato.</string>

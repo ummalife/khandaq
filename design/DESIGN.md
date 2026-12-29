@@ -4335,9 +4335,11 @@ decides:
    leaves no metadata, under a new id, its samples taken again (`photo_samples`); a picture that does not decode is
    `photo`. A picture beside a wallpaper that is not a photo is passed over.
 6. Nothing derived is read: the device derives the palette from the seeds (`derive`), and a person's colours show
-   the warnings of Your colours with their Fix and Keep; Apply waits for a blocking one as it does there. The
-   wallpaper is written as it came: the palette is derived the same on every device, so what the fit settled on the
-   other device holds here.
+   the warnings of Your colours with their Fix and Keep, those of the bars and the screens among them (task 56);
+   Apply waits for a blocking one as it does there, but for one of the screens: such screens are not drawn on their
+   side ("Colours of the whole app", In force), so Apply writes them, that side keeps the theme's screens until a
+   Fix, and the preview says so under the warning (Android level 5). The wallpaper is written as it came: the
+   palette is derived the same on every device, so what the fit settled on the other device holds here.
 
 The words of a refusal, said in the import screen's line (a file) or by the link's error screen of `docs/LINKS.md`
 §4.1 (a link: `damaged` and a look's `damaged` say "The link is damaged or cut short", `unsupported_version` and a
@@ -4355,7 +4357,14 @@ router sends those to their cards):
 **Applying.** Import shows the preview: the conversation of the theme screens and the chat list's density, drawn in
 the imported look, the warnings of its colours, and one line: **Apply replaces your theme, colours, wallpaper and
 text settings. Wallpapers of single chats stay.** When the look's photo did not travel, a second line: **The photo
-is not included: your wallpaper stays as it is.** Nothing is written until Apply; Cancel, Back and leaving put
+is not included: your wallpaper stays as it is.** With task 56 (Android level 5) the preview draws the look as the
+device will draw it once applied, as the preview of Your colours does: the header of a conversation on its bars (on
+`surface` in the roles of the palette that header takes there without them) over the conversation, one element for a
+screen reader, "Preview", then the two rows of the chat list on its screens (`surface`, where the list stands), the
+screens only where they are drawn. Under each warning of the screens that holds Apply stands **Until it is fixed,
+screens keep the theme's background.**, read with its warning as one; on Android 8 to 10, which draw no screens of a
+person, a look with screens has instead the line of Your colours under the preview, **On this version of Android,
+screens keep the theme's background.** Nothing is written until Apply; Cancel, Back and leaving put
 nothing in place. A link of the kind `a`, scanned, pasted or opened from outside, is routed to this preview (a
 link that comes before sign-in waits as every pending link, `docs/LINKS.md` §8) and never applies by itself. Apply
 replaces the look as a whole (`exchange.apply_look`, vectors `applies`): `mode`, `theme`, `black`, `custom` (taken
@@ -4616,7 +4625,8 @@ person picks another colour or "Theme's". Each warning of the vectors carries `b
 - **In force** (29.12.2026, Android level 4; each client from the level that draws the screens): screens with a
   warning that holds Apply on a side are not drawn on that side, whatever brought them. Your colours applies no
   such screens, but a look imported or synced may hold them. That side keeps the theme's screens and draws its
-  other seeds, its bars among them; the screen of an import says why (Android level 5).
+  other seeds, its bars among them; the screen of an import says why under each such warning, and its Apply does
+  not wait for them (Android level 5, "Export and import, in detail").
 - **Export and import.** `bars` and `screens` travel in `custom` beside the four seeds (`exchange.py` reads
   `Model.SEEDS`; vectors `app`). A client before its level passes them over, as it passes over any key it does not
   know, and keeps the rest. A file of the theme `custom` whose `custom` holds bars and screens only, and none of the
@@ -4637,6 +4647,7 @@ those of part 3:
 | `danger-soft` | Looks like the background of an error | Похоже на фон ошибки | يشبه خلفية الخطأ | 看起来像错误的背景 |
 | `private-soft` | Looks like the background of a private message | Похоже на фон личного сообщения | يشبه خلفية رسالة خاصة | 看起来像私密消息的背景 |
 | Under Screen background on Android 8 to 10 | On this version of Android, screens keep the theme's background. | На этой версии Android фон экранов остаётся как в теме. | في هذا الإصدار من Android تبقى خلفية الشاشات كما في السمة. | 在此版本的 Android 上，屏幕保持主题的背景。 |
+| Import, under a warning of the screens that holds Apply | Until it is fixed, screens keep the theme's background. | Пока это не исправлено, у экранов остаётся фон темы. | حتى يتم إصلاحه، تبقى خلفية الشاشات كما في السمة. | 在修复之前，屏幕保持主题的背景。 |
 
 **Tests per client.** The port against `app.custom` (every colour within `tolerance`, each warning with its code,
 seed, token, against, fix and `blocks`), `app.documents` and `app.swatches` (exactly), and the `app` vectors of the

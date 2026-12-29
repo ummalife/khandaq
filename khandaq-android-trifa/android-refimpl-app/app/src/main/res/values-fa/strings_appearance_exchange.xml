@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">اسکن کد QR</string>
     <string name="air_appearance_apply_replaces">«اعمال» تم، رنگ‌ها، تصویر زمینه و تنظیمات متن شما را جایگزین می‌کند. تصویر زمینهٔ گفت‌وگوهای جداگانه تغییر نمی‌کند.</string>
     <string name="air_appearance_photo_not_included">عکس شامل نشده است: تصویر زمینهٔ شما همان‌طور که هست می‌ماند.</string>
+    <string name="air_appearance_screens_until_fixed">تا وقتی این درست نشود، صفحه‌ها پس‌زمینهٔ تم را نگه می‌دارند.</string>
     <string name="air_appearance_refused_too_large">این فایل برای اینکه ظاهر Khandaq باشد بیش از حد بزرگ است.</string>
     <string name="air_appearance_refused_not_appearance">این فایل ظاهر Khandaq نیست.</string>
     <string name="air_appearance_refused_damaged">این ظاهر آسیب دیده است و نمی‌توان آن را وارد کرد.</string>

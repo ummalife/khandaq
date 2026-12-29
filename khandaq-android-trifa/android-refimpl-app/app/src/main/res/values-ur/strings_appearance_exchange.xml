@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR کوڈ اسکین کریں</string>
     <string name="air_appearance_apply_replaces">“لاگو کریں” آپ کی تھیم، رنگ، وال پیپر اور متن کی ترتیبات بدل دے گا۔ الگ الگ چیٹس کے وال پیپر ویسے ہی رہیں گے۔</string>
     <string name="air_appearance_photo_not_included">تصویر شامل نہیں ہے: آپ کا وال پیپر جیسا ہے ویسا ہی رہے گا۔</string>
+    <string name="air_appearance_screens_until_fixed">جب تک یہ ٹھیک نہ ہو، اسکرینوں کا پس منظر تھیم والا ہی رہتا ہے۔</string>
     <string name="air_appearance_refused_too_large">یہ فائل Khandaq کی ظاہری شکل ہونے کے لیے بہت بڑی ہے۔</string>
     <string name="air_appearance_refused_not_appearance">یہ Khandaq کی ظاہری شکل کی فائل نہیں ہے۔</string>
     <string name="air_appearance_refused_damaged">یہ ظاہری شکل خراب ہے اور اسے امپورٹ نہیں کیا جا سکتا۔</string>

@@ -16,6 +16,9 @@
     <!-- Under the preview of an imported appearance; "Apply" is the button of the screen. -->
     <string name="air_appearance_apply_replaces">Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.</string>
     <string name="air_appearance_photo_not_included">The photo is not included: your wallpaper stays as it is.</string>
+    <!-- Task 56, level 5: under a warning of the screens that holds Apply, on the screen of an import (design/DESIGN.md
+         "Colours of the whole app"); the Arabic and Chinese wait for proof-reading (PARITY APP-15). -->
+    <string name="air_appearance_screens_until_fixed">Until it is fixed, screens keep the theme\'s background.</string>
     <!-- Why a file or a link is not imported. -->
     <string name="air_appearance_refused_too_large">This file is too large to be a Khandaq appearance.</string>
     <string name="air_appearance_refused_not_appearance">This is not a Khandaq appearance file.</string>

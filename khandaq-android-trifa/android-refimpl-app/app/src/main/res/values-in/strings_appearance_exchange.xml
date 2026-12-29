@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Pindai kode QR</string>
     <string name="air_appearance_apply_replaces">“Terapkan” akan mengganti tema, warna, wallpaper, dan pengaturan teks Anda. Wallpaper masing-masing chat tidak berubah.</string>
     <string name="air_appearance_photo_not_included">Foto tidak disertakan: wallpaper Anda tetap seperti sekarang.</string>
+    <string name="air_appearance_screens_until_fixed">Sampai ini diperbaiki, layar tetap memakai latar tema.</string>
     <string name="air_appearance_refused_too_large">File ini terlalu besar untuk menjadi tampilan Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Ini bukan file tampilan Khandaq.</string>
     <string name="air_appearance_refused_damaged">Tampilan ini rusak dan tidak dapat diimpor.</string>

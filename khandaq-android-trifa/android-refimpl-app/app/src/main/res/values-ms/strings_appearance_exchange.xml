@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Imbas kod QR</string>
     <string name="air_appearance_apply_replaces">“Guna” akan menggantikan tema, warna, kertas dinding dan tetapan teks anda. Kertas dinding sembang individu tidak berubah.</string>
     <string name="air_appearance_photo_not_included">Foto tidak disertakan: kertas dinding anda kekal seperti sedia ada.</string>
+    <string name="air_appearance_screens_until_fixed">Sehingga ini dibaiki, skrin kekal dengan latar belakang tema.</string>
     <string name="air_appearance_refused_too_large">Fail ini terlalu besar untuk menjadi penampilan Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Ini bukan fail penampilan Khandaq.</string>
     <string name="air_appearance_refused_damaged">Penampilan ini rosak dan tidak boleh diimport.</string>

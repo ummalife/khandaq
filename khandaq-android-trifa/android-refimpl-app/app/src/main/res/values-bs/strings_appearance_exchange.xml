@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Skeniraj QR kod</string>
     <string name="air_appearance_apply_replaces">„Primijeni“ zamjenjuje vašu temu, boje, pozadinu i postavke teksta. Pozadine pojedinačnih razgovora ostaju.</string>
     <string name="air_appearance_photo_not_included">Fotografija nije uključena: vaša pozadina ostaje kakva jeste.</string>
+    <string name="air_appearance_screens_until_fixed">Dok se ovo ne ispravi, ekrani zadržavaju pozadinu teme.</string>
     <string name="air_appearance_refused_too_large">Ova datoteka je prevelika da bi bila Khandaq izgled.</string>
     <string name="air_appearance_refused_not_appearance">Ovo nije datoteka Khandaq izgleda.</string>
     <string name="air_appearance_refused_damaged">Ovaj izgled je oštećen i ne može se uvesti.</string>

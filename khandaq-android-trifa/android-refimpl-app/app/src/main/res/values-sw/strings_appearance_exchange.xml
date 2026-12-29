@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Changanua msimbo wa QR</string>
     <string name="air_appearance_apply_replaces">“Tumia” itabadilisha mandhari, rangi, mandharinyuma na mipangilio yako ya maandishi. Mandharinyuma ya gumzo binafsi hayatabadilika.</string>
     <string name="air_appearance_photo_not_included">Picha haijajumuishwa: mandharinyuma yako yatabaki kama yalivyo.</string>
+    <string name="air_appearance_screens_until_fixed">Hadi hili litakaporekebishwa, skrini hubaki na usuli wa mandhari.</string>
     <string name="air_appearance_refused_too_large">Faili hili ni kubwa mno kuwa mwonekano wa Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Hii si faili la mwonekano wa Khandaq.</string>
     <string name="air_appearance_refused_damaged">Mwonekano huu umeharibika na hauwezi kuletwa.</string>

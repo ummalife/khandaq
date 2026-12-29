@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">QR kodu skan et</string>
     <string name="air_appearance_apply_replaces">«Tətbiq et» mövzunuzu, rənglərinizi, divar kağızınızı və mətn ayarlarınızı əvəz edəcək. Ayrı-ayrı çatların divar kağızları dəyişməyəcək.</string>
     <string name="air_appearance_photo_not_included">Foto daxil edilməyib: divar kağızınız olduğu kimi qalacaq.</string>
+    <string name="air_appearance_screens_until_fixed">Bu düzəldilənə qədər ekranlar mövzunun fonunu saxlayır.</string>
     <string name="air_appearance_refused_too_large">Bu fayl Khandaq görünüşü olmaq üçün çox böyükdür.</string>
     <string name="air_appearance_refused_not_appearance">Bu, Khandaq görünüş faylı deyil.</string>
     <string name="air_appearance_refused_damaged">Bu görünüş zədələnib və onu idxal etmək olmur.</string>

@@ -11,6 +11,7 @@
     <string name="air_appearance_scan_code">Ka kóòdù QR</string>
     <string name="air_appearance_apply_replaces">“Lò ó” yóò rọ́pò àkòrí, àwọn àwọ̀, àwòrán ẹ̀yìn àti ètò ọ̀rọ̀ yín. Àwọn àwòrán ẹ̀yìn ìjíròrò kọ̀ọ̀kan kò ní yí padà.</string>
     <string name="air_appearance_photo_not_included">A kò fi fọ́tò kún un: àwòrán ẹ̀yìn yín yóò wà bí ó ṣe wà.</string>
+    <string name="air_appearance_screens_until_fixed">Títí a ó fi ṣàtúnṣe èyí, ojú ìbòjú máa ń lo ẹ̀yìn àkòrí.</string>
     <string name="air_appearance_refused_too_large">Fáìlì yìí ti tóbi jù láti jẹ́ ìrísí Khandaq.</string>
     <string name="air_appearance_refused_not_appearance">Èyí kì í ṣe fáìlì ìrísí Khandaq.</string>
     <string name="air_appearance_refused_damaged">Ìrísí yìí ti bàjẹ́, a kò sì lè kó o wọlé.</string>

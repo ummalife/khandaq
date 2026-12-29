@@ -420,9 +420,6 @@ final class ProfileAppearance
 
     // ---- the person's colours (task 16, stage 2b, part 3; design/DESIGN.md "Your colours") ----
 
-    /** The palettes of the person's colours derived so far, by base, side and seeds: derived once per choice and side. */
-    private static final Map<String, int[]> derived = new HashMap<>();
-
     /**
      * Task 56 (level 4): what the app draws of the person's colours, by base, side, seeds and whether this device
      * draws screens: worked out once per choice and side.
@@ -509,24 +506,21 @@ final class ProfileAppearance
         return made;
     }
 
-    /** The palette of a person's seeds over a base on a side, derived once and kept while the process lives. */
-    @NonNull
-    static synchronized int[] customPalette(@NonNull final String base, @NonNull final Map<String, String> seeds,
-                                            @NonNull final String variant)
+    /**
+     * Task 56 (level 5, design/DESIGN.md "Export and import, in detail"): what the app will draw of the person's
+     * colours of {@code document} on a side (light, dark or black) once that document is in force, as it draws those
+     * in force ({@link #customInForce}, {@link #barsInForce}): the palette and the bars of the preview of an import.
+     * Null for an authored theme.
+     */
+    @Nullable
+    static synchronized KqDerive.Palette drawnOf(@NonNull final AppearanceDocument document,
+                                                 @NonNull final String variant)
     {
-        final String key = base + "/" + variant + "/" + seeds;
-        int[] made = derived.get(key);
-        if (made == null)
+        if (!AppearanceDocument.THEME_CUSTOM.equals(document.theme()))
         {
-            if (derived.size() >= 16)
-            {
-                derived.clear();
-            }
-            made = KqDerive.derivePalette(KqDerive.Seeds.of(base, variant).with(KqDerive.colours(seeds)), variant)
-                           .colors;
-            derived.put(key, made);
+            return null;
         }
-        return made;
+        return drawn(document.theme(false).base, document.everySeed(variant), variant).palette;
     }
 
     /**

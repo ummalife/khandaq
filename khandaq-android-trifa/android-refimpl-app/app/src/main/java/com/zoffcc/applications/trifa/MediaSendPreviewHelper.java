@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -301,6 +302,17 @@ public final class MediaSendPreviewHelper
                                          final long friendnum, final String groupId, final boolean activityPeer,
                                          final boolean asFiles)
     {
+        return launchPreviewIfNeeded(activity, data, target, friendnum, groupId, activityPeer, asFiles, null);
+    }
+
+    /**
+     * As above; KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long) {@code topic}: the topic of a send to a
+     * group that is no send of its screen (a share), null for General.
+     */
+    static boolean launchPreviewIfNeeded(final Activity activity, final Intent data, final String target,
+                                         final long friendnum, final String groupId, final boolean activityPeer,
+                                         final boolean asFiles, @Nullable final String topic)
+    {
         final List<Uri> uris = collectUris(data);
         if (uris.isEmpty())
         {
@@ -324,20 +336,17 @@ public final class MediaSendPreviewHelper
         {
             preview.putParcelableArrayListExtra(EXTRA_AS_FILES, new ArrayList<>(uris));
         }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the topic the send goes into, as it goes: a
+        // send of the group's screen into the place on screen (sendConfirmedMedia), any other into its own.
+        final String sendTopic = !TARGET_GROUP.equals(target) ? null
+                                 : (activityPeer ? HelperFileReply.topicForGroupSend(groupId) : topic);
+        if (sendTopic != null)
+        {
+            preview.putExtra(EXTRA_TOPIC, sendTopic);
+        }
         grantUriReadPermissions(preview, activity, uris);
         activity.startActivityForResult(preview, REQUEST_PREVIEW);
         return true;
-    }
-
-    /**
-     * As above; KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long) {@code topic}: the topic of a send to a
-     * group that is no send of its screen (a share), null for General. Stub here.
-     */
-    static boolean launchPreviewIfNeeded(final Activity activity, final Intent data, final String target,
-                                         final long friendnum, final String groupId, final boolean activityPeer,
-                                         final boolean asFiles, @Nullable final String topic)
-    {
-        return launchPreviewIfNeeded(activity, data, target, friendnum, groupId, activityPeer, asFiles);
     }
 
     public static void handlePreviewResult(final Activity activity, final Intent data,
@@ -958,11 +967,22 @@ public final class MediaSendPreviewHelper
     /**
      * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the bytes of the rows a caption of a group's batch
      * is written in, in the topic {@code topic} (null for none), each one message of the group as
-     * writeWaitingGroupCaption writes it, the block of the topic opening each; none for no caption. Stub here.
+     * writeWaitingGroupCaption writes it, the block of the topic opening each; none for no caption.
      */
     static List<byte[]> groupCaptionMessages(@Nullable final String caption, @Nullable final String topic)
     {
-        return new ArrayList<>();
+        final List<byte[]> messages = new ArrayList<>();
+        if ((caption == null) || caption.trim().isEmpty())
+        {
+            return messages;
+        }
+        final String trimmed = caption.trim();
+        final String block = ForumTopicRules.blockFor(topic);
+        for (final int[] part : AirGroupModel.textParts(trimmed, trimmed, topic))
+        {
+            messages.add((block + trimmed.substring(part[0], part[1])).getBytes(StandardCharsets.UTF_8));
+        }
+        return messages;
     }
 
     /**

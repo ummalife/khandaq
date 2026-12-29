@@ -757,9 +757,12 @@ public class ShareActivity extends KqActivity
         previewChatId = id;
         previewChatType = type;
         previewPlace = place;
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): with the topic of the send, for the room of its
+        // caption.
         if (MediaSendPreviewHelper.launchPreviewIfNeeded(this, shared,
                 group ? MediaSendPreviewHelper.TARGET_GROUP : MediaSendPreviewHelper.TARGET_FRIEND,
-                group ? -1 : tox_friend_by_public_key__wrapper(id), group ? id : null, false))
+                group ? -1 : tox_friend_by_public_key__wrapper(id), group ? id : null, false, false,
+                topicOf(place)))
         {
             return true;
         }

@@ -118,11 +118,15 @@ picture, section 7).
 - **Android** (next): the same set and the same cases, read from the vectors by its tests.
 - **The desktop** (after Android): the same.
 
-Version 2 (section 5) goes in the same order. **iOS** first, in each list that draws a chat's row: the list of chats
-of the phone and of the iPad, and the list of topics. **Android** next, by the same vectors; its row drew the glyph of
-a photo, a video and a voice message already. **The desktop** after the phones; its set of glyphs (`img/air`) gains
-`images`. Each reads `tools/chatlist-line/caption_vectors.json` in its tests, its logs built as its tests of
-`tools/replies` build them.
+Version 2 (section 5) goes in the same order. **iOS** first, in each list that draws a chat's row:
+`ChatListMedia.of`, the glyph of the kind and the caption the conversation shows with the picture or the album, found
+among the rows its log shows around the message, through `ChatListContent.preview` in the list of chats of the phone
+(`AirListDataSource`, `AirRowCell`) and of the iPad (`ChatListTableManager`, `ChatListCell`) and in the list of
+topics (`ForumTopicListController`); the glyph drawn by `ChatListMedia.drawn`, the kind before the words for a screen
+reader (`ChatListMedia.spokenKind`). **Android** next, by the same vectors; its row drew the glyph of a photo, a
+video and a voice message already. **The desktop** after the phones; its set of glyphs (`img/air`) gains `images`.
+Each reads `tools/chatlist-line/caption_vectors.json` in its tests, its logs built as its tests of `tools/replies`
+build them.
 
 ## 7. Not in this version
 

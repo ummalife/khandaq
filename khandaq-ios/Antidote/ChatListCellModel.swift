@@ -30,4 +30,9 @@ class ChatListCellModel: BaseCellModel {
     var reactionCount: Int = 0
     var reactionEmoji: String?
     var mentionCount: Int = 0
+    /// KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rules 9 and 12): the glyph the message opens with, of a photo, a
+    /// video, a voice message or an album, and what the message is when it says the words of a caption
+    /// (ChatListMedia); nil for none.
+    var messageGlyph: ChatListMedia.Glyph?
+    var messageKind: String?
 }

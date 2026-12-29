@@ -16,8 +16,9 @@ final class ChatListFileLineTests: XCTestCase {
         let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
         chat.lastMessage = try fileMessage(androidGroupVoice, outgoing: false)
 
+        // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): after the glyph of a voice message.
         XCTAssertEqual(ChatListContent.preview(in: chat, friend: nil),
-                       ChatListContent.Preview(text: String(localized: "voice_message_label"), kind: .message))
+                       ChatListContent.Preview(text: String(localized: "voice_message_label"), kind: .message, glyph: .mic))
     }
 
     func testOurVoiceNoteToAPersonIsAVoiceMessageInTheList() throws {

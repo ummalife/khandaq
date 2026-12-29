@@ -193,6 +193,11 @@ final class AirRowCell: UITableViewCell {
                 showPreview(of: entry)
             }
         }
+        // KHANDAQ (inbox #256): the glyph of the preview holds the ink it was drawn in (ChatListMedia.ink).
+        else if let entry = entry, entry.previewGlyph != nil,
+                traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            showPreview(of: entry)
+        }
     }
 
     /// The height of a row of the list at least: its token, grown with its two lines at the system's text size
@@ -288,7 +293,8 @@ final class AirRowCell: UITableViewCell {
 
     private func showPreview(of entry: AirEntry) {
         let font = KQFont.font(.label, weight: 400)
-        previewLabel.attributedText = AirRowCell.previewText(for: entry, font: font, color: AirRowCell.previewColor(for: entry))
+        previewLabel.attributedText = AirRowCell.previewText(for: entry, font: font, color: AirRowCell.previewColor(for: entry),
+                                                             traits: traitCollection)
         previewLabel.isHidden = entry.preview.isEmpty
     }
 
@@ -315,14 +321,19 @@ final class AirRowCell: UITableViewCell {
 
     /// The last message as the row draws it: in a group, the member who wrote it at 600 in ink, isolated in its own
     /// direction, then the dot between them (ForwardHeaders.dot, as a hit of the search) and the message (on Android
-    /// AirRowPreview.line).
-    static func previewText(for entry: AirEntry, font: UIFont, color: UIColor) -> NSAttributedString {
+    /// AirRowPreview.line). KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): the glyph of a photo, a video, a voice
+    /// message or an album before the message, in the second ink of `traits` whatever the colour of the words.
+    static func previewText(for entry: AirEntry, font: UIFont, color: UIColor,
+                            traits: UITraitCollection? = nil) -> NSAttributedString {
         let text = NSMutableAttributedString()
         if !entry.previewAuthor.isEmpty {
             let strong = KQFont.font(.label, weight: 600)
             text.append(NSAttributedString(string: NameDisplay.isolate(entry.previewAuthor),
                                            attributes: [.font: strong, .foregroundColor: KQColor.ink]))
             text.append(NSAttributedString(string: ForwardHeaders.dot, attributes: [.font: font, .foregroundColor: color]))
+        }
+        if let glyph = entry.previewGlyph {
+            text.append(ChatListMedia.drawn(glyph, font: font, color: color, ink: ChatListMedia.ink(for: traits)))
         }
         text.append(NSAttributedString(string: entry.preview, attributes: [.font: font, .foregroundColor: color]))
         return text
@@ -440,8 +451,10 @@ final class AirRowCell: UITableViewCell {
         if !entry.previewAuthor.isEmpty && !entry.preview.isEmpty {
             parts.append(NameDisplay.spokenName(entry.previewAuthor))
         }
+        // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 12): the words of a caption after what their message is, as a
+        // label and what it labels ("Photo: The sea"); the glyph says nothing.
         if !entry.preview.isEmpty {
-            parts.append(entry.preview)
+            parts.append(entry.previewKind.map { $0 + join.afterLabel + entry.preview } ?? entry.preview)
         }
         if entry.transitCount > 0 {
             parts.append(String(localized: "air_transit_format", entry.transitCount))

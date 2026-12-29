@@ -231,13 +231,14 @@ final class ChatListLineTimeTests: XCTestCase {
         chat.lastMessage = caption
         try realm.commitWriteTransaction()
 
+        // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 11): after the glyph of an album.
         XCTAssertEqual(ChatListContent.preview(in: chat, friend: friend),
-                       ChatListContent.Preview(text: holds, kind: .message), "the caption came last")
+                       ChatListContent.Preview(text: holds, kind: .message, glyph: .images), "the caption came last")
         realm.beginWriteTransaction()
         chat.lastMessage = items[2]
         try realm.commitWriteTransaction()
         XCTAssertEqual(ChatListContent.preview(in: chat, friend: friend),
-                       ChatListContent.Preview(text: holds, kind: .message), "an item came last")
+                       ChatListContent.Preview(text: holds, kind: .message, glyph: .images), "an item came last")
     }
 
     // MARK: - A profile of its own

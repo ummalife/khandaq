@@ -165,6 +165,8 @@ extension ChatListTableManager: UITableViewDataSource {
             let preview = lastMessagePreview(in: chat, friend: nil)
             model.message = preview.text
             model.isDraft = preview.isDraft
+            model.messageGlyph = preview.glyph
+            model.messageKind = preview.kind
             model.dateText = dateText(for: chat)
             model.isUnread = chatShowsUnreadIndicator(for: chat,
                                                       privateUnreadCount: AirHiddenMembers.privateUnread(in: chat, groups: submanagerGroups,
@@ -240,6 +242,8 @@ extension ChatListTableManager: UITableViewDataSource {
             let preview = lastMessagePreview(in: chat, friend: nil)
             model.message = preview.text
             model.isDraft = preview.isDraft
+            model.messageGlyph = preview.glyph
+            model.messageKind = preview.kind
             model.dateText = dateText(for: chat)
             // KHANDAQ (#41): keep the row dot consistent with the numeric badge / tab badge — both
             // ignore outgoing & system messages (the core hasUnreadMessages() is date-only).
@@ -275,6 +279,8 @@ extension ChatListTableManager: UITableViewDataSource {
         let preview = lastMessagePreview(in: chat, friend: friend)
         model.message = preview.text
         model.isDraft = preview.isDraft
+        model.messageGlyph = preview.glyph
+        model.messageKind = preview.kind
         model.dateText = dateText(for: chat)
 
         model.status = UserStatus(connectionStatus: connectionStatus, userStatus: userStatus)
@@ -764,9 +770,13 @@ private extension ChatListTableManager {
         return lastMessagePreview(in: chat, friend: friend).text
     }
 
-    func lastMessagePreview(in chat: OCTChat, friend: OCTFriend?) -> (text: String, isDraft: Bool) {
-        let preview = ChatListContent.preview(in: chat, friend: friend)
-        return (preview.text, preview.kind == .draft)
+    /// KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): with the glyph of a photo, a video, a voice message or an
+    /// album and what it is when the line says the words of its caption, read with the groups as the list of the phone
+    /// reads them (ChatListMedia).
+    func lastMessagePreview(in chat: OCTChat, friend: OCTFriend?)
+        -> (text: String, isDraft: Bool, glyph: ChatListMedia.Glyph?, kind: String?) {
+        let preview = ChatListContent.preview(in: chat, friend: friend, groups: submanagerGroups)
+        return (preview.text, preview.kind == .draft, preview.glyph, preview.spokenKind)
     }
 
     func dateTextFromDate(_ date: Date) -> String {

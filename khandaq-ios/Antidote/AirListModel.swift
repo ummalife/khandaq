@@ -602,6 +602,12 @@ struct AirEntry: Equatable {
     var topicGlyph: String?
     /// KHANDAQ (GRP-16 stage 3, rule 43): the topic of the row is closed: a lock after its preview, and so it is said.
     var isClosedTopic = false
+    /// KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): the glyph the preview opens with, after the member and the
+    /// dot: of a photo, a video, a voice message or an album; nil for any other preview.
+    var previewGlyph: ChatListMedia.Glyph?
+    /// KHANDAQ (inbox #256, rule 12): what the message is ("Photo", "Album: 5 photos") when the preview is the words of
+    /// its caption: said before them, as a label; nil otherwise.
+    var previewKind: String?
 
     /// KHANDAQ (0.2.60): Khandaq Community, the one group pinned, whose tile is the logo of the app.
     var isCommunity: Bool {

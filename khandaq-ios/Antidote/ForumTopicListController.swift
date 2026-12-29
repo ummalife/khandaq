@@ -296,6 +296,10 @@ final class ForumTopicListController: UIViewController {
             entry.topicGlyph = place == .general ? ForumTopicScreens.generalGlyph
                                                  : ForumTopicScreens.glyph(of: topic, shownTitle: title)
             entry.isClosedTopic = topic?.closed ?? false
+            // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rules 9 and 12): the glyph of a photo, a video, a voice message
+            // or an album, and what it is when the line says the words of its caption; a draft has none.
+            entry.previewGlyph = preview.glyph
+            entry.previewKind = preview.spokenKind
             let summary = ChatBadges(marks: badges.marks.filter { standsIn(place, message: $0.message, realm: realm) })
                 .summary
             entry.reactionCount = summary.reactions

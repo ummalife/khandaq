@@ -4699,34 +4699,9 @@ AirBubble::RunEntry ChatWidget::runEntryOf(const ChatLine& line, const ChatLogIt
 
 bool ChatWidget::isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const
 {
-    const ChatLogItem& fileItem = chatLog.at(fileIdx);
-    const ChatLogItem& item = chatLog.at(idx);
-    if (fileItem.getContentType() != ChatLogItem::ContentType::fileTransfer
-        || item.getContentType() != ChatLogItem::ContentType::message) {
-        return false;
-    }
-    const Message& message = item.getContentAsMessage().message;
-    if (message.isAction || (groupChat && !chatLog.privateEntry(idx).isNull())) {
-        return false;
-    }
-    // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded picture's
-    // caption is the words of its line; it takes no other, and a line is no other picture's.
-    ChatLogIdx line{0};
-    if (fileLines->lineOf(fileIdx, &line)) {
-        return line == idx && isPictureLine(idx);
-    }
-    ChatLogIdx file{0};
-    if (fileLines->fileOf(idx, &file)
-        || Air::FileLine::saysALineFollows(fileItem.getContentAsFile().file.resumeFileId)
-        || (personChat && Air::FileLine::isLineTag(message.wireId))) {
-        return false;
-    }
-    // KHANDAQ (01.12.2026): nobody knows whose words an author who is not confirmed said (K-01).
-    if (fileItem.isAuthorUnconfirmed() || item.isAuthorUnconfirmed()) {
-        return false;
-    }
-    return Air::isCaption(runKeyOf(fileItem), fileItem.getContentAsFile().file.fileName,
-                          runKeyOf(item), message.content);
+    // KHANDAQ (inbox #256): by the rule the line of the chat's row reads too.
+    return ChatFileLines::isCaptionOf(chatLog, fileLines.get(), personChat, groupChat, fileIdx, idx,
+                                      [this](const ChatLogItem& item) { return runKeyOf(item); });
 }
 
 bool ChatWidget::shouldRenderMessage(ChatLogIdx idx) const
@@ -5782,15 +5757,7 @@ Air::ForwardShown ChatWidget::lineOverFile(ChatLogIdx idx) const
 
 bool ChatWidget::isPictureLine(ChatLogIdx idx) const
 {
-    ChatLogIdx file{0};
-    if (!fileLines->fileOf(idx, &file)) {
-        return false;
-    }
-    const Air::FileKind kind = Air::fileKindOf(chatLog.at(file).getContentAsFile().file.fileName);
-    const QString words = Air::FileLine::lineWords(
-        AirStrings::transcriptWords(chatLog.at(idx).getContentAsMessage().message.content));
-    return (kind == Air::FileKind::Photo || kind == Air::FileKind::Video)
-           && !words.trimmed().isEmpty();
+    return fileLines->isPictureLine(idx);
 }
 
 bool ChatWidget::isBareFileLine(ChatLogIdx idx) const

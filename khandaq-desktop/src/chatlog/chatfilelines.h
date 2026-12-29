@@ -19,11 +19,13 @@
 
 #pragma once
 
+#include "src/model/air/airconversation.h"
 #include "src/model/air/airfileline.h"
 #include "src/model/ichatlog.h"
 
 #include <QString>
 
+#include <functional>
 #include <map>
 #include <vector>
 
@@ -60,6 +62,26 @@ public:
     bool fileOf(ChatLogIdx idx, ChatLogIdx* file) const;
     /** Every file with its line, by the file. */
     const std::map<ChatLogIdx, ChatLogIdx>& files() const;
+    /**
+     * KHANDAQ (inbox #171): whether the entry at idx is the line of a forwarded photo or video with
+     * words, which stand under it as its caption, without the header its file shows.
+     */
+    bool isPictureLine(ChatLogIdx idx) const;
+
+    /**
+     * KHANDAQ (inbox #44; inbox #256, docs/CHATLIST-LINE.md rule 10): whether the text at idx of
+     * log is the caption of the photo or the video at fileIdx, the entry shown right before it
+     * (Air::isCaption), by what the two entries are: the transcript shows it in the run of the
+     * photo, its author not named again (ChatWidget::isCaptionOf), and the line of the chat's row
+     * reads it so (AirChatListMedia). An action, and a private message in the feed of a group, are
+     * no caption. lines: the lines of the forwarded files the transcript draws, whose photo or
+     * video takes the words of its line as its caption and no other; null for the list of chats,
+     * which shows the line of a forward as its own (section 7 there). groupChat: a group's log.
+     * keyOf: the run of an entry (ChatWidget::runKeyOf).
+     */
+    static bool isCaptionOf(const IChatLog& log, const ChatFileLines* lines, bool personChat,
+                            bool groupChat, ChatLogIdx fileIdx, ChatLogIdx idx,
+                            const std::function<Air::RunKey(const ChatLogItem&)>& keyOf);
 
     /** The row of an item as Air::FileLine reads it; false for one that is no file and no text. */
     static bool rowOf(const ChatLogItem& item, bool forOne, bool personChat,

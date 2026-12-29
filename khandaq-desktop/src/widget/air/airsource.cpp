@@ -39,6 +39,7 @@
 #include "src/model/ichatlog.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
+#include "src/widget/air/airchatlistmedia.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airstrings.h"
@@ -85,6 +86,27 @@ QString textLine(const Message& message, bool group)
         return AirStrings::albumText(album.count, album.videos);
     }
     return AirStrings::text(Text::PreviewNoWords);
+}
+
+/**
+ * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): the row shows the line of the last
+ * message: its words, the glyph of a picture, a voice message or an album and what is heard.
+ */
+void showLine(Air::Entry& entry, const AirSource::RowLine& line)
+{
+    entry.preview = line.preview;
+    entry.previewStyle = Air::PreviewStyle::Message;
+    entry.previewGlyph = line.glyph;
+    entry.glyphAt = line.glyphAt;
+    entry.previewSpoken = line.spoken;
+}
+
+/** KHANDAQ (inbox #256): a draft or typing in the line has no glyph, and is heard as it reads. */
+void dropGlyph(Air::Entry& entry)
+{
+    entry.previewGlyph.clear();
+    entry.glyphAt = 0;
+    entry.previewSpoken.clear();
 }
 
 Air::Delivery fileDelivery(ToxFile::FileStatus status)
@@ -168,6 +190,21 @@ AirSource::RowLine AirSource::rowLine(const IChatLog& log, size_t first, size_t 
 {
     RowLine line;
     const ChatLogItem& item = log.at(ChatLogIdx(index));
+    // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): a photo, a video, a voice message and
+    // an album open with the glyph of their kind, and the caption the conversation shows with a
+    // picture or an album as one message says its words, whichever of the two is the last.
+    AirChatListMedia::Line media;
+    const ChatLogIdx oldest(first);
+    if (AirChatListMedia::lineOf(log, oldest, ChatLogIdx(index), personChat, group, &media)) {
+        const QString words = media.text();
+        line.preview = rowWords(item, named, words);
+        line.glyph = media.glyph;
+        line.glyphAt = line.preview.size() - words.size();
+        const QString spoken = media.spoken();
+        line.spoken = spoken == words ? QString() : rowWords(item, named, spoken);
+        line.caption = media.caption;
+        return line;
+    }
     switch (item.getContentType()) {
     case ChatLogItem::ContentType::message:
         line.preview = rowWords(item, named, textLine(item.getContentAsMessage().message, group));
@@ -191,8 +228,6 @@ AirSource::RowLine AirSource::rowLine(const IChatLog& log, size_t first, size_t 
     case ChatLogItem::ContentType::systemMessage:
         break;
     }
-    Q_UNUSED(first);
-    Q_UNUSED(personChat);
     return line;
 }
 
@@ -404,8 +439,7 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
         // message; the row keeps its place by when the chat was last active. It said that time.
     } else {
         entry.kind = Air::EntryKind::Direct;
-        entry.preview = conversation.preview;
-        entry.previewStyle = Air::PreviewStyle::Message;
+        showLine(entry, conversation.line);
         entry.lastDelivery = conversation.lastPending
                                  ? Air::outgoingTextDelivery(false, true, entry.reach.isLive())
                                  : conversation.delivery;
@@ -428,6 +462,7 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
         entry.preview = AirStrings::text(Text::Typing);
         entry.previewStyle = Air::PreviewStyle::Typing;
         entry.lastDelivery = Air::Delivery::None;
+        dropGlyph(entry);
     }
     entry.unreadCount = unreadFor(entry.id, frnd.getEventFlag());
     showBadges(entry, key);
@@ -460,8 +495,7 @@ Air::Entry AirSource::groupEntry(Group& group, const IChatLog* log, const QSet<Q
     entry.transitCount = conversation.undelivered;
     if (conversation.hasItem) {
         entry.activity = std::max<qint64>(0, conversation.lastTime.toMSecsSinceEpoch());
-        entry.preview = conversation.preview;
-        entry.previewStyle = Air::PreviewStyle::Message;
+        showLine(entry, conversation.line);
         entry.lastDelivery = conversation.delivery;
         entry.timeText = timeText(conversation.shownTime);
     } else {
@@ -488,8 +522,7 @@ Air::Entry AirSource::savedEntry(const QSet<QString>& favorites) const
     const Conversation conversation = notes ? read(*notes, false, false) : Conversation{};
     if (conversation.hasItem) {
         entry.activity = std::max<qint64>(0, conversation.lastTime.toMSecsSinceEpoch());
-        entry.preview = conversation.preview;
-        entry.previewStyle = Air::PreviewStyle::Message;
+        showLine(entry, conversation.line);
         entry.timeText = timeText(conversation.shownTime);
     } else {
         // Nothing written yet: the row says where notes stay.
@@ -515,6 +548,7 @@ void AirSource::showDraft(Air::Entry& entry) const
     entry.previewStyle = Air::PreviewStyle::Draft;
     // A draft has no mark in front of it: nothing of it went anywhere.
     entry.lastDelivery = Air::Delivery::None;
+    dropGlyph(entry);
 }
 
 int AirSource::unreadFor(const QString& entryId, bool hasEvent)
@@ -611,8 +645,7 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group, bool pe
                 result.hasItem = true;
                 result.lastTime = message.message.timestamp;
                 result.shownTime = shownTime(message.message);
-                result.preview =
-                    rowLine(log, start, index, group && !outgoing, personChat, group).preview;
+                result.line = rowLine(log, start, index, group && !outgoing, personChat, group);
                 result.delivery =
                     outgoing ? ownTextDelivery(log, index, group) : Air::Delivery::None;
                 result.lastPending = pending;
@@ -628,8 +661,7 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group, bool pe
                 // KHANDAQ (GRP-24): a file of a member says when it was sent; the row keeps its
                 // place by when it came (lastTime).
                 result.shownTime = shownTime(file);
-                result.preview =
-                    rowLine(log, start, index, group && !outgoing, personChat, group).preview;
+                result.line = rowLine(log, start, index, group && !outgoing, personChat, group);
                 result.delivery = outgoing ? fileDelivery(file.file.status) : Air::Delivery::None;
                 result.lastFileMoving = result.delivery == Air::Delivery::Sent;
             }

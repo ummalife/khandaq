@@ -3205,7 +3205,9 @@ QString spokenRow(const Air::Entry& entry)
     if (entry.previewStyle == Air::PreviewStyle::Message) {
         parts.append(deliveryText(entry.lastDelivery));
     }
-    parts.append(entry.preview);
+    // KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 12): a picture or an album with its caption
+    // is heard as what it is, then the words.
+    parts.append(entry.previewSpoken.isEmpty() ? entry.preview : entry.previewSpoken);
     if (entry.transitCount > 0) {
         parts.append(text(Text::TransitFlag).arg(appNumber(entry.transitCount)));
     }

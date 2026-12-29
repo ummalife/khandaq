@@ -298,6 +298,13 @@ private:
     void paintTile(QPainter& painter, const QRect& tile, const QString& title, int tone,
                    Air::EntryKind kind, bool pending, const QString& photoKey) const;
     int paintFlags(QPainter& painter, const Air::Entry& entry, const QRect& area) const;
+    /**
+     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md rule 9): the line of entry in box, in the
+     * painter's font and pen, with the glyph of its picture, its voice message or its album where
+     * it stands in the words (Air::Entry::glyphAt), a space after it, in the order the words read;
+     * the words cut at their end, never the glyph.
+     */
+    void paintGlyphLine(QPainter& painter, const Air::Entry& entry, const QRect& box) const;
     void paintActionButton(QPainter& painter, const QRect& rect, const QString& icon, bool hot) const;
     void paintTextButton(QPainter& painter, const QRect& rect, const QString& text, bool ink,
                          bool hot) const;

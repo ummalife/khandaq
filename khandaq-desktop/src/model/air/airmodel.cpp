@@ -399,6 +399,8 @@ bool Entry::operator==(const Entry& other) const
 {
     return id == other.id && kind == other.kind && title == other.title && reach == other.reach
            && preview == other.preview && previewStyle == other.previewStyle
+           && previewGlyph == other.previewGlyph && glyphAt == other.glyphAt
+           && previewSpoken == other.previewSpoken
            && lastDelivery == other.lastDelivery && timeText == other.timeText
            && activity == other.activity && transitCount == other.transitCount
            && unreadCount == other.unreadCount && isFavorite == other.isFavorite

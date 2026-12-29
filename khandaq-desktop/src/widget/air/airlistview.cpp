@@ -91,6 +91,19 @@ QString flatText(QString text)
 }
 
 /**
+ * KHANDAQ (inbox #256): text in rect, laid out in direction, the way AirPaint::ownText lays out a
+ * text in its own: a part of a line goes in the direction of the whole of it.
+ */
+void textIn(QPainter& painter, const QRect& rect, int flags, const QString& text,
+            Qt::LayoutDirection direction)
+{
+    const Qt::LayoutDirection interfaceDirection = painter.layoutDirection();
+    painter.setLayoutDirection(direction);
+    painter.drawText(rect, flags, text);
+    painter.setLayoutDirection(interfaceDirection);
+}
+
+/**
  * About the narrowest width that wraps text into as many lines as width does, so the lines come out
  * even and no word is left alone on the last one. A few pixels of slack keep the painter, whose
  * glyph positions may round differently from these metrics, on the same breaks.
@@ -1743,6 +1756,46 @@ void AirListView::paintTile(QPainter& painter, const QRect& tile, const QString&
     painter.drawText(tile, Qt::AlignCenter, Air::initials(title));
 }
 
+void AirListView::paintGlyphLine(QPainter& painter, const Air::Entry& entry, const QRect& box) const
+{
+    const QFontMetrics metrics(painter.font());
+    const int space = metrics.horizontalAdvance(QLatin1Char(' '));
+    const int side = Size::iconSmall;
+    const int at = std::max(0, std::min(entry.glyphAt, entry.preview.size()));
+    // In the direction of the whole line, as it reads without the glyph (AirPaint::ownText).
+    const Qt::LayoutDirection direction = AirPaint::ownDirection(flatText(entry.preview));
+    const Qt::Alignment fromStart =
+        QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
+    const int flags = static_cast<int>(fromStart) | Qt::TextDontClip;
+    // A member's name and its colon before the glyph, cut only when they fill the row alone; the
+    // words after it take what is left.
+    const int room = box.width() - side - space;
+    const QString name = flatText(entry.preview.left(at));
+    const QString lead = metrics.elidedText(name, Qt::ElideRight, std::max(0, room - space));
+    const int leadWidth = lead.isEmpty() ? 0 : metrics.horizontalAdvance(lead) + space;
+    const QString rest = flatText(entry.preview.mid(at));
+    const QString words = metrics.elidedText(rest, Qt::ElideRight, std::max(0, room - leadWidth));
+    const int wordsWidth = metrics.horizontalAdvance(words);
+    // From the start of the row in the order they read: when the words read the other way round,
+    // they stand at the start as without the glyph, the glyph and the name past their far end.
+    const bool sameWay = direction == layoutDirection();
+    const int leadX = sameWay ? 0 : wordsWidth + space + side + space;
+    const int glyphX = sameWay ? leadWidth : wordsWidth + space;
+    const int wordsX = sameWay ? leadWidth + side + space : 0;
+    // Centred on the letters: half the height of a capital over the line the words stand on.
+    const int lineTop = box.top() + (box.height() - metrics.height()) / 2;
+    const int glyphTop = lineTop + metrics.ascent() - (metrics.capHeight() + side) / 2;
+    const QPixmap glyph =
+        air().icon(entry.previewGlyph, air().color(Color::Ink2), side, devicePixelRatioF());
+    painter.drawPixmap(visual(QRect(box.left() + glyphX, glyphTop, side, side)).topLeft(), glyph);
+    if (!lead.isEmpty()) {
+        const QRect leadRect(box.left() + leadX, box.top(), leadWidth - space, box.height());
+        textIn(painter, visual(leadRect), flags, lead, direction);
+    }
+    const QRect wordsRect(box.left() + wordsX, box.top(), wordsWidth, box.height());
+    textIn(painter, visual(wordsRect), flags, words, direction);
+}
+
 int AirListView::paintFlags(QPainter& painter, const Air::Entry& entry, const QRect& area) const
 {
     // Laid out from the end of the line backwards: unread (or the pin) at the very end, then @,
@@ -2032,10 +2085,19 @@ void AirListView::paintEntry(QPainter& painter, const Line& line, const QRect& r
         painter.setFont(previewFont);
         painter.setPen(entry.previewStyle == Air::PreviewStyle::Message ? air().color(Color::Ink2)
                                                                         : air().color(Color::Ink3));
-        AirPaint::ownText(painter, visual(QRect(x, bottomLine, previewWidth, labelHeight)),
-                          QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter),
-                          QFontMetrics(previewFont)
-                              .elidedText(flatText(entry.preview), Qt::ElideRight, previewWidth));
+        const QFontMetrics previewMetrics(previewFont);
+        const QRect previewArea(x, bottomLine, previewWidth, labelHeight);
+        // KHANDAQ (inbox #256): a row too narrow for the glyph and a space shows the words alone.
+        const int glyphRoom = Size::iconSmall + previewMetrics.horizontalAdvance(QLatin1Char(' '));
+        if (!entry.previewGlyph.isEmpty() && previewWidth >= glyphRoom) {
+            paintGlyphLine(painter, entry, previewArea);
+        } else {
+            const QString shown =
+                previewMetrics.elidedText(flatText(entry.preview), Qt::ElideRight, previewWidth);
+            const Qt::Alignment fromStart =
+                QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
+            AirPaint::ownText(painter, visual(previewArea), fromStart, shown);
+        }
     }
 
     if (isHovered && !choosing) {

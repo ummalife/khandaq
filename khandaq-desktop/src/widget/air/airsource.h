@@ -258,7 +258,8 @@ private:
          * (shownTime), which the row says: a text of a person that came late, when it was sent.
          */
         QDateTime shownTime;
-        QString preview;
+        /** The line of the last item (rowLine). */
+        RowLine line;
         Air::Delivery delivery = Air::Delivery::None;
         /** The last item is our own message still waiting for its receipt. */
         bool lastPending = false;

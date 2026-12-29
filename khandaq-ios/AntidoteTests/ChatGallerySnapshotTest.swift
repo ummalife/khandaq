@@ -9,6 +9,14 @@ import XCTest
 /// videos as three tiles to a row by day, each day's block rounded, the marks of what is not here; Files and Voice
 /// messages as rows on the card of their day; in the light, in the dark and in Arabic.
 final class ChatGallerySnapshotTest: SnapshotBaseTest {
+    /// KHANDAQ (30.12.2026, main): the share of the pixels of a picture of Photos and videos that may differ from its
+    /// reference (FBSnapshotTestCase's tolerance). On the simulator of iOS 26.5 the six pictures of that tab differ
+    /// from their references in 2 to 7 of their 2,667,600 pixels, each by one step of a channel at the edge of a photo,
+    /// the same pixels in each of five runs (windows d and w2, 29.12.2026). At 0.00001 up to 26 pixels of a picture may
+    /// differ: a picture that differs in 27 or more stays red. The smallest mark of these pictures, the arrow on the
+    /// video offered, moved by 1 pt up or down changes 354 of their pixels, sideways 550 (counted from the pictures).
+    /// The pictures of Files and Voice messages stay exact.
+    private static let mediaTolerance: CGFloat = 0.00001
     private let start: TimeInterval = 1_800_000_000
     private var directories: [URL] = []
     private var kept: [AnyObject] = []
@@ -149,7 +157,8 @@ final class ChatGallerySnapshotTest: SnapshotBaseTest {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         }
         navigation.view.layoutIfNeeded()
-        FBSnapshotVerifyView(navigation.view, identifier: identifier, file: testFile, line: line)
+        let tolerance = tab == .media ? ChatGallerySnapshotTest.mediaTolerance : 0
+        FBSnapshotVerifyView(navigation.view, identifier: identifier, tolerance: tolerance, file: testFile, line: line)
         window.isHidden = true
         self.window = nil
     }

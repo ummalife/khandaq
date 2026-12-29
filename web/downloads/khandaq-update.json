@@ -51,15 +51,15 @@
           "version": "1.4.45"
         },
         "testflight": {
-          "build": 143058,
+          "build": 143059,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- Your camera on the newest phones: on a phone with the newest front camera, your own picture in a Video call now stands upright, and the other side sees you upright: with the front camera and with the back camera, the phone upright or on its side. The same goes for a Video message and for Live video in a group. With the phone upright, the picture of that camera is wider than tall for now; a taller one comes later.",
-            "ru": "- Камера на новых телефонах: на телефоне с самой новой фронтальной камерой ваше изображение в видеозвонке теперь стоит прямо, и собеседник видит вас прямо: и с фронтальной, и с задней камерой, когда телефон стоит вертикально или лежит на боку. То же при записи «Видеосообщение» и в «Живое видео» группы. Когда телефон стоит вертикально, изображение этой камеры пока шире, чем в высоту; более высокое будет позже."
+            "en": "- Your camera on the newest phones: on a phone with the newest front camera, held upright, your own picture in a Video call is now taller than wide, and the other side sees it taller than wide too. The same goes for Live video in a group. A Video message keeps its round shape.\n- Camera quality: Settings > Calls > Camera quality offers HD, the default, and Full HD, for calls and for the videos you record in Khandaq. Full HD is sharper and takes more data.",
+            "ru": "- Камера на новых телефонах: на телефоне с самой новой фронтальной камерой, который стоит вертикально, ваше изображение в видеозвонке теперь выше, чем в ширину, и собеседник тоже видит его выше, чем в ширину. То же в «Живое видео» группы. «Видеосообщение» остаётся круглым.\n- Качество камеры: «Настройки» > «Звонки» > «Качество камеры» предлагает HD (по умолчанию) и Full HD, для звонков и для видео, которые вы снимаете в Khandaq. Full HD чётче и расходует больше трафика."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-28",
+          "released": "2026-12-29",
           "remindHours": 72,
           "rollout": 100,
           "version": "1.4.46"
@@ -154,5 +154,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1798490358
+  "serial": 1798533234
 }

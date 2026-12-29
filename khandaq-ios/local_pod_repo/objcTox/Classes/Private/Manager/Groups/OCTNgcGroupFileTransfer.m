@@ -459,7 +459,7 @@ typedef NS_ENUM(NSInteger, OCTNgcAloneSend) {
 };
 
 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): one send of a
-// file of ours in chunks, as rule 7 weighs it (ownSendRuleBlock): whether it goes to members alone, which it does from
+// file of ours, as rule 7 weighs it (ownSendRuleBlock): whether it goes to members alone, which it does from
 // the first packet rule 7 decided for its file at to its end, and the members that had its BEGIN alone in it, each by
 // its peer id with the key that peer id named then. On the upload queue alone.
 @interface OCTNgcOwnSendTargets : NSObject
@@ -1252,32 +1252,63 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                      error:error];
     }
 
-    if (progressBlock) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            progressBlock(0.5f);
-        });
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): a file of
+    // one packet goes as a file in chunks goes, as its BEGIN and its one chunk to each member the rule lets it go to,
+    // alone, once rule 7 decides for it: as its send starts, or as the pace lets its 01 11 go. Else its 01 11 goes to
+    // the group, as before.
+    OCTNgcOwnSendTargets *targets = [[OCTNgcOwnSendTargets alloc] initWithRule:rule];
+    if (! [self ownSendGoesAlone:targets groupNumber:groupNumber msgIdHex:msgIdHex]) {
+        if (progressBlock) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                progressBlock(0.5f);
+            });
+        }
+
+        BOOL (^toGroup)(void) = rule ? ^BOOL {
+            return ! [self ownSendGoesAlone:targets groupNumber:groupNumber msgIdHex:msgIdHex];
+        } : nil;
+        BOOL sent = [self sendSingleFileAtPath:filePath
+                                   groupNumber:groupNumber
+                                     chatIdHex:chatIdHex
+                                         msgId:msgId
+                                      msgIdHex:msgIdHex
+                                      fileSize:fileSize
+                                      fileName:[filePath lastPathComponent]
+                                       created:created
+                                          goes:toGroup
+                                       offered:offeredBlock
+                                         error:error];
+
+        if (sent && progressBlock) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                progressBlock(1.0f);
+            });
+        }
+
+        // Its 01 11 did not go only because rule 7 decided for it as the pace let it go: it goes alone below.
+        if (sent || ! targets.alone) {
+            return sent;
+        }
     }
 
-    BOOL sent = [self sendSingleFileAtPath:filePath
-                               groupNumber:groupNumber
-                                 chatIdHex:chatIdHex
-                                     msgId:msgId
-                                  msgIdHex:msgIdHex
-                                  fileSize:fileSize
-                                  fileName:[filePath lastPathComponent]
-                                   created:created
-                                   offered:offeredBlock
-                                     error:error];
-
-    if (sent && progressBlock) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            progressBlock(1.0f);
-        });
-    }
-
-    return sent;
+    return [self sendChunkedFileAtPath:filePath
+                           groupNumber:groupNumber
+                             chatIdHex:chatIdHex
+                                 msgId:msgId
+                              fileSize:fileSize
+                              fileName:[filePath lastPathComponent]
+                               version:version
+                               created:created
+                            noticeWent:noticeWent
+                             keptChunk:keptChunk
+                                  rule:rule
+                               offered:offeredBlock
+                              progress:progressBlock
+                                 error:error];
 }
 
+/// A file of one packet to its group, as its 01 11 and its 02 52 right after it. KHANDAQ (GRP-28, rule 7): its 01 11
+/// goes only while `goes`, asked as the pace lets it go, says YES: NO otherwise, with no error.
 - (BOOL)sendSingleFileAtPath:(NSString *)filePath
                  groupNumber:(uint32_t)groupNumber
                    chatIdHex:(nullable NSString *)chatIdHex
@@ -1286,6 +1317,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                     fileSize:(uint64_t)fileSize
                     fileName:(NSString *)fileName
                      created:(uint32_t)created
+                        goes:(nullable BOOL (^)(void))goes
                      offered:(void (^)(void))offeredBlock
                        error:(NSError **)error
 {
@@ -1315,7 +1347,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): to a group with a member only.
     if (! [self awaitMemberOfGroupNumber:groupNumber msgIdHex:msgIdHex error:error] ||
-        ! [self sendPacedPacket:packet groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex error:error]) {
+        ! [self sendPacedPacket:packet groupNumber:groupNumber chatIdHex:chatIdHex msgIdHex:msgIdHex goes:goes
+                          error:error]) {
         return NO;
     }
 

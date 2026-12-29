@@ -118,7 +118,7 @@ typedef void (^OCTNgcGroupFileTransferIncomingRowBlock)(uint32_t groupNumber,
 
 /**
  * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): what rule 7
- * says of one send of a file of ours in chunks, its first send, a send again or its resume (ownSendRuleBlock): whether
+ * says of one send of a file of ours, its first send, a send again or its resume (ownSendRuleBlock): whether
  * it decides for the file and, while it does, the members the file goes to. The send asks it before each of its
  * packets, on the queue that sends: it answers at once, from what it holds, and never waits for the main thread.
  */
@@ -324,7 +324,7 @@ typedef void (^OCTNgcGroupFileTransferIncomingRowBlock)(uint32_t groupNumber,
 @property (atomic, copy, nullable) void (^privateOfferSentBlock)(uint32_t groupNumber, uint32_t peerId, NSString *msgIdHex);
 /**
  * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): what rule 7
- * says of a send of the file of ours `msgIdHex` that starts (OCTNgcOwnSendRule), which a file in chunks goes by; nil
+ * says of a send of the file of ours `msgIdHex` that starts (OCTNgcOwnSendRule), which the file goes by; nil
  * where it never decides for the file. Asked on the thread of the caller of sendFileAtPath:..., as
  * keptOwnSendPlaceBlock. Before each packet of the send, and again as the pace lets it go, the rule is asked whether it
  * decides, with the privacy of the group read then (groupReadsPrivateBlock). From the first packet it decides at, the
@@ -335,7 +335,9 @@ typedef void (^OCTNgcGroupFileTransferIncomingRowBlock)(uint32_t groupNumber,
  * (privateOfferSentBlock) alone before its next chunk; a member that stopped the file (STOP) gets nothing more of it
  * until it asks for it again, and the send ends as one that went whole once each member left did. With no member to
  * go to for 5 s, the send stops before its next packet, ends with OCTNgcGroupFileTransferErrorNoMember and waits for
- * one. Without it every send goes to the group.
+ * one. Without it every send goes to the group. A file of one packet goes as a file in chunks goes, as its BEGIN and
+ * its one chunk, once the rule decides for it as its send starts or as the pace lets its 01 11 go; else as its 01 11,
+ * to the group.
  */
 @property (atomic, copy, nullable) id<OCTNgcOwnSendRule> _Nullable (^ownSendRuleBlock)(uint32_t groupNumber,
                                                                                        NSString *msgIdHex);

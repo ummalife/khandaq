@@ -69,8 +69,11 @@ public class AppearanceFocusWiringTest
     {
         final Map<String, String[]> compared = new LinkedHashMap<>();
         compared.put("text", new String[]{"TextUtils.equals(text.getText(),next.getText())"});
+        // KHANDAQ (APP-15 level 6): a description of the view's own, not the words a line says for a time (SpokenOnce).
         compared.put("description",
-                     new String[]{"TextUtils.equals(kept.getContentDescription(),fresh.getContentDescription())"});
+                     new String[]{"TextUtils.equals(ownDescription(kept),ownDescription(fresh))",
+                                  "finalObjectspoken=view.getTag(R.id.air_line_spoken);returnspokeninstanceofSpokenOnce"
+                                  + "&&((SpokenOnce)spoken).saying()?null:view.getContentDescription();"});
         compared.put("state description", new String[]{"TextUtils.equals(ViewCompat.getStateDescription(kept),"
                                                        + "ViewCompat.getStateDescription(fresh))"});
         compared.put("checked", new String[]{"keptinstanceofCheckable&&((Checkable)kept).isChecked()!=((Checkable)"
@@ -113,6 +116,9 @@ public class AppearanceFocusWiringTest
                                                "fresh.measure(View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
                                                + ".UNSPECIFIED),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
                                                + ".UNSPECIFIED));returnfresh.getTextAlignment();"});
+        // KHANDAQ (APP-15 level 6): the direction of its words, read once measured (the card of a link).
+        compared.put("text direction", new String[]{"text.getTextAlignment()==drawnAlignment(next)&&text"
+                                                    + ".getTextDirection()==next.getTextDirection()"});
         compared.put("least size", new String[]{"text.getMinHeight()==next.getMinHeight()",
                                                 "text.getMinWidth()==next.getMinWidth()"});
         compared.put("lines", new String[]{"text.getMaxLines()==next.getMaxLines()",
@@ -513,7 +519,8 @@ public class AppearanceFocusWiringTest
         final String same = code(keep, "private static boolean same(@NonNull final View kept, @NonNull final View "
                                        + "fresh)") + code(keep, "private static boolean sameRole(")
                             + code(keep, "private static CharSequence roleOf(")
-                            + code(keep, "private static int drawnAlignment(");
+                            + code(keep, "private static int drawnAlignment(")
+                            + code(keep, "private static CharSequence ownDescription(");
         final Map<String, String[]> compared = compared();
         for (final Map.Entry<String, String[]> property : compared.entrySet())
         {
@@ -670,6 +677,40 @@ public class AppearanceFocusWiringTest
     }
 
     /**
+     * KHANDAQ (APP-15 level 6): the card of a link draws itself in place (LinkCardActivity.render), so each call its
+     * parts make on a view, and each item of the styles they name, sets what the drawing in place compares, or is
+     * known as one that needs none, as those of Chat wallpaper
+     * (chat_wallpaper_draws_in_place_only_what_the_drawing_in_place_compares): the name, the label and the whole ID set
+     * left to right, Show the whole ID, the line of the relation, the button of the action and the line under it
+     * (AirUi.showUnder), the words of a refusal and their button. The line under is marked as one, and by nothing else.
+     */
+    @Test
+    public void the_card_of_a_link_draws_in_place_only_what_the_drawing_in_place_compares()
+    {
+        final String card = read(JAVA + "LinkCardActivity.java");
+        final String ui = read(JAVA + "AirUi.java");
+        final String kit = read(JAVA + "AirScreenKit.java");
+        final String under = code(ui, "private static TextView lineUnder(");
+        final String[] parts = {code(card, "private void render(@Nullable final String held)"),
+                                code(card, "private void renderCard(@NonNull final LinearLayout into,"),
+                                code(card, "private void renderError(@NonNull final LinearLayout into,"),
+                                code(ui, "static boolean showUnder("), under,
+                                code(kit, "static LinearLayout addSection("), code(kit, "static TextView heading("),
+                                code(kit, "static TextView note("),
+                                code(kit, "static TextView body(final Context context,"),
+                                code(kit, "static View leading("),
+                                code(kit, "static TextView text(final Context context,"),
+                                code(kit, "static TextView button(final Context context,")};
+        final Set<String> styles = setsOnlyWhatIsCompared("the card of a link", parts);
+        assertEquals(new TreeSet<>(Arrays.asList("TextAppearance.KQ.Air.LabelRegular", "TextAppearance.KQ.Caption",
+                                                 "TextAppearance.KQ.Heading", "TextAppearance.KQ.Mono",
+                                                 "Widget.KQ.Air.Button", "Widget.KQ.Air.Button.Ink")), styles);
+        itemsKnown(styles, compared());
+        assertEquals("the line under, marked as one", 1, under.split("\\.setTag\\(", -1).length - 1);
+        assertTrue(under.contains("line.setTag(R.id.air_note_under,Boolean.TRUE);"));
+    }
+
+    /**
      * KHANDAQ (APP-15 level 5h, level 6): each call the code {@code parts} of the screen {@code screen} make on a view
      * sets what the drawing in place compares (compared), or is known as one that needs none, as
      * chat_wallpaper_draws_in_place_only_what_the_drawing_in_place_compares names them; a call not known here fails.
@@ -690,7 +731,10 @@ public class AppearanceFocusWiringTest
         sets.put("setAccessibilityHeading", new String[]{"heading"});
         sets.put("setTextColor", new String[]{"text colours"});
         sets.put("setTextAlignment", new String[]{"alignment"});
+        sets.put("setTextDirection", new String[]{"text direction"});
         sets.put("setTextAppearance", new String[]{"text size", "type", "line height", "text colours"});
+        // KHANDAQ (APP-15 level 6): words that can be selected can be focused and pressed (the whole ID of a link).
+        sets.put("setTextIsSelectable", new String[]{"focusable", "clickable"});
         sets.put("setSelected", new String[]{"selected"});
         sets.put("setEnabled", new String[]{"enabled"});
         sets.put("setFocusable", new String[]{"focusable"});
@@ -711,9 +755,10 @@ public class AppearanceFocusWiringTest
         sets.put("setClassName", new String[]{"role"});
         sets.put("setCheckable", new String[]{"checked state"});
         sets.put("setChecked", new String[]{"checked state"});
-        // The LayoutParams and the handlers; setChosen and addSection are read among the parts.
+        // The LayoutParams and the handlers; setChosen and addSection are read among the parts. A tag marks a view
+        // for the code (the line under a control, AirUi.lineUnder), not for a person.
         for (final String none : new String[]{"addView", "addSection", "setLayoutParams", "setMarginStart",
-                                              "setMarginEnd", "setOnClickListener", "setChosen"})
+                                              "setMarginEnd", "setOnClickListener", "setChosen", "setTag"})
         {
             sets.put(none, new String[0]);
         }

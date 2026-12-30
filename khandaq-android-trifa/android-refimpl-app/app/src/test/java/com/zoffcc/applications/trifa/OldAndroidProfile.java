@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -1458,5 +1459,154 @@ public final class OldAndroidProfile
     private static View pillIn(@NonNull final View chip)
     {
         return ((ViewGroup) ((ViewGroup) chip).getChildAt(0)).getChildAt(0);
+    }
+
+    // ---- the focus on the card of a link (APP-15 level 6) ----
+
+    /** The ID of the person whose link the card shows, and of another person; neither is in the contacts. */
+    private static final String CARD_ID =
+            "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A";
+    private static final String ANOTHER_ID =
+            "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5";
+    /** Our own ID, known as once Tox has started: the card does not ask for it again (LinkCardActivity.selfPoll). */
+    private static final String OWN_ID =
+            "D2515B47468A8476C53B8D22682A2DFA5CD0CFAB37F7FC6972D88D421C3C12B21A2B3C4DC9B4";
+
+    /** The card of the link of a person, or of {@code another} person; our own ID known from now on. */
+    public static Intent linkCard(final Context from, final boolean another)
+    {
+        TRIFAGlobals.global_my_toxid = OWN_ID;
+        return new Intent(from, LinkCardActivity.class).putExtra(
+                LinkCardActivity.EXTRA_TEXT,
+                KhandaqLink.buildLink(KhandaqLink.KIND_PERSON, another ? ANOTHER_ID : CARD_ID, null));
+    }
+
+    /**
+     * The card {@code card} acts with actions of the test's own from now on, through a model of the link it shows: Add
+     * to contacts answers {@code answers} in turn (the words of why the request did not go, null when it went), and
+     * fails the test once they are used up; every other action fails it. Nothing is drawn: the card reads as before.
+     */
+    public static void linkCardAnswers(@NonNull final Activity card, @Nullable final String... answers)
+    {
+        final List<String> left = new ArrayList<>(Arrays.asList(answers));
+        final LinkCardModel.Actions answering = new LinkCardModel.Actions()
+        {
+            @Nullable
+            @Override
+            public String addContact(final String toxId)
+            {
+                if (left.isEmpty())
+                {
+                    throw new AssertionError("Add to contacts pressed once more than the test answers");
+                }
+                return left.remove(0);
+            }
+
+            @Override
+            public void unblock(final String publicKey)
+            {
+                throw new AssertionError("Unblock");
+            }
+
+            @Override
+            public void acceptRequest(final String publicKey)
+            {
+                throw new AssertionError("Accept request");
+            }
+
+            @Override
+            public void openChat(final String publicKey)
+            {
+                throw new AssertionError("Open chat");
+            }
+
+            @Override
+            public void openGroup(final String groupKey)
+            {
+                throw new AssertionError("Open the group");
+            }
+
+            @Override
+            public void joinGroup(final String groupKey, final LinkCardModel.JoinDone done)
+            {
+                throw new AssertionError("Join the group");
+            }
+        };
+        final LinkCardModel shown = ReflectionHelpers.getField(card, "model");
+        ReflectionHelpers.setField(card, "model", new LinkCardModel(shown.text(), LinkRouter::relationOf,
+                                                                    LinkRouter::ownPublicKey, answering));
+    }
+
+    /** The button of the card shown (Add to contacts, Open chat), or null. */
+    @Nullable
+    public static View linkCardButton(@NonNull final Activity card)
+    {
+        return shownKeyed(card.getWindow().getDecorView(), LinkCardActivity.ACTION_KEY);
+    }
+
+    /** Show the whole ID or Hide the ID of the card shown, or null. */
+    @Nullable
+    public static View linkCardToggle(@NonNull final Activity card)
+    {
+        return shownKeyed(card.getWindow().getDecorView(), LinkCardActivity.ID_KEY);
+    }
+
+    /**
+     * The line under the button of the card, shown, where AirUi.sayUnder puts one: right after the button in the
+     * nearest column around it, made for words under it. Null for none.
+     */
+    @Nullable
+    public static View linkCardLine(@NonNull final Activity card)
+    {
+        View child = linkCardButton(card);
+        while (child != null && child.getParent() instanceof ViewGroup)
+        {
+            final ViewGroup parent = (ViewGroup) child.getParent();
+            if (parent instanceof LinearLayout && ((LinearLayout) parent).getOrientation() == LinearLayout.VERTICAL)
+            {
+                final View next = parent.getChildAt(parent.indexOfChild(child) + 1);
+                final boolean line = next != null && Boolean.TRUE.equals(next.getTag(R.id.air_note_under));
+                return line && next.isShown() ? next : null;
+            }
+            child = parent;
+        }
+        return null;
+    }
+
+    /**
+     * What the card tells a screen reader by the views of its column from now on, as the column passes it on: the
+     * description of each change that tells one (SpokenOnce: a line says its words so), in turn. The list grows as
+     * they are told.
+     */
+    public static List<String> linkCardTells(@NonNull final Activity card)
+    {
+        final List<String> told = new ArrayList<>();
+        card.findViewById(R.id.air_screen_column).setAccessibilityDelegate(new View.AccessibilityDelegate()
+        {
+            @Override
+            public boolean onRequestSendAccessibilityEvent(@NonNull final ViewGroup host, @NonNull final View child,
+                                                           @NonNull final AccessibilityEvent event)
+            {
+                if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                    && (event.getContentChangeTypes() & AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION) != 0
+                    && event.getContentDescription() != null)
+                {
+                    told.add(event.getContentDescription().toString());
+                }
+                return super.onRequestSendAccessibilityEvent(host, child, event);
+            }
+        });
+        return told;
+    }
+
+    /** What {@code view} of the card shows: its words for a text, else the name of its class; "nowhere" for none. */
+    public static String linkCardIs(@Nullable final View view)
+    {
+        if (view == null)
+        {
+            return "nowhere";
+        }
+        return view instanceof TextView ? String.valueOf(((TextView) view).getText())
+                                        : view.getClass().getSimpleName();
     }
 }

@@ -1219,6 +1219,90 @@ public class AppearanceFocusTest
         }
     }
 
+    /**
+     * KHANDAQ (APP-15 level 6): the direction of a text is compared (View.getTextDirection: the label and the whole ID
+     * of the card of a link are set left to right, LinkCardActivity.renderCard). A text set left to right, drawn again
+     * so, stays, and one that takes its direction from its group, drawn again so, stays; a text drawn again in the
+     * other direction is drawn anew. The texts are shown on a screen from right to left, and the application says it
+     * supports right to left, as the app does (a_padding_set_by_start_and_end_is_compared_by_them_from_right_to_left).
+     */
+    @Test
+    public void a_text_set_in_another_direction_is_drawn_anew_and_one_in_the_same_stays()
+    {
+        final Screen screen = open().get();
+        final ApplicationInfo application = screen.getApplicationInfo();
+        final int flags = application.flags;
+        application.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        try
+        {
+            final LinearLayout shown = column(screen, directed(screen, View.TEXT_DIRECTION_LTR),
+                                              directed(screen, View.TEXT_DIRECTION_LTR),
+                                              directed(screen, View.TEXT_DIRECTION_INHERIT),
+                                              directed(screen, View.TEXT_DIRECTION_INHERIT));
+            shown.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            screen.column.addView(shown);
+            idle(100L);
+            final View[] texts = new View[shown.getChildCount()];
+            for (int i = 0; i < texts.length; i++)
+            {
+                texts[i] = ((ViewGroup) shown.getChildAt(i)).getChildAt(0);
+            }
+            assertEquals("shown left to right", View.TEXT_DIRECTION_LTR, texts[0].getTextDirection());
+
+            AirFocusKeep.redraw(shown, column(screen, directed(screen, View.TEXT_DIRECTION_LTR),
+                                              directed(screen, View.TEXT_DIRECTION_INHERIT),
+                                              directed(screen, View.TEXT_DIRECTION_INHERIT),
+                                              directed(screen, View.TEXT_DIRECTION_LTR)));
+
+            assertSame("left to right as before: it stays", texts[0], ((ViewGroup) shown.getChildAt(0)).getChildAt(0));
+            assertNotSame("left to right no more: drawn anew", texts[1],
+                          ((ViewGroup) shown.getChildAt(1)).getChildAt(0));
+            assertSame("its direction from its group as before: it stays", texts[2],
+                       ((ViewGroup) shown.getChildAt(2)).getChildAt(0));
+            assertNotSame("left to right now: drawn anew", texts[3], ((ViewGroup) shown.getChildAt(3)).getChildAt(0));
+        }
+        finally
+        {
+            application.flags = flags;
+        }
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 6): a line that says its words (AirUi.sayOnLine: a failure under a button, the card of a
+     * link) is described as them for SpokenOnce.SAYING_MS, and that description is not its own: drawn again with the
+     * same words, it stays as it is, and says them to their end. Before, it was not the same as its new drawing, which
+     * has no description, and was drawn anew as it said them: a screen reader that had not read the change yet could
+     * miss them. A line described by words of its own is drawn anew when drawn again without them.
+     */
+    @Test
+    public void a_line_that_says_its_words_stays_as_it_is_drawn_again_with_them()
+    {
+        final Screen screen = open().get();
+        final TextView saying = wordsLine(screen);
+        final TextView described = wordsLine(screen);
+        described.setContentDescription("Words");
+        final LinearLayout shown = holding(screen, saying);
+        shown.addView(described);
+        screen.column.addView(shown);
+        idle(100L);
+        final SpokenOnce says = AirUi.heldForWords(saying, null);
+        assertNotNull("the line says its words itself", says);
+        says.say("Words");
+        assertTrue("and says them now", says.saying());
+
+        final LinearLayout fresh = holding(screen, wordsLine(screen));
+        fresh.addView(wordsLine(screen));
+        AirFocusKeep.redraw(shown, fresh);
+
+        assertSame("a line that says its words, drawn again with them: it stays", saying, shown.getChildAt(0));
+        assertTrue("and says them still", says.saying());
+        assertNotSame("a line described by words of its own, drawn again without them: drawn anew", described,
+                      shown.getChildAt(1));
+        idle(SpokenOnce.SAYING_MS + 100L);
+        assertFalse("said to their end", says.saying());
+        assertNull("and described as nothing after", saying.getContentDescription());
+    }
+
     // ---- the means ----
 
     private ActivityController<Screen> open()
@@ -1388,6 +1472,25 @@ public class AppearanceFocusTest
             column.addView(AirFocusKeep.mark(frame, AirFocusKeep.key("f", place)));
         }
         return column;
+    }
+
+    /** KHANDAQ (APP-15 level 6): a row of words in the direction {@code direction} (View.setTextDirection). */
+    private static LinearLayout directed(final Context context, final int direction)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView words = wordsLine(context);
+        words.setTextDirection(direction);
+        row.addView(words);
+        return row;
+    }
+
+    /** KHANDAQ (APP-15 level 6): a line of words, "Words". */
+    private static TextView wordsLine(final Context context)
+    {
+        final TextView line = new TextView(context);
+        line.setText("Words");
+        return line;
     }
 
     /**

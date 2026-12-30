@@ -150,19 +150,22 @@ edited (Your colours) or to the preview (an import); while the fixes of the warn
 waits on that warning's Keep or there, and comes to its Fix as they come, unless it is moved meanwhile, to the side or
 the preview too; the warnings are drawn again in place, so a warning that reads and looks as before stays as it is, with
 TalkBack's focus on it, and is not said again.
-On Chat wallpaper: each tile, Your photo, the colours of Solid colour, the sliders, Set back,
-Fix, Choose another photo and Reset for this chat; Set back and Reset go with their choice and give the focus to the
-wallpaper chosen, a Fix to the colour chosen; Cancel and Apply of the bar give it to the control chosen last, and the
-system's picker gives it back to the control that opened it. On Sound set (Sounds): the set picked, also as the phone's
-own sound leaves the list. A screen made again gives the focus before TalkBack puts its own on the new window, and a
-remake that names no control focuses nothing. A finger's taps hold no focus: for them nothing moves, the screen is not
-even scrolled. A field that opens the keyboard gets TalkBack's focus only. The Exact size of Interface size, whose
+On Chat wallpaper: each tile, Your photo, the colours of Solid colour, the sliders, Set back, Fix, Choose another photo
+and Reset for this chat; Set back and Reset go with their choice and give the focus to the wallpaper chosen, a Fix to
+the colour chosen; Cancel and Apply of the bar give it to the control chosen last, and the system's picker gives it back
+to the control that opened it. Chat wallpaper draws its choices again in place, so a control that reads and looks as
+before stays as it is, with the focus on it, and TalkBack does not say it again: the tile or the colour chosen, pressed
+again, and a tile or Your photo as a photo's work goes on or ends; a control that changed is drawn anew, the focus on
+its new drawing, and a slider's row shows the value of its step. On Sound set (Sounds): the set picked, also as the
+phone's own sound leaves the list. A screen made again gives the focus before TalkBack puts its own on the new window,
+and a remake that names no control focuses nothing. A finger's taps hold no focus: for them nothing moves, the screen is
+not even scrolled. A field that opens the keyboard gets TalkBack's focus only. The Exact size of Interface size, whose
 choice makes the screen again, is chosen 1.5 s after the last step of a keyboard's arrows or TalkBack's adjusting; each
 step starts the pause again, a drag is chosen as it ends, and a step that waits is chosen at once as the section or the
 screen is left, so the size shown is the size kept; a screen that closes keeps it and is not made again. Android does it
-(`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, `ImportFocusTest` and `ColoursFocusTest` on Android
-8.1, 9, 10, 11 and 14, on a device `AppearanceFocusDeviceTest` and `AppearancePreviewDeviceTest`); iOS and the desktop
-are not checked against it yet.
+(`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, `ImportFocusTest`, `ColoursFocusTest`,
+`WallpaperFocusTest` and `WallpaperKeyboardFocusTest` on Android 8.1, 9, 10, 11 and 14, on a device
+`AppearanceFocusDeviceTest` and `AppearancePreviewDeviceTest`); iOS and the desktop are not checked against it yet.
 
 ### Notifications
 

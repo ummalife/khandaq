@@ -145,6 +145,74 @@ final class BeginCaptionRowsTests: XCTestCase {
                        "the album was not told of once, by the text of its caption that mentions us")
     }
 
+    /// With the switch off, an album whose caption mentions us is told of once, by its first item, its caption in the
+    /// fields of the BEGIN of its last item or as a text: the rows after the first change nothing.
+    func testWithTheSwitchOffAnAlbumWhoseCaptionMentionsUsIsToldOfOnceByItsFirstItem() throws {
+        try makeCoordinator()
+        let start = Date().timeIntervalSince1970
+        let fields = try albumOfThree()
+        let first = try writeFile(at: start + 10, id: fields[0])
+        _ = try hearAll()
+        _ = try writeFile(at: start + 11, id: fields[1])
+        _ = try hearAll()
+        let last = try writeFile(at: start + 12, id: fields[2])
+        _ = try caption(["The sea this morning", Self.mention], of: last)
+        XCTAssertEqual(try hearAll().compactMap { $0.notified?.uniqueIdentifier }, [first.uniqueIdentifier],
+                       "the album with its caption in the fields was not told of once, by its first item")
+
+        heard = []
+        let texts = try albumOfThree()
+        let opening = try writeFile(at: start + 20, id: texts[0])
+        _ = try hearAll()
+        for (index, id) in texts.dropFirst().enumerated() {
+            _ = try writeFile(at: start + 21 + TimeInterval(index), id: id)
+            _ = try hearAll()
+        }
+        _ = try writeText(Self.mention, at: start + 23)
+        XCTAssertEqual(try hearAll().compactMap { $0.notified?.uniqueIdentifier }, [opening.uniqueIdentifier],
+                       "the album with its caption as a text was not told of once, by its first item")
+    }
+
+    /// While only mentions are told of, an album that mentions nobody is never told of, its caption in the fields of
+    /// the BEGIN of its last item or as a text.
+    func testWhileOnlyMentionsAnAlbumThatMentionsNobodyIsNeverToldOf() throws {
+        UserDefaults.standard.set(true, forKey: BeginCaptionRowsTests.mentionsOnlyKey)
+        try makeCoordinator()
+        let start = Date().timeIntervalSince1970
+        for (index, id) in try albumOfThree().enumerated() {
+            let item = try writeFile(at: start + 10 + TimeInterval(index), id: id)
+            if index == 2 {
+                _ = try caption(["The sea this morning"], of: item)
+            }
+            _ = try hearAll()
+        }
+        for (index, id) in try albumOfThree().enumerated() {
+            _ = try writeFile(at: start + 20 + TimeInterval(index), id: id)
+            _ = try hearAll()
+        }
+        _ = try writeText("The sea this morning", at: start + 23)
+        XCTAssertEqual(try hearAll().compactMap { $0.notified?.uniqueIdentifier }, [],
+                       "an album that mentions nobody was told of")
+    }
+
+    /// In the chat on the screen, which the switch leaves as it is (docs/DESIGN-group-mentions-hidden.md section 2 rule
+    /// 5), the items of an album pass its gate while only mentions are told of: the first rings, the later ones come
+    /// back silent. The three are passed as one change hands them over, newest first, before the coordinator hears
+    /// them (ForwardVectorsTests).
+    func testInTheChatOnTheScreenTheItemsOfAnAlbumPassItsGate() throws {
+        UserDefaults.standard.set(true, forKey: BeginCaptionRowsTests.mentionsOnlyKey)
+        try makeCoordinator()
+        let notifications = try XCTUnwrap(self.notifications)
+        notifications.inFront = { true }
+        notifications.banNotificationsForChat(try XCTUnwrap(chat))
+        let start = Date().timeIntervalSince1970
+        let items = try albumOfThree().enumerated().map {
+            try writeFile(at: start + 10 + TimeInterval($0.offset), id: $0.element)
+        }
+        XCTAssertEqual(notifications.passAlbumGate(Array(items.reversed())), [0, 1],
+                       "an item of the album in the chat on the screen passed no gate, or the first was kept silent")
+    }
+
     // MARK: - Edit
 
     /// A text of ours that went has an Edit; the same as a row of a caption that came in the fields of its file's BEGIN

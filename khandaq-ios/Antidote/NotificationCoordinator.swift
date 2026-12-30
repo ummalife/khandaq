@@ -181,6 +181,9 @@ class NotificationCoordinator: NSObject {
     var groupWholeHolds: ((OCTMessageAbstract) -> Bool)?
     /// KHANDAQ (task 50): what the coordinator made of each notice of the wholes, for the tests (WholeNoticeHeard).
     var wholeNoticesHeard: ((WholeNoticeHeard) -> Void)?
+    /// KHANDAQ (GRP-08, DESIGN-media-albums.md 5.5): whether the app is in front, as isOpenOnScreen asks it for the
+    /// chat on the screen; the tests set it.
+    var inFront: () -> Bool = { UIApplication.isActive }
     /// KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rules 61 to 65): the groups of the session, which tell whether a
     /// group is one with topics here and hold the titles of its topics, for the place a message notifies in.
     weak var submanagerGroups: OCTSubmanagerGroups?
@@ -942,7 +945,7 @@ private extension NotificationCoordinator {
     }
 
     func isOpenOnScreen(_ chatUniqueIdentifier: String) -> Bool {
-        return UIApplication.isActive && bannedChatIdentifiers.contains(chatUniqueIdentifier)
+        return inFront() && bannedChatIdentifiers.contains(chatUniqueIdentifier)
     }
 
     /// A message in the chat open on screen that rings message_in now.
@@ -1016,6 +1019,13 @@ extension NotificationCoordinator {
             }
             guard !message.isOutgoing(), !message.groupHistorySync, !message.groupSystemMessage,
                   let id = message.uniqueIdentifier else {
+                continue
+            }
+            // KHANDAQ (GRP-08, DESIGN-media-albums.md 5.5): a row Only when someone mentions you keeps quiet passes no
+            // gate, so the first row of an album that mentions us posts its one notification. In the chat on the
+            // screen, which the switch leaves as it is (docs/DESIGN-group-mentions-hidden.md section 2 rule 5), every
+            // row passes them.
+            if !isOpenOnScreen(message.chatUniqueIdentifier) && heldByMentionsOnly(message) {
                 continue
             }
             let verdict = albumGate.verdict(for: message, isGroup: isGroup, nowMs: nowMs)

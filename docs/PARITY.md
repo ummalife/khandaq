@@ -898,13 +898,16 @@ release. Nothing is listed as tested without a run.
   (23.12.2026, docs/LARGE-FILES.md, inbox #106): iOS keeps the message as it is and takes no copy, as for a file here
   whole (takesIncomingGroupFileWithGroupNumber, OCTGroupRealmTests). A candidate: such a message takes the copy that
   comes again. What Android and the desktop do then was not read; it is read before anything changes.
-- MED-30 on Android, the ear (23.12.2026, DESIGN-ear-playback.md): by its JVM tests only (EarStateTest with a
-  clock and a phone of its own; EarPlaybackTest, CirclePlaybackTest and EarWiringTest in Robolectric), not on a
-  phone or an emulator. No sound was heard from the earpiece or the loudspeaker and no real sensor was read: how
-  soon a sensor says near and far, a case or a finger over it as the sound starts, the screen that goes off and
-  comes back, the gap as the voice note's player is made again and as a circle's player takes the voice usage,
-  the volume at the ear and its keys, headphones and Bluetooth connected at the ear, Android 8 to 10 (the
-  speakerphone switch was run on Android 11 in Robolectric only), a call that comes while a note plays at the
+- MED-30 on Android, the ear (23.12.2026, DESIGN-ear-playback.md): by its JVM tests (EarStateTest with a clock
+  and a phone of its own; EarPlaybackTest, CirclePlaybackTest and EarWiringTest in Robolectric) and, that day,
+  by EarDeviceTest on emulators, an earpiece added to their audio policy for the tests that need one:
+  Android 13, 4 of 4 (the fifth is for Android before 12); Android 9, 4 of 5, the circle skipped, as the video
+  encoder of that image could not take the recorder's pictures. Not on a phone. No sound was heard from the
+  earpiece or the loudspeaker and no real sensor was read: how soon a sensor says near and far, a case or a
+  finger over it as the sound starts, a phone's screen that goes off and comes back, the gap as the voice note's
+  player is made again and as a circle's player takes the voice usage, the volume at the ear and its keys,
+  headphones and Bluetooth connected at the ear, Android 8 and 10 (the speakerphone switch was run in
+  Robolectric on Android 11 and on the emulator of Android 9 only), a call that comes while a note plays at the
   ear, and phones whose makers change the audio of the communication mode.
 - SEC-01 on iOS, what the app shows or says while a lock is up (23.12.2026, DESIGN-spaces.md 7.1): by its unit tests
   on the simulator only (LockQuietTests), which read the window a toast or an alert goes to, what a toast posts for a

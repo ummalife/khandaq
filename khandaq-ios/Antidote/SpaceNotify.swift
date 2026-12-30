@@ -106,6 +106,58 @@ extension UNUserNotificationCenter: DeliveredCenter {
     }
 }
 
+/// KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): where SpaceWake posts a notification: the app's notification
+/// center, or a test's own, as the simulator delivers nothing to an app the test gave no permission.
+protocol PostingCenter {
+    func post(_ request: UNNotificationRequest)
+}
+
+extension UNUserNotificationCenter: PostingCenter {
+    func post(_ request: UNNotificationRequest) {
+        add(request, withCompletionHandler: nil)
+    }
+}
+
+/// KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): what a phone shows of a wake, by the levels of its spaces and the
+/// space whose key M opened the wake's preview. The step of the tests: nothing, whatever the wake.
+enum WakePlacing {
+    /// The space whose M opened a wake's preview.
+    enum Space {
+        case main
+        case second
+    }
+
+    /// Whose notification a wake becomes, if any, by the names of the vectors.
+    enum Shows: String {
+        case nothing
+        case main
+        case second
+        case genericMain = "generic-main"
+        case genericSecond = "generic-second"
+    }
+
+    static func place(main: NotifyLevel, second: NotifyLevel?, opensUnder: Space?) -> Shows {
+        return .nothing
+    }
+}
+
+/// KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): what a push that comes while the app is active shows with the
+/// second space open. The step of the tests: nothing, and nothing is posted, as before.
+enum SpaceWake {
+    static let markKey = "khq_wk"
+    static let mainIdentifier = "org.khandaq.wake.main"
+
+    static func front(_ userInfo: [AnyHashable: Any], center: PostingCenter = UNUserNotificationCenter.current(),
+                      sounds: AlertAudioPlayer = .shared) -> UNNotificationPresentationOptions {
+        return []
+    }
+
+    static func mainSound(record: PushNotifyRecord?, inCall: Bool, busyQuiet: Bool, lastChatSoundAt: Date?,
+                          now: Date = Date()) -> ChatSoundDecision {
+        return ChatSoundDecision()
+    }
+}
+
 /// KHANDAQ (SEC-05; DESIGN-spaces.md 9.4): where a call that came in keeps who calls to itself (SpaceCalls.kept).
 enum CallerKept: Equatable {
     /// Named on CallKit and on the call screen: No text and Normal.

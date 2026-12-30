@@ -235,6 +235,42 @@ public class GroupFileSendWiringTest
                       + "{sendGroupFileChunkedOnWorker(g,-1L,null);}else{HelperGroup.send_group_image(g);}}finally{");
     }
 
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): every attempt of the send of our file
+     * tells the run what rule 7 decides for it as the attempt begins, for its caption (OutgoingAttachmentQueue
+     * .keepRule7Decision, tested in GroupCaptionRunDecisionTest): the own send in chunks, a file of one packet too
+     * where the rule decides for it, before it looks for a member it goes to; the check of a file that waits for a
+     * member, before it waits on; and a file of one packet that goes to the group, before it looks for a member.
+     */
+    @Test
+    public void every_attempt_of_our_send_keeps_what_rule_7_decided_for_its_caption() throws Exception
+    {
+        final String ngc = code("NgcGroupFileTransfer.java");
+        int keeping = 0;
+        final String send = bare(body(ngc, "private static void sendChunkedFrom("));
+        final int sendKeeps = send.indexOf("if(ownSend){OutgoingAttachmentQueue.keepRule7Decision(g.group_identifier,"
+                                           + "g.msg_id_hash,GroupFileHolderServe.ownSend(g).holds(groupNum));}");
+        if ((sendKeeps >= 0) && (sendKeeps < send.indexOf("if(!sendTargets.hasPrivatePeer())")))
+        {
+            keeping++;
+        }
+        final String resume = bare(body(ngc, "private static void resumeDue("));
+        final int resumeKeeps = resume.indexOf("OutgoingAttachmentQueue.keepRule7Decision(f.groupId,f.msgIdHash,"
+                                               + "send.holds(groupNum));");
+        if ((resumeKeeps >= 0) && (resumeKeeps < resume.indexOf("{WAITS.add(f.groupId,f.msgIdHash);continue;}")))
+        {
+            keeping++;
+        }
+        final String image = bare(body(code("HelperGroup.java"), "static void send_group_image("));
+        final int imageKeeps = image.indexOf("OutgoingAttachmentQueue.keepRule7Decision(g.group_identifier,"
+                                             + "g.msg_id_hash,false);");
+        if ((imageKeeps >= 0) && (imageKeeps < image.indexOf("NgcGroupFileTransfer.waitForMember(g,")))
+        {
+            keeping++;
+        }
+        assertEquals("the attempts that keep the decision", 3, keeping);
+    }
+
     @Test
     public void the_retries_of_our_files_ask_whether_the_file_is_still_ours_to_send() throws Exception
     {

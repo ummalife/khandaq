@@ -154,7 +154,10 @@ stand from that text on in the conversation's order, and its mark is that messag
 badges and the dot of the iPad tell what is unread, and its place by when it came. Saved Messages and a group keep
 the last in their conversation's order already. Its tests read the vectors of `tools/chatlist-line` with the rows of
 each case of a person stored as they came, the one that came last the chat's last message (`ChatListCaptionTests`).
-**The desktop** keeps a person's text by when it came, in the row and the conversation alike.
+A delete in a chat with a person and the cut of a whole text of ours that waited leave the chat the last its adds
+left it (`OCTRealmManager`, `OCTSubmanagerChatsImpl`): a file of ours sent right after a long text, whose rows are
+written after the file's ([LONG-TEXTS.md](LONG-TEXTS.md) 4.5), stays its last, and the chat keeps its place by the
+row written last. **The desktop** keeps a person's text by when it came, in the row and the conversation alike.
 
 ## 7. Not in this version
 

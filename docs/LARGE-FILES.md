@@ -495,6 +495,12 @@ The transfer is offered again with its id.
     deleted here, so its sender's next BEGIN is answered with a STOP and makes no row. A file stopped here before is
     not told again. A serve here of a member's file here whole stops, and the clear waits for its end (3 s at most),
     so nothing of the file is read after its copy goes.
+  - On both phones Clear history of the group lets a send of ours to it that goes then go on to its end in that run
+    (on iOS since 29.12.2026; before, it was called off there): it reads the file it opened, while its row and its
+    copy go with the history, and no STOP goes for it. One that waits for a member of the group then, or comes to
+    wait for one after, goes no more. A member that asks for one of our files of the group once its row went gets
+    nothing. The place its send kept for a restart of the app goes with its row, so no restart goes on with it.
+    Delete and Leave the group call such a send off, as below.
   - Delete of a group while we are a member (GROUP-SETTINGS.md section 8 rule 5) stops its files before the group is
     left, while its members still hear us (28.12.2026). Each member's file of it that still comes stops, and its
     senders are told: one whose bytes come here, whatever its age (its part is open, a tap or its row of the history
@@ -566,7 +572,15 @@ The transfer is offered again with its id.
   - on iOS Delete, and Leave the group, leave the group once the STOPs of its files went to toxcore, 2 s at most:
     held past that (a busy queue of the files), each leaves all the same, and those STOPs are then refused (by the
     code); at Delete, and at Clear history, the group's files go once a serve here of one ended (3 s at most), not a
-    send of ours called off, which ends at its next packet (by the code);
+    send of ours: one Delete called off ends at its next packet, and one that goes on after Clear history reads the
+    file it opened (by the code);
+  - on iOS a STOP that comes for a send of ours that goes on after Clear history is not taken, so it goes on to its
+    end even once every member it goes to stopped it; on Android each such STOP is taken, as before the clear (by
+    the code);
+  - Clear history on the desktop calls off no send of ours either, and does otherwise in three things: a send of ours
+    that waits for the group then still goes once a member comes, within a day; a member that asks for one of our
+    files of the group in that run is served; and the copy of a file of ours stays on the disk after its send ends
+    (by the code);
   - on iOS Clear history keeps as deleted only the rows of the last 210 minutes: an older file that waits for a tap
     is not, and its sender's next BEGIN makes its row again with no STOP (by the code);
   - a STOP that toxcore does not send is not sent again before the sender's next BEGIN of the file;

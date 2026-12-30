@@ -3039,7 +3039,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                  __strong typeof(weakSelf) self = weakSelf;
                                  __strong OCTMessageAbstract *strongMessage = weakMessage;
 
-                                 if (! self || ! strongMessage) {
+                                 // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the send goes on to its end
+                                 // after Clear history took its row: nothing is left to mark.
+                                 if (! self || ! strongMessage || strongMessage.isInvalidated) {
                                      return;
                                  }
 
@@ -3335,12 +3337,25 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     NSMutableArray<NSString *> *paths = [NSMutableArray array];
     const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     for (OCTMessageAbstract *message in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:withFile]) {
-        // KHANDAQ (MED-16): their senders were told already when Delete stopped the files (-deleteGroupInChat:).
-        [self stopGroupFileOfClearedMessage:message inChat:chat now:now tells:! filesStoppedBefore];
+        // KHANDAQ (MED-16): their senders were told already when Delete stopped the files (-deleteGroupInChat:). A send
+        // of ours is called off with the chat, and goes on at Clear history (docs/LARGE-FILES.md section 5).
+        [self stopGroupFileOfClearedMessage:message
+                                     inChat:chat
+                                        now:now
+                                      tells:! filesStoppedBefore
+                               callsOffOurs:removeChat];
         NSString *path = [message.messageFile filePath];
         if (path.length > 0) {
             [paths addObject:path];
         }
+    }
+
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): at Clear history the transfer forgets what it kept of our files
+    // of the group for the requests of members, as at a Leave: a member that asks for one is looked up, as after a
+    // restart of the app, finds no row and gets nothing, as on Android. A send of ours that goes keeps its own and goes
+    // on to its end.
+    if (! removeChat && chat.groupNumber >= 0) {
+        [self.fileTransfer forgetOwnFilesOfGroupNumber:(uint32_t)chat.groupNumber];
     }
 
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a serve here of a member's file of the group to another member
@@ -3386,10 +3401,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
 /// KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 5, docs/LARGE-FILES.md section 5): Delete of a group we are a
 /// member of. First, while a member alone can still be told: the files of the group stop as Clear history stops them
-/// (-stopGroupFileOfClearedMessage:...), their senders told (STOP); a serve here of a member's file to another member
-/// ends. Then the group is left and goes from this device with its rows and its files, once those STOPs went to
-/// toxcore, or after kOCTGroupDeleteStopsWaitSec all the same: a leave that waits for its notice refuses every packet
-/// to a member alone. At once when no STOP is to go. Main queue.
+/// (-stopGroupFileOfClearedMessage:...), their senders told (STOP), and a send of ours is called off; a serve here of a
+/// member's file to another member ends. Then the group is left and goes from this device with its rows and its
+/// files, once those STOPs went to toxcore, or after kOCTGroupDeleteStopsWaitSec all the same: a leave that waits for
+/// its notice refuses every packet to a member alone. At once when no STOP is to go. Main queue.
 - (void)deleteGroupInChat:(OCTChat *)chat
 {
     NSString *chatId = chat.uniqueIdentifier;
@@ -3404,7 +3419,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
     NSUInteger stops = 0;
     for (OCTMessageAbstract *message in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:withFile]) {
-        if ([self stopGroupFileOfClearedMessage:message inChat:chat now:now tells:YES]) {
+        if ([self stopGroupFileOfClearedMessage:message inChat:chat now:now tells:YES callsOffOurs:YES]) {
             stops++;
         }
     }
@@ -3456,14 +3471,17 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 }
 
 /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of a history cleared or deleted here, by Android's rule
-/// (#2475). A file of ours is called off, and the place its send kept goes, as Cancel takes it. A member's file that
-/// still comes stops whatever its age, and one that waits for a tap stops when it was sent within
+/// (#2475). A file of ours is called off with `callsOffOurs` (Delete), as Cancel takes it; without (Clear history) a
+/// send of it that goes goes on to its end in this run, its row gone, and one that waits for a member goes no more, as
+/// its row goes. The place its send kept goes either way, so that no restart of the app goes on with it. A member's
+/// file that still comes stops whatever its age, and one that waits for a tap stops when it was sent within
 /// kOCTGroupClearedWindowSec, the rows the members could serve again: with `tells`, the members that send it are told
 /// (STOP). An older one tells nobody, as a group may hold thousands. Whether a STOP was asked. Main queue.
 - (BOOL)stopGroupFileOfClearedMessage:(OCTMessageAbstract *)message
                                inChat:(OCTChat *)chat
                                   now:(NSTimeInterval)now
                                 tells:(BOOL)tells
+                         callsOffOurs:(BOOL)callsOffOurs
 {
     OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
     NSString *msgIdHex = file.groupMsgIdHashHex;
@@ -3473,7 +3491,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     [self setupFileTransferIfNeeded];
     if ([message isOutgoing]) {
-        [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
+        if (callsOffOurs) {
+            [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
+        }
         [self dropOwnSendPlaceOfGroupFile:message chat:chat];
         return NO;
     }

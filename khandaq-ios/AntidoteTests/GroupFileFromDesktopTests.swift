@@ -2795,6 +2795,87 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
         XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of a file that went whole stays")
     }
 
+    /// Seventy chunks, the last of 100 bytes: the send keeps its place at chunks 31 and 63.
+    private static let seventyChunks = 69 * GroupFileTransferBed.chunkPayload + 100
+
+    /// Clear history of the group while a file of ours goes to it, 36 of its 70 chunks gone: its send is not called off
+    /// and goes on to its end in this run, from the file it opened, as on Android, while its row and its copy go with
+    /// the history at once. Nothing is written for it once its row went: neither its progress nor the place of its
+    /// send, which went with the row, so that no restart of the app goes on with it. Nobody is told (STOP). A member
+    /// that asks for chunks of it while it goes, or for the whole of it once it went, gets nothing, as on Android: what
+    /// the transfer kept of it for the members' requests is forgotten, its own send going on all the same. Its chunks
+    /// wait in the pace after the 36th until the history is cleared (OwnSendPace). Before, the clear called it off.
+    func testAFileOfOursThatGoesAsTheHistoryIsClearedGoesOnToItsEnd() throws {
+        let (_, tox) = try start()
+        let bed = try XCTUnwrap(self.bed)
+        let (transfer, pace, told) = try heldOwnSend(after: 36, tox: tox)
+        defer {
+            pace.open()
+        }
+        let path = try ourFile(named: "lecture.pdf", bytes: Self.seventyChunks)
+        try groupsAPI().sendFile(atPath: path, to: bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(fileRows().first, "the file has no entry")
+        let id = try XCTUnwrap(row.messageFile?.groupMsgIdHashHex, "the file has no id")
+        let key = try ownSendPlaceKey(of: row)
+        try waitUntil("the send did not wait in the pace after its 36th chunk", timeout: 10) { pace.holding.value }
+        drainMain()
+        XCTAssertEqual(bed.realmManager.ngcValue(forKey: key), "31", "no place kept at chunk 31")
+
+        try groupsAPI().removeAllMessages(in: bed.chat, removeChat: false, leaveGroup: false)
+
+        XCTAssertTrue(try fileRows().isEmpty, "the row of the file stayed")
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of its send stayed")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path), "the copy of the file stayed")
+        var toldBefore = told.kinds(to: 1)
+        transfer.handleIncomingPacket(withGroupNumber: bed.group, peerId: 1, peerPublicKeyHex: Self.memberKey,
+                                      data: Self.request(ofFile: id, chunks: [0, 1, 2]))
+        runUntil(timeout: 1) { told.kinds(to: 1) != toldBefore }
+        XCTAssertEqual(told.kinds(to: 1), toldBefore, "a member that asked for chunks of it while it goes got some")
+
+        pace.open()
+        try waitUntil("the send of ours did not go on to its end", timeout: 10) { Self.chunks(on: tox) == 70 }
+        finishUploads()
+        XCTAssertEqual(Self.chunks(on: tox), 70, "a chunk went twice")
+        XCTAssertFalse(try cancelledSends().contains(id.lowercased()), "the clear called the send off")
+        XCTAssertTrue(try fileRows().isEmpty, "a row of the file came back")
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of its send was written after its row went")
+
+        toldBefore = told.kinds(to: 1)
+        transfer.handleIncomingPacket(withGroupNumber: bed.group, peerId: 1, peerPublicKeyHex: Self.memberKey,
+                                      data: Self.request(ofFile: id, chunks: []))
+        runUntil(timeout: 2) { told.kinds(to: 1) != toldBefore }
+        XCTAssertEqual(told.kinds(to: 1), toldBefore, "a member that asked for the whole of it once it went got some")
+        XCTAssertTrue(told.stops.isEmpty, "a STOP went")
+    }
+
+    /// Clear history of the group while a file of ours waits for it, nobody there to get it, the place of its send kept
+    /// at chunk 31 (one that went so far and lost its members): its row and that place go with the history, and once a
+    /// member comes and the queue of the group runs, nothing of the file goes, nor does its row come back, as on
+    /// Android. Not red before: the clear called it off.
+    func testAFileOfOursThatWaitsForTheGroupAsTheHistoryIsClearedGoesNoMore() throws {
+        let (_, tox) = try start(memberThere: false)
+        let bed = try XCTUnwrap(self.bed)
+        try groupsAPI().sendFile(atPath: try ourFile(named: "lecture.pdf", bytes: Self.fortyChunks), to: bed.chat,
+                                 moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let row = try XCTUnwrap(fileRows().first, "the file has no entry")
+        XCTAssertTrue(row.groupPendingSend, "the file does not wait for the group")
+        let key = try ownSendPlaceKey(of: row)
+        XCTAssertTrue(bed.realmManager.setNgcValue("31", forKey: key))
+
+        try groupsAPI().removeAllMessages(in: bed.chat, removeChat: false, leaveGroup: false)
+
+        XCTAssertTrue(try fileRows().isEmpty, "the row of the file stayed")
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of its send stayed")
+        tox.memberComes()
+        _ = try XCTUnwrap(groups).flushPendingGroupMessages(for: bed.chat)
+        let ofTheFile: (String) -> Bool = { ["offer 1", "file 1", "chunk 1"].contains($0) }
+        runUntil(timeout: 1) { tox.wire.contains(where: ofTheFile) }
+        finishUploads()
+        XCTAssertEqual(tox.wire.filter(ofTheFile), [], "the file went once a member came")
+        XCTAssertTrue(try fileRows().isEmpty, "a row of the file came back")
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: key), "the place of its send was written again")
+    }
+
     /// The key the place of the send of our file `row` is kept under, as Android keeps it.
     private func ownSendPlaceKey(of row: OCTMessageAbstract) throws -> String {
         let chatId = try XCTUnwrap(try XCTUnwrap(bed).chat.groupChatIdHex, "the group has no id")
@@ -2842,6 +2923,62 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
     private func uploads() throws -> DispatchQueue {
         let transfer = try XCTUnwrap(groups?.value(forKey: "fileTransfer") as? NSObject, "no transfer")
         return try XCTUnwrap(transfer.value(forKey: "uploadQueue") as? DispatchQueue, "no upload queue")
+    }
+
+    /// The transfer of the groups submanager, set up, of the app's copy of the class: its pace holds a send of ours
+    /// once `chunks` of its chunks went to toxcore (OwnSendPace), and what it sends a member alone goes to the log,
+    /// then on as before.
+    private func heldOwnSend(after chunks: Int, tox: GroupSendWireTox) throws
+        -> (OCTNgcGroupFileTransfer, OwnSendPace, GroupFileAloneLog) {
+        let groups = try XCTUnwrap(self.groups)
+        let setUp = NSSelectorFromString("setupFileTransferIfNeeded")
+        XCTAssertTrue(groups.responds(to: setUp), "no transfer to set up")
+        _ = groups.perform(setUp)
+        let object = try XCTUnwrap(groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        // As AnyObject, or Swift warns and offers unsafeDowncast, whose check of the class the app's copy fails.
+        let transfer = unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
+        let told = GroupFileAloneLog()
+        let send = transfer.sendPrivatePacketBlock
+        transfer.sendPrivatePacketBlock = { group, peer, packet, error in
+            told.add(packet, to: peer)
+            return send?(group, peer, packet, error) ?? false
+        }
+        return (transfer, OwnSendPace(holding: transfer, after: chunks, of: tox), told)
+    }
+
+    /// The ids of the files whose sends the transfer called off (cancelSendForMsgIdHex:), in lower case.
+    private func cancelledSends() throws -> Set<String> {
+        let transfer = try XCTUnwrap(groups?.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        return try XCTUnwrap(transfer.value(forKey: "cancelledMsgIdHexes") as? Set<String>, "no sends called off")
+    }
+
+    /// Runs what the main queue was handed so far.
+    private func drainMain() {
+        let ran = expectation(description: "the main queue ran what it was handed")
+        DispatchQueue.main.async {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 10)
+    }
+
+    /// The chunks of the first file offered that went to the group.
+    private static func chunks(on tox: GroupSendWireTox) -> Int {
+        return tox.wire.filter { $0 == "chunk 1" }.count
+    }
+
+    /// A REQUEST of v1 for the `chunks` of the file `msgIdHex`, for the whole file with none.
+    private static func request(ofFile msgIdHex: String, chunks: [UInt32]) -> Data {
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x14])
+        var hex = Substring(msgIdHex)
+        while hex.count >= 2 {
+            packet.append(UInt8(hex.prefix(2), radix: 16) ?? 0)
+            hex = hex.dropFirst(2)
+        }
+        for value in [UInt32(chunks.count)] + chunks {
+            packet.append(contentsOf: [UInt8(value >> 24 & 0xFF), UInt8(value >> 16 & 0xFF), UInt8(value >> 8 & 0xFF),
+                                       UInt8(value & 0xFF)])
+        }
+        return packet
     }
 
     /// The person calls the photo off once its offer went: the screen says nothing. Before the fix the code of the
@@ -3406,6 +3543,49 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
                                           shouldInterpolate: false,
                                           intent: .defaultIntent))
         return UIImage(cgImage: image)
+    }
+}
+
+/// KHANDAQ (MED-16): the clock and the sleeps of the pace of a transfer (nowMsBlock, sleepMsBlock): the clock stands
+/// still but for the sleeps, and once `chunks` chunks of a file went to toxcore (GroupSendWireTox's chunkTaken) a sleep
+/// waits until open(), 30 s at most. A send of ours in chunks so waits in the pace before its next chunk, no packet of
+/// it under way and what it handed the main queue for the chunks before handed already.
+final class OwnSendPace {
+    private let clock = GroupFileStopValue<UInt64>(1_000_000)
+    private let opened = GroupFileStopValue(false)
+    private let gate = DispatchSemaphore(value: 0)
+    /// The chunks that went to toxcore.
+    let taken = GroupFileStopValue(0)
+    /// Whether a send waited in the pace.
+    let holding = GroupFileStopValue(false)
+
+    init(holding transfer: OCTNgcGroupFileTransfer, after chunks: Int, of tox: GroupSendWireTox) {
+        let clock = self.clock
+        let opened = self.opened
+        let gate = self.gate
+        let taken = self.taken
+        let holding = self.holding
+        tox.chunkTaken = {
+            taken.value += 1
+        }
+        transfer.nowMsBlock = {
+            return clock.value
+        }
+        transfer.sleepMsBlock = { ms in
+            if !opened.value && taken.value >= chunks {
+                holding.value = true
+                _ = gate.wait(timeout: .now() + 30)
+            }
+            clock.value += ms
+        }
+    }
+
+    /// Each send that waits goes on, and none waits again.
+    func open() {
+        opened.value = true
+        for _ in 0 ..< 4 {
+            gate.signal()
+        }
     }
 }
 

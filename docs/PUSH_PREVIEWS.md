@@ -354,6 +354,9 @@ these hold:
    of the caption as the first sight decided for the send of that file in that run of the app, however the
    privacy of G reads as the caption goes: from the time it was found to decide for the file, or the file
    was offered to its members alone, and not once the file was offered to G after that (29.12.2026).
+   On Android so too (30.12.2026): from an attempt of the send of that file that the first sight decided
+   for, and not once an attempt of it began after that where it no longer decides; the run keeps this for
+   512 files at most, and at the 513th it forgets them all.
 
 Three seconds later conditions 2 and 3 are checked again, then **one** wake goes with the preview:
 

@@ -871,6 +871,16 @@ This section takes the second way.
    as a text of the group, to the members online, and its wake goes only to the contacts of the members for whom
    that bullet holds. While it waits so, it is no work for the outbox passes.
 
+   Android (30.12.2026) holds to what that bullet decided for the send of its own file in that run of the app,
+   however the privacy of the group and Visible read as the caption of the file goes: once an attempt of its send,
+   its first send, a send again, its resume or the check of a file that waits for a member, began where the bullet
+   decides for the file, its caption waits for the file's offer, a caption whose rows were not written with the file
+   going only as those rows, and the wake of its caption is only for the contacts of the members for whom that bullet
+   holds; once an attempt began after that where the bullet no longer decides, a file of one packet that goes to the
+   group among them, the wake of its caption is for them all. Where the run kept nothing for the file, the privacy is
+   read as the caption goes. The run keeps this for 512 files at most: at the 513th it forgets them all, and the
+   captions of those files read the privacy as they go.
+
    iOS (29.12.2026) sends its own file in such a group by that bullet too, at its first send, a send again
    and its resume: from the first packet that bullet decides for, a file written after the time this device first ran
    with that condition, its BEGIN and what follows it, its `02 52` and its chunks among them, go only to a member for

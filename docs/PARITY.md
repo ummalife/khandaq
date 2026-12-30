@@ -511,6 +511,17 @@ release. Nothing is listed as tested without a run.
 
 ## Not tested
 
+- GRP-28 on Android, what rule 7 decided for the send of our file in the run, for its caption (30.12.2026,
+  DESIGN-ngc-signed-history-sync.md section 12 rule 7): JVM tests only (GroupCaptionRunDecisionTest: once the rule
+  decided for the send of our file, its caption waiting for the file's offer, its rows not written with the file
+  going only as those rows and its wake only for the members first seen before the file, though the group reads
+  public or holds Visible since; an attempt after that where the rule no longer decides, a file the run kept nothing
+  for, and more than 512 files; GroupFileSendWiringTest: each attempt of the send keeping what the rule decided), not
+  on an emulator or a phone. By hand first: in a private group of three phones, a photo with a caption that waits for
+  a member it goes to while the third phone, first seen there after it, is online, and the group's history for new
+  members made Visible on the sender as it waits: the caption goes to no phone before the photo. Both phones go to
+  yes for GRP-28 in the matrix once this and, on iOS, a send of a file to the member that asked for it by rule 7
+  before each packet and the notice of a file of v2 of ours to each member alone where rule 7 decides are in master.
 - GRP-37 on Android, the caption of a member's file whose bytes are here, and the rows of a caption its author
   proved (30.12.2026, LARGE-FILES.md section 11.4): JVM tests only (GroupBeginCaptionTest: the author's BEGIN with
   the bytes here, for a caption a member relayed, in place of one nothing proved and for a row with none; a file that

@@ -299,12 +299,13 @@ public class TopicClosedSinceTest
         final String to = body(bare(read(JAVA + "ShareActivity.java")), "privatevoidshareTo(");
         assertInOrder(to, "if(words){",
                       "finalThreadread=newThread(()->{finalSet<String>closed=AirForwardSend.closedPlaces(chats);"
-                      + "runOnUiThread(()->{",
-                      "AirForwardSend.sendReady(where,ready,chats,comment,closed);",
+                      + "runOnUiThread(()->ShareTold.landed(mark,app,",
+                      "AirForwardSend.sendReady(where,ready,chats,comment,closed,done)",
                       "},\"khandaq-share-words\");",
                       "AirForwardSend.sharedFiles(app,safe);",
                       "finalSet<String>closed=AirForwardSend.closedPlaces(chats);runOnUiThread(()->{",
-                      "AirForwardSend.sendReady(where,ready,chats,comment,closed);",
+                      "ShareTold.landed(mark,app,",
+                      "AirForwardSend.sendReady(where,ready,chats,comment,closed,done)",
                       "},\"khandaq-share-copy\");");
         assertEquals(2, occurrences(to, "AirForwardSend.sendReady("));
     }

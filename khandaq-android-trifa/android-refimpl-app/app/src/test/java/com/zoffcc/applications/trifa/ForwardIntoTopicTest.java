@@ -357,9 +357,11 @@ public class ForwardIntoTopicTest
         // group whose topics changed while its screen was closed.
         assertInOrder(bare(body(send, "static void send(final Context context, final Source source,")),
                       "ready.add(readyOf(app,pick,source.group));", "finalSet<String>closed=closedPlaces(chosen);",
-                      "main.post(()->sendReady(context,ready,chosen,comment,closed));", "\"khandaq-forward\"");
-        assertInOrder(bare(body(send, "static void sendReady(final Context context, final List<Ready> ready,")),
-                      "newAppSink(context.getApplicationContext(),closed)");
+                      "main.post(()->sendReady(context,ready,chosen,comment,closed,null));", "\"khandaq-forward\"");
+        assertInOrder(bare(body(send, "static String sendReady(final Context context, final List<Ready> ready,")),
+                      "newAppSink(context.getApplicationContext(),closed)",
+                      "returnAirForwardPicker.told(context,AirForwardTargets.result(outcomes,plan.deleted),byId,"
+                      + "done);");
         final String wire = bare(body(send, "private static final class AppGroupWire implements GroupWire"));
         assertInOrder(wire, "this.topic=topic;",
                       "MediaSendPreviewHelper.sendGroupCaption(app,groupId,text,0L,topic)",

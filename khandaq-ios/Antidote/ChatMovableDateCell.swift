@@ -1136,6 +1136,9 @@ enum MessageForwarder {
             return true
         }
         let bytes = AirFileLimits.byteCount(atPath: prepared.url.path)
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): the id the core gave the
+        // file as it took it: the file the caption goes with.
+        var fileId: String?
         let steps = GroupMediaBatch.Steps(stage: { _, _, staged, settled in
             var settledOnce = false
             let settle = {
@@ -1147,11 +1150,17 @@ enum MessageForwarder {
                     settled()
                 }
             }
+            let handed = { (row: OCTMessageAbstract?) in
+                if let id = fileIdHex(of: row) {
+                    fileId = id
+                }
+                settle()
+            }
             var refused = false
             manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil,
                                     msgIdHex: ForumTopicWriting.fileId(nil, in: topic),
-                                    offeredBlock: { _ in settle() },
-                                    successBlock: { _ in settle() },
+                                    offeredBlock: handed,
+                                    successBlock: handed,
                                     failureBlock: { error in
                                         refused = true
                                         failed?(groupFileRefusal(error, name: prepared.url.lastPathComponent,
@@ -1169,7 +1178,9 @@ enum MessageForwarder {
             manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
             done()
         }, sendCaption: { text in
-            sendPlainCaption(text, to: chat, manager: manager, topic: topic)
+            if !sendCaptionUnderRule7(text, ofFile: fileId, to: chat, manager: manager, topic: topic, wakeAway: false) {
+                sendPlainCaption(text, to: chat, manager: manager, topic: topic)
+            }
             done()
         }, playSent: {})
         GroupMediaBatch(count: 1, caption: words, replyHeader: nil, steps: steps).start()
@@ -1296,6 +1307,9 @@ enum MessageForwarder {
             return true
         }
         let bytes = AirFileLimits.byteCount(atPath: prepared.url.path)
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): the id the core gave the
+        // file as it took it: the file the line goes with.
+        var fileId: String?
         let steps = GroupMediaBatch.Steps(stage: { _, _, staged, settled in
             var settledOnce = false
             let settle = {
@@ -1307,10 +1321,16 @@ enum MessageForwarder {
                     settled()
                 }
             }
+            let handed = { (row: OCTMessageAbstract?) in
+                if let id = fileIdHex(of: row) {
+                    fileId = id
+                }
+                settle()
+            }
             var refused = false
             manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: fileTag,
-                                    offeredBlock: { _ in settle() },
-                                    successBlock: { _ in settle() },
+                                    offeredBlock: handed,
+                                    successBlock: handed,
                                     failureBlock: { error in
                                         refused = true
                                         failed?(groupFileRefusal(error, name: prepared.url.lastPathComponent,
@@ -1327,7 +1347,10 @@ enum MessageForwarder {
             manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: wakesAsText)
             done()
         }, sendCaption: { words in
-            sendPlainCaption(words, to: chat, manager: manager, topic: topic)
+            if !sendCaptionUnderRule7(words, ofFile: fileId, to: chat, manager: manager, topic: topic,
+                                      wakeAway: wakesAsText) {
+                sendPlainCaption(words, to: chat, manager: manager, topic: topic)
+            }
             done()
         }, playSent: {})
         GroupMediaBatch(count: 1, caption: text, replyHeader: nil, steps: steps).start()

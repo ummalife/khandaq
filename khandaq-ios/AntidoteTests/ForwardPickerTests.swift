@@ -594,6 +594,58 @@ final class ForwardPickerTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): in a group whose core writes
+    /// no caption ahead, the caption of a photo forwarded with it, the line of a file and the caption of an album go to
+    /// the core first as a caption under rule 7 once the offer of their file went: under that file, by the id its
+    /// offer told, the last file of an album, in the parts they go in, each waking as before, a line longer than one
+    /// message as any text and the rest nobody. The core taking them, none goes as a text.
+    func testInAGroupACaptionWhoseRowsWereNotWrittenGoesUnderRule7UnderItsFile() throws {
+        let bed = try PickerBed(test: self)
+        bed.groups.offersRows = true
+        bed.groups.takesUnderRule7 = true
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let lessons = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        var went = 0
+        let waitForIt = { (count: Int) in
+            let deadline = Date().addingTimeInterval(10)
+            while went < count && Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            }
+        }
+
+        let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+        let caption = try bed.text("How is your winter going?", in: aminaChat, from: amina)
+        XCTAssertTrue(MessageForwarder.forward(photo, caption: caption, to: lessons, manager: bed.manager,
+                                               then: { went += 1 }))
+        waitForIt(1)
+        let header = "\u{21AA} Forwarded from Amina\n"
+        for (index, line) in [header + "The sea", header + String(repeating: "The sea ", count: 180)].enumerated() {
+            let file = try bed.photo(in: aminaChat, from: amina, test: self)
+            let forwardId = try XCTUnwrap(ForwardLine.newForwardId())
+            let lineTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex))
+            XCTAssertTrue(MessageForwarder.forward(file, line: line, forwardId: forwardId, lineTag: lineTag,
+                                                   to: lessons, manager: bed.manager, failed: nil, unprepared: nil,
+                                                   then: { went += 1 }))
+            waitForIt(2 + index)
+        }
+        let items = [try bed.photo(in: aminaChat, from: amina, test: self),
+                     try bed.photo(in: aminaChat, from: amina, test: self)]
+        XCTAssertTrue(MessageForwarder.forwardAlbum(items, caption: "Our trip", to: lessons, manager: bed.manager,
+                                                    then: { went += 1 }))
+        waitForIt(4)
+
+        XCTAssertEqual(went, 4, "a forward did not end")
+        let said = bed.groups.rule7Captions.map { taken -> String in
+            let file = bed.groups.rowIds.firstIndex(of: taken.file).map { "\($0)" } ?? "none"
+            return "\(taken.parts.count) under file \(file), " + (taken.wakeAway ? "waking" : "waking nobody")
+        }
+        XCTAssertEqual(said + ["texts \(bed.groups.sent.count)"],
+                       ["1 under file 0, waking nobody", "1 under file 1, waking nobody", "2 under file 2, waking",
+                        "1 under file 4, waking nobody", "texts 0"],
+                       "a caption did not go to the core under rule 7 under its file")
+    }
+
     /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): what comes after an album in a group goes on when the
     /// album has no line to wait for: its line longer than one message, which goes after it as plain text, or an
     /// album the group refused on the spot.
@@ -1219,6 +1271,21 @@ private final class PickerGroups: OCTSubmanagerGroupsMock {
     private(set) var releasesWake: [Bool] = []
     private var held: [String: [String]] = [:]
     private var heldCount = 0
+    /// KHANDAQ (GRP-28, rule 7, 29.12.2026): the offer of each file tells a row of it with the id the core gives it,
+    /// the one given in upper case or one of its own, as the core's does; else none, as before. Those ids, in the
+    /// order the files were handed over.
+    var offersRows = false
+    private(set) var rowIds: [String] = []
+    /// KHANDAQ (GRP-28, rule 7, 29.12.2026): what the core says to a caption under rule 7, and each it was handed: its
+    /// parts, its file, whether it wakes.
+    var takesUnderRule7 = false
+    private(set) var rule7Captions: [(parts: [String], file: String, wakeAway: Bool)] = []
+
+    override func sendGroupCaptionUnderRule7(withParts parts: [String], ofFileWithMsgIdHex msgIdHex: String,
+                                             to chat: OCTChat, wakeAway: Bool) -> Bool {
+        rule7Captions.append((parts: parts, file: msgIdHex, wakeAway: wakeAway))
+        return takesUnderRule7
+    }
 
     override func sendMessage(to chat: OCTChat!,
                               text: String!,
@@ -1270,9 +1337,22 @@ private final class PickerGroups: OCTSubmanagerGroupsMock {
         }
         super.sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, msgIdHex: msgIdHex,
                        offeredBlock: offeredBlock, successBlock: successBlock, failureBlock: failureBlock)
+        let row = offersRows ? offeredRow(of: msgIdHex) : nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            offeredBlock?(nil)
+            offeredBlock?(row)
         }
+    }
+
+    /// KHANDAQ (GRP-28, rule 7, 29.12.2026): the row of a file handed over, with the id the core gives it, kept in
+    /// rowIds: `msgIdHex` in upper case, or one of its own.
+    private func offeredRow(of msgIdHex: String?) -> OCTMessageAbstract? {
+        let id = msgIdHex?.uppercased() ?? String(repeating: "0", count: 62) + String(format: "%02X", rowIds.count + 1)
+        rowIds.append(id)
+        let file = try? GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file?.groupMsgIdHashHex = id
+        let row = try? GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        row?.messageFile = file
+        return row
     }
 }
 

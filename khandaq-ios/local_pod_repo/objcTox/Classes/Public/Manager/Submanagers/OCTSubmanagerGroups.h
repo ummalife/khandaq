@@ -351,6 +351,23 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
                                        wakeAway:(BOOL)wakeAway;
 
 /**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): the caption of the file of ours
+ * `msgIdHex` in the chat, as the app sends it once that file settled, its rows not written held with it
+ * (-addHeldGroupCaptionWithParts:toChat:). While rule 7 decided for the send of that file in this run, or, where this
+ * run decided nothing for it, decides for it now, the caption goes only as its rows: written now under that file, 1 + j
+ * ms after its row, the first flagged as the caption, and let go at once, with `wakeAway` as
+ * -releaseHeldGroupMessagesWithIdentifiers:inChat:wakeAway: takes it; they wait for the offer of the file. Rows that
+ * cannot be written so, or whose place under the file a row of ours holds, are not, and the caption does not go. YES
+ * then. NO where rule 7 decides for no such file: nothing is written, and the app sends the caption as before. `parts`
+ * as -addHeldGroupCaptionWithParts:toChat: takes them. Main queue.
+ */
+- (BOOL)sendGroupCaptionUnderRule7WithParts:(nonnull NSArray<NSString *> *)parts
+                         ofFileWithMsgIdHex:(nonnull NSString *)msgIdHex
+                                     toChat:(nonnull OCTChat *)chat
+                                   wakeAway:(BOOL)wakeAway
+    NS_SWIFT_NAME(sendGroupCaptionUnderRule7(withParts:ofFileWithMsgIdHex:to:wakeAway:));
+
+/**
  * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/POWER.md, 29.12.2026): whether
  * `message`, a row of ours that waits in a private group, waits there under rule 7 as the last check of its group's
  * queue found it: a file of ours for a member it goes to, the check at its send and at each flush, until a member

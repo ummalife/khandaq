@@ -468,6 +468,10 @@ extension MessageForwarder {
         // group refused the first; to a person every item is handed over.
         var stagedAny = !chat.isGroup
         var refusal: String?
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): in a group, the id the
+        // core gave each item as it took it, and the last item it took: the file the caption goes with.
+        var fileIds: [Int: String] = [:]
+        var lastStaged: Int?
         if chat.isGroup {
             let steps = GroupMediaBatch.Steps(stage: { index, _, staged, settled in
                 var settledOnce = false
@@ -484,10 +488,16 @@ extension MessageForwarder {
                 let path = files[index].path
                 let name = (path as NSString).lastPathComponent
                 let bytes = AirFileLimits.byteCount(atPath: path)
+                let handed = { (row: OCTMessageAbstract?) in
+                    if let id = fileIdHex(of: row) {
+                        fileIds[index] = id
+                    }
+                    settle()
+                }
                 manager.groups.sendFile(atPath: path, to: chat, moveToUploads: true, replyHeader: nil,
                                         msgIdHex: ForumTopicWriting.fileId(plan.itemIds[index], in: topic),
-                                        offeredBlock: { _ in settle() },
-                                        successBlock: { _ in settle() },
+                                        offeredBlock: handed,
+                                        successBlock: handed,
                                         failureBlock: { error in
                                             refused = true
                                             let why = groupFileRefusal(error, name: name, bytes: bytes)
@@ -501,6 +511,7 @@ extension MessageForwarder {
                                         })
                 if !refused {
                     stagedAny = true
+                    lastStaged = index
                 }
                 else if !stagedAny {
                     // Refused on the spot before any item went: neither the album nor its line goes, and the rest of
@@ -515,6 +526,10 @@ extension MessageForwarder {
                 done()
             }, sendCaption: { text in
                 defer { done() }
+                if sendCaptionUnderRule7(text, ofFile: lastStaged.flatMap { fileIds[$0] }, to: chat, manager: manager,
+                                         topic: topic, wakeAway: false) {
+                    return
+                }
                 let parts = groupCaptionParts(text, topic: topic)
                 if let identifiers = manager.groups.addHeldGroupCaption(withParts: parts, to: chat),
                    !identifiers.isEmpty {
@@ -663,5 +678,28 @@ extension MessageForwarder {
             manager.chats.sendMessageParts(to: chat, parts: AirTextLimit.messages(of: caption),
                                            type: .normal, successBlock: { _, _ in }, failureBlock: { _, _ in })
         }
+    }
+
+    /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): a caption of a forward, or
+    /// its line, whose rows were not written held, handed to the core first as the caption of the file of ours
+    /// `fileId` of `chat`, in parts that fit (groupCaptionParts), `wakeAway` as the release of its rows takes it. True
+    /// when the core took it: under rule 7 it goes only under that file, or not at all. False with no file or outside a
+    /// group, and where rule 7 decides for no such file: it goes as before.
+    static func sendCaptionUnderRule7(_ caption: String, ofFile fileId: String?, to chat: OCTChat, manager: OCTManager,
+                                      topic: String? = nil, wakeAway: Bool) -> Bool {
+        guard let fileId = fileId, chat.isGroup, !chat.isInvalidated else {
+            return false
+        }
+        return manager.groups.sendGroupCaptionUnderRule7(withParts: groupCaptionParts(caption, topic: topic),
+                                                         ofFileWithMsgIdHex: fileId, to: chat, wakeAway: wakeAway)
+    }
+
+    /// KHANDAQ (GRP-28, rule 7, 29.12.2026): the id of the file of `row`, a row the core tells of a file of ours it
+    /// took or offered; nil for none.
+    static func fileIdHex(of row: OCTMessageAbstract?) -> String? {
+        guard let row = row, !row.isInvalidated, let id = row.messageFile?.groupMsgIdHashHex, !id.isEmpty else {
+            return nil
+        }
+        return id
     }
 }

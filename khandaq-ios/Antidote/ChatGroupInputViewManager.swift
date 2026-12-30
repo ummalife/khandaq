@@ -722,10 +722,20 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         if let plan = plan {
             OCTPushPreview.setAlbumCaption(trimmedCaption.isEmpty ? nil : trimmedCaption, forAlbumIdHex: plan.shape.album)
         }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): the id the core gave each
+        // file of the send as it took it, and the last item it took: the file the caption goes with.
+        var fileIds: [Int: String] = [:]
+        var lastStaged: Int?
         var steps = GroupMediaBatch.Steps(stage: { [self] index, replyHeader, staged, settled in
             stageBatchItem(items[index], replyHeader: replyHeader,
-                           msgIdHex: ForumTopicWriting.fileId(plan?.itemIds[index], in: topic), staged: staged,
-                           settled: settled)
+                           msgIdHex: ForumTopicWriting.fileId(plan?.itemIds[index], in: topic), staged: { result in
+                               if case .staged = result {
+                                   lastStaged = index
+                               }
+                               staged(result)
+                           }, handed: { id in
+                               fileIds[index] = id
+                           }, settled: settled)
         }, holdCaption: { [self] caption in
             holdCaptionRows(caption, topic: topic)
         }, releaseCaption: { identifiers in
@@ -735,6 +745,14 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
             }
             groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: plan == nil)
         }, sendCaption: { [self] caption in
+            // KHANDAQ (GRP-28, rule 7, 29.12.2026): its rows not written held, the core takes it first as the caption
+            // of the last file of the send, by its id: under rule 7 it goes only under that file, or not at all.
+            if let groups = groups, let chat = chat, !chat.isInvalidated, let last = lastStaged,
+               let fileId = fileIds[last],
+               groups.sendGroupCaptionUnderRule7(withParts: captionParts(caption, topic: topic),
+                                                 ofFileWithMsgIdHex: fileId, to: chat, wakeAway: plan == nil) {
+                return
+            }
             // The caption of an album wakes nobody, also when it goes at once.
             if plan != nil, let groups = groups, let chat = chat, !chat.isInvalidated,
                let identifiers = holdCaptionRows(caption, topic: topic), !identifiers.isEmpty {
@@ -764,16 +782,20 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     }
 
     /// One item of a GroupMediaBatch: a photo encoded for the group, a video prepared, then handed to the core.
+    /// KHANDAQ (GRP-28, rule 7, 29.12.2026): `handed` hears the id the core gave its file, as stageFileAtPath tells it.
     private func stageBatchItem(_ item: MediaSendPreviewItem,
                                 replyHeader: String?,
                                 msgIdHex: String?,
                                 staged: @escaping (GroupMediaBatch.Staged) -> Void,
+                                handed: @escaping (String) -> Void,
                                 settled: @escaping () -> Void) {
         switch item {
         case .image(let image, _):
-            sendImageData(image, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled, staged: staged)
+            sendImageData(image, replyHeader: replyHeader, msgIdHex: msgIdHex, handed: handed, settled: settled,
+                          staged: staged)
         case .video(let url, _):
-            enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled, staged: staged)
+            enqueueVideoSend(from: url, replyHeader: replyHeader, msgIdHex: msgIdHex, handed: handed, settled: settled,
+                             staged: staged)
         }
     }
 
@@ -850,8 +872,10 @@ extension ChatGroupInputViewManager {
     /// group (we left it, it is gone, we may not send there) or for this device (it could not be moved into its place
     /// or sealed): a caption as a text would meet the same refusal, and the one alert of the file says why.
     /// KHANDAQ (MED-14, docs/LARGE-FILES.md section 2): `.skipped` when it is empty, said by its name and never handed
-    /// to the core: the files after it go.
+    /// to the core: the files after it go. KHANDAQ (GRP-28, rule 7, 29.12.2026): `handed` hears, on the main queue,
+    /// the id the core gave the file, from the row it tells of it as it took it or offered it.
     func stageFileAtPath(_ filePath: String, replyHeader: String? = nil, msgIdHex: String? = nil,
+                         handed: ((String) -> Void)? = nil,
                          settled: (() -> Void)? = nil) -> GroupMediaBatch.Staged {
         if let empty = AirFileLimits.emptyRefusal(forFileAt: filePath) {
             UIAlertController.showWithTitle(String(localized: "error_failed_send_file"), message: empty,
@@ -884,9 +908,15 @@ extension ChatGroupInputViewManager {
             settled?()
         }
         submanagerGroups.sendFile(atPath: filePath, to: chat, moveToUploads: true, replyHeader: replyHeader, msgIdHex: msgIdHex,
-                                  offeredBlock: { _ in
+                                  offeredBlock: { row in
+            if let id = MessageForwarder.fileIdHex(of: row) {
+                handed?(id)
+            }
             settle()
-        }, successBlock: { _ in
+        }, successBlock: { row in
+            if let id = MessageForwarder.fileIdHex(of: row) {
+                handed?(id)
+            }
             // The file message now exists, so a caption sent now lands right after it and merges into its bubble.
             DispatchQueue.main.async { settle() }
         }, failureBlock: { error in
@@ -959,12 +989,14 @@ private extension ChatGroupInputViewManager {
     /// stageFileAtPath says. One that could not be written was refused by this device, as one the core could not move
     /// into its place (`.stopped`).
     func stageFileData(_ data: Data, fileName: String, replyHeader: String? = nil, msgIdHex: String? = nil,
+                       handed: ((String) -> Void)? = nil,
                        settled: (() -> Void)? = nil) -> GroupMediaBatch.Staged {
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
 
         do {
             try data.write(to: tempURL)
-            return stageFileAtPath(tempURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
+            return stageFileAtPath(tempURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex, handed: handed,
+                                   settled: settled)
         }
         catch {
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
@@ -977,7 +1009,9 @@ private extension ChatGroupInputViewManager {
 // internal, as stageFileAtPath is, so that a test hands one over with no batch to tell.
 extension ChatGroupInputViewManager {
     /// `staged` and `settled`: as GroupMediaBatch.Steps.stage says; with no `staged` the photo goes all the same.
-    func sendImageData(_ image: UIImage, replyHeader: String? = nil, msgIdHex: String? = nil, settled: (() -> Void)? = nil,
+    /// `handed`: as stageFileAtPath takes it.
+    func sendImageData(_ image: UIImage, replyHeader: String? = nil, msgIdHex: String? = nil,
+                       handed: ((String) -> Void)? = nil, settled: (() -> Void)? = nil,
                        staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         // KHANDAQ (large media): scaling and encoding a full-size photo takes a noticeable moment; it
         // runs off the main queue, and the file goes out from the main queue as before.
@@ -1005,7 +1039,8 @@ extension ChatGroupInputViewManager {
                 // for its size (stageFileAtPath). Handed over first: an optional call skips its argument when there is
                 // nobody to tell (no `staged`).
                 let outcome = self.stageFileData(data, fileName: OutgoingMedia.name(.photo, fileExtension: "jpg"),
-                                                 replyHeader: replyHeader, msgIdHex: msgIdHex, settled: settled)
+                                                 replyHeader: replyHeader, msgIdHex: msgIdHex, handed: handed,
+                                                 settled: settled)
                 staged?(outcome)
             }
         }
@@ -1083,9 +1118,10 @@ private extension ChatGroupInputViewManager {
 
     /// `replyHeader`: the reply the video answers (KHANDAQ 28.11.2026, fileReplyHeaderTaker). `staged` and `settled`:
     /// as GroupMediaBatch.Steps.stage says; a video that could not be prepared, or waits for another one of the group,
-    /// is skipped, and one the person called off stops the batch.
+    /// is skipped, and one the person called off stops the batch. `handed`: as stageFileAtPath takes it.
     func enqueueVideoSend(from sourceURL: URL, replyHeader: String? = nil, msgIdHex: String? = nil,
-                          settled: (() -> Void)? = nil, staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
+                          handed: ((String) -> Void)? = nil, settled: (() -> Void)? = nil,
+                          staged: ((GroupMediaBatch.Staged) -> Void)? = nil) {
         guard !isVideoSendInProgress else {
             showVideoSendError(VideoSendError.busy, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)
             staged?(.skipped)
@@ -1136,7 +1172,7 @@ private extension ChatGroupInputViewManager {
                     // KHANDAQ (task 50, MSG-44 I-A2): handed over first, then told: on Retry there is nobody to
                     // tell (no `staged`), and an optional call skips its argument.
                     let outcome = self.stageFileAtPath(preparedURL.path, replyHeader: replyHeader, msgIdHex: msgIdHex,
-                                                       settled: settled)
+                                                       handed: handed, settled: settled)
                     staged?(outcome)
                 case .failure(let error):
                     self.showVideoSendError(error, retryURL: sourceURL, replyHeader: replyHeader, msgIdHex: msgIdHex)

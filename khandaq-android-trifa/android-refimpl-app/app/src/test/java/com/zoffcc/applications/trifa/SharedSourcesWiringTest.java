@@ -29,11 +29,11 @@ public class SharedSourcesWiringTest
         ChatPinsTest.assertInOrder(
                 image, "OutgoingFileLimit.tooLarge(size, group)",
                 "final List<Uri> one = Collections.singletonList(imageUri);",
-                "if (type == 0) { holdThen(one, held -> { if (!held.uris.isEmpty()) { add_attachment(this,"
+                "if (type == 0) { holdThen(one, id, null, held -> { if (!held.uris.isEmpty()) { add_attachment(this,"
                 + " intent_fixup, intent, tox_friend_by_public_key__wrapper(id), false); KhandaqSounds.messageSent(); }"
                 + " MessageListActivity.show_messagelist_for_friend(this, id, null); this.finish(); }); }",
-                "else if (type == 2) { holdThen(one, held -> { if (held.uris.isEmpty()) { openChosen(id, type,"
-                + " place); this.finish(); return; } if (closedSince(id, place, held)) { this.finish(); return; }"
+                "else if (type == 2) { holdThen(one, id, place, held -> { if (held.uris.isEmpty()) { openChosen(id,"
+                + " type, place); this.finish(); return; } if (closedSince(id, place, held)) { this.finish(); return; }"
                 + " GroupLongSend.sendOrAsk(this, id, one, closingIfLeft(held, GroupLongSend.files(this, one, () -> {"
                 + " add_attachment_ngc(this, intent_fixup, intent, id, false, topicOf(place));");
         // The screen whose right to read the file ends with it closes once the file is opened, not before; a topic
@@ -49,7 +49,7 @@ public class SharedSourcesWiringTest
         final String share = flat(code("ShareActivity.java"));
         ChatPinsTest.assertInOrder(body(share, "void handleSendMultipleImages(Intent intent, String id, int type)"),
                                    "if (openPreview(imageUris, id, type, place)) { return; }",
-                                   "holdThen(imageUris, held -> sendShared(held, id, type, place));");
+                                   "holdThen(imageUris, id, place, held -> sendShared(held, id, type, place));");
         final String sent = body(share, "private void sendShared(final SharedSources.Prepared held, final String id,"
                                         + " final int type, @Nullable final ForumTopicPlace place)");
         ChatPinsTest.assertInOrder(
@@ -70,7 +70,8 @@ public class SharedSourcesWiringTest
         ChatPinsTest.assertInOrder(body(share, "private void onPreviewResult(final int resultCode, final Intent data)"),
                                    "previewChatId = null; if ((id != null) && (resultCode == RESULT_OK)) {",
                                    "data.getParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST);",
-                                   "holdThen(uris, held -> sendPreviewed(id, type, place, data, held)); return;",
+                                   "holdThen(uris, id, place, held -> sendPreviewed(id, type, place, data, held));"
+                                   + " return;",
                                    "finishUnlessNewerShare();");
         final String sent = body(share, "private void sendPreviewed(final String id, final int type, @Nullable final"
                                         + " ForumTopicPlace place, final Intent data, final SharedSources.Prepared"
@@ -92,10 +93,12 @@ public class SharedSourcesWiringTest
     {
         final String share = flat(code("ShareActivity.java"));
         ChatPinsTest.assertInOrder(
-                body(share, "private void holdThen(final List<Uri> uris, final SharedSources.Sending send)"),
+                body(share, "private void holdThen(final List<Uri> uris, final String id, @Nullable final"
+                            + " ForumTopicPlace place, final SharedSources.Sending send)"),
                 "stopPreparing(); t1.setText(R.string.air_file_preparing);",
                 "preparing = SharedSources.prepare(this, uris, SharedSources.OPEN_TIMEOUT_MS,"
-                + " getString(R.string.air_file_prepare_failed), held -> { preparing = null;", "send.send(held);");
+                + " getString(R.string.air_file_prepare_failed), closedRead(id, place), held -> { preparing = null;",
+                "send.send(held);");
         assertEquals(1, count(share, "SharedSources.prepare("));
         assertTrue(body(share, "private void stopPreparing()").contains(
                 "if (preparing != null) { preparing.cancel(); preparing = null; }"));

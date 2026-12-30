@@ -16,7 +16,9 @@ import XCTest
  keeps, in order, what it was handed (OwnCaptionOrderTests says why every objcTox object is of the app's class).
 
  Their order in our own chat (4.5): a file sent right after a text of several messages stands after its last message,
- and a text sent right after the file after the file. The file goes through objcTox's own files submanager.
+ and a text sent right after the file after the file. The file goes through objcTox's own files submanager. KHANDAQ
+ (30.12.2026, docs/CHATLIST-LINE.md rule 8): such a file stays the chat's last after a delete in the chat, and after
+ the cut of a whole text that waited, as the adds left it.
  */
 final class LongTextSendTests: XCTestCase {
     fileprivate static let friendNumber: OCTToxFriendNumber = 5
@@ -395,6 +397,112 @@ final class LongTextSendTests: XCTestCase {
         XCTAssertEqual(ordered.map { Int((($0.sortTimestamp - sent) * 1_000).rounded()) }, Array(0 ... parts.count + 1),
                        "the rows do not stand a millisecond apart from the moment the first was sent")
         XCTAssertEqual(chat.lastMessage.map(words), "See you at six")
+    }
+
+    /// 4.5 and a delete: the rows of a long text of ours are written after the row of the file sent right after it,
+    /// which stands after them, and the adds leave the file the chat's last. A message of ours from before them is
+    /// deleted: the file stays the chat's last, and the chat its place in the list. A text of ours sent after the file
+    /// is deleted: the file is the chat's last again, and the chat stands by the row written last, the last message of
+    /// the text.
+    func testADeleteLeavesTheFileSentRightAfterALongTextTheChatsLast() throws {
+        let dataSource = try XCTUnwrap(self.dataSource)
+        dataSource.connected = false
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chats = try XCTUnwrap(self.chats)
+        let chat = try XCTUnwrap(self.chat)
+        let files = try offeringFiles()
+        let path = try XCTUnwrap(directory).appendingPathComponent("plan.pdf").path
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: Data(count: 2_000)))
+        _ = try XCTUnwrap(realmManager.addMessage(withText: "Salam", type: .normal, chat: chat,
+                                                  sender: try XCTUnwrap(friend), messageId: 0, msgv3HashHex: nil,
+                                                  sentPush: false, tssent: 0, tsrcvd: 0))
+        let before = try XCTUnwrap(realmManager.addMessage(withText: "Wa alaykum salam", type: .normal, chat: chat,
+                                                           sender: nil, messageId: 1, msgv3HashHex: nil,
+                                                           sentPush: false, tssent: 0, tsrcvd: 0))
+
+        chats.sendMessage(to: chat, text: longText, type: .normal, successBlock: nil, failureBlock: { error in
+            XCTFail("the long text was refused: \(String(describing: error))")
+        })
+        files.sendFile(atPath: path, moveToUploads: false, replyHeader: nil, fileIdHex: nil, to: chat) { error in
+            XCTFail("the file was refused: \(error)")
+        }
+        try settle()
+
+        let parts = AirComposeLimit.parts(of: longText)
+        let ordered = try rows()
+        XCTAssertEqual(ordered.map(words), ["Salam", "Wa alaykum salam"] + parts + ["plan.pdf"])
+        // The rows are read by index below: with any other count the test ends here, red, and the app runs on.
+        guard ordered.count == parts.count + 3 else {
+            return
+        }
+        let lastPart = ordered[parts.count + 1]
+        XCTAssertLessThan(ordered[parts.count + 2].dateInterval, ordered[2].dateInterval,
+                          "the rows of the text were written before the row of the file")
+        XCTAssertEqual(chat.lastMessage.map(words), "plan.pdf")
+        let activity = chat.lastActivityDateInterval
+
+        chats.removeMessages([before])
+
+        XCTAssertEqual(chat.lastMessage.map(words), "plan.pdf",
+                       "the delete left the chat's last a message of the text, which stands before the file")
+        XCTAssertEqual(chat.lastActivityDateInterval, activity, "the chat moved in the list")
+
+        chats.sendMessage(to: chat, text: "See you at six", type: .normal, successBlock: nil, failureBlock: { error in
+            XCTFail("the text after the file was refused: \(String(describing: error))")
+        })
+        try settle()
+        let after = try XCTUnwrap(try rows().last)
+        XCTAssertEqual(words(after), "See you at six")
+        XCTAssertEqual(chat.lastMessage.map(words), "See you at six")
+
+        chats.removeMessages([after])
+
+        XCTAssertEqual(chat.lastMessage.map(words), "plan.pdf",
+                       "the delete of the last left the chat's last a message of the text before the file")
+        XCTAssertEqual(chat.lastActivityDateInterval, lastPart.dateInterval,
+                       "the chat does not stand by the row written last, the last message of the text")
+    }
+
+    /// 4.5 and the cut (4.1, rule 3): a long text that waits whole for the friend's keepalive, and a file sent right
+    /// after it, whose row is written before the text's and stands after it. Once the link was up for 10 s with no
+    /// keepalive the text is cut into parts, rows written after the file's: the file stays the chat's last, as the adds
+    /// of the parts leave it.
+    func testAFileSentRightAfterAWholeTextThatWaitsStaysTheChatsLastOnceTheTextIsCut() throws {
+        remember(true)
+        try linkUp(secondsAgo: 0)
+        let chats = try XCTUnwrap(self.chats)
+        let chat = try XCTUnwrap(self.chat)
+        let files = try offeringFiles()
+        let path = try XCTUnwrap(directory).appendingPathComponent("plan.pdf").path
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: Data(count: 2_000)))
+
+        chats.sendMessageParts(to: chat, parts: [longText], type: .normal, successBlock: nil,
+                               failureBlock: { error, index in
+            XCTFail("part \(index) was refused: \(String(describing: error))")
+        })
+        files.sendFile(atPath: path, moveToUploads: false, replyHeader: nil, fileIdHex: nil, to: chat) { error in
+            XCTFail("the file was refused: \(error)")
+        }
+        try settle()
+
+        let waiting = try rows()
+        XCTAssertEqual(waiting.map(words), [longText, "plan.pdf"])
+        // The rows are read by index below: with any other count the test ends here, red, and the app runs on.
+        guard waiting.count == 2 else {
+            return
+        }
+        XCTAssertEqual(messageId(waiting[0]), -1, "the text did not wait")
+        XCTAssertLessThan(waiting[1].dateInterval, waiting[0].dateInterval,
+                          "the row of the text was written before the row of the file")
+        XCTAssertEqual(chat.lastMessage.map(words), "plan.pdf")
+
+        try linkUp(secondsAgo: 11)
+        try XCTUnwrap(impl).tox(nil, friendKeepaliveGraceOverWithFriendNumber: Self.friendNumber)
+        try settle()
+
+        XCTAssertEqual(try rows().map(words), AirComposeLimit.parts(of: longText) + ["plan.pdf"])
+        XCTAssertEqual(chat.lastMessage.map(words), "plan.pdf",
+                       "the cut left the chat's last a part of the text, which stands before the file")
     }
 
     // MARK: - Helpers

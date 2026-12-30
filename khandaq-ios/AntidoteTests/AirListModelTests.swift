@@ -1274,7 +1274,8 @@ private struct SeededGenerator: RandomNumberGenerator {
  time. A removed last message, deleted for everyone or for this device, here or by the other side, left the chat its
  time: the row showed the time of a message that was gone and stayed where that message had put it. objcTox gives the
  chat the time of the message that is last after the removal, as a message that comes gives the chat its own, and no
- time once none is left.
+ time once none is left. KHANDAQ (30.12.2026, docs/CHATLIST-LINE.md rule 8): in a chat with a person the last after a
+ removal is the one the adds left (OCTRealmManager), whatever row was written last.
  */
 final class ChatTimeAfterDeletionTests: XCTestCase {
     private var directory: URL?
@@ -1322,6 +1323,49 @@ final class ChatTimeAfterDeletionTests: XCTestCase {
         XCTAssertNil(chat.lastActivityDate())
     }
 
+    /// A text of the person that came late is written last and stands before the texts of ours: the adds make it the
+    /// chat's last, by which the list tells it is unread. A message of ours from before them is deleted: it stays the
+    /// chat's last, and the chat its place.
+    func testALateTextOfThePersonWrittenLastStaysTheChatsLastAfterADelete() throws {
+        let realmManager = try makeRealmManager()
+        let (chat, friend) = try makeChat(publicKey: String(repeating: "A", count: 64), realmManager)
+        let now = Date().timeIntervalSince1970
+        let first = try send("Salam", sentAt: now - 120, in: chat, realmManager)
+        let ours = try send("See you at six", sentAt: now - 60, in: chat, realmManager)
+        let late = try XCTUnwrap(realmManager.addMessage(withText: "Lunch at one?", type: .normal, chat: chat,
+                                                         sender: friend, messageId: 0, msgv3HashHex: nil,
+                                                         sentPush: false, tssent: UInt32(now - 600), tsrcvd: 0))
+        XCTAssertLessThan(late.sortTimestamp, first.sortTimestamp, "the text of the person stands where it came")
+        XCTAssertLessThan(first.sortTimestamp, ours.sortTimestamp)
+        XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, late.uniqueIdentifier)
+        let activity = chat.lastActivityDateInterval
+
+        realmManager.removeMessages([first])
+
+        XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, late.uniqueIdentifier,
+                       "the delete took the text of the person that came last for a text of ours that stands after it")
+        XCTAssertEqual(chat.lastActivityDateInterval, activity, "the chat moved in the list")
+    }
+
+    /// A text of ours dated before a text of the person that came live and written after it, as a text sent while
+    /// theirs comes is: the adds make it the chat's last, as they make any text of ours written after one of theirs. A
+    /// message of ours from before them is deleted: the chat keeps the last the adds left it.
+    func testADeleteLeavesTheChatTheLastTheAddsLeftIt() throws {
+        let realmManager = try makeRealmManager()
+        let (chat, friend) = try makeChat(publicKey: String(repeating: "A", count: 64), realmManager)
+        let first = try send("Salam", sentAt: Date().timeIntervalSince1970 - 60, in: chat, realmManager)
+        let theirs = try send("Lunch at one?", in: chat, from: friend, realmManager)
+        let ours = try send("Sure", sentAt: theirs.sortTimestamp - 0.5, in: chat, realmManager)
+        XCTAssertLessThan(ours.sortTimestamp, theirs.sortTimestamp)
+        XCTAssertGreaterThan(ours.dateInterval, theirs.dateInterval, "the text of ours was written before theirs")
+        let left = chat.lastMessage?.uniqueIdentifier
+        XCTAssertEqual(left, ours.uniqueIdentifier, "the adds did not leave the chat the text of ours written last")
+
+        realmManager.removeMessages([first])
+
+        XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, left, "the delete left the chat another last than the adds")
+    }
+
     // MARK: - A profile of its own
 
     private func makeRealmManager() throws -> OCTRealmManager {
@@ -1349,6 +1393,15 @@ final class ChatTimeAfterDeletionTests: XCTestCase {
         -> OCTMessageAbstract {
         return try XCTUnwrap(realmManager.addMessage(withText: text, type: .normal, chat: chat, sender: sender, messageId: 0,
                                                      msgv3HashHex: nil, sentPush: false, tssent: 0, tsrcvd: 0))
+    }
+
+    /// A text of ours as OCTSubmanagerChatsImpl stores one it sent at `moment`.
+    private func send(_ text: String, sentAt moment: TimeInterval, in chat: OCTChat,
+                      _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        return try XCTUnwrap(realmManager.addMessage(withText: text, type: .normal, chat: chat, sender: nil,
+                                                     messageId: 1, msgv3HashHex: nil, sentPush: false,
+                                                     tssent: UInt32(moment.rounded(.down)), tsrcvd: 0,
+                                                     sentDateInterval: moment))
     }
 }
 

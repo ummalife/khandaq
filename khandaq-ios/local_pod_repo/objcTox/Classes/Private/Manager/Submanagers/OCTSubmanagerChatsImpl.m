@@ -3090,7 +3090,7 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
  * rows of the parts after the first stand right after it, kOCTCutPartGap apart, say a second apart after its own, and
  * keep its push and its period under the chat's timer. They are written before its text is cut to the first part, so
  * that no part is lost (TrifaToxService.split_waiting_texts_that_cannot_go_whole); a text written next is stamped after
- * the last. A message of the chat newer than the text stays its last.
+ * the last. A message of the chat newer than the text stays its last, and so does one of ours that stands after it.
  */
 - (void)cutWaitingText:(OCTMessageAbstract *)message toFriend:(OCTFriend *)friend msgv3tssec:(UInt32)msgv3tssec
 {
@@ -3131,7 +3131,12 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
         theMessage.messageText.text = firstPart;
     }];
     OCTMessageAbstract *lastPart = rows.lastObject;
-    const BOOL newerBefore = lastBefore != nil && ! lastBefore.isInvalidated && lastBefore.dateInterval > lastPart.dateInterval;
+    // A message of the chat newer than the text. KHANDAQ (30.12.2026, docs/CHATLIST-LINE.md rule 8): or one of ours
+    // that stands after the parts, as a file sent right after the text does, whose row is written before the text's
+    // (docs/LONG-TEXTS.md 4.5): the adds of the parts left it the last (OCTRealmManager).
+    const BOOL newerBefore = lastBefore != nil && ! lastBefore.isInvalidated
+        && (lastBefore.dateInterval > lastPart.dateInterval
+            || (lastBefore.senderUniqueIdentifier == nil && lastBefore.sortTimestamp > lastPart.sortTimestamp));
     OCTMessageAbstract *last = newerBefore ? lastBefore : lastPart;
     const NSTimeInterval lastActivity = MAX(lastActivityBefore, lastPart.dateInterval);
     [realmManager updateObject:chat withBlock:^(OCTChat *theChat) {

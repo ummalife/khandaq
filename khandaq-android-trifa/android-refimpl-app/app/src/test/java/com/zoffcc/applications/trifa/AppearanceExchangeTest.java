@@ -830,7 +830,7 @@ public class AppearanceExchangeTest
                      router.split("KqExchange.isLookLink\\(", -1).length - 1);
         final String card = BubbleTokens.read(JAVA + "LinkCardActivity.java");
         assertTrue("a refused look speaks its own words on the error screen",
-                   card.contains("renderError(forced, true);"));
+                   card.contains("renderError(drawn, forced, true);"));
         assertTrue("a look's damaged link has no Enter an ID yourself",
                    card.contains("if (KhandaqLink.MESSAGE_DAMAGED.equals(message) && !look)"));
         final String screen = BubbleTokens.read(JAVA + "AirAppearanceImportActivity.java");

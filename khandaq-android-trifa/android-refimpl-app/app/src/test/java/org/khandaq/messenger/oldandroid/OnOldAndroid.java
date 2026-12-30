@@ -481,6 +481,28 @@ public abstract class OnOldAndroid
             stays();
         }
 
+        /**
+         * KHANDAQ (APP-15 level 6): the screen left and back as leaveAndComeBack, with no time passing after it:
+         * what it draws as it comes back is read before its next frame.
+         */
+        void leaveAndComeBackAtOnce()
+        {
+            run.pause().stop().restart().resume();
+            stays();
+        }
+
+        /**
+         * KHANDAQ (APP-15 level 6): {@code intent} given to the screen on top as the system gives a screen of a single
+         * top its intent: paused, the intent, resumed; with no time passing after it.
+         */
+        void newIntent(final Intent intent)
+        {
+            run.pause();
+            run.newIntent(intent);
+            run.resume();
+            stays();
+        }
+
         void close()
         {
             run.pause().stop().destroy();

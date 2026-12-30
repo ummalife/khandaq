@@ -388,22 +388,23 @@ public final class AirFocusKeep
 
     /**
      * Whether {@code kept} is the same as {@code fresh}, its new drawing, in all a person reads or presses of it and in
-     * its look: its class and key; its words, description and state description; checked, enabled, selected, shown;
-     * whether it can be focused (in touch mode too), clicked and long clicked, is read and is a heading; the role, hint
-     * and checked state TalkBack reads of it; its padding, by its start and its end where it is set so (a view in no
-     * window yet resolves them from left to right, one shown in the direction of its screen), its least size, its
-     * ground and what it draws over it, and whether it is clipped to its outline; a text's colours, size, type, line
-     * height, gravity, alignment (drawnAlignment), least size, lines, ellipsis and hyphenation; a row's orientation
-     * and gravity. A view whose look is its meaning is never the same, so it is drawn anew: a view of another class
-     * than a text, a row or a frame of the platform or a plain group of the app (an image, the dot of a swatch, a
-     * slider, a ring of work, a view that draws itself), and a text with an icon by it; a ground or what is drawn over
-     * a view is the same only as it draws the same (sameGround). Each property the warnings of Your colours and of an
-     * import and the views of Chat wallpaper set on their views is here (AppearanceFocusWiringTest).
+     * its look: its class and key; its words, its description of its own (ownDescription) and state description;
+     * checked, enabled, selected, shown; whether it can be focused (in touch mode too), clicked and long clicked, is
+     * read and is a heading; the role, hint and checked state TalkBack reads of it; its padding, by its start and its
+     * end where it is set so (a view in no window yet resolves them from left to right, one shown in the direction of
+     * its screen), its least size, its ground and what it draws over it, and whether it is clipped to its outline; a
+     * text's colours, size, type, line height, gravity, alignment (drawnAlignment), direction, least size, lines,
+     * ellipsis and hyphenation; a row's orientation and gravity. A view whose look is its meaning is never the same,
+     * so it is drawn anew: a view of another class than a text, a row or a frame of the platform or a plain group of
+     * the app (an image, the dot of a swatch, a slider, a ring of work, a view that draws itself), and a text with an
+     * icon by it; a ground or what is drawn over a view is the same only as it draws the same (sameGround). Each
+     * property the warnings of Your colours and of an import, the views of Chat wallpaper and those of the card of a
+     * link set on their views is here (AppearanceFocusWiringTest).
      */
     private static boolean same(@NonNull final View kept, @NonNull final View fresh)
     {
         if (kept.getClass() != fresh.getClass() || !plain(kept) || !TextUtils.equals(keyOf(kept), keyOf(fresh))
-            || !TextUtils.equals(kept.getContentDescription(), fresh.getContentDescription())
+            || !TextUtils.equals(ownDescription(kept), ownDescription(fresh))
             || !TextUtils.equals(ViewCompat.getStateDescription(kept), ViewCompat.getStateDescription(fresh))
             || kept instanceof Checkable && ((Checkable) kept).isChecked() != ((Checkable) fresh).isChecked()
             || kept.isEnabled() != fresh.isEnabled() || kept.isSelected() != fresh.isSelected()
@@ -436,7 +437,9 @@ public final class AirFocusKeep
                    && sameColours(text.getTextColors(), next.getTextColors())
                    && text.getTextSize() == next.getTextSize() && Objects.equals(text.getTypeface(), next.getTypeface())
                    && text.getLineHeight() == next.getLineHeight() && text.getGravity() == next.getGravity()
-                   && text.getTextAlignment() == drawnAlignment(next) && text.getMinHeight() == next.getMinHeight()
+                   && text.getTextAlignment() == drawnAlignment(next)
+                   // KHANDAQ (APP-15 level 6): read once measured, as the alignment (the label of a link's card).
+                   && text.getTextDirection() == next.getTextDirection() && text.getMinHeight() == next.getMinHeight()
                    && text.getMinWidth() == next.getMinWidth() && text.getMaxLines() == next.getMaxLines()
                    && text.getEllipsize() == next.getEllipsize()
                    && text.getHyphenationFrequency() == next.getHyphenationFrequency();
@@ -473,6 +476,19 @@ public final class AirFocusKeep
         fresh.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                       View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         return fresh.getTextAlignment();
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 6): the description {@code view} has of its own: none while it says words as a line does
+     * (AirUi.sayOnLine), described as them for SpokenOnce.SAYING_MS. Drawn again with the same words, the line stays as
+     * it is and says them to their end; before, it was drawn anew as it said them, and a screen reader that had not
+     * read the change yet could miss them (the card of a link drawn again as Tox gives our ID, a failure under Add).
+     */
+    @Nullable
+    private static CharSequence ownDescription(@NonNull final View view)
+    {
+        final Object spoken = view.getTag(R.id.air_line_spoken);
+        return spoken instanceof SpokenOnce && ((SpokenOnce) spoken).saying() ? null : view.getContentDescription();
     }
 
     /**

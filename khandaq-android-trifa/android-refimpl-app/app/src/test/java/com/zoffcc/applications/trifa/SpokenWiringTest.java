@@ -2,6 +2,12 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -112,30 +118,144 @@ public class SpokenWiringTest
     }
 
     /**
-     * APP-13 a2: the card of a link, drawn anew whole at each change, gives the focus that stood on one of its controls
-     * to the control of the same key in the new drawing, and its line of the relation says "Request sent" after Add,
-     * in place of an announcement of the old button (SpokenPlacesDeviceTest).
+     * APP-13 a2, APP-15 level 6: the card of a link draws itself again in place at each change (AirFocusKeep.redraw),
+     * so a control that reads and looks as before stays as it is, with the focus on it, and one that changed is drawn
+     * anew and given the focus that stood on the control of its key; another link is a new card, drawn anew whole. A
+     * button that stays keeps the action it was made with, so each action reads in words of its own. The button turned
+     * off for a tap done at once is on again before the drawing; a failure under it is said after the drawing, by the
+     * tap that brought it only, and shown as it stands in every drawing; the line of the relation says "Request sent"
+     * after Add, in place of an announcement of the old button (LinkCardFocusTest, LinkCardKeyboardFocusTest of
+     * testOldAndroid, SpokenPlacesDeviceTest).
      */
     @Test
     public void the_card_of_a_link_keeps_the_focus_on_its_control_and_says_a_request_sent_by_its_line()
     {
         final String card = source("LinkCardActivity.java");
+        assertEquals("one action, one label",
+                     "{if(KhandaqLink.ACTION_OPEN_CHAT.equals(action)&&KhandaqLink.STATE_REQUEST_SENT.equals(state)){"
+                     + "returnR.string.link_card_open_chat;}switch(action){caseKhandaqLink.ACTION_UNBLOCK:"
+                     + "returnR.string.link_card_unblock;caseKhandaqLink.ACTION_ACCEPT_REQUEST:"
+                     + "returnR.string.link_card_accept;caseKhandaqLink.ACTION_ADD_CONTACT:"
+                     + "returnR.string.link_card_add;caseKhandaqLink.ACTION_OPEN_GROUP:"
+                     + "returnR.string.link_card_group_open;caseKhandaqLink.ACTION_JOIN_GROUP:"
+                     + "returnR.string.link_card_group_join;default:returnR.string.link_card_send_message;}}",
+                     body(card, "staticintactionLabel(finalStringaction,@NullablefinalStringstate)"));
+        assertActionsReadApart();
         assertEquals("{render(AirFocusKeep.keyNow(column));}", body(card, "privatevoidrender()"));
         final String render = body(card, "privatevoidrender(@NullablefinalStringheld)");
-        assertTrue(render.startsWith("{column.removeAllViews();actionButton=null;stateLine=null;"));
-        assertTrue("given back once the new drawing is laid out", render.endsWith(
-                "AirFocusKeep.restore(column,held);}"));
-        final String drawn = body(card, "privatevoidrenderCard(finalKhandaqLink.Decisiondecision)");
+        assertEquals("drawn in place, never emptied first", 0, count(render, "removeAllViews"));
+        assertTrue(render.startsWith("{finalLinearLayoutdrawn=newLinearLayout(this);"
+                                     + "drawn.setOrientation(LinearLayout.VERTICAL);"
+                                     + "actionButton=null;stateLine=null;"));
+        assertInOrder(render, "renderError(drawn,forced,true);", "renderCard(drawn,decision);",
+                      "renderError(drawn,decision.message,false);");
+        assertTrue("laid over the column, the views that stay held, the focus given back where it went",
+                   render.endsWith("AirFocusKeep.redraw(column,drawn);"
+                                   + "actionButton=actionButton==null?null:AirFocusKeep.standing(actionButton);"
+                                   + "stateLine=stateLine==null?null:AirFocusKeep.standing(stateLine);"
+                                   + "AirFocusKeep.restoreInPlace(column,held);}"));
+        assertTrue("another link: a new card, drawn anew whole",
+                   body(card, "privatevoidbindText(@NullablefinalStringtext)").contains(
+                           "appActions);finalStringheld=AirFocusKeep.keyNow(column);column.removeAllViews();"
+                           + "render(held);"));
+        final String drawn = body(card, "privatevoidrenderCard(@NonNullfinalLinearLayoutinto,"
+                                        + "finalKhandaqLink.Decisiondecision)");
         assertInOrder(drawn, "AirFocusKeep.mark(toggle,ID_KEY);",
                       "stateLine=status==0?null:AirScreenKit.body(this,getString(status));",
-                      "AirFocusKeep.mark(button,ACTION_KEY);");
+                      "AirScreenKit.addSection(into,null,null,name,", "AirFocusKeep.mark(button,ACTION_KEY);",
+                      "AirScreenKit.addSection(into,null,null,button);",
+                      "if(model.failure()!=null){AirUi.showUnder(button,model.failure(),true);}");
+        assertEquals("a failure shown by the drawing, not said", 0, count(drawn, "sayUnder"));
+        assertTrue(body(card, "privatevoidrenderError(@NonNullfinalLinearLayoutinto,@NullablefinalStringmessage,"
+                              + "finalbooleanlook)").contains("AirScreenKit.addSection(into,null,null,words,"));
+        assertEquals("nothing drawn straight into the column", 0, count(card, "addSection(column,"));
         final String acted = body(card, "privatevoidonAction(finalStringaction)");
-        assertInOrder(acted, "finalStringheld=AirFocusKeep.keyNow(column);", "actionButton.setEnabled(false);",
-                      "if(!model.tap(action)){render(held);return;}", "render(held);finalTextViewline=stateLine;",
-                      "if(KhandaqLink.ACTION_ADD_CONTACT.equals(action)&&model.failure()==null&&line!=null){"
+        assertInOrder(acted, "finalStringheld=AirFocusKeep.keyNow(column);", "finalTextViewtapped=actionButton;",
+                      "tapped.setEnabled(false);", "finalbooleanran=model.tap(action);",
+                      "if(ran&&(KhandaqLink.ACTION_OPEN_CHAT.equals(action)||KhandaqLink.ACTION_OPEN_GROUP"
+                      + ".equals(action))){finish();return;}",
+                      "if(tapped!=null&&!model.busy()){tapped.setEnabled(true);}", "render(held);",
+                      "if(!ran){return;}", "finalStringfailure=model.failure();",
+                      "if(failure!=null){AirUi.sayUnder(actionButton,failure,true);return;}",
+                      "finalTextViewline=stateLine;",
+                      "if(KhandaqLink.ACTION_ADD_CONTACT.equals(action)&&line!=null){"
                       + "finalSpokenOncespoken=newSpokenOnce(line);line.post(()->spoken.say(line.getText()));}");
         assertEquals("no announcement of the old button", 0, count(card, "announceForAccessibility"));
         assertEquals("the line made once, at Add", 1, count(card, "newSpokenOnce("));
+    }
+
+    /**
+     * The words of the actions of the card of a link, in each language of the app (its strings_links.xml over the
+     * default's): no two actions one card can show read alike, a person's (Unblock, Accept request, Add to contacts,
+     * and Send a message or Open chat, which both open the chat) or a group's (Open the group, Join the group).
+     */
+    private static void assertActionsReadApart()
+    {
+        final String[][][] cards = {{{"link_card_unblock"}, {"link_card_accept"}, {"link_card_add"},
+                                     {"link_card_send_message", "link_card_open_chat"}},
+                                    {{"link_card_group_open"}, {"link_card_group_join"}}};
+        final Map<String, String> fallback = cardWords(read("src/main/res/values/strings_links.xml"));
+        final List<String> folders = linkWordsFolders();
+        assertTrue("the default and the languages: " + folders, folders.size() > 1 && folders.contains("values"));
+        for (final String folder : folders)
+        {
+            final Map<String, String> words = new HashMap<>(fallback);
+            words.putAll(cardWords(read("src/main/res/" + folder + "/strings_links.xml")));
+            for (final String[][] actions : cards)
+            {
+                final Map<String, Integer> actionOf = new HashMap<>();
+                for (int action = 0; action < actions.length; action++)
+                {
+                    for (final String name : actions[action])
+                    {
+                        assertTrue(name + " in values/strings_links.xml", fallback.containsKey(name));
+                        final Integer before = actionOf.put(words.get(name), action);
+                        assertTrue(folder + ": " + name + " reads as another action: " + words.get(name),
+                                   before == null || before == action);
+                    }
+                }
+            }
+        }
+    }
+
+    /** The folders of values of the app's resources that hold words of links (strings_links.xml), by name. */
+    private static List<String> linkWordsFolders()
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File[] folders = new File(root + "src/main/res").listFiles(
+                    (dir, folder) -> folder.startsWith("values")
+                                     && new File(dir, folder + "/strings_links.xml").isFile());
+            if (folders != null)
+            {
+                final List<String> names = new ArrayList<>();
+                for (final File folder : folders)
+                {
+                    names.add(folder.getName());
+                }
+                Collections.sort(names);
+                return names;
+            }
+        }
+        throw new AssertionError("src/main/res not found from " + new File("").getAbsolutePath());
+    }
+
+    /** The words of the strings of the card of a link (link_card_...) in {@code xml}, their quotes taken off. */
+    private static Map<String, String> cardWords(final String xml)
+    {
+        final Map<String, String> words = new HashMap<>();
+        final Matcher string = Pattern.compile("(?s)<string\\s+name=\"(link_card_\\w+)\"[^>]*>(.*?)</string>")
+                                      .matcher(xml);
+        while (string.find())
+        {
+            String text = string.group(2).trim();
+            if (text.length() > 1 && text.startsWith("\"") && text.endsWith("\""))
+            {
+                text = text.substring(1, text.length() - 1);
+            }
+            words.put(string.group(1), text.replace("\\'", "'").replace("\\\"", "\""));
+        }
+        return words;
     }
 
     @Test

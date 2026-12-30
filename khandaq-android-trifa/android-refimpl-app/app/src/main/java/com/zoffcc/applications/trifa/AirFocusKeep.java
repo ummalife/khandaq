@@ -390,14 +390,15 @@ public final class AirFocusKeep
      * Whether {@code kept} is the same as {@code fresh}, its new drawing, in all a person reads or presses of it and in
      * its look: its class and key; its words, description and state description; checked, enabled, selected, shown;
      * whether it can be focused (in touch mode too), clicked and long clicked, is read and is a heading; the role, hint
-     * and checked state TalkBack reads of it; its padding, its least size, its ground and what it draws over it, and
-     * whether it is clipped to its outline; a text's colours, size, type, line height, gravity, alignment
-     * (drawnAlignment), least size, lines, ellipsis and hyphenation; a row's orientation and gravity. A view whose look
-     * is its meaning is never the same, so it is drawn anew: a view of another class than a text, a row or a frame of
-     * the platform or a plain group of the app (an image, the dot of a swatch, a slider, a ring of work, a view that
-     * draws itself), and a text with an icon by it; a ground or what is drawn over a view is the same only as it draws
-     * the same (sameGround). Each property the warnings of Your colours and of an import and the views of Chat
-     * wallpaper set on their views is here (AppearanceFocusWiringTest).
+     * and checked state TalkBack reads of it; its padding, by its start and its end where it is set so (a view in no
+     * window yet resolves them from left to right, one shown in the direction of its screen), its least size, its
+     * ground and what it draws over it, and whether it is clipped to its outline; a text's colours, size, type, line
+     * height, gravity, alignment (drawnAlignment), least size, lines, ellipsis and hyphenation; a row's orientation
+     * and gravity. A view whose look is its meaning is never the same, so it is drawn anew: a view of another class
+     * than a text, a row or a frame of the platform or a plain group of the app (an image, the dot of a swatch, a
+     * slider, a ring of work, a view that draws itself), and a text with an icon by it; a ground or what is drawn over
+     * a view is the same only as it draws the same (sameGround). Each property the warnings of Your colours and of an
+     * import and the views of Chat wallpaper set on their views is here (AppearanceFocusWiringTest).
      */
     private static boolean same(@NonNull final View kept, @NonNull final View fresh)
     {
@@ -411,9 +412,13 @@ public final class AirFocusKeep
             || kept.isClickable() != fresh.isClickable() || kept.isLongClickable() != fresh.isLongClickable()
             || kept.getImportantForAccessibility() != fresh.getImportantForAccessibility()
             || ViewCompat.isAccessibilityHeading(kept) != ViewCompat.isAccessibilityHeading(fresh)
-            || !sameRole(kept, fresh) || kept.getPaddingLeft() != fresh.getPaddingLeft()
-            || kept.getPaddingTop() != fresh.getPaddingTop() || kept.getPaddingRight() != fresh.getPaddingRight()
-            || kept.getPaddingBottom() != fresh.getPaddingBottom()
+            || !sameRole(kept, fresh) || kept.isPaddingRelative() != fresh.isPaddingRelative()
+            // KHANDAQ (APP-15 level 6): the pills of Your colours and of Chat wallpaper set theirs by start and end.
+            || (kept.isPaddingRelative() ? kept.getPaddingStart() != fresh.getPaddingStart()
+                                           || kept.getPaddingEnd() != fresh.getPaddingEnd()
+                                         : kept.getPaddingLeft() != fresh.getPaddingLeft()
+                                           || kept.getPaddingRight() != fresh.getPaddingRight())
+            || kept.getPaddingTop() != fresh.getPaddingTop() || kept.getPaddingBottom() != fresh.getPaddingBottom()
             || !sameGround(kept, kept.getBackground(), fresh.getBackground())
             // KHANDAQ (APP-15 level 5h): a ripple or a row's selection drawn over a view is its look too.
             || !sameGround(kept, kept.getForeground(), fresh.getForeground())

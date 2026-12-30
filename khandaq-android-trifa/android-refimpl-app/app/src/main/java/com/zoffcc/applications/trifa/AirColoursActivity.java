@@ -208,36 +208,47 @@ public final class AirColoursActivity extends AirScreenActivity
         buildAt(AirFocusKeep.keys(AirFocusKeep.keyNow(findViewById(R.id.air_screen_root)), otherwise));
     }
 
-    /** The same, the focus given to the first of the controls with {@code focus} that can hold it. */
+    /**
+     * The same, the focus given to the first of the controls with {@code focus} that can hold it. KHANDAQ (APP-15
+     * level 6; docs/PARITY-settings.md, Appearance, "Where the focus stays"): the column is drawn anew and laid in
+     * place (AirFocusKeep.redraw), as Chat wallpaper draws its own, so a control that reads and looks as before stays
+     * as it is drawn, and with it the focus on it: TalkBack, whose focus does not move, says nothing again. The focus
+     * is given only where it does not stand on the control it is given to (restoreInPlace).
+     */
     private void buildAt(@Nullable final String... focus)
     {
         final View screen = findViewById(R.id.air_screen_root);
         final ScrollView scroll = findViewById(R.id.air_screen_scroll);
         final int scrolled = scroll != null ? scroll.getScrollY() : 0;
-        column.removeAllViews();
-        warnings = new LinearLayout(this);
-        warnings.setOrientation(LinearLayout.VERTICAL);
-        AirScreenKit.addSection(column, null, null, preview(), warnings);
+        final LinearLayout drawn = new LinearLayout(this);
+        drawn.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        warnings = box;
+        AirScreenKit.addSection(drawn, null, null, preview(), box);
         final CharSequence[] sides = {getString(R.string.air_theme_light), getString(R.string.air_theme_dark)};
-        AirScreenKit.addSection(column, null, null, AirScreenKit.segment(
+        AirScreenKit.addSection(drawn, null, null, AirScreenKit.segment(
                 this, getString(R.string.air_colours_title), sides, model.editingDark() ? 1 : 0,
                 index -> changed(AirFocusKeep.key(KEY_SIDE, index), () -> model.editDark(index == 1)), KEY_SIDE));
         for (final String seed : AirColours.SEEDS)
         {
-            AirScreenKit.addSection(column, getString(AirColours.groupName(seed)), null, groupNote(seed), group(seed));
+            AirScreenKit.addSection(drawn, getString(AirColours.groupName(seed)), null, groupNote(seed), group(seed));
         }
         final TextView reset = AirScreenKit.button(this, getString(R.string.air_colours_reset), false);
         reset.setEnabled(model.anyColour());
         // Reset is disabled once it is done: a keyboard's focus goes on to Apply.
         reset.setOnClickListener(v -> changed(KEY_RESET, model::reset, KEY_APPLY));
         AirFocusKeep.mark(reset, KEY_RESET);
-        AirScreenKit.addSection(column, null, null, AirScreenKit.leading(reset));
+        AirScreenKit.addSection(drawn, null, null, AirScreenKit.leading(reset));
         showWarnings();
+        AirFocusKeep.redraw(column, drawn);
+        // The warnings drawn again from now on go into the box shown: the one drawn now, or the one it stood for.
+        warnings = AirFocusKeep.standing(box);
         if (scroll != null)
         {
             scroll.post(() -> scroll.scrollTo(0, scrolled));
         }
-        AirFocusKeep.restore(screen, focus);
+        AirFocusKeep.restoreInPlace(screen, focus);
         askFixes();
     }
 
@@ -269,7 +280,7 @@ public final class AirColoursActivity extends AirScreenActivity
         final Context themed = new KqPalette.Themed(this, KqPalette.overlay(model.base, model.editedVariant()),
                                                     model.editingDark(), palette)
                 .bars(model.shownBars()).lay(previewTable).everyRole();
-        final LinearLayout card = new LinearLayout(themed);
+        final PreviewCard card = new PreviewCard(themed);
         card.setOrientation(LinearLayout.VERTICAL);
         final GradientDrawable fill = new GradientDrawable();
         fill.setCornerRadius(res.getDimension(R.dimen.kq_radius_card));
@@ -286,6 +297,20 @@ public final class AirColoursActivity extends AirScreenActivity
         card.addView(previewRow(themed, card), AirScreenKit.matchWidth());
         oneElement(card, getString(R.string.air_settings_text_preview));
         return card;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 6): the card of the preview, of a class of its own, which the drawing in place of the
+     * column never keeps (AirFocusKeep.same takes no view of it for plain): it is drawn anew at every choice, in the
+     * colours now chosen, as it holds views whose look the drawing in place does not compare (the conversation, the
+     * row of the chat list). No control in it holds a focus: TalkBack hears it as one element.
+     */
+    static final class PreviewCard extends LinearLayout
+    {
+        PreviewCard(@NonNull final Context context)
+        {
+            super(context);
+        }
     }
 
     /**

@@ -144,8 +144,12 @@ Mode, a theme's card, Black background, Restore default appearance, and the text
 Message size and Interface size, Heavier text, Line spacing, Default); Cancel and Apply of a preview go with their bar,
 and the focus comes to the theme in force, its card or Your colours. On Your colours: the side edited, each colour and
 Other colour; Reset, disabled once it is done, hands a keyboard's focus on to Apply; Cancel and Apply of the bar give it
-to the colour chosen last. On Your colours and on the screen of an import: Fix and Keep of a warning act on the warning
-in their place as they are pressed and go with it, and the focus comes to the warning now in its place, else to the side
+to the colour chosen last. Your colours draws its column again in place, so a control that reads and looks as before
+stays as it is, with the focus on it, and TalkBack does not say it again: Theme's or a colour chosen, pressed again, and
+the names of the groups, the lines under them and Reset as another colour is chosen; a control that changed is drawn
+anew, the focus on its new drawing, and the preview is drawn anew at each choice, one element for TalkBack in which no
+control takes the focus. On Your colours and on the screen of an import: Fix and Keep of a warning act on the warning in
+their place as they are pressed and go with it, and the focus comes to the warning now in its place, else to the side
 edited (Your colours) or to the preview (an import); while the fixes of the warnings are worked out a keyboard's focus
 waits on that warning's Keep or there, and comes to its Fix as they come, unless it is moved meanwhile, to the side or
 the preview too; the warnings are drawn again in place, so a warning that reads and looks as before stays as it is, with
@@ -164,8 +168,9 @@ choice makes the screen again, is chosen 1.5 s after the last step of a keyboard
 step starts the pause again, a drag is chosen as it ends, and a step that waits is chosen at once as the section or the
 screen is left, so the size shown is the size kept; a screen that closes keeps it and is not made again. Android does it
 (`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, `ImportFocusTest`, `ColoursFocusTest`,
-`WallpaperFocusTest` and `WallpaperKeyboardFocusTest` on Android 8.1, 9, 10, 11 and 14, on a device
-`AppearanceFocusDeviceTest` and `AppearancePreviewDeviceTest`); iOS and the desktop are not checked against it yet.
+`ColoursColumnFocusTest`, `ColoursColumnKeyboardFocusTest`, `WallpaperFocusTest` and `WallpaperKeyboardFocusTest` on
+Android 8.1, 9, 10, 11 and 14, on a device `AppearanceFocusDeviceTest` and `AppearancePreviewDeviceTest`); iOS and the
+desktop are not checked against it yet.
 
 ### Notifications
 

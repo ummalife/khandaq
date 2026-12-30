@@ -705,7 +705,7 @@ final class AirForwardSend
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): the topics chosen, read here, off the main thread,
             // once the messages are read: one closed to us since it was chosen takes nothing (AppSink.toGroup).
             final Set<String> closed = closedPlaces(chosen);
-            main.post(() -> sendReady(context, ready, chosen, comment, closed));
+            main.post(() -> sendReady(context, ready, chosen, comment, closed, null));
         }, "khandaq-forward");
         read.setDaemon(true);
         read.start();
@@ -779,10 +779,12 @@ final class AirForwardSend
      * KHANDAQ (inbox #122, section 7): what a share from another app sends, read already (texts, or files copied into
      * the app while the share could read them), to each chat chosen as a forward sends it. KHANDAQ (GRP-16, rule 60):
      * {@code closed}, the chats whose topic was read closed to us off the main thread (closedPlaces), take nothing.
-     * Main thread.
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 6): {@code done} runs once what came of it is told
+     * (AirForwardPicker.told); the words of the sheet that stands then, null for none. Main thread.
      */
-    static void sendReady(final Context context, final List<Ready> ready, final List<AirForwardTargets.Chat> chosen,
-                          final String comment, final Set<String> closed)
+    @Nullable
+    static String sendReady(final Context context, final List<Ready> ready, final List<AirForwardTargets.Chat> chosen,
+                            final String comment, final Set<String> closed, @Nullable final Runnable done)
     {
         final List<AirForwardTargets.Fact> facts = new ArrayList<>();
         for (final Ready one : ready)
@@ -798,7 +800,7 @@ final class AirForwardSend
         final List<AirForwardTargets.Outcome> outcomes = each(plan, byId, ready,
                                                               context.getString(R.string.dm_send_failed_not_ready),
                                                               new AppSink(context.getApplicationContext(), closed));
-        AirForwardPicker.told(context, AirForwardTargets.result(outcomes, plan.deleted), byId);
+        return AirForwardPicker.told(context, AirForwardTargets.result(outcomes, plan.deleted), byId, done);
     }
 
     /**

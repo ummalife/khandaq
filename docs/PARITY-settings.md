@@ -144,10 +144,12 @@ Mode, a theme's card, Black background, Restore default appearance, and the text
 Message size and Interface size, Heavier text, Line spacing, Default); Cancel and Apply of a preview go with their bar,
 and the focus comes to the theme in force, its card or Your colours. On Your colours: the side edited, each colour and
 Other colour; Reset, disabled once it is done, hands a keyboard's focus on to Apply; Cancel and Apply of the bar give it
-to the colour chosen last; Fix and Keep of a warning go with it, and the focus comes to the warning now in its place,
-else to the side edited. On the screen of an import: Fix and Keep of a warning go with it, and the focus comes to the
-warning now in its place, else to the preview; while the fixes of the warnings are worked out a keyboard's focus waits
-on that warning's Keep or on the preview and comes to its Fix as they come, unless it is moved meanwhile.
+to the colour chosen last. On Your colours and on the screen of an import: Fix and Keep of a warning act on the warning
+in their place as they are pressed and go with it, and the focus comes to the warning now in its place, else to the side
+edited (Your colours) or to the preview (an import); while the fixes of the warnings are worked out a keyboard's focus
+waits on that warning's Keep or there, and comes to its Fix as they come, unless it is moved meanwhile, to the side or
+the preview too; the warnings are drawn again in place, so a warning that reads and looks as before stays as it is, with
+TalkBack's focus on it, and is not said again.
 On Chat wallpaper: each tile, Your photo, the colours of Solid colour, the sliders, Set back,
 Fix, Choose another photo and Reset for this chat; Set back and Reset go with their choice and give the focus to the
 wallpaper chosen, a Fix to the colour chosen; Cancel and Apply of the bar give it to the control chosen last, and the
@@ -158,8 +160,9 @@ even scrolled. A field that opens the keyboard gets TalkBack's focus only. The E
 choice makes the screen again, is chosen 1.5 s after the last step of a keyboard's arrows or TalkBack's adjusting; each
 step starts the pause again, a drag is chosen as it ends, and a step that waits is chosen at once as the section or the
 screen is left, so the size shown is the size kept; a screen that closes keeps it and is not made again. Android does it
-(`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, `ImportFocusTest` on Android 8.1, 9, 10, 11 and
-14, on a device `AppearanceFocusDeviceTest`); iOS and the desktop are not checked against it yet.
+(`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, `ImportFocusTest` and `ColoursFocusTest` on Android
+8.1, 9, 10, 11 and 14, on a device `AppearanceFocusDeviceTest` and `AppearancePreviewDeviceTest`); iOS and the desktop
+are not checked against it yet.
 
 ### Notifications
 

@@ -36,6 +36,7 @@ import org.khandaq.messenger.R;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -112,6 +113,14 @@ public final class AirColoursActivity extends AirScreenActivity
     /** KHANDAQ (accessibility A-20): the key of the control last chosen, where the focus goes as the bar goes. */
     @Nullable
     private String lastChosen;
+    /**
+     * KHANDAQ (APP-15 level 5g): where the focus goes as the fixes come after a Fix or a Keep made while they were
+     * worked out (focusAt), as on the screen of an import: a keyboard's then waited on a Keep or the side, the warning
+     * in that place having no Fix yet, and TalkBack's on its words; null for none. It goes there only while the focus
+     * still stands where it was given (AirFocusKeep.afterWait).
+     */
+    @Nullable
+    private String[] focusWaits;
 
     @Override
     protected int screenTitle()
@@ -414,17 +423,22 @@ public final class AirColoursActivity extends AirScreenActivity
         }
     }
 
-    /** The warnings under the preview, and the bar that follows them. */
+    /**
+     * The warnings under the preview, and the bar that follows them. KHANDAQ (APP-15 level 5g, accessibility A-20):
+     * drawn again in place (AirFocusKeep.redraw), so that a warning's words and buttons that read the same stay as
+     * they are, with the focus they hold: TalkBack says nothing again.
+     */
     private void showWarnings()
     {
         if (warnings != null)
         {
-            warnings.removeAllViews();
+            final LinearLayout fresh = new LinearLayout(this);
             int place = 0;
             for (final AirColours.Line line : model.lines())
             {
-                warnings.addView(warningRow(line, place++), AirScreenKit.matchWidth());
+                fresh.addView(warningRow(line, place++), AirScreenKit.matchWidth());
             }
+            AirFocusKeep.redraw(warnings, fresh);
         }
         showBar();
     }
@@ -445,7 +459,11 @@ public final class AirColoursActivity extends AirScreenActivity
         return context.getString(R.string.air_colours_warning_side, group, side, words);
     }
 
-    /** The warning in {@code place} among them: its words, then Fix and Keep where they can be. */
+    /**
+     * The warning in {@code place} among them: its words, then Fix and Keep where they can be. KHANDAQ (APP-15 level
+     * 5g): Fix and Keep act on the warning in their place as they are pressed (fixAt, keepAt), as a drawing in place
+     * keeps a Fix or a Keep that reads the same for the warning that comes to it.
+     */
     @NonNull
     private View warningRow(@NonNull final AirColours.Line line, final int place)
     {
@@ -462,22 +480,14 @@ public final class AirColoursActivity extends AirScreenActivity
         if (line.canFix())
         {
             final TextView fix = AirScreenKit.button(this, getString(R.string.air_colours_fix), false);
-            fix.setOnClickListener(v -> {
-                model.fix(line);
-                lastChosen = chosenKey(line.first().seed);
-                buildAt(warningPlace(place));
-            });
+            fix.setOnClickListener(v -> fixAt(place));
             AirFocusKeep.mark(fix, AirFocusKeep.key(KEY_WARNING, place) + ":fix");
             buttons.addView(fix, wrap(0));
         }
         if (line.canKeep())
         {
             final TextView keep = AirScreenKit.button(this, getString(R.string.air_colours_keep), false);
-            keep.setOnClickListener(v -> {
-                model.keep(line);
-                showWarnings();
-                AirFocusKeep.restore(findViewById(R.id.air_screen_root), warningPlace(place));
-            });
+            keep.setOnClickListener(v -> keepAt(place));
             AirFocusKeep.mark(keep, AirFocusKeep.key(KEY_WARNING, place) + ":keep");
             buttons.addView(keep, wrap(buttons.getChildCount() == 0 ? 0 : res.getDimensionPixelSize(
                     R.dimen.kq_space_8)));
@@ -489,6 +499,60 @@ public final class AirColoursActivity extends AirScreenActivity
             row.addView(buttons, params);
         }
         return row;
+    }
+
+    /**
+     * Fix of the warning now in {@code place}: the colour of each side on its line becomes its fix, the column is drawn
+     * again, and the focus comes to the warning now in that place (focusAt).
+     */
+    private void fixAt(final int place)
+    {
+        final AirColours.Line line = lineAt(place);
+        if (line == null)
+        {
+            return;
+        }
+        model.fix(line);
+        lastChosen = chosenKey(line.first().seed);
+        final String[] keys = warningPlace(place);
+        focusWaits = model.fixesKnown() ? null : keys;
+        buildAt(keys);
+    }
+
+    /**
+     * Keep of the warning now in {@code place}: it goes until its colour changes, and the focus comes to the warning
+     * now in that place (focusAt).
+     */
+    private void keepAt(final int place)
+    {
+        final AirColours.Line line = lineAt(place);
+        if (line != null)
+        {
+            model.keep(line);
+        }
+        showWarnings();
+        focusAt(place);
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g, accessibility A-20): the focus a warning's Keep took away, given to the warning now in
+     * its {@code place} once the screen is laid out (warningPlace), as a Fix gives it. While the fixes are worked out
+     * no warning has a Fix: a keyboard's focus then waits on the Keep of that warning or on the side, and comes to its
+     * Fix as they come (askFixes).
+     */
+    private void focusAt(final int place)
+    {
+        final String[] keys = warningPlace(place);
+        focusWaits = model.fixesKnown() ? null : keys;
+        AirFocusKeep.restore(findViewById(R.id.air_screen_root), keys);
+    }
+
+    /** KHANDAQ (APP-15 level 5g): the warning now shown in {@code place}, as a Fix or a Keep there is pressed. */
+    @Nullable
+    private AirColours.Line lineAt(final int place)
+    {
+        final List<AirColours.Line> lines = model.lines();
+        return place >= 0 && place < lines.size() ? lines.get(place) : null;
     }
 
     @NonNull
@@ -551,11 +615,14 @@ public final class AirColoursActivity extends AirScreenActivity
                 runOnUiThread(() -> {
                     if (!isDestroyed() && model.take(job))
                     {
-                        // KHANDAQ (accessibility A-20): the focus stays on the control holding it.
+                        // KHANDAQ (accessibility A-20; APP-15 level 5g, as on the screen of an import): the focus
+                        // stays on the control holding it, and one that waits where focusAt gave it comes to the Fix;
+                        // drawn again in place, the control holding it stays, and TalkBack says nothing again.
                         final View screen = findViewById(R.id.air_screen_root);
-                        final String held = AirFocusKeep.keyNow(screen);
+                        final String[] keys = AirFocusKeep.afterWait(screen, focusWaits);
+                        focusWaits = null;
                         showWarnings();
-                        AirFocusKeep.restore(screen, held);
+                        AirFocusKeep.restoreInPlace(screen, keys);
                     }
                 });
             });

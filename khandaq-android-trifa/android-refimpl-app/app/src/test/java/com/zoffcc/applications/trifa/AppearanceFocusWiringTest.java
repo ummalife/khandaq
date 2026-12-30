@@ -2,6 +2,19 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
 import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
@@ -28,6 +41,46 @@ public class AppearanceFocusWiringTest
     {
         final String method = bare(body(source, signature));
         return method.substring(1, method.length() - 1);
+    }
+
+    /** The place of the parenthesis that closes the one at {@code open} in {@code text}. */
+    private static int closing(final String text, final int open)
+    {
+        int depth = 0;
+        for (int i = open; i < text.length(); i++)
+        {
+            if (text.charAt(i) == '(')
+            {
+                depth++;
+            }
+            else if (text.charAt(i) == ')' && --depth == 0)
+            {
+                return i;
+            }
+        }
+        throw new AssertionError("unbalanced at " + open);
+    }
+
+    /** The text of the file {@code name} of each folder of values of the app's resources that has one. */
+    private static List<String> valuesFolders(final String name)
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File[] folders = new File(root + "src/main/res").listFiles(
+                    (dir, folder) -> folder.startsWith("values") && new File(dir, folder + "/" + name).isFile());
+            if (folders != null)
+            {
+                Arrays.sort(folders);
+                final List<String> texts = new ArrayList<>();
+                for (final File folder : folders)
+                {
+                    texts.add(read("src/main/res/" + folder.getName() + "/" + name));
+                }
+                assertFalse(name + " in a folder of values", texts.isEmpty());
+                return texts;
+            }
+        }
+        throw new AssertionError("src/main/res not found from " + new File("").getAbsolutePath());
     }
 
     @Test
@@ -207,15 +260,36 @@ public class AppearanceFocusWiringTest
         assertTrue(flat.contains("cancel.setOnClickListener(v->{model.cancel();build(lastChosen);});"));
         assertTrue(flat.contains("ThemeTransitionHelper.recreateWithCrossfade(this,lastChosen);}});"
                                  + "AirFocusKeep.mark(applyButton,KEY_APPLY);"));
-        // A warning's Fix and Keep go with it: the focus to the warning now in its place.
-        assertTrue(flat.contains("model.fix(line);lastChosen=chosenKey(line.first().seed);"
-                                 + "buildAt(warningPlace(place));"));
-        assertTrue(flat.contains("model.keep(line);showWarnings();AirFocusKeep.restore(findViewById(R.id.air_screen_"
-                                 + "root),warningPlace(place));"));
+        // A warning's Fix and Keep go with it, by the rule of the screen of an import (APP-15 level 5g): each acts on
+        // the warning now in its place, and the focus comes to the warning then in that place, else to the side.
+        assertTrue(flat.contains("fix.setOnClickListener(v->fixAt(place));AirFocusKeep.mark(fix,AirFocusKeep.key("
+                                 + "KEY_WARNING,place)+\":fix\");"));
+        assertTrue(flat.contains("keep.setOnClickListener(v->keepAt(place));AirFocusKeep.mark(keep,AirFocusKeep.key("
+                                 + "KEY_WARNING,place)+\":keep\");"));
         assertTrue(flat.contains("AirFocusKeep.mark(words,AirFocusKeep.key(KEY_WARNING,place));"));
-        // The warnings the fixes worked out apart are drawn again under a focus that stays.
+        assertEquals("finalAirColours.Lineline=lineAt(place);if(line==null){return;}model.fix(line);lastChosen="
+                     + "chosenKey(line.first().seed);finalString[]keys=warningPlace(place);focusWaits=model"
+                     + ".fixesKnown()?null:keys;buildAt(keys);", code(screen, "private void fixAt(final int place)"));
+        assertEquals("finalAirColours.Lineline=lineAt(place);if(line!=null){model.keep(line);}showWarnings();"
+                     + "focusAt(place);", code(screen, "private void keepAt(final int place)"));
+        assertEquals("finalList<AirColours.Line>lines=model.lines();returnplace>=0&&place<lines.size()?lines.get("
+                     + "place):null;", code(screen, "private AirColours.Line lineAt(final int place)"));
+        assertEquals("finalStringwarning=AirFocusKeep.key(KEY_WARNING,place);returnnewString[]{warning,warning+"
+                     + "\":fix\",warning+\":keep\",AirFocusKeep.key(KEY_SIDE,model.editingDark()?1:0)};",
+                     code(screen, "private String[] warningPlace(final int place)"));
+        // While the fixes are worked out a keyboard's focus waits for the Fix of the warning in that place.
+        assertEquals("finalString[]keys=warningPlace(place);focusWaits=model.fixesKnown()?null:keys;AirFocusKeep"
+                     + ".restore(findViewById(R.id.air_screen_root),keys);",
+                     code(screen, "private void focusAt(final int place)"));
+        // The warnings the fixes worked out apart are drawn again in place under a focus that stays, and one that
+        // waits where it was given comes to the Fix.
+        assertEquals("if(warnings!=null){finalLinearLayoutfresh=newLinearLayout(this);intplace=0;for(final"
+                     + "AirColours.Lineline:model.lines()){fresh.addView(warningRow(line,place++),AirScreenKit"
+                     + ".matchWidth());}AirFocusKeep.redraw(warnings,fresh);}showBar();",
+                     code(screen, "private void showWarnings()"));
         assertInOrder(flat, "if(!isDestroyed()&&model.take(job)){",
-                      "finalStringheld=AirFocusKeep.keyNow(screen);showWarnings();AirFocusKeep.restore(screen,held);");
+                      "finalString[]keys=AirFocusKeep.afterWait(screen,focusWaits);focusWaits=null;showWarnings();"
+                      + "AirFocusKeep.restoreInPlace(screen,keys);");
     }
 
     @Test
@@ -225,17 +299,26 @@ public class AppearanceFocusWiringTest
         final String flat = bare(screen);
         // The preview carries its key, and each part of a warning its own, by the warning's place among them.
         assertTrue("the preview", flat.contains("returnAirFocusKeep.mark(card,KEY_PREVIEW);"));
-        assertTrue("each by its place", flat.contains("warnings.addView(warningRow(line,place++),"
-                                                      + "AirScreenKit.matchWidth());"));
+        // Drawn again in place (APP-15 level 5g), each by its place.
+        assertEquals("if(warnings!=null){finalLinearLayoutfresh=newLinearLayout(this);if(colours!=null){intplace=0;"
+                     + "for(finalAirColours.Lineline:colours.lines()){fresh.addView(warningRow(line,place++),"
+                     + "AirScreenKit.matchWidth());}}AirFocusKeep.redraw(warnings,fresh);}showBar();",
+                     code(screen, "private void showWarnings()"));
         assertTrue("its words", flat.contains("AirFocusKeep.mark(words,AirFocusKeep.key(KEY_WARNING,place));"));
-        assertTrue("its Fix", flat.contains("fix.setOnClickListener(v->fixed(line,place));AirFocusKeep.mark(fix,"
+        assertTrue("its Fix", flat.contains("fix.setOnClickListener(v->fixAt(place));AirFocusKeep.mark(fix,"
                                             + "AirFocusKeep.key(KEY_WARNING,place)+\":fix\");"));
-        assertTrue("its Keep", flat.contains("colours.keep(line);}showWarnings();focusAt(place);});AirFocusKeep.mark("
-                                             + "keep,AirFocusKeep.key(KEY_WARNING,place)+\":keep\");"));
-        // A warning's Fix and Keep go with it: the focus to the warning now in its place, else to the preview.
-        assertEquals("if(colours==null||look==null){return;}colours.fix(line);look=KqExchange.withCustom(look,"
-                     + "colours.base,colours.light(),colours.dark());build();focusAt(place);",
-                     code(screen, "private void fixed(@NonNull final AirColours.Line line, final int place)"));
+        assertTrue("its Keep", flat.contains("keep.setOnClickListener(v->keepAt(place));AirFocusKeep.mark(keep,"
+                                             + "AirFocusKeep.key(KEY_WARNING,place)+\":keep\");"));
+        // A warning's Fix and Keep go with it: each acts on the warning now in its place, and the focus comes to the
+        // warning then in that place, else to the preview.
+        assertEquals("finalAirColours.Lineline=lineAt(place);if(colours==null||look==null||line==null){return;}"
+                     + "colours.fix(line);look=KqExchange.withCustom(look,colours.base,colours.light(),colours"
+                     + ".dark());build();focusAt(place);", code(screen, "private void fixAt(final int place)"));
+        assertEquals("finalAirColours.Lineline=lineAt(place);if(colours!=null&&line!=null){colours.keep(line);}"
+                     + "showWarnings();focusAt(place);", code(screen, "private void keepAt(final int place)"));
+        assertEquals("finalList<AirColours.Line>lines=colours!=null?colours.lines():null;returnlines!=null&&place"
+                     + ">=0&&place<lines.size()?lines.get(place):null;",
+                     code(screen, "private AirColours.Line lineAt(final int place)"));
         assertEquals("finalStringwarning=AirFocusKeep.key(KEY_WARNING,place);returnnewString[]{warning,warning+"
                      + "\":fix\",warning+\":keep\",KEY_PREVIEW};",
                      code(screen, "private static String[] warningPlace(final int place)"));
@@ -243,12 +326,258 @@ public class AppearanceFocusWiringTest
         assertEquals("finalString[]keys=warningPlace(place);focusWaits=colours!=null&&!colours.fixesKnown()?keys:"
                      + "null;AirFocusKeep.restore(findViewById(R.id.air_screen_root),keys);",
                      code(screen, "private void focusAt(final int place)"));
-        // The warnings drawn again as their fixes come keep the focus where it stands, and bring a keyboard's that
-        // waits to the Fix.
+        // The warnings drawn again in place as their fixes come keep the focus where it stands, and bring one that
+        // waits where it was given to the Fix.
         assertInOrder(flat, "if(!isDestroyed()&&model==colours&&model.take(job)){",
-                      "finalStringheld=AirFocusKeep.keyNow(screen);finalString[]waits=focusWaits;focusWaits=null;"
-                      + "showWarnings();AirFocusKeep.restore(screen,waits!=null&&Arrays.asList(waits).contains(held)"
-                      + "?waits:AirFocusKeep.keys(held));");
+                      "finalString[]keys=AirFocusKeep.afterWait(screen,focusWaits);focusWaits=null;showWarnings();"
+                      + "AirFocusKeep.restoreInPlace(screen,keys);");
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): the warnings of Your colours and of an import are drawn again in place
+     * (AirFocusKeep.redraw), and a view stays only when it is the same as its new drawing (same) in all a person reads
+     * or presses of it and in its look. Each property the screens set on a view of a warning is compared there: by
+     * their code, the kit's text and button, and the styles these name; and so is each property a screen reader reads
+     * or a person presses, set or not. A call or an item of a style not known here fails, and a view whose look is its
+     * meaning is drawn anew or compared by its drawing.
+     */
+    @Test
+    public void a_drawing_in_place_compares_every_property_the_warnings_set()
+    {
+        final String keep = read(JAVA + "AirFocusKeep.java");
+        final String same = code(keep, "private static boolean same(@NonNull final View kept, @NonNull final View "
+                                       + "fresh)") + code(keep, "private static boolean sameRole(")
+                            + code(keep, "private static CharSequence roleOf(")
+                            + code(keep, "private static int drawnAlignment(");
+        // How same compares each property; those of the first line are read or pressed, set or not.
+        final Map<String, String[]> compared = new LinkedHashMap<>();
+        compared.put("text", new String[]{"TextUtils.equals(text.getText(),next.getText())"});
+        compared.put("description",
+                     new String[]{"TextUtils.equals(kept.getContentDescription(),fresh.getContentDescription())"});
+        compared.put("state description", new String[]{"TextUtils.equals(ViewCompat.getStateDescription(kept),"
+                                                       + "ViewCompat.getStateDescription(fresh))"});
+        compared.put("checked", new String[]{"keptinstanceofCheckable&&((Checkable)kept).isChecked()!=((Checkable)"
+                                             + "fresh).isChecked()"});
+        compared.put("enabled", new String[]{"kept.isEnabled()!=fresh.isEnabled()"});
+        compared.put("selected", new String[]{"kept.isSelected()!=fresh.isSelected()"});
+        compared.put("shown", new String[]{"kept.getVisibility()!=fresh.getVisibility()"});
+        compared.put("focusable", new String[]{"kept.isFocusable()!=fresh.isFocusable()",
+                                               "kept.isFocusableInTouchMode()!=fresh.isFocusableInTouchMode()"});
+        compared.put("clickable", new String[]{"kept.isClickable()!=fresh.isClickable()",
+                                               "kept.isLongClickable()!=fresh.isLongClickable()"});
+        compared.put("important for accessibility",
+                     new String[]{"kept.getImportantForAccessibility()!=fresh.getImportantForAccessibility()"});
+        compared.put("heading", new String[]{"ViewCompat.isAccessibilityHeading(kept)!=ViewCompat"
+                                             + ".isAccessibilityHeading(fresh)"});
+        compared.put("key", new String[]{"TextUtils.equals(keyOf(kept),keyOf(fresh))"});
+        // The role of a view in no window, as the new drawing is, by its own class name (roleOf).
+        compared.put("role", new String[]{"!sameRole(kept,fresh)", "TextUtils.equals(roleOf(kept,node),roleOf(fresh,"
+                                          + "next))&&TextUtils.equals(node.getHintText(),next.getHintText())",
+                                          "finalCharSequencenamed=node.getClassName();returnnamed!=null?named:view"
+                                          + ".getAccessibilityClassName();"});
+        compared.put("padding", new String[]{"kept.getPaddingLeft()!=fresh.getPaddingLeft()",
+                                             "kept.getPaddingTop()!=fresh.getPaddingTop()",
+                                             "kept.getPaddingRight()!=fresh.getPaddingRight()",
+                                             "kept.getPaddingBottom()!=fresh.getPaddingBottom()"});
+        compared.put("ground", new String[]{"!sameGround(kept,kept.getBackground(),fresh.getBackground())"});
+        compared.put("text colours", new String[]{"sameColours(text.getTextColors(),next.getTextColors())"});
+        compared.put("text size", new String[]{"text.getTextSize()==next.getTextSize()"});
+        compared.put("type", new String[]{"Objects.equals(text.getTypeface(),next.getTypeface())"});
+        compared.put("line height", new String[]{"text.getLineHeight()==next.getLineHeight()"});
+        compared.put("gravity", new String[]{"text.getGravity()==next.getGravity()"});
+        // The alignment a text of the new drawing is drawn with: added to its row it reads the default until it is
+        // measured (drawnAlignment).
+        compared.put("alignment", new String[]{"text.getTextAlignment()==drawnAlignment(next)",
+                                               "fresh.measure(View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
+                                               + ".UNSPECIFIED),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
+                                               + ".UNSPECIFIED));returnfresh.getTextAlignment();"});
+        compared.put("least size", new String[]{"text.getMinHeight()==next.getMinHeight()",
+                                                "text.getMinWidth()==next.getMinWidth()"});
+        compared.put("lines", new String[]{"text.getMaxLines()==next.getMaxLines()",
+                                           "text.getEllipsize()==next.getEllipsize()"});
+        compared.put("orientation", new String[]{"((LinearLayout)kept).getOrientation()==((LinearLayout)fresh)"
+                                                 + ".getOrientation()"});
+        for (final Map.Entry<String, String[]> property : compared.entrySet())
+        {
+            for (final String comparison : property.getValue())
+            {
+                assertTrue("the drawing in place compares the " + property.getKey() + ": " + comparison,
+                           same.contains(comparison));
+            }
+        }
+
+        // Each call the screens make on a view of a warning, and what it sets. A view that stays takes the
+        // LayoutParams of its new drawing (redraw), and its handlers take what they act on as they are pressed
+        // (no_handler_of_a_warning_holds_the_warning_drawn_before): those two are not compared, on purpose.
+        final Map<String, String[]> sets = new LinkedHashMap<>();
+        sets.put("setOrientation", new String[]{"orientation"});
+        sets.put("setPadding", new String[]{"padding"});
+        sets.put("setText", new String[]{"text"});
+        sets.put("setContentDescription", new String[]{"description"});
+        sets.put("setImportantForAccessibility", new String[]{"important for accessibility"});
+        sets.put("setTextColor", new String[]{"text colours"});
+        sets.put("setTextAlignment", new String[]{"alignment"});
+        sets.put("setTextAppearance", new String[]{"text size", "type", "line height", "text colours"});
+        sets.put("mark", new String[]{"key"});
+        sets.put("markAsButton", new String[]{"role"});
+        sets.put("addView", new String[0]);
+        sets.put("setOnClickListener", new String[0]);
+        // The calls that set nothing on a view.
+        final Set<String> reads = new HashSet<>(Arrays.asList("getDimensionPixelSize", "text", "button", "matchWidth",
+                                                              "key", "lineText", "canFix", "canKeep", "getChildCount",
+                                                              "getText", "of", "color"));
+        final String kit = read(JAVA + "AirScreenKit.java");
+        final String[] views = {code(read(JAVA + "AirColoursActivity.java"), "private View warningRow("),
+                                code(read(JAVA + "AirAppearanceImportActivity.java"), "private View warningRow("),
+                                code(kit, "static TextView text(final Context context,"),
+                                code(kit, "static TextView button(final Context context,")};
+        final Set<String> styles = new TreeSet<>();
+        final Pattern call = Pattern.compile("\\.(\\w+)\\(");
+        final Pattern style = Pattern.compile("R\\.style\\.(\\w+)");
+        for (final String part : views)
+        {
+            final Matcher set = call.matcher(part);
+            while (set.find())
+            {
+                final String name = set.group(1);
+                assertTrue("a call on a view of a warning that the drawing in place does not know: " + name,
+                           reads.contains(name) || sets.containsKey(name));
+                for (final String property : sets.getOrDefault(name, new String[0]))
+                {
+                    assertTrue(name + " sets the " + property, compared.containsKey(property));
+                }
+            }
+            final Matcher named = style.matcher(part);
+            while (named.find())
+            {
+                styles.add(named.group(1).replace('_', '.'));
+            }
+        }
+        assertEquals(new TreeSet<>(Arrays.asList("TextAppearance.KQ.Caption", "TextAppearance.KQ.Label",
+                                                 "Widget.KQ.Air.Button", "Widget.KQ.Air.Button.Ink")), styles);
+
+        // Each item of those styles, of the styles they come from and of the styles they name, in every folder of
+        // values, and what it sets.
+        final Map<String, String[]> items = new LinkedHashMap<>();
+        items.put("background", new String[]{"ground"});
+        items.put("minHeight", new String[]{"least size"});
+        items.put("minWidth", new String[]{"least size"});
+        items.put("gravity", new String[]{"gravity"});
+        items.put("paddingStart", new String[]{"padding"});
+        items.put("paddingEnd", new String[]{"padding"});
+        items.put("textAppearance", new String[]{"text size", "type", "line height", "text colours"});
+        items.put("textColor", new String[]{"text colours"});
+        items.put("maxLines", new String[]{"lines"});
+        items.put("ellipsize", new String[]{"lines"});
+        items.put("clickable", new String[]{"clickable"});
+        items.put("focusable", new String[]{"focusable"});
+        items.put("textSize", new String[]{"text size"});
+        items.put("fontFamily", new String[]{"type"});
+        items.put("lineHeight", new String[]{"line height"});
+        final Map<String, List<String[]>> declared = new HashMap<>();
+        final Pattern block = Pattern.compile("(?s)<style\\s+name=\"([^\"]+)\"(?:\\s+parent=\"([^\"]*)\")?\\s*>(.*?)"
+                                              + "</style>");
+        for (final String file : new String[]{"air_styles.xml", "kq_type.xml"})
+        {
+            for (final String values : valuesFolders(file))
+            {
+                final Matcher declaration = block.matcher(values);
+                while (declaration.find())
+                {
+                    declared.computeIfAbsent(declaration.group(1), name -> new ArrayList<>()).add(
+                            new String[]{declaration.group(2), declaration.group(3)});
+                }
+            }
+        }
+        final Pattern item = Pattern.compile("<item\\s+name=\"(?:android:)?(\\w+)\">\\s*([^<]*?)\\s*</item>");
+        final List<String> waiting = new ArrayList<>(styles);
+        final Set<String> seen = new HashSet<>();
+        while (!waiting.isEmpty())
+        {
+            final String name = waiting.remove(0);
+            if (!seen.add(name))
+            {
+                continue;
+            }
+            final List<String[]> found = declared.get(name);
+            assertTrue("the style " + name + " in air_styles.xml or kq_type.xml", found != null);
+            for (final String[] declaration : found)
+            {
+                final String parent = declaration[0] == null && name.contains(".")
+                                      ? name.substring(0, name.lastIndexOf('.'))
+                                      : declaration[0] == null ? "" : declaration[0].replace("@style/", "");
+                if (!parent.isEmpty() && declared.containsKey(parent))
+                {
+                    waiting.add(parent);
+                }
+                final Matcher entry = item.matcher(declaration[1]);
+                while (entry.find())
+                {
+                    assertTrue("an item of " + name + " that the drawing in place does not know: " + entry.group(1),
+                               items.containsKey(entry.group(1)));
+                    for (final String property : items.get(entry.group(1)))
+                    {
+                        assertTrue(entry.group(1) + " sets the " + property, compared.containsKey(property));
+                    }
+                    if (entry.group(2).startsWith("@style/"))
+                    {
+                        waiting.add(entry.group(2).substring("@style/".length()));
+                    }
+                }
+            }
+        }
+
+        // A view whose look is its meaning is drawn anew (one of another class than a text or a row of the
+        // platform's own, a text with an icon by it), and a ground is the same only as it draws the same.
+        assertTrue(same.startsWith("if(kept.getClass()!=fresh.getClass()||!plain(kept)||"));
+        assertEquals("returnview.getClass()==TextView.class||view.getClass()==LinearLayout.class;",
+                     code(keep, "private static boolean plain(@NonNull final View view)"));
+        assertTrue(same.contains("noIcon(text)&&noIcon(next)"));
+        assertTrue(code(keep, "private static boolean sameGround(").contains(
+                "for(finalint[]state:STATES){drawIn(first,one,kept,state);drawIn(second,two,kept,state);if(!first"
+                + ".sameAs(second)){returnfalse;}}"));
+        assertTrue(code(keep, "static void redraw(@NonNull final ViewGroup into,").contains(
+                "if(stood!=null&&same(stood,next)){stood.setLayoutParams(params);"));
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): a view of a warning that stays as the warnings are drawn again in place keeps its
+     * handlers, so each handler of a warning's row takes the warning it acts on by its place as it is pressed, and none
+     * holds a warning drawn before: on Your colours and on the screen of an import.
+     */
+    @Test
+    public void no_handler_of_a_warning_holds_the_warning_drawn_before()
+    {
+        final Pattern handler = Pattern.compile("\\w+\\.(?:set\\w*(?:Listener|Delegate|Callback)|add\\w*(?:Listener|"
+                                                + "Callback)|(?:replace|add)AccessibilityAction)\\(");
+        for (final String name : new String[]{"AirColoursActivity.java", "AirAppearanceImportActivity.java"})
+        {
+            final String screen = read(JAVA + name);
+            final String row = code(screen, "private View warningRow(@NonNull final AirColours.Line line, final int "
+                                            + "place)");
+            final List<String> handlers = new ArrayList<>();
+            final Matcher set = handler.matcher(row);
+            while (set.find())
+            {
+                handlers.add(row.substring(set.start(), closing(row, set.end() - 1) + 1));
+            }
+            assertEquals(name + ": every handler of a warning's row, by its place",
+                         Arrays.asList("fix.setOnClickListener(v->fixAt(place))",
+                                       "keep.setOnClickListener(v->keepAt(place))"), handlers);
+            assertEquals(name + ": no other handler", 2, row.split("->", -1).length - 1);
+            assertFalse(name + ": no class of a handler",
+                        Pattern.compile("new[\\w.]*(?:Listener|Callback|Delegate|DelegateCompat)\\(").matcher(row)
+                                .find());
+            // Each takes the warning now in its place as it is pressed.
+            for (final String method : new String[]{"private void fixAt(final int place)",
+                                                    "private void keepAt(final int place)"})
+            {
+                assertTrue(name + ": " + method,
+                           code(screen, method).startsWith("finalAirColours.Lineline=lineAt(place);"));
+            }
+            assertTrue(name + ": the warnings shown now", code(screen, "private AirColours.Line lineAt(final int "
+                                                                       + "place)").contains(".lines()"));
+        }
     }
 
     @Test
@@ -329,7 +658,7 @@ public class AppearanceFocusWiringTest
         final String words = settings.substring(contract, settings.indexOf("\n\n", contract));
         for (final String screen : new String[]{"Appearance", "Interface size", "Your colours", "Chat wallpaper",
                                                 "Sound set", "the screen of an import", "1.5 s", "AppearanceFocusTest",
-                                                "ImportFocusTest", "AppearanceFocusDeviceTest"})
+                                                "ImportFocusTest", "ColoursFocusTest", "AppearanceFocusDeviceTest"})
         {
             assertTrue(screen, words.contains(screen));
         }

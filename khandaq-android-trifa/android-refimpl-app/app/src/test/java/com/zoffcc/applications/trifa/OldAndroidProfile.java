@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.util.TypedValue;
 import android.view.View;
@@ -685,18 +686,40 @@ public final class OldAndroidProfile
         return null;
     }
 
-    // ---- the focus on the screen of an import (task 56, APP-15 level 5) ----
+    // ---- the focus on the screen of an import and on Your colours (task 56, APP-15 level 5) ----
 
-    /** Whether the screen of an import knows the fixes of the warnings it shows (AirColours.fixesKnown). */
+    /** Your colours as Settings opens it. */
+    public static Intent yourColours(final Context from)
+    {
+        return new Intent(from, AirColoursActivity.class);
+    }
+
+    /**
+     * What Your colours keeps of itself as it is made again (a turn of the phone), the colours of the light side
+     * {@code light} (a JSON object of seeds) and none of the dark one, the light side edited: it opens on them.
+     */
+    public static Bundle yourColoursKept(final String light)
+    {
+        final Bundle kept = new Bundle();
+        kept.putString(ReflectionHelpers.getStaticField(AirColoursActivity.class, "STATE_LIGHT"), light);
+        kept.putString(ReflectionHelpers.getStaticField(AirColoursActivity.class, "STATE_DARK"), "{}");
+        kept.putBoolean(ReflectionHelpers.getStaticField(AirColoursActivity.class, "STATE_SIDE"), false);
+        return kept;
+    }
+
+    /**
+     * Whether the screen of an import or Your colours knows the fixes of the warnings it shows (AirColours.fixesKnown).
+     */
     public static boolean fixesKnown(@NonNull final Activity screen)
     {
-        final AirColours colours = ReflectionHelpers.getField(screen, "colours");
+        final AirColours colours = ReflectionHelpers.getField(screen, screen instanceof AirColoursActivity ? "model"
+                                                                                                           : "colours");
         return colours != null && colours.fixesKnown();
     }
 
     /**
-     * The fixes the screen of an import works out next held until the Runnable given back runs: its worker first waits
-     * for it. So the screen draws itself after a Fix before they come.
+     * The fixes the screen of an import or Your colours works out next held until the Runnable given back runs: its
+     * worker first waits for it. So the screen draws itself after a Fix before they come.
      */
     public static Runnable holdFixes(@NonNull final Activity screen)
     {
@@ -715,7 +738,7 @@ public final class OldAndroidProfile
         return held::countDown;
     }
 
-    /** The words of each warning the screen of an import shows, in their order. */
+    /** The words of each warning the screen of an import or Your colours shows, in their order. */
     public static List<String> warningWords(@NonNull final Activity screen)
     {
         final List<String> words = new ArrayList<>();
@@ -726,7 +749,10 @@ public final class OldAndroidProfile
         return words;
     }
 
-    /** The Fix ({@code fix}) or the Keep of the warning the screen of an import shows in {@code place}, or null. */
+    /**
+     * The Fix ({@code fix}) or the Keep of the warning the screen of an import or Your colours shows in {@code place},
+     * or null.
+     */
     @Nullable
     public static View warningButton(@NonNull final Activity screen, final int place, final boolean fix)
     {
@@ -736,15 +762,54 @@ public final class OldAndroidProfile
                : null;
     }
 
-    /** Where a keyboard's focus stands on the screen of an import, as {@link #whatIs} says it. */
+    /** The card of the preview of the screen of an import or Your colours, read as one, "Preview"; null for none. */
+    @Nullable
+    public static View preview(@NonNull final Activity screen)
+    {
+        return described(screen.getWindow().getDecorView(), screen.getString(R.string.air_settings_text_preview));
+    }
+
+    /** Where a keyboard's focus stands on the screen of an import or Your colours, as {@link #whatIs} says it. */
     public static String keyboardFocus(@NonNull final Activity screen)
     {
         return whatIs(screen, screen.getWindow().getDecorView().findFocus());
     }
 
     /**
-     * What {@code view} is on the screen of an import: "the words of N", "the Fix of N" or "the Keep of N" of the
-     * warning shown in place N, "the preview", else the name of its id or its class; "nowhere" for none.
+     * KHANDAQ (APP-15 level 5g): the view TalkBack's focus stands on in the window of {@code screen}, as its node says
+     * it; null for none.
+     */
+    @Nullable
+    public static View spokenFocus(@NonNull final Activity screen)
+    {
+        return spokenIn(screen.getWindow().getDecorView());
+    }
+
+    @Nullable
+    private static View spokenIn(@NonNull final View view)
+    {
+        if (view.createAccessibilityNodeInfo().isAccessibilityFocused())
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                final View found = spokenIn(((ViewGroup) view).getChildAt(i));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What {@code view} is on the screen of an import or Your colours: "the words of N", "the Fix of N" or "the Keep of
+     * N" of the warning shown in place N, "the preview", "the side" (Light or Dark of Your colours, the side edited),
+     * else the name of its id or its class; "nowhere" for none.
      */
     public static String whatIs(@NonNull final Activity screen, @Nullable final View view)
     {
@@ -752,9 +817,18 @@ public final class OldAndroidProfile
         {
             return "nowhere";
         }
-        if (view == described(screen.getWindow().getDecorView(), screen.getString(R.string.air_settings_text_preview)))
+        if (view == preview(screen))
         {
             return "the preview";
+        }
+        final String side = ReflectionHelpers.getStaticField(AirColoursActivity.class, "KEY_SIDE") + ":";
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null)
+        {
+            final String key = AirFocusKeep.keyOf(at);
+            if (key != null && key.startsWith(side))
+            {
+                return "the side";
+            }
         }
         final List<ViewGroup> rows = warningRows(screen);
         for (int place = 0; place < rows.size(); place++)
@@ -786,9 +860,9 @@ public final class OldAndroidProfile
     }
 
     /**
-     * What a view TalkBack's focus came to is on the screen of an import, by the first text and the description of the
-     * event it told: "the preview" (its description), "the words of N" of the warning shown in place N (their text),
-     * else those words themselves.
+     * What a view TalkBack's focus came to is on the screen of an import or Your colours, by the first text and the
+     * description of the event it told: "the preview" (its description), "the words of N" of the warning shown in
+     * place N (their text), else those words themselves.
      */
     public static String whatSays(@NonNull final Activity screen, @Nullable final CharSequence text,
                                   @Nullable final CharSequence description)
@@ -806,8 +880,8 @@ public final class OldAndroidProfile
     }
 
     /**
-     * The rows of the warnings of the screen of an import, in their order: the last part of the section of its preview
-     * holds them, each with its words first.
+     * The rows of the warnings of the screen of an import or Your colours, in their order: the last part of the section
+     * of its preview holds them, each with its words first.
      */
     private static List<ViewGroup> warningRows(@NonNull final Activity screen)
     {

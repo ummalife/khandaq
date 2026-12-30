@@ -22,8 +22,8 @@ import static org.junit.Assert.assertTrue;
  * is the title of its pane (section 4). Every place of the app's code that moves a focus, TalkBack's or a keyboard's,
  * gives a pane its title or sends a screen reader an event of its own is in {@link #MOVES}, by its file and its
  * method, with how many the method has and why: the row of section 5 it says, or a reason of section 4's list. A new
- * one fails here, and one taken away is taken off the list. A move of AirFocusKeep (restore, focus, handOver, pass,
- * giveRow, giveRowShown) is its caller's place, not AirFocusKeep's; the pass of a delegate
+ * one fails here, and one taken away is taken off the list. A move of AirFocusKeep (restore, restoreInPlace, focus,
+ * handOver, pass, giveRow, giveRowShown) is its caller's place, not AirFocusKeep's; the pass of a delegate
  * (sendAccessibilityEventUnchecked) sends the view's own events, none of its own.
  */
 public class SpokenFocusSitesTest
@@ -33,7 +33,8 @@ public class SpokenFocusSitesTest
             + "|performAccessibilityAction\\s*\\(\\s*[\\w.]*ACTION_ACCESSIBILITY_FOCUS(?![\\w$])"
             + "|sendAccessibilityEvent\\s*\\(|AccessibilityEvent\\s*\\.\\s*obtain\\s*\\("
             + "|setAccessibilityPaneTitle\\s*\\("
-            + "|AirFocusKeep\\s*\\.\\s*(?:restore|focus|handOver|pass|giveRow|giveRowShown)\\s*\\()");
+            + "|AirFocusKeep\\s*\\.\\s*(?:restore|restoreInPlace|focus|handOver|pass|giveRow|giveRowShown)"
+            + "\\s*\\()");
     /** A declaration of the class's own (an override of a view), not a call. */
     private static final Pattern DECLARES = Pattern.compile(
             "\\s*(?:@\\w+\\s+)?(?:(?:public|protected|private|static|final|synchronized)\\s+)*(?:void|boolean)\\s+");
@@ -65,7 +66,7 @@ public class SpokenFocusSitesTest
             {"AirCallStageController.swap", "1", ROW + "The two pictures of a call swapped by a tap"},
             {"AirColoursActivity.askFixes", "1", REDRAWN},
             {"AirColoursActivity.buildAt", "1", REDRAWN},
-            {"AirColoursActivity.warningRow", "1", REDRAWN},
+            {"AirColoursActivity.focusAt", "1", REDRAWN},
             {"AirDossier.focusHeading", "1", PANEL},
             {"AirFirstLaunchActivity.onCreate", "3", STEP},
             {"AirFirstLaunchActivity.openInvitation", "1", ASKED},

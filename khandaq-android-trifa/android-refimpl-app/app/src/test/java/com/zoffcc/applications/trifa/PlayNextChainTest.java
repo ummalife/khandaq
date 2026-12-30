@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
-import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -725,6 +724,6 @@ public class PlayNextChainTest
 
     private static void idle()
     {
-        shadowOf(Looper.getMainLooper()).idle();
+        EarTestRig.idle();
     }
 }

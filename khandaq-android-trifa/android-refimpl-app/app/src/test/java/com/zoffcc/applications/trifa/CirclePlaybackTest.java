@@ -1,7 +1,6 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,7 +24,6 @@ import java.io.FileOutputStream;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (task 26): circles playing in a conversation on screen (docs/VIDEO-MESSAGES.md section 5), with the app's
@@ -394,7 +392,7 @@ public class CirclePlaybackTest
         final android.content.Context words = new GroupRelayedHistoryTest.AppStrings(activity);
         CircleEntry.describe(words, container, container, tile, circle, b, AirConversationModel.EntryStatus.NONE, null,
                              false, null);
-        shadowOf(Looper.getMainLooper()).idle();
+        EarTestRig.idle();
         final String notPlayed = words.getString(R.string.circle_not_played);
         assertTrue(String.valueOf(container.getContentDescription()), String.valueOf(container.getContentDescription())
                 .contains(notPlayed));

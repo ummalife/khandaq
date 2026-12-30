@@ -326,6 +326,29 @@ public class KhandaqSoundsTest
         assertFalse(KhandaqSounds.inCall(context));
     }
 
+    /**
+     * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): each of the app's own calls, and the communication mode, which
+     * the ear sets too: a new message's sound keeps quiet at the ear as in a call.
+     */
+    @Test
+    public void each_call_of_the_app_and_the_communication_mode_are_a_call()
+    {
+        assertFalse(KhandaqSounds.inCall(context));
+        Callstate.state = 1;
+        assertTrue("a call of a person", KhandaqSounds.inCall(context));
+        noCall();
+        Callstate.audio_group_active = true;
+        assertTrue("a group's voice chat", KhandaqSounds.inCall(context));
+        noCall();
+        Callstate.audio_ngc_group_active = true;
+        assertTrue("a new group's voice chat", KhandaqSounds.inCall(context));
+        noCall();
+        audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+        assertTrue("the communication mode", KhandaqSounds.inCall(context));
+        audio.setMode(AudioManager.MODE_NORMAL);
+        assertFalse(KhandaqSounds.inCall(context));
+    }
+
     @Test
     public void backlog_is_a_late_delivery_or_what_comes_in_the_grace_of_coming_back()
     {

@@ -6,17 +6,21 @@ import android.hardware.SensorManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.PowerManager;
 
 import org.robolectric.shadows.AudioDeviceInfoBuilder;
 import org.robolectric.shadows.SensorEventBuilder;
+import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowPowerManager;
 import org.robolectric.shadows.ShadowSensor;
 import org.robolectric.shadows.ShadowSystemClock;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import static org.robolectric.Shadows.shadowOf;
@@ -24,10 +28,19 @@ import static org.robolectric.Shadows.shadowOf;
 /**
  * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): a phone for EarPlayback in Robolectric, as each test wants it: a
  * proximity sensor of 5 cm, the lock that turns the screen off near the ear, the earpiece and the loudspeaker, and
- * readings of the sensor sent by hand. Nothing of it is heard.
+ * readings of the sensor sent by hand. Nothing of it is heard. What runs on the main thread runs as the test lets it
+ * (idle, later); the ear's audio thread and the players' threads run on their own, and idle waits for them too.
  */
 final class EarTestRig
 {
+    /** The thread where EarPlayback asks the audio for the earpiece and back. */
+    static final String AUDIO_THREAD = "khandaq-ear-audio";
+    /** The beginning of the name of each voice note's player's thread (ChatVoicePlaybackManager). */
+    static final String PLAYER_THREADS = "khandaq-voice-player-";
+    /** How long the threads may take to come to rest, so that a test that waits for nothing still ends. */
+    private static final long REST_MS = 5_000L;
+    private static final int ROUNDS = 1_000;
+
     final SensorManager sensors;
     final AudioManager audio;
     final PowerManager power;
@@ -116,15 +129,106 @@ final class EarTestRig
         return lock != null && lock.isHeld();
     }
 
-    /** The clock moves on, and what was due on the main thread runs. */
+    /** The clock moves on, and what was due on the main thread runs, and what it set going (idle). */
     static void later(final long ms)
     {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));
+        idle();
     }
 
+    /**
+     * What is due on the main thread runs, then the ear's audio thread and the players' threads come to rest, then the
+     * main thread runs what they told it, until neither has anything left for now. Without those threads it is the
+     * main thread's idle alone.
+     */
     static void idle()
     {
-        shadowOf(Looper.getMainLooper()).idle();
+        final ShadowLooper main = shadowOf(Looper.getMainLooper());
+        for (int round = 0; round < ROUNDS; round++)
+        {
+            main.idle();
+            threadsAtRest();
+            if (main.isIdle())
+            {
+                return;
+            }
+        }
+        throw new AssertionError("the main thread and the threads of the audio did not come to rest");
+    }
+
+    /**
+     * The ear's audio thread and the players' threads at rest: each waits for work, is held by EarAudioShadow, or has
+     * ended; one that quits is waited for until it has ended.
+     */
+    static void threadsAtRest()
+    {
+        final long until = System.nanoTime() + REST_MS * 1_000_000L;
+        for (final HandlerThread thread : audioThreads())
+        {
+            while (!atRest(thread))
+            {
+                if (System.nanoTime() > until)
+                {
+                    throw new AssertionError(thread.getName() + " did not come to rest");
+                }
+                try
+                {
+                    Thread.sleep(1L);
+                }
+                catch (InterruptedException e)
+                {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+            }
+        }
+    }
+
+    /** The players' threads that live now, the oldest first. */
+    static List<HandlerThread> playerThreads()
+    {
+        final List<HandlerThread> players = new ArrayList<>();
+        for (final HandlerThread thread : audioThreads())
+        {
+            if (thread.getName().startsWith(PLAYER_THREADS) && thread.isAlive())
+            {
+                players.add(thread);
+            }
+        }
+        return players;
+    }
+
+    private static List<HandlerThread> audioThreads()
+    {
+        final List<HandlerThread> found = new ArrayList<>();
+        for (final Thread thread : Thread.getAllStackTraces().keySet())
+        {
+            if ((thread instanceof HandlerThread)
+                && (thread.getName().equals(AUDIO_THREAD) || thread.getName().startsWith(PLAYER_THREADS)))
+            {
+                found.add((HandlerThread) thread);
+            }
+        }
+        found.sort(Comparator.comparingLong(Thread::getId));
+        return found;
+    }
+
+    private static boolean atRest(final HandlerThread thread)
+    {
+        if (!thread.isAlive())
+        {
+            return true;
+        }
+        final Looper looper = thread.getLooper();
+        if (looper == null)
+        {
+            return true;
+        }
+        if (ReflectionHelpers.<Boolean>getField(looper.getQueue(), "mQuitting"))
+        {
+            return false;
+        }
+        return shadowOf(looper).isIdle() || (thread.getName().equals(AUDIO_THREAD) && EarAudioShadow.holding());
     }
 
     /** The clock moves on without running what is due: a player's place moves with it. */

@@ -35,6 +35,9 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  * for every BEGIN after it ({@link #PREFIX}). Each row of a caption in the fields, and of one that did not go, keeps
  * the id of its file's row there and has no message id of its own: no flush of the group, no Retry and no serve sends
  * it.
+ * <p>
+ * A file of ours from before this device first ran with the switch on ({@link #since}) goes as before: its caption as
+ * texts and every BEGIN of it with no fields, as one of its BEGINs may have gone already.
  */
 final class GroupCaptionFields
 {
@@ -44,6 +47,8 @@ final class GroupCaptionFields
     static final boolean SEND = false;
     /** SEND, which only the tests change, for their own process. */
     static volatile boolean sendOn = SEND;
+    /** The key of the time of {@link #since} in the profile's rows. */
+    static final String SINCE_KEY = "kqfcap_since";
     /**
      * g_opts key prefix of the bytes the caption of our file goes in, kept from its first BEGIN for every BEGIN of it
      * after: this prefix and the id of the file's row; the value, Base64 of the tail of v1 or of the bytes of a BEGIN
@@ -92,12 +97,42 @@ final class GroupCaptionFields
 
     /**
      * At each start of a profile, before anything is deleted: the trigger, and the bytes kept of rows that went without
-     * it swept, at most SWEPT_AT_MOST.
+     * it swept, at most SWEPT_AT_MOST; with the switch on, the time this device first ran with it kept (since).
      */
     static void start()
     {
         setTriggers();
         OrmaDatabase.run_update_with_args(SWEEP_SQL, TRIFA_MSG_FILE.value);
+        if (sendOn)
+        {
+            keepSince();
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, One way a file): when this device first ran with the switch
+     * on, in Unix seconds, kept once in the profile's {@code rows} under {@link #SINCE_KEY}: {@code nowSeconds},
+     * written, when none is kept. A file of ours of an earlier time goes as before. 0 without a profile.
+     */
+    static synchronized long since(final GroupMessageTombstones.Rows rows, final long nowSeconds)
+    {
+        if (!rows.ready())
+        {
+            return 0L;
+        }
+        final long kept = GroupFileHolderServe.secondsOf(rows.get(SINCE_KEY));
+        if (kept > 0L)
+        {
+            return kept;
+        }
+        rows.put(SINCE_KEY, Long.toString(nowSeconds));
+        return nowSeconds;
+    }
+
+    /** {@link #since} of the open profile, now: at each start of a profile with the switch on, and as a file asks. */
+    static long keepSince()
+    {
+        return since(HelperMessageDelete.G_OPTS_ROWS, System.currentTimeMillis() / 1000L);
     }
 
     /**
@@ -145,7 +180,7 @@ final class GroupCaptionFields
      * for it (OutgoingAttachmentQueue.GroupCaption), after the first BEGIN of the file went without them: they take the
      * mark of a caption that did not go, and go nowhere. They stay held (GroupCaptionHold): a pass of the group's flush
      * that read them before they took it leaves them. True when so; false with the switch off, for a file with no row
-     * of ours, and for one with no BEGIN yet.
+     * of ours, for one with no BEGIN yet, and for one from before the switch (since).
      */
     static boolean wentWithout(@Nullable final String groupId, @Nullable final String msgIdHash,
                                final List<Long> dates)
@@ -157,7 +192,7 @@ final class GroupCaptionFields
         try
         {
             final GroupMessage file = HelperGroup.find_group_message_by_msg_id_hash(groupId, msgIdHash);
-            if (!isOurFile(file) || (file.begin_caption == null))
+            if (!isOurFile(file) || (file.begin_caption == null) || fromBefore(file))
             {
                 return false;
             }
@@ -226,11 +261,24 @@ final class GroupCaptionFields
     }
 
     /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): the version of the first BEGIN the preview of a
+     * send weighs a caption by, for its last item at {@code address}, of {@code bytes}, 0 or less while unread: v1 for
+     * a video the camera recorded for a chat here (VideoShrink.recordedHere), which the send fits into the box of
+     * Camera quality first, and while the size is unread; else the version its size makes.
+     */
+    static byte previewVersion(@Nullable final String address, final long bytes)
+    {
+        return ((bytes > 0L) && !VideoShrink.recordedHere(address)) ? NgcGroupFileTransfer.versionOf(bytes)
+                                                                     : NgcGroupFileTransfer.VERSION_V1;
+    }
+
+    /**
      * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long; docs/LONG-TEXTS.md 7.6 rule 2): whether
      * {@code newText} in place of the words of {@code row}, a row of the caption of our file whose first BEGIN is still
      * to go, leaves the caption with the words of its other rows no room in the fields of that BEGIN, where rule 7
      * decides for the file (GroupFileHolderServe.OwnSend.holds) and the caption takes its way there (takeWay). False
-     * with the switch off, for any other row, and when it cannot be read. Off the main thread: it reads the database.
+     * with the switch off, for any other row, for a file from before the switch (since), and when it cannot be read.
+     * Off the main thread: it reads the database.
      */
     static boolean editHasNoRoom(final long groupNumber, @Nullable final GroupMessage row,
                                  @Nullable final String newText)
@@ -242,7 +290,7 @@ final class GroupCaptionFields
         try
         {
             final GroupMessage file = GroupCaptionRows.fileOf(row);
-            if (!isOurFile(file) || (file.begin_caption != null)
+            if (!isOurFile(file) || (file.begin_caption != null) || fromBefore(file)
                 || !GroupFileHolderServe.ownSend(file).holds(groupNumber))
             {
                 return false;
@@ -273,9 +321,9 @@ final class GroupCaptionFields
      * stays with the file and goes as no text of the group: where rule 7 decides for the file
      * (GroupFileHolderServe.OwnSend.holds) and its first BEGIN is still to go. It takes the mark of a caption that did
      * not go, the id of the file's row and no message id of its own, and wakes nobody of its own; the first BEGIN of
-     * the file, by Send again, takes it in its fields (takeWay). False with the switch off, for no file of ours and
-     * for one whose caption took its way; true, and it waits, when it cannot be read or written. In a pass of the
-     * group's flush, so no way is taken meanwhile.
+     * the file, by Send again, takes it in its fields (takeWay). False with the switch off, for no file of ours, for
+     * one from before the switch (since) and for one whose caption took its way; true, and it waits, when it cannot be
+     * read or written. In a pass of the group's flush, so no way is taken meanwhile.
      */
     static boolean stays(final long groupNumber, @Nullable final GroupMessage file, final GroupMessage row)
     {
@@ -285,7 +333,7 @@ final class GroupCaptionFields
         }
         try
         {
-            if (!GroupFileHolderServe.ownSend(file).holds(groupNumber))
+            if (fromBefore(file) || !GroupFileHolderServe.ownSend(file).holds(groupNumber))
             {
                 return false;
             }
@@ -321,16 +369,18 @@ final class GroupCaptionFields
     }
 
     /**
-     * The first BEGIN of {@code file}, whose row has no way of its caption yet, under WAY. Where rule 7 does not decide
-     * for the file (GroupFileHolderServe.OwnSend.holds), its caption goes as texts, as before, and the file keeps that
-     * way; else the way is taken by the rows of its caption, between two passes of its group's flush (takeWay).
+     * The first BEGIN of {@code file}, whose row has no way of its caption yet, under WAY. For a file from before the
+     * switch (since), and where rule 7 does not decide for the file (GroupFileHolderServe.OwnSend.holds), its caption
+     * goes as texts, as before, and the file keeps that way (asTexts); else the way is taken by the rows of its
+     * caption, between two passes of its group's flush (takeWay).
      */
     @Nullable
     private static byte[] firstBegin(final GroupMessage file, final byte[] head, final byte version)
     {
-        if (!GroupFileHolderServe.ownSend(file).holds(HelperGroup.tox_group_by_groupid__wrapper(file.group_identifier)))
+        if (fromBefore(file) || !GroupFileHolderServe.ownSend(file).holds(
+                HelperGroup.tox_group_by_groupid__wrapper(file.group_identifier)))
         {
-            return fileMarked(file, "") ? plain(file, head, version) : null;
+            return asTexts(file) ? plain(file, head, version) : null;
         }
         final byte[][] begin = new byte[1][];
         for (int i = 0; i < BETWEEN_PASSES_TRIES; i++)
@@ -352,6 +402,48 @@ final class GroupCaptionFields
         }
         Log.i(TAG, "firstBegin:the flush of the group ran on");
         return null;
+    }
+
+    /**
+     * The way of texts for the caption of {@code file}, whose row has no way of its caption yet: rows of it that stayed
+     * with the file (stays), or keep the mark of a write of its way cut short (wayWritten), wait again, drawn so, and a
+     * pass of the group's flush sends them; then the file's row keeps "". True when it does, read back.
+     */
+    private static boolean asTexts(final GroupMessage file)
+    {
+        final String fileId = Long.toString(file.id);
+        boolean waitAgain = false;
+        for (final GroupMessage row : captionRows(file))
+        {
+            if (fileId.equals(row.begin_caption) && "".equals(row.message_id_tox))
+            {
+                orma.updateGroupMessage().idEq(row.id).begin_caption(null)
+                    .message_id_tox(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).execute();
+                final List<GroupMessage> now = orma.selectFromGroupMessage().idEq(row.id).toList();
+                if ((now != null) && !now.isEmpty())
+                {
+                    HelperGroup.update_group_message_in_list(now.get(0));
+                }
+                waitAgain = true;
+            }
+        }
+        final boolean marked = fileMarked(file, "");
+        if (waitAgain)
+        {
+            HelperFriend.refresh_chat_list_group_row_wrapper(file.group_identifier.toLowerCase(Locale.ENGLISH));
+            HelperGroup.schedule_pending_group_message_flush(file.group_identifier);
+        }
+        return marked;
+    }
+
+    /**
+     * Whether our file {@code file} is from before this device first ran with the switch on ({@link #since}), by the
+     * time rule 7 weighs it by (GroupFileHolderServe.ownTs); so too while that time cannot be read.
+     */
+    private static boolean fromBefore(final GroupMessage file)
+    {
+        final long since = keepSince();
+        return (since <= 0L) || (GroupFileHolderServe.ownTs(file) < since);
     }
 
     /**

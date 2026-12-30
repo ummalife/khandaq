@@ -999,7 +999,7 @@ final class GroupFileHolderServe
     }
 
     /** A kept time in seconds, 0 for none. */
-    private static long secondsOf(@Nullable final String kept)
+    static long secondsOf(@Nullable final String kept)
     {
         if (kept == null)
         {

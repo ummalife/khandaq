@@ -963,9 +963,11 @@ which is drawn as section 11.1 draws it. A client that sends a file of one packe
   now keeps Send off for either and says "The caption is too long: shorten it", as the field of an album does
   (DESIGN-media-albums.md), and a caption that waits takes no change in place past either (docs/LONG-TEXTS.md 7.6,
   rule 2). Android weighs a caption there in the rows its send writes it in, the block of the send's topic opening
-  each, in the fields of the first BEGIN of the last item: of v1 or of v2 by the size of that item, and of v1 until
-  the size is read. When the group comes to be such between Send and the first BEGIN, such a caption never goes: its
-  rows stay in the author's log with the mark of a message that did not go, and offer no Send again.
+  each, in the fields of the first BEGIN of the last item: of v1 or of v2 by the size of that item, of v1 until the
+  size is read, and of v1 for a video recorded in the app, which its send may make again inside the box of Camera
+  quality (docs/DESIGN-call-quality.md 8.3). When the group comes to be such between Send and the first BEGIN, such a
+  caption never goes: its rows stay in the author's log with the mark of a message that did not go, and offer no Send
+  again.
 
 **One way a file.** The way is taken once for a file, as its first BEGIN goes. Then every BEGIN of the file carries the
 same fields: each attempt, Send again, a resume, a BEGIN to a member that comes, the answer to a REQUEST, and the
@@ -973,8 +975,13 @@ answer of a member that holds the file, which sends the tail as it keeps it (sec
 carries its caption in the fields of item count minus 1 (DESIGN-media-albums.md 2.3), and its other items none.
 Where rule 7 decides for a file whose offer sends no first BEGIN, its caption stays with the file once it no longer
 waits for the offer: its rows take the mark of a message that did not go and offer no Send again, and the first
-BEGIN of the file, by its Send again, carries them in its fields. A caption whose send writes no row of a file, as
+BEGIN of the file, by its Send again, carries them in its fields. When rule 7 no longer decides for that file as that
+BEGIN goes, the BEGIN carries no fields and those rows go as texts. A caption whose send writes no row of a file, as
 when every file of it was refused, goes as a text (docs/LONG-TEXTS.md 7.1): there is no file for it to stay with.
+A file Android sent before it first ran with the switch on goes as before: no BEGIN of it carries fields, and its
+caption goes as texts and changes as a text does, as a BEGIN of it may have gone so already. Android keeps the time
+of that first run once in the profile, in Unix seconds (`kqfcap_since`), and weighs a file by the time rule 7 weighs
+it by.
 
 **Signed.** The fields of a tail of v1 are bytes of that tail: the author's signature covers them (`sha256(tail)`,
 section 12 rule 1 there), the record of the file carries them with the tail (rule 4), and no other member can change

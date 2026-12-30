@@ -60,13 +60,14 @@ import static org.junit.Assert.assertTrue;
  * again; it is in no count of the messages in transit, asks no sync of the history and is no work for the outbox gate.
  * Under rule 7 a caption whose rows are written only after its file's first BEGIN went without them takes the mark of
  * one that did not go, and so does one whose file sends no BEGIN: it stays with its file, whose first BEGIN carries
- * it. A caption that waits for that BEGIN changes in place within the room of its fields, and the preview of a send
- * weighs a caption in the rows the send writes it in. Every lookup of a row by its message id is listed here, and
- * none finds such a row. The switch
- * is on for this process (GroupCaptionFields.sendOn), on the SQLite of Android with the app's tables
- * (AppSchemaForTest); toxcore is Tox below: one group of ours, connected, with two members besides us. What rule 7
- * reads of the group, its privacy, Visible and the time this device first ran with the rule, is the test's
- * (GroupFileHolderServe.useForTest); the rest is the app's.
+ * it, or, where rule 7 no longer decides for the file as that BEGIN goes, it goes as texts. A file of ours from before
+ * this device first ran with the switch on goes as before, its caption too. A caption that waits for that BEGIN
+ * changes in place within the room of its fields, and the preview of a send weighs a caption in the rows the send
+ * writes it in. Every lookup of a row by its message id is listed here, and none finds such a row. The switch is on
+ * for this process (GroupCaptionFields.sendOn), on the SQLite of Android with the app's tables (AppSchemaForTest);
+ * toxcore is Tox below: one group of ours, connected, with two members besides us. What rule 7 reads of the group, its
+ * privacy, Visible and the time this device first ran with the rule, is the test's (GroupFileHolderServe.useForTest);
+ * this device first ran with the switch on a week before the files too; the rest is the app's.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupCaptionFieldsGuardTest.Tox.class})
@@ -81,6 +82,8 @@ public class GroupCaptionFieldsGuardTest
     private static final long MIB = 1024L * 1024L;
     /** A topic of a group (docs/DESIGN-group-topics.md 12.2). */
     private static final String TOPIC = "91afa260d5159acd";
+    /** The key of the time this device first ran with the switch on in the profile's rows, in Unix seconds. */
+    private static final String SWITCH_SINCE = "kqfcap_since";
     private static final long MEMBER = 6L;
     private static final long SECOND = 7L;
     /** The paths keep what they know per group and per file: every test has a group and files of its own. */
@@ -235,6 +238,7 @@ public class GroupCaptionFieldsGuardTest
 
         start = System.currentTimeMillis() - 60_000L;
         ruleSince = start / 1000L - 7L * GroupFileHolderServe.DAY_SECONDS;
+        HelperGeneric.set_g_opts(SWITCH_SINCE, Long.toString(ruleSince));
         GroupFileHolderServe.useForTest(device());
         sendWas = GroupCaptionFields.sendOn;
         GroupCaptionFields.sendOn = true;
@@ -503,6 +507,123 @@ public class GroupCaptionFieldsGuardTest
         {
             assertNull(fresh(row).begin_caption);
         }
+    }
+
+    /**
+     * A caption that stayed with its file goes as texts of the group where rule 7 no longer decides for the file as its
+     * first BEGIN goes: that BEGIN has no fields, the file's row keeps "", and the rows wait again, go once each and
+     * stand as sent.
+     */
+    @Test(timeout = 30_000L)
+    public void a_caption_that_stayed_with_its_file_goes_as_texts_where_rule_7_no_longer_decides_at_its_first_begin()
+            throws Exception
+    {
+        final GroupMessage file = ourFile("IMG_4231.jpg", start, null);
+        final List<GroupMessage> rows = caption(file, "Words that stayed with their photo");
+        dropHolds(rows);
+        HelperGroup.flush_pending_group_messages(group);
+        assertMarked(rows, file);
+        assertEquals("none went yet", Collections.emptyList(), wire.events);
+
+        visible = true;
+        final byte[] begin = beginOf(file);
+        assertNotNull("its first BEGIN goes", begin);
+        assertNull("with no fields", BeginFields.ofBegin(begin, begin.length));
+        assertEquals("its file's row keeps the way of texts", "", fresh(file).begin_caption);
+        waitForThePasses();
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("its rows as texts of the group", textsOf(rows), went());
+        for (final GroupMessage row : rows)
+        {
+            final GroupMessage now = fresh(row);
+            assertNull("with no mark", now.begin_caption);
+            assertEquals("sent", MessageStatusHelper.OutgoingStatus.SENT,
+                         MessageStatusHelper.resolveGroupOutgoing(now));
+        }
+        assertNotNull(beginOf(file));
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("once each", rows.size(), wire.events.size());
+    }
+
+    /**
+     * A caption of a file of ours from before this device first ran with the switch on goes as before: an edit of it
+     * changes as a text does; it goes as texts of the group once it no longer waits for its file's offer, and when its
+     * rows are written at that offer, with no mark; the file's first BEGIN has no fields and its row keeps "". The
+     * caption of a file of that time or after stays with its file.
+     */
+    @Test(timeout = 30_000L)
+    public void a_caption_of_a_file_from_before_the_switch_goes_as_texts_as_before() throws Exception
+    {
+        HelperGeneric.set_g_opts(SWITCH_SINCE, Long.toString(start / 1000L + 30L));
+        final List<GroupMessage> nine = caption(ourFile("IMG_4241.jpg", start, null), "a".repeat(12_266));
+        assertEquals(9, nine.size());
+        assertEquals("an edit past the room of the fields changes as a text does", HelperMessageEdit.SaveOutcome.SAVED,
+                     save(nine.get(8), "b".repeat(1_291)));
+        assertEquals("b".repeat(1_291), fresh(nine.get(8)).text);
+
+        final GroupMessage before = ourFile("IMG_4242.jpg", start + 10_000L, null);
+        final List<GroupMessage> rows = caption(before, "Words of a file from before");
+        dropHolds(rows);
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("as texts of the group", textsOf(rows), went());
+        assertNull("with no mark", fresh(rows.get(0)).begin_caption);
+        final byte[] begin = beginOf(before);
+        assertNotNull("its first BEGIN goes", begin);
+        assertNull("with no fields", BeginFields.ofBegin(begin, begin.length));
+        assertEquals("", fresh(before).begin_caption);
+
+        final GroupMessage offered = ourFile("IMG_4243.jpg", start + 20_000L, "");
+        final AtomicInteger released = new AtomicInteger();
+        waitingCaption(offered, "Salam", new ArrayList<Long>(), released::incrementAndGet);
+        held.add(offered.sent_timestamp + 1L);
+        OutgoingAttachmentQueue.groupFileOffered(group, offered.msg_id_hash);
+        assertEquals("written at its offer, as texts too", Arrays.asList("Words of a file from before", "Salam"),
+                     went());
+        assertNull(textsAfter(offered).get(0).begin_caption);
+        assertEquals(1, released.get());
+
+        final GroupMessage after = ourFile("IMG_4244.jpg", start + 40_000L, null);
+        final List<GroupMessage> stays = caption(after, "Words of a file of the switch");
+        dropHolds(stays);
+        HelperGroup.flush_pending_group_messages(group);
+        assertMarked(stays, after);
+        assertEquals("no text more", 2, wire.events.size());
+    }
+
+    /**
+     * The time this device first ran with the switch on is kept once in the profile's rows, in Unix seconds: by the
+     * first start of a profile with the switch on, or by the first BEGIN of ours that weighs it, and again when what is
+     * kept reads as no time; a start with the switch off keeps none. A file of ours of an earlier time goes as before.
+     */
+    @Test(timeout = 30_000L)
+    public void the_time_this_device_first_ran_with_the_switch_on_is_kept_once() throws Exception
+    {
+        HelperMessageDelete.G_OPTS_ROWS.remove(SWITCH_SINCE);
+        GroupCaptionFields.sendOn = false;
+        GroupCaptionFields.start();
+        assertNull("a start with the switch off keeps none", HelperGeneric.get_g_opts(SWITCH_SINCE));
+        GroupCaptionFields.sendOn = true;
+        final long before = System.currentTimeMillis() / 1000L;
+        GroupCaptionFields.start();
+        final String first = HelperGeneric.get_g_opts(SWITCH_SINCE);
+        assertNotNull("the first start with it on keeps it", first);
+        assertTrue(first, (Long.parseLong(first) >= before)
+                          && (Long.parseLong(first) <= System.currentTimeMillis() / 1000L));
+        HelperGeneric.set_g_opts(SWITCH_SINCE, Long.toString(ruleSince));
+        GroupCaptionFields.start();
+        assertEquals("kept once", Long.toString(ruleSince), HelperGeneric.get_g_opts(SWITCH_SINCE));
+        HelperGeneric.set_g_opts(SWITCH_SINCE, "soon");
+        GroupCaptionFields.start();
+        assertTrue("kept again", Long.parseLong(HelperGeneric.get_g_opts(SWITCH_SINCE)) >= before);
+
+        HelperMessageDelete.G_OPTS_ROWS.remove(SWITCH_SINCE);
+        final GroupMessage file = ourFile("IMG_4251.jpg", start, null);
+        caption(file, "Words of a file from before");
+        final byte[] begin = beginOf(file);
+        assertNotNull("its first BEGIN goes", begin);
+        assertNotNull("kept by the first BEGIN that weighs it", HelperGeneric.get_g_opts(SWITCH_SINCE));
+        assertNull("the file, of an earlier time, as before: no fields", BeginFields.ofBegin(begin, begin.length));
+        assertEquals("", fresh(file).begin_caption);
     }
 
     // ---- how they stand ----
@@ -841,6 +962,25 @@ public class GroupCaptionFieldsGuardTest
     private static HelperMessageEdit.SaveOutcome save(final GroupMessage row, final String words)
     {
         return HelperMessageEdit.saveGroupEdit(Tox.group, fresh(row), words);
+    }
+
+    /** A BEGIN of v1 of {@code file}, as it is stored now, as its send makes one (NgcGroupFileTransfer). */
+    private static byte[] beginOf(final GroupMessage file)
+    {
+        final GroupMessage now = fresh(file);
+        return NgcGroupFileTransfer.beginPacketFor(now, NgcHskStore.fromHex(now.msg_id_hash), now.filesize,
+                                                   (int) LargeFileRules.chunks(now.filesize), V1, "", false);
+    }
+
+    /** The words of each text of ours toxcore took for the group, in order, whether it woke the members or not. */
+    private List<String> went()
+    {
+        final List<String> out = new ArrayList<>();
+        for (final String event : wire.events)
+        {
+            out.add(event.replace(" (wakes)", ""));
+        }
+        return out;
     }
 
     private static List<String> utf8(final List<byte[]> messages)

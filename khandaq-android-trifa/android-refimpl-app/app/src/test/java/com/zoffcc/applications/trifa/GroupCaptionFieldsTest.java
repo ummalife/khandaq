@@ -51,11 +51,11 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption of a group file of ours in the fields of its BEGIN,
  * with the switch on for this process (GroupCaptionFields.sendOn), on the SQLite of Android with the app's tables
  * (AppSchemaForTest) and toxcore the stand-in GroupHistoryPrivacyTest.Tox; what rule 7 reads of the group, its privacy,
- * Visible and the time this device first ran with the rule, is the test's (GroupFileHolderServe.useForTest). The way
- * of a caption is taken once, as its file's first BEGIN is made (NgcGroupFileTransfer.beginPacketFor): its fields, its
- * rows' marks and the bytes kept for every BEGIN after it in one write, or a text of the group where the rule does not
- * decide. Every BEGIN after it carries those bytes and no others, and they go with the file's row whichever way the row
- * goes.
+ * Visible and the time this device first ran with the rule, is the test's (GroupFileHolderServe.useForTest), and this
+ * device first ran with the switch on a week before the files too. The way of a caption is taken once, as its file's
+ * first BEGIN is made (NgcGroupFileTransfer.beginPacketFor): its fields, its rows' marks and the bytes kept for every
+ * BEGIN after it in one write, or a text of the group where the rule does not decide. Every BEGIN after it carries
+ * those bytes and no others, and they go with the file's row whichever way the row goes.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupHistoryPrivacyTest.Tox.class})
@@ -73,6 +73,8 @@ public class GroupCaptionFieldsTest
     private static final long MIB = 1024L * 1024L;
     /** The notice of a file of v2 that goes with each BEGIN to a member alone (NgcGroupFileTransfer.personalNotice). */
     private static final String NOTICE = "A file for a newer version of the app";
+    /** The key of the time this device first ran with the switch on in the profile's rows, in Unix seconds. */
+    private static final String SWITCH_SINCE = "kqfcap_since";
     private static final long MEMBER = 6L;
     private static final String MEMBER_KEY = key("B6");
     private static final int PRIVATE = ToxVars.TOX_GROUP_PRIVACY_STATE.TOX_GROUP_PRIVACY_STATE_PRIVATE.value;
@@ -146,6 +148,7 @@ public class GroupCaptionFieldsTest
 
         start = System.currentTimeMillis() - 60_000L;
         ruleSince = start / 1000L - 7L * GroupFileHolderServe.DAY_SECONDS;
+        HelperGeneric.set_g_opts(SWITCH_SINCE, Long.toString(ruleSince));
         GroupFileHolderServe.useForTest(device());
         sendWas = GroupCaptionFields.sendOn;
         GroupCaptionFields.sendOn = true;

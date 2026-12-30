@@ -520,9 +520,9 @@ public class MediaSendPreviewActivity extends KqActivity
     /**
      * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): with the switch on, whether the caption of a send
      * to a group goes in the fields of the first BEGIN of the last item, where rule 7 decides
-     * (GroupFileHolderServe.weighs), and the version of that BEGIN, by the size of that item. Read off the main thread
-     * once for each item that comes last, the rule taken and a tail of v1 until then; the limit is shown again as they
-     * come.
+     * (GroupFileHolderServe.weighs), and the version of that BEGIN (GroupCaptionFields.previewVersion). Read off the
+     * main thread once for each item that comes last, the rule taken and a tail of v1 until then; the limit is shown
+     * again as they come.
      */
     private void weighCaptionRoom()
     {
@@ -547,8 +547,7 @@ public class MediaSendPreviewActivity extends KqActivity
             final boolean weighs = GroupFileHolderServe.weighs(HelperGroup.tox_group_by_groupid__wrapper(group),
                                                                group);
             final long bytes = HelperFiletransfer.resolve_uri_file_size(app, last);
-            final byte version = (bytes > 0L) ? NgcGroupFileTransfer.versionOf(bytes)
-                                              : NgcGroupFileTransfer.VERSION_V1;
+            final byte version = GroupCaptionFields.previewVersion(last.toString(), bytes);
             runOnUiThread(() -> {
                 if (last.equals(roomItem) && !isFinishing())
                 {

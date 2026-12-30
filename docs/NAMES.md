@@ -301,8 +301,7 @@ Locally the client shows its own legacy name through the same display path as ev
   (docs/DESIGN-group-mentions-hidden.md section 1): as a handle of ours, with our key in the block
   and as a token in its words, the handle of our name alone or with `_` and the first 4 or 8 hex of
   our own key, as a device that lists other members than this one derives another of them. Today
-  the desktop takes those three with every key (`Air::knownMentions`), and iOS asks no handle of an
-  entry with our key when it tells whether a message mentions us (`AirGroupTranscript.mentionsMe`).
+  the desktop takes those three with every key (`Air::knownMentions`).
 
 ## 5. A name from somebody else
 

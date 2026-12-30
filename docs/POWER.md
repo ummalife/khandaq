@@ -570,8 +570,9 @@ What commit 8 of [DESIGN-start-without-screen.md](DESIGN-start-without-screen.md
 - The rule is the app's (`GroupMessagePace`). The groups' manager asks it for each text after the text's drops (a
   group being left, our own echo, a blocked member, a notice of a large file hidden or held), with our key, our name
   and the group's privacy from toxcore (`groupMessageHoldsPace`), and holds the pace when it says so. A group whose
-  privacy toxcore cannot say counts as private, as on Android. A mention is the one a notification reads: by our key,
-  or by our name while toxcore cannot say our key.
+  privacy toxcore cannot say counts as private, as on Android. A mention is the one a notification reads
+  (docs/DESIGN-group-mentions-hidden.md section 1): our key in the block with a handle of ours, or a whole `@` token of
+  the text's own words that is one; by our name in the block while toxcore cannot say our key.
 - Any other text of a public group comes at the idle pace on the calm list, read up to about 0.24 s later, and
   notifies as before: the notifications are not touched. On any other screen the pace is toxcore's anyway.
 

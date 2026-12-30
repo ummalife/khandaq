@@ -179,6 +179,35 @@ final class GroupWholeNotifyTests: XCTestCase {
                        "a part that does not mention us alone was told of")
     }
 
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): while only mentions are told of, a whole whose
+    /// words name us by our handle with no block is told of, though no part alone does: the token runs over the two
+    /// parts here.
+    func testAWholeWhoseWordsNameUsWithoutABlockIsToldOfWhileOnlyMentionsAre() throws {
+        UserDefaults.standard.set(true, forKey: GroupWholeNotifyTests.mentionsOnlyKey)
+        try makeCoordinator()
+        let head = "Salam @Ka"
+        let rest = "rim, look"
+        let start = Date().timeIntervalSince1970
+        let whole = try [text(head, at: start + 10), text(rest, at: start + 11)]
+        let alone = try [text(head, at: start + 20), text(rest, at: start + 21)]
+        for row in whole + alone {
+            held.insert(row.uniqueIdentifier ?? "")
+        }
+        _ = try write(whole + alone)
+        XCTAssertNil(try hear(1).first?.notified)
+        try bind(whole, words: head + rest)
+        held.removeAll()
+
+        notice(whole, whole: true)
+        XCTAssertEqual(noticesHeard.last?.notified?.uniqueIdentifier, whole[0].uniqueIdentifier,
+                       "a whole that names us in its words was held back")
+        notice([alone[0]], whole: false)
+        notice([alone[1]], whole: false)
+        XCTAssertEqual(noticesHeard.count, 3)
+        XCTAssertEqual(noticesHeard.dropFirst().map { $0.notified?.uniqueIdentifier }, [nil, nil],
+                       "a part that does not name us alone was told of")
+    }
+
     // MARK: - The bed
 
     /// A profile of the test's own with a group's chat, and the coordinator over it, past the first call of each of its

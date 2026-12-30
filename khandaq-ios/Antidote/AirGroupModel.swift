@@ -993,29 +993,74 @@ enum AirGroupTranscript {
         return String(localized: "air_group_author_role_format", NameDisplay.isolate(name), AirGroupRoles.name(role))
     }
 
-    /// Whether a message names you: by your key in this group, or by the handle the sender typed when
-    /// the key is missing (a mention from an older client). KHANDAQ (GRP-08, docs/DESIGN-group-mentions-hidden.md
-    /// section 1): or by one of `earlierKeys`, the keys you had in the group before a rejoin, by itself whatever its
-    /// handle, as the chat list counts it (GRP-15); only while the group gives you a key now.
+    /// Whether the entries of a block name you. KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): your
+    /// key in this group with a handle of yours (handlesOfOurs), in any case of its letters: your key with the handle of
+    /// another names nobody, nor does an entry without a key. KHANDAQ (GRP-08): or one of `earlierKeys`, the keys you had
+    /// in the group before a rejoin, by itself whatever its handle, as the chat list counts it (GRP-15). While the group
+    /// gives you no key (a group you left), by the handle the sender typed: your name or its first word, as before.
     static func mentionsMe(_ mentions: [GroupMentionHelper.MentionEntry], selfKey: String?, selfName: String?,
                            earlierKeys: [String] = []) -> Bool {
         let key = (selfKey ?? "").uppercased()
-        let name = (selfName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let handles = name.isEmpty ? [] : [name, AirTranscript.shortName(name)]
-        let earlier: Set<String> = key.isEmpty ? [] : Set(earlierKeys.map { $0.uppercased() })
-        for mention in mentions {
-            if !key.isEmpty && !mention.pubkey.isEmpty {
-                let pubkey = mention.pubkey.uppercased()
-                if pubkey == key || earlier.contains(pubkey) {
-                    return true
-                }
-                continue
-            }
-            for handle in handles where mention.handle.compare(handle, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
-                return true
+        guard !key.isEmpty else {
+            let name = (selfName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let handles = name.isEmpty ? [] : [name, AirTranscript.shortName(name)]
+            return mentions.contains { mention in
+                handles.contains { mention.handle.compare($0, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
             }
         }
-        return false
+        let earlier = Set(earlierKeys.map { $0.uppercased() })
+        let ours = handlesOfOurs(selfKey: key, selfName: selfName)
+        return mentions.contains { mention in
+            let pubkey = mention.pubkey.uppercased()
+            return earlier.contains(pubkey) || (pubkey == key && ours.contains(KhandaqNames.foldedCase(mention.handle)))
+        }
+    }
+
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): whether a text of another member names you: by
+    /// its block, as mentionsMe says; or, while the group gives you a key, by a whole "@" token of its own words that is
+    /// a handle of yours and that no entry of the block gives to another key. A text with no "@" and no block names
+    /// nobody, and is read no further.
+    static func mentionsMe(inText text: String, selfKey: String?, selfName: String?, earlierKeys: [String] = []) -> Bool {
+        guard mayMention(text) else {
+            return false
+        }
+        return mentionsMe(GroupMentionHelper.parse(text), selfKey: selfKey, selfName: selfName, earlierKeys: earlierKeys)
+    }
+
+    /// The same for a text as GroupMentionHelper.parse reads it: its own words are what follows the block of a topic,
+    /// the head and the quote of a reply and the block; a forward has none (ForwardHeaders.parseLine), its words were
+    /// written for another chat.
+    static func mentionsMe(_ parsed: GroupMentionHelper.ParsedGroupText, selfKey: String?, selfName: String?,
+                           earlierKeys: [String] = []) -> Bool {
+        if mentionsMe(parsed.mentions, selfKey: selfKey, selfName: selfName, earlierKeys: earlierKeys) {
+            return true
+        }
+        let key = (selfKey ?? "").uppercased()
+        let words = parsed.bodyText
+        guard !key.isEmpty, words.contains("@"), ForwardHeaders.parseLine(words) == nil else {
+            return false
+        }
+        let ours = handlesOfOurs(selfKey: key, selfName: selfName)
+        let taken = Set(parsed.mentions.filter { $0.pubkey.uppercased() != key }.map { KhandaqNames.foldedCase($0.handle) })
+        return GroupMentionHelper.tokens(in: words).contains { token in
+            let folded = KhandaqNames.foldedCase(token)
+            return ours.contains(folded) && !taken.contains(folded)
+        }
+    }
+
+    /// Whether `text` may mention anyone: it has an "@" or the block of a mention.
+    static func mayMention(_ text: String) -> Bool {
+        return text.contains("@") || text.contains(GroupMentionHelper.mentionBlockPrefix)
+    }
+
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): your handles in the group, case folded
+    /// (KhandaqNames.foldedCase): the handle of your name there (docs/NAMES.md §4), alone or with "_" and the first 4 or
+    /// 8 hex of your key, as a device that lists another member of your name gives it to you.
+    static func handlesOfOurs(selfKey: String, selfName: String?) -> Set<String> {
+        let key = selfKey.uppercased()
+        let clean = NameDisplay.clean(NameDisplay.withoutKeySuffix(selfName ?? ""))
+        let base = KhandaqNames.mentionHandle(cleanName: clean, publicKey: key)
+        return Set([base, base + "_" + String(key.prefix(4)), base + "_" + String(key.prefix(8))].map(KhandaqNames.foldedCase))
     }
 
     /// The mark of our own group message: waiting on this device while the group is not connected,

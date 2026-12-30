@@ -22,10 +22,11 @@ final class ForumTopicMuteTests: ForumTopicTestCase {
     private static let mentionsOnlyKey = "user-info/group-mentions-only"
     /// Our key in the groups of the tests.
     private static let ours = String(repeating: "A1", count: 32)
-    /// A text that mentions us.
+    /// A text that mentions us: our key with the handle of our name in the groups (GRP-38), "Tester" as the coordinator
+    /// gives it.
     private static let mentionOfUs = GroupMentionHelper.block(for: [GroupMentionHelper.MentionEntry(pubkey: ours,
-                                                                                                    handle: "m0")])
-        + "Salam @m0"
+                                                                                                    handle: "Tester")])
+        + "Salam @Tester"
 
     private let now = Date(timeIntervalSince1970: 1_796_000_000)
     private let timeFormatter = DateFormatter(type: .time)

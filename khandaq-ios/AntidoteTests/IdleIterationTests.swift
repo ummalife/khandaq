@@ -311,8 +311,9 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertTrue(GroupMessagePace.holds(privateGroup: true, addressedToUs: true, repliesToUs: true))
     }
 
-    /// What a member's text tells that rule: a mention of us by our key, or by our name while toxcore cannot say our
-    /// key; a private text to us in the group; a reply whose head has the tail of our key. A blank text holds nothing.
+    /// What a member's text tells that rule: a mention of us (docs/DESIGN-group-mentions-hidden.md section 1), or one of
+    /// our name in its block while toxcore cannot say our key; a private text to us in the group; a reply whose head has
+    /// the tail of our key. A blank text holds nothing.
     func testAMembersTextTellsTheRuleWhetherItIsForUs() {
         let ours = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
         let other = "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210"
@@ -327,7 +328,6 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertTrue(holds("[KQ|m|\(ours.lowercased()):Isa][KQ/m]\n@Isa salam", ours), "in lower case")
         XCTAssertFalse(holds("[KQ|m|\(other):Isa][KQ/m]\n@Isa salam", ours), "another of our name, our key known")
         XCTAssertTrue(holds("[KQ|m|\(other):Isa][KQ/m]\n@Isa salam", nil), "our name, our key not known")
-        XCTAssertFalse(holds("@Isa salam", ours), "a name typed without a mention")
         XCTAssertTrue(holds("[KQ|7|89ABCDEF|1731370000000|Isa]\nHello\n[KQ/end]\nAnswer", ours), "a reply to ours")
         XCTAssertFalse(holds("[KQ|7|76543210|1731370000000|Bilal]\nHello\n[KQ/end]\nAnswer", ours),
                        "a reply to another")
@@ -349,6 +349,26 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertTrue(holds("[KQ|m|\(earlier.lowercased()):Amina][KQ/m]\n@Amina salam", ours), "in lower case")
         XCTAssertFalse(holds("[KQ|m|\(other):Amina][KQ/m]\n@Amina salam", ours), "a key never ours")
         XCTAssertFalse(holds("[KQ|m|\(earlier):Amina][KQ/m]\n@Amina salam", nil), "a key we had, no key now")
+    }
+
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): a text whose block did not come is for us by a
+    /// whole "@" token of its own words that is a handle of ours, the handle of our name alone or with "_" and the first
+    /// 4 or 8 hex of our key, as a notification reads it; not by our name without an "@", a longer token, the quote of
+    /// a reply, the words of a forward, or a token the block gives to another key.
+    func testATextWhoseBlockDidNotComeHoldsThePaceByOurHandleInItsWords() {
+        let ours = "AB12CD34" + String(repeating: "56", count: 28)
+        let other = String(repeating: "6B", count: 32)
+        func holds(_ text: String) -> Bool {
+            return GroupMessagePace.textHolds(text, selfKey: ours, selfName: "Karim", privateGroup: false,
+                                              privateMessage: false)
+        }
+        XCTAssertTrue(holds("@Karim salam"), "our handle")
+        XCTAssertTrue(holds("Salam, @karim_ab12"), "our handle with the suffix of our key, in another case")
+        XCTAssertFalse(holds("Karim salam"), "our name without an @")
+        XCTAssertFalse(holds("@Karimov salam"), "a longer token")
+        XCTAssertFalse(holds("[KQ|5|6B6B6B6B|1798106400000|Lina]\n@Karim salam\n[KQ/end]\nYes"), "the quote of a reply")
+        XCTAssertFalse(holds("\u{21AA} Forwarded from Lina\n@Karim salam"), "the words of a forward")
+        XCTAssertFalse(holds("[KQ|m|\(other):Karim][KQ/m]\n@Karim salam"), "a token the block gives to another key")
     }
 
     /// A reply to our message is told by the tail of our key, case for case with Android's MessageReplyHelperTest.

@@ -482,7 +482,8 @@ extension OCTManagerMock {
         addDemoGroupText(chat: founder, peerId: 4, peerName: t("demo_s2_bilal"), text: t("demo_s3_group_bilal"), date: now - 22 * 60)
         addDemoGroupText(chat: founder, peerId: 6, peerName: t("demo_s3_peer_omar"), text: t("demo_s3_group_omar"), date: now - 20 * 60)
         // Khadija asks you by name: the row is marked as a mention of you.
-        let handle = AirTranscript.shortName(me)
+        // KHANDAQ (GRP-38): by the handle of your name in the group, as the field writes it (docs/NAMES.md §4).
+        let handle = KhandaqNames.mentionHandle(cleanName: NameDisplay.clean(me), publicKey: OCTManagerMock.demoSelfGroupKey)
         let mention = GroupMentionHelper.mentionBlockPrefix + OCTManagerMock.demoSelfGroupKey + ":" + handle
             + GroupMentionHelper.mentionBlockSuffix + String(format: t("demo_s3_group_khadija_format"), handle)
         addDemoGroupText(chat: founder, peerId: 5, peerName: t("demo_s3_peer_khadija"), text: mention, date: now - 12 * 60)

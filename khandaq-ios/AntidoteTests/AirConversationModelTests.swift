@@ -2843,6 +2843,8 @@ final class GroupMentionOfYourNameTests: XCTestCase, GroupScreenTesting {
     /// KHANDAQ (GRP-08 on iOS): your key in the group now, and one you had there before a rejoin.
     private let yourKey = String(repeating: "A9", count: 32)
     private let yourEarlierKey = String(repeating: "E8", count: 32)
+    /// KHANDAQ (GRP-38): the key of the member who writes to you in the tests of a mention whose block did not come.
+    private let linaKey = String(repeating: "6B", count: 32)
 
     override func tearDown() {
         closeGroupScreen()
@@ -2940,6 +2942,46 @@ final class GroupMentionOfYourNameTests: XCTestCase, GroupScreenTesting {
         }
     }
 
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): a member's text whose block did not come is
+    /// yours by a whole "@" token of its own words that is a handle of yours, as a notification tells it; your name
+    /// without an "@" is not.
+    func testATextWhoseBlockDidNotComeIsYoursByYourHandleInItsWords() throws {
+        let (chat, realmManager) = try group()
+        try addMember(named: "Lina", key: linaKey, peerId: 7, to: chat, realmManager)
+        try addMember(named: "Karim", key: yourKey, peerId: Int32(bitPattern: OCTSubmanagerGroupsMock.selfPeerId),
+                      to: chat, realmManager)
+        try store("@Karim see you at six", at: lastRead - 20, in: chat, realmManager, peer: 7, messageId: 42)
+        try store("Karim, see you at seven", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 43)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.selfName = "Karim"
+        groups.selfPublicKey = yourKey
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        XCTAssertEqual(try shownCell(of: "@Karim see you at six", in: screen).accessibilityHint,
+                       String(localized: "air_group_mentions_you"), "a mention of you in the words alone is not yours")
+        XCTAssertNil(try shownCell(of: "Karim, see you at seven", in: screen).accessibilityHint,
+                     "your name without an @ is a mention of you")
+    }
+
+    /// Your key in the block of a member's text with the handle of another names nobody: the block says whom it names.
+    func testYourKeyWithTheHandleOfAnotherIsNotYours() throws {
+        let (chat, realmManager) = try group()
+        try addMember(named: "Lina", key: linaKey, peerId: 7, to: chat, realmManager)
+        try addMember(named: "Karim", key: yourKey, peerId: Int32(bitPattern: OCTSubmanagerGroupsMock.selfPeerId),
+                      to: chat, realmManager)
+        try store(mention(of: "Lina", key: yourKey) + "@Lina see you at six", at: lastRead - 20, in: chat, realmManager,
+                  peer: 7, messageId: 42)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.selfName = "Karim"
+        groups.selfPublicKey = yourKey
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        XCTAssertNil(try shownCell(of: "@Lina see you at six", in: screen).accessibilityHint,
+                     "your key with the handle of another is yours")
+    }
+
     // MARK: - Helpers
 
     private func addBilal(to chat: OCTChat, _ realmManager: OCTRealmManager) throws {
@@ -2958,6 +3000,17 @@ final class GroupMentionOfYourNameTests: XCTestCase, GroupScreenTesting {
         peer.peerId = Int32(bitPattern: OCTSubmanagerGroupsMock.selfPeerId)
         peer.peerName = "Amina"
         peer.peerPublicKeyHex = yourKey
+        realmManager.add(peer)
+    }
+
+    /// A row among the members of the group, as objcTox keeps one.
+    private func addMember(named name: String, key: String, peerId: Int32, to chat: OCTChat,
+                           _ realmManager: OCTRealmManager) throws {
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = peerId
+        peer.peerName = name
+        peer.peerPublicKeyHex = key
         realmManager.add(peer)
     }
 

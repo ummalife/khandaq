@@ -860,6 +860,13 @@ enum KhandaqNames {
         return mapping.unicodeScalars.count == 1 ? mapping.unicodeScalars.first : nil
     }
 
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): `text` with each scalar case folded as
+    /// foldCase folds it, nothing else changed: how a handle of a block and a token of the words meet the handles of
+    /// ours, in any case of their letters.
+    static func foldedCase(_ text: String) -> String {
+        return string(scalars(text).map { foldCase($0) })
+    }
+
     /// The ASCII digit a case-folded scalar is or looks like, whatever its script: the Arabic and the Persian digits,
     /// which are drawn alike, and the letters that pass for a digit. Anything else as it is: a letter never becomes a
     /// letter.

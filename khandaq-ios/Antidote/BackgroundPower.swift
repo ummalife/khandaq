@@ -300,14 +300,11 @@ enum GroupMessagePace {
                      repliesToUs: MessageReplyHelper.repliesTo(text, pubkey: selfKey))
     }
 
-    /// A mention of us as a notification reads one (NotificationCoordinator.namesSelf): by our key in the group, or by
-    /// our name while toxcore cannot say our key; KHANDAQ (GRP-08): or by a key we had in the group before a rejoin.
+    /// A mention of us as a notification reads one (NotificationCoordinator.namesSelf, docs/DESIGN-group-mentions-hidden.md
+    /// section 1): KHANDAQ (GRP-38) by our key in the group with a handle of ours, or by a whole "@" token of the text's
+    /// own words that is one; by our name in its block while toxcore cannot say our key; KHANDAQ (GRP-08): or by a key
+    /// we had in the group before a rejoin.
     static func mentionsUs(_ text: String, selfKey: String?, selfName: String?, earlierKeys: [String] = []) -> Bool {
-        guard text.contains(GroupMentionHelper.mentionBlockPrefix) else {
-            return false
-        }
-        let mentions = GroupMentionHelper.parse(text).mentions
-        return !mentions.isEmpty && AirGroupTranscript.mentionsMe(mentions, selfKey: selfKey, selfName: selfName,
-                                                                  earlierKeys: earlierKeys)
+        return AirGroupTranscript.mentionsMe(inText: text, selfKey: selfKey, selfName: selfName, earlierKeys: earlierKeys)
     }
 }

@@ -1811,7 +1811,7 @@ private extension ActiveSessionCoordinator {
                                        tabs: tabs, settingsNavigation: settingsNavigation)
 
             case .iPad:
-                let splitController = UISplitViewController()
+                let splitController = KhandaqSplitViewController()
                 splitController.preferredDisplayMode = .allVisible
 
                 let chatsCoordinator = ChatsTabCoordinator(theme: theme, submanagerObjects: toxManager.objects, submanagerChats: toxManager.chats, submanagerGroups: toxManager.groups, submanagerFiles: toxManager.files, submanagerUser: toxManager.user, submanagerFriends: toxManager.friends)

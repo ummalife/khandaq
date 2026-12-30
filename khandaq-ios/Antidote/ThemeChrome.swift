@@ -13,47 +13,63 @@ enum ThemeChrome {
     /// KHANDAQ (redesign v2): the navigation bar of the kit on the system's own bar: the ground of the screen's surface
     /// with a hairline under it, the title in Plex, the words of a text item (Done, Cancel) in the action colour. The
     /// glyphs of the bar and the back chevron take the bar's tint, ink-2 (`barTint`). Bars keep their size whatever the
-    /// text size, as the system's do (design/DESIGN.md, Typography).
-    static func navigationBarAppearance(theme: Theme) -> UINavigationBarAppearance {
+    /// text size, as the system's do (design/DESIGN.md, Typography). KHANDAQ (task 56, APP-15 level 2b): with `bars`,
+    /// the bar of a stack of the app's on a person's bars, on the side that has them: its ground `bar`, the hairline
+    /// `bar-line`, the title `bar-ink`, the words of an item `bar-accent` and of an item that is off `bar-ink-2`.
+    static func navigationBarAppearance(theme: Theme, bars: Bool = false) -> UINavigationBarAppearance {
+        let ground = theme.colorForType(.NormalBackground), title = theme.colorForType(.NormalText)
         let appearance = UINavigationBarAppearance()
         appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = theme.colorForType(.NormalBackground)
-        appearance.shadowColor = KQColor.line
+        appearance.backgroundColor = bars ? KQColor.bar(.bar, or: ground) : ground
+        appearance.shadowColor = bars ? KQColor.bar(.barLine, or: KQColor.line) : KQColor.line
         appearance.titleTextAttributes = [
-            .foregroundColor: theme.colorForType(.NormalText),
+            .foregroundColor: bars ? KQColor.bar(.barInk, or: title) : title,
             .font: KQFont.unscaled(.title),
         ]
-        appearance.buttonAppearance = barItemAppearance(style: .plain, weight: 400)
-        appearance.doneButtonAppearance = barItemAppearance(style: .done, weight: 600)
+        appearance.buttonAppearance = barItemAppearance(style: .plain, weight: 400, bars: bars)
+        appearance.doneButtonAppearance = barItemAppearance(style: .done, weight: 600, bars: bars)
         return appearance
     }
 
-    /// The tint of a navigation bar: its glyphs and the back chevron.
-    static let barTint = KQColor.ink2
+    /// The tint of a navigation bar of the app's: its glyphs and the back chevron, ink-2. KHANDAQ (task 56, APP-15
+    /// level 2b): `bar-ink-2` on a person's bars; without them ink-2 itself, the same object.
+    static var barTint: UIColor {
+        return KQColor.bar(.barInk2, or: KQColor.ink2)
+    }
 
-    /// KHANDAQ (task 56, APP-15 level 2b): the icons of the status bar over a header on the side the traits ask for:
-    /// the system's, by the mode.
+    /// KHANDAQ (task 56, APP-15 level 2b): the icons of the status bar over a header on the side the traits ask for: on
+    /// a person's bars by the bar, dark on a light bar and light on a dark one (its ink darker than its ground, or not,
+    /// by the relative luminance of WCAG); with no bars on that side the system's, by the mode.
     static func statusBarStyle(for traits: UITraitCollection) -> UIStatusBarStyle {
-        return .default
+        let palette = KQPalette.current, dark = traits.userInterfaceStyle == .dark
+        guard let ground = palette.bar(.bar, dark: dark), let ink = palette.bar(.barInk, dark: dark) else {
+            return .default
+        }
+        return KQDerive.luminance(ink) < KQDerive.luminance(ground) ? .darkContent : .lightContent
     }
 
     /// KHANDAQ (redesign v2, C02 Select): an item of a navigation bar whose words say a deletion, in danger. The bar's
     /// appearance writes the words of its items in the action colour (barItemAppearance), over an item's tint: the
-    /// item's own attributes go before it.
+    /// item's own attributes go before it. KHANDAQ (task 56, APP-15 level 2b): on a person's bars `bar-danger`, and
+    /// `bar-ink-2` while it is off.
     static func paintDanger(_ item: UIBarButtonItem, weight: Int) {
         let font = KQFont.unscaled(.body, weight: weight)
-        item.tintColor = KQColor.danger
-        item.setTitleTextAttributes([.foregroundColor: KQColor.danger, .font: font], for: .normal)
-        item.setTitleTextAttributes([.foregroundColor: KQColor.danger.withAlphaComponent(0.72), .font: font], for: .highlighted)
-        item.setTitleTextAttributes([.foregroundColor: KQColor.ink3, .font: font], for: .disabled)
+        let danger = KQColor.bar(.barDanger, or: KQColor.danger), off = KQColor.bar(.barInk2, or: KQColor.ink3)
+        item.tintColor = danger
+        item.setTitleTextAttributes([.foregroundColor: danger, .font: font], for: .normal)
+        item.setTitleTextAttributes([.foregroundColor: danger.withAlphaComponent(0.72), .font: font], for: .highlighted)
+        item.setTitleTextAttributes([.foregroundColor: off, .font: font], for: .disabled)
     }
 
-    private static func barItemAppearance(style: UIBarButtonItemStyle, weight: Int) -> UIBarButtonItemAppearance {
+    private static func barItemAppearance(style: UIBarButtonItemStyle, weight: Int,
+                                          bars: Bool) -> UIBarButtonItemAppearance {
         let item = UIBarButtonItemAppearance(style: style)
         let font = KQFont.unscaled(.body, weight: weight)
-        item.normal.titleTextAttributes = [.foregroundColor: KQColor.accent, .font: font]
-        item.highlighted.titleTextAttributes = [.foregroundColor: KQColor.accent.withAlphaComponent(0.72), .font: font]
-        item.disabled.titleTextAttributes = [.foregroundColor: KQColor.ink3, .font: font]
+        let words = bars ? KQColor.bar(.barAccent, or: KQColor.accent) : KQColor.accent
+        let off = bars ? KQColor.bar(.barInk2, or: KQColor.ink3) : KQColor.ink3
+        item.normal.titleTextAttributes = [.foregroundColor: words, .font: font]
+        item.highlighted.titleTextAttributes = [.foregroundColor: words.withAlphaComponent(0.72), .font: font]
+        item.disabled.titleTextAttributes = [.foregroundColor: off, .font: font]
         return item
     }
 
@@ -115,9 +131,15 @@ enum ThemeChrome {
         // action colour, as the kit draws its dialogs, never the system blue; a destructive one keeps the system's
         // red, which UIKit draws whatever the tint.
         UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = ThemeChrome.dialogAction
-        UINavigationBar.appearance().tintColor = barTint
+        // KHANDAQ (task 56, APP-15 level 2b): the bars of the system's own screens (QuickLook, the pickers, Mail) keep
+        // the theme beside a person's bars; the bars of the app's stacks (KhandaqNavigationBar) take them.
+        UINavigationBar.appearance().tintColor = KQColor.ink2
         UINavigationBar.appearance().barTintColor = backgroundColor
         UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: textColor]
+        let appBar = KhandaqNavigationBar.appearance()
+        appBar.tintColor = barTint
+        appBar.barTintColor = KQColor.bar(.bar, or: backgroundColor)
+        appBar.titleTextAttributes = [.foregroundColor: KQColor.bar(.barInk, or: textColor)]
         UITabBar.appearance().barTintColor = backgroundColor
         UITabBar.appearance().tintColor = KQColor.accent
         UITabBar.appearance().unselectedItemTintColor = KQColor.ink2
@@ -127,6 +149,10 @@ enum ThemeChrome {
             UINavigationBar.appearance().standardAppearance = navigationAppearance
             UINavigationBar.appearance().scrollEdgeAppearance = navigationAppearance
             UINavigationBar.appearance().compactAppearance = navigationAppearance
+            let appBarAppearance = navigationBarAppearance(theme: theme, bars: true)
+            appBar.standardAppearance = appBarAppearance
+            appBar.scrollEdgeAppearance = appBarAppearance
+            appBar.compactAppearance = appBarAppearance
 
             let tabAppearance = tabBarAppearance(theme: theme)
             UITabBar.appearance().standardAppearance = tabAppearance
@@ -173,14 +199,18 @@ enum ThemeChrome {
     static func apply(to navigation: UINavigationController, theme: Theme) {
         let backgroundColor = theme.colorForType(.NormalBackground)
         let textColor = theme.colorForType(.NormalText)
+        // KHANDAQ (task 56, APP-15 level 2b): a stack of the app's (its bar the kit's) on a person's bars; any other
+        // keeps the theme, as the look of the app draws the system's (applyGlobalAppearance).
+        let bars = navigation.navigationBar is KhandaqNavigationBar
 
         navigation.navigationBar.isTranslucent = false
-        navigation.navigationBar.tintColor = barTint
-        navigation.navigationBar.barTintColor = backgroundColor
-        navigation.navigationBar.titleTextAttributes = [.foregroundColor: textColor]
+        navigation.navigationBar.tintColor = bars ? barTint : KQColor.ink2
+        navigation.navigationBar.barTintColor = bars ? KQColor.bar(.bar, or: backgroundColor) : backgroundColor
+        let title = bars ? KQColor.bar(.barInk, or: textColor) : textColor
+        navigation.navigationBar.titleTextAttributes = [.foregroundColor: title]
 
         if #available(iOS 13.0, *) {
-            let appearance = navigationBarAppearance(theme: theme)
+            let appearance = navigationBarAppearance(theme: theme, bars: bars)
             navigation.navigationBar.standardAppearance = appearance
             navigation.navigationBar.scrollEdgeAppearance = appearance
             navigation.navigationBar.compactAppearance = appearance
@@ -297,12 +327,14 @@ enum ThemeChrome {
     // a navigation bar moves the items it has no room for into a menu behind "⋯", which shows an item by its title and
     // image and cannot show a custom view; the bar gives its own items the Large Content Viewer from the same title
     // and image.
+    // KHANDAQ (task 56, APP-15 level 2b): with no tint of its own, on a person's bars the glyph takes the bar's accent,
+    // as without them it takes the link colour.
     static func makeCircleNavButton(theme: Theme, image: UIImage?, title: String, target: Any?, action: Selector,
                                     tint: UIColor? = nil) -> UIBarButtonItem {
         let item = UIBarButtonItem(image: image, style: .plain, target: target, action: action)
         item.title = title
         item.accessibilityLabel = title
-        item.tintColor = tint ?? theme.colorForType(.LinkText)
+        item.tintColor = tint ?? KQColor.bar(.barAccent, or: theme.colorForType(.LinkText))
         return item
     }
 

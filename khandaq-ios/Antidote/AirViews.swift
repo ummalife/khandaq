@@ -2451,6 +2451,10 @@ final class AirHeaderView: UIView {
     let commandField = AirCommandField()
     let cancelButton = UIButton(type: .system)
     private(set) var pills: [AirFilter: AirPillButton] = [:]
+    /// KHANDAQ (task 56, APP-15 level 2b): the ground of a person's bars from the top of the header to the foot of the
+    /// top row, which folds away with the row; clear on a side with no bars. The list of chats lays its own under the
+    /// status bar down to the same foot (ChatListController).
+    let barGround = UIView()
 
     private let topRow = UIView()
     private let pillsScroll = UIScrollView()
@@ -2498,6 +2502,9 @@ final class AirHeaderView: UIView {
         actions.setContentCompressionResistancePriority(.required, for: .horizontal)
         actions.setContentHuggingPriority(.required, for: .horizontal)
 
+        barGround.backgroundColor = KQColor.bar(.bar, or: .clear)
+        barGround.isUserInteractionEnabled = false
+        addSubview(barGround)
         topRow.clipsToBounds = true
         addSubview(topRow)
         topRow.addSubview(brand)
@@ -2545,6 +2552,10 @@ final class AirHeaderView: UIView {
             topRowCollapse = $0.height.equalTo(0).constraint
         }
         topRowCollapse?.deactivate()
+        barGround.snp.makeConstraints {
+            $0.top.left.right.equalToSuperview()
+            $0.bottom.equalTo(topRow.snp.bottom)
+        }
         brandMark.snp.makeConstraints {
             $0.size.equalTo(AirHeaderView.brandMarkSize)
         }

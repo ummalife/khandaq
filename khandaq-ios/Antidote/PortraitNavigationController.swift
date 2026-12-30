@@ -344,6 +344,32 @@ class KhandaqNavigationController: UINavigationController {
         interactivePopGestureRecognizer?.delegate = popGestureDelegate
     }
 
+    // MARK: The status bar
+
+    /// KHANDAQ (task 56, APP-15 level 2b): the icons of the status bar over the bar of the stack, which stands under
+    /// it: by a person's bars on the side on the screen, else the system's (ThemeChrome.statusBarStyle).
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        return ThemeChrome.statusBarStyle(for: traitCollection)
+    }
+
+    /// With its bar hidden the screen on top says what the status bar is, as UIKit asks it then: the list of chats
+    /// under its own top, a call.
+    override var childViewControllerForStatusBarStyle: UIViewController? {
+        return isNavigationBarHidden ? topViewController : nil
+    }
+
+    override func setNavigationBarHidden(_ hidden: Bool, animated: Bool) {
+        super.setNavigationBarHidden(hidden, animated: animated)
+        setNeedsStatusBarAppearanceUpdate()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
+            setNeedsStatusBarAppearanceUpdate()
+        }
+    }
+
     /// The kit's back item of the screen on top (StackBack): back to the screen under it, as the system's back button.
     @objc func goBackFromTheBar() {
         popViewController(animated: true)
@@ -659,5 +685,10 @@ class PortraitNavigationController: KhandaqNavigationController {
     }
 }
 
-/// KHANDAQ (task 56, APP-15 level 2b): the root of the app on an iPad, its first column the list of chats.
-final class KhandaqSplitViewController: UISplitViewController {}
+/// KHANDAQ (task 56, APP-15 level 2b): the root of the app on an iPad, its first column the list of chats. The status
+/// bar takes its icons from that column, whose bar stands under it.
+final class KhandaqSplitViewController: UISplitViewController {
+    override var childViewControllerForStatusBarStyle: UIViewController? {
+        return viewControllers.first
+    }
+}

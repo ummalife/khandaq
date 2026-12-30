@@ -123,6 +123,12 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
         }
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2b): the tab in front says what the status bar is: its stack, or the screen on
+    /// top of it while the stack's bar is hidden (the list of chats under its own top).
+    override var childViewControllerForStatusBarStyle: UIViewController? {
+        return selectedViewController
+    }
+
     private func hideSystemBar() {
         if #available(iOS 18.0, *) {
             if !isTabBarHidden {
@@ -138,6 +144,7 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
         }
         bar.choose(chosenTab)
         updateBar(along: nil)
+        setNeedsStatusBarAppearanceUpdate()
     }
 
     /// A tap on a tab of the bar, as on the system's: another tab comes to the front; the chosen one takes its stack

@@ -12,20 +12,38 @@ one field `m` of a push preview (section 4).
 | `docs/DESIGN-group-mentions-hidden.md` | this document |
 | `tools/groups/build_attention_vectors.py` | the reference (Python, standard library) and the cases |
 | `tools/groups/attention_vectors.json` | the vectors the clients' tests read; `python3 -I tools/groups/build_attention_vectors.py --check` checks them |
+| `tools/groups/build_mention_vectors.py` | the reference of "Mentions us" (section 1) and its cases |
+| `tools/groups/mention_vectors.json` | its vectors; `python3 -I tools/groups/build_mention_vectors.py --check` checks them |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed.
 
 ## 1. Words
 
-- **Mentions us:** a message of a group whose mention block lists our key in this group
-  (`DESIGN-group-contacts-private-mentions.md` §3), or that the client's own mention test marks as ours as it does
-  today (our handle in the group, docs/NAMES.md §4; the desktop and the phones also match our name). On the phones our
-  key in this group is also each key this profile had there before a rejoin (`OwnGroupKeys` on Android,
-  `OCTGroupOwnKeys` on iOS), as the chat list counts them (DESIGN-chatlist-badges.md §2.2), while the group gives us a
-  key now. Such a key names us by itself: no member has an earlier key, so no handle can be derived for it, and one
-  from the name we have now would miss a mention made before a rename. The key we have now still needs the handle
-  docs/NAMES.md §4 derives for it on Android; iOS takes it with any handle, as NAMES.md §4 notes. It is the same test
+- **Mentions us:** a message of a group from another member that names us in one of two ways (GRP-38; the cases are
+  `tools/groups/mention_vectors.json`):
+  1. **By its block.** Its mention block (`DESIGN-group-contacts-private-mentions.md` §3) lists our key in this group
+     with a handle of ours. A handle of ours is the handle of our name there (docs/NAMES.md §4), alone or with `_` and
+     the first 4 or 8 hex of our own key, in any case of its letters; our handle in the group, the one this device
+     makes, is one of them. A device that lists other members than this one makes another: one that lists no member
+     of our name sends the bare handle, one that lists such a member we do not list sends a suffix. Our key with any
+     other handle names nobody, and a suffix of another key is no handle of ours. On the phones our key in this group
+     is also each key this profile had there before a rejoin (`OwnGroupKeys` on Android, `OCTGroupOwnKeys` on iOS), as
+     the chat list counts them (DESIGN-chatlist-badges.md §2.2), while the group gives us a key now. Such a key names
+     us by itself, with any handle: no member has an earlier key, so no handle can be derived for it, and one from the
+     name we have now would miss a mention made before a rename. The desktop keeps no earlier key.
+  2. **By its own words.** Its own words hold a whole `@` token that is a handle of ours, unless an entry of the block
+     gives that token to another key. An entry counts for that with a key of 64 hex and a handle docs/NAMES.md §4
+     takes, whatever handle this device makes for that key: the sender says whom the token names. A token is the
+     longest run of letters, marks, digits and `_` after an `@` (`@([\p{L}\p{M}\p{N}_]+)`, as §3 "Sending" reads it),
+     so `@Sam` is not found in `@Sami`. This catches a mention whose block did not come: a composer leaves the block
+     out when the head does not fit, and older clients sent none.
+
+  The own words of a text are those after the block of a topic, the head and the quote of a reply (MSG-18) and the
+  mention block. A forward has none: its header lines (`tools/forwards`) say whom it came from, and the words after
+  them were written for another chat, where handles name the members of that group and those they mention heard of
+  it there. Whoever forwards it and wants to call someone writes a message of their own. So the line of a forwarded
+  file mentions nobody either. Our name without an `@`, and our key in the words, mention nobody. It is the same test
   that lets a mention through a muted group (docs/SOUNDS.md, rule 11), that colours the message and, on the phones,
   that holds toxcore's pace for a text to us (PWR-01). A reply to a message of ours is no mention here (it is one for
   the `@` mark of the chat list, DESIGN-chatlist-badges.md §2.2, which this document does not change).
@@ -55,7 +73,8 @@ document gets fixed.
    mention us is counted unread as any other (the chat list's count, the unread line of the log), but makes no sound,
    no vibration, no system notification, no in-app band, no tray or taskbar mark and no flash. It does not count for
    the burst clock of docs/SOUNDS.md rule 4. Files never mention anyone, so a file alone is always quiet; the caption
-   of an album is a text and mentions as one. A caption that came in the fields of its file's BEGIN
+   of an album is a text and mentions as one, and the line of a forwarded file (docs/DESIGN-forward-multi.md 5.1) is
+   a forward, which mentions nobody (section 1). A caption that came in the fields of its file's BEGIN
    (docs/LARGE-FILES.md 11.4) makes no notification of its own: when it mentions us, the notification of its file is
    that of a mention. An album whose caption mentions us notifies once, as a mention (DESIGN-media-albums.md 5.5).
 4. **What still notifies** with the switch on, by the rules that hold without it (mutes, levels, the chat on the
@@ -174,6 +193,12 @@ preview, 5 sender and 2 wakes cases):
 - `sender`: whether a sender sets `m` for a woken member;
 - `wakes`: which of our groups the 190/03 set for a friend lists.
 
+`tools/groups/mention_vectors.json`, made by `tools/groups/build_mention_vectors.py` (39 cases), is section 1: a text
+that came to a group from another member, or the rows of a caption that came in the fields of its file's BEGIN; the
+members as this device lists them, with the names they gave themselves; our key now and the keys this profile had in
+the group before; and whether it mentions us. The desktop keeps no earlier key: its tests pass those of a case as the
+phones do.
+
 ## 6. Status and next steps
 
 | Client | GRP-08 | GRP-09 |
@@ -182,4 +207,5 @@ preview, 5 sender and 2 wakes cases):
 | Android | this wave; the keys we had in a group before a rejoin since 26.12.2026 (section 1) | this wave |
 | iOS | this wave; the keys we had in a group before a rejoin since 26.12.2026 (section 1) | this wave |
 
-docs/PARITY.md GRP-08 and GRP-09 follow each client's commit.
+docs/PARITY.md GRP-08 and GRP-09 follow each client's commit, and GRP-38 says where each client stands with the test
+of section 1.

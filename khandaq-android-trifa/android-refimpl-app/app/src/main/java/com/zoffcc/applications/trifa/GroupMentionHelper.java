@@ -306,7 +306,10 @@ final class GroupMentionHelper
         return accepted;
     }
 
-    /** Whether the block of a received text names {@code key} by an entry §4 lets us use. Reads the member list. */
+    /**
+     * Whether the block of a received text names {@code key} by an entry §4 lets us use. Reads the member list. KHANDAQ
+     * (GRP-38): no place of the app asks it now (mentionsUs); it stays as it was, with its tests.
+     */
     static boolean blockNamesKey(@Nullable final ParsedGroupText parsed, @Nullable final String groupIdentifier,
                                  @Nullable final String key)
     {
@@ -414,6 +417,7 @@ final class GroupMentionHelper
      * or the handle of our name: a sender that made handles in the order of its list wrote a twin's bare handle,
      * and an older one sent a Cyrillic mention with no block at all. A token the block already gave to someone
      * else is theirs, and "@Ali" is not found inside "@Alina" any more.
+     * KHANDAQ (GRP-38): no place of the app asks it now (mentionsUs); it stays as it was, with its tests.
      */
     static boolean mentionsSelfByText(final ParsedGroupText parsed, final String selfHandle,
                                       @Nullable final String selfNameHandle)
@@ -447,14 +451,19 @@ final class GroupMentionHelper
         return false;
     }
 
+    /**
+     * Whether a text that came to the group mentions us (mentionsUs), with our key there as toxcore gives it now. Every
+     * receive path asks it: the notification and its words, the switch Only when someone mentions you, the mute of the
+     * group and of a topic, and the pace of toxcore.
+     */
     static boolean isSelfMentioned(final String rawText, final String groupIdentifier)
     {
         if (TextUtils.isEmpty(rawText) || TextUtils.isEmpty(groupIdentifier))
         {
             return false;
         }
-        // KHANDAQ (task 48): a text with no "@" and no block of mentions names nobody (parse, mentionsSelfByText). It
-        // read every member of the group all the same, for each message that came, on toxcore's thread.
+        // KHANDAQ (task 48): a text with no "@" and no block of mentions names nobody (mentionsUs). It read every
+        // member of the group all the same, for each message that came, on toxcore's thread.
         if ((rawText.indexOf('@') < 0) && !rawText.contains(MENTION_BLOCK_PREFIX))
         {
             return false;
@@ -462,53 +471,134 @@ final class GroupMentionHelper
 
         try
         {
-            final String selfPubkey = tox_group_self_get_public_key(
-                    tox_group_by_groupid__wrapper(groupIdentifier)).toUpperCase(Locale.ENGLISH);
-            if (TextUtils.isEmpty(selfPubkey))
-            {
-                return false;
-            }
-
-            final ParsedGroupText parsed = parse(rawText);
-            // KHANDAQ (parity GRP-08): a key we had in the group before a rejoin names us by itself, no member read.
-            if (listsPreviousOwnKey(parsed.mentions, groupIdentifier, selfPubkey))
-            {
-                return true;
-            }
-            final List<HelperGroup.GroupMemberDisplay> members =
-                    dedupe_group_members_for_display(collect_group_members_for_display(groupIdentifier));
-            final Map<String, String> handles = mentionHandles(members);
-            // KHANDAQ (docs/NAMES.md §4): an entry whose handle is not the one we derive for its key names nobody.
-            parsed.mentions = acceptedMentions(parsed.mentions, handles);
-            for (int i = 0; i < parsed.mentions.size(); i++)
-            {
-                final MentionEntry entry = parsed.mentions.get(i);
-                if (entry.pubkey != null && entry.pubkey.equalsIgnoreCase(selfPubkey))
-                {
-                    return true;
-                }
-            }
-
-            HelperGroup.GroupMemberDisplay selfMember = null;
-            for (int i = 0; i < members.size(); i++)
-            {
-                if (members.get(i) != null && members.get(i).self)
-                {
-                    selfMember = members.get(i);
-                    break;
-                }
-            }
-            if (selfMember == null)
-            {
-                return false;
-            }
-
-            return mentionsSelfByText(parsed, handleOf(handles, selfMember), nameHandleOf(selfMember));
+            return mentionsUs(rawText, groupIdentifier, tox_group_self_get_public_key(
+                    tox_group_by_groupid__wrapper(groupIdentifier)).toUpperCase(Locale.ENGLISH));
         }
         catch (Exception ignored)
         {
             return false;
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1, tools/groups/mention_vectors.json): whether a
+     * text of another member of the group mentions us, {@code selfKey} our key there now as toxcore gives it.
+     *
+     * <p>By its block: an entry of our key with a handle of ours, or one of a key this profile had in the group before
+     * a rejoin (OwnGroupKeys), by itself and with no member read. By its own words: a whole token that is a handle of
+     * ours, unless an entry of the block gives that token to another key. An entry counts with a key of 64 hex and a
+     * handle NameRules.incomingHandle takes, whatever handle this device makes for its key: the sender says whom the
+     * token names. A handle of ours is the handle of the name of our row in the group, alone or with "_" and the first
+     * 4 or 8 hex of our key, in any case of its letters (NameRules.foldedCase): our handle here is one of them, and a
+     * device that lists other members makes another. The own words are those after the block of a topic, the head and
+     * the quote of a reply and the block; a forward has none (AirForward.ofLine), its words having been written for
+     * another chat. Where the group gives no key of ours (a group we left: toxcore says "-1"), a key we had there names
+     * us and the words name nobody.
+     */
+    static boolean mentionsUs(@Nullable final String rawText, @Nullable final String groupIdentifier,
+                              @Nullable final String selfKey)
+    {
+        if (TextUtils.isEmpty(rawText) || TextUtils.isEmpty(groupIdentifier) || TextUtils.isEmpty(selfKey))
+        {
+            return false;
+        }
+        if ((rawText.indexOf('@') < 0) && !rawText.contains(MENTION_BLOCK_PREFIX))
+        {
+            return false;
+        }
+        try
+        {
+            final ParsedGroupText parsed = parse(rawText);
+            final List<MentionEntry> entries = new ArrayList<>();
+            for (final MentionEntry entry : parsed.mentions)
+            {
+                final String handle = ((entry.pubkey != null) && KEY_HEX.matcher(entry.pubkey).matches())
+                                      ? NameRules.incomingHandle(entry.handle) : null;
+                if (handle != null)
+                {
+                    final MentionEntry valid = new MentionEntry();
+                    valid.pubkey = entry.pubkey.toUpperCase(Locale.ROOT);
+                    valid.handle = handle;
+                    entries.add(valid);
+                }
+            }
+            // KHANDAQ (parity GRP-08): a key we had in the group before a rejoin names us by itself, no member read.
+            if (listsPreviousOwnKey(entries, groupIdentifier, selfKey))
+            {
+                return true;
+            }
+            final String ourKey = selfKey.trim().toUpperCase(Locale.ROOT);
+            if (!KEY_HEX.matcher(ourKey).matches())
+            {
+                return false;
+            }
+            final String body = (parsed.bodyText == null) ? "" : parsed.bodyText;
+            final String words = (AirForward.ofLine(trimLeading(body)) != null) ? "" : body;
+            boolean ourKeyListed = false;
+            for (final MentionEntry entry : entries)
+            {
+                ourKeyListed |= entry.pubkey.equals(ourKey);
+            }
+            // Nothing else can name us: the members are not read.
+            if (!ourKeyListed && (words.indexOf('@') < 0))
+            {
+                return false;
+            }
+            final Set<String> ours = handlesOfOurs(groupIdentifier, ourKey);
+            final Set<String> taken = new HashSet<>();
+            for (final MentionEntry entry : entries)
+            {
+                final String handle = NameRules.foldedCase(entry.handle);
+                if (!entry.pubkey.equals(ourKey))
+                {
+                    taken.add(handle);
+                }
+                else if (ours.contains(handle))
+                {
+                    return true;
+                }
+            }
+            final Matcher tokens = MENTION_TOKEN.matcher(words);
+            while (tokens.find())
+            {
+                final String token = NameRules.foldedCase(tokens.group(1));
+                if (ours.contains(token) && !taken.contains(token))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+        catch (Exception ignored)
+        {
+            return false;
+        }
+    }
+
+    /**
+     * The handles of ours in the group, their letters folded (mentionsUs): the handle of the name of the row of our
+     * key, or "u" and the first 8 hex of the key for a name that makes none, alone and with "_" and the first 4 and 8
+     * hex of our key. None when the group lists no row of our key. Reads the member list.
+     */
+    private static Set<String> handlesOfOurs(final String groupIdentifier, final String ourKey)
+    {
+        final Set<String> ours = new HashSet<>();
+        for (final HelperGroup.GroupMemberDisplay member :
+                dedupe_group_members_for_display(collect_group_members_for_display(groupIdentifier)))
+        {
+            if (ourKey.equals(keyOf(member)))
+            {
+                final String name = nameHandleOf(member);
+                final String base = name.isEmpty() ? NameRules.mentionHandle("", ourKey) : name;
+                ours.add(NameRules.foldedCase(base));
+                for (final int digits : new int[]{SHORT_KEY_DIGITS, LONG_KEY_DIGITS})
+                {
+                    ours.add(NameRules.foldedCase(base + "_" + head(ourKey, digits)));
+                }
+                break;
+            }
+        }
+        return ours;
     }
 
     static String notificationPreviewText(final String rawText)

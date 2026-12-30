@@ -504,12 +504,21 @@ public class GroupJoinExitCostTest
          */
         private static final Set<Long> DROPPING = ConcurrentHashMap.newKeySet();
         private static final String SELF_KEY = String.format(Locale.ROOT, "%064X", 0x0EL);
+        private static final String SELF_NAME = "Me";
+        /**
+         * KHANDAQ (GRP-38): our own key and name in the group, those above unless a test gives others; reset gives
+         * those above back.
+         */
+        static volatile String selfKey = SELF_KEY;
+        static volatile String selfName = SELF_NAME;
 
         static void reset(final long groupNumber, final byte[] id)
         {
             group = groupNumber;
             PRIVACY = 1;
             SELF_ROLE = 2;
+            selfKey = SELF_KEY;
+            selfName = SELF_NAME;
             chatId = id.clone();
             LISTED.clear();
             NAMES.clear();
@@ -599,14 +608,14 @@ public class GroupJoinExitCostTest
         protected static String tox_group_self_get_name(final long group_number)
         {
             count("tox_group_self_get_name");
-            return group_number == group ? "Me" : null;
+            return group_number == group ? selfName : null;
         }
 
         @Implementation
         protected static String tox_group_self_get_public_key(final long group_number)
         {
             count("tox_group_self_get_public_key");
-            return group_number == group ? SELF_KEY : "-1";
+            return group_number == group ? selfKey : "-1";
         }
 
         @Implementation
@@ -758,7 +767,7 @@ public class GroupJoinExitCostTest
         protected static String tox_group_peer_get_public_key(final long group_number, final long peer_id)
         {
             count("tox_group_peer_get_public_key");
-            if (group_number != group) { return null; } return peer_id == 0L ? SELF_KEY : LISTED.containsKey(peer_id) ? LISTED.get(peer_id) : UNCONFIRMED.get(peer_id);
+            if (group_number != group) { return null; } return peer_id == 0L ? selfKey : LISTED.containsKey(peer_id) ? LISTED.get(peer_id) : UNCONFIRMED.get(peer_id);
         }
 
         @Implementation

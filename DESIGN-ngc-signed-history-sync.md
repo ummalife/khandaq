@@ -911,6 +911,12 @@ This section takes the second way.
    cannot be written there, or whose place a row of ours holds, are not, and that caption does not go. A text of ours
    right under such a file is a row of its caption only when it is flagged as one.
 
+   iOS (29.12.2026) asks that bullet too before each packet of a send of a file to the one member that asked for it:
+   our file, the whole of it or the chunks it asked for, or a member's file held here. The first sight of that member
+   and a ban of it are read as its request is answered, after a restart too, and the file goes on to it only while
+   the bullet holds for it; a ban or a removal of that member while it goes counts from the next packet, and nothing
+   more of the send goes to it.
+
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;
    - it is for a signed record that the member holds;

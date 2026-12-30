@@ -118,8 +118,13 @@ extension UNUserNotificationCenter: PostingCenter {
     }
 }
 
-/// KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): what a phone shows of a wake, by the levels of its spaces and the
-/// space whose key M opened the wake's preview. The step of the tests: nothing, whatever the wake.
+/**
+ KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): what a phone shows of a wake, by the levels of its spaces and the
+ space whose key M opened the wake's preview: the port of place_wake of the reference, held to its vectors "placing"
+ (WakeVectorsTests), as Android's WakePlacing is. A phone holds only the open space's M. The second space's process,
+ the app while that space is open, knows both levels and places a wake by the whole table (SpaceWake); the push
+ extension knows nothing of a second space and places every wake as the main space's (I4).
+ */
 enum WakePlacing {
     /// The space whose M opened a wake's preview.
     enum Space {
@@ -130,31 +135,121 @@ enum WakePlacing {
     /// Whose notification a wake becomes, if any, by the names of the vectors.
     enum Shows: String {
         case nothing
+        /// By the main space's level, with its preview.
         case main
+        /// By the second space's level, with its preview.
         case second
+        /// The generic text, as a wake without a preview shows it, by the main space's rules.
         case genericMain = "generic-main"
+        /// The generic text, as a notification of the second space.
         case genericSecond = "generic-second"
     }
 
+    /// P9. `second` nil: no second space (or, in the main space's process, none known); `opensUnder` nil: the wake has
+    /// no preview, or no key opened it.
     static func place(main: NotifyLevel, second: NotifyLevel?, opensUnder: Space?) -> Shows {
-        return .nothing
+        switch opensUnder {
+            case .main?:
+                return main == .off ? .nothing : .main
+            case .second?:
+                return second == nil || second == .off ? .nothing : .second
+            case nil:
+                break
+        }
+        guard let second = second else {
+            return main == .off ? .nothing : .genericMain
+        }
+        if main == .off && second == .off {
+            return .nothing
+        }
+        if main == .off {
+            return .genericSecond
+        }
+        if second == .off {
+            return .genericMain
+        }
+        return .genericSecond
     }
 }
 
-/// KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): what a push that comes while the app is active shows with the
-/// second space open. The step of the tests: nothing, and nothing is posted, as before.
+/**
+ KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): what a push that comes while the app is active shows with the second
+ space open. The app is then that space's process: it places a wake by the whole table (WakePlacing), and a preview
+ opens there under that space's M only. Its core runs in front, a push wakes it (didReceiveRemoteNotification), and the
+ app rings itself as a message comes over Tox (docs/SOUNDS.md): a wake its M opens, or one placed as its own, shows
+ nothing of the push, as before, and its message rings once, as Android's running core is only woken (WakePush.decide).
+ The main space's core does not run: a wake placed as that space's posts its generic notification, "Khandaq", "New
+ message", with no tag, no category and no badge, the next one in its place. It stays when the second space closes,
+ opens nothing in it (SpaceNotifications.belongsToLive), and rings as the extension rings a wake of the main space
+ without a preview. Nothing the extension made of the push shows: a preview the main space's M opened stays out of the
+ second space. With no second space open or the switch off, and for the app's own notifications, nothing changes.
+ */
 enum SpaceWake {
+    /// The mark of the main space's generic notification SpaceWake posts: in front it shows.
     static let markKey = "khq_wk"
+    /// Its identifier: one notification, however many wakes.
     static let mainIdentifier = "org.khandaq.wake.main"
 
+    /// What willPresent shows of a notification that comes while the app is active, by its userInfo. A wake placed as
+    /// the main space's posts that space's generic notification through `center`, ringing by `sounds`' calls and
+    /// burst limit.
     static func front(_ userInfo: [AnyHashable: Any], center: PostingCenter = UNUserNotificationCenter.current(),
                       sounds: AlertAudioPlayer = .shared) -> UNNotificationPresentationOptions {
+        if userInfo[markKey] != nil {
+            return [.banner, .list, .sound]
+        }
+        guard LockSession.spacesOn, OpenSpace.current != nil, userInfo["aps"] != nil else {
+            return []
+        }
+        // The main space's level counts here only as Off or not, as no preview opens under its M in this process:
+        // Off by its push (ownPushOff), as the second space's registration reads it, and Normal for any other level.
+        let shows = WakePlacing.place(main: OCTPushPreview.ownPushOff ? .off : .normal,
+                                      second: UserDefaultsManager().notificationLevel,
+                                      opensUnder: opensUnderOpenSpace(userInfo) ? .second : nil)
+        if shows == .genericMain {
+            center.post(UNNotificationRequest(identifier: mainIdentifier, content: mainWake(sounds: sounds),
+                                              trigger: nil))
+        }
         return []
     }
 
+    /// Whether the preview of a push opens under the open space's M, from a sender that space allows, and is not old
+    /// news (PushPreviewPresenter.open). A sender on its list was given its key, so asking the list first makes no M.
+    static func opensUnderOpenSpace(_ userInfo: [AnyHashable: Any], now: Date = Date()) -> Bool {
+        guard let sealed = userInfo["khq_pv"] as? String, let sender = userInfo["sender_pubkey"] as? String,
+              OCTPushPreview.isAllowedSenderPublicKey(sender), let masterKey = OCTPushPreview.masterKey() else {
+            return false
+        }
+        return PushPreviewPresenter.open(sealed, sender: sender, masterKey: masterKey,
+                                         allowedSenders: PushPreviewCrypto.data(fromHex: sender), now: now) != nil
+    }
+
+    /// The main space's generic notification. Its sound goes by the main space's record and Busy, which the extension
+    /// keeps (PushPreviewStore), and by the calls and the burst limit of `sounds`, where it counts as it rings.
+    static func mainWake(sounds: AlertAudioPlayer) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = "Khandaq"
+        content.body = String(localized: "push_preview_new_message")
+        content.userInfo = [markKey: "main"]
+        let decision = mainSound(record: PushPreviewStore.notifyRecord(), inCall: sounds.isInCall,
+                                 busyQuiet: PushPreviewStore.busyQuiet(), lastChatSoundAt: sounds.lastChatSoundAt)
+        if let name = decision.fileName {
+            content.sound = UNNotificationSound(named: name)
+        }
+        if decision.movesBurstClock {
+            sounds.noteChatSound()
+        }
+        return content
+    }
+
+    /// The sound of the main space's generic notification, as the extension decides it for a wake whose preview did
+    /// not open (PushSound.facts): the notification of the record's set; none during a call, while Busy is quiet, or
+    /// within the burst limit of the last chat sound.
     static func mainSound(record: PushNotifyRecord?, inCall: Bool, busyQuiet: Bool, lastChatSoundAt: Date?,
                           now: Date = Date()) -> ChatSoundDecision {
-        return ChatSoundDecision()
+        let facts = PushSound.facts(eventKey: nil, chatKey: nil, record: record, inCall: inCall,
+                                    lastChatSoundAt: lastChatSoundAt, now: now, busyQuiet: busyQuiet)
+        return ChatSoundPolicy.decision(for: facts)
     }
 }
 

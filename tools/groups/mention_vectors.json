@@ -1,0 +1,882 @@
+{
+ "rule": "docs/DESIGN-group-mentions-hidden.md",
+ "section": 1,
+ "cases": [
+  {
+   "id": "block-our-key-our-handle",
+   "what": "The block lists our key with our handle.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12CD3456565656565656565656565656565656565656565656565656565656:Карим][KQ/m]\n@Карим, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "block-our-key-the-handle-of-another",
+   "what": "Our key with the handle of another member names nobody, and the token is not ours.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12CD3456565656565656565656565656565656565656565656565656565656:Лина][KQ/m]\n@Лина, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "block-our-key-the-suffix-of-another-key",
+   "what": "Our key with the suffix of another key names nobody.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12CD3456565656565656565656565656565656565656565656565656565656:Карим_CD56][KQ/m]\n@Карим_CD56, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "block-our-key-a-suffix-of-four",
+   "what": "A device that lists a member of our name this one does not list gives us the suffix of 4 hex of our key.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12CD3456565656565656565656565656565656565656565656565656565656:Карим_AB12][KQ/m]\n@Карим_AB12, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "block-our-key-a-suffix-of-eight",
+   "what": "A device that lists a member of our name whose key starts as ours does gives us the suffix of 8 hex.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12CD3456565656565656565656565656565656565656565656565656565656:Карим_AB12CD34][KQ/m]\n@Карим_AB12CD34, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "block-a-key-we-had-before",
+   "what": "A key this profile had before a rejoin names us by itself, here with the handle of the name it had then.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [
+    "E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1"
+   ],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Karim"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1E1:Карим][KQ/m]\n@Карим, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "block-after-a-reply",
+   "what": "The block after the head of a reply and its quote.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|5|6B6B6B6B|1798106400000|Лина]\nпривет\n[KQ/end]\n[KQ|m|AB12CD3456565656565656565656565656565656565656565656565656565656:Карим][KQ/m]\n@Карим, да",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-our-handle",
+   "what": "A token of our handle in words that came with no block.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-our-handle-in-another-case",
+   "what": "A token is ours in any case of its letters.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "@карим, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-our-name-without-at",
+   "what": "Our name without an @ mentions nobody.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "Карим, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-our-key",
+   "what": "Our key in the words mentions nobody.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "AB12CD3456565656565656565656565656565656565656565656565656565656 привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-a-longer-token",
+   "what": "@Sam is not found in @Sami.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Sam"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Sami"
+    }
+   ],
+   "ours": false,
+   "text": "@Sami, hi",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-a-token-that-goes-on",
+   "what": "A token goes on over _, and @Карим_ is no handle.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_ привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-a-suffix-of-our-key-this-device-does-not-make",
+   "what": "In words that came with no block, our handle with the suffix of 4 hex of our key, as a device that lists a member of our name this one does not list makes it.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_AB12, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-a-suffix-of-another-key",
+   "what": "A suffix of another key is no handle of ours.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_CD34, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-a-suffix-of-eight-of-our-key-in-another-case",
+   "what": "The suffix of 8 hex of our key, in another case.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "@карим_ab12cd34, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-in-the-quote-of-a-reply",
+   "what": "The quote of a reply is no words of its own.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|5|6B6B6B6B|1798106400000|Лина]\n@Карим, привет\n[KQ/end]\nДа",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-after-a-reply",
+   "what": "A token after the quote of a reply.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|5|6B6B6B6B|1798106400000|Лина]\nпривет\n[KQ/end]\n@Карим, да",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-after-a-topic-and-a-block-of-another",
+   "what": "In a topic, a block that lists another member, and a token of ours after it.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|t|91afa260d5159acd]\n[KQ|m|6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B:Лина][KQ/m]\n@Лина и @Карим, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-a-name-of-two-words",
+   "what": "The handle of a name of two words.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим Сами"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_Сами, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "words-a-name-of-two-words-without-at",
+   "what": "A name of two words without an @ mentions nobody.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим Сами"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "Карим Сами, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-a-name-of-one-letter",
+   "what": "A name of one letter is not found in the letters of the block.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "m"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B:Лина][KQ/m]\n@Лина, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "words-a-name-that-cleans-to-nothing",
+   "what": "A name that cleans to nothing gives u and the first 8 hex of the key.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "🙂"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "@uab12cd34, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "block-a-name-that-cleans-to-nothing",
+   "what": "The block gives that handle with our key.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "🙂"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12CD3456565656565656565656565656565656565656565656565656565656:uAB12CD34][KQ/m]\n@uAB12CD34, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "twins-the-bare-handle",
+   "what": "With a member of our name, the bare handle names both of us.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "CD56EF789A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "twins-our-handle",
+   "what": "With a member of our name, our handle with the suffix of our key.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "CD56EF789A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_AB12, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "twins-the-handle-of-the-other",
+   "what": "The handle of the other member of our name is theirs.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "CD56EF789A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_CD56, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "twins-the-block-gives-the-token-to-the-other",
+   "what": "The block gives the bare handle to the other member of our name, as a device that does not list us does: the token is theirs.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "CD56EF789A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|CD56EF789A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A9A:Карим][KQ/m]\n@Карим, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "near-twins-our-handle-of-eight",
+   "what": "With a member of our name whose key starts as ours does, our handle takes 8 hex.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "AB12EF78BCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBC",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_AB12CD34, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "near-twins-the-suffix-of-four",
+   "what": "There the suffix of 4 hex names both of us, as the bare handle does.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "AB12EF78BCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBC",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "@Карим_AB12, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "near-twins-the-block-gives-the-suffix-of-four-to-the-other",
+   "what": "The block gives that suffix to the other member: the token is theirs.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "AB12EF78BCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBC",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12EF78BCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBCBC:Карим_AB12][KQ/m]\n@Карим_AB12, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "the-block-gives-the-token-to-a-key-not-listed",
+   "what": "An entry takes its token whatever key it names, one no member has here too.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7D7:Карим][KQ/m]\n@Карим, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "an-entry-of-a-short-key-takes-nothing",
+   "what": "An entry whose key is not of 64 hex counts for nothing: the token stays ours.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "[KQ|m|AB12CD34:Карим][KQ/m]\n@Карим, привет",
+   "mentionsUs": true
+  },
+  {
+   "id": "forward-a-token-in-its-header-line",
+   "what": "The header line of a forward says whom it came from.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "↪ Forwarded from @Карим\nСалам",
+   "mentionsUs": false
+  },
+  {
+   "id": "forward-a-token-in-its-words",
+   "what": "The words of a forward were written for another chat.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "↪ Forwarded from Лина\n@Карим, привет",
+   "mentionsUs": false
+  },
+  {
+   "id": "forward-the-line-of-a-file",
+   "what": "The line of a forwarded file, its header alone, mentions nobody.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "text": "↪ Forwarded from @Карим",
+   "mentionsUs": false
+  },
+  {
+   "id": "caption-rows-one-of-them-ours",
+   "what": "A caption that came in the fields of a BEGIN, one row of it with a token of ours.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "rows": [
+    "[KQ|m|6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B:Лина][KQ/m]\n@Лина, смотри",
+    "@Карим, и ты"
+   ],
+   "mentionsUs": true
+  },
+  {
+   "id": "caption-rows-none-of-them-ours",
+   "what": "A caption that came in the fields of a BEGIN, for another member.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": false,
+   "rows": [
+    "[KQ|m|6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B:Лина][KQ/m]\n@Лина, смотри"
+   ],
+   "mentionsUs": false
+  },
+  {
+   "id": "ours",
+   "what": "A text of ours mentions nobody.",
+   "self": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+   "earlier": [],
+   "members": [
+    {
+     "key": "AB12CD3456565656565656565656565656565656565656565656565656565656",
+     "name": "Карим"
+    },
+    {
+     "key": "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B",
+     "name": "Лина"
+    },
+    {
+     "key": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "name": "Сами"
+    }
+   ],
+   "ours": true,
+   "text": "@Карим, привет",
+   "mentionsUs": false
+  }
+ ]
+}

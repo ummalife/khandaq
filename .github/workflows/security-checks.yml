@@ -286,6 +286,8 @@ jobs:
         run: python3 -I tools/groups/build_group_photo_vectors.py --check
       - name: Hidden member list vectors match their reference (docs/GROUP-HIDDEN-LIST.md)
         run: python3 -I tools/groups/build_hidden_list_vectors.py --check
+      - name: Mention vectors match their reference (docs/DESIGN-group-mentions-hidden.md section 1)
+        run: python3 -I tools/groups/build_mention_vectors.py --check
       - name: Group moderation vectors match their reference (docs/GROUP-MODERATION.md)
         run: python3 -I tools/groups/build_group_moderation_vectors.py --check
       - name: Long text vectors match their reference (docs/LONG-TEXTS.md)

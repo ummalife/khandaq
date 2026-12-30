@@ -291,12 +291,18 @@ Locally the client shows its own legacy name through the same display path as ev
 - A client derives handles from **cleaned** names: `mention_handle(clean, key)` = the name with every
   space and every connector as `_` ("Анна-Мария" → `Анна_Мария`, "O'Brien" → `O_Brien`, the handles v1
   made of these names); empty → `u` + first 8 hex of the member key; a handle two members share
-  keeps §3's `_` + 4 hex suffix. (Nothing else of a cleaned name falls under §3's other rules.)
+  keeps §3's `_` + 4 hex suffix, and takes `_` + 8 hex when the first 4 hex of their keys are
+  alike too (every client since #221, 26.11.2026, so released clients send it). (Nothing else of a
+  cleaned name falls under §3's other rules.)
 - A received `[KQ|m|<key>:<handle>]` entry is used only if `<key>` is 64 hex AND
   `incoming_handle(handle)` returns a value (NFC; 1–64 code points; only classes `L`, `M`, `D` and
   `_`) AND it equals the handle this client derives for that key's member. Otherwise the entry is
-  ignored and `@…` stays plain text (today: iOS GroupMentionHelper.swift:368-383 and desktop
-  airmention.cpp:164-176 accept any key and any handle).
+  ignored and `@…` stays plain text. Whether a message mentions us takes a little more
+  (docs/DESIGN-group-mentions-hidden.md section 1): as a handle of ours, with our key in the block
+  and as a token in its words, the handle of our name alone or with `_` and the first 4 or 8 hex of
+  our own key, as a device that lists other members than this one derives another of them. Today
+  the desktop takes those three with every key (`Air::knownMentions`), and iOS asks no handle of an
+  entry with our key when it tells whether a message mentions us (`AirGroupTranscript.mentionsMe`).
 
 ## 5. A name from somebody else
 

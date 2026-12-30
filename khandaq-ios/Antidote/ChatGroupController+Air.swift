@@ -692,14 +692,14 @@ extension ChatGroupController {
         AirToast.show(String(localized: "air_group_author_not_here_format", NameDisplay.isolate("@" + handle)), in: view, above: groupToastAnchor)
     }
 
-    /// Whether a message names you, by your key in this group or by your name. KHANDAQ (task 48, 24.12.2026): by your
-    /// name as the screen keeps it (groupSelfNameRead): a row asks toxcore for nothing while it is drawn. KHANDAQ
-    /// (GRP-08): or by a key you had in the group before a rejoin, as read with the members (groupEarlierSelfKeys).
-    func groupMessageMentionsMe(_ mentions: [GroupMentionHelper.MentionEntry]) -> Bool {
-        guard !mentions.isEmpty else {
-            return false
-        }
-        return AirGroupTranscript.mentionsMe(mentions, selfKey: AirGroupMembers.selfKey(in: groupMembers),
+    /// Whether a message names you, as `parsed` reads it (docs/DESIGN-group-mentions-hidden.md section 1). KHANDAQ
+    /// (GRP-38): by your key in this group with a handle of yours, or by a whole "@" token of its own words that is
+    /// one, as a notification tells it; by your name in its block while the members give you no key. KHANDAQ (task 48,
+    /// 24.12.2026): by your name as the screen keeps it (groupSelfNameRead): a row asks toxcore for nothing while it is
+    /// drawn. KHANDAQ (GRP-08): or by a key you had in the group before a rejoin, as read with the members
+    /// (groupEarlierSelfKeys).
+    func groupMessageMentionsMe(_ parsed: GroupMentionHelper.ParsedGroupText) -> Bool {
+        return AirGroupTranscript.mentionsMe(parsed, selfKey: AirGroupMembers.selfKey(in: groupMembers),
                                              selfName: groupSelfNameRead, earlierKeys: groupEarlierSelfKeys)
     }
 

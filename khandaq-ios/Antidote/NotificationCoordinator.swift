@@ -1720,25 +1720,24 @@ private extension NotificationCoordinator {
                                        isPrivate: message.groupPrivateMessage)
     }
 
-    /// Whether `message`, of someone else, names us: by our key in the group, or by our name from an older client.
-    /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole's first part by the whole's words. KHANDAQ (GRP-37,
-    /// docs/LARGE-FILES.md 11.4): a file whose caption came in the fields of its BEGIN by the rows of that caption,
-    /// which tell of nothing of their own: the file's notification is that of a mention. objcTox writes them in the
-    /// call on the main thread that makes the row of the file, as it takes an event (shouldEnqueueMessage).
+    /// Whether `message`, of someone else, names us (docs/DESIGN-group-mentions-hidden.md section 1). KHANDAQ (GRP-38):
+    /// by its block, our key in the group with a handle of ours, or by a whole "@" token of its own words that is one
+    /// (AirGroupTranscript.mentionsMe(inText:)); while the group gives us no key, by our name in its block, from an
+    /// older client. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): a whole's first part by the whole's words.
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a file whose caption came in the fields of its BEGIN by the rows of
+    /// that caption, which tell of nothing of their own: the file's notification is that of a mention. objcTox writes
+    /// them in the call on the main thread that makes the row of the file, as it takes an event (shouldEnqueueMessage).
     func namesSelf(_ message: OCTMessageAbstract, in chat: OCTChat) -> Bool {
         if !message.isOutgoing(), BeginCaptionRows.tookCaption(message) {
             return BeginCaptionRows.rows(of: message).contains { namesSelf($0, in: chat) }
         }
+        // A text with no "@" and no block asks for nobody's identity.
         guard !message.isOutgoing(), let text = message.messageText?.groupWholeWords ?? message.messageText?.text,
-              text.contains(GroupMentionHelper.mentionBlockPrefix) else {
-            return false
-        }
-        let mentions = GroupMentionHelper.parse(text).mentions
-        guard !mentions.isEmpty, let identity = groupSelfIdentity?(chat) else {
+              AirGroupTranscript.mayMention(text), let identity = groupSelfIdentity?(chat) else {
             return false
         }
         // KHANDAQ (GRP-08): or by a key we had in the group before a rejoin (groupEarlierSelfKeys).
-        return AirGroupTranscript.mentionsMe(mentions, selfKey: identity.key, selfName: identity.name,
+        return AirGroupTranscript.mentionsMe(inText: text, selfKey: identity.key, selfName: identity.name,
                                              earlierKeys: groupEarlierSelfKeys?(chat) ?? [])
     }
 

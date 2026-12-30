@@ -1943,7 +1943,7 @@ extension ChatGroupController: UITableViewDataSource {
         configureGroupEntry(model, message: message, row: indexPath.row)
 
         // KHANDAQ (26.11.2026): a private message has a fill of its own, whatever it names.
-        model.mentionsYou = !message.isOutgoing() && !message.groupPrivateMessage && groupMessageMentionsMe(parsed.mentions)
+        model.mentionsYou = !message.isOutgoing() && !message.groupPrivateMessage && groupMessageMentionsMe(parsed)
 
         cell.delegate = self
         cell.replySwipeDelegate = self

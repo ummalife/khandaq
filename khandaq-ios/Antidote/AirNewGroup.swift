@@ -56,7 +56,7 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
 
         let cancel = UIBarButtonItem(title: String(localized: "alert_cancel"), style: .plain, target: self, action: #selector(cancelTapped))
         cancel.accessibilityIdentifier = "air.newGroup.cancel"
-        cancel.tintColor = KQColor.ink
+        cancel.tintColor = KQColor.bar(.barInk, or: KQColor.ink)
         navigationItem.leftBarButtonItem = cancel
 
         // The name.
@@ -350,7 +350,7 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
 
         let cancel = UIBarButtonItem(title: String(localized: "alert_cancel"), style: .plain, target: self, action: #selector(cancelTapped))
         cancel.accessibilityIdentifier = "air.joinGroup.cancel"
-        cancel.tintColor = KQColor.ink
+        cancel.tintColor = KQColor.bar(.barInk, or: KQColor.ink)
         navigationItem.leftBarButtonItem = cancel
 
         // The key.

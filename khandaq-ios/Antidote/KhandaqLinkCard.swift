@@ -148,7 +148,7 @@ final class AirLinkCardController: AirScrollController {
         view.accessibilityIdentifier = "link.card.screen"
         let close = UIBarButtonItem(title: String(localized: "qr_close_button"), style: .plain, target: self, action: #selector(closeTapped))
         close.accessibilityIdentifier = "link.card.close"
-        close.tintColor = KQColor.ink
+        close.tintColor = KQColor.bar(.barInk, or: KQColor.ink)
         navigationItem.leftBarButtonItem = close
 
         nameLabel.accessibilityIdentifier = "link.card.name"

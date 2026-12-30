@@ -1302,7 +1302,8 @@ final class AirCommandIdRow: UIControl {
 /// KHANDAQ (redesign v2, C08 requestSent): the dot of someone online on the corner of a tile, ringed in the ground so it
 /// stands off the tile in both themes. `ring` is the ground the tile stands on: the page's by default, the surface of a
 /// row of the chat list and of its top bar (C02). `dot` is the dot's own side: the presence dot of a row by default, a
-/// smaller one on a smaller photo.
+/// smaller one on a smaller photo. KHANDAQ (task 56, APP-15 level 2b): `fill` is the colour of the dot, its own by
+/// default, the bar's live colour where the dot stands on a person's bars.
 final class AirOnlineDot: UIView {
     static let side: CGFloat = KQSize.presenceDot + 2 * KQStroke.focus
 
@@ -1319,13 +1320,13 @@ final class AirOnlineDot: UIView {
     private var fades = 0
     private var isLeaving = false
 
-    init(ring: UIColor = KQColor.bg, dot: CGFloat = KQSize.presenceDot) {
+    init(ring: UIColor = KQColor.bg, dot: CGFloat = KQSize.presenceDot, fill: UIColor = KQColor.liveDot) {
         self.ring = ring
         self.outerSide = dot + 2 * KQStroke.focus
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
-        backgroundColor = KQColor.liveDot
+        backgroundColor = fill
         layer.cornerRadius = outerSide / 2
         // Circular, not the continuous corners a view's layer has: layer.render(in:), which draws the snapshots,
         // draws a border on continuous corners of half the side with straight ends past its circle.

@@ -570,6 +570,8 @@ class ChatPrivateController: PortraitChatController {
         searchController.searchResultsUpdater = self
         searchController.delegate = self
         searchController.searchBar.placeholder = String(localized: "group_messages_search_placeholder")
+        // KHANDAQ (task 56, APP-15 level 2b): beside a person's bars the field stands on a plate of the screens.
+        ChatMessageSearch.standFieldOnAPlate(of: searchController.searchBar)
         // KHANDAQ (inbox #53, 29.11.2026): the field in the header, the steps over the keyboard (ChatSearchStepper).
         ChatMessageSearch.keepFieldInHeader(of: navigationItem)
         navigationItem.searchController = searchController
@@ -6313,6 +6315,12 @@ extension ChatPrivateController: UISearchControllerDelegate {
         searchStepper.host = self
         searchStepper.open()
         placeSearchSteps(animated: true)
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): as a search opens, the system sets the words of the field in its own
+    /// colour, over the plate's (iOS 26.5, 30.12.2026): the plate is laid again once the search has opened.
+    func didPresentSearchController(_ searchController: UISearchController) {
+        ChatMessageSearch.standFieldOnAPlate(of: searchController.searchBar)
     }
 
     /// Cancel: the field comes back.

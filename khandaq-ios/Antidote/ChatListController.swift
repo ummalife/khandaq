@@ -679,7 +679,7 @@ private extension ChatListController {
                                            style: .plain,
                                            target: self,
                                            action: #selector(cancelEditingPressed))
-        cancelEditButton.tintColor = KQColor.ink
+        cancelEditButton.tintColor = KQColor.bar(.barInk, or: KQColor.ink)
 
         deleteSelectedButton = UIBarButtonItem(title: String(localized: "alert_delete"),
                                                style: .done,

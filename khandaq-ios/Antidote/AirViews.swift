@@ -242,6 +242,15 @@ final class AirTileView: UIView {
     private let photoMask = CAShapeLayer()
     private var style: Style = .person(initials: "", tone: 0)
 
+    /// KHANDAQ (task 56, APP-15 level 2b, design/DESIGN.md "Your tile on a bar"): a tile on a person's bars, your tile
+    /// at the top of Chats: without a photo it stands in the bar's accent with your initials in the bar's ground;
+    /// without bars as anywhere, in ink.
+    var standsOnBar = false {
+        didSet {
+            apply()
+        }
+    }
+
     /// KHANDAQ (redesign v2, C07): for a tile whose side follows its place (the person on a call without video), its
     /// corners and its letters as shares of the side it has now, in place of the radius and the font it was made with.
     /// The letters keep their size whatever the text size, as the tile does.
@@ -431,9 +440,9 @@ final class AirTileView: UIView {
                 dashed = true
                 icon = "users"
             case .me(let letters):
-                fillColor = KQColor.ink
-                borderColor = KQColor.ink
-                textColor = KQColor.onInk
+                fillColor = standsOnBar ? KQColor.bar(.barAccent, or: KQColor.ink) : KQColor.ink
+                borderColor = fillColor
+                textColor = standsOnBar ? KQColor.bar(.bar, or: KQColor.onInk) : KQColor.onInk
                 initials = letters
             case .saved:
                 icon = "bookmark"
@@ -1283,6 +1292,10 @@ final class AirIconButton: UIControl {
         iconSide?.update(offset: grown ? AirLargeContent.grownGlyph : glyphSide)
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2b): a button of the top of Chats, which stands on a person's bars where they are
+    /// set: pressed, its plate `bar-selected` and its glyph `bar-on-selected`; without bars `selected` and ink.
+    var standsOnBar = false
+
     /// The colour of the glyph at rest: grey, or the colour of a state (live media on, video coming in).
     var restingTint: UIColor = KQColor.ink2 {
         didSet {
@@ -1328,8 +1341,10 @@ final class AirIconButton: UIControl {
 
     override var isHighlighted: Bool {
         didSet {
-            backgroundColor = isHighlighted ? KQColor.selected : .clear
-            iconView.tintColor = isHighlighted ? KQColor.ink : restingTint
+            let plate = standsOnBar ? KQColor.bar(.barSelected, or: KQColor.selected) : KQColor.selected
+            let glyph = standsOnBar ? KQColor.bar(.barOnSelected, or: KQColor.ink) : KQColor.ink
+            backgroundColor = isHighlighted ? plate : .clear
+            iconView.tintColor = isHighlighted ? glyph : restingTint
         }
     }
 
@@ -1354,7 +1369,8 @@ enum AirBarItem {
         item.title = label
         item.accessibilityLabel = label
         item.accessibilityIdentifier = identifier
-        item.tintColor = KQColor.ink2
+        // KHANDAQ (task 56, APP-15 level 2b): the bar's tint, bar-ink-2 on a person's bars.
+        item.tintColor = ThemeChrome.barTint
         return item
     }
 
@@ -1370,7 +1386,7 @@ enum AirBarItem {
         item.title = label
         item.accessibilityLabel = label
         item.accessibilityIdentifier = identifier
-        item.tintColor = KQColor.ink2
+        item.tintColor = ThemeChrome.barTint
         return item
     }
 
@@ -1460,7 +1476,7 @@ final class AirHeaderActions: UIView {
 
     private func follow(_ item: UIBarButtonItem, on button: UIButton) {
         button.setImage(item.image, for: .normal)
-        button.tintColor = item.tintColor ?? KQColor.ink2
+        button.tintColor = item.tintColor ?? ThemeChrome.barTint
         button.isEnabled = item.isEnabled
         let words = item.accessibilityLabel ?? item.title
         button.accessibilityLabel = words
@@ -1778,8 +1794,11 @@ final class AirSelfView: UIControl {
 
     private let tile = AirTileView(side: AirSelfView.photoSide, initialsFont: KQFont.unscaled(.caption, weight: 600),
                                    cornerRadius: AirSelfView.photoSide * KQRatio.avatarCorner)
-    /// The dot of your node while it is online, ringed in the bar's surface.
-    private let onlineDot = AirOnlineDot(ring: KQColor.surface, dot: KQSize.dot)
+    /// The dot of your node while it is online, ringed in the bar's surface. KHANDAQ (task 56, APP-15 level 2b): on a
+    /// person's bars the bar's live colour cut into the bar, and your tile in the bar's accent
+    /// (AirTileView.standsOnBar).
+    private let onlineDot = AirOnlineDot(ring: KQColor.bar(.bar, or: KQColor.surface), dot: KQSize.dot,
+                                         fill: KQColor.bar(.barLive, or: KQColor.liveDot))
     private var name = ""
     private var network: AirNetworkState = .connecting
 
@@ -1795,6 +1814,7 @@ final class AirSelfView: UIControl {
         }]
 
         tile.isUserInteractionEnabled = false
+        tile.standsOnBar = true
         onlineDot.isUserInteractionEnabled = false
         addSubview(tile)
         addSubview(onlineDot)
@@ -1951,7 +1971,7 @@ final class AirNetworkBandView: UIView {
     private let content = UIView()
     private let icon = UIImageView()
     /// The title and the line, one paragraph (.netstrip b, span).
-    private let wordsLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    private let wordsLabel = AirKit.label(.caption, color: KQColor.bar(.barInk2, or: KQColor.ink2), lines: 0)
     private var title = ""
     private var line: String?
     private let rule = UIView()
@@ -1964,7 +1984,9 @@ final class AirNetworkBandView: UIView {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = KQColor.sunken
+        // KHANDAQ (task 56, APP-15 level 2b): on a person's bars the band is a bar too, as the header it comes under:
+        // its ground bar, its rule bar-line, its title bar-ink, its line and glyph bar-ink-2, Back online bar-live.
+        backgroundColor = KQColor.bar(.bar, or: KQColor.sunken)
         // The words slide down from under the header as the band opens, rather than being squeezed.
         clipsToBounds = true
         isHidden = true
@@ -1973,7 +1995,7 @@ final class AirNetworkBandView: UIView {
         accessibilityIdentifier = "air.network.band"
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         icon.contentMode = .scaleAspectFit
-        rule.backgroundColor = KQColor.line
+        rule.backgroundColor = KQColor.bar(.barLine, or: KQColor.line)
 
         let words = wordsLabel
         content.addSubview(icon)
@@ -2192,7 +2214,7 @@ final class AirNetworkBandView: UIView {
         let title: String
         var line: String?
         let glyph: String
-        var tint = KQColor.ink2
+        var tint = KQColor.bar(.barInk2, or: KQColor.ink2)
         switch phase {
             case .hidden, .offline:
                 title = String(localized: "air_net_band_offline")
@@ -2209,7 +2231,7 @@ final class AirNetworkBandView: UIView {
             case .backOnline:
                 title = String(localized: "air_net_band_back")
                 glyph = "check"
-                tint = KQColor.live
+                tint = KQColor.bar(.barLive, or: KQColor.live)
         }
         self.title = title
         self.line = line
@@ -2226,12 +2248,12 @@ final class AirNetworkBandView: UIView {
         let folded = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         let words = NSMutableAttributedString(string: title, attributes: [
             .font: KQFont.font(.caption, weight: 600),
-            .foregroundColor: KQColor.ink,
+            .foregroundColor: KQColor.bar(.barInk, or: KQColor.ink),
         ])
         if let line = line, !line.isEmpty, !folded {
             words.append(NSAttributedString(string: " " + line, attributes: [
                 .font: KQFont.font(.caption),
-                .foregroundColor: KQColor.ink2,
+                .foregroundColor: KQColor.bar(.barInk2, or: KQColor.ink2),
             ]))
         }
         wordsLabel.attributedText = words
@@ -2469,20 +2491,26 @@ final class AirHeaderView: UIView {
         super.init(frame: frame)
         backgroundColor = KQColor.surface
 
+        // KHANDAQ (task 56, APP-15 level 2b): the top row on a person's bars: the pen and the mark bar-accent, the word
+        // bar-ink, Lock bar-ink-2, a pressed button on bar-selected; the theme's own colours without bars.
         addButton.accessibilityIdentifier = "air.create"
-        addButton.restingTint = KQColor.accent
+        addButton.restingTint = KQColor.bar(.barAccent, or: KQColor.accent)
+        addButton.standsOnBar = true
         lockButton.accessibilityIdentifier = "air.lock"
+        lockButton.restingTint = KQColor.bar(.barInk2, or: KQColor.ink2)
+        lockButton.standsOnBar = true
         lockButton.isHidden = true
 
-        brandMark.tintColor = KQColor.accent
+        brandMark.tintColor = KQColor.bar(.barAccent, or: KQColor.accent)
         brandMark.contentMode = .scaleAspectFit
         brandMark.isAccessibilityElement = false
         // The kit's word: 600, a little tighter than its letters stand (-0.05 em).
         let wordFont = KQFont.unscaled(.display).withSize(AirHeaderView.brandWordSize)
         brandWord.font = wordFont
-        brandWord.textColor = KQColor.ink
+        let wordInk = KQColor.bar(.barInk, or: KQColor.ink)
+        brandWord.textColor = wordInk
         brandWord.attributedText = NSAttributedString(string: AirCallTopBar.word,
-                                                      attributes: [.font: wordFont, .foregroundColor: KQColor.ink,
+                                                      attributes: [.font: wordFont, .foregroundColor: wordInk,
                                                                    .kern: -0.05 * AirHeaderView.brandWordSize])
         brandWord.lineBreakMode = .byTruncatingTail
         // The brand reads from the left in every language, as the wordmark of the other screens.

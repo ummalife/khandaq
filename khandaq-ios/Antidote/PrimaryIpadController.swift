@@ -262,10 +262,10 @@ private extension PrimaryIpadController {
 
         cancelChoiceButton = UIBarButtonItem(title: String(localized: "alert_cancel"), style: .plain, target: self,
                                              action: #selector(PrimaryIpadController.cancelChoicePressed))
-        cancelChoiceButton.tintColor = KQColor.ink
+        cancelChoiceButton.tintColor = KQColor.bar(.barInk, or: KQColor.ink)
         deleteChosenButton = UIBarButtonItem(title: String(localized: "alert_delete"), style: .done, target: self,
                                              action: #selector(PrimaryIpadController.deleteChosenPressed))
-        deleteChosenButton.tintColor = KQColor.danger
+        deleteChosenButton.tintColor = KQColor.bar(.barDanger, or: KQColor.danger)
     }
 
     /// KHANDAQ (TF 143033): the profile (photo, name, status) stays a view of its own in the bar; in the menu behind

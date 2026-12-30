@@ -60,14 +60,15 @@ import static org.junit.Assert.assertTrue;
  * again; it is in no count of the messages in transit, asks no sync of the history and is no work for the outbox gate.
  * Under rule 7 a caption whose rows are written only after its file's first BEGIN went without them takes the mark of
  * one that did not go, and so does one whose file sends no BEGIN: it stays with its file, whose first BEGIN carries
- * it, or, where rule 7 no longer decides for the file as that BEGIN goes, it goes as texts. A file of ours from before
- * this device first ran with the switch on goes as before, its caption too. A caption that waits for that BEGIN
- * changes in place within the room of its fields, and the preview of a send weighs a caption in the rows the send
- * writes it in. Every lookup of a row by its message id is listed here, and none finds such a row. The switch is on
- * for this process (GroupCaptionFields.sendOn), on the SQLite of Android with the app's tables (AppSchemaForTest);
- * toxcore is Tox below: one group of ours, connected, with two members besides us. What rule 7 reads of the group, its
- * privacy, Visible and the time this device first ran with the rule, is the test's (GroupFileHolderServe.useForTest);
- * this device first ran with the switch on a week before the files too; the rest is the app's.
+ * it, or, where rule 7 no longer decides for the file as that BEGIN goes or a row of the caption went as a text, it
+ * goes as texts. A file of ours from before this device first ran with the switch on goes as before, its caption too. A
+ * caption that waits for that BEGIN changes in place within the room of its fields, and the preview of a send weighs a
+ * caption in the rows the send writes it in. Every lookup of a row by its message id is listed here, and none finds
+ * such a row. The switch is on for this process (GroupCaptionFields.sendOn), on the SQLite of Android with the app's
+ * tables (AppSchemaForTest); toxcore is Tox below: one group of ours, connected, with two members besides us. What
+ * rule 7 reads of the group, its privacy, Visible and the time this device first ran with the rule, is the test's
+ * (GroupFileHolderServe.useForTest); this device first ran with the switch on a week before the files too; the rest is
+ * the app's.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupCaptionFieldsGuardTest.Tox.class})
@@ -543,6 +544,36 @@ public class GroupCaptionFieldsGuardTest
         assertNotNull(beginOf(file));
         HelperGroup.flush_pending_group_messages(group);
         assertEquals("once each", rows.size(), wire.events.size());
+    }
+
+    /**
+     * Where rule 7 decides for the file as its first BEGIN goes, a caption of which a row went as a text goes as texts
+     * of the group, whole: that BEGIN has no fields, the file's row keeps "", and a row of it that stayed with the file
+     * waits again, goes once and stands as sent. The row that went stays as it went.
+     */
+    @Test(timeout = 30_000L)
+    public void a_caption_of_which_a_row_went_as_a_text_goes_as_texts_with_the_rows_that_stayed() throws Exception
+    {
+        final GroupMessage file = ourFile("IMG_4261.jpg", start, null);
+        final GroupMessage gone = ownText("Words that went as a text", start + 1L, "0a0b0c0d", null);
+        final GroupMessage stayed = ownText("Words that stayed with their photo", start + 2L, "",
+                                            Long.toString(file.id));
+
+        final byte[] begin = beginOf(file);
+        assertNotNull("its first BEGIN goes", begin);
+        assertNull("with no fields", BeginFields.ofBegin(begin, begin.length));
+        assertEquals("its file's row keeps the way of texts", "", fresh(file).begin_caption);
+        waitForThePasses();
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("the row that stayed goes as a text of the group",
+                     Collections.singletonList("Words that stayed with their photo"), went());
+        final GroupMessage now = fresh(stayed);
+        assertNull("with no mark", now.begin_caption);
+        assertEquals("sent", MessageStatusHelper.OutgoingStatus.SENT, MessageStatusHelper.resolveGroupOutgoing(now));
+        assertEquals("the row that went stays as it went", "0a0b0c0d", fresh(gone).message_id_tox);
+        assertNotNull(beginOf(file));
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("once", 1, wire.events.size());
     }
 
     /**

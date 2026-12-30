@@ -52,6 +52,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
@@ -71,12 +72,14 @@ import static org.junit.Assert.fail;
  * link read on the phone: its header on the look's bars and its rows on the screens drawn here, the line of Android 8
  * to 10 under them, the warnings of bars and screens in their order with what Apply leaves of screens that hold it,
  * Apply waiting for a colour that cannot be read but not for the screens, and the look in force after it. Each colour
- * is read in the code and, for the header and the rows, in a picture of the screen. On the screen of an import, Fix
- * and Keep of a warning leave a keyboard's focus and TalkBack's on the warning that comes to their place, or on the
- * preview (docs/PARITY-settings.md, Appearance, "Where the focus stays"), also while the fixes are worked out. TalkBack
- * is the test's own UiAutomation asking for touch exploration as TalkBack does, on the views important for
- * accessibility alone: the tree, the focus and the state it is given. The appearance is a profile's kept in memory: no
- * profile is made and nothing goes out. The pictures stay in the app's files/appearance-preview.
+ * is read in the code and, for the header and the rows, in a picture of the screen. On the screen of an import and on
+ * Your colours, Fix and Keep of a warning leave a keyboard's focus and TalkBack's on the warning that comes to their
+ * place, or on the preview of an import or the side Your colours edits (docs/PARITY-settings.md, Appearance, "Where the
+ * focus stays"), also while the fixes are worked out; a focus moved meanwhile stays where it was moved, and as the
+ * fixes come TalkBack's focus is not given again to the words it stands on (level 5g). TalkBack is the test's own
+ * UiAutomation asking for touch exploration as TalkBack does, on the views important for accessibility alone: the tree,
+ * the focus and the state it is given. The appearance is a profile's kept in memory: no profile is made and nothing
+ * goes out. The pictures stay in the app's files/appearance-preview.
  */
 @RunWith(AndroidJUnit4.class)
 public class AppearancePreviewDeviceTest
@@ -104,11 +107,13 @@ public class AppearancePreviewDeviceTest
     private static final String BOTH = "{\"base\":\"air\",\"light\":{\"bubble-own\":\"#777777\"},"
                                        + "\"dark\":{\"screens\":\"#ffffff\"}}";
     /**
-     * Air by day with four warnings, as in ImportFocusTest: Their messages blend, the menu and headers are hard to
-     * read, and two of the screens, which hold Apply.
+     * The seeds of a day with four warnings, as in ImportFocusTest and ColoursFocusTest: Their messages blend, the menu
+     * and headers are hard to read, and two of the screens, which hold Apply.
      */
-    private static final String FOUR = "{\"base\":\"air\",\"light\":{\"bubble-other\":\"#eef1f5\",\"bars\":\"#808080\","
-                                       + "\"screens\":\"#1c252f\"}}";
+    private static final String FOUR_LIGHT = "{\"bubble-other\":\"#eef1f5\",\"bars\":\"#808080\","
+                                             + "\"screens\":\"#1c252f\"}";
+    /** Air by day with those four warnings. */
+    private static final String FOUR = "{\"base\":\"air\",\"light\":" + FOUR_LIGHT + "}";
 
     private Instrumentation instrumentation;
     private Context context;
@@ -532,9 +537,10 @@ public class AppearancePreviewDeviceTest
      * A keyboard out of touch mode on the screen of an import of a look with four warnings: Enter on a warning's Fix
      * or Keep gives the focus to the warning that comes to its place, to its Fix, or to its Keep while the fixes are
      * worked out; to the preview where the warning there has neither yet or none is left there. As the fixes come a
-     * focus that waits comes to that warning's Fix, and one moved meanwhile stays where it was moved. The first five
-     * steps hold the fixes back until the screen has drawn itself after them: where the focus stands then, and once
-     * they came; the last two let them come in their own time.
+     * focus that waits comes to that warning's Fix, and one moved meanwhile stays where it was moved, also to the
+     * preview (level 5g); a Keep pressed twice keeps the warning in its place each time. The steps but the sixth and
+     * the seventh hold the fixes back until the screen has drawn itself after them: where the focus stands then, and
+     * once they came; those two let them come in their own time.
      */
     @Test
     public void fix_and_keep_leave_a_keyboards_focus_on_the_warning_in_their_place()
@@ -553,7 +559,7 @@ public class AppearancePreviewDeviceTest
         try (ActivityScenario<AirAppearanceImportActivity> screen = fourWarnings())
         {
             final Activity shown = shownOf(screen);
-            steps.add(movedMeanwhile(shown));
+            steps.add(movedMeanwhile(shown, 1, at -> buttonOf(at, 0, false), "keyboard-4"));
             steps.add(byKeyboard(shown, 0, false, "keyboard-5"));
         }
         try (ActivityScenario<AirAppearanceImportActivity> screen = fourWarnings())
@@ -562,6 +568,14 @@ public class AppearancePreviewDeviceTest
             steps.add(byKeyboardInTime(shown, "keyboard-6"));
             steps.add(byKeyboardInTime(shown, "keyboard-7"));
         }
+        try (ActivityScenario<AirAppearanceImportActivity> screen = fourWarnings())
+        {
+            steps.add(movedMeanwhile(shownOf(screen), 0, at -> onMain(() -> cardOf(at)), "keyboard-8"));
+        }
+        try (ActivityScenario<AirAppearanceImportActivity> screen = fourWarnings())
+        {
+            steps.add(keptTwice(shownOf(screen), "keyboard-9"));
+        }
         assertEquals(Arrays.asList("a keyboard's Fix of 0: the Keep of 0, then the Fix of 0, of 3 warnings",
                                    "a keyboard's Fix of 0: the preview, then the Fix of 0, of 2 warnings",
                                    "a keyboard's Fix of 1: the preview, then the preview, of 0 warnings",
@@ -569,16 +583,21 @@ public class AppearancePreviewDeviceTest
                                    + " warnings",
                                    "a keyboard's Keep of 0: the Fix of 0, then the Fix of 0, of 2 warnings",
                                    "a keyboard's Fix of 0, the fixes in their own time: the Fix of 0, of 3 warnings",
-                                   "a keyboard's Fix of 0, the fixes in their own time: the Fix of 0, of 2 warnings"),
+                                   "a keyboard's Fix of 0, the fixes in their own time: the Fix of 0, of 2 warnings",
+                                   "a keyboard's Fix of 0, moved from the Keep of 0 to the preview: the preview, of 3"
+                                   + " warnings",
+                                   "a keyboard's Keep of 0, twice: the Fix of 0, of 2 warnings"),
                      steps);
     }
 
     /**
      * TalkBack on the same screen: its focus put on a warning's Fix or Keep and its double tap there, both through the
      * tree it is given, give its focus to the words of the warning that comes to that place, or to the preview with
-     * none left there, before the fixes come and once they came. The first three steps hold the fixes back until the
-     * screen has drawn itself after them, the last two let them come in their own time. What TalkBack's focus was
-     * given to, in turn, at each step and as the fixes came, goes to the log ("said").
+     * none left there, before the fixes come and once they came; moved meanwhile to the preview, it stays there. As the
+     * fixes come TalkBack's focus is given nothing more: the words it stands on stay as they are (level 5g). The steps
+     * but the fourth and the fifth hold the fixes back until the screen has drawn itself after them, those two let
+     * them come in their own time. What TalkBack's focus was given to, in turn, at each step and as the fixes came,
+     * goes to the log ("said") too.
      */
     @Test
     public void fix_and_keep_leave_talkbacks_focus_on_the_warning_in_their_place()
@@ -589,23 +608,143 @@ public class AppearancePreviewDeviceTest
         try (ActivityScenario<AirAppearanceImportActivity> screen = fourWarnings())
         {
             final Activity shown = shownOf(screen);
-            steps.add(byTalkBack(shown, 1, false, true, "talkback-1"));
-            steps.add(byTalkBack(shown, 0, true, true, "talkback-2"));
-            steps.add(byTalkBack(shown, 1, true, true, "talkback-3"));
+            steps.add(byTalkBack(shown, 1, false, true, null, "talkback-1"));
+            steps.add(byTalkBack(shown, 0, true, true, null, "talkback-2"));
+            steps.add(byTalkBack(shown, 1, true, true, null, "talkback-3"));
         }
         try (ActivityScenario<AirAppearanceImportActivity> screen = fourWarnings())
         {
             final Activity shown = shownOf(screen);
-            steps.add(byTalkBack(shown, 0, true, false, "talkback-4"));
-            steps.add(byTalkBack(shown, 0, true, false, "talkback-5"));
+            steps.add(byTalkBack(shown, 0, true, false, null, "talkback-4"));
+            steps.add(byTalkBack(shown, 0, true, false, null, "talkback-5"));
         }
-        assertEquals(Arrays.asList("TalkBack's Keep of 1: the words of 1, then the words of 1, of 3 warnings",
-                                   "TalkBack's Fix of 0: the words of 0, then the words of 0, of 2 warnings",
-                                   "TalkBack's Fix of 1: the preview, then the preview, of 0 warnings",
-                                   "TalkBack's Fix of 0, the fixes in their own time: the words of 0, of 3 warnings",
-                                   "TalkBack's Fix of 0, the fixes in their own time: the words of 0, of 2 warnings"),
+        try (ActivityScenario<AirAppearanceImportActivity> screen = fourWarnings())
+        {
+            steps.add(byTalkBack(shownOf(screen), 0, true, true,
+                                 at -> nodeSaying(at.getString(R.string.air_settings_text_preview)), "talkback-6"));
+        }
+        assertEquals(Arrays.asList("TalkBack's Keep of 1: the words of 1, then the words of 1, the same view, given []"
+                                   + " as the fixes came, of 3 warnings",
+                                   "TalkBack's Fix of 0: the words of 0, then the words of 0, the same view, given []"
+                                   + " as the fixes came, of 2 warnings",
+                                   "TalkBack's Fix of 1: the preview, then the preview, the same view, given [] as the"
+                                   + " fixes came, of 0 warnings",
+                                   "TalkBack's Fix of 0, the fixes in their own time: the words of 0, given [the words"
+                                   + " of 0], of 3 warnings",
+                                   "TalkBack's Fix of 0, the fixes in their own time: the words of 0, given [the words"
+                                   + " of 0], of 2 warnings",
+                                   "TalkBack's Fix of 0: the words of 0, moved to the preview, then the preview, the"
+                                   + " same view, given [] as the fixes came, of 3 warnings"),
                      steps);
     }
+
+    // ---- the focus on Your colours (level 5g) ----
+
+    /**
+     * A keyboard out of touch mode on Your colours over the colours of a day with four warnings, as in
+     * ColoursFocusTest: Enter on a warning's Fix or Keep gives the focus to the warning that comes to its place, to its
+     * Fix, or to its Keep while the fixes are worked out; to the side edited where the warning there has neither yet
+     * or none is left there. As the fixes come a focus that waits comes to that warning's Fix and one moved meanwhile
+     * stays where it was moved; a Keep pressed while they are worked out gives it to the warning that comes to its
+     * place, whose Fix comes with them; a Keep pressed twice keeps the warning in its place each time. Each step holds
+     * the fixes back until the screen has drawn itself after it: where the focus stands then, and once they came.
+     */
+    @Test
+    public void fix_and_keep_of_your_colours_leave_a_keyboards_focus_on_the_warning_in_their_place()
+    {
+        open(String.format(YOURS, FOUR_LIGHT));
+        // A keyboard's mode before the screen, as in talkback_hears_the_preview_of_your_colours_as_one_element.
+        instrumentation.setInTouchMode(false);
+        final List<String> steps = new ArrayList<>();
+        try (ActivityScenario<AirColoursActivity> screen = yoursWithFour())
+        {
+            final Activity shown = shownOf(screen);
+            steps.add(byKeyboard(shown, 0, true, "keyboard-1"));
+            steps.add(byKeyboard(shown, 0, true, "keyboard-2"));
+            steps.add(byKeyboard(shown, 1, true, "keyboard-3"));
+        }
+        try (ActivityScenario<AirColoursActivity> screen = yoursWithFour())
+        {
+            steps.add(movedMeanwhile(shownOf(screen), 1, at -> buttonOf(at, 0, false), "keyboard-4"));
+        }
+        try (ActivityScenario<AirColoursActivity> screen = yoursWithFour())
+        {
+            steps.add(keptMeanwhile(shownOf(screen), 1, 0, "keyboard-5"));
+        }
+        try (ActivityScenario<AirColoursActivity> screen = yoursWithFour())
+        {
+            steps.add(keptTwice(shownOf(screen), "keyboard-6"));
+        }
+        assertEquals(Arrays.asList("a keyboard's Fix of 0: the Keep of 0, then the Fix of 0, of 3 warnings",
+                                   "a keyboard's Fix of 0: the side, then the Fix of 0, of 2 warnings",
+                                   "a keyboard's Fix of 1: the side, then the side, of 0 warnings",
+                                   "a keyboard's Fix of 1, moved from the side to the Keep of 0: the Keep of 0, of 3"
+                                   + " warnings",
+                                   "a keyboard's Keep of 0 while the fixes of a Fix of 1 are worked out: the Fix of 0,"
+                                   + " of 2 warnings",
+                                   "a keyboard's Keep of 0, twice: the Fix of 0, of 2 warnings"),
+                     steps);
+    }
+
+    /**
+     * TalkBack on Your colours over the same colours: its focus put on a warning's Fix or Keep and its double tap
+     * there, through the tree it is given, give its focus to the words of the warning that comes to that place, before
+     * the fixes come and once they came; moved meanwhile to the Keep of the warning there, it stays on it. As the
+     * fixes come TalkBack's focus is given nothing more: the words it stands on stay as they are. The steps but the
+     * last hold the fixes back until the screen has drawn itself after them, the last lets them come in their own
+     * time. What TalkBack's focus was given to on the way goes to the log ("said") too.
+     */
+    @Test
+    public void fix_and_keep_of_your_colours_leave_talkbacks_focus_on_the_warning_in_their_place()
+    {
+        open(String.format(YOURS, FOUR_LIGHT));
+        spoken(true);
+        final List<String> steps = new ArrayList<>();
+        try (ActivityScenario<AirColoursActivity> screen = yoursWithFour())
+        {
+            final Activity shown = shownOf(screen);
+            steps.add(byTalkBack(shown, 1, false, true, null, "talkback-1"));
+            steps.add(byTalkBack(shown, 0, true, true, null, "talkback-2"));
+        }
+        try (ActivityScenario<AirColoursActivity> screen = yoursWithFour())
+        {
+            final Activity shown = shownOf(screen);
+            steps.add(byTalkBack(shown, 0, true, true, at -> nodeOf(at, 0, false), "talkback-3"));
+            steps.add(byTalkBack(shown, 0, true, false, null, "talkback-4"));
+        }
+        assertEquals(Arrays.asList("TalkBack's Keep of 1: the words of 1, then the words of 1, the same view, given []"
+                                   + " as the fixes came, of 3 warnings",
+                                   "TalkBack's Fix of 0: the words of 0, then the words of 0, the same view, given []"
+                                   + " as the fixes came, of 2 warnings",
+                                   "TalkBack's Fix of 0: the words of 0, moved to the Keep of 0, then the Keep of 0,"
+                                   + " the same view, given [] as the fixes came, of 3 warnings",
+                                   "TalkBack's Fix of 0, the fixes in their own time: the words of 0, given [the words"
+                                   + " of 0], of 2 warnings"),
+                     steps);
+    }
+
+    /** Your colours over the colours of a day with four warnings, open, each warning shown with its fix. */
+    @NonNull
+    private ActivityScenario<AirColoursActivity> yoursWithFour()
+    {
+        final ActivityScenario<AirColoursActivity> screen = ActivityScenario.launch(AirColoursActivity.class);
+        try
+        {
+            final Activity shown = shownOf(screen);
+            waitForCard(shown);
+            waitUntil(SCREEN_MS, "the four warnings of the colours, with their fixes",
+                      () -> onMain(() -> fixesKnown(shown) && warningRows(shown).size() == 4));
+            settle();
+            return screen;
+        }
+        catch (RuntimeException | Error e)
+        {
+            screen.close();
+            throw e;
+        }
+    }
+
+    // ---- the steps of both screens ----
 
     /** The screen of an import of the look with four warnings, open, each warning shown with its fix. */
     @NonNull
@@ -641,10 +780,10 @@ public class AppearancePreviewDeviceTest
         try
         {
             final String held = onMain(() -> keyboardFocus(screen));
-            shot(screen, "import-focus-" + name + "-held");
+            shot(screen, focusShot(screen, name + "-held"));
             release.run();
             fixesCome(screen);
-            shot(screen, "import-focus-" + name);
+            shot(screen, focusShot(screen, name));
             return noted("a keyboard's " + what(place, fix) + ": " + held + ", then " + where(screen, false));
         }
         finally
@@ -654,28 +793,77 @@ public class AppearancePreviewDeviceTest
     }
 
     /**
-     * A keyboard's Enter on the Fix of the warning in place 1, held as in byKeyboard, and its focus moved to the Keep
-     * of the warning in place 0 before the fixes come: where it waited, and where it is once they came.
+     * A keyboard's Enter on the Fix of the warning in {@code place}, held as in byKeyboard, and its focus moved to the
+     * view {@code to} finds before the fixes come: where it waited, and where it is once they came.
      */
     @NonNull
-    private String movedMeanwhile(@NonNull final Activity screen)
+    private String movedMeanwhile(@NonNull final Activity screen, final int place,
+                                  @NonNull final Function<Activity, View> to, @NonNull final String name)
     {
-        final Runnable release = enter(screen, 1, true);
+        final Runnable release = enter(screen, place, true);
         try
         {
             final String waited = onMain(() -> keyboardFocus(screen));
-            final View keep = buttonOf(screen, 0, false);
-            assertTrue("a keyboard's focus moved", onMain(() -> keep.requestFocus() && keep.isFocused()));
+            final View target = to.apply(screen);
+            assertNotNull("where the focus is moved, after the " + what(place, true), target);
+            final String moved = onMain(() -> whatIs(screen, target));
+            assertTrue("a keyboard's focus moved", onMain(() -> target.requestFocus() && target.isFocused()));
             release.run();
             fixesCome(screen);
-            shot(screen, "import-focus-keyboard-4");
-            return noted("a keyboard's " + what(1, true) + ", moved from " + waited + " to the " + what(0, false) + ": "
+            shot(screen, focusShot(screen, name));
+            return noted("a keyboard's " + what(place, true) + ", moved from " + waited + " to " + moved + ": "
                          + where(screen, false));
         }
         finally
         {
             release.run();
         }
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): a keyboard's Enter on the Fix of the warning in {@code fixed}, held as in byKeyboard,
+     * then on the Keep of the warning in {@code kept} before the fixes that Fix asks for come: where its focus is once
+     * they came.
+     */
+    @NonNull
+    private String keptMeanwhile(@NonNull final Activity screen, final int fixed, final int kept,
+                                 @NonNull final String name)
+    {
+        final Runnable release = enter(screen, fixed, true);
+        try
+        {
+            final View keep = buttonOf(screen, kept, false);
+            assertTrue("a keyboard's focus on the " + what(kept, false),
+                       onMain(() -> keep.requestFocus() && keep.isFocused()));
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+            settle();
+            release.run();
+            fixesCome(screen);
+            shot(screen, focusShot(screen, name));
+            return noted("a keyboard's " + what(kept, false) + " while the fixes of a " + what(fixed, true)
+                         + " are worked out: " + where(screen, false));
+        }
+        finally
+        {
+            release.run();
+        }
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): a keyboard's Enter on the Keep of the warning in place 0, and again on the Keep then
+     * in that place: the second keeps the warning that came there, not the one kept before, whichever view the Keep
+     * is.
+     */
+    @NonNull
+    private String keptTwice(@NonNull final Activity screen, @NonNull final String name)
+    {
+        for (int time = 0; time < 2; time++)
+        {
+            enter(screen, 0, false).run();
+            fixesCome(screen);
+        }
+        shot(screen, focusShot(screen, name));
+        return noted("a keyboard's " + what(0, false) + ", twice: " + where(screen, false));
     }
 
     /** A keyboard's Enter on the Fix of the first warning, the fixes in their own time: where the focus is then. */
@@ -686,7 +874,7 @@ public class AppearancePreviewDeviceTest
         assertTrue("a keyboard's focus on the " + what(0, true), onMain(() -> fix.requestFocus() && fix.isFocused()));
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
         fixesCome(screen);
-        shot(screen, "import-focus-" + name);
+        shot(screen, focusShot(screen, name));
         return noted("a keyboard's " + what(0, true) + ", the fixes in their own time: " + where(screen, false));
     }
 
@@ -709,13 +897,15 @@ public class AppearancePreviewDeviceTest
 
     /**
      * TalkBack's focus put on the Fix ({@code fix}) or the Keep of the warning in {@code place} and its double tap
-     * there, through the tree it is given; with {@code hold} the fixes it asks for held back until the screen has drawn
-     * itself: where its focus stands then, and once they came; else once they came in their own time. What its focus
-     * was given to on the way goes to the log.
+     * there, through the tree it is given. With {@code hold} the fixes it asks for are held back until the screen has
+     * drawn itself, and TalkBack's focus is moved meanwhile to the node {@code to} finds, or left where the step gave
+     * it for null: where it stands then and once they came, whether on the same view, and what it was given as they
+     * came. Without, once they came in their own time: where it stands, and what it was given since the double tap.
+     * What it was given on the way goes to the log too.
      */
     @NonNull
     private String byTalkBack(@NonNull final Activity screen, final int place, final boolean fix, final boolean hold,
-                              @NonNull final String name)
+                              @Nullable final Function<Activity, AccessibilityNodeInfo> to, @NonNull final String name)
     {
         final String what = what(place, fix);
         final AccessibilityNodeInfo node = nodeOf(screen, place, fix);
@@ -741,44 +931,65 @@ public class AppearancePreviewDeviceTest
         try
         {
             assertTrue("TalkBack's double tap on the " + what, node.performAction(AccessibilityNodeInfo.ACTION_CLICK));
-            String held = null;
-            int atStep = 0;
-            if (hold)
+            if (!hold)
             {
+                fixesCome(screen);
+                shot(screen, focusShot(screen, name));
+                final List<String> said = said(screen, given);
+                Log.i(TAG, "said TalkBack's " + what + ", the fixes in their own time: " + said);
+                return noted("TalkBack's " + what + ", the fixes in their own time: " + talkBackOn(screen) + ", given "
+                             + said + ", of " + onMain(() -> warningRows(screen).size()) + " warnings");
+            }
+            settle();
+            assertEquals("the fixes known after the " + what, !fix, onMain(() -> fixesKnown(screen)));
+            String held = talkBackOn(screen);
+            if (to != null)
+            {
+                final AccessibilityNodeInfo target = to.apply(screen);
+                assertNotNull("where TalkBack's focus is moved, after the " + what, target);
+                assertTrue("TalkBack's focus moved",
+                           target.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS));
+                waitUntil(5_000L, "TalkBack's focus moved", () -> target.equals(spokenNode()));
                 settle();
-                assertEquals("the fixes known after the " + what, !fix, onMain(() -> fixesKnown(screen)));
-                held = talkBackOn(screen);
-                atStep = given.size();
-                shot(screen, "import-focus-" + name + "-held");
-                release.run();
+                held += ", moved to " + talkBackOn(screen);
             }
+            final View before = onMain(() -> spokenView(screen));
+            final int atStep = given.size();
+            shot(screen, focusShot(screen, name + "-held"));
+            release.run();
             fixesCome(screen);
-            shot(screen, "import-focus-" + name);
-            final List<String> said = onMain(() -> {
-                final List<String> out = new ArrayList<>();
-                synchronized (given)
-                {
-                    for (final String[] event : given)
-                    {
-                        out.add(whatSays(screen, event[0], event[1]));
-                    }
-                }
-                return out;
-            });
-            if (hold)
-            {
-                Log.i(TAG, "said TalkBack's " + what + ": " + said.subList(0, atStep) + " at the step, "
-                           + said.subList(atStep, said.size()) + " as the fixes came");
-                return noted("TalkBack's " + what + ": " + held + ", then " + where(screen, true));
-            }
-            Log.i(TAG, "said TalkBack's " + what + ", the fixes in their own time: " + said);
-            return noted("TalkBack's " + what + ", the fixes in their own time: " + where(screen, true));
+            shot(screen, focusShot(screen, name));
+            final View now = onMain(() -> spokenView(screen));
+            final List<String> said = said(screen, given);
+            final List<String> came = said.subList(Math.min(atStep, said.size()), said.size());
+            Log.i(TAG, "said TalkBack's " + what + ": " + said.subList(0, said.size() - came.size()) + " at the step, "
+                       + came + " as the fixes came");
+            return noted("TalkBack's " + what + ": " + held + ", then " + talkBackOn(screen)
+                         + (now == null ? "" : now == before ? ", the same view" : ", another view") + ", given " + came
+                         + " as the fixes came, of " + onMain(() -> warningRows(screen).size()) + " warnings");
         }
         finally
         {
             release.run();
             ui.setOnAccessibilityEventListener(null);
         }
+    }
+
+    /** What TalkBack's focus was given to by each event of {@code given}, in turn, as whatSays says it. */
+    @NonNull
+    private List<String> said(@NonNull final Activity screen, @NonNull final List<String[]> given)
+    {
+        return onMain(() -> {
+            final List<String> out = new ArrayList<>();
+            synchronized (given)
+            {
+                for (final String[] event : given)
+                {
+                    out.add(whatSays(screen, event[0], event[1]));
+                }
+            }
+            return out;
+        });
     }
 
     /**
@@ -813,10 +1024,21 @@ public class AppearancePreviewDeviceTest
         return instrumentation.getUiAutomation().findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
     }
 
-    /** What TalkBack's focus stands on, as the tree it is given has it (whatSays); "nowhere" for none. */
+    /**
+     * What TalkBack's focus stands on: the view of the screen it is on, as whatIs says it, else its node in the tree it
+     * is given (whatSays); "nowhere" for none.
+     */
     @NonNull
     private String talkBackOn(@NonNull final Activity screen)
     {
+        final String view = onMain(() -> {
+            final View on = spokenView(screen);
+            return on == null ? null : whatIs(screen, on);
+        });
+        if (view != null)
+        {
+            return view;
+        }
         final AccessibilityNodeInfo focus = spokenNode();
         if (focus == null)
         {
@@ -827,7 +1049,41 @@ public class AppearancePreviewDeviceTest
         return onMain(() -> whatSays(screen, text, described));
     }
 
-    /** Where a keyboard's focus or TalkBack's stands on the screen of an import, and how many warnings it shows. */
+    /**
+     * KHANDAQ (APP-15 level 5g): the view of the screen TalkBack's focus stands on, as the node of each view says it;
+     * null for none.
+     */
+    @Nullable
+    private static View spokenView(@NonNull final Activity screen)
+    {
+        return spokenIn(screen.getWindow().getDecorView());
+    }
+
+    @Nullable
+    private static View spokenIn(@NonNull final View view)
+    {
+        if (view.createAccessibilityNodeInfo().isAccessibilityFocused())
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                final View found = spokenIn(((ViewGroup) view).getChildAt(i));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Where a keyboard's focus or TalkBack's stands on the screen of an import or Your colours, and how many warnings
+     * it shows.
+     */
     @NonNull
     private String where(@NonNull final Activity screen, final boolean talkBack)
     {
@@ -835,7 +1091,7 @@ public class AppearancePreviewDeviceTest
         return on + ", of " + onMain(() -> warningRows(screen).size()) + " warnings";
     }
 
-    /** Until the screen of an import knows the fixes of the warnings it shows, and has drawn them. */
+    /** Until the screen knows the fixes of the warnings it shows, and has drawn them. */
     private void fixesCome(@NonNull final Activity screen)
     {
         waitUntil(SCREEN_MS, "the fixes of the warnings", () -> onMain(() -> fixesKnown(screen)));
@@ -852,8 +1108,8 @@ public class AppearancePreviewDeviceTest
     }
 
     /**
-     * The fixes the screen of an import works out next held until the Runnable given back runs: its worker first waits
-     * for it. So the screen draws itself after a step before they come.
+     * The fixes the screen of an import or Your colours works out next held until the Runnable given back runs: its
+     * worker first waits for it. So the screen draws itself after a step before they come.
      */
     @NonNull
     private static Runnable holdFixes(@NonNull final Activity screen)
@@ -873,10 +1129,12 @@ public class AppearancePreviewDeviceTest
         return held::countDown;
     }
 
-    /** Whether the screen of an import knows the fixes of the warnings it shows (AirColours.fixesKnown). */
+    /**
+     * Whether the screen of an import or Your colours knows the fixes of the warnings it shows (AirColours.fixesKnown).
+     */
     private static boolean fixesKnown(@NonNull final Activity screen)
     {
-        final AirColours colours = fieldOf(screen, "colours");
+        final AirColours colours = fieldOf(screen, screen instanceof AirColoursActivity ? "model" : "colours");
         return colours != null && colours.fixesKnown();
     }
 
@@ -897,8 +1155,8 @@ public class AppearancePreviewDeviceTest
     }
 
     /**
-     * The rows of the warnings of the screen of an import, in their order: the last part of the section of its preview
-     * holds them, each with its words first.
+     * The rows of the warnings of the screen of an import or Your colours, in their order: the last part of the section
+     * of its preview holds them, each with its words first.
      */
     @NonNull
     private static List<ViewGroup> warningRows(@NonNull final Activity screen)
@@ -920,7 +1178,7 @@ public class AppearancePreviewDeviceTest
         return rows;
     }
 
-    /** The words of each warning the screen of an import shows, in their order. */
+    /** The words of each warning the screen of an import or Your colours shows, in their order. */
     @NonNull
     private static List<String> warningWords(@NonNull final Activity screen)
     {
@@ -941,7 +1199,7 @@ public class AppearancePreviewDeviceTest
                : null;
     }
 
-    /** Where a keyboard's focus stands on the screen of an import, as whatIs says it. */
+    /** Where a keyboard's focus stands on the screen of an import or Your colours, as whatIs says it. */
     @NonNull
     private static String keyboardFocus(@NonNull final Activity screen)
     {
@@ -949,8 +1207,9 @@ public class AppearancePreviewDeviceTest
     }
 
     /**
-     * What {@code view} is on the screen of an import: "the words of N", "the Fix of N" or "the Keep of N" of the
-     * warning shown in place N, "the preview", else the name of its id or its class; "nowhere" for none.
+     * What {@code view} is on the screen of an import or Your colours: "the words of N", "the Fix of N" or "the Keep of
+     * N" of the warning shown in place N, "the preview", "the side" (Light or Dark of Your colours, the side edited),
+     * else the name of its id or its class; "nowhere" for none.
      */
     @NonNull
     private static String whatIs(@NonNull final Activity screen, @Nullable final View view)
@@ -962,6 +1221,15 @@ public class AppearancePreviewDeviceTest
         if (view == cardOf(screen))
         {
             return "the preview";
+        }
+        final String side = sideKey() + ":";
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null)
+        {
+            final String key = AirFocusKeep.keyOf(at);
+            if (key != null && key.startsWith(side))
+            {
+                return "the side";
+            }
         }
         final List<ViewGroup> rows = warningRows(screen);
         for (int place = 0; place < rows.size(); place++)
@@ -993,8 +1261,9 @@ public class AppearancePreviewDeviceTest
     }
 
     /**
-     * What a node or an event of TalkBack's focus is on the screen of an import, by its words and its description:
-     * "the preview" (its description), "the words of N" of the warning shown in place N (its words), else those words.
+     * What a node or an event of TalkBack's focus is on the screen of an import or Your colours, by its words and its
+     * description: "the preview" (its description), "the words of N" of the warning shown in place N (its words), else
+     * those words.
      */
     @NonNull
     private static String whatSays(@NonNull final Activity screen, @Nullable final CharSequence text,
@@ -1024,6 +1293,29 @@ public class AppearancePreviewDeviceTest
     {
         Log.i(TAG, "focus " + step);
         return step;
+    }
+
+    /** KHANDAQ (APP-15 level 5g): the name of a picture of a step of the focus, by its screen and the step's name. */
+    @NonNull
+    private static String focusShot(@NonNull final Activity screen, @NonNull final String name)
+    {
+        return (screen instanceof AirColoursActivity ? "yours-focus-" : "import-focus-") + name;
+    }
+
+    /** The key of the side Your colours edits, as its control carries it with the place of the side after it. */
+    @NonNull
+    private static String sideKey()
+    {
+        try
+        {
+            final Field field = AirColoursActivity.class.getDeclaredField("KEY_SIDE");
+            field.setAccessible(true);
+            return (String) field.get(null);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError("the key of the side of Your colours", e);
+        }
     }
 
     // ---- the looks ----

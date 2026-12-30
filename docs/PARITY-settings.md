@@ -161,7 +161,8 @@ choice makes the screen again, is chosen 1.5 s after the last step of a keyboard
 step starts the pause again, a drag is chosen as it ends, and a step that waits is chosen at once as the section or the
 screen is left, so the size shown is the size kept; a screen that closes keeps it and is not made again. Android does it
 (`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, `ImportFocusTest` and `ColoursFocusTest` on Android
-8.1, 9, 10, 11 and 14, on a device `AppearanceFocusDeviceTest`); iOS and the desktop are not checked against it yet.
+8.1, 9, 10, 11 and 14, on a device `AppearanceFocusDeviceTest` and `AppearancePreviewDeviceTest`); iOS and the desktop
+are not checked against it yet.
 
 ### Notifications
 

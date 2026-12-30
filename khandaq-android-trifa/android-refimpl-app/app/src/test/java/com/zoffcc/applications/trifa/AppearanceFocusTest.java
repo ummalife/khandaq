@@ -84,6 +84,9 @@ public class AppearanceFocusTest
     /** KHANDAQ (APP-15 level 5h): the side of a colour's dot, and a least height of a row, in pixels. */
     private static final int SIDE = 32;
     private static final int LEAST = 96;
+    /** KHANDAQ (APP-15 level 6): the start and the end of a padding, in pixels, which differ as a pill's do. */
+    private static final int START = 8;
+    private static final int END = 24;
 
     /** A screen of controls with keys, drawn anew as the screens of the appearance draw theirs. */
     public static class Screen extends Activity
@@ -1169,6 +1172,53 @@ public class AppearanceFocusTest
                    AirFocusKeep.standing(shown.getChildAt(2)));
     }
 
+    /**
+     * KHANDAQ (APP-15 level 6): a padding set by start and end (View.setPaddingRelative: the pills of Your colours)
+     * is compared by its start and its end. The view shown resolved them on a screen from right to left, its start on
+     * the right, and its new drawing, in no window yet, from left to right: compared by left and right, a row drawn
+     * alike was never the same and was drawn anew, and one with its start and end swapped was the same. A padding set
+     * by left and right is compared by them, and one set the other way than before is drawn anew. The application
+     * says it supports right to left, as the app does
+     * (words_that_start_their_lines_at_the_start_stay_as_they_are_drawn_again).
+     */
+    @Test
+    public void a_padding_set_by_start_and_end_is_compared_by_them_from_right_to_left()
+    {
+        final Screen screen = open().get();
+        final ApplicationInfo application = screen.getApplicationInfo();
+        final int flags = application.flags;
+        application.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        try
+        {
+            final LinearLayout shown = column(screen, padded(screen, true, START, END),
+                                              padded(screen, true, START, END), padded(screen, false, START, END),
+                                              padded(screen, true, START, END));
+            shown.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            screen.column.addView(shown);
+            idle(100L);
+            final View[] rows = new View[shown.getChildCount()];
+            for (int i = 0; i < rows.length; i++)
+            {
+                rows[i] = shown.getChildAt(i);
+            }
+            assertEquals("shown from right to left, its start on the right", START, rows[0].getPaddingRight());
+
+            AirFocusKeep.redraw(shown, column(screen, padded(screen, true, START, END),
+                                              padded(screen, true, END, START), padded(screen, false, START, END),
+                                              padded(screen, false, START, END)));
+
+            assertSame("the same start and end: it stays", rows[0], shown.getChildAt(0));
+            assertNotSame("its start and end swapped: drawn anew", rows[1], shown.getChildAt(1));
+            assertSame("the same left and right: it stays", rows[2], shown.getChildAt(2));
+            assertNotSame("set by start and end, drawn again by left and right: drawn anew", rows[3],
+                          shown.getChildAt(3));
+        }
+        finally
+        {
+            application.flags = flags;
+        }
+    }
+
     // ---- the means ----
 
     private ActivityController<Screen> open()
@@ -1338,6 +1388,28 @@ public class AppearanceFocusTest
             column.addView(AirFocusKeep.mark(frame, AirFocusKeep.key("f", place)));
         }
         return column;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 6): a row of words with its padding set by start and end ({@code relative}), else by left
+     * and right: {@code start} or the left, then {@code end} or the right.
+     */
+    private static LinearLayout padded(final Context context, final boolean relative, final int start, final int end)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView words = new TextView(context);
+        words.setText("Words");
+        row.addView(words);
+        if (relative)
+        {
+            row.setPaddingRelative(start, 0, end, 0);
+        }
+        else
+        {
+            row.setPadding(start, 0, end, 0);
+        }
+        return row;
     }
 
     /** A row of words that break as the tiles of Chat wallpaper say their names: never inside a word. */

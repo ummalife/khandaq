@@ -585,6 +585,19 @@ public class ReplyHeadsTest
     }
 
     /**
+     * KHANDAQ (MSG-47): in a group the while of a caption is read by the dates of the rows: a member's photo is dated
+     * by the second its BEGIN says, never after it came (NgcGroupFileTransfer.dateTheirFile), their live caption by
+     * when it came. A caption saved empty from a clock 2 s behind ours leaves the label of its photo, and from one 6 s
+     * behind the quote keeps the words it carries.
+     */
+    @Test
+    public void in_a_group_a_caption_saved_empty_is_in_the_while_of_its_photo_by_the_dates_of_the_rows()
+    {
+        assertEquals(value("media_label_photo"), groupQuoteOfACaptionSavedEmpty(58_000L));
+        assertEquals("The sea this morning", groupQuoteOfACaptionSavedEmpty(54_000L));
+    }
+
+    /**
      * KHANDAQ (MSG-47): what the quote of our reply to a person's photo says once its caption was saved empty. The
      * photo came at 60.7 s, its caption 200 ms later saying the second {@code saysMs} of its person's clock (its
      * trailer's); the log stands the caption by that second (DirectTextPlace), so before the photo when it is earlier.
@@ -617,6 +630,37 @@ public class ReplyHeadsTest
         // The caption saved empty: deleted, as a delete of its author is.
         HelperReply.rememberDeletedReplyTarget(caption);
         TrifaToxService.orma.deleteFromMessage().idEq(caption.id).execute();
+        adapter.remove_item(caption);
+        HelperReply.markDeletedTarget(reply, answer);
+        assertFalse(reply.targetDeleted);
+        return MessageReplyHelper.shownWords(context, reply);
+    }
+
+    /**
+     * KHANDAQ (MSG-47): as quoteOfACaptionSavedEmpty, in a group: our reply to a member's photo whose BEGIN says the
+     * second {@code createdMs} of their clock and which came at 60.7 s, their live caption 200 ms later.
+     */
+    private String groupQuoteOfACaptionSavedEmpty(final long createdMs)
+    {
+        inGroup(true);
+        final GroupMessage photo = groupText(1L, "A", true, 60_700L, "photo1.jpg");
+        photo.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+        NgcGroupFileTransfer.dateTheirFile(photo, T0 + createdMs, T0 + 60_700L);
+        assertEquals(T0 + createdMs, HelperReply.replyDate(photo));
+        final GroupMessage caption = groupText(2L, "A", true, 60_900L, "The sea this morning");
+        final GroupMessage answer = groupText(3L, "me", true, 120_000L,
+                                              wire(head(1L, createdMs, "A", "", "The sea this morning")) + "Lovely");
+        for (final GroupMessage row : new GroupMessage[]{photo, caption, answer})
+        {
+            assertEquals(row.id, TrifaToxService.orma.insertIntoGroupMessage(row));
+        }
+        final GroupMessagelistAdapter adapter = showGroup(photo, caption, answer);
+        final MessageReplyHelper.ReplyMeta reply = MessageReplyHelper.parse(answer.text).reply;
+        HelperReply.markDeletedTarget(reply, answer);
+        assertEquals("The sea this morning", MessageReplyHelper.shownWords(context, reply));
+
+        HelperReply.rememberDeletedReplyTarget(caption);
+        TrifaToxService.orma.deleteFromGroupMessage().idEq(caption.id).execute();
         adapter.remove_item(caption);
         HelperReply.markDeletedTarget(reply, answer);
         assertFalse(reply.targetDeleted);

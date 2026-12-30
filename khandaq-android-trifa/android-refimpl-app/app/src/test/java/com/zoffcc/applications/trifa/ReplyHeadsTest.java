@@ -526,6 +526,103 @@ public class ReplyHeadsTest
         assertEquals(value("media_label_photo"), MessageReplyHelper.shownWords(context, ofCaption));
     }
 
+    // ---- a caption saved empty, its person's clock not ours (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 6.2, 6) ----
+
+    /** The quote of a person's caption saved empty names its photo: their clock runs 2 s behind ours. */
+    @Test
+    public void a_caption_saved_empty_from_a_clock_2_s_behind_ours_leaves_the_label_of_its_photo()
+    {
+        assertEquals(value("media_label_photo"), quoteOfACaptionSavedEmpty(58_000L));
+    }
+
+    /** The clocks alike: the caption went in the second its photo came here, and says that second. */
+    @Test
+    public void a_caption_saved_empty_that_says_the_second_its_photo_came_in_leaves_the_label_of_its_photo()
+    {
+        assertEquals(value("media_label_photo"), quoteOfACaptionSavedEmpty(60_000L));
+    }
+
+    /** Their clock runs 6 s ahead of ours. */
+    @Test
+    public void a_caption_saved_empty_from_a_clock_6_s_ahead_of_ours_leaves_the_label_of_its_photo()
+    {
+        assertEquals(value("media_label_photo"), quoteOfACaptionSavedEmpty(66_000L));
+    }
+
+    /** Their clock runs 2 s ahead of ours. */
+    @Test
+    public void a_caption_saved_empty_from_a_clock_2_s_ahead_of_ours_leaves_the_label_of_its_photo()
+    {
+        assertEquals(value("media_label_photo"), quoteOfACaptionSavedEmpty(62_000L));
+    }
+
+    /**
+     * KHANDAQ (MSG-47): a person's text from a clock a minute behind ours, deleted here. The head of our reply names it
+     * by the second it says (HelperReply.replyDate), a minute before it came, and the quote says it was deleted.
+     */
+    @Test
+    public void a_reply_to_a_text_from_a_clock_a_minute_behind_ours_says_it_was_deleted_here()
+    {
+        inGroup(false);
+        final Message lesson = directText(1L, "A", 60_000L, LESSON);
+        lesson.sent_timestamp = T0;
+        assertEquals(T0, HelperReply.replyDate(lesson));
+        final Message answer = directText(2L, "me", 120_000L, wire(head(1L, 0L, "A", "", LESSON)) + "Yes");
+        for (final Message row : new Message[]{lesson, answer})
+        {
+            assertEquals(row.id, TrifaToxService.orma.insertIntoMessage(row));
+        }
+        final MessagelistAdapter adapter = showDirect(lesson, answer);
+        final MessageReplyHelper.ReplyMeta reply = MessageReplyHelper.parse(answer.text).reply;
+        HelperReply.markDeletedTarget(reply, answer);
+        assertFalse(reply.targetDeleted);
+
+        HelperReply.rememberDeletedReplyTarget(lesson);
+        TrifaToxService.orma.deleteFromMessage().idEq(lesson.id).execute();
+        adapter.remove_item(lesson);
+        HelperReply.markDeletedTarget(reply, answer);
+        assertTrue(reply.targetDeleted);
+    }
+
+    /**
+     * KHANDAQ (MSG-47): what the quote of our reply to a person's photo says once its caption was saved empty. The
+     * photo came at 60.7 s, its caption 200 ms later saying the second {@code saysMs} of its person's clock (its
+     * trailer's); the log stands the caption by that second (DirectTextPlace), so before the photo when it is earlier.
+     * Until then the quote says the caption.
+     */
+    private String quoteOfACaptionSavedEmpty(final long saysMs)
+    {
+        inGroup(false);
+        final Message photo = directText(1L, "A", 60_700L, "photo1.jpg");
+        photo.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+        photo.state = TOX_FILE_CONTROL_CANCEL.value;
+        photo.filedb_id = photo.id;
+        photo.filetransfer_id = -1L;
+        photo.filename_fullpath = "content://khandaq/" + photo.id;
+        assertEquals(T0 + 60_700L, HelperReply.replyDate(photo));
+        final Message caption = directText(2L, "A", 60_900L, "The sea this morning");
+        caption.sent_timestamp = T0 + saysMs;
+        final Message answer = directText(3L, "me", 120_000L,
+                                          wire(head(1L, 60_700L, "A", "", "The sea this morning")) + "Lovely");
+        for (final Message row : new Message[]{photo, caption, answer})
+        {
+            assertEquals(row.id, TrifaToxService.orma.insertIntoMessage(row));
+        }
+        final MessagelistAdapter adapter = (caption.sent_timestamp < photo.sent_timestamp)
+                                           ? showDirect(caption, photo, answer) : showDirect(photo, caption, answer);
+        final MessageReplyHelper.ReplyMeta reply = MessageReplyHelper.parse(answer.text).reply;
+        HelperReply.markDeletedTarget(reply, answer);
+        assertEquals("The sea this morning", MessageReplyHelper.shownWords(context, reply));
+
+        // The caption saved empty: deleted, as a delete of its author is.
+        HelperReply.rememberDeletedReplyTarget(caption);
+        TrifaToxService.orma.deleteFromMessage().idEq(caption.id).execute();
+        adapter.remove_item(caption);
+        HelperReply.markDeletedTarget(reply, answer);
+        assertFalse(reply.targetDeleted);
+        return MessageReplyHelper.shownWords(context, reply);
+    }
+
     @Test
     public void the_line_over_a_quote_says_what_the_rule_comes_to()
     {

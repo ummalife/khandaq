@@ -64,7 +64,9 @@ public class BidiIsolationTest
         assertTrue(body(java("AirWallpapers.java"),
                         "static String movedLine(@NonNull final Context context, @NonNull final KqBackground.Moved moved)")
                            .contains("return AirUi.isolatedString(context,"));
-        assertTrue(java("AirWallpaperActivity.java").contains("value.setText(AirUi.isolatedValue(this, text));"));
+        // KHANDAQ (APP-15 level 5h): a slider's value is set on the one shown (AirFocusKeep.standing).
+        assertTrue(java("AirWallpaperActivity.java")
+                           .contains("AirFocusKeep.standing(value).setText(AirUi.isolatedValue(this, text));"));
     }
 
     /** The key of a request read "EB6A BBDC 0142" in Arabic (seen on the emulator): its groups keep their order. */

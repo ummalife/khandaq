@@ -6,8 +6,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Looper;
+import android.text.Layout;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,12 +22,17 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -73,6 +81,9 @@ public class AppearanceFocusTest
     /** Two grounds of a warning's words: the colour of a light theme's bubble, and of a dark screen. */
     private static final int LIGHT = 0xFFEEF1F5;
     private static final int DARK = 0xFF1C252F;
+    /** KHANDAQ (APP-15 level 5h): the side of a colour's dot, and a least height of a row, in pixels. */
+    private static final int SIDE = 32;
+    private static final int LEAST = 96;
 
     /** A screen of controls with keys, drawn anew as the screens of the appearance draw theirs. */
     public static class Screen extends Activity
@@ -963,6 +974,201 @@ public class AppearanceFocusTest
         assertEquals(List.of("Choice 2"), spokenSince(before));
     }
 
+    // ---- APP-15 level 5h: Chat wallpaper drawn again in place ----
+
+    /**
+     * A colour of Solid colour on Chat wallpaper is a frame of the platform (AirColoursActivity.chip): its target, the
+     * frame of its ring and its dot in it. Drawn again as it was, it stays with TalkBack's focus on it, and nothing is
+     * said again; the frame of its ring stays too, and its dot, a view that draws itself, is drawn anew in it.
+     */
+    @Test
+    public void a_frame_of_the_platform_that_reads_and_looks_as_before_stays_with_talkbacks_focus()
+    {
+        spoken();
+        final Screen screen = open().get();
+        final LinearLayout colours = colours(screen, 1);
+        screen.column.addView(colours);
+        idle(100L);
+        final ViewGroup chip = (ViewGroup) colours.getChildAt(1);
+        final ViewGroup ring = (ViewGroup) chip.getChildAt(0);
+        final View dot = ring.getChildAt(0);
+        assertTrue(chip.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        final String held = AirFocusKeep.keyNow(screen.root);
+        assertEquals("c:1", held);
+        final int before = told();
+
+        AirFocusKeep.redraw(colours, colours(screen, 1));
+        AirFocusKeep.restoreInPlace(screen.root, held);
+
+        assertSame("the colour stays as it was drawn", chip, colours.getChildAt(1));
+        assertSame("and the frame of its ring", ring, chip.getChildAt(0));
+        assertNotSame("its dot, which draws itself, is drawn anew", dot, ring.getChildAt(0));
+        assertTrue("TalkBack's focus stays on it", chip.createAccessibilityNodeInfo().isAccessibilityFocused());
+        idle(100L);
+        assertEquals("TalkBack says nothing again", List.of(), spokenSince(before));
+    }
+
+    /**
+     * What is drawn over a view is its look too, as its ground is (a ripple, the selection of a row): a frame drawn
+     * over alike stays; one with nothing over it now, or something of another kind, is drawn anew.
+     */
+    @Test
+    public void a_frame_drawn_over_alike_stays_and_one_drawn_over_otherwise_is_drawn_anew()
+    {
+        final Screen screen = open().get();
+        final LinearLayout frames = frames(screen, new ColorDrawable(LIGHT), new ColorDrawable(LIGHT),
+                                           new ColorDrawable(LIGHT));
+        screen.column.addView(frames);
+        idle(100L);
+        final View alike = frames.getChildAt(0);
+        final View bare = frames.getChildAt(1);
+        final View other = frames.getChildAt(2);
+
+        AirFocusKeep.redraw(frames, frames(screen, new ColorDrawable(LIGHT), null, new GradientDrawable()));
+
+        assertSame("drawn over alike: it stays", alike, frames.getChildAt(0));
+        assertNotSame("nothing over it now: drawn anew", bare, frames.getChildAt(1));
+        assertNotSame("something of another kind over it: drawn anew", other, frames.getChildAt(2));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void what_is_drawn_over_a_view_is_compared_by_its_drawing_and_another_colour_is_drawn_anew()
+    {
+        final Screen screen = open().get();
+        final LinearLayout warnings = warnings(screen, "Words 0", "Words 1");
+        warnings.getChildAt(0).setForeground(new ColorDrawable(LIGHT));
+        warnings.getChildAt(1).setForeground(new ColorDrawable(LIGHT));
+        screen.column.addView(warnings);
+        idle(100L);
+        final View same = warnings.getChildAt(0);
+        final View other = warnings.getChildAt(1);
+
+        final LinearLayout fresh = warnings(screen, "Words 0", "Words 1");
+        fresh.getChildAt(0).setForeground(new ColorDrawable(LIGHT));
+        fresh.getChildAt(1).setForeground(new ColorDrawable(DARK));
+        AirFocusKeep.redraw(warnings, fresh);
+
+        assertSame("another drawable over it that draws the same colour: it stays", same, warnings.getChildAt(0));
+        assertNotSame("another colour over it: drawn anew", other, warnings.getChildAt(1));
+    }
+
+    /**
+     * The gravity of a row, the least size of a view, whether it is clipped to its outline and how the words of a text
+     * break are its look too (the tiles of Chat wallpaper and its rows set them): a row drawn alike stays, one drawn
+     * otherwise is drawn anew, and so are words that break otherwise, in a row that stays.
+     */
+    @Test
+    public void a_row_of_another_gravity_least_size_or_clip_and_words_that_break_otherwise_are_drawn_anew()
+    {
+        final Screen screen = open().get();
+        final LinearLayout shown = column(screen, line(screen), line(screen), line(screen), line(screen),
+                                          line(screen));
+        screen.column.addView(shown);
+        idle(100L);
+        final View[] lines = new View[shown.getChildCount()];
+        for (int i = 0; i < lines.length; i++)
+        {
+            lines[i] = shown.getChildAt(i);
+        }
+        final View words = ((ViewGroup) lines[4]).getChildAt(0);
+
+        final LinearLayout fresh = column(screen, line(screen), line(screen), line(screen), line(screen),
+                                          line(screen));
+        ((LinearLayout) fresh.getChildAt(1)).setGravity(Gravity.CENTER);
+        fresh.getChildAt(2).setMinimumHeight(LEAST);
+        fresh.getChildAt(3).setClipToOutline(true);
+        ((TextView) ((ViewGroup) fresh.getChildAt(4)).getChildAt(0)).setHyphenationFrequency(
+                Layout.HYPHENATION_FREQUENCY_NORMAL);
+        AirFocusKeep.redraw(shown, fresh);
+
+        assertSame("drawn alike: it stays", lines[0], shown.getChildAt(0));
+        assertNotSame("another gravity: drawn anew", lines[1], shown.getChildAt(1));
+        assertNotSame("another least height: drawn anew", lines[2], shown.getChildAt(2));
+        assertNotSame("clipped to its outline now: drawn anew", lines[3], shown.getChildAt(3));
+        assertSame("the row of words that break otherwise stays", lines[4], shown.getChildAt(4));
+        assertNotSame("and its words are drawn anew", words, ((ViewGroup) shown.getChildAt(4)).getChildAt(0));
+    }
+
+    /**
+     * A row read as one answer of a choice (AirSettingRow.asChoice: Your photo, with a photo) is read checked or not
+     * by its delegate: drawn again read as before, it stays; read otherwise, it is drawn anew.
+     */
+    @Test
+    public void a_choice_read_checked_otherwise_is_drawn_anew()
+    {
+        final Screen screen = open().get();
+        final LinearLayout shown = column(screen, choice(screen, true), choice(screen, true));
+        screen.column.addView(shown);
+        idle(100L);
+        final View alike = shown.getChildAt(0);
+        final View other = shown.getChildAt(1);
+
+        AirFocusKeep.redraw(shown, column(screen, choice(screen, true), choice(screen, false)));
+
+        assertSame("read checked as before: it stays", alike, shown.getChildAt(0));
+        assertNotSame("read not checked now: drawn anew", other, shown.getChildAt(1));
+    }
+
+    /**
+     * The tiles of Chat wallpaper are in a group of the screen's own that only lays them out
+     * (AirWallpaperActivity.Grid): drawn again, the group stays, a tile that reads and looks as before stays in it,
+     * and the two whose choice moved are drawn anew. The group is not shown: it lays its tiles out by the app's
+     * resources, which the unit tests do not load.
+     */
+    @Test
+    public void the_grid_of_the_tiles_stays_and_keeps_a_tile_that_reads_as_before()
+    {
+        final Screen screen = open().get();
+        final LinearLayout shown = holding(screen, grid(screen, 1));
+        final ViewGroup grid = (ViewGroup) shown.getChildAt(0);
+        final View still = grid.getChildAt(0);
+        final View was = grid.getChildAt(1);
+        final View now = grid.getChildAt(2);
+
+        AirFocusKeep.redraw(shown, holding(screen, grid(screen, 2)));
+
+        assertSame("the grid stays", grid, shown.getChildAt(0));
+        assertSame("a tile that reads and looks as before stays in it", still, grid.getChildAt(0));
+        assertNotSame("the tile chosen before: drawn anew", was, grid.getChildAt(1));
+        assertNotSame("the tile chosen now: drawn anew", now, grid.getChildAt(2));
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h): a group of the app's own that only lays out its views (AirFocusKeep.PlainGroup) is
+     * compared as a row of the platform is: drawn again alike it stays, the views of its new drawing laid in it in
+     * place, and it is told of the drawing it stood for (stoodFor), whose views that stayed stand for the ones shown
+     * (standing). One that is not plain now, and a group of the app's own with no mark, are drawn anew; a view drawn
+     * anew stands for itself.
+     */
+    @Test
+    public void a_plain_group_of_the_app_stays_and_is_told_of_the_drawing_it_stood_for()
+    {
+        final Screen screen = open().get();
+        final LinearLayout shown = column(screen, plain(screen, true), plain(screen, false), new Unmarked(screen));
+        screen.column.addView(shown);
+        idle(100L);
+        final Plain group = (Plain) shown.getChildAt(0);
+        final View words = group.getChildAt(0);
+        final View notNow = shown.getChildAt(1);
+        final View other = shown.getChildAt(2);
+        final Plain next = plain(screen, true);
+        final View nextWords = next.getChildAt(0);
+
+        AirFocusKeep.redraw(shown, column(screen, next, plain(screen, false), new Unmarked(screen)));
+
+        assertSame("a plain group drawn alike stays", group, shown.getChildAt(0));
+        assertSame("and its words in it", words, group.getChildAt(0));
+        assertSame("it is told of the drawing it stood for", next, group.told);
+        assertSame("which stands for it", group, AirFocusKeep.standing(next));
+        assertSame("and whose words stand for those shown", words, AirFocusKeep.standing(nextWords));
+        assertNotSame("a group not plain now: drawn anew", notNow, shown.getChildAt(1));
+        assertNull("and told of nothing", ((Plain) shown.getChildAt(1)).told);
+        assertNotSame("a group of the app's own with no mark: drawn anew", other, shown.getChildAt(2));
+        assertSame("a view drawn anew stands for itself", shown.getChildAt(2),
+                   AirFocusKeep.standing(shown.getChildAt(2)));
+    }
+
     // ---- the means ----
 
     private ActivityController<Screen> open()
@@ -1079,6 +1285,172 @@ public class AppearanceFocusTest
         row.removeViewAt(0);
         row.addView(AirFocusKeep.mark(text, AirFocusKeep.key("w", place)), 0);
         return row;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h): three colours in a row, keyed by their place, as Chat wallpaper draws those of Solid
+     * colour (AirColoursActivity.chip): a target said by its colour, chosen for {@code chosen}, around the frame of
+     * its ring (drawn for the one chosen) around its dot.
+     */
+    private static LinearLayout colours(final Context context, final int chosen)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int place = 0; place < 3; place++)
+        {
+            final View dot = new View(context);
+            dot.setBackground(new ColorDrawable(place == 1 ? LIGHT : DARK));
+            dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final FrameLayout ring = new FrameLayout(context);
+            ring.setPadding(4, 4, 4, 4);
+            if (place == chosen)
+            {
+                final GradientDrawable outline = new GradientDrawable();
+                outline.setShape(GradientDrawable.OVAL);
+                outline.setStroke(2, DARK);
+                ring.setBackground(outline);
+            }
+            ring.addView(dot, new FrameLayout.LayoutParams(SIDE, SIDE));
+            final FrameLayout target = new FrameLayout(context);
+            target.addView(ring);
+            target.setContentDescription(place == 1 ? "#eef1f5" : "#1c252f");
+            target.setSelected(place == chosen);
+            target.setFocusable(true);
+            target.setClickable(true);
+            AirUi.markAsButton(target);
+            row.addView(AirFocusKeep.mark(target, AirFocusKeep.key("c", place)));
+        }
+        return row;
+    }
+
+    /** Frames keyed by their place, each with words in it and {@code over} drawn over it. */
+    private static LinearLayout frames(final Context context, final android.graphics.drawable.Drawable... over)
+    {
+        final LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        for (int place = 0; place < over.length; place++)
+        {
+            final TextView words = new TextView(context);
+            words.setText("Frame " + place);
+            final FrameLayout frame = new FrameLayout(context);
+            frame.addView(words);
+            frame.setForeground(over[place]);
+            column.addView(AirFocusKeep.mark(frame, AirFocusKeep.key("f", place)));
+        }
+        return column;
+    }
+
+    /** A row of words that break as the tiles of Chat wallpaper say their names: never inside a word. */
+    private static LinearLayout line(final Context context)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        final TextView words = new TextView(context);
+        words.setText("Words");
+        words.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        row.addView(words);
+        return row;
+    }
+
+    /** A row read as one answer of a choice, checked for {@code checked}, as AirSettingRow.asChoice reads its own. */
+    private static LinearLayout choice(final Context context, final boolean checked)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        final TextView words = new TextView(context);
+        words.setText("Answer");
+        row.addView(words);
+        row.setFocusable(true);
+        row.setClickable(true);
+        ViewCompat.setAccessibilityDelegate(row, new AccessibilityDelegateCompat()
+        {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(final View host, final AccessibilityNodeInfoCompat info)
+            {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(RadioButton.class.getName());
+                info.setCheckable(true);
+                info.setChecked(checked);
+            }
+        });
+        return row;
+    }
+
+    /**
+     * Three tiles in the group of Chat wallpaper's tiles, keyed by their place, each said by its name and chosen for
+     * {@code chosen}, its name under it, as AirWallpaperActivity.tile draws them.
+     */
+    private static ViewGroup grid(final Context context, final int chosen)
+    {
+        final ViewGroup grid = new AirWallpaperActivity.Grid(context);
+        for (int place = 0; place < 3; place++)
+        {
+            final TextView name = new TextView(context);
+            name.setText("Tile " + place);
+            name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final LinearLayout tile = new LinearLayout(context);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.addView(name);
+            tile.setContentDescription("Tile " + place);
+            tile.setSelected(place == chosen);
+            tile.setFocusable(true);
+            tile.setClickable(true);
+            grid.addView(AirFocusKeep.mark(tile, AirFocusKeep.key("t", place)));
+        }
+        return grid;
+    }
+
+    /** KHANDAQ (APP-15 level 5h): a group of words, marked plain (AirFocusKeep.PlainGroup) now or not. */
+    private static Plain plain(final Context context, final boolean now)
+    {
+        final Plain group = new Plain(context, now);
+        final TextView words = new TextView(context);
+        words.setText("Words");
+        group.addView(words);
+        return group;
+    }
+
+    /** A group of the app's own that only lays out its views, plain now or not; what it was told it stood for. */
+    private static final class Plain extends LinearLayout implements AirFocusKeep.PlainGroup
+    {
+        private final boolean now;
+        @Nullable
+        View told;
+
+        Plain(final Context context, final boolean now)
+        {
+            super(context);
+            this.now = now;
+        }
+
+        @Override
+        public boolean plainNow()
+        {
+            return now;
+        }
+
+        @Override
+        public void stoodFor(@NonNull final View fresh)
+        {
+            told = fresh;
+        }
+    }
+
+    /** A group of the app's own with no mark. */
+    private static final class Unmarked extends LinearLayout
+    {
+        Unmarked(final Context context)
+        {
+            super(context);
+        }
+    }
+
+    /** A column holding {@code view}, in no window. */
+    private static LinearLayout holding(final Context context, final View view)
+    {
+        final LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.addView(view);
+        return column;
     }
 
     /** A text that is pressed, as the Fix and the Keep of the screens (AirScreenKit.button). */

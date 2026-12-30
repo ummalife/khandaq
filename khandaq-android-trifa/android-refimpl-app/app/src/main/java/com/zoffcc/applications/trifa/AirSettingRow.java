@@ -36,16 +36,19 @@ import org.khandaq.messenger.R;
  * the kit's .id-row, the token settings-row, 10 above and below and 14 at the sides). When the
  * value beside the title would leave the title too narrow for its widest word (a large font), the value
  * goes under the title instead, on a line of its own at the end, as the kit's at 200 % (Appearance: Air).
+ * KHANDAQ (APP-15 level 5h): a plain group (AirFocusKeep.PlainGroup), so a row drawn again in place that reads and
+ * looks as before stays, with the focus on it (Your photo of Chat wallpaper).
  */
 @SuppressLint("ViewConstructor")
-final class AirSettingRow extends LinearLayout
+final class AirSettingRow extends LinearLayout implements AirFocusKeep.PlainGroup
 {
-    private final LinearLayout texts;
-    private final TextView title;
-    private final TextView detail;
-    private final TextView value;
-    private final TextView valueBelow;
-    private final ImageView chevron;
+    // KHANDAQ (APP-15 level 5h): the parts shown, taken again from a new drawing laid in place (stoodFor).
+    private LinearLayout texts;
+    private TextView title;
+    private TextView detail;
+    private TextView value;
+    private TextView valueBelow;
+    private ImageView chevron;
     private final int valueSpace;
     @Nullable
     private SwitchCompat toggle;
@@ -459,5 +462,38 @@ final class AirSettingRow extends LinearLayout
     private void pointChevron()
     {
         chevron.setRotation(dropdown ? 0f : (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 90f : -90f));
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h): a row with a switch is never laid in place (AirFocusKeep.redraw): its tap and what
+     * TalkBack reads of it hold its switch.
+     */
+    @Override
+    public boolean plainNow()
+    {
+        return toggle == null;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h): this row stood the same as {@code fresh}, its new drawing, whose views are laid in
+     * it in place (AirFocusKeep.redraw): the parts it lays out are the ones shown now, as fresh holds them, and its
+     * chevron points as this row's direction does (a chevron of a new drawing is turned by a row not shown yet).
+     */
+    @Override
+    public void stoodFor(@NonNull final View fresh)
+    {
+        final AirSettingRow drawn = (AirSettingRow) fresh;
+        texts = AirFocusKeep.standing(drawn.texts);
+        title = AirFocusKeep.standing(drawn.title);
+        detail = AirFocusKeep.standing(drawn.detail);
+        value = AirFocusKeep.standing(drawn.value);
+        valueBelow = AirFocusKeep.standing(drawn.valueBelow);
+        chevron = AirFocusKeep.standing(drawn.chevron);
+        lead = drawn.lead != null ? AirFocusKeep.standing(drawn.lead) : null;
+        counter = drawn.counter != null ? AirFocusKeep.standing(drawn.counter) : null;
+        check = drawn.check != null ? AirFocusKeep.standing(drawn.check) : null;
+        dangerous = drawn.dangerous;
+        dropdown = drawn.dropdown;
+        pointChevron();
     }
 }

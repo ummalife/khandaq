@@ -8530,6 +8530,11 @@ public class HelperGroup
          */
         // @formatter:on
 
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 30.12.2026): our file of one packet
+        // goes to the group, as rule 7 does not decide for it as this attempt begins (NgcGroupFileTransfer
+        // .sendGroupFileSmall): kept in this run for its caption (OutgoingAttachmentQueue.keepRule7Decision).
+        OutgoingAttachmentQueue.keepRule7Decision(g.group_identifier, g.msg_id_hash, false);
+
         final long header = 6 + 1 + 1 + 32 + 4 + 255;
         long data_length = header + g.filesize;
 
@@ -13854,12 +13859,14 @@ public class HelperGroup
      * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): whether each text of ours that waits in
      * the group, read as its flush reads them, is the caption of a file of ours that waits for the file's offer
      * (OutgoingAttachmentQueue.captionWaitsFor), which sends it. No read where rule 7 weighs nobody
-     * (GroupFileHolderServe.weighs).
+     * (GroupFileHolderServe.weighs) and decided for no file of ours in this run (OutgoingAttachmentQueue
+     * .decidedInGroup).
      */
     private static boolean group_waits_for_files(@NonNull final String group_identifier)
     {
         final long group_num = tox_group_by_groupid__wrapper(group_identifier);
-        if (!GroupFileHolderServe.weighs(group_num, group_identifier))
+        if (!GroupFileHolderServe.weighs(group_num, group_identifier)
+            && !OutgoingAttachmentQueue.decidedInGroup(group_identifier))
         {
             return false;
         }

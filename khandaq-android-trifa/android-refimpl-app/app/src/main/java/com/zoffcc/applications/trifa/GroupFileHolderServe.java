@@ -676,6 +676,31 @@ final class GroupFileHolderServe
         }
 
         /**
+         * KHANDAQ (GRP-28, section 12 rule 7, 30.12.2026): as {@link #admits}, for a send of a file that rule 7
+         * decided for in this run (OutgoingAttachmentQueue.captionWakes): the member is weighed as in a group whose
+         * privacy reads as private and whose history for new members this device does not hold Visible, however the
+         * group reads now. Not for a null key, nor when what it weighs cannot be read.
+         */
+        boolean admitsAsDecided(@Nullable final String memberKey)
+        {
+            try
+            {
+                final Case c = new Case();
+                c.alone = true;
+                c.own = true;
+                c.privateGroup = true;
+                c.visible = false;
+                weigh(device, c, memberKey);
+                return (memberKey != null) && (answer(c) == AUTHOR);
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "ownSend:admitsAsDecided:EE:" + e.getMessage());
+                return false;
+            }
+        }
+
+        /**
          * What rule 7 weighs of the member of {@code key} for the file of this send: the time this device first ran
          * with the rule and the member's first sight, read once in the send, and a ban of it.
          */

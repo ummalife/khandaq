@@ -34,6 +34,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
@@ -92,9 +93,12 @@ import static org.junit.Assert.assertTrue;
  * brings up, near it or far off, takes TalkBack's focus that stood on the quote as it glows, which a focus elsewhere
  * and a keyboard's do not follow (APP-13 a11); and the line under the field of a chat, as its panels make it, says
  * plain words once by itself as it shows them, nothing of words that end on their way, and words with Details by an
- * announcement (APP-13 a14). No profile is made, so Tox never starts and a request never goes: UDP
- * and the local network are off before the app's first start, and the card's actions are the test's, which only write
- * down what was asked. No call is made and no camera opens: the call's own layout stands over the app's first screen.
+ * announcement (APP-13 a14). The card of a link, drawn again in place (APP-15 level 6), keeps the focus on an Add whose
+ * request fails, TalkBack's or a keyboard's, and says why once, by the line under it, and not again as the same link
+ * comes, as the whole ID shows and as the card comes back from a screen over it, giving the focus to no control then.
+ * No profile is made, so Tox never starts and a request never goes: UDP and the local network are off before the app's
+ * first start, and the card's actions are the test's, which only write down what was asked and answer Add as the test
+ * says. No call is made and no camera opens: the call's own layout stands over the app's first screen.
  */
 @RunWith(AndroidJUnit4.class)
 public class SpokenPlacesDeviceTest
@@ -123,6 +127,9 @@ public class SpokenPlacesDeviceTest
     private static final long JUMP_MS = 2500L;
     /** Past the words a view keeps for a screen reader (SpokenOnce.SAYING_MS), so each show stands alone. */
     private static final long AFTER_MS = SpokenOnce.SAYING_MS + 500L;
+    /** The words of the test's probe in the window of the card: before a screen comes over the card, and after it. */
+    private static final String PROBE_ONE = "way back probe one";
+    private static final String PROBE_TWO = "way back probe two";
     /** The ids AirCallStageController finds in its screen. */
     private static final int[] CALL_IDS = {R.id.calling_activity_top_viewgroup, R.id.video_view,
                                            R.id.video_box_self_preview_01, R.id.camera_surfaceview,
@@ -617,6 +624,171 @@ public class SpokenPlacesDeviceTest
                    first(tapped, s -> s.focused() && hide.equals(s.words)) >= 0);
         assertEquals("the focus stays on Hide the ID", hide, serviceFocusWords());
         assertTrue("nothing else said: " + tapped, told(tapped, s -> true).isEmpty());
+    }
+
+    @Test
+    public void the_card_of_a_link_keeps_talkbacks_focus_on_add_to_contacts_that_fails_and_says_the_failure_once()
+    {
+        final List<String> calls = new ArrayList<>();
+        final String failure = app.getString(R.string.add_friend_failed_not_ready);
+        final LinkCardActivity card = openCard(calls, failure);
+        spoken(true);
+        final TextView add = control(card, LinkCardActivity.ACTION_KEY);
+        final String words = app.getString(R.string.link_card_add);
+        assertEquals(words, onMain(() -> add.getText().toString()));
+        onMain(() -> add.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus on Add to contacts; the service has it on " + serviceFocusWords(),
+                   onMain(add::isAccessibilityFocused));
+        // The person's double tap: TalkBack clicks the node its focus stands on, and the request does not go.
+        final List<Seen> tapped = during(
+                () -> add.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null), () -> "", AFTER_MS);
+        log("Add to contacts that fails on the card of a link, TalkBack's focus on it", tapped);
+        assertEquals("the request asked for once", List.of("add:" + ADDRESS), calls);
+        assertSame("Add to contacts stays the same view, drawn again in place", add,
+                   control(card, LinkCardActivity.ACTION_KEY));
+        assertTrue("Add to contacts on again for another try", onMain(add::isEnabled));
+        assertEquals("TalkBack's focus given to nothing: " + tapped, -1, first(tapped, Seen::focused));
+        final List<Seen> told = told(tapped, s -> failure.equals(s.words));
+        assertEquals("the failure said once: " + tapped, 1, told.size());
+        final Seen said = told.get(0);
+        assertTrue("by the line under Add to contacts, a live region: " + tapped, said.byLiveRegion());
+        assertTrue("seen as it is said: " + tapped, said.visible);
+        assertEquals("the focus stays on Add to contacts", words, serviceFocusWords());
+        assertEquals("nothing announced: " + tapped, -1, first(tapped, Seen::announcement));
+    }
+
+    @Test
+    public void the_card_of_a_link_keeps_a_keyboards_focus_on_add_to_contacts_that_fails_and_says_the_failure_once()
+    {
+        instr.setInTouchMode(false);
+        try
+        {
+            final List<String> calls = new ArrayList<>();
+            final String failure = app.getString(R.string.add_friend_failed_not_ready);
+            final LinkCardActivity card = openCard(calls, failure);
+            final TextView add = control(card, LinkCardActivity.ACTION_KEY);
+            assertFalse("a keyboard's window", onMain(add::isInTouchMode));
+            onMain(add::requestFocus);
+            settle();
+            assertTrue("a keyboard's focus on Add to contacts", onMain(add::isFocused));
+            final List<Seen> seen = listen(() -> "");
+            instr.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+            SystemClock.sleep(AFTER_MS);
+            final List<Seen> entered = stop(seen);
+            log("Enter on Add to contacts that fails on the card of a link", entered);
+            assertEquals("the request asked for once", List.of("add:" + ADDRESS), calls);
+            assertSame("Add to contacts stays the same view, drawn again in place", add,
+                       control(card, LinkCardActivity.ACTION_KEY));
+            assertTrue("Add to contacts on again for another try", onMain(add::isEnabled));
+            assertTrue("a keyboard's focus back on Add to contacts, which Off took it from", onMain(add::isFocused));
+            final List<Seen> told = told(entered, s -> failure.equals(s.words));
+            assertEquals("the failure said once: " + entered, 1, told.size());
+            assertTrue("by the line under Add to contacts, a live region: " + entered, told.get(0).byLiveRegion());
+            assertEquals("nothing announced: " + entered, -1, first(entered, Seen::announcement));
+        }
+        finally
+        {
+            instr.setInTouchMode(true);
+        }
+    }
+
+    @Test
+    public void the_card_of_a_link_given_again_keeps_talkbacks_focus_on_add_to_contacts_and_says_its_failure_not_again()
+    {
+        final String failure = app.getString(R.string.add_friend_failed_not_ready);
+        final LinkCardActivity card = openCard(new ArrayList<>(), failure);
+        spoken(true);
+        final TextView add = failedAdd(card, failure);
+        final TextView line = lineUnder(add);
+        // The same link opened again comes to the card in front (LinkCardActivity.onNewIntent), which stays.
+        final Intent again = new Intent(app, LinkCardActivity.class).putExtra(LinkCardActivity.EXTRA_TEXT, cardLink());
+        final List<Seen> came = during(() -> instr.callActivityOnNewIntent(card, again), () -> "", AFTER_MS);
+        log("The same link again on its card, the failure under Add to contacts, TalkBack's focus on it", came);
+        assertSame("Add to contacts stays the same view, drawn again in place", add,
+                   control(card, LinkCardActivity.ACTION_KEY));
+        assertEquals("TalkBack's focus given to nothing: " + came, -1, first(came, Seen::focused));
+        assertTrue("the failure not said again: " + came, told(came, s -> failure.equals(s.words)).isEmpty());
+        assertSame("its line stays the same view", line, lineUnder(add));
+        assertEquals("the failure on it", failure, onMain(() -> line.getText().toString()));
+        assertEquals("the focus stays on Add to contacts", app.getString(R.string.link_card_add), serviceFocusWords());
+        assertTrue("nothing else said: " + came, told(came, s -> true).isEmpty());
+    }
+
+    @Test
+    public void the_card_of_a_link_showing_the_whole_id_says_the_failure_under_add_to_contacts_not_again()
+    {
+        final String failure = app.getString(R.string.add_friend_failed_not_ready);
+        final LinkCardActivity card = openCard(new ArrayList<>(), failure);
+        spoken(true);
+        failedAdd(card, failure);
+        final TextView show = control(card, LinkCardActivity.ID_KEY);
+        assertEquals(app.getString(R.string.link_card_show_id), onMain(() -> show.getText().toString()));
+        onMain(() -> show.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        assertTrue("TalkBack's focus on Show the whole ID; the service has it on " + serviceFocusWords(),
+                   onMain(show::isAccessibilityFocused));
+        final String hide = app.getString(R.string.link_card_hide_id);
+        final List<Seen> tapped = during(
+                () -> show.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null), () -> "", AFTER_MS);
+        log("Show the whole ID on the card of a link, the failure under Add to contacts, TalkBack's focus on it",
+            tapped);
+        final TextView now = control(card, LinkCardActivity.ID_KEY);
+        assertEquals(hide, onMain(() -> now.getText().toString()));
+        assertTrue("TalkBack's focus given to Hide the ID in its place: " + tapped,
+                   first(tapped, s -> s.focused() && hide.equals(s.words)) >= 0);
+        assertTrue("the failure not said again: " + tapped, told(tapped, s -> failure.equals(s.words)).isEmpty());
+        assertEquals("the focus stays on Hide the ID", hide, serviceFocusWords());
+        assertTrue("nothing else said: " + tapped, told(tapped, s -> true).isEmpty());
+    }
+
+    @Test
+    public void the_card_of_a_link_back_from_a_screen_over_it_gives_no_focus_and_says_the_failure_not_again()
+    {
+        final String failure = app.getString(R.string.add_friend_failed_not_ready);
+        final LinkCardActivity card = openCard(new ArrayList<>(), failure);
+        spoken(true);
+        final TextView add = failedAdd(card, failure);
+        final TextView line = lineUnder(add);
+        final ActivityScenario<? extends Activity> opened = scenario;
+        assertNotNull("the card's scenario", opened);
+        // The events of every window shown, as TalkBack gets them: the card draws again in its onResume while the
+        // test's screen may still be the active window, the one window whose changes a service gets without the flag.
+        final boolean everyWindowBefore = everyWindow(true);
+        try
+        {
+            final TextView probe = probe(card);
+            // A screen of the test's floats over the card and goes: the card paused under it, still seen, and
+            // resumed (LinkCardActivity.onResume draws it again), never stopped. The probe's change after it is
+            // heard as the card's own changes are, or the way back is not.
+            final List<Seen> seen = listen(() -> "");
+            opened.moveToState(Lifecycle.State.STARTED);
+            opened.moveToState(Lifecycle.State.RESUMED);
+            instr.runOnMainSync(() -> probe.setText(PROBE_TWO));
+            SystemClock.sleep(AFTER_MS);
+            final List<Seen> back = stop(seen);
+            log("The card of a link back from a screen over it, the failure under Add to contacts, "
+                + "TalkBack's focus on it", back, "the service's focus on '" + serviceFocusWords() + "'");
+            assertTrue("UNREADABLE: the way back not heard: " + back,
+                       first(back, s -> s.byLiveRegion() && PROBE_TWO.equals(s.words)) >= 0);
+            assertSame("Add to contacts stays the same view, drawn again in place", add,
+                       control(card, LinkCardActivity.ACTION_KEY));
+            assertEquals("TalkBack's focus given to nothing: " + back, -1, first(back, Seen::focused));
+            assertTrue("the failure not said again: " + back, told(back, s -> failure.equals(s.words)).isEmpty());
+            assertSame("its line stays the same view", line, lineUnder(add));
+            assertEquals("the failure on it", failure, onMain(() -> line.getText().toString()));
+            // The card back gives the focus to no control. Getting every window as TalkBack does, the test saw
+            // Android 9 leave it on Add; a run before, without the flag, read nothing on one build, maybe as Android
+            // then holds it in the active window alone (an assumption: mAccessibilityFocusOnlyInActiveWindow).
+            final String focus = serviceFocusWords();
+            assertTrue("TalkBack's focus on Add to contacts or on nothing, on no other control: " + focus,
+                       app.getString(R.string.link_card_add).equals(focus) || "nothing".equals(focus));
+            assertTrue("nothing else said: " + back, told(back, s -> !ofProbe(s)).isEmpty());
+        }
+        finally
+        {
+            everyWindow(everyWindowBefore);
+        }
     }
 
     @Test
@@ -1435,7 +1607,16 @@ public class SpokenPlacesDeviceTest
      */
     private LinkCardActivity openCard(final List<String> calls)
     {
-        final String link = KhandaqLink.buildLink(KhandaqLink.KIND_PERSON, ADDRESS, null);
+        return openCard(calls, null);
+    }
+
+    /**
+     * {@link #openCard(List)} with its Add to contacts answered by {@code failure}: why the request did not go, as the
+     * app's Add tells it; null for a request that went.
+     */
+    private LinkCardActivity openCard(final List<String> calls, @Nullable final String failure)
+    {
+        final String link = cardLink();
         final Intent open = new Intent(app, LinkCardActivity.class).putExtra(LinkCardActivity.EXTRA_TEXT, link);
         final ActivityScenario<LinkCardActivity> opened = ActivityScenario.launch(open);
         scenario = opened;
@@ -1450,7 +1631,8 @@ public class SpokenPlacesDeviceTest
                 handler.removeCallbacksAndMessages(null);
             }
             setField(card.get(), LinkCardActivity.class, "model",
-                     new LinkCardModel(link, target -> KhandaqLink.RELATION_NONE, () -> SELF_KEY, written(calls)));
+                     new LinkCardModel(link, target -> KhandaqLink.RELATION_NONE, () -> SELF_KEY,
+                                       written(calls, failure)));
             call(card.get(), LinkCardActivity.class, "render", new Class<?>[0], new Object[0], failed);
         });
         assertNull("the card drawn with the test's actions", failed.get());
@@ -1458,8 +1640,17 @@ public class SpokenPlacesDeviceTest
         return card.get();
     }
 
-    /** Actions of the card of a link that only write down what was asked of them. */
-    private static LinkCardModel.Actions written(final List<String> calls)
+    /** The link of the test's card: of the person of ADDRESS, with no name. */
+    private static String cardLink()
+    {
+        return KhandaqLink.buildLink(KhandaqLink.KIND_PERSON, ADDRESS, null);
+    }
+
+    /**
+     * Actions of the card of a link that only write down what was asked of them; Add to contacts answers
+     * {@code failure}, null as for a request that went.
+     */
+    private static LinkCardModel.Actions written(final List<String> calls, @Nullable final String failure)
     {
         return new LinkCardModel.Actions()
         {
@@ -1468,7 +1659,7 @@ public class SpokenPlacesDeviceTest
             public String addContact(final String toxId)
             {
                 calls.add("add:" + toxId);
-                return null;
+                return failure;
             }
 
             @Override
@@ -1509,6 +1700,85 @@ public class SpokenPlacesDeviceTest
         final View found = onMain(() -> AirFocusKeep.find(card.getWindow().getDecorView(), key));
         assertTrue("the control " + key + " on the card", found instanceof TextView);
         return (TextView) found;
+    }
+
+    /**
+     * The line AirUi.sayUnder puts under {@code control}: the next view of the column that holds it, a text marked as
+     * that line; null for none. Read on the main thread.
+     */
+    @Nullable
+    private static TextView lineUnder(final View control)
+    {
+        return onMain(() -> {
+            View child = control;
+            ViewParent parent = control.getParent();
+            while (parent instanceof ViewGroup)
+            {
+                if ((parent instanceof LinearLayout)
+                    && (((LinearLayout) parent).getOrientation() == LinearLayout.VERTICAL))
+                {
+                    final LinearLayout column = (LinearLayout) parent;
+                    final View next = column.getChildAt(column.indexOfChild(child) + 1);
+                    return ((next instanceof TextView) && Boolean.TRUE.equals(next.getTag(R.id.air_note_under)))
+                           ? (TextView) next : null;
+                }
+                child = (View) parent;
+                parent = parent.getParent();
+            }
+            return null;
+        });
+    }
+
+    /**
+     * Add to contacts of {@code card} double tapped with TalkBack's focus on it, its request answered by
+     * {@code failure}, and the screen at rest after it: the failure said and its time over. Gives Add as it stands
+     * then, with TalkBack's focus on it and the failure on the line under it.
+     */
+    private static TextView failedAdd(final LinkCardActivity card, final String failure)
+    {
+        final TextView add = control(card, LinkCardActivity.ACTION_KEY);
+        assertEquals(app.getString(R.string.link_card_add), onMain(() -> add.getText().toString()));
+        onMain(() -> add.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        settle();
+        instr.runOnMainSync(() -> add.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
+        SystemClock.sleep(AFTER_MS);
+        settle();
+        final TextView now = control(card, LinkCardActivity.ACTION_KEY);
+        assertTrue("TalkBack's focus on Add to contacts, the failure under it; the service has it on "
+                   + serviceFocusWords(), onMain(now::isAccessibilityFocused));
+        final TextView line = lineUnder(now);
+        assertNotNull("a line under Add to contacts", line);
+        assertEquals("the failure on the line under Add to contacts", failure,
+                     onMain(() -> line.getText().toString()));
+        return now;
+    }
+
+    /**
+     * A probe of the test's own in the window of {@code card}: a text in its content over the card, out of the card's
+     * column, a polite live region showing PROBE_ONE, taken away after the test (allAway). A change of it is told from
+     * the card's window as the card's own changes are.
+     */
+    private TextView probe(final LinkCardActivity card)
+    {
+        final TextView probe = onMain(() -> {
+            final TextView made = new TextView(card);
+            made.setText(PROBE_ONE);
+            made.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            takeAway(put);
+            put = made;
+            card.addContentView(made, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                   ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                   Gravity.BOTTOM));
+            return made;
+        });
+        settle();
+        return probe;
+    }
+
+    /** Whether {@code seen} is of the test's probe ({@link #probe(LinkCardActivity)}), by its words. */
+    private static boolean ofProbe(final Seen seen)
+    {
+        return PROBE_ONE.equals(seen.words) || PROBE_TWO.equals(seen.words);
     }
 
     /**
@@ -1630,6 +1900,12 @@ public class SpokenPlacesDeviceTest
         Log.i(TAG, "spoken place: " + what + ": " + seen.size() + " events " + seen);
     }
 
+    /** {@link #log}, with what the test read before its checks ({@code read}) after the number of the events. */
+    private static void log(final String what, final List<Seen> seen, final String read)
+    {
+        Log.i(TAG, "spoken place: " + what + ": " + seen.size() + " events (" + read + ") " + seen);
+    }
+
     /** The view id TalkBack's focus stands on, as the service finds it. */
     @NonNull
     private static String serviceFocus()
@@ -1692,6 +1968,32 @@ public class SpokenPlacesDeviceTest
                 Context.ACCESSIBILITY_SERVICE);
         assertTrue("touch exploration " + onOff(on) + " for the app",
                    waitFor(() -> manager.isEnabled() && manager.isTouchExplorationEnabled() == on, 5_000L));
+    }
+
+    /**
+     * The events of every window shown for the test's UiAutomation (FLAG_RETRIEVE_INTERACTIVE_WINDOWS), as TalkBack
+     * gets them, or those of the active window alone, as the class asks (theNetworkOffAndAPhoto): that flag alone
+     * changes. Gives whether it was on.
+     */
+    private static boolean everyWindow(final boolean on)
+    {
+        final AccessibilityServiceInfo info = ui.getServiceInfo();
+        final boolean was = (info.flags & AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS) != 0;
+        if (was == on)
+        {
+            return was;
+        }
+        if (on)
+        {
+            info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        }
+        else
+        {
+            info.flags &= ~AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        }
+        ui.setServiceInfo(info);
+        settle();
+        return was;
     }
 
     /** The system's animations on or off, and the app seeing it so. */

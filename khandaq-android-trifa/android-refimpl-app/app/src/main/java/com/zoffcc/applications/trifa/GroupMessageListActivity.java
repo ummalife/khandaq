@@ -3259,15 +3259,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                             HelperGeneric.logI(TAG, "add_outgoing_file:add_outgoing_file:thread_01");
                             final String send_group_id =
                                     MainActivity.group_message_list_activity.get_current_group_id();
-                            final GroupOutgoingFileHandle handle = OutgoingMedia.sendingAsFiles(as_files, () -> {
+                            // KHANDAQ (30.12.2026): add_outgoing_file starts the send itself
+                            // (startTransferImmediately); a second start after it sent a file of one packet twice
+                            // once the first had gone.
+                            OutgoingMedia.sendingAsFiles(as_files, () -> {
                                 return add_outgoing_file(c, send_group_id, data.getData().toString(), fileName_,
                                                          data.getData(), 0, false, activity_group_num, false, true,
                                                          reply);
                             });
-                            if (handle != null)
-                            {
-                                HelperGroup.start_group_file_send_by_hash(handle.groupId, handle.msgIdHash);
-                            }
                         }
                     };
                     t.start();
@@ -3328,15 +3327,14 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                                     break;
                                 }
                             }
-                            final GroupOutgoingFileHandle handle = OutgoingMedia.sendingAsFiles(as_files, () -> {
+                            // KHANDAQ (30.12.2026): add_outgoing_file starts the send itself
+                            // (startTransferImmediately); a second start after it sent a file of one packet twice
+                            // once the first had gone.
+                            OutgoingMedia.sendingAsFiles(as_files, () -> {
                                 return add_outgoing_file(c, groupid_local, data.getData().toString(), fileName_,
                                                          data.getData(), 0, false, activity_group_num, false, true,
                                                          into_topic);
                             });
-                            if (handle != null)
-                            {
-                                HelperGroup.start_group_file_send_by_hash(handle.groupId, handle.msgIdHash);
-                            }
                         }
                     };
                     t2.start();

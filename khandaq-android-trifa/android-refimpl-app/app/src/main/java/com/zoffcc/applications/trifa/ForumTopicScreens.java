@@ -25,6 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 
 import org.khandaq.messenger.R;
 
@@ -436,7 +437,8 @@ final class ForumTopicScreens
      * takes nothing of ours: it is held closed, and the role toxcore gives us now manages none (12.1); a founder and a
      * moderator still write in it. General, a topic not held or held open, and a role toxcore does not say yet take
      * what we write, as a group does. From memory on the main thread (nothing while the topics are not read; the screen
-     * of the group reads them, ForumTopicScreens.READS), read off it; the role is asked only of a topic closed.
+     * of the group reads them, ForumTopicScreens.READS), read off it; the role is asked only of a topic closed. A
+     * send whose place was chosen before reads it with {@link #readClosedToUs}.
      */
     static boolean closedToUs(@Nullable final String groupId, @Nullable final String topicId)
     {
@@ -458,6 +460,31 @@ final class ForumTopicScreens
         }
         final int role = selfRole.getAsInt();
         return AirGroupModel.isKnownRole(role) && !GroupPhotoRules.isManager(role);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md section 5, rules 53 and 60): {@link #closedToUs} as a send whose
+     * place was chosen before reads it just before it goes, off the main thread: from what is held now ({@link #held},
+     * the read of the screen of a topic), whatever the main thread kept, with our role asked as closedToUs asks it. The
+     * main thread holds nothing of a group whose topics changed while its screen was closed. A read that fails counts
+     * as closed: what could not be read is never taken as open.
+     */
+    @WorkerThread
+    static boolean readClosedToUs(@Nullable final String groupId, @Nullable final String topicId)
+    {
+        if (!ForumTopicRules.isTopicId(topicId))
+        {
+            return false;
+        }
+        try
+        {
+            return closedTo(held(groupId).get(topicId), () -> AirGroupPanel.selfRole(groupId));
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "readClosedToUs:EE:" + e.getClass().getSimpleName());
+            return true;
+        }
     }
 
     /**

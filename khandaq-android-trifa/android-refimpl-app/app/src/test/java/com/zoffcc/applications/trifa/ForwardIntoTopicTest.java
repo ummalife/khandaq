@@ -349,9 +349,17 @@ public class ForwardIntoTopicTest
         assertInOrder(bare(body(send, "private AirForwardTargets.Outcome toGroup(")),
                       "finalStringrefusal=AirForwardPicker.groupRefusal(app,groupId);",
                       "finalStringtopic=chat.topic();",
-                      "if(ForumTopicScreens.closedToUs(groupId,topic)){returnnewAirForwardTargets.Outcome(chat.id,"
+                      "if(closed.contains(chat.id)){returnnewAirForwardTargets.Outcome(chat.id,"
                       + "chat.title,false,app.getString(R.string.forum_topic_closed));}",
                       "toGroupInOrder(sends,newAppGroupWire(app,groupId,topic),main::post);");
+        // Rule 60: the topics chosen are read off the main thread once the messages are read, before the send is
+        // posted to it, and the send decides by that read (TopicClosedSinceTest): the main thread holds nothing of a
+        // group whose topics changed while its screen was closed.
+        assertInOrder(bare(body(send, "static void send(final Context context, final Source source,")),
+                      "ready.add(readyOf(app,pick,source.group));", "finalSet<String>closed=closedPlaces(chosen);",
+                      "main.post(()->sendReady(context,ready,chosen,comment,closed));", "\"khandaq-forward\"");
+        assertInOrder(bare(body(send, "static void sendReady(final Context context, final List<Ready> ready,")),
+                      "newAppSink(context.getApplicationContext(),closed)");
         final String wire = bare(body(send, "private static final class AppGroupWire implements GroupWire"));
         assertInOrder(wire, "this.topic=topic;",
                       "MediaSendPreviewHelper.sendGroupCaption(app,groupId,text,0L,topic)",
@@ -435,13 +443,13 @@ public class ForwardIntoTopicTest
         final String many = body(share, "voidhandleSendMultipleImages(Intentintent,Stringid,inttype)");
         assertTrue(many, many.startsWith("{finalForumTopicPlaceplace=sharePlace;"));
         assertInOrder(many, "if(openPreview(imageUris,id,type,place)){return;}",
-                      "holdThen(imageUris,held->sendShared(held,id,type,place));");
+                      "holdThen(imageUris,id,place,held->sendShared(held,id,type,place));");
         assertInOrder(body(share, "privatebooleanopenPreview("),
                       "previewChatId=id;previewChatType=type;previewPlace=place;",
                       "previewChatId=null;previewPlace=null;returnfalse;");
         assertInOrder(body(share, "privatevoidonPreviewResult("),
                       "finalForumTopicPlaceplace=previewPlace;previewPlace=null;previewChatId=null;",
-                      "holdThen(uris,held->sendPreviewed(id,type,place,data,held));");
+                      "holdThen(uris,id,place,held->sendPreviewed(id,type,place,data,held));");
         assertInOrder(body(share, "privatevoidsendPreviewed("),
                       "if(held.uris.isEmpty()){openChosen(id,type,place);finishUnlessNewerShare();return;}",
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,-1,id,"
@@ -506,7 +514,9 @@ public class ForwardIntoTopicTest
     /**
      * Rule 60 and section 8: files shared into a topic closed to us since it was chosen take nothing, as a forward into
      * it: before the question of a long send, the files held for them are closed, and the place opens with "The topic
-     * is closed" under its field. General and a group without topics are never closed.
+     * is closed" under its field. Whether it is closed is read off the main thread as the files are opened (holdThen,
+     * TopicClosedSinceTest): the main thread holds nothing of a group whose topics changed while its screen was
+     * closed. General and a group without topics are never closed.
      */
     @Test
     public void files_shared_into_a_topic_closed_since_take_nothing_and_its_place_says_so()
@@ -514,13 +524,14 @@ public class ForwardIntoTopicTest
         final String share = bare(read(JAVA + "ShareActivity.java"));
         final String closed = "if(closedSince(id,place,held)){";
         assertInOrder(body(share, "voidhandleSendImage(Intentintent,Stringid,inttype)"),
-                      closed + "this.finish();return;}", "GroupLongSend.sendOrAsk(this,id,one,");
+                      "holdThen(one,id,place,held->{", closed + "this.finish();return;}",
+                      "GroupLongSend.sendOrAsk(this,id,one,");
         assertInOrder(body(share, "privatevoidsendShared("), closed + "this.finish();return;}",
                       "GroupLongSend.sendOrAsk(this,id,shared,");
         assertInOrder(body(share, "privatevoidsendPreviewed("), closed + "finishUnlessNewerShare();return;}",
                       "MediaSendPreviewHelper.handlePreviewResult(this,data,MediaSendPreviewHelper.TARGET_GROUP,");
         assertEquals(3, occurrences(share, "closedSince(id,place,held)"));
-        assertEquals("{if(!ForumTopicScreens.closedToUs(id,topicOf(place))){returnfalse;}held.release();"
+        assertEquals("{if(!held.placeClosed){returnfalse;}held.release();"
                      + "AirComposerNotice.sayOnReturn(getString(R.string.forum_topic_closed),false);"
                      + "GroupMessageListActivity.show_messagelist_for_id(this,id,null,place);returntrue;}",
                      body(share, "privatebooleanclosedSince("));

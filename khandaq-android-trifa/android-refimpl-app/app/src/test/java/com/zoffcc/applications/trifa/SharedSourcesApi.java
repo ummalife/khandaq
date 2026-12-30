@@ -9,6 +9,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -158,26 +159,50 @@ final class SharedSourcesApi
                           final CharSequence notSent, final Consumer<Object> sent)
     {
         final Class<?> sending = type("SharedSources$Sending");
-        final Object send = Proxy.newProxyInstance(sending.getClassLoader(), new Class<?>[]{sending},
-                                                   (proxy, method, args) -> {
-                                                       if ("send".equals(method.getName()))
-                                                       {
-                                                           sent.accept(args[0]);
-                                                           return null;
-                                                       }
-                                                       if ("toString".equals(method.getName()))
-                                                       {
-                                                           return "sent";
-                                                       }
-                                                       return null;
-                                                   });
         return call(method(sources(), "prepare", Activity.class, List.class, long.class, CharSequence.class,
-                           sending), null, screen, uris, timeoutMs, notSent, send);
+                           sending), null, screen, uris, timeoutMs, notSent, sending(sending, sent));
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): SharedSources.prepare with {@code placeClosed}, the read
+     * of whether the place its files go to is closed to us, asked off the main thread; as above otherwise.
+     */
+    static Object prepare(final Activity screen, final List<Uri> uris, final long timeoutMs,
+                          final CharSequence notSent, final BooleanSupplier placeClosed, final Consumer<Object> sent)
+    {
+        final Class<?> sending = type("SharedSources$Sending");
+        return call(method(sources(), "prepare", Activity.class, List.class, long.class, CharSequence.class,
+                           BooleanSupplier.class, sending), null, screen, uris, timeoutMs, notSent, placeClosed,
+                    sending(sending, sent));
+    }
+
+    /** A SharedSources.Sending that hands what it gets to {@code sent}. */
+    private static Object sending(final Class<?> sending, final Consumer<Object> sent)
+    {
+        return Proxy.newProxyInstance(sending.getClassLoader(), new Class<?>[]{sending},
+                                      (proxy, method, args) -> {
+                                          if ("send".equals(method.getName()))
+                                          {
+                                              sent.accept(args[0]);
+                                              return null;
+                                          }
+                                          if ("toString".equals(method.getName()))
+                                          {
+                                              return "sent";
+                                          }
+                                          return null;
+                                      });
     }
 
     static List<Uri> uris(final Object prepared)
     {
         return field(type("SharedSources$Prepared"), prepared, "uris");
+    }
+
+    /** Whether the place of the files was read closed to us as they were opened (SharedSources.Prepared). */
+    static boolean placeClosed(final Object prepared)
+    {
+        return SharedSourcesApi.<Boolean>field(type("SharedSources$Prepared"), prepared, "placeClosed");
     }
 
     static int failed(final Object prepared)

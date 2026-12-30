@@ -31,6 +31,8 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
@@ -237,9 +239,22 @@ public class ShareActivity extends KqActivity
         {
             final List<AirForwardSend.Ready> ready = Collections.singletonList(
                     AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, text, text));
-            // A chat that opens opens from this screen, which closes now.
-            AirForwardSend.sendReady(this, ready, chats, comment);
-            finishUnlessNewerShare();
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): the topics chosen, read off the main thread first
+            // (AirForwardSend.closedPlaces). A chat that opens opens from this screen, which closes then.
+            final android.content.Context app = getApplicationContext();
+            final Thread read = new Thread(() -> {
+                final Set<String> closed = AirForwardSend.closedPlaces(chats);
+                runOnUiThread(() -> {
+                    final android.content.Context where = (isFinishing() || isDestroyed()) ? app : ShareActivity.this;
+                    AirForwardSend.sendReady(where, ready, chats, comment, closed);
+                    if (!isFinishing() && !isDestroyed())
+                    {
+                        finishUnlessNewerShare();
+                    }
+                });
+            }, "khandaq-share-words");
+            read.setDaemon(true);
+            read.start();
             return;
         }
         final ArrayList<Uri> safe = new ArrayList<>();
@@ -266,11 +281,14 @@ public class ShareActivity extends KqActivity
                 copied += one.files.size();
             }
             final boolean someLost = copied < safe.size();
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): the topics chosen, read here, once the files are
+            // copied (AirForwardSend.closedPlaces).
+            final Set<String> closed = AirForwardSend.closedPlaces(chats);
             runOnUiThread(() -> {
                 final android.content.Context where = (isFinishing() || isDestroyed()) ? app : ShareActivity.this;
                 if (!ready.isEmpty())
                 {
-                    AirForwardSend.sendReady(where, ready, chats, comment);
+                    AirForwardSend.sendReady(where, ready, chats, comment, closed);
                 }
                 if (someLost)
                 {
@@ -636,7 +654,7 @@ public class ShareActivity extends KqActivity
             final List<Uri> one = Collections.singletonList(imageUri);
             if (type == 0)
             {
-                holdThen(one, held -> {
+                holdThen(one, id, null, held -> {
                     if (!held.uris.isEmpty())
                     {
                         // Intent { dat=content://com.android.providers.media.documents/document/image:12345 flg=0x43 }
@@ -651,7 +669,7 @@ public class ShareActivity extends KqActivity
             }
             else if (type == 2)
             {
-                holdThen(one, held -> {
+                holdThen(one, id, place, held -> {
                     if (held.uris.isEmpty())
                     {
                         openChosen(id, type, place);
@@ -700,7 +718,7 @@ public class ShareActivity extends KqActivity
                 return;
             }
             // KHANDAQ (SYS-01): opened first, while this screen may read them (holdThen).
-            holdThen(imageUris, held -> sendShared(held, id, type, place));
+            holdThen(imageUris, id, place, held -> sendShared(held, id, type, place));
         }
     }
 
@@ -790,7 +808,7 @@ public class ShareActivity extends KqActivity
                                         : data.getParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST);
             if ((uris != null) && !uris.isEmpty())
             {
-                holdThen(uris, held -> sendPreviewed(id, type, place, data, held));
+                holdThen(uris, id, place, held -> sendPreviewed(id, type, place, data, held));
                 return;
             }
         }
@@ -851,14 +869,18 @@ public class ShareActivity extends KqActivity
      * sending came later, on the threads that stage them once the chat is open, and the provider refused them. This
      * screen says it prepares them meanwhile; {@code send} gets those opened, in their order. One that could not be
      * opened, or not within SharedSources.OPEN_TIMEOUT_MS, does not go, and the chat that opens says so. When this
-     * screen closes first, or a newer share comes, nothing goes, and what was opened is closed.
+     * screen closes first, or a newer share comes, nothing goes, and what was opened is closed. KHANDAQ (GRP-16,
+     * docs/DESIGN-group-topics.md rule 60): {@code place}, the place chosen for the group {@code id}, null for none
+     * and for a person: whether its topic is closed to us is read as they are opened, off the main thread
+     * (closedRead), for closedSince.
      */
-    private void holdThen(final List<Uri> uris, final SharedSources.Sending send)
+    private void holdThen(final List<Uri> uris, final String id, @Nullable final ForumTopicPlace place,
+                          final SharedSources.Sending send)
     {
         stopPreparing();
         t1.setText(R.string.air_file_preparing);
         preparing = SharedSources.prepare(this, uris, SharedSources.OPEN_TIMEOUT_MS,
-                                          getString(R.string.air_file_prepare_failed), held -> {
+                                          getString(R.string.air_file_prepare_failed), closedRead(id, place), held -> {
                     preparing = null;
                     try
                     {
@@ -934,13 +956,14 @@ public class ShareActivity extends KqActivity
     /**
      * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60, docs/DESIGN-forward-multi.md section 8): files shared
      * into a topic closed to us since it was chosen take nothing, as a forward into it: the files held for them are
-     * closed, and the place opens with "The topic is closed" under its field. False for General, a group without
-     * topics and a topic open to us, where they go.
+     * closed, and the place opens with "The topic is closed" under its field. As their preparation read it off the
+     * main thread while they were opened (holdThen): the main thread holds nothing of a group whose topics changed
+     * while its screen was closed. False for General, a group without topics and a topic open to us, where they go.
      */
     private boolean closedSince(final String id, @Nullable final ForumTopicPlace place,
                                 final SharedSources.Prepared held)
     {
-        if (!ForumTopicScreens.closedToUs(id, topicOf(place)))
+        if (!held.placeClosed)
         {
             return false;
         }
@@ -958,6 +981,22 @@ public class ShareActivity extends KqActivity
     static String topicOf(@Nullable final ForumTopicPlace place)
     {
         return (place == null) ? null : place.topic;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): the read of whether the topic of {@code place} in the
+     * group {@code id} is closed to us, for off the main thread as the files go (SharedSources.prepare), as the screen
+     * of a topic reads it (ForumTopicScreens.readClosedToUs); null for General, a group without topics and a person.
+     */
+    @Nullable
+    static BooleanSupplier closedRead(@Nullable final String id, @Nullable final ForumTopicPlace place)
+    {
+        final String topic = topicOf(place);
+        if ((id == null) || !ForumTopicRules.isTopicId(topic))
+        {
+            return null;
+        }
+        return () -> ForumTopicScreens.readClosedToUs(id, topic);
     }
 
     @Override

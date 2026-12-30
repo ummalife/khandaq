@@ -639,10 +639,10 @@ receive through the same callbacks §5 already covers.
   a name with digits differs between v1 and v2 ("Ali92": `Ali` and `Ali92`), so a mention of it across
   the two stays plain text: the block is taken off, the @text is readable, the message is stored, shown
   and notified as any message of the group. What is lost is what only a mention does: it stands out,
-  and it breaks the mute of a group (Android and the desktop ask for the derived handle here; iOS
-  breaks the mute by the key alone). A handle of a name with a hyphen or an apostrophe is the same on
-  both. No alternative handle of v1 is accepted: that would let a sender mention someone by a name
-  they do not have.
+  and it breaks the mute of a group (the key alone does not: with our key now every client asks for
+  a handle of ours, DESIGN-group-mentions-hidden.md section 1). A handle of a name with a hyphen or an
+  apostrophe is the same on both. No alternative handle of v1 is accepted: that would let a sender
+  mention someone by a name they do not have.
 - An updated client never sends an invalid new name, but keeps a legacy one until the person fixes it
   (§3.5).
 - Names stored by older versions are cleaned on read (§5.4); no database migration.

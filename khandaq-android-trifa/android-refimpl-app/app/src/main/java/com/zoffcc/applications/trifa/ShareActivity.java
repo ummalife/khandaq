@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.Toolbar;
 
@@ -77,6 +78,30 @@ public class ShareActivity extends KqActivity
      */
     @Nullable
     private ForumTopicPlace sharePlace = null;
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 6): the send to several chats and the sheet Forward of what
+     * came of it, over this screen until that sheet is closed, kept when the screen is made anew.
+     */
+    private final ShareTold told = new ShareTold(this, new ShareTold.Screen()
+    {
+        @Override
+        public void list()
+        {
+            handleShare(getIntent());
+        }
+
+        @Override
+        public void tell(final String words, final Runnable closed)
+        {
+            AirForwardPicker.tellHeld(ShareActivity.this, words, closed);
+        }
+
+        @Override
+        public void close()
+        {
+            finishUnlessNewerShare();
+        }
+    });
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -95,7 +120,7 @@ public class ShareActivity extends KqActivity
         t1.setText(R.string.share_choose_target);
 
         HelperGeneric.logI(TAG, "onCreate");
-        handleShare(getIntent());
+        told.takeUp(savedInstanceState);
     }
 
     /**
@@ -240,18 +265,14 @@ public class ShareActivity extends KqActivity
             final List<AirForwardSend.Ready> ready = Collections.singletonList(
                     AirForwardSend.Ready.text(AirForwardTargets.Fact.Kind.TEXT, text, text));
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): the topics chosen, read off the main thread first
-            // (AirForwardSend.closedPlaces). A chat that opens opens from this screen, which closes then.
+            // (AirForwardSend.closedPlaces). A chat that opens opens from this screen, which closes then; it stays
+            // under the sheet Forward until that is closed (ShareTold, the screen standing then).
             final android.content.Context app = getApplicationContext();
+            final String mark = told.reads();
             final Thread read = new Thread(() -> {
                 final Set<String> closed = AirForwardSend.closedPlaces(chats);
-                runOnUiThread(() -> {
-                    final android.content.Context where = (isFinishing() || isDestroyed()) ? app : ShareActivity.this;
-                    AirForwardSend.sendReady(where, ready, chats, comment, closed);
-                    if (!isFinishing() && !isDestroyed())
-                    {
-                        finishUnlessNewerShare();
-                    }
-                });
+                runOnUiThread(() -> ShareTold.landed(mark, app, (where, done) -> AirForwardSend.sendReady(
+                        where, ready, chats, comment, closed, done)));
             }, "khandaq-share-words");
             read.setDaemon(true);
             read.start();
@@ -273,6 +294,7 @@ public class ShareActivity extends KqActivity
         }
         // This screen stays until the copies are made: the read grant on the shared uris ends with it.
         final android.content.Context app = getApplicationContext();
+        final String mark = told.reads();
         final Thread copy = new Thread(() -> {
             final List<AirForwardSend.Ready> ready = AirForwardSend.sharedFiles(app, safe);
             int copied = 0;
@@ -285,18 +307,11 @@ public class ShareActivity extends KqActivity
             // copied (AirForwardSend.closedPlaces).
             final Set<String> closed = AirForwardSend.closedPlaces(chats);
             runOnUiThread(() -> {
-                final android.content.Context where = (isFinishing() || isDestroyed()) ? app : ShareActivity.this;
-                if (!ready.isEmpty())
-                {
-                    AirForwardSend.sendReady(where, ready, chats, comment, closed);
-                }
+                ShareTold.landed(mark, app, ready.isEmpty() ? null : (where, done) -> AirForwardSend.sendReady(
+                        where, ready, chats, comment, closed, done));
                 if (someLost)
                 {
                     AirComposerNotice.say(app.getString(R.string.air_file_prepare_failed), true);
-                }
-                if (!isFinishing() && !isDestroyed())
-                {
-                    finishUnlessNewerShare();
                 }
             });
         }, "khandaq-share-copy");
@@ -1000,10 +1015,18 @@ public class ShareActivity extends KqActivity
     }
 
     @Override
+    protected void onSaveInstanceState(@NonNull final Bundle outState)
+    {
+        super.onSaveInstanceState(outState);
+        told.save(outState);
+    }
+
+    @Override
     protected void onDestroy()
     {
         // KHANDAQ (SYS-01): closed while its files were being opened: nothing goes, and they are closed.
         stopPreparing();
+        told.gone();
         super.onDestroy();
     }
 

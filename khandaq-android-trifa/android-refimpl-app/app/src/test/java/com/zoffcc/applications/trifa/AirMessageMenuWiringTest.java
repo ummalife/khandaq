@@ -308,7 +308,7 @@ public class AirMessageMenuWiringTest
                                   + "&&MediaAlbumUi.Cell.hereGroup(m);"));
 
         // One sound for the whole forward, once something went.
-        final String told = bare(body(read(JAVA + "AirForwardPicker.java"), "static void told("));
+        final String told = bare(body(read(JAVA + "AirForwardPicker.java"), "static String told("));
         assertTrue(told.contains("if(result.sound){KhandaqSounds.messageSent();}"));
         // A share from another app chooses in the same picker, not in a list of its own.
         final String share = bare(read(JAVA + "ShareActivity.java"));

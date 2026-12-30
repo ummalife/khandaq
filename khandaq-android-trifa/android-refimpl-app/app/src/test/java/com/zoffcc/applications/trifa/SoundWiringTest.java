@@ -68,7 +68,7 @@ public class SoundWiringTest
         // KHANDAQ (inbox #122, G4 of DESIGN-forward-multi.md): to all the chats chosen, once, when something went; an
         // album too (MediaAlbumActions no longer sends it to Saved Messages on its own).
         assertEquals(1, count(code("AirForwardPicker.java"), SENT));
-        assertTrue(flat(body(code("AirForwardPicker.java"), "static void told(")).contains(
+        assertTrue(flat(body(code("AirForwardPicker.java"), "static String told(")).contains(
                 "if (result.sound) { " + SENT + " }"));
         assertFalse(code("AirForwardSend.java").contains("KhandaqSounds"));
     }

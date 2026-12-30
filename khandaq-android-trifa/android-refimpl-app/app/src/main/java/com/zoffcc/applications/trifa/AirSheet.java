@@ -190,13 +190,36 @@ final class AirSheet
      */
     static boolean tell(final Context context, final CharSequence title, final CharSequence words)
     {
+        return tell(context, title, words, null);
+    }
+
+    /**
+     * {@link #tell}, and {@code closed} run once the sheet is gone ({@link #closesThen}). KHANDAQ (GRP-16,
+     * docs/DESIGN-forward-multi.md section 6): a share stands under the sheet of what it came to until it is closed.
+     * False, and {@code closed} not run, when there is no activity to show it on.
+     */
+    static boolean tell(final Context context, final CharSequence title, final CharSequence words,
+                        @Nullable final Runnable closed)
+    {
         final AirSheet sheet = create(context, title, words);
         if (sheet == null)
         {
             return false;
         }
+        closesThen(sheet.dialog, closed);
         sheet.verb(sheet.context.getString(R.string.error_ok_button), false, v -> sheet.dismiss());
         return sheet.show();
+    }
+
+    /**
+     * {@code closed} run once {@code dialog} is gone, and only once, whichever way it went: its verb, Back, a tap
+     * outside, a swipe down, the screen under it gone; each of them ends in its dismiss, and a second dismiss, or one
+     * of a dialog never shown, runs nothing. Main thread.
+     */
+    static void closesThen(final Dialog dialog, @Nullable final Runnable closed)
+    {
+        final AirMenuBlur.Once once = new AirMenuBlur.Once(closed);
+        dialog.setOnDismissListener(d -> once.run());
     }
 
     /**

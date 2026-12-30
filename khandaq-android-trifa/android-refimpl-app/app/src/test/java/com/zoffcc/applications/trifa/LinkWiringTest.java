@@ -75,7 +75,9 @@ public class LinkWiringTest
         assertTrue(share.contains(bare("protected void onNewIntent(Intent intent) { super.onNewIntent(intent);"
                                        + " setIntent(intent);")));
         assertTrue(share.contains(bare("handleShare(intent); }")));
-        assertTrue(share.contains(bare("HelperGeneric.logI(TAG, \"onCreate\"); handleShare(getIntent()); }")));
+        // KHANDAQ (GRP-16): the list opens from onCreate through ShareTold, only for a share not sent yet.
+        assertTrue(share.contains(bare("HelperGeneric.logI(TAG, \"onCreate\"); told.takeUp(savedInstanceState); }")));
+        assertTrue(share.contains(bare("public void list() { handleShare(getIntent()); }")));
         assertFalse(new File(JAVA + "ToxLink.java").exists());
     }
 

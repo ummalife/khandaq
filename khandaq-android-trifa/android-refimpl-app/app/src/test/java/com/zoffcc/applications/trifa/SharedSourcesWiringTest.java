@@ -102,7 +102,7 @@ public class SharedSourcesWiringTest
         assertEquals(1, count(share, "SharedSources.prepare("));
         assertTrue(body(share, "private void stopPreparing()").contains(
                 "if (preparing != null) { preparing.cancel(); preparing = null; }"));
-        assertTrue(share.contains("protected void onDestroy() { stopPreparing(); super.onDestroy(); }"));
+        assertTrue(share.contains("protected void onDestroy() { stopPreparing(); told.gone(); super.onDestroy(); }"));
         assertTrue(body(share, "private void handleShare(final Intent incoming)").startsWith(
                 "private void handleShare(final Intent incoming) { stopPreparing(); intent = incoming;"));
     }

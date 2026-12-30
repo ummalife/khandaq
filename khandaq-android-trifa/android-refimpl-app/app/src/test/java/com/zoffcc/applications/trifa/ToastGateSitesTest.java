@@ -40,6 +40,7 @@ import java.util.stream.Stream;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.robolectric.Shadows.shadowOf;
@@ -173,6 +174,44 @@ public class ToastGateSitesTest
         assertHeldPastItsLife(2);
         assertEquals(AirForwardPicker.toastText(strings, named), ShadowToast.getTextOfLatestToast());
         assertEquals(Toast.LENGTH_LONG, ShadowToast.getLatestToast().getDuration());
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 6): what follows what a forward came to (a share screen
+     * closes) runs once it is said, at once when no sheet holds it: nothing to say, the toast, and the words of a sheet
+     * with no screen to show it on, said by the long toast instead.
+     */
+    @Test
+    public void what_follows_what_a_forward_came_to_runs_once_it_is_said()
+    {
+        final int[] runs = {0};
+        final Runnable done = () -> runs[0]++;
+        final String none = ShareToldApi.told(
+                strings, new AirForwardTargets.Result(null, Collections.emptyList(), false, false),
+                Collections.emptyMap(), done);
+        final int afterNone = runs[0];
+        final List<AirForwardTargets.ToastLine> two = Collections.singletonList(
+                new AirForwardTargets.ToastLine(AirForwardTargets.ToastLine.Kind.FORWARDED, 2, "", ""));
+        final String toast = ShareToldApi.told(strings, new AirForwardTargets.Result(null, two, false, false),
+                                               Collections.emptyMap(), done);
+        final int afterToast = runs[0];
+        final List<AirForwardTargets.ToastLine> named = Collections.singletonList(
+                new AirForwardTargets.ToastLine(AirForwardTargets.ToastLine.Kind.NOT_SENT, 0, "Ample", "offline"));
+        final String instead = ShareToldApi.told(strings, new AirForwardTargets.Result(null, named, true, false),
+                                                 Collections.emptyMap(), done);
+        final int afterInstead = runs[0];
+        // The toast of the forward comes from a thread of its own after 300 ms of the clock on the wall, which the
+        // looper's clock does not wait for: both toasts are waited for before anything is asserted, so that none is
+        // left for the test after this one, whatever fails here.
+        settle(() -> ShadowToast.shownToastCount() == 2);
+        assertNull(none);
+        assertEquals("nothing to say", 1, afterNone);
+        assertNull(toast);
+        assertEquals("the toast", 2, afterToast);
+        assertNull("no screen to show the sheet on", instead);
+        assertEquals("the long toast instead", 3, afterInstead);
+        assertEquals("the toast and the long toast", 2, ShadowToast.shownToastCount());
+        assertEquals(3, runs[0]);
     }
 
     @Test

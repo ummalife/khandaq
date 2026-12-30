@@ -756,6 +756,18 @@ final class AirForwardPicker
     static void told(final Context context, final AirForwardTargets.Result result,
                      final Map<String, AirForwardTargets.Chat> chats)
     {
+        told(context, result, chats, null);
+    }
+
+    /**
+     * {@link #told(Context, AirForwardTargets.Result, Map)}, and KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section
+     * 6): {@code done} run once it is told, when its sheet is gone, else at once; null for nothing. The words of the
+     * sheet that stands, null for none. Main thread.
+     */
+    @Nullable
+    static String told(final Context context, final AirForwardTargets.Result result,
+                       final Map<String, AirForwardTargets.Chat> chats, @Nullable final Runnable done)
+    {
         if (result.sound)
         {
             KhandaqSounds.messageSent();
@@ -768,21 +780,46 @@ final class AirForwardPicker
                 AirComposerNotice.sayOnReturn(words, result.held);
             }
             openChat(context, chats.get(result.open));
-            return;
+            runNow(done);
+            return null;
         }
         if (words.isEmpty())
         {
-            return;
+            runNow(done);
+            return null;
         }
         // SEC-01 (docs/DESIGN-spaces.md 7.1): what a forward came to can come after a lock did; it waits for it to go.
         if (!result.held)
         {
             display_toast(words, false, 300, ToastGate.Keep.UNTIL_UNLOCK);
-            return;
+            runNow(done);
+            return null;
         }
-        if (!AirSheet.tell(context, context.getString(R.string.air_msg_forward), words))
+        return tellHeld(context, words, done) ? words : null;
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 6): the sheet of what a forward came to that names a chat,
+     * {@code words} under Forward, with OK, and {@code done} run once it is gone; the toast instead when no screen can
+     * show it, {@code done} run at once. True when the sheet stands. Main thread.
+     */
+    static boolean tellHeld(final Context context, final String words, @Nullable final Runnable done)
+    {
+        final Runnable once = new AirMenuBlur.Once(done);
+        if (AirSheet.tell(context, context.getString(R.string.air_msg_forward), words, once))
         {
-            ToastGate.show(context.getApplicationContext(), words, Toast.LENGTH_LONG, ToastGate.Keep.UNTIL_UNLOCK);
+            return true;
+        }
+        ToastGate.show(context.getApplicationContext(), words, Toast.LENGTH_LONG, ToastGate.Keep.UNTIL_UNLOCK);
+        once.run();
+        return false;
+    }
+
+    private static void runNow(@Nullable final Runnable done)
+    {
+        if (done != null)
+        {
+            done.run();
         }
     }
 

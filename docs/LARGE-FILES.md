@@ -190,6 +190,10 @@ names, order and place) belong to the settings work (task 19C); this is what eac
   by this rule and under the count; each when it is drawn or its author or a source comes. Android since 27.12.2026
   (`GroupFileRecordClient.COMING_MOST`), iOS since 27.12.2026 too (`kOCTGroupFileRecordFetchesMost`); the desktop
   takes no record yet.
+- **A file that waits tells its sender** (Android, 30.12.2026): a member's group file of more than one chunk that
+  waits here for a tap answers its sender's BEGIN with a STOP, unless that member is hidden here, so that the chunks
+  of that send, which nothing here keeps, stop coming (section 5). The file is not stopped: its tap asks for it as
+  before.
 - A file that would come by itself needs the free space of this section too; without it, it waits with the words of
   section 7.
 - **The choice (SET-10, 13.12.2026).** One choice a client, for a person's file and a group file alike, and nothing
@@ -530,6 +534,17 @@ The transfer is offered again with its id.
   - None goes when the app stops, for a file here whole, or to a sender not in the group. A BEGIN of a file stopped
     or deleted here is answered with a STOP, at most once in 5 s for a file and its sender: a sender keeps a STOP in
     memory only, and one that was away or started again sends the file again.
+  - On Android (30.12.2026) a member's file of more than one chunk that waits here for a tap answers its sender's
+    BEGIN with a STOP too, to that member alone and at most once in 5 s for the file and that member, so that the
+    chunks of that send, which nothing here keeps, stop coming: one the downloads setting keeps back, one over
+    200 MiB not tapped, one in Khandaq Community, one after a refusal for room, and a row of the history that waits
+    for a tap. The STOP goes to the member whose BEGIN it is: a row of the history takes a BEGIN only from its
+    author or from the source asked, and drops the others before. The file is not stopped here: the REQUEST of its
+    tap takes the STOP back, and its sender sends it from its BEGIN. A send that every member it goes to stopped
+    ends as one that went whole (below), so a tap after that asks its sender, which must be in the group then, as
+    after the end of any send. A member hidden here is told nothing: a STOP of each of its files, while the other
+    members hear none, would tell it that it is hidden. A file of one chunk tells nothing: its BEGIN comes with its
+    one chunk.
   - A sender takes a STOP only when it came to it alone, and only while a send of that file goes from it: its own
     send of its file, or an answer to a member's request. The file goes to that member no more, from the next packet,
     until the member asks for it again (a REQUEST, or `02 54` to a member that holds it), and then from its BEGIN.
@@ -555,13 +570,17 @@ The transfer is offered again with its id.
     to;
   - on iOS the own send to the group still goes to a member that stopped the file while another did not: each
     packet goes to every member;
-  - a file that waits for a tap (by the download setting, over 200 MiB, in Khandaq Community, from a member hidden
-    here, after a refusal for room) was not asked for: no STOP goes for it, and the chunks of its sender's own send
-    still come to it and are dropped;
+  - on iOS and on the desktop (which sends no STOP) a file that waits for a tap (by the download setting, over
+    200 MiB, in Khandaq Community, from a member hidden here, after a refusal for room) tells its sender nothing,
+    and the chunks of its sender's own send still come to it and are dropped; so on Android do the files of a member
+    hidden here;
+  - on Android a BEGIN that a row of the history does not take while the rule would take its file (a row that has
+    not asked here, DESIGN-ngc-signed-history-sync.md section 12 rule 5) is not answered: the chunks of that send
+    still come and are dropped (by the code);
   - Clear history on Android keeps an older file that waits for a tap as deleted only while the group's tombstones
-    have room (512; those kept before stay): past it, its sender's next BEGIN makes its row again with no STOP, as
-    before (by the code); a request for a member's file here whole that comes while the clear goes on, before its
-    copy goes, may still be served (by the code);
+    have room (512; those kept before stay): past it, its sender's next BEGIN makes its row again, and a STOP
+    answers it only as it answers any file that waits for a tap (by the code); a request for a member's file here
+    whole that comes while the clear goes on, before its copy goes, may still be served (by the code);
   - on Android a leave the app makes on its own stops no file of the group: we were removed or banned
     (GROUP-MODERATION.md rules 39 to 41), so no STOP could go, or Khandaq Community is left again after a join
     that came back (by the code);
@@ -590,7 +609,7 @@ The transfer is offered again with its id.
   - a STOP from a member muted here (on iOS, an observer of the group) is dropped, as its other packets are;
   - on iOS a file dropped to make room for another, when more come at once than the device takes, tells nobody;
   - iOS before #1983 takes a `01 15` for data of a file and keeps toxcore at the pace of a transfer for 30 s, for
-    each STOP it is sent.
+    each STOP it is sent, the STOP of a file that waits for a tap on Android as that of a Cancel.
 
 **Retry** keeps the same id and what is there. It never makes a new message. In a group, Download again on a file
 of a member that stopped, was declined or was cancelled asks its sender with REQUEST: the 44 bytes of the whole file,

@@ -658,3 +658,6 @@ class PortraitNavigationController: KhandaqNavigationController {
         return InterfaceIdiom.uprightOnPhone
     }
 }
+
+/// KHANDAQ (task 56, APP-15 level 2b): the root of the app on an iPad, its first column the list of chats.
+final class KhandaqSplitViewController: UISplitViewController {}

@@ -272,4 +272,282 @@ final class KQPaletteTests: XCTestCase {
             XCTAssertEqual(document.theme(systemDark: false).variant, variant, json)
         }
     }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): with no bars on either side, a role of a bar is the very colour given in its
+    /// place, the theme's own object: what the views drew before the bars keeps its colour objects, which the views and
+    /// their tests compare (an authored theme, a person's screens alone). With bars on a side it is a colour of its
+    /// own, which draws the bar there.
+    func testWithoutBarsABarRoleIsTheThemesOwnColour() throws {
+        let given = [KQColor.surface, KQColor.ink2, UIColor.white]
+        let palettes = [KQPalette(theme: "air", black: false), KQPalette(theme: "rose", black: true),
+                        KQPalette(base: "air", black: false, light: KQSeeds(screens: 0xFFF4E0FF),
+                                  dark: KQSeeds(screens: 0x1F1820FF))]
+        for (index, palette) in palettes.enumerated() {
+            XCTAssertNil(palette.lightBars, "palette \(index + 1)")
+            XCTAssertNil(palette.darkBars, "palette \(index + 1)")
+            KQPalette.current = palette
+            for role in KQBarRole.allCases {
+                for colour in given {
+                    XCTAssertTrue(KQColor.bar(role, or: colour) === colour, "palette \(index + 1), \(role.token)")
+                }
+            }
+        }
+        for bars in try KQPaletteTests.barCases() {
+            KQPalette.current = bars.palette
+            XCTAssertFalse(KQColor.bar(.bar, or: KQColor.surface) === KQColor.surface, bars.name)
+        }
+    }
+}
+
+extension KQPaletteTests {
+    /// KHANDAQ (task 56, APP-15 level 2b): the cases of the vectors "app" "custom" with a person's bars whose screens
+    /// do not hold Apply, eight: each with the palette in force it makes (the person's colours on its side alone, as
+    /// inForce) and the roles of its bar as the vectors give them.
+    static func barCases(file: StaticString = #filePath, line: UInt = #line) throws -> [KQBarCase] {
+        let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
+        let tolerance = try XCTUnwrap(vectors["tolerance"] as? Int, "no tolerance", file: file, line: line)
+        let app = try XCTUnwrap(vectors["app"] as? [String: Any], "no \"app\"", file: file, line: line)
+        let custom = try XCTUnwrap(app["custom"] as? [[String: Any]], "no \"app\".\"custom\"", file: file, line: line)
+        var cases: [KQBarCase] = []
+        for vector in custom {
+            let seeds = try XCTUnwrap(vector["custom"] as? [String: String], "a case without colours", file: file,
+                                      line: line)
+            let warnings = try XCTUnwrap(vector["warnings"] as? [[String: Any]], "a case without warnings", file: file,
+                                         line: line)
+            let holds = warnings.contains { $0["seed"] as? String == "screens" && $0["blocks"] as? Bool == true }
+            let colours = KQSeeds(document: seeds, app: true)
+            guard colours.bars != nil, !holds else {
+                continue
+            }
+            let base = try XCTUnwrap(vector["base"] as? String, "a case without a base", file: file, line: line)
+            let side = try XCTUnwrap(vector["variant"] as? String, "a case without a side", file: file, line: line)
+            let variant = try XCTUnwrap(KQVariant(rawValue: side), side, file: file, line: line)
+            let isDark = variant != .light
+            let palette = KQPalette(base: base, black: variant == .black, light: isDark ? KQSeeds() : colours,
+                                    dark: isDark ? colours : KQSeeds())
+            let drawn = try XCTUnwrap(vector["palette"] as? [String: String], "a case without a palette", file: file,
+                                      line: line)
+            let given = seeds.keys.sorted().map { "\($0) \(seeds[$0] ?? "")" }
+            let name = "\(base)-\(side) " + given.joined(separator: ", ")
+            var roles: [KQBarRole: UInt32] = [:]
+            for role in KQBarRole.allCases {
+                let hex = try XCTUnwrap(drawn[role.token], "\(name): no \(role.token)", file: file, line: line)
+                roles[role] = try KQBarCase.packed(hex)
+            }
+            cases.append(KQBarCase(name: name, isDark: isDark, palette: palette, roles: roles, tolerance: tolerance))
+        }
+        XCTAssertEqual(cases.count, 8, "the cases with bars whose screens do not hold Apply", file: file, line: line)
+        return cases
+    }
+
+    /// The two cases whose bar stands against its side: the first dark bar of the light side and the first light bar
+    /// of the dark side.
+    static func contrastingBarCases(file: StaticString = #filePath, line: UInt = #line) throws -> [KQBarCase] {
+        let cases = try barCases(file: file, line: line)
+        let darkOnLight = cases.first { !$0.isDark && !$0.isLightBar }
+        let lightOnDark = cases.first { $0.isDark && $0.isLightBar }
+        let two = [darkOnLight, lightOnDark].compactMap { $0 }
+        XCTAssertEqual(two.count, 2, "a dark bar of the light side and a light bar of the dark side", file: file,
+                       line: line)
+        return two
+    }
+}
+
+/// KHANDAQ (task 56, APP-15 level 2b): a case of the vectors with a person's bars on one side
+/// (KQPaletteTests.barCases): the palette in force it makes, its side, and the roles of its bar as the vectors give
+/// them, which the views drawn on a bar are held to within the vectors' tolerance (ThemeChromeTest,
+/// HeaderBarItemsTests, PresenceInTheTitleTests, AirKitRedesignTests). The other side has no bars.
+struct KQBarCase {
+    let name: String
+    let isDark: Bool
+    let palette: KQPalette
+    /// The roles of the bar, #RRGGBBAA.
+    let roles: [KQBarRole: UInt32]
+    let tolerance: Int
+
+    /// The interface style of the side of the case.
+    var style: UIUserInterfaceStyle {
+        return isDark ? .dark : .light
+    }
+
+    var traits: UITraitCollection {
+        return UITraitCollection(userInterfaceStyle: style)
+    }
+
+    /// The interface style of the other side, which has no bars.
+    var otherStyle: UIUserInterfaceStyle {
+        return isDark ? .light : .dark
+    }
+
+    var otherTraits: UITraitCollection {
+        return UITraitCollection(userInterfaceStyle: otherStyle)
+    }
+
+    /// A light bar: its ink darker than its ground, as the vectors draw them.
+    var isLightBar: Bool {
+        return KQBarCase.luminance(role(.barInk)) < KQBarCase.luminance(role(.bar))
+    }
+
+    /// The status bar over the bar: dark icons on a light bar, light ones on a dark bar.
+    var statusBar: UIStatusBarStyle {
+        return isLightBar ? .darkContent : .lightContent
+    }
+
+    func role(_ role: KQBarRole) -> UInt32 {
+        return roles[role] ?? 0
+    }
+
+    /// Puts the palette of the case in force and the app's look with the theme of its side, as the app applies them
+    /// once a person's colours change; the views made after it take its colours.
+    @discardableResult
+    func use() -> Theme {
+        return KQBarCase.use(palette, dark: isDark)
+    }
+
+    @discardableResult
+    static func use(_ palette: KQPalette, dark: Bool) -> Theme {
+        KQPalette.current = palette
+        let theme = Theme(palette: palette, dark: dark)
+        ThemeChrome.applyGlobalAppearance(theme)
+        return theme
+    }
+
+    /// Air in force again, with the app's look (ThemeAppearance.resolvedTheme).
+    static func restore() {
+        KQPalette.current = KQPalette(theme: "air", black: false)
+        ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
+    }
+
+    /// `colour` on the side of the case is `role` of its bar, within the tolerance.
+    func expect(_ colour: UIColor?, is role: KQBarRole, _ what: String, file: StaticString = #filePath,
+                line: UInt = #line) {
+        guard let colour = colour else {
+            XCTFail("\(name): \(what) has no colour", file: file, line: line)
+            return
+        }
+        expect(shown: KQBarCase.packed(colour, traits), is: role, what, file: file, line: line)
+    }
+
+    /// The colour of a layer (a border, a shape) on the side of the case is `role` of its bar.
+    func expect(layer colour: CGColor?, is role: KQBarRole, _ what: String, file: StaticString = #filePath,
+                line: UInt = #line) {
+        expect(colour.map { UIColor(cgColor: $0) }, is: role, what, file: file, line: line)
+    }
+
+    /// A colour as it is drawn, #RRGGBBAA, is `role` of the bar of the case.
+    func expect(shown value: UInt32?, is role: KQBarRole, _ what: String, file: StaticString = #filePath,
+                line: UInt = #line) {
+        guard let value = value else {
+            XCTFail("\(name): nothing drawn for \(what)", file: file, line: line)
+            return
+        }
+        let wanted = self.role(role)
+        XCTAssertTrue(KQBarCase.near(value, wanted, tolerance: tolerance),
+                      "\(name): \(what) is \(KQBarCase.hex(value)), wants \(role.token) \(KQBarCase.hex(wanted))",
+                      file: file, line: line)
+    }
+
+    /// `colour` on `traits` is drawn as `theme` is there: what stays the theme's beside the bars.
+    func expect(_ colour: UIColor?, as theme: UIColor, on traits: UITraitCollection, _ what: String,
+                file: StaticString = #filePath, line: UInt = #line) {
+        guard let colour = colour else {
+            XCTFail("\(name): \(what) has no colour", file: file, line: line)
+            return
+        }
+        XCTAssertEqual(KQBarCase.hex(KQBarCase.packed(colour, traits)), KQBarCase.hex(KQBarCase.packed(theme, traits)),
+                       "\(name): \(what)", file: file, line: line)
+    }
+
+    /// The colour as it is drawn on `traits`, #RRGGBBAA, from its sRGB components.
+    static func packed(_ colour: UIColor, _ traits: UITraitCollection) -> UInt32 {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        colour.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        var value: UInt32 = 0
+        for channel in [red, green, blue, alpha] {
+            let clamped = min(max(channel, 0), 1)
+            value = value << 8 | UInt32((clamped * 255).rounded())
+        }
+        return value
+    }
+
+    /// #rrggbb or #rrggbbaa as the vectors write it, #RRGGBBAA in a UInt32.
+    static func packed(_ hex: String) throws -> UInt32 {
+        let digits = String(hex.dropFirst())
+        XCTAssertTrue(hex.hasPrefix("#") && (digits.count == 6 || digits.count == 8), hex)
+        let value = try XCTUnwrap(UInt32(digits, radix: 16), hex)
+        return digits.count == 6 ? value << 8 | 0xFF : value
+    }
+
+    static func hex(_ value: UInt32) -> String {
+        return String(format: "#%08X", value)
+    }
+
+    /// Within `tolerance` in every channel, alpha included.
+    static func near(_ a: UInt32, _ b: UInt32, tolerance: Int) -> Bool {
+        let x = KQDerive.channels(a), y = KQDerive.channels(b)
+        return abs(x.red - y.red) <= tolerance && abs(x.green - y.green) <= tolerance
+            && abs(x.blue - y.blue) <= tolerance && abs(x.alpha - y.alpha) <= tolerance
+    }
+
+    /// The relative luminance of WCAG 2.
+    static func luminance(_ value: UInt32) -> Double {
+        let channels = KQDerive.channels(value)
+        func linear(_ channel: Int) -> Double {
+            let share = Double(channel) / 255
+            return share <= 0.03928 ? share / 12.92 : pow((share + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(channels.red) + 0.7152 * linear(channels.green) + 0.0722 * linear(channels.blue)
+    }
+
+    /// The colour `view` shows at `point` (in its own points) as its layers render it: one pixel at scale 1 in sRGB.
+    static func shown(_ view: UIView, at point: CGPoint) -> UInt32? {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            return nil
+        }
+        context.translateBy(x: -point.x, y: -point.y)
+        view.layer.render(in: context)
+        guard let data = context.data else {
+            return nil
+        }
+        let pixel = data.bindMemory(to: UInt8.self, capacity: 4)
+        return (0..<4).reduce(UInt32(0)) { $0 << 8 | UInt32(pixel[$1]) }
+    }
+
+    /// The traits of the window passed down to every view under it and the views laid out, as a turn of the run loop
+    /// does.
+    static func settle(_ view: UIView) {
+        let root: UIView = view.window ?? view
+        if #available(iOS 17.0, *) {
+            var views = [root]
+            while let next = views.popLast() {
+                next.updateTraitsIfNeeded()
+                views.append(contentsOf: next.subviews)
+            }
+        }
+        root.setNeedsLayout()
+        root.layoutIfNeeded()
+    }
+
+    /// `view` at the top of a page of the screens (`ground`) in a window of `style`, `size` large, its traits passed
+    /// down and laid out; the window is the test's to hide.
+    static func placed(_ view: UIView, size: CGSize, style: UIUserInterfaceStyle,
+                       ground: UIColor = KQColor.surface) -> UIWindow {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: size.width, height: max(size.height, 300)))
+        window.overrideUserInterfaceStyle = style
+        let host = UIViewController()
+        host.view.backgroundColor = ground
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.addSubview(view)
+        view.frame = CGRect(origin: .zero, size: size)
+        settle(view)
+        return window
+    }
+
+    /// `view` placed in a window of the side of the case.
+    func placed(_ view: UIView, size: CGSize) -> UIWindow {
+        return KQBarCase.placed(view, size: size, style: style)
+    }
 }

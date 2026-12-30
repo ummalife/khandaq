@@ -31,6 +31,12 @@ enum ThemeChrome {
     /// The tint of a navigation bar: its glyphs and the back chevron.
     static let barTint = KQColor.ink2
 
+    /// KHANDAQ (task 56, APP-15 level 2b): the icons of the status bar over a header on the side the traits ask for:
+    /// the system's, by the mode.
+    static func statusBarStyle(for traits: UITraitCollection) -> UIStatusBarStyle {
+        return .default
+    }
+
     /// KHANDAQ (redesign v2, C02 Select): an item of a navigation bar whose words say a deletion, in danger. The bar's
     /// appearance writes the words of its items in the action colour (barItemAppearance), over an item's tint: the
     /// item's own attributes go before it.

@@ -328,6 +328,219 @@ class ThemeChromeTest: XCTestCase {
                        KQColor.accent.resolvedColor(with: light))
     }
 
+    // MARK: - A person's bars (task 56, APP-15 level 2b)
+
+    /// KHANDAQ (task 56, APP-15 level 2b, design/DESIGN.md "Colours of the whole app"): with a person's bars the header
+    /// of a stack of the app's takes their roles on their side, case by case of the vectors: its ground `bar`, which
+    /// the status bar stands on too, the hairline under it `bar-line`, the title `bar-ink`, the words of an item
+    /// `bar-accent` and a word that is off `bar-ink-2` (a bar has no third ink), the glyphs and the back chevron
+    /// `bar-ink-2`, a deletion `bar-danger`; on the other side, with no bars, the theme's ground and title. A stack
+    /// themed by hand and one the look of the app reaches alone are drawn the same. From iOS 26 the buttons of a header
+    /// stand in the system's glass capsules, which keep their glass: no item gets a ground of its own.
+    func testWithBarsTheHeaderTakesTheirRoles() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.barCases() {
+            let sideTheme = bars.use()
+            let ground = sideTheme.colorForType(.NormalBackground), ink = sideTheme.colorForType(.NormalText)
+            let themed = KhandaqNavigationController(rootViewController: UIViewController())
+            ThemeChrome.apply(to: themed, theme: sideTheme)
+            let reached = KhandaqNavigationController(rootViewController: UIViewController())
+            let windows = [themed, reached].map { shown($0, style: bars.style) }
+            defer {
+                close(windows)
+            }
+            for (stack, navigation) in [("themed", themed), ("reached by the look of the app", reached)] {
+                let bar = navigation.navigationBar
+                let looks: [(String, UINavigationBarAppearance?)] = [("standard", bar.standardAppearance),
+                                                                     ("scroll edge", bar.scrollEdgeAppearance),
+                                                                     ("compact", bar.compactAppearance)]
+                for (form, look) in looks {
+                    let what = "the \(form) look of a stack \(stack)"
+                    guard let look = look else {
+                        XCTFail("\(bars.name): no \(what)")
+                        continue
+                    }
+                    let title = look.titleTextAttributes[.foregroundColor] as? UIColor
+                    bars.expect(look.backgroundColor, is: .bar, "\(what): the ground")
+                    bars.expect(look.shadowColor, is: .barLine, "\(what): the hairline")
+                    bars.expect(title, is: .barInk, "\(what): the title")
+                    for (style, item) in [("plain", look.buttonAppearance), ("done", look.doneButtonAppearance)] {
+                        bars.expect(item.normal.titleTextAttributes[.foregroundColor] as? UIColor, is: .barAccent,
+                                    "\(what): the words of a \(style) item")
+                        bars.expect(item.disabled.titleTextAttributes[.foregroundColor] as? UIColor, is: .barInk2,
+                                    "\(what): the words of a \(style) item that is off")
+                    }
+                    bars.expect(look.backgroundColor, as: ground, on: bars.otherTraits,
+                                "\(what): the ground on the other side")
+                    bars.expect(title, as: ink, on: bars.otherTraits, "\(what): the title on the other side")
+                    for (style, item) in [("plain", look.buttonAppearance), ("done", look.doneButtonAppearance),
+                                          ("back", look.backButtonAppearance)] {
+                        XCTAssertNil(item.normal.backgroundImage,
+                                     "\(bars.name): \(what), \(style): its glass stays the system's")
+                    }
+                }
+                bars.expect(bar.tintColor, is: .barInk2, "the glyphs of a stack \(stack)")
+            }
+            bars.expect(ThemeChrome.barTint, is: .barInk2, "the tint of the bars")
+            bars.expect(KhandaqNavigationBar.appearance().tintColor, is: .barInk2, "the tint of the app's bars")
+            let deletion = UIBarButtonItem(title: "Delete", style: .done, target: nil, action: nil)
+            ThemeChrome.paintDanger(deletion, weight: 600)
+            func words(_ state: UIControlState) -> UIColor? {
+                let attributes = deletion.titleTextAttributes(for: state)
+                return attributes?[NSAttributedStringKey.foregroundColor.rawValue] as? UIColor
+            }
+            bars.expect(words(.normal), is: .barDanger, "a deletion")
+            bars.expect(words(.disabled), is: .barInk2, "a deletion that is off")
+            bars.expect(deletion.tintColor, is: .barDanger, "the tint of a deletion")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): over a person's bars the status bar takes its icons by the bar, whatever the
+    /// mode: dark on a light bar, light on a dark bar (the vectors' bar-ink against bar), and stands on the bar (the
+    /// list of chats lays it under the status bar); on the other side, with no bars, it is the system's. The screen
+    /// whose word counts is the one the system asks, down the children each names: the list of chats under its own top
+    /// bar (the bar of its stack hidden), a stack with its bar, the first column of the iPad; a call keeps its own
+    /// light icons.
+    func testTheStatusBarStandsOnTheSideOfTheBar() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.barCases() {
+            bars.use()
+            XCTAssertEqual(ThemeChrome.statusBarStyle(for: bars.traits), bars.statusBar, bars.name)
+            XCTAssertEqual(ThemeChrome.statusBarStyle(for: bars.otherTraits), .default, "\(bars.name), the other side")
+        }
+        let screens = HeaderScreens()
+        defer {
+            screens.close()
+        }
+        for bars in try KQPaletteTests.contrastingBarCases() {
+            let sideTheme = bars.use()
+            let list = try screens.chatList(theme: sideTheme)
+            let chats = KhandaqNavigationController(rootViewController: list)
+            let settings = KhandaqNavigationController(rootViewController: UIViewController())
+            let tabs = AirTabsController(theme: sideTheme, pages: [.chats: chats, .settings: settings])
+            let window = shown(tabs, style: bars.style)
+            defer {
+                close([window])
+            }
+            var owner = statusBarOwner(from: tabs)
+            XCTAssertTrue(owner === list,
+                          "\(bars.name): \(type(of: owner)) says what the status bar is, not the list of chats")
+            XCTAssertEqual(owner.preferredStatusBarStyle, bars.statusBar, "\(bars.name): over the list of chats")
+            let under = CGPoint(x: 2, y: max(1, list.view.safeAreaInsets.top / 2))
+            bars.expect(shown: KQBarCase.shown(list.view, at: under), is: .bar, "the ground under the status bar")
+
+            tabs.bringToFront(.settings)
+            settle(window)
+            owner = statusBarOwner(from: tabs)
+            XCTAssertTrue(owner === settings,
+                          "\(bars.name): \(type(of: owner)) says what the status bar is, not the stack")
+            XCTAssertEqual(owner.preferredStatusBarStyle, bars.statusBar, "\(bars.name): over a stack with its bar")
+            window.overrideUserInterfaceStyle = bars.otherStyle
+            settle(window)
+            XCTAssertEqual(statusBarOwner(from: tabs).preferredStatusBarStyle, .default, "\(bars.name): the other side")
+
+            let primary = KhandaqNavigationController(rootViewController: UIViewController())
+            let split = KhandaqSplitViewController()
+            split.viewControllers = [primary]
+            let ipad = shown(split, style: bars.style)
+            defer {
+                close([ipad])
+            }
+            owner = statusBarOwner(from: split)
+            XCTAssertTrue(owner === primary,
+                          "\(bars.name): \(type(of: owner)) says what the status bar is, not the first column")
+            XCTAssertEqual(owner.preferredStatusBarStyle, bars.statusBar,
+                           "\(bars.name): over the first column of the iPad")
+        }
+        let caller = CallIncomingController(theme: ThemeAppearance.resolvedTheme(), callerName: "Caller")
+        let call = CallScreenNavigationController(callScreen: caller)
+        XCTAssertEqual(statusBarOwner(from: call).preferredStatusBarStyle, .lightContent, "a call")
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): beside a person's bars a navigation bar that is not the app's own (the
+    /// system's screens: QuickLook, the pickers, Mail) keeps the theme: its ground and its title, the words in the
+    /// action colour, the hairline `line`, the glyphs in ink-2, whether the look of the app reaches it alone or it is
+    /// themed by hand.
+    func testTheSystemsBarsKeepTheThemeBesideTheBars() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.contrastingBarCases() {
+            let sideTheme = bars.use()
+            let reached = UINavigationController(rootViewController: UIViewController())
+            let themed = UINavigationController(rootViewController: UIViewController())
+            ThemeChrome.apply(to: themed, theme: sideTheme)
+            let windows = [reached, themed].map { shown($0, style: bars.style) }
+            defer {
+                close(windows)
+            }
+            for (stack, navigation) in [("reached by the look of the app", reached), ("themed", themed)] {
+                let bar = navigation.navigationBar
+                let look = bar.standardAppearance
+                let what = "a stack of the system's \(stack)"
+                bars.expect(look.backgroundColor, as: sideTheme.colorForType(.NormalBackground), on: bars.traits,
+                            "\(what): the ground")
+                bars.expect(look.titleTextAttributes[.foregroundColor] as? UIColor,
+                            as: sideTheme.colorForType(.NormalText), on: bars.traits, "\(what): the title")
+                bars.expect(look.buttonAppearance.normal.titleTextAttributes[.foregroundColor] as? UIColor,
+                            as: KQColor.accent, on: bars.traits, "\(what): the words of an item")
+                bars.expect(look.shadowColor, as: KQColor.line, on: bars.traits, "\(what): the hairline")
+                bars.expect(bar.tintColor, as: KQColor.ink2, on: bars.traits, "\(what): the glyphs")
+            }
+            bars.expect(UINavigationBar.appearance().tintColor, as: KQColor.ink2, on: bars.traits,
+                        "the tint of the system's bars")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): without bars (an authored theme on its black side, a person's screens alone)
+    /// the header of a stack of the app's stays as the theme draws it: its ground and its title, the words in the
+    /// action colour, a word that is off in ink-3, the glyphs in ink-2 (the very colour of the theme), the hairline
+    /// `line`; the status bar is the system's, by the mode.
+    func testWithoutBarsTheHeaderAndTheStatusBarStayAsBefore() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        let palettes = [KQPalette(theme: "emerald", black: true),
+                        KQPalette(base: "air", black: false, light: KQSeeds(screens: 0xFFF4E0FF), dark: KQSeeds())]
+        for (index, palette) in palettes.enumerated() {
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                let sideTheme = KQBarCase.use(palette, dark: style == .dark)
+                let traits = UITraitCollection(userInterfaceStyle: style)
+                let name = "palette \(index + 1), interface style \(style.rawValue)"
+                let themed = KhandaqNavigationController(rootViewController: UIViewController())
+                ThemeChrome.apply(to: themed, theme: sideTheme)
+                let reached = KhandaqNavigationController(rootViewController: UIViewController())
+                let windows = [themed, reached].map { shown($0, style: style) }
+                defer {
+                    close(windows)
+                }
+                func same(_ colour: UIColor?, _ wanted: UIColor, _ what: String) {
+                    XCTAssertEqual(colour?.resolvedColor(with: traits), wanted.resolvedColor(with: traits),
+                                   "\(name): \(what)")
+                }
+                for (stack, navigation) in [("themed", themed), ("reached by the look of the app", reached)] {
+                    let look = navigation.navigationBar.standardAppearance
+                    same(look.backgroundColor, sideTheme.colorForType(.NormalBackground), "\(stack): the ground")
+                    same(look.shadowColor, KQColor.line, "\(stack): the hairline")
+                    same(look.titleTextAttributes[.foregroundColor] as? UIColor, sideTheme.colorForType(.NormalText),
+                         "\(stack): the title")
+                    same(look.buttonAppearance.normal.titleTextAttributes[.foregroundColor] as? UIColor, KQColor.accent,
+                         "\(stack): the words of an item")
+                    same(look.buttonAppearance.disabled.titleTextAttributes[.foregroundColor] as? UIColor, KQColor.ink3,
+                         "\(stack): the words of an item that is off")
+                    same(navigation.navigationBar.tintColor, KQColor.ink2, "\(stack): the glyphs")
+                    XCTAssertEqual(navigation.preferredStatusBarStyle, .default, "\(name): over a stack \(stack)")
+                }
+                XCTAssertTrue(ThemeChrome.barTint === KQColor.ink2, "\(name): the tint of the bars is not ink-2 itself")
+                XCTAssertEqual(ThemeChrome.statusBarStyle(for: traits), .default, name)
+            }
+        }
+    }
+
     /// KHANDAQ (redesign v2): a page of sections pushed over another stands its title at the leading side of the bar,
     /// next to the back chevron, left to right and right to left (the in-app language turns the views with
     /// semanticContentAttribute and, from iOS 17, the window's direction); a page with its own leading item (Cancel)
@@ -698,6 +911,60 @@ class ThemeChromeTest: XCTestCase {
             return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
         return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
+    /// `controller` the root of a window of the app's scene of `style`, there and settled; the window is the test's to
+    /// hide.
+    private func shown(_ controller: UIViewController, style: UIUserInterfaceStyle) -> UIWindow {
+        let window = makeWindow()
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = controller
+        window.isHidden = false
+        settle(window)
+        return window
+    }
+
+    /// The screens of the window come in and the traits of the window are passed down to its controllers and views,
+    /// and the views laid out, as a turn of the run loop does.
+    private func settle(_ window: UIWindow) {
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        if #available(iOS 17.0, *) {
+            window.updateTraitsIfNeeded()
+            var controllers: [UIViewController] = window.rootViewController.map { [$0] } ?? []
+            while let controller = controllers.popLast() {
+                controller.updateTraitsIfNeeded()
+                controllers.append(contentsOf: controller.childViewControllers)
+            }
+            var views: [UIView] = [window]
+            while let view = views.popLast() {
+                view.updateTraitsIfNeeded()
+                views.append(contentsOf: view.subviews)
+            }
+        }
+        window.setNeedsLayout()
+        window.layoutIfNeeded()
+    }
+
+    /// Hides the windows of a test and lets their screens go.
+    private func close(_ windows: [UIWindow]) {
+        for window in windows {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+    }
+
+    /// The controller whose status bar the system takes from `root`: down the children each names
+    /// (childViewControllerForStatusBarStyle), as UIKit walks them; at most eight steps.
+    private func statusBarOwner(from root: UIViewController) -> UIViewController {
+        var owner = root
+        for _ in 0..<8 {
+            guard let child = owner.childViewControllerForStatusBarStyle else {
+                break
+            }
+            owner = child
+        }
+        return owner
     }
 
     private func makeWindow() -> UIWindow {

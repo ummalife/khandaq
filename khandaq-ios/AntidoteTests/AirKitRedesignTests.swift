@@ -750,4 +750,239 @@ final class AirKitRedesignTests: XCTestCase {
             $0.bounds.height == KQStroke.hairline && resolved($0.backgroundColor, light) == line
         }, "no hairline under the band")
     }
+
+    // MARK: - On a person's bars (task 56, APP-15 level 2b)
+
+    /// KHANDAQ (task 56, APP-15 level 2b): on a person's bars the band of no network is a bar too, as the header it
+    /// comes under, case by case of the vectors: its ground `bar`, its rule `bar-line`, its title `bar-ink`, its line
+    /// and glyph `bar-ink-2`, the check of Back online `bar-live`.
+    func testOnBarsTheBandOfNoNetworkStandsOnTheBar() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.barCases() {
+            bars.use()
+            let band = AirNetworkBandView()
+            let window = bars.placed(band, size: CGSize(width: 390, height: 80))
+            defer {
+                window.isHidden = true
+            }
+            band.show(.offline, animated: false)
+            KQBarCase.settle(band)
+            bars.expect(band.backgroundColor, is: .bar, "the ground of the band")
+            bars.expect(try rule(of: band).backgroundColor, is: .barLine, "the rule of the band")
+            let paragraph = try words(of: band)
+            bars.expect(colour(of: paragraph, at: 0), is: .barInk, "the title of the band")
+            bars.expect(colour(of: paragraph, at: paragraph.length - 1), is: .barInk2, "the line of the band")
+            let icon = try glyph(of: band)
+            bars.expect(icon.tintColor, is: .barInk2, "the glyph of no network")
+            band.show(.backOnline, animated: false)
+            bars.expect(icon.tintColor, is: .barLive, "the check of Back online")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): on a person's bars the top of Chats stands on the bar from its top to the
+    /// foot of its top row, and the field and the filters stay on the screens; while a search is typed the bar folds
+    /// away with the row. The mark and the pen `bar-accent`, the word `bar-ink`, Lock `bar-ink-2`; pressed, a button of
+    /// the bar shows its plate in `bar-selected` and its glyph in `bar-on-selected`. Cancel of the search stays the
+    /// screens'.
+    func testOnBarsTheTopOfChatsStandsOnTheBar() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.barCases() {
+            bars.use()
+            let (header, window) = chatsTop(style: bars.style)
+            defer {
+                window.isHidden = true
+            }
+            let row = try topRow(of: header)
+            let surface = KQBarCase.hex(KQBarCase.packed(KQColor.surface, bars.traits))
+            func shown(atY y: CGFloat) -> UInt32? {
+                return KQBarCase.shown(header, at: CGPoint(x: 2, y: y))
+            }
+            bars.expect(shown: shown(atY: 1), is: .bar, "the top of the header")
+            bars.expect(shown: shown(atY: row.frame.midY), is: .bar, "the top row")
+            XCTAssertEqual(shown(atY: row.frame.maxY + 3).map(KQBarCase.hex), surface,
+                           "\(bars.name): the field stands on the bar")
+            bars.expect(header.addButton.restingTint, is: .barAccent, "the pen")
+            bars.expect(brandMark(of: header)?.tintColor, is: .barAccent, "the mark")
+            bars.expect(header.brandWord.textColor, is: .barInk, "the word")
+            bars.expect(colour(of: header.brandWord.attributedText, at: 0), is: .barInk, "the letters of the word")
+            bars.expect(header.lockButton.restingTint, is: .barInk2, "Lock")
+            header.addButton.isHighlighted = true
+            bars.expect(header.addButton.backgroundColor, is: .barSelected, "the plate of the pressed pen")
+            bars.expect(glyph(of: header.addButton)?.tintColor, is: .barOnSelected, "the glyph of the pressed pen")
+            header.addButton.isHighlighted = false
+            bars.expect(header.cancelButton.currentTitleColor, as: KQColor.ink, on: bars.traits,
+                        "Cancel of the search")
+
+            header.setSearching(true, animated: false)
+            KQBarCase.settle(header)
+            XCTAssertEqual(shown(atY: 10).map(KQBarCase.hex), surface,
+                           "\(bars.name): the bar stays while a search is typed")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b, design/DESIGN.md "Your tile on a bar"): on a person's bars your tile without
+    /// a photo stands in the bar's accent with your initials in the bar's ground, and the dot of your node online is
+    /// the bar's live colour cut into the bar (its ring `bar`).
+    func testOnBarsYourTileAndYourDotStandOnTheBar() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.barCases() {
+            bars.use()
+            let you = AirSelfView()
+            let window = bars.placed(you, size: CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+            defer {
+                window.isHidden = true
+            }
+            you.configure(name: "Book club", photo: nil)
+            you.setNetwork(.direct, animated: false)
+            KQBarCase.settle(you)
+            let tile = try XCTUnwrap(you.tileView as? AirTileView, "\(bars.name): no tile")
+            let shapes = (tile.layer.sublayers ?? []).compactMap { $0 as? CAShapeLayer }
+            XCTAssertEqual(shapes.count, 2, "\(bars.name): the ground and the border of the tile")
+            bars.expect(layer: shapes.first?.fillColor, is: .barAccent, "the ground of your tile")
+            bars.expect(layer: shapes.last?.strokeColor, is: .barAccent, "the border of your tile")
+            let initials = try XCTUnwrap(tile.subviews.compactMap { $0 as? UILabel }.first, "\(bars.name): no initials")
+            bars.expect(initials.textColor, is: .bar, "your initials")
+            XCTAssertTrue(you.showsOnlineDot, "\(bars.name): no dot while your node is online")
+            let dot = try XCTUnwrap(you.subviews.compactMap { $0 as? AirOnlineDot }.first, "\(bars.name): no dot")
+            bars.expect(dot.backgroundColor, is: .barLive, "the dot of your node")
+            bars.expect(layer: dot.layer.borderColor, is: .bar, "the ring of the dot of your node")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): without bars (Air, a person's screens alone) the top of Chats, your tile and
+    /// the band of no network keep the theme's own colours, as before the bars, on both sides: the header on the
+    /// surface with no ground of a bar, the mark and the pen in the action colour, the word in ink, Lock in ink-2, a
+    /// pressed button on `selected` in ink; your tile in ink with its initials in the ink's own colour, the dot in its
+    /// own colour ringed in the surface; the band on the sunken ground over the rule, its title in ink and its line and
+    /// glyph in ink-2.
+    func testWithoutBarsTheTopOfChatsAndTheBandStayAsBefore() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        let palettes = [KQPalette(theme: "air", black: false),
+                        KQPalette(base: "air", black: false, light: KQSeeds(screens: 0xFFF4E0FF), dark: KQSeeds())]
+        for (index, palette) in palettes.enumerated() {
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                KQBarCase.use(palette, dark: style == .dark)
+                let traits = UITraitCollection(userInterfaceStyle: style)
+                let context = "palette \(index + 1), interface style \(style.rawValue)"
+                func drawn(_ colour: UIColor) -> String {
+                    return KQBarCase.hex(KQBarCase.packed(colour, traits))
+                }
+                func drawnLayer(_ colour: CGColor?) -> String? {
+                    return colour.map { drawn(UIColor(cgColor: $0)) }
+                }
+
+                let (header, window) = chatsTop(style: style)
+                defer {
+                    window.isHidden = true
+                }
+                let row = try topRow(of: header)
+                XCTAssertEqual(header.backgroundColor, KQColor.surface, context)
+                XCTAssertEqual(KQBarCase.shown(header, at: CGPoint(x: 2, y: row.frame.midY)).map(KQBarCase.hex),
+                               drawn(KQColor.surface), "\(context): the top row")
+                XCTAssertEqual(header.addButton.restingTint, KQColor.accent, context)
+                XCTAssertEqual(brandMark(of: header)?.tintColor, KQColor.accent, context)
+                XCTAssertEqual(header.brandWord.textColor, KQColor.ink, context)
+                XCTAssertEqual(header.lockButton.restingTint, KQColor.ink2, context)
+                header.addButton.isHighlighted = true
+                XCTAssertEqual(header.addButton.backgroundColor, KQColor.selected, context)
+                XCTAssertEqual(glyph(of: header.addButton)?.tintColor, KQColor.ink, context)
+                header.addButton.isHighlighted = false
+
+                let tile = try XCTUnwrap(header.selfView.tileView as? AirTileView, context)
+                let fill = (tile.layer.sublayers ?? []).compactMap { $0 as? CAShapeLayer }.first?.fillColor
+                XCTAssertEqual(drawnLayer(fill), drawn(KQColor.ink), "\(context): your tile")
+                XCTAssertEqual(tile.subviews.compactMap { $0 as? UILabel }.first?.textColor, KQColor.onInk, context)
+                let dot = try XCTUnwrap(header.selfView.subviews.compactMap { $0 as? AirOnlineDot }.first, context)
+                XCTAssertEqual(dot.backgroundColor, KQColor.liveDot, context)
+                XCTAssertEqual(drawnLayer(dot.layer.borderColor), drawn(KQColor.surface),
+                               "\(context): the ring of your dot")
+
+                let band = AirNetworkBandView()
+                let bandWindow = KQBarCase.placed(band, size: CGSize(width: 390, height: 80), style: style)
+                defer {
+                    bandWindow.isHidden = true
+                }
+                band.show(.offline, animated: false)
+                KQBarCase.settle(band)
+                XCTAssertEqual(band.backgroundColor, KQColor.sunken, context)
+                XCTAssertEqual(try rule(of: band).backgroundColor, KQColor.line, context)
+                let paragraph = try words(of: band)
+                XCTAssertEqual(colour(of: paragraph, at: 0), KQColor.ink, context)
+                XCTAssertEqual(colour(of: paragraph, at: paragraph.length - 1), KQColor.ink2, context)
+                XCTAssertEqual(try glyph(of: band).tintColor, KQColor.ink2, context)
+            }
+        }
+    }
+
+    /// The top of Chats at the top of a page of the screens in a window of `style`, 390 wide, laid out at its own
+    /// height: your tile with the dot of your node online, and Lock.
+    private func chatsTop(style: UIUserInterfaceStyle) -> (AirHeaderView, UIWindow) {
+        let page = UIView()
+        page.backgroundColor = KQColor.surface
+        let header = AirHeaderView()
+        page.addSubview(header)
+        header.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: page.topAnchor),
+            header.centerXAnchor.constraint(equalTo: page.centerXAnchor),
+            header.widthAnchor.constraint(equalTo: page.widthAnchor),
+        ])
+        header.selfView.configure(name: "Book club", photo: nil)
+        header.selfView.setNetwork(.direct, animated: false)
+        header.setLockShown(true)
+        let window = KQBarCase.placed(page, size: CGSize(width: 390, height: 300), style: style)
+        return (header, window)
+    }
+
+    /// The row of the header that holds the word, your tile and the pen: the view of the header the word stands in.
+    private func topRow(of header: AirHeaderView) throws -> UIView {
+        var view: UIView = header.brandWord
+        while let parent = view.superview, parent !== header {
+            view = parent
+        }
+        XCTAssertTrue(view.superview === header, "the word is not in the header")
+        return view
+    }
+
+    /// The Khandaq mark beside the word.
+    private func brandMark(of header: AirHeaderView) -> UIImageView? {
+        return (header.brandWord.superview as? UIStackView)?.arrangedSubviews.first as? UIImageView
+    }
+
+    /// The glyph of a button of the kit.
+    private func glyph(of button: AirIconButton) -> UIImageView? {
+        return button.subviews.compactMap { $0 as? UIImageView }.first
+    }
+
+    /// The glyph of the band of no network.
+    private func glyph(of band: AirNetworkBandView) throws -> UIImageView {
+        return try XCTUnwrap(allViews(in: band).compactMap { $0 as? UIImageView }.first { $0.image != nil }, "no glyph")
+    }
+
+    /// The rule at the foot of the band, a hairline.
+    private func rule(of band: AirNetworkBandView) throws -> UIView {
+        return try XCTUnwrap(band.subviews.filter { abs($0.bounds.height - KQStroke.hairline) < 0.01 }.last, "no rule")
+    }
+
+    /// The colour of the letter at `index` of `text`.
+    private func colour(of text: NSAttributedString?, at index: Int) -> UIColor? {
+        guard let text = text, index >= 0, index < text.length else {
+            return nil
+        }
+        return text.attribute(.foregroundColor, at: index, effectiveRange: nil) as? UIColor
+    }
+
+    /// The words of the band, its title and its line one paragraph.
+    private func words(of band: AirNetworkBandView) throws -> NSAttributedString {
+        let label = try XCTUnwrap(labels(in: band).first { ($0.attributedText?.length ?? 0) > 0 }, "no words")
+        return try XCTUnwrap(label.attributedText, "no words")
+    }
 }

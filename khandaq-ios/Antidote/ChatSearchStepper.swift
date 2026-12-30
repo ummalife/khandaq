@@ -20,6 +20,10 @@ enum ChatMessageSearch {
             item.searchBarPlacementAllowsToolbarIntegration = false
         }
     }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): the field of the search of `searchBar` beside a person's bars: the system's
+    /// field, as it is.
+    static func standFieldOnAPlate(of searchBar: UISearchBar) {}
 }
 
 /// Where the steps through the messages a search finds stand (docs/CHAT-SEARCH.md section 4): every message of the

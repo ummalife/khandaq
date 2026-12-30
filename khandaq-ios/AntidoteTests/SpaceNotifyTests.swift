@@ -22,15 +22,20 @@ final class SpaceNotifyTests: XCTestCase {
         }
     }
 
-    /// A notification center of the test's own: the delivered notifications it lists, and the removals asked of it.
-    private final class CenterOfTheTest: DeliveredCenter {
+    /// A notification center of the test's own: the delivered notifications it lists, the removals asked of it, and
+    /// the notifications posted to it (SpaceWakeTests).
+    fileprivate final class CenterOfTheTest: DeliveredCenter, PostingCenter {
         var delivered: [(identifier: String, userInfo: [AnyHashable: Any])] = []
         var removed: [[String]] = []
+        var posted: [UNNotificationRequest] = []
         func listDelivered(_ done: @escaping ([(identifier: String, userInfo: [AnyHashable: Any])]) -> Void) {
             done(delivered)
         }
         func removeDeliveredNotifications(withIdentifiers identifiers: [String]) {
             removed.append(identifiers)
+        }
+        func post(_ request: UNNotificationRequest) {
+            posted.append(request)
         }
     }
 
@@ -253,8 +258,8 @@ final class SpaceNotifyTests: XCTestCase {
         let secondKey = Data(repeating: 0x22, count: 32)
         let sender = String(repeating: "AB", count: 32)
         let allowed = try XCTUnwrap(PushPreviewCrypto.data(fromHex: sender))
-        let sealed = try seal(["v": 1, "k": "text", "b": "the station at 5:45", "ts": Int(Date().timeIntervalSince1970)],
-                              masterKey: secondKey, sender: sender)
+        let sealed = try Self.seal(["v": 1, "k": "text", "b": "the station at 5:45",
+                                    "ts": Int(Date().timeIntervalSince1970)], masterKey: secondKey, sender: sender)
         let userInfo: [AnyHashable: Any] = ["khq_pv": sealed, "sender_pubkey": sender]
         let names = PushNamesRecord(contacts: [PushNotifyRecord.key(of: sender): "Amina"], groups: [:])
 
@@ -335,7 +340,7 @@ final class SpaceNotifyTests: XCTestCase {
     // MARK: - Helpers
 
     /// A file of the repository's iOS app, from the folder of the tests.
-    private static func source(_ path: String) throws -> String {
+    fileprivate static func source(_ path: String) throws -> String {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
@@ -359,7 +364,7 @@ final class SpaceNotifyTests: XCTestCase {
     }
 
     /// A preview as a contact's client seals it for this device (PushPreviewTests' seal, with another M).
-    private func seal(_ fields: [String: Any], masterKey: Data, sender: String) throws -> String {
+    fileprivate static func seal(_ fields: [String: Any], masterKey: Data, sender: String) throws -> String {
         let key = try XCTUnwrap(PushPreviewCrypto.contactKey(masterKey: masterKey, publicKeyHex: sender))
         let plaintext = try JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys])
         let box = try ChaChaPoly.seal(plaintext, using: key, authenticating: PushPreviewCrypto.associatedData)
@@ -367,5 +372,248 @@ final class SpaceNotifyTests: XCTestCase {
         out.append(box.combined)
         return out.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
+    }
+}
+
+/**
+ KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9): what a push that comes while the app is active shows with the second
+ space open, through SpaceWake.front on the vectors "placing" of that space's process (it knows both levels, and only
+ its own M opens a preview there), as Android's SpaceWakeTest runs them: the main space's generic notification for a
+ wake placed as the main space's, nothing for any other, as a running core is only woken; and that willPresent asks it.
+ Its folders and keys are the test's own, and so are the notification center (the simulator delivers nothing to an app
+ the test gave no permission) and the player whose calls and burst limit the sound goes by. The main space's push and
+ the open space's M and senders are those of the app's copy of OCTPushPreview, which its code reads, put back after.
+ */
+final class SpaceWakeTests: XCTestCase {
+    private static let sender = String(repeating: "AB", count: 32)
+    /// The key of the level in a space's settings (UserDefaultsManager.notificationLevel).
+    private static let levelKey = "user-info/notification-level"
+
+    private var folder: URL!
+    private var center: SpaceNotifyTests.CenterOfTheTest!
+    private var sounds: AlertAudioPlayer!
+    private var preview: OCTPushPreview.Type!
+    private var spacesBefore = LockSession.spacesOn
+    private var pushOffBefore = false
+    private var registeredBefore = true
+    private var secondBefore = false
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("space-wake-\(UUID().uuidString)",
+                                                                                isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        center = SpaceNotifyTests.CenterOfTheTest()
+        sounds = AlertAudioPlayer()
+        preview = try NotifyLevelTests.appClass("OCTPushPreview", as: OCTPushPreview.Type.self)
+        pushOffBefore = preview.ownPushOff
+        registeredBefore = preview.ownPushRegistered
+        secondBefore = preview.secondPushRegistered
+        spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+    }
+
+    override func tearDown() {
+        OpenSpace.current?.close()
+        if let preview = preview {
+            preview.ownPushOff = pushOffBefore
+            preview.ownPushRegistered = registeredBefore
+            preview.secondPushRegistered = secondBefore
+        }
+        LockSession.spacesOn = spacesBefore
+        if let folder = folder {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        super.tearDown()
+    }
+
+    // MARK: - The vectors
+
+    /// (a) A wake no key of this process opens, without a preview and with one sealed under another M: what the levels
+    /// of both spaces place, the main space's generic notification, or nothing of the push.
+    func testAWakeNoKeyOpensPostsWhatTheLevelsOfBothSpacesPlace() throws {
+        let space = try openTheSecondSpace()
+        let other = try SpaceNotifyTests.seal(Self.fields(), masterKey: Data(repeating: 0x11, count: 32),
+                                              sender: Self.sender)
+        let vectors = try WakeVectorsTests.placing().filter { !($0["second"] is NSNull) && $0["opensUnder"] is NSNull }
+        XCTAssertEqual(vectors.count, 16)
+        for vector in vectors {
+            let says = "\(vector)"
+            try levels(of: vector, in: space)
+            for userInfo in [push(sealed: nil), push(sealed: other)] {
+                center.posted = []
+                XCTAssertEqual(front(userInfo), [], says)
+                switch vector["shows"] as? String {
+                    case "generic-main"?:
+                        XCTAssertEqual(center.posted.map { $0.identifier }, [SpaceWake.mainIdentifier], says)
+                    case "generic-second"?, "nothing"?:
+                        XCTAssertEqual(center.posted.count, 0, says)
+                    default:
+                        XCTFail("no such place in \(says)")
+                }
+            }
+        }
+    }
+
+    /// (b) A wake its own M opens, from a sender it allows: nothing of the push shows and nothing is posted, at every
+    /// level of both spaces: its message comes over Tox, and at its Off nothing shows.
+    func testAWakeItsOwnMOpensShowsNothingOfThePush() throws {
+        let space = try openTheSecondSpace()
+        let key = try XCTUnwrap(preview.masterKey(), "no M of the second space")
+        XCTAssertNotEqual(key, PushPreviewStore.masterKey(), "the second space's M is the main space's")
+        let sealed = try SpaceNotifyTests.seal(Self.fields(), masterKey: key, sender: Self.sender)
+        XCTAssertNotNil(PushPreviewPresenter.open(sealed, sender: Self.sender, masterKey: key,
+                                                  allowedSenders: PushPreviewCrypto.data(fromHex: Self.sender),
+                                                  now: Date()), "the preview does not open under the second space's M")
+        let vectors = try WakeVectorsTests.placing().filter {
+            !($0["second"] is NSNull) && $0["opensUnder"] as? String == "second"
+        }
+        XCTAssertEqual(vectors.count, 16)
+        for vector in vectors {
+            try levels(of: vector, in: space)
+            center.posted = []
+            XCTAssertEqual(front(push(sealed: sealed)), [], "\(vector)")
+            XCTAssertEqual(center.posted.count, 0, "\(vector)")
+        }
+    }
+
+    // MARK: - The main space's generic notification
+
+    /// (c) The main space's generic notification: "Khandaq", "New message", no tag, no category, no badge, under its
+    /// one identifier; shown in front by its mark; left when the second space closes, and opened in the main space
+    /// only. Its sound: the notification of the main space's set, none during a call, while Busy is quiet or within
+    /// the burst limit.
+    func testTheMainSpacesGenericNotification() throws {
+        let space = try openTheSecondSpace()
+        preview.ownPushOff = false
+        space.settings.set(NotifyLevel.off.rawValue, forKey: Self.levelKey)
+        XCTAssertEqual(front(push(sealed: nil)), [])
+        let request = try XCTUnwrap(center.posted.first, "no notification of the main space")
+        XCTAssertEqual(center.posted.count, 1)
+        XCTAssertEqual(request.identifier, SpaceWake.mainIdentifier)
+        XCTAssertNil(request.trigger)
+        let content = request.content
+        XCTAssertEqual(content.title, "Khandaq")
+        XCTAssertEqual(content.body, String(localized: "push_preview_new_message"))
+        XCTAssertNil(content.userInfo[SpaceNotifications.tagKey], "the second space's tag")
+        XCTAssertEqual(content.categoryIdentifier, "", "the second space's category")
+        XCTAssertNil(content.badge, "a badge")
+        XCTAssertEqual(front(content.userInfo), [.banner, .list, .sound], "hidden in front")
+        XCTAssertEqual(center.posted.count, 1, "the notification shown posted another")
+        XCTAssertFalse(SpaceNotifications.belongsToLive(content.userInfo, open: space), "it opens in the second space")
+        XCTAssertTrue(SpaceNotifications.belongsToLive(content.userInfo, open: nil),
+                      "it does not open in the main space")
+        center.delivered = [(request.identifier, content.userInfo)]
+        SpaceNotifications.removeDelivered(center: center)
+        XCTAssertEqual(center.removed, [], "the second space's close takes it away")
+        XCTAssertEqual(front(push(sealed: nil)), [])
+        XCTAssertEqual(center.posted.map { $0.identifier }, [SpaceWake.mainIdentifier, SpaceWake.mainIdentifier],
+                       "the next wake is posted under another identifier")
+
+        let record = PushNotifyRecord(soundSet: SoundSet.paper.rawValue, chats: [:])
+        let now = Date()
+        let rings = SpaceWake.mainSound(record: record, inCall: false, busyQuiet: false, lastChatSoundAt: nil, now: now)
+        XCTAssertEqual(rings.sound, .notification)
+        XCTAssertEqual(rings.fileName, KhandaqSound.notification.fileName(in: .paper))
+        XCTAssertNil(SpaceWake.mainSound(record: record, inCall: true, busyQuiet: false, lastChatSoundAt: nil,
+                                         now: now).sound, "a sound in a call")
+        XCTAssertNil(SpaceWake.mainSound(record: record, inCall: false, busyQuiet: true, lastChatSoundAt: nil,
+                                         now: now).sound, "a sound while Busy is quiet")
+        XCTAssertNil(SpaceWake.mainSound(record: record, inCall: false, busyQuiet: false,
+                                         lastChatSoundAt: now.addingTimeInterval(-1), now: now).sound,
+                     "a sound within the burst limit")
+        XCTAssertEqual(SpaceWake.mainSound(record: record, inCall: false, busyQuiet: false,
+                                           lastChatSoundAt: now.addingTimeInterval(-2), now: now).sound, .notification)
+        XCTAssertEqual(SpaceWake.mainSound(record: nil, inCall: false, busyQuiet: false, lastChatSoundAt: nil,
+                                           now: now).soundSet, .drops)
+    }
+
+    // MARK: - As before
+
+    /// (d) The switch on and no second space open: nothing of a push shows in front and nothing is posted, as before,
+    /// with the main space's push on and off.
+    func testWithNoSecondSpaceOpenNothingChanges() throws {
+        XCTAssertNil(OpenSpace.current)
+        let sealed = try SpaceNotifyTests.seal(Self.fields(), masterKey: Data(repeating: 0x11, count: 32),
+                                               sender: Self.sender)
+        let notifications: [[AnyHashable: Any]] = [push(sealed: nil), push(sealed: sealed), ["chat": "c1"]]
+        for pushOff in [false, true] {
+            preview.ownPushOff = pushOff
+            for userInfo in notifications {
+                XCTAssertEqual(front(userInfo), [], "\(userInfo)")
+            }
+        }
+        XCTAssertEqual(center.posted.count, 0)
+    }
+
+    /// (e) The app's own notification in the second space, and with the switch off a push, a space left open: nothing
+    /// of it shows in front and nothing is posted, as before.
+    func testTheSwitchOffAndTheAppsOwnNotificationsChangeNothing() throws {
+        let space = try openTheSecondSpace()
+        preview.ownPushOff = false
+        space.settings.set(NotifyLevel.off.rawValue, forKey: Self.levelKey)
+        XCTAssertEqual(front([SpaceNotifications.tagKey: space.tag, "chat": "c2"]), [])
+        LockSession.spacesOn = false
+        XCTAssertEqual(front(push(sealed: nil)), [])
+        XCTAssertEqual(center.posted.count, 0)
+    }
+
+    // MARK: - willPresent
+
+    /// (f) willPresent hands the userInfo of a notification that comes while the app is active to SpaceWake.front and
+    /// shows what it returns, and shows one as before otherwise. Read from the source: a test cannot make a
+    /// UNNotification.
+    func testWillPresentAsksSpaceWakeWhileTheAppIsActive() throws {
+        let app = GroupPhotoScreensTests.bare(try SpaceNotifyTests.source("Antidote/AppDelegate.swift"))
+        let start = try XCTUnwrap(app.range(of: "willPresentnotification:UNNotification,"), "no willPresent")
+        let rest = app[start.upperBound...]
+        let body = String(rest[..<(rest.range(of: "func")?.lowerBound ?? rest.endIndex)])
+        for line in ["letuserInfo=notification.request.content.userInfo",
+                     "ifUIApplication.shared.applicationState==.active{completionHandler(SpaceWake.front(userInfo))}",
+                     "}elseif#available(iOS14.0,*){completionHandler([.banner,.sound,.badge])}"] {
+            XCTAssertTrue(body.contains(line), line)
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// SpaceWake.front with the test's center and player.
+    private func front(_ userInfo: [AnyHashable: Any]) -> UNNotificationPresentationOptions {
+        return SpaceWake.front(userInfo, center: center, sounds: sounds)
+    }
+
+    /// The second space opened, the test's sender on its list.
+    private func openTheSecondSpace() throws -> OpenSpace {
+        let folders = SpaceFolders(support: folder.appendingPathComponent("support"),
+                                   temporary: folder.appendingPathComponent("tmp"))
+        let space = try XCTUnwrap(OpenSpace.open(id: Data(repeating: 4, count: 16), sk: Data(repeating: 9, count: 32),
+                                                 folders: folders))
+        XCTAssertTrue(preview.allowSenderPublicKey(Self.sender), "the sender is not on the second space's list")
+        return space
+    }
+
+    /// The main space's level, by its push, and the open second space's, as a vector names them.
+    private func levels(of vector: [String: Any], in space: OpenSpace) throws {
+        let main = try XCTUnwrap(try WakeVectorsTests.level(vector["main"]), "\(vector)")
+        let second = try XCTUnwrap(try WakeVectorsTests.level(vector["second"]), "\(vector)")
+        preview.ownPushOff = main == .off
+        space.settings.set(second.rawValue, forKey: Self.levelKey)
+        XCTAssertEqual(UserDefaultsManager().notificationLevel, second, "the second space's level")
+    }
+
+    /// A push as the relay sends it, once the extension has it: its aps, its sender, and its sealed preview if any.
+    private func push(sealed: String?) -> [AnyHashable: Any] {
+        let aps: [String: Any] = ["alert": ["title": "Khandaq", "body": "New message"], "sound": "default",
+                                  "mutable-content": 1, "content-available": 1]
+        var userInfo: [AnyHashable: Any] = ["aps": aps, "sender_pubkey": Self.sender]
+        if let sealed = sealed {
+            userInfo["khq_pv"] = sealed
+        }
+        return userInfo
+    }
+
+    /// The fields of a text's preview, sent now.
+    private static func fields() -> [String: Any] {
+        return ["v": 1, "k": "text", "b": "the station at 5:45", "ts": Int(Date().timeIntervalSince1970)]
     }
 }

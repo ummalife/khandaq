@@ -10,6 +10,8 @@ import XCTest
  were built from, against objcTox's OCTWakeRules and OCTWakePlan, as the desktop's test_airwake runs them: what is kept
  of a packet 181 or the rule that refuses it, the body and the signature of a wake byte for byte, what each answer
  means, and the wakes of each schedule. Each family counts its cases, so a vector the client skips is a failure.
+ KHANDAQ (SEC-05, 30.12.2026): and "placing" against the app's WakePlacing (P9), as Android's PushRoutesVectorsTest runs
+ it.
  */
 final class WakeVectorsTests: XCTestCase {
     private static let repository = URL(fileURLWithPath: #filePath)
@@ -174,6 +176,49 @@ final class WakeVectorsTests: XCTestCase {
         XCTAssertEqual(plan.nextDue(at: t0 + 4 * minute), "B")
         plan.answer(none, forContact: "B", at: t0 + 4 * minute)
         XCTAssertEqual(plan.nextCheck(after: t0 + 4 * minute)?.int64Value, t0 + 5 * minute)
+    }
+
+    /// SEC-05 (docs/WAKE.md 2.1 P9): every vector of "placing" against WakePlacing.place, the port of place_wake, as
+    /// Android's PushRoutesVectorsTest.placing runs them: the levels of the two spaces, the space whose M opened the
+    /// wake's preview, and what shows.
+    func testPlacing() throws {
+        var checked = 0
+        for item in try WakeVectorsTests.placing() {
+            let says = "\(item)"
+            let main = try XCTUnwrap(try WakeVectorsTests.level(item["main"]), says)
+            let second = try WakeVectorsTests.level(item["second"])
+            let opensUnder = try WakeVectorsTests.space(item["opensUnder"])
+            XCTAssertEqual(WakePlacing.place(main: main, second: second, opensUnder: opensUnder).rawValue,
+                           item["shows"] as? String, says)
+            checked += 1
+        }
+        XCTAssertEqual(checked, 60, "every placing of the vectors")
+    }
+
+    /// The vectors "placing" of the checkout the tests were built from.
+    static func placing() throws -> [[String: Any]] {
+        let url = WakeVectorsTests.repository.appendingPathComponent("tools/wake/wake_vectors.json")
+        let data = try Data(contentsOf: url)
+        let all = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try XCTUnwrap(all["placing"] as? [[String: Any]], "no placing in the vectors")
+    }
+
+    /// A level of a space by its name in the vectors; nil for null, no second space. Any other value fails.
+    static func level(_ value: Any?) throws -> NotifyLevel? {
+        guard !(value is NSNull) else {
+            return nil
+        }
+        let levels: [String: NotifyLevel] = ["off": .off, "no_text": .noText, "no_sender": .noSender, "normal": .normal]
+        return try XCTUnwrap(levels[value as? String ?? ""], "no level \(String(describing: value))")
+    }
+
+    /// The space whose M opened a wake's preview, by its name in the vectors; nil for null. Any other value fails.
+    static func space(_ value: Any?) throws -> WakePlacing.Space? {
+        guard !(value is NSNull) else {
+            return nil
+        }
+        let spaces: [String: WakePlacing.Space] = ["main": .main, "second": .second]
+        return try XCTUnwrap(spaces[value as? String ?? ""], "no space \(String(describing: value))")
     }
 
     /// A schedule as the reference runs it (build_wake_vectors.py `run`): the events of a time before the check at that

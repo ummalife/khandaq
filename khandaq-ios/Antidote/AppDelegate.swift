@@ -541,8 +541,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     if UIApplication.shared.applicationState == .active {
       // KHANDAQ (sounds, 29.11.2026): in front the app rings itself, once, as the message comes over Tox: the
       // push of the same message would ring a second time, in the chat open on screen too, and past the burst
-      // limit and a call (docs/SOUNDS.md, rules 3, 4 and 6).
-      completionHandler([])
+      // limit and a call (docs/SOUNDS.md, rules 3, 4 and 6). KHANDAQ (SEC-05, 30.12.2026; docs/WAKE.md 2.1 P9):
+      // with the second space open, a wake it places as the main space's posts that space's generic
+      // notification, which shows here; nothing else of a push does (SpaceWake.front).
+      completionHandler(SpaceWake.front(userInfo))
     } else if #available(iOS 14.0, *) {
       completionHandler([.banner, .sound, .badge])
     } else {

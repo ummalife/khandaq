@@ -1655,8 +1655,12 @@ public final class NgcGroupFileTransfer
                 || ((v2 != null) && !wantedV2(groupId, msgIdHex)))
             {
                 // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file cancelled or declined here: its sender, which
-                // sends it again (once back, or after a restart), hears it stopped here.
-                if (HelperGroup.is_ngc_incoming_stopped(groupId, msgIdHex))
+                // sends it again (once back, or after a restart), hears it stopped here. So does the member that sends
+                // a file of more than one chunk that waits for a tap, its row here or not, so that its chunks stop
+                // coming: the file is not stopped here, and the REQUEST of a tap takes the STOP back. A member hidden
+                // here hears nothing: a STOP of each of its files, when other members hear none, would tell it.
+                if (HelperGroup.is_ngc_incoming_stopped(groupId, msgIdHex)
+                    || ((totalChunks > 1) && !GroupHiddenMembers.isHidden(groupId, beginFromPubkey)))
                 {
                     answerStopped(groupNumber, groupId, msgIdHex, data[6], beginFromPubkey);
                 }
@@ -3529,9 +3533,10 @@ public final class NgcGroupFileTransfer
     }
 
     /**
-     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a BEGIN of a file stopped or deleted here: its sender is told
-     * again that the file stopped here, once in NgcFileStops.ANSWER_GAP_MS for the file and the sender. The sender
-     * keeps a STOP only in memory, and sends the file again after a restart or once a member it waited for is back.
+     * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a BEGIN of a file stopped or deleted here, or of one of more
+     * than one chunk that waits for a tap: its sender is told that the file stopped here, once in
+     * NgcFileStops.ANSWER_GAP_MS for the file and the sender. The sender keeps a STOP only in memory, and sends the
+     * file again after a restart or once a member it waited for is back.
      */
     private static void answerStopped(final long groupNumber, final String groupId, final String msgIdHex,
                                       final byte version, final String senderKey)

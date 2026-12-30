@@ -2179,14 +2179,18 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
             RLMResults *messages = [OCTMessageAbstract objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier];
             messages = [messages sortedResultsUsingDescriptors:[self lastMessageSortDescriptorsOfChat:chat]];
 
-            chat.lastMessage = messages.lastObject;
+            // KHANDAQ (30.12.2026, docs/CHATLIST-LINE.md rule 8): a chat with a person keeps the last its adds left
+            // it, which is not always the row written last (lastMessageOfPersonChatAmongRows:).
+            OCTMessageAbstract *written = messages.lastObject;
+            chat.lastMessage = chat.isGroup ? written : [self lastMessageOfPersonChatAmongRows:messages];
             // KHANDAQ (inbox #61): the list shows a chat at the time of its last message and orders the chats by it.
             // A chat whose last message was removed (for everyone or for this device, here or by the friend) kept
             // the time of the removed one. It takes the time of the message now last, as a message that comes
             // gives the chat its own, and no time once none is left, as a contact nobody has written to yet.
             // KHANDAQ (GRP-16): the time it came, which a row of the history keeps apart from the time it says.
+            // KHANDAQ (30.12.2026): of the row written last, as the adds gave the chat its time.
             if ([chatsLosingLastMessage containsObject:chatUniqueIdentifier]) {
-                chat.lastActivityDateInterval = chat.lastMessage ? OCTArrivalOfRow(chat.lastMessage) : 0;
+                chat.lastActivityDateInterval = written ? OCTArrivalOfRow(written) : 0;
             }
         }
 
@@ -3945,6 +3949,22 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         [RLMSortDescriptor sortDescriptorWithKeyPath:@"dateInterval" ascending:YES],
         [RLMSortDescriptor sortDescriptorWithKeyPath:@"sortTimestamp" ascending:YES],
     ];
+}
+
+/**
+ * KHANDAQ (30.12.2026, docs/CHATLIST-LINE.md rule 8): the last message of a chat with a person once some of its rows
+ * are removed, `rows` all its rows left, sorted by lastMessageSortDescriptorsOfChat:. It is the one the adds left it
+ * (addMessageAbstractWithChat:...): a row of the person takes the place as it is written, and a text or a file of ours
+ * takes it unless it stands before the last of ours, as the rows of a text written after the row of a file sent right
+ * after it do (docs/LONG-TEXTS.md 4.5). So: of the rows written after the newest of the person, the one that stands
+ * last in the chat's order; the row written last when none was written after it. On the queue.
+ */
+- (OCTMessageAbstract *)lastMessageOfPersonChatAmongRows:(RLMResults *)rows
+{
+    NSNumber *theirs = [[rows objectsWhere:@"senderUniqueIdentifier != nil"] maxOfProperty:@"dateInterval"];
+    RLMResults *since = theirs ? [rows objectsWhere:@"dateInterval > %@", theirs] : rows;
+    return [since sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]].lastObject
+        ?: rows.lastObject;
 }
 
 - (OCTMessageAbstract *)addGroupSyncedMessageWithText:(NSString *)text

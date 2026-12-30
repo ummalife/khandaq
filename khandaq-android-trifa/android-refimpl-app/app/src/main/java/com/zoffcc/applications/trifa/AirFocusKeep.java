@@ -1,26 +1,36 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Checkable;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.khandaq.messenger.R;
 
+import java.util.Objects;
 import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 
@@ -49,6 +59,20 @@ public final class AirFocusKeep
     /** The key of the control a remake asked to give the focus back to, until the screen made again takes it. */
     @Nullable
     private static String kept = null;
+
+    /**
+     * KHANDAQ (APP-15 level 5g): the states a view is drawn in, for redraw's comparison of a text's colours and of a
+     * ground: as it stands, pressed, focused, selected, checked, activated, and disabled.
+     */
+    private static final int[][] STATES = {{android.R.attr.state_enabled},
+                                           {android.R.attr.state_enabled, android.R.attr.state_pressed},
+                                           {android.R.attr.state_enabled, android.R.attr.state_focused},
+                                           {android.R.attr.state_enabled, android.R.attr.state_selected},
+                                           {android.R.attr.state_enabled, android.R.attr.state_checked},
+                                           {android.R.attr.state_enabled, android.R.attr.state_activated}, {}};
+
+    /** The side, in pixels, a ground of a view not laid out is drawn at to be compared. */
+    private static final int GROUND_PX = 48;
 
     private AirFocusKeep()
     {
@@ -203,6 +227,300 @@ public final class AirFocusKeep
     static boolean focus(@NonNull final View root, @Nullable final String... keys)
     {
         return take(root, keys) != null;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g; docs/PARITY-settings.md, Appearance, "Where the focus stays"): the key of the control
+     * under {@code root} that restore gives the focus to by {@code keys} now, chosen as it chooses it, with no focus
+     * moved: for TalkBack the first of them shown, for a keyboard the first that can take its focus. Null for none,
+     * and for a finger's taps.
+     */
+    @Nullable
+    static String keyGiven(@NonNull final View root, @Nullable final String... keys)
+    {
+        final View control = pick(root, keys);
+        return control != null ? keyOf(control) : null;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): the keys a screen gives the focus back by as the controls a focus waited for come (a
+     * warning's Fix as the fixes come; {@code waits} the keys a Fix or a Keep gave the focus by while they were worked
+     * out): {@code waits} while the focus stands on the control they gave it to, so that it comes on to the first of
+     * them that has come; else the key of the control it stands on, where it was moved meanwhile, also to another of
+     * them; none where it stands on no control with a key. Taken before the screen draws again.
+     */
+    @NonNull
+    static String[] afterWait(@NonNull final View root, @Nullable final String[] waits)
+    {
+        final String held = keyNow(root);
+        return waits != null && held != null && held.equals(keyGiven(root, waits)) ? waits : keys(held);
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): restore, after a drawing in place (redraw), but nothing while the focus stands on the
+     * control {@code keys} give it to now: that control stayed as it was drawn, and TalkBack, whose focus did not move,
+     * says nothing again.
+     */
+    static void restoreInPlace(@NonNull final View root, @Nullable final String... keys)
+    {
+        final String now = keyNow(root);
+        if (now == null || !now.equals(keyGiven(root, keys)))
+        {
+            restore(root, keys);
+        }
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g, accessibility A-20; docs/PARITY-settings.md, Appearance, "Where the focus stays"): the
+     * views of {@code into} drawn again as those of {@code fresh}, a new drawing of them, in place. A view that is the
+     * same as the one of {@code fresh} drawn for it (same) stays as it is drawn, and with it a focus on it, TalkBack's
+     * or a keyboard's: TalkBack, whose focus does not move, says nothing again. In a group that stays its views are
+     * drawn again in place in turn. A view of {@code fresh} comes where none stood, or for one that is not the same; a
+     * view {@code fresh} has not goes. A view that stays takes the LayoutParams of the new drawing and keeps its
+     * handlers: those must take what they act on as they are pressed (the warning now in their place), not hold what
+     * was drawn. {@code fresh} is left empty.
+     */
+    static void redraw(@NonNull final ViewGroup into, @NonNull final ViewGroup fresh)
+    {
+        int at = 0;
+        while (fresh.getChildCount() > 0)
+        {
+            final View next = fresh.getChildAt(0);
+            final ViewGroup.LayoutParams params = next.getLayoutParams();
+            fresh.removeViewAt(0);
+            final int found = placeOf(into, at, next);
+            if (found > at)
+            {
+                // The views before it are gone from the new drawing.
+                into.removeViews(at, found - at);
+            }
+            final View stood = found >= 0 ? into.getChildAt(at) : null;
+            if (stood != null && same(stood, next))
+            {
+                stood.setLayoutParams(params);
+                if (stood instanceof ViewGroup)
+                {
+                    redraw((ViewGroup) stood, (ViewGroup) next);
+                }
+            }
+            else
+            {
+                if (stood != null)
+                {
+                    into.removeViewAt(at);
+                }
+                into.addView(next, at, params);
+            }
+            at++;
+        }
+        if (into.getChildCount() > at)
+        {
+            into.removeViews(at, into.getChildCount() - at);
+        }
+    }
+
+    /**
+     * The place, from {@code at} on, of the view of {@code into} that {@code next} is drawn for: the first with its
+     * key, for a view with one; the one at {@code at} when neither it nor {@code next} has one. -1 for none.
+     */
+    private static int placeOf(@NonNull final ViewGroup into, final int at, @NonNull final View next)
+    {
+        final String key = keyOf(next);
+        if (key == null)
+        {
+            return at < into.getChildCount() && keyOf(into.getChildAt(at)) == null ? at : -1;
+        }
+        for (int i = at; i < into.getChildCount(); i++)
+        {
+            if (key.equals(keyOf(into.getChildAt(i))))
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Whether {@code kept} is the same as {@code fresh}, its new drawing, in all a person reads or presses of it and in
+     * its look: its class and key; its words, description and state description; checked, enabled, selected, shown;
+     * whether it can be focused (in touch mode too), clicked and long clicked, is read and is a heading; the role and
+     * hint TalkBack reads of it; its padding and its ground; a text's colours, size, type, line height, gravity,
+     * alignment (drawnAlignment), least size, lines and ellipsis; a row's orientation. A view whose look is its meaning
+     * is never the same, so it is drawn anew: a view of another class than a text or a row (an image, a swatch, a view
+     * that draws itself), and a text with an icon by it; a ground is the same only as it draws the same (sameGround).
+     * Each property the warnings of Your colours and of an import set on their views is here
+     * (AppearanceFocusWiringTest).
+     */
+    private static boolean same(@NonNull final View kept, @NonNull final View fresh)
+    {
+        if (kept.getClass() != fresh.getClass() || !plain(kept) || !TextUtils.equals(keyOf(kept), keyOf(fresh))
+            || !TextUtils.equals(kept.getContentDescription(), fresh.getContentDescription())
+            || !TextUtils.equals(ViewCompat.getStateDescription(kept), ViewCompat.getStateDescription(fresh))
+            || kept instanceof Checkable && ((Checkable) kept).isChecked() != ((Checkable) fresh).isChecked()
+            || kept.isEnabled() != fresh.isEnabled() || kept.isSelected() != fresh.isSelected()
+            || kept.getVisibility() != fresh.getVisibility() || kept.isFocusable() != fresh.isFocusable()
+            || kept.isFocusableInTouchMode() != fresh.isFocusableInTouchMode()
+            || kept.isClickable() != fresh.isClickable() || kept.isLongClickable() != fresh.isLongClickable()
+            || kept.getImportantForAccessibility() != fresh.getImportantForAccessibility()
+            || ViewCompat.isAccessibilityHeading(kept) != ViewCompat.isAccessibilityHeading(fresh)
+            || !sameRole(kept, fresh) || kept.getPaddingLeft() != fresh.getPaddingLeft()
+            || kept.getPaddingTop() != fresh.getPaddingTop() || kept.getPaddingRight() != fresh.getPaddingRight()
+            || kept.getPaddingBottom() != fresh.getPaddingBottom()
+            || !sameGround(kept, kept.getBackground(), fresh.getBackground()))
+        {
+            return false;
+        }
+        if (kept instanceof TextView)
+        {
+            final TextView text = (TextView) kept;
+            final TextView next = (TextView) fresh;
+            return TextUtils.equals(text.getText(), next.getText()) && noIcon(text) && noIcon(next)
+                   && sameColours(text.getTextColors(), next.getTextColors())
+                   && text.getTextSize() == next.getTextSize() && Objects.equals(text.getTypeface(), next.getTypeface())
+                   && text.getLineHeight() == next.getLineHeight() && text.getGravity() == next.getGravity()
+                   && text.getTextAlignment() == drawnAlignment(next) && text.getMinHeight() == next.getMinHeight()
+                   && text.getMinWidth() == next.getMinWidth() && text.getMaxLines() == next.getMaxLines()
+                   && text.getEllipsize() == next.getEllipsize();
+        }
+        return ((LinearLayout) kept).getOrientation() == ((LinearLayout) fresh).getOrientation();
+    }
+
+    /** Whether {@code view} is a text or a row of the platform's own, whose look is all in what same compares. */
+    private static boolean plain(@NonNull final View view)
+    {
+        return view.getClass() == TextView.class || view.getClass() == LinearLayout.class;
+    }
+
+    /**
+     * The alignment {@code fresh}, a text of the new drawing, is drawn with: it is measured first, as a view in its
+     * window is before it is drawn. A view added to a group has the alignment it resolved reset until it is measured
+     * (ViewGroup.addView, View.resetRtlProperties), and the default stands meanwhile: the words of a warning, which
+     * start their lines at the start (AirScreenKit.text), read otherwise than the same words shown, and were drawn
+     * anew at each drawing in place. In no window a text that takes its alignment from its group has the default.
+     */
+    private static int drawnAlignment(@NonNull final TextView fresh)
+    {
+        fresh.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+                      View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        return fresh.getTextAlignment();
+    }
+
+    /**
+     * Whether TalkBack reads the same role and hint of both: the class name (roleOf) and the hint of their nodes. The
+     * new drawing is in no window as it is compared, and the node of a view in none names no class of its own (the
+     * platform's onInitializeAccessibilityNodeInfoInternal gives nothing then): only what a delegate sets there
+     * (AirUi.markAsButton), and a text's hint.
+     */
+    private static boolean sameRole(@NonNull final View kept, @NonNull final View fresh)
+    {
+        final AccessibilityNodeInfo node = kept.createAccessibilityNodeInfo();
+        final AccessibilityNodeInfo next = fresh.createAccessibilityNodeInfo();
+        return TextUtils.equals(roleOf(kept, node), roleOf(fresh, next))
+               && TextUtils.equals(node.getHintText(), next.getHintText());
+    }
+
+    /**
+     * The class name TalkBack reads of {@code view}: the one its node names, as a delegate sets it; with none there
+     * (a view in no window), the view's own, which its node names once it is shown.
+     */
+    @Nullable
+    private static CharSequence roleOf(@NonNull final View view, @NonNull final AccessibilityNodeInfo node)
+    {
+        final CharSequence named = node.getClassName();
+        return named != null ? named : view.getAccessibilityClassName();
+    }
+
+    /**
+     * Whether two grounds look the same: none on both, or grounds of one class that draw the same at the size of
+     * {@code kept} in each of STATES. A ground of a resource has a state of its own in each view (a state list makes
+     * one for each), so the drawing tells, and a colour drawn in code (a swatch) differs by its colour. A ground that
+     * cannot be drawn apart from its view (no ConstantState) is never the same.
+     */
+    private static boolean sameGround(@NonNull final View kept, @Nullable final Drawable mine,
+                                      @Nullable final Drawable theirs)
+    {
+        if (mine == null || theirs == null)
+        {
+            return mine == theirs;
+        }
+        final Drawable.ConstantState one = mine.getConstantState();
+        final Drawable.ConstantState two = theirs.getConstantState();
+        if (one == null || two == null || mine.getClass() != theirs.getClass())
+        {
+            return false;
+        }
+        if (one == two)
+        {
+            return true;
+        }
+        final int width = kept.getWidth() > 0 ? kept.getWidth() : GROUND_PX;
+        final int height = kept.getHeight() > 0 ? kept.getHeight() : GROUND_PX;
+        final Bitmap first = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        final Bitmap second = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        try
+        {
+            for (final int[] state : STATES)
+            {
+                drawIn(first, one, kept, state);
+                drawIn(second, two, kept, state);
+                if (!first.sameAs(second))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+        finally
+        {
+            first.recycle();
+            second.recycle();
+        }
+    }
+
+    /**
+     * A new drawable of {@code ground} drawn over all of {@code into}, in {@code state} with no fade between states, as
+     * {@code kept} lays it out: the drawable a view holds is left as it is.
+     */
+    private static void drawIn(@NonNull final Bitmap into, @NonNull final Drawable.ConstantState ground,
+                               @NonNull final View kept, @NonNull final int[] state)
+    {
+        into.eraseColor(Color.TRANSPARENT);
+        final Drawable drawable = ground.newDrawable(kept.getResources(), kept.getContext().getTheme()).mutate();
+        drawable.setLayoutDirection(kept.getLayoutDirection());
+        drawable.setState(state);
+        drawable.jumpToCurrentState();
+        drawable.setBounds(0, 0, into.getWidth(), into.getHeight());
+        drawable.draw(new Canvas(into));
+    }
+
+    /** Whether two lists of the colours of a text give the same colour in each of STATES. */
+    private static boolean sameColours(@NonNull final ColorStateList kept, @NonNull final ColorStateList fresh)
+    {
+        for (final int[] state : STATES)
+        {
+            if (kept.getColorForState(state, kept.getDefaultColor())
+                != fresh.getColorForState(state, fresh.getDefaultColor()))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether a text has no icon by it: none of its compound drawables, relative or not. */
+    private static boolean noIcon(@NonNull final TextView text)
+    {
+        for (final Drawable[] side : new Drawable[][]{text.getCompoundDrawables(), text.getCompoundDrawablesRelative()})
+        {
+            for (final Drawable drawable : side)
+            {
+                if (drawable != null)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /**
@@ -493,10 +811,28 @@ public final class AirFocusKeep
     @Nullable
     private static View take(@NonNull final View root, @Nullable final String... keys)
     {
-        final AccessibilityManager accessibility =
-                (AccessibilityManager) root.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
-        final boolean spoken = accessibility != null && accessibility.isEnabled()
-                               && accessibility.isTouchExplorationEnabled();
+        final View control = pick(root, keys);
+        if (control == null)
+        {
+            return null;
+        }
+        show(control);
+        if (!field(control))
+        {
+            control.requestFocus();
+        }
+        if (touchExplored(root))
+        {
+            control.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        }
+        return control;
+    }
+
+    /** The control take gives the focus to, chosen as it chooses it, with no focus moved; null for none. */
+    @Nullable
+    private static View pick(@NonNull final View root, @Nullable final String... keys)
+    {
+        final boolean spoken = touchExplored(root);
         if (!spoken && root.isInTouchMode())
         {
             return null;
@@ -504,27 +840,26 @@ public final class AirFocusKeep
         for (final String key : keys)
         {
             final View control = key != null ? find(root, key) : null;
-            if (control == null)
+            if (control != null && (spoken || !field(control) && control.isFocusable() && control.isEnabled()))
             {
-                continue;
+                return control;
             }
-            final boolean field = control instanceof EditText || control.onCheckIsTextEditor();
-            if (!spoken && (field || !control.isFocusable() || !control.isEnabled()))
-            {
-                continue;
-            }
-            show(control);
-            if (!field)
-            {
-                control.requestFocus();
-            }
-            if (spoken)
-            {
-                control.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-            }
-            return control;
         }
         return null;
+    }
+
+    /** Whether TalkBack explores the screen by touch: then its focus is the one a control is given. */
+    private static boolean touchExplored(@NonNull final View view)
+    {
+        final AccessibilityManager accessibility =
+                (AccessibilityManager) view.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return accessibility != null && accessibility.isEnabled() && accessibility.isTouchExplorationEnabled();
+    }
+
+    /** Whether {@code control} is a field that opens the keyboard. */
+    private static boolean field(@NonNull final View control)
+    {
+        return control instanceof EditText || control.onCheckIsTextEditor();
     }
 
     /** The whole of {@code control} brought into the screen, as little scrolled as it takes. */

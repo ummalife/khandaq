@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Looper;
 import android.view.KeyEvent;
@@ -19,8 +21,10 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.ViewCompat;
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -33,17 +37,20 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAccessibilityManager;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -61,6 +68,12 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 34, application = Application.class)
 public class AppearanceFocusTest
 {
+    /** KHANDAQ (APP-15 level 5g): the margin between the Fix and the Keep of a warning, in pixels. */
+    private static final int GAP = 16;
+    /** Two grounds of a warning's words: the colour of a light theme's bubble, and of a dark screen. */
+    private static final int LIGHT = 0xFFEEF1F5;
+    private static final int DARK = 0xFF1C252F;
+
     /** A screen of controls with keys, drawn anew as the screens of the appearance draw theirs. */
     public static class Screen extends Activity
     {
@@ -669,6 +682,287 @@ public class AppearanceFocusTest
         assertFalse(steps.chooseWaiting());
     }
 
+    // ---- APP-15 level 5g: the warnings drawn again in place (redraw, restoreInPlace, afterWait) ----
+
+    @Test
+    public void a_warning_drawn_again_as_it_was_stays_with_talkbacks_focus_and_nothing_is_said_again()
+    {
+        spoken();
+        final Screen screen = open().get();
+        final LinearLayout warnings = warnings(screen, "Words 0", "Words 1", "Words 2");
+        screen.column.addView(warnings);
+        idle(100L);
+        final View words = wordsOf(warnings, 1);
+        assertTrue(words.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        final String held = AirFocusKeep.keyNow(screen.root);
+        assertEquals("w:1", held);
+        final int before = told();
+
+        final LinearLayout fresh = warnings(screen, "Words 0", "Words 1", "Words 2");
+        AirFocusKeep.redraw(warnings, fresh);
+        AirFocusKeep.restoreInPlace(screen.root, held);
+
+        assertSame("the words stay as they were drawn", words, wordsOf(warnings, 1));
+        assertTrue("and TalkBack's focus on them", words.createAccessibilityNodeInfo().isAccessibilityFocused());
+        assertEquals("the new drawing is left empty", 0, fresh.getChildCount());
+        idle(100L);
+        assertEquals("TalkBack says nothing again", List.of(), spokenSince(before));
+    }
+
+    @Test
+    public void a_warning_that_reads_otherwise_is_drawn_anew_and_given_talkbacks_focus_once()
+    {
+        spoken();
+        final Screen screen = open().get();
+        final LinearLayout warnings = warnings(screen, "Words 0", "Words 1");
+        screen.column.addView(warnings);
+        idle(100L);
+        final View first = wordsOf(warnings, 0);
+        final View second = wordsOf(warnings, 1);
+        final View fix = fixOf(warnings, 1);
+        assertTrue(second.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        final String held = AirFocusKeep.keyNow(screen.root);
+        final int before = told();
+
+        // The same words with another description, and with a state said of them.
+        final LinearLayout fresh = warnings(screen, "Words 0", "Words 1");
+        wordsOf(fresh, 0).setContentDescription("Words 0, on the light side");
+        ViewCompat.setStateDescription(wordsOf(fresh, 1), "Fixed");
+        AirFocusKeep.redraw(warnings, fresh);
+        AirFocusKeep.restoreInPlace(screen.root, held);
+        idle(100L);
+
+        assertNotSame("another description: drawn anew", first, wordsOf(warnings, 0));
+        assertNotSame("another state: drawn anew", second, wordsOf(warnings, 1));
+        assertSame("a Fix that reads the same stays", fix, fixOf(warnings, 1));
+        assertEquals("TalkBack's focus given to the new words, once", List.of("Words 1"), spokenSince(before));
+    }
+
+    @Test
+    public void a_keep_that_stays_takes_the_margin_of_its_new_drawing_as_a_fix_comes_before_it()
+    {
+        final Screen screen = open().get();
+        // While the fixes are worked out a warning has a Keep alone; then its Fix comes before it.
+        final LinearLayout warnings = column(screen, warning(screen, 0, "Words 0", false, true));
+        screen.column.addView(warnings);
+        idle(100L);
+        final View keep = keepOf(warnings, 0);
+        assertEquals(0, marginOf(keep));
+
+        AirFocusKeep.redraw(warnings, column(screen, warning(screen, 0, "Words 0", true, true)));
+        idle(100L);
+
+        assertSame("the Keep stays", keep, keepOf(warnings, 0));
+        assertEquals("after the Fix that came", "w:0:fix", AirFocusKeep.keyOf(buttonsOf(warnings, 0).getChildAt(0)));
+        assertEquals("with the margin of its new drawing", GAP, marginOf(keep));
+        assertEquals("and laid out with it", fixOf(warnings, 0).getRight() + GAP, keep.getLeft());
+    }
+
+    @Test
+    public void the_views_a_new_drawing_has_not_go_and_each_place_takes_the_warning_now_in_it()
+    {
+        final Screen screen = open().get();
+        final LinearLayout warnings = warnings(screen, "Words 0", "Words 1", "Words 2", "Words 3");
+        screen.column.addView(warnings);
+        idle(100L);
+        final View row = warnings.getChildAt(1);
+        final View words = wordsOf(warnings, 1);
+        final View fix = fixOf(warnings, 1);
+        final View last = warnings.getChildAt(3);
+
+        // A Keep of the warning in place 1: the ones after it come up a place.
+        AirFocusKeep.redraw(warnings, warnings(screen, "Words 0", "Words 2", "Words 3"));
+        idle(100L);
+
+        assertEquals(3, warnings.getChildCount());
+        assertSame("a row stays in its place", row, warnings.getChildAt(1));
+        assertNotSame("with new words", words, wordsOf(warnings, 1));
+        assertEquals("the words of the warning now in it", "Words 2", textOf(wordsOf(warnings, 1)));
+        assertSame("its Fix reads the same: it stays", fix, fixOf(warnings, 1));
+        assertEquals("Words 3", textOf(wordsOf(warnings, 2)));
+        assertNull("the last row goes", last.getParent());
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void a_ground_is_compared_by_its_drawing_and_one_of_another_colour_is_drawn_anew()
+    {
+        final Screen screen = open().get();
+        final LinearLayout warnings = warnings(screen, "Words 0", "Words 1");
+        wordsOf(warnings, 0).setBackground(new ColorDrawable(LIGHT));
+        wordsOf(warnings, 1).setBackground(new ColorDrawable(LIGHT));
+        screen.column.addView(warnings);
+        idle(100L);
+        final View same = wordsOf(warnings, 0);
+        final View other = wordsOf(warnings, 1);
+
+        final LinearLayout fresh = warnings(screen, "Words 0", "Words 1");
+        wordsOf(fresh, 0).setBackground(new ColorDrawable(LIGHT));
+        wordsOf(fresh, 1).setBackground(new ColorDrawable(DARK));
+        AirFocusKeep.redraw(warnings, fresh);
+
+        assertSame("another drawable that draws the same colour: it stays", same, wordsOf(warnings, 0));
+        assertNotSame("a ground of another colour: drawn anew", other, wordsOf(warnings, 1));
+    }
+
+    /**
+     * The new drawing is in no window as it is compared, and the node of a view in none names no class of its own:
+     * the role TalkBack reads of it is the class its node names once it is shown, or the one a delegate gives it
+     * (AirUi.markAsButton). Plain words stay, a button read as one stays, and a text now read as a button is drawn
+     * anew; both Fixes of place 1 are read alike otherwise, as important for accessibility.
+     */
+    @Test
+    public void a_drawing_in_no_window_yet_is_compared_by_the_role_talkback_reads_of_it()
+    {
+        final Screen screen = open().get();
+        final LinearLayout warnings = warnings(screen, "Words 0", "Words 1");
+        AirUi.markAsButton(fixOf(warnings, 0));
+        fixOf(warnings, 1).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        screen.column.addView(warnings);
+        idle(100L);
+        final View words = wordsOf(warnings, 1);
+        final View button = fixOf(warnings, 0);
+        final View plain = fixOf(warnings, 1);
+
+        final LinearLayout fresh = warnings(screen, "Words 0", "Words 1");
+        AirUi.markAsButton(fixOf(fresh, 0));
+        AirUi.markAsButton(fixOf(fresh, 1));
+        fixOf(fresh, 1).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        assertNull("the node of a view in no window names no class",
+                   wordsOf(fresh, 1).createAccessibilityNodeInfo().getClassName());
+        AirFocusKeep.redraw(warnings, fresh);
+
+        assertSame("plain words: they stay", words, wordsOf(warnings, 1));
+        assertSame("a button read as one: it stays", button, fixOf(warnings, 0));
+        assertNotSame("a text now read as a button: drawn anew", plain, fixOf(warnings, 1));
+    }
+
+    /**
+     * The words of a warning start their lines at the start, as the screens make them (AirScreenKit.text). Added to its
+     * row, a text of the new drawing has that alignment reset until it is measured (ViewGroup.addView,
+     * View.resetRtlProperties): compared so, the words shown, measured in their window, read otherwise than the same
+     * words drawn again, and were drawn anew at each drawing in place, TalkBack's focus going with them
+     * (drawnAlignment). Now they stay with it, and TalkBack says nothing again. The app says it supports right to
+     * left (android:supportsRtl), and so does the application here: the unit tests have no manifest of the app, and a
+     * view of an application that does not say so resolves every alignment to the default (View.resolveTextAlignment).
+     */
+    @Test
+    public void words_that_start_their_lines_at_the_start_stay_as_they_are_drawn_again()
+    {
+        spoken();
+        final Screen screen = open().get();
+        final ApplicationInfo application = screen.getApplicationInfo();
+        final int flags = application.flags;
+        application.flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
+        try
+        {
+            final LinearLayout warnings = column(screen, startingWarning(screen, 0, "Words 0"),
+                                                 startingWarning(screen, 1, "Words 1"));
+            screen.column.addView(warnings);
+            idle(100L);
+            final View words = wordsOf(warnings, 1);
+            assertEquals("shown, the words start their lines at the start", View.TEXT_ALIGNMENT_VIEW_START,
+                         words.getTextAlignment());
+            assertTrue(words.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+            final String held = AirFocusKeep.keyNow(screen.root);
+            final int before = told();
+
+            final LinearLayout fresh = column(screen, startingWarning(screen, 0, "Words 0"),
+                                              startingWarning(screen, 1, "Words 1"));
+            assertEquals("added to its row, a text of the new drawing has the default until it is measured",
+                         View.TEXT_ALIGNMENT_GRAVITY, wordsOf(fresh, 1).getTextAlignment());
+            AirFocusKeep.redraw(warnings, fresh);
+            AirFocusKeep.restoreInPlace(screen.root, held);
+
+            assertSame("the words stay as they were drawn", words, wordsOf(warnings, 1));
+            assertTrue("and TalkBack's focus on them", words.createAccessibilityNodeInfo().isAccessibilityFocused());
+            idle(100L);
+            assertEquals("TalkBack says nothing again", List.of(), spokenSince(before));
+        }
+        finally
+        {
+            application.flags = flags;
+        }
+    }
+
+    @Test
+    public void the_key_given_is_the_one_restore_gives_the_focus_by_and_no_focus_moves()
+    {
+        final Screen screen = open().get();
+        final LinearLayout warnings = warnings(screen, "Words 0");
+        screen.column.addView(warnings);
+        idle(100L);
+        assertTrue(screen.choice(1).requestFocus());
+
+        assertEquals("a keyboard: past the words, which take none of its focus", "w:0:fix",
+                     AirFocusKeep.keyGiven(screen.root, "w:0", "w:0:fix", "w:0:keep"));
+        assertEquals("nor a field that opens the keyboard", "choice:2",
+                     AirFocusKeep.keyGiven(screen.root, "field", "choice:2"));
+        assertNull("none of them on the screen", AirFocusKeep.keyGiven(screen.root, "w:3", "w:3:fix"));
+        spoken();
+        assertEquals("TalkBack: the first of them shown", "w:0",
+                     AirFocusKeep.keyGiven(screen.root, "w:0", "w:0:fix", "w:0:keep"));
+        assertEquals("a field too", "field", AirFocusKeep.keyGiven(screen.root, "field", "choice:2"));
+        assertTrue("no focus moved", screen.choice(1).isFocused());
+        assertFalse(wordsOf(warnings, 0).createAccessibilityNodeInfo().isAccessibilityFocused());
+    }
+
+    @Test
+    public void after_a_wait_the_focus_comes_on_by_the_keys_it_waited_by_unless_it_was_moved_meanwhile()
+    {
+        final Screen screen = open().get();
+        // While the fixes are worked out a warning has a Keep alone: a keyboard's focus waits there for its Fix.
+        final LinearLayout warnings = column(screen, warning(screen, 0, "Words 0", false, true));
+        screen.column.addView(warnings);
+        idle(100L);
+        final String[] waits = {"w:0", "w:0:fix", "w:0:keep", "choice:0"};
+        assertTrue(keepOf(warnings, 0).requestFocus());
+        assertArrayEquals("where the wait gave it: the keys it waited by", waits,
+                          AirFocusKeep.afterWait(screen.root, waits));
+
+        assertTrue(screen.choice(0).requestFocus());
+        assertArrayEquals("moved meanwhile, also to another of those keys: where it stands", new String[]{"choice:0"},
+                          AirFocusKeep.afterWait(screen.root, waits));
+        assertArrayEquals("nothing waited: where it stands", new String[]{"choice:0"},
+                          AirFocusKeep.afterWait(screen.root, null));
+
+        spoken();
+        assertTrue(wordsOf(warnings, 0).performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                                                                   null));
+        assertArrayEquals("TalkBack's, on the words the wait gave it to", waits,
+                          AirFocusKeep.afterWait(screen.root, waits));
+    }
+
+    @Test
+    public void a_restore_in_place_gives_nothing_while_the_focus_stands_where_it_would_give_it()
+    {
+        spoken();
+        final Screen screen = open().get();
+        assertTrue(screen.choice(1).performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        int before = told();
+        AirFocusKeep.restoreInPlace(screen.root, "choice:1");
+        screen.root.requestLayout();
+        idle(100L);
+        assertEquals("nothing said again", List.of(), spokenSince(before));
+
+        // restore itself gives it again at the next frame, after the traversal took it off (spokenSince): the
+        // frame above was drawn.
+        assertTrue(screen.choice(1).performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        before = told();
+        AirFocusKeep.restore(screen.root, "choice:1");
+        screen.root.requestLayout();
+        idle(100L);
+        assertEquals(List.of("Choice 1"), spokenSince(before));
+
+        // A focus that stands elsewhere is given as restore gives it.
+        assertTrue(screen.choice(3).performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+        before = told();
+        AirFocusKeep.restoreInPlace(screen.root, "choice:2");
+        screen.root.requestLayout();
+        idle(100L);
+        assertEquals(List.of("Choice 2"), spokenSince(before));
+    }
+
     // ---- the means ----
 
     private ActivityController<Screen> open()
@@ -719,6 +1013,132 @@ public class AppearanceFocusTest
             }
         }
         return spoken;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): the warnings {@code words}, drawn as Your colours and the screen of an import draw
+     * theirs (AirColoursActivity.warningRow): a row for each, keyed by its place, with its words, then a row of its
+     * Fix and its Keep.
+     */
+    private static LinearLayout warnings(final Context context, final String... words)
+    {
+        final LinearLayout[] rows = new LinearLayout[words.length];
+        for (int place = 0; place < words.length; place++)
+        {
+            rows[place] = warning(context, place, words[place], true, true);
+        }
+        return column(context, rows);
+    }
+
+    private static LinearLayout column(final Context context, final LinearLayout... rows)
+    {
+        final LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        for (final LinearLayout row : rows)
+        {
+            column.addView(row);
+        }
+        return column;
+    }
+
+    /** The warning in {@code place}: its words, then its Fix ({@code fix}) and its Keep ({@code keep}), GAP apart. */
+    private static LinearLayout warning(final Context context, final int place, final String words, final boolean fix,
+                                        final boolean keep)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        final TextView text = new TextView(context);
+        text.setText(words);
+        row.addView(AirFocusKeep.mark(text, AirFocusKeep.key("w", place)));
+        final LinearLayout buttons = new LinearLayout(context);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        if (fix)
+        {
+            buttons.addView(AirFocusKeep.mark(press(context, "Fix"), AirFocusKeep.key("w", place) + ":fix"), apart(0));
+        }
+        if (keep)
+        {
+            buttons.addView(AirFocusKeep.mark(press(context, "Keep"), AirFocusKeep.key("w", place) + ":keep"),
+                            apart(buttons.getChildCount() == 0 ? 0 : GAP));
+        }
+        row.addView(buttons);
+        return row;
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5g): the warning in {@code place} with its words made to start their lines at the start
+     * before its row holds them, as the kit makes a text and warningRow then puts it in the row (AirScreenKit.text;
+     * the unit tests have none of the app's resources, which the kit's text appearance and ink are); then its Fix.
+     */
+    private static LinearLayout startingWarning(final Context context, final int place, final String words)
+    {
+        final LinearLayout row = warning(context, place, words, true, false);
+        final TextView text = new TextView(context);
+        text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        text.setText(words);
+        row.removeViewAt(0);
+        row.addView(AirFocusKeep.mark(text, AirFocusKeep.key("w", place)), 0);
+        return row;
+    }
+
+    /** A text that is pressed, as the Fix and the Keep of the screens (AirScreenKit.button). */
+    private static TextView press(final Context context, final String words)
+    {
+        final TextView button = new TextView(context);
+        button.setText(words);
+        button.setFocusable(true);
+        button.setClickable(true);
+        return button;
+    }
+
+    private static LinearLayout.LayoutParams apart(final int marginStart)
+    {
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                               ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginStart(marginStart);
+        return params;
+    }
+
+    private static View wordsOf(final ViewGroup warnings, final int place)
+    {
+        return ((ViewGroup) warnings.getChildAt(place)).getChildAt(0);
+    }
+
+    private static ViewGroup buttonsOf(final ViewGroup warnings, final int place)
+    {
+        return (ViewGroup) ((ViewGroup) warnings.getChildAt(place)).getChildAt(1);
+    }
+
+    private static View fixOf(final ViewGroup warnings, final int place)
+    {
+        return keyed(buttonsOf(warnings, place), AirFocusKeep.key("w", place) + ":fix");
+    }
+
+    private static View keepOf(final ViewGroup warnings, final int place)
+    {
+        return keyed(buttonsOf(warnings, place), AirFocusKeep.key("w", place) + ":keep");
+    }
+
+    private static View keyed(final ViewGroup group, final String key)
+    {
+        for (int i = 0; i < group.getChildCount(); i++)
+        {
+            if (key.equals(AirFocusKeep.keyOf(group.getChildAt(i))))
+            {
+                return group.getChildAt(i);
+            }
+        }
+        throw new AssertionError("no " + key);
+    }
+
+    private static int marginOf(final View view)
+    {
+        return ((LinearLayout.LayoutParams) view.getLayoutParams()).getMarginStart();
+    }
+
+    private static String textOf(final View view)
+    {
+        return ((TextView) view).getText().toString();
     }
 
     /** A step by a keyboard's arrow: the slider moves by its key increment, as no finger moves it. */

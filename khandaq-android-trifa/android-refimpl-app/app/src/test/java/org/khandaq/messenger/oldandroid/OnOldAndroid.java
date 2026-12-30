@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.LocaleList;
 import android.util.Log;
 import android.view.View;
@@ -319,6 +320,15 @@ public abstract class OnOldAndroid
 
         Screen(final Intent intent)
         {
+            this(intent, null);
+        }
+
+        /**
+         * KHANDAQ (APP-15 level 5g): the same, the screen made again with what it kept of itself, {@code kept}, as
+         * after a turn of the phone; null for a screen opened anew.
+         */
+        Screen(final Intent intent, @Nullable final Bundle kept)
+        {
             systemTakesTheLanguage();
             CountedRemakes.asked = 0;
             try
@@ -332,7 +342,7 @@ public abstract class OnOldAndroid
             {
                 throw new AssertionError(e);
             }
-            run.create().start().postCreate(null).resume().visible();
+            run.create(kept).start().postCreate(kept).resume().visible();
             idle(100);
             assertEquals(name + " speaks", languageOf(app()), languageOf(activity()));
             buttonsCanBeSeen();

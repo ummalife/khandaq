@@ -53,6 +53,10 @@ class ChatListController: UIViewController {
     /// KHANDAQ (redesign v2, C02; on Android 4602bd72f): the band of no network stands above the header, where the kit
     /// puts its .netstrip; the banner of the own name stays under the header.
     fileprivate let bandStack = UIStackView()
+    /// KHANDAQ (task 56, APP-15 level 2b): on a person's bars the top of Chats stands on the bar from the top of the
+    /// screen, under the status bar and the band, to the foot of the header's top row, the width of the screen; clear
+    /// on a side with no bars.
+    fileprivate let barGround = UIView()
 
     /// Your tile in the "you" block, where "You" grows from (AirYouTransition).
     var youTile: UIView {
@@ -144,6 +148,9 @@ class ChatListController: UIViewController {
         root.accessibilityIdentifier = "air.root"
         view = root
 
+        barGround.backgroundColor = KQColor.bar(.bar, or: .clear)
+        barGround.isUserInteractionEnabled = false
+        view.addSubview(barGround)
         view.addSubview(tableView)
         view.addSubview(header)
         bandStack.axis = .vertical
@@ -181,6 +188,10 @@ class ChatListController: UIViewController {
         header.snp.makeConstraints {
             $0.top.equalTo(bandStack.snp.bottom)
             $0.leading.trailing.equalTo(listColumn)
+        }
+        barGround.snp.makeConstraints {
+            $0.top.left.right.equalToSuperview()
+            $0.bottom.equalTo(header.barGround.snp.bottom)
         }
         networkStack.snp.makeConstraints {
             $0.top.equalTo(header.snp.bottom)
@@ -221,6 +232,19 @@ class ChatListController: UIViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         listColumnWidth?.update(offset: min(view.bounds.width, KQSize.textMeasure))
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): the list stands under the status bar with its top (barGround), the bar of
+    /// its stack hidden: the icons by a person's bars on the side on the screen, else the system's.
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        return ThemeChrome.statusBarStyle(for: traitCollection)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.userInterfaceStyle != traitCollection.userInterfaceStyle {
+            setNeedsStatusBarAppearanceUpdate()
+        }
     }
 
     override func viewDidLoad() {
@@ -655,7 +679,7 @@ private extension ChatListController {
                                            style: .plain,
                                            target: self,
                                            action: #selector(cancelEditingPressed))
-        cancelEditButton.tintColor = KQColor.ink
+        cancelEditButton.tintColor = KQColor.bar(.barInk, or: KQColor.ink)
 
         deleteSelectedButton = UIBarButtonItem(title: String(localized: "alert_delete"),
                                                style: .done,

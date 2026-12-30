@@ -20,6 +20,26 @@ enum ChatMessageSearch {
             item.searchBarPlacementAllowsToolbarIntegration = false
         }
     }
+
+    /// KHANDAQ (task 56, APP-15 level 2b, decided 30.12.2026): the field of the search of `searchBar` beside a person's
+    /// bars stands on a plate of the screens, as Android's AirQueryField: the fill of a field, its words in ink and its
+    /// caret in the action colour, the glass in ink-2 and the hint in ink-3; its Cancel in the bar's accent. The
+    /// system's field, see-through, wrote dark words on a dark bar of the light side. With bars on neither side the
+    /// field stays the system's.
+    static func standFieldOnAPlate(of searchBar: UISearchBar) {
+        let palette = KQPalette.current
+        guard palette.lightBars != nil || palette.darkBars != nil else {
+            return
+        }
+        let field = searchBar.searchTextField
+        field.backgroundColor = KQColor.fieldFill
+        field.textColor = KQColor.ink
+        field.tintColor = KQColor.accent
+        field.leftView?.tintColor = KQColor.ink2
+        let hint = field.attributedPlaceholder?.string ?? searchBar.placeholder ?? ""
+        field.attributedPlaceholder = NSAttributedString(string: hint, attributes: [.foregroundColor: KQColor.ink3])
+        searchBar.tintColor = KQColor.bar(.barAccent, or: KQColor.accent)
+    }
 }
 
 /// Where the steps through the messages a search finds stand (docs/CHAT-SEARCH.md section 4): every message of the

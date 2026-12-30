@@ -4630,10 +4630,59 @@ exist only in a palette with a bars seed.
   (`AppCoordinator.makesAgain`, `KQPalette.drawsSide`). The bar of the tabs (`AirTabBar`, `KQColor.bar`): the ground
   `bar`, the hairline over it `bar-line`, the tabs `bar-ink-2`, the chosen one `bar-accent` with its icon filled
   (rule 7, on every theme), the dot of an update `bar-ink`; without bars it stays as the theme draws it. The theme's
-  pass over the chrome (`ThemeChrome.apply(to:)`) paints nothing inside the bar, which draws its own ground. The
-  headers and the status bar take the bars at level 2b: until then, with bars set, the bar of the tabs stands in
-  their colour and the headers in the colour of the screens; without bars both stand in the colour of the screens,
-  as before. Your colours and the preview of an import still derive from the four seeds of the conversation.
+  pass over the chrome (`ThemeChrome.apply(to:)`) paints nothing inside the bar, which draws its own ground. Until
+  level 2b, with bars set, the bar of the tabs stood in their colour and the headers in the colour of the screens;
+  without bars both stood in the colour of the screens, as before.
+- **iOS, the headers and the status bar** (level 2b, 30.12.2026), on every version: each element takes the role of a
+  bar that stands where its colour stood (`KQColor.bar`); without bars it stays as the theme draws it. With bars on
+  neither side `KQColor.bar` gives the theme's colour itself, the same object, so what draws without bars keeps the
+  colours it had. A view takes its colours as it is made, and the app is made again when the side on the screen
+  would draw otherwise (`AppCoordinator.makesAgain`).
+  - The header of every stack (`KhandaqNavigationBar`, `ThemeChrome.navigationBarAppearance`): its ground `bar`,
+    under the status bar too, the hairline under it `bar-line`, the title `bar-ink` (the system's, that of a page of
+    the kit, `AirBarTitle`, and those of the files of a chat, of the topics and of the members over a second line in
+    `bar-ink-2`, `ChatGalleryTitleView`), the words of its items `bar-accent`, pressed at 72 %, an item that is off
+    `bar-ink-2` (a bar has no third ink), Delete of a choice of chats `bar-danger`, the glyphs and the way back
+    `bar-ink-2` (`ThemeChrome.barTint`; on iOS 27 the actions drawn on the bar too, `AirHeaderActions`). Cancel and
+    Close, which the theme writes in ink, take `bar-ink`; "+" of Contacts takes `bar-accent`, as it stands in the
+    colour of links without bars (Android draws it in `bar-ink-2`). The system's own bars (QuickLook, the pickers,
+    Mail, the share sheet) keep the theme.
+  - The items of a header are the system's: pressed, they dim as the system draws them, with no plate of their own
+    (in the system's glass capsules from iOS 26, above); only the kit's buttons on the top of Chats, Compose and
+    Lock, take `bar-selected` with `bar-on-selected` while pressed. iOS draws no ring of the focus, so it has no use
+    for `bar-focus`.
+  - The status bar over a header takes the side of the bar (`ThemeChrome.statusBarStyle`): dark icons where
+    `bar-ink` is darker than `bar`, light ones where it is lighter, whatever the mode; without bars the system's, by
+    the mode, as before. A stack whose header is hidden hands it to its screen (Chats, a call), the tabs to the
+    chosen tab, the split of an iPad to its list.
+  - Chats (`AirHeaderView`, `ChatListController`) has the bar from the top of the screen down to its top row, which
+    folds with the row while a search goes on: the mark and Compose `bar-accent`, the word `bar-ink`, Lock
+    `bar-ink-2`, a pressed button `bar-on-selected` on `bar-selected` (`AirIconButton.standsOnBar`), your photo with
+    its dot `bar-live` cut into `bar`, and without a photo your tile `bar-accent` with your initials in `bar` (Your
+    tile on a bar, `AirTileView.standsOnBar`). The search, its Cancel and the filters under the row stand on the
+    screens.
+  - The title of a conversation, a person's or a group's (`ChatPrivateTitleView`): the name `bar-ink`; the line
+    under it `bar-ink-2`, online `bar-live` (who is online in the counts of a group too); the dot on the photo
+    `bar-live` cut into `bar`; the timer of auto-delete `bar-ink-2` on a disc of `bar`; a press on the name on the
+    plate `bar-selected`. The calls, Search and the menu `bar-ink-2`, the live audio of a group `bar-live` while
+    ours is on. The video glyph of a group in the header takes the role of its state (a state with no role of its
+    own on a bar, above). The line under the title of Members is all `bar-ink-2`, as it is all `ink-2` without
+    bars; Android colours who is online there apart.
+  - Beside bars the field of the search of a conversation stands on a plate of the screens, as on Android
+    (`ChatMessageSearch.standFieldOnAPlate`): the fill of a field, its words `ink`, its caret `accent`, its glyph
+    `ink-2` and its hint `ink-3`, its Cancel `bar-accent`. The system's field, which lets the bar through, wrote
+    dark words on a dark bar of the light side. With bars on neither side the field stays the system's.
+    As a search opens, the system sets the words of the field in its own colour: the plate is laid again once the
+    search has opened.
+  - The band of no network, over the top row of Chats and under the header of a conversation
+    (`AirNetworkBandView`), is a bar too: its ground `bar`, its rule `bar-line`, the title `bar-ink`, what the
+    messages do and the glyph `bar-ink-2`, the check of Back online `bar-live`.
+  - Not drawn on the bars, in the theme's colours: the media screens, drawn dark with bars of their own, calls, the
+    lock and its PIN, the first launch (a bar of its own on `bg`), the heads of sheets (on `raised`), the preview of
+    a chat in its menu, the old view of the profile in the bar of an iPad. The bar of the chosen messages at the
+    bottom of a conversation (`ChatSelectBar`) and the pinned band under its header stay on the screens.
+
+  Your colours and the preview of an import still derive from the four seeds of the conversation, until level 3.
 
 **The guard.** A rule that holds without the person's bars and screens and breaks with them is theirs; a rule of a
 bar always is. Its warning names the group, as the other warnings of Your colours name theirs ("Menu and headers,

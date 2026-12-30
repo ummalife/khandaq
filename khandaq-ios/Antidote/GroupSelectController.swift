@@ -64,7 +64,7 @@ final class GroupSelectController: UIViewController {
         let cancel = UIBarButtonItem(title: String(localized: "alert_cancel"), style: .plain, target: self,
                                      action: #selector(cancelButtonPressed))
         cancel.accessibilityIdentifier = "air.pick.cancel"
-        cancel.tintColor = KQColor.ink
+        cancel.tintColor = KQColor.bar(.barInk, or: KQColor.ink)
         navigationItem.leftBarButtonItem = cancel
     }
 

@@ -88,8 +88,10 @@ final class ChatPrivateTitleView: UIControl {
     /// KHANDAQ (redesign v2, C03): the kit's photo of the header, 40 at the corners of a face (avatar-corner).
     private let tile = AirTileView(side: KQSize.tileHeader, initialsFont: KQFont.font(.label, weight: 600),
                                    cornerRadius: KQSize.tileHeader * KQRatio.avatarCorner)
-    /// The dot of the person online (presenceIsLive), ringed in the bar's ground.
-    private let onlineDot = AirOnlineDot(ring: KQColor.surface)
+    /// The dot of the person online (presenceIsLive), ringed in the bar's ground. KHANDAQ (task 56, APP-15 level 2b):
+    /// on a person's bars the bar's live colour cut into the bar.
+    private let onlineDot = AirOnlineDot(ring: KQColor.bar(.bar, or: KQColor.surface),
+                                         fill: KQColor.bar(.barLive, or: KQColor.liveDot))
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): the small timer at the picture while the chat's timer is on;
     /// at its top end corner since the redesign v2, the bottom end one being the presence dot's (as on Android).
     private let autoDeleteMark = UIView()
@@ -148,14 +150,17 @@ final class ChatPrivateTitleView: UIControl {
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityIdentifier = ChatPrivateTitleView.identifier
 
+        // KHANDAQ (task 56, APP-15 level 2b): on a person's bars the title takes their roles: the name bar-ink, the
+        // line under it bar-ink-2 and online bar-live, the timer bar-ink-2 on a disc of bar, the plate of a press
+        // bar-selected; without bars the theme's own colours.
         nameLabel.font = ChatPrivateTitleView.nameFont()
-        nameLabel.textColor = KQColor.ink
+        nameLabel.textColor = KQColor.bar(.barInk, or: KQColor.ink)
         nameLabel.numberOfLines = 1
         nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.textAlignment = .natural
 
         presenceLabel.font = ChatPrivateTitleView.presenceFont()
-        presenceLabel.textColor = KQColor.ink2
+        presenceLabel.textColor = KQColor.bar(.barInk2, or: KQColor.ink2)
         presenceLabel.numberOfLines = 1
         presenceLabel.lineBreakMode = .byTruncatingTail
         presenceLabel.textAlignment = .natural
@@ -204,12 +209,12 @@ final class ChatPrivateTitleView: UIControl {
         }
         // A plate of the bar's ground with the timer on it, over the bottom end corner of the picture.
         let markSide = KQSize.iconSmall
-        autoDeleteMark.backgroundColor = KQColor.surface
+        autoDeleteMark.backgroundColor = KQColor.bar(.bar, or: KQColor.surface)
         autoDeleteMark.layer.cornerRadius = markSide / 2
         autoDeleteMark.isUserInteractionEnabled = false
         autoDeleteMark.isHidden = true
         autoDeleteMark.accessibilityIdentifier = "air.chat.title.autodelete"
-        autoDeleteIcon.tintColor = KQColor.ink2
+        autoDeleteIcon.tintColor = KQColor.bar(.barInk2, or: KQColor.ink2)
         autoDeleteIcon.contentMode = .scaleAspectFit
         autoDeleteMark.addSubview(autoDeleteIcon)
         addSubview(autoDeleteMark)
@@ -258,7 +263,7 @@ final class ChatPrivateTitleView: UIControl {
 
     override var isHighlighted: Bool {
         didSet {
-            backgroundColor = isHighlighted ? KQColor.selected : .clear
+            backgroundColor = isHighlighted ? KQColor.bar(.barSelected, or: KQColor.selected) : .clear
         }
     }
 
@@ -546,7 +551,9 @@ final class ChatPrivateTitleView: UIControl {
         guard let range = live else {
             presenceLabel.attributedText = nil
             presenceLabel.text = presence
-            presenceLabel.textColor = presenceIsLive && presenceLivePart == nil ? KQColor.live : KQColor.ink2
+            let liveColour = KQColor.bar(.barLive, or: KQColor.live)
+            let lineColour = KQColor.bar(.barInk2, or: KQColor.ink2)
+            presenceLabel.textColor = presenceIsLive && presenceLivePart == nil ? liveColour : lineColour
             presenceLabel.lineBreakMode = .byTruncatingTail
             presenceLabel.adjustsFontSizeToFitWidth = false
             return
@@ -563,9 +570,9 @@ final class ChatPrivateTitleView: UIControl {
         presenceLabel.minimumScaleFactor = AirPresenceFit.smallest
         let text = NSMutableAttributedString(string: shown.text, attributes: [
             .font: font,
-            .foregroundColor: KQColor.ink2,
+            .foregroundColor: KQColor.bar(.barInk2, or: KQColor.ink2),
         ])
-        text.addAttribute(.foregroundColor, value: KQColor.live, range: shown.live)
+        text.addAttribute(.foregroundColor, value: KQColor.bar(.barLive, or: KQColor.live), range: shown.live)
         presenceLabel.attributedText = text
     }
 

@@ -839,10 +839,11 @@ final class ChatGalleryTitleView: UIView {
 
     init() {
         super.init(frame: .zero)
+        // KHANDAQ (task 56, APP-15 level 2b): on a person's bars the title bar-ink over bar-ink-2.
         title.font = KQFont.unscaled(.title)
-        title.textColor = KQColor.ink
+        title.textColor = KQColor.bar(.barInk, or: KQColor.ink)
         subtitle.font = KQFont.unscaled(.caption)
-        subtitle.textColor = KQColor.ink2
+        subtitle.textColor = KQColor.bar(.barInk2, or: KQColor.ink2)
         subtitle.accessibilityIdentifier = "chat.gallery.chat.name"
         for label in [title, subtitle] {
             label.textAlignment = .natural

@@ -98,6 +98,17 @@ class AirNetworkSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(networkBandScreen(.backOnline, style: .dark), identifier: "back-online-dark")
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2b): the band of no network on a person's bars, a dark bar of the light side: its
+    /// ground the bar, its rule the bar's line, its title in the bar's ink and its line and glyph in the bar's second
+    /// ink.
+    func testTheBandOfNoNetworkOnABar() {
+        KQPalette.current = KQPaletteTests.withBars(light: 0x00675AFF, dark: nil)
+        defer {
+            KQPalette.current = KQPalette(theme: "air", black: false)
+        }
+        FBSnapshotVerifyView(networkBandScreen(.offline, style: .light), identifier: "bars")
+    }
+
     /// The band of no network at the top of a screen, in a stack as the list and the conversations hold it.
     private func networkBandScreen(_ phase: AirNetworkNoticePhase, style: UIUserInterfaceStyle) -> UIView {
         let controller = UIViewController()

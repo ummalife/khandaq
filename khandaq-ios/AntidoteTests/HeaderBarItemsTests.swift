@@ -1058,7 +1058,220 @@ final class HeaderBarItemsTests: XCTestCase {
         wait(for: [gone], timeout: 5)
     }
 
+    // MARK: - On a person's bars (task 56, APP-15 level 2b)
+
+    /// KHANDAQ (task 56, APP-15 level 2b): on a person's bars the glyphs of a header take the bar's roles: `bar-ink-2`
+    /// at rest; the live audio and the live video of a group the role of their state, `bar-live` while ours is on and
+    /// `bar-ink` while a member's video comes in (design/DESIGN.md, a state with no role of its own on a bar); an item
+    /// with no tint of its own drawn on the bar takes the bar's second ink too. A group makes its tints once: the poll
+    /// of its state gives the same colours again. Nothing is pressed: the groups of the test say what is on.
+    func testOnBarsTheGlyphsOfAHeaderTakeTheirRoles() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.contrastingBarCases() {
+            bars.use()
+            do {
+                let person = try screens.openPersonChat(over: "Chats", style: bars.style)
+                settle(0.3)
+                let items = person.navigationItem.headerActions
+                XCTAssertFalse(items.isEmpty, "\(bars.name): no buttons in the header of a person")
+                for item in items {
+                    let name = item.accessibilityIdentifier ?? "a button"
+                    bars.expect(item.tintColor, is: .barInk2, "\(name) of a person")
+                }
+                for button in person.navigationItem.drawnTrailingActions?.buttons ?? [] {
+                    let name = button.accessibilityIdentifier ?? "a button"
+                    bars.expect(button.tintColor, is: .barInk2, "\(name) drawn")
+                }
+            }
+            screens.close()
+
+            let recorder = PressRecorder()
+            let made = AirBarItem.make(icon: "phone", label: "Call", identifier: "test.call", target: recorder,
+                                       action: #selector(PressRecorder.pressed))
+            let plain = UIBarButtonItem(image: AirIcon.image("search"), style: .plain, target: recorder,
+                                        action: #selector(PressRecorder.pressed))
+            let drawn = AirHeaderActions(items: [made, plain])
+            bars.expect(drawn.buttons.first?.tintColor, is: .barInk2, "a button of the kit drawn on the bar")
+            bars.expect(drawn.buttons.last?.tintColor, is: .barInk2,
+                        "a button with no tint of its own drawn on the bar")
+
+            do {
+                let groups = LiveGroups()
+                let group = try screens.openGroup(groups: groups, over: "Chats", style: bars.style)
+                settle(0.3)
+                group.updateGroupInfoBarButton()
+                let audio = try XCTUnwrap(group.groupAudioItem, "\(bars.name): no live audio")
+                let video = try XCTUnwrap(group.groupVideoItem, "\(bars.name): no live video")
+                bars.expect(audio.tintColor, is: .barLive, "the live audio on")
+                bars.expect(video.tintColor, is: .barInk, "a video coming in")
+                bars.expect(group.groupSearchItem?.tintColor, is: .barInk2, "Search of a group")
+                bars.expect(group.groupMoreItem?.tintColor, is: .barInk2, "More of a group")
+                let on = audio.tintColor, coming = video.tintColor
+                group.updateGroupInfoBarButton()
+                XCTAssertTrue(audio.tintColor === on, "\(bars.name): the poll gave the live audio another colour")
+                XCTAssertTrue(video.tintColor === coming, "\(bars.name): the poll gave the video another colour")
+                groups.audioOn = false
+                groups.video = .active
+                group.updateGroupInfoBarButton()
+                bars.expect(audio.tintColor, is: .barInk2, "the live audio off")
+                bars.expect(video.tintColor, is: .barLive, "the live video on")
+            }
+            screens.close()
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): on a person's bars the words the screens set on their headers by hand take
+    /// the bar's roles: Cancel `bar-ink` (the list of chats and the iPad's list choosing chats, New group, Join a
+    /// group, the contacts and the groups to pick), Delete `bar-danger` and `bar-ink-2` while it is off, the add button
+    /// of the Contacts `bar-accent`, the title of the files of a chat `bar-ink` over `bar-ink-2`; a title of the kit
+    /// takes the bar's title, `bar-ink`.
+    func testOnBarsTheWordsOfTheHeadersTakeTheirRoles() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.contrastingBarCases() {
+            let theme = bars.use()
+            do {
+                let realm: RLMRealm = try screens.profile().realm
+                let chats = OCTSubmanagerChatsMock(realm: realm)
+                let groups = OCTSubmanagerGroupsMock()
+                groups.realm = realm
+                let objects = OCTSubmanagerObjectsMock(realm: realm)
+                let friends = OCTSubmanagerFriendsMock()
+                friends.realm = realm
+                let user = OCTSubmanagerUserMock()
+                screens.kept += [chats, groups, objects, friends, user]
+
+                let ipad = PrimaryIpadController(theme: theme, submanagerChats: chats, submanagerGroups: groups,
+                                                 submanagerObjects: objects)
+                ipad.loadViewIfNeeded()
+                ipad.setEditing(true, animated: false)
+                let choosing = ipad.navigationItem
+                bars.expect(choosing.leftBarButtonItem?.tintColor, is: .barInk, "Cancel of the iPad's list")
+                bars.expect(choosing.rightBarButtonItem?.tintColor, is: .barDanger, "Delete of the iPad's list")
+
+                let list = try screens.chatList(theme: theme)
+                list.loadViewIfNeeded()
+                let selecting = list.navigationItem
+                bars.expect(selecting.leftBarButtonItem?.tintColor, is: .barInk, "Cancel of the list of chats")
+                let delete = try XCTUnwrap(selecting.rightBarButtonItem, "\(bars.name): no Delete in the list of chats")
+                func words(_ state: UIControlState) -> UIColor? {
+                    let attributes = delete.titleTextAttributes(for: state)
+                    return attributes?[NSAttributedStringKey.foregroundColor.rawValue] as? UIColor
+                }
+                bars.expect(words(.normal), is: .barDanger, "Delete of the list of chats")
+                bars.expect(words(.disabled), is: .barInk2, "Delete of the list of chats while it is off")
+                bars.expect(delete.tintColor, is: .barDanger, "the tint of Delete of the list of chats")
+
+                let newGroup = AirNewGroupController(candidates: [])
+                newGroup.loadViewIfNeeded()
+                let join = AirJoinGroupController(key: nil)
+                join.loadViewIfNeeded()
+                let sheets: [(String, UIViewController)] = [
+                    ("New group", newGroup),
+                    ("Join a group", join),
+                    ("the contacts to pick", FriendSelectController(submanagerObjects: objects)),
+                    ("the groups to pick", GroupSelectController(theme: theme, submanagerObjects: objects,
+                                                                 submanagerGroups: groups)),
+                ]
+                for (sheet, controller) in sheets {
+                    let cancel = controller.navigationItem.leftBarButtonItem
+                    bars.expect(cancel?.tintColor, is: .barInk, "Cancel of \(sheet)")
+                }
+                let contacts = FriendListController(theme: theme, submanagerObjects: objects,
+                                                    submanagerFriends: friends, submanagerChats: chats,
+                                                    submanagerUser: user)
+                let add = contacts.navigationItem.rightBarButtonItem
+                bars.expect(add?.tintColor, is: .barAccent, "the add button of the Contacts")
+
+                let files = ChatGalleryTitleView()
+                bars.expect(files.title.textColor, is: .barInk, "the title of the files of a chat")
+                bars.expect(files.subtitle.textColor, is: .barInk2, "the line under the title of the files")
+            }
+            do {
+                let page = AirScrollController()
+                page.title = "Notifications"
+                try screens.show(page, over: "Settings", style: bars.style)
+                settle(0.3)
+                XCTAssertTrue(page.navigationItem.titleView === page.barTitle,
+                              "\(bars.name): the page shows no title of the kit")
+                bars.expect(page.barTitle.label.textColor, is: .barInk, "a title of the kit")
+            }
+            screens.close()
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b, decided 30.12.2026): beside a person's bars the search of a conversation
+    /// stands its field on a plate of the screens, as Android's AirQueryField: the fill of a field, its words in ink
+    /// and its caret in the action colour, the glass in ink-2 and the hint in ink-3; its Cancel in the bar's accent.
+    /// The system's field, see-through, wrote dark words on a dark bar of the light side. Without bars no plate is laid
+    /// on the field: it is the system's, as before.
+    func testOnBarsTheSearchOfAConversationStandsOnAPlateOfTheScreens() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.contrastingBarCases() {
+            bars.use()
+            do {
+                let person = try screens.openPersonChat(over: "Chats", style: bars.style)
+                settle(0.3)
+                let search = try XCTUnwrap(person.headerMoreEntries().compactMap { $0 as? UIAction }
+                    .first { $0.accessibilityIdentifier == "air.chat.search" }, "\(bars.name): no Search in More")
+                XCTAssertTrue(run(search), "the menu cannot run Search")
+                settle(0.8)
+                let opened = try XCTUnwrap(person.navigationItem.searchController,
+                                           "\(bars.name): Search opened no search")
+                assertOnAPlate(opened.searchBar, bars, "the search of a person's chat")
+            }
+            screens.close()
+            do {
+                let group = try screens.openGroup(over: "Chats", style: bars.style)
+                settle(0.3)
+                press(try XCTUnwrap(group.groupSearchItem, "\(bars.name): no Search in a group"))
+                settle(0.8)
+                let opened = try XCTUnwrap(group.navigationItem.searchController,
+                                           "\(bars.name): Search opened no search")
+                assertOnAPlate(opened.searchBar, bars, "the search of a group")
+            }
+            screens.close()
+        }
+
+        KQBarCase.restore()
+        let plain = UISearchController(searchResultsController: nil)
+        plain.searchBar.placeholder = String(localized: "group_messages_search_placeholder")
+        let field = plain.searchBar.searchTextField
+        func look() -> [UIColor?] {
+            return [field.backgroundColor, field.textColor, field.tintColor, field.leftView?.tintColor,
+                    plain.searchBar.tintColor]
+        }
+        let before = look(), hint = field.attributedPlaceholder
+        ChatMessageSearch.standFieldOnAPlate(of: plain.searchBar)
+        XCTAssertEqual(look(), before, "without bars a plate was laid on the field")
+        XCTAssertEqual(field.attributedPlaceholder, hint, "without bars the hint changed")
+    }
+
     // MARK: - Checks
+
+    /// The field of the search `bar` on its plate of the screens, on the side of `bars`, and its Cancel in the bar's
+    /// accent.
+    private func assertOnAPlate(_ bar: UISearchBar, _ bars: KQBarCase, _ context: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let field = bar.searchTextField
+        let side = bars.traits
+        func expect(_ colour: UIColor?, as theme: UIColor, _ what: String) {
+            bars.expect(colour, as: theme, on: side, "\(context): \(what)", file: file, line: line)
+        }
+        expect(field.backgroundColor, as: KQColor.fieldFill, "the plate")
+        expect(field.textColor, as: KQColor.ink, "the words")
+        expect(field.tintColor, as: KQColor.accent, "the caret")
+        expect(field.leftView?.tintColor, as: KQColor.ink2, "the glass")
+        let hint = field.attributedPlaceholder ?? NSAttributedString()
+        expect(hint.length > 0 ? hint.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor : nil,
+               as: KQColor.ink3, "the hint")
+        bars.expect(bar.tintColor, is: .barAccent, "\(context): Cancel", file: file, line: line)
+    }
 
     /// No custom view, a title, an image and an action its target answers, or a menu of its own.
     private func assertStandsInAMenu(_ item: UIBarButtonItem, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -1345,6 +1558,22 @@ final class HeaderScreens {
                                    submanagerUser: user, delegate: delegate)
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2b): the list of chats in the test's profile with nothing in it, as the tab of
+    /// Chats holds it (AirQrCodesTests), not shown yet.
+    func chatList(theme: Theme) throws -> ChatListController {
+        let realm: RLMRealm = try profile().realm
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        let friends = OCTSubmanagerFriendsMock()
+        friends.realm = realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        kept += [groups, friends, chats, objects, user]
+        return ChatListController(theme: theme, submanagerChats: chats, submanagerGroups: groups,
+                                  submanagerObjects: objects, submanagerFriends: friends, submanagerUser: user)
+    }
+
     /// `online`: toxcore lists the member online in the group (redesign v2, C06: the dot and the live word).
     func openMemberPrivate(name: String = "Bilal", over list: String? = nil,
                            style: UIUserInterfaceStyle = .unspecified, online: Bool = false) throws -> GroupPeerPrivateController {
@@ -1467,5 +1696,20 @@ private final class IpadRecorder: PrimaryIpadControllerDelegate {
     }
     func primaryIpadControllerShowProfile(_ controller: PrimaryIpadController) {
         profiles += 1
+    }
+}
+
+/// KHANDAQ (task 56, APP-15 level 2b): the groups of a test whose live audio and video say what the test sets: on and
+/// coming in at first. Nothing is pressed, so nothing asks for the microphone or the camera.
+private final class LiveGroups: OCTSubmanagerGroupsMock {
+    var audioOn = true
+    var video: OCTGroupLiveVideoIconState = .incoming
+
+    override func isGroupLiveAudioActive() -> Bool {
+        return audioOn
+    }
+
+    override func groupLiveVideoIconState(for chat: OCTChat!) -> OCTGroupLiveVideoIconState {
+        return video
     }
 }

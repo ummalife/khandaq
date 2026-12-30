@@ -118,6 +118,27 @@ final class AirTabsSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(listHeader(style: .dark), identifier: "dark")
     }
 
+    /// KHANDAQ (task 56, APP-15 level 2b): the top bar of Chats on a person's bars: the bar from the top of the header
+    /// to the foot of its top row, the mark and the pen in the bar's accent, the word in its ink, Lock in its second
+    /// ink, your tile in its accent with your dot cut into it; the field and the filters stay on the screens. A dark
+    /// bar of the light side.
+    func testTheTopBarOfTheChatListOnADarkBarOfTheLightSide() {
+        KQPalette.current = KQPaletteTests.withBars(light: 0x00675AFF, dark: nil)
+        defer {
+            KQPalette.current = KQPalette(theme: "air", black: false)
+        }
+        FBSnapshotVerifyView(listHeader(style: .light, lock: true), identifier: "bars-light")
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): the top bar of Chats on a light bar of the dark side.
+    func testTheTopBarOfTheChatListOnALightBarOfTheDarkSide() {
+        KQPalette.current = KQPaletteTests.withBars(light: nil, dark: 0xFFFFFFFF)
+        defer {
+            KQPalette.current = KQPalette(theme: "air", black: false)
+        }
+        FBSnapshotVerifyView(listHeader(style: .dark, lock: true), identifier: "bars-dark")
+    }
+
     private func listHeader(style: UIUserInterfaceStyle, lock: Bool = false) -> UIView {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
         window.overrideUserInterfaceStyle = style

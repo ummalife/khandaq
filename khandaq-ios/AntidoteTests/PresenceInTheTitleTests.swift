@@ -207,6 +207,106 @@ final class PresenceInTheTitleTests: XCTestCase {
         XCTAssertNil(view(in: screen.view, "air.group.private.band"), "a band under the bar says it again")
     }
 
+    // MARK: - On a person's bars (task 56, APP-15 level 2b)
+
+    /// KHANDAQ (task 56, APP-15 level 2b): on a person's bars the title of a conversation takes their roles, case by
+    /// case of the vectors: the name `bar-ink`, the line under it `bar-ink-2` and online `bar-live` (the whole line, or
+    /// the online part of a group's counts), the dot on the photo `bar-live` cut into the bar (its ring `bar`), the
+    /// timer of auto-delete `bar-ink-2` on a disc of `bar`, the way back `bar-ink-2`, the plate of a press
+    /// `bar-selected`. On the other side, with no bars, the name keeps the theme's ink.
+    func testOnBarsTheTitleOfAConversationTakesTheirRoles() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        for bars in try KQPaletteTests.barCases() {
+            bars.use()
+            let title = ChatPrivateTitleView()
+            let window = bars.placed(title, size: CGSize(width: 402, height: 120))
+            defer {
+                window.isHidden = true
+            }
+            title.configure(name: "Book club", style: .group(initials: "BC", tone: 2), photo: nil)
+            title.presence = "offline for 2 days"
+            title.setAutoDelete(period: 86_400)
+            KQBarCase.settle(title)
+
+            let name = try XCTUnwrap(label(in: title, text: "Book club"), "\(bars.name): no name")
+            bars.expect(name.textColor, is: .barInk, "the name")
+            bars.expect(name.textColor, as: KQColor.ink, on: bars.otherTraits, "the name on the other side")
+            let line = try XCTUnwrap(view(in: title, "air.chat.title.presence") as? UILabel, "\(bars.name): no line")
+            bars.expect(line.textColor, is: .barInk2, "the line under the name")
+            title.presenceIsLive = true
+            title.presence = "online"
+            bars.expect(line.textColor, is: .barLive, "online under the name")
+            title.presenceIsLive = false
+            title.presence = "12 members, 3 online"
+            title.presenceLivePart = "3 online"
+            bars.expect(colour(of: "12 members", in: line), is: .barInk2, "the counts of a group")
+            bars.expect(colour(of: "3 online", in: line), is: .barLive, "the online part of the counts")
+
+            let dot = try XCTUnwrap(title.subviews.compactMap { $0 as? AirOnlineDot }.first, "\(bars.name): no dot")
+            bars.expect(dot.backgroundColor, is: .barLive, "the dot on the photo")
+            bars.expect(layer: dot.layer.borderColor, is: .bar, "the ring of the dot")
+            let timer = try XCTUnwrap(view(in: title, "air.chat.title.autodelete"), "\(bars.name): no timer")
+            bars.expect(timer.backgroundColor, is: .bar, "the disc of the timer")
+            let glyph = try XCTUnwrap(timer.subviews.compactMap { $0 as? UIImageView }.first, "\(bars.name): no glyph")
+            bars.expect(glyph.tintColor, is: .barInk2, "the glyph of the timer")
+            let back = try XCTUnwrap(view(in: title, StackBack.identifier), "\(bars.name): no way back")
+            bars.expect(back.tintColor, is: .barInk2, "the way back")
+            title.isHighlighted = true
+            bars.expect(title.backgroundColor, is: .barSelected, "the plate of a press")
+        }
+    }
+
+    /// KHANDAQ (task 56, APP-15 level 2b): without bars (Air, a person's screens alone) the title of a conversation
+    /// keeps the theme's own colours, as before the bars, on both sides: the name in ink, the line in ink-2 and online
+    /// in the live colour, the dot in its own colour ringed in the surface, the timer in ink-2 on the surface, the way
+    /// back in ink-2, the plate of a press `selected`.
+    func testWithoutBarsTheTitleOfAConversationStaysAsBefore() throws {
+        defer {
+            KQBarCase.restore()
+        }
+        let palettes = [KQPalette(theme: "air", black: false),
+                        KQPalette(base: "air", black: false, light: KQSeeds(screens: 0xFFF4E0FF), dark: KQSeeds())]
+        for (index, palette) in palettes.enumerated() {
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                KQBarCase.use(palette, dark: style == .dark)
+                let context = "palette \(index + 1), interface style \(style.rawValue)"
+                let title = ChatPrivateTitleView()
+                let window = KQBarCase.placed(title, size: CGSize(width: 402, height: 120), style: style)
+                defer {
+                    window.isHidden = true
+                }
+                title.configure(name: "Book club", style: .group(initials: "BC", tone: 2), photo: nil)
+                title.presence = "offline for 2 days"
+                title.setAutoDelete(period: 86_400)
+                KQBarCase.settle(title)
+
+                let name = try XCTUnwrap(label(in: title, text: "Book club"), context)
+                XCTAssertEqual(name.textColor, KQColor.ink, context)
+                let line = try XCTUnwrap(view(in: title, "air.chat.title.presence") as? UILabel, context)
+                XCTAssertEqual(line.textColor, KQColor.ink2, context)
+                title.presenceIsLive = true
+                title.presence = "online"
+                XCTAssertEqual(line.textColor, KQColor.live, context)
+                let dot = try XCTUnwrap(title.subviews.compactMap { $0 as? AirOnlineDot }.first, context)
+                XCTAssertEqual(dot.backgroundColor, KQColor.liveDot, context)
+                func drawn(_ colour: UIColor) -> String {
+                    return KQBarCase.hex(KQBarCase.packed(colour, dot.traitCollection))
+                }
+                let ring = dot.layer.borderColor.map { drawn(UIColor(cgColor: $0)) }
+                XCTAssertEqual(ring, drawn(KQColor.surface), "\(context): the ring")
+                let timer = try XCTUnwrap(view(in: title, "air.chat.title.autodelete"), context)
+                XCTAssertEqual(timer.backgroundColor, KQColor.surface, context)
+                XCTAssertEqual(timer.subviews.compactMap { $0 as? UIImageView }.first?.tintColor, KQColor.ink2, context)
+                let back = try XCTUnwrap(view(in: title, StackBack.identifier), context)
+                XCTAssertEqual(back.tintColor, KQColor.ink2, context)
+                title.isHighlighted = true
+                XCTAssertEqual(title.backgroundColor, KQColor.selected, context)
+            }
+        }
+    }
+
     // MARK: - No hours kept
 
     /// An air-local.json written before task 19A, with the hours a contact was seen online: it opens with its marks, and
@@ -268,6 +368,24 @@ final class PresenceInTheTitleTests: XCTestCase {
             return root
         }
         return root.subviews.lazy.compactMap { self.view(in: $0, identifier) }.first
+    }
+
+    /// The label of `view` that shows `text`.
+    private func label(in view: UIView, text: String) -> UILabel? {
+        if let label = view as? UILabel, label.text == text {
+            return label
+        }
+        return view.subviews.lazy.compactMap { self.label(in: $0, text: text) }.first
+    }
+
+    /// The colour of `word` in the words of `label`; nil where they do not hold it.
+    private func colour(of word: String, in label: UILabel) -> UIColor? {
+        let text = label.attributedText ?? NSAttributedString()
+        let range = (text.string as NSString).range(of: word)
+        guard range.location != NSNotFound else {
+            return nil
+        }
+        return text.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? UIColor
     }
 
     private func labels(in root: UIView) -> [String] {

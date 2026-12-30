@@ -244,6 +244,13 @@ class ChatGroupController: PortraitChatController {
     var groupAudioItem: UIBarButtonItem?
     /// KHANDAQ (redesign v2, the kit's group header): "⋯" next to the live video, with Search and the live audio.
     var groupMoreItem: UIBarButtonItem?
+    /// KHANDAQ (task 56, APP-15 level 2b): the tints of the live media in the header, made once with the screen: ours
+    /// on `bar-live`, a member's video coming in `bar-ink` (a state with no role of its own on a bar,
+    /// design/DESIGN.md), the rest the bar's tint; the theme's live, transit and ink-2 without bars. The 2 second poll
+    /// compares them, and colours made again for each poll would never be the same objects.
+    private lazy var liveMediaTints = (live: KQColor.bar(.barLive, or: KQColor.live),
+                                       incoming: KQColor.bar(.barInk, or: KQColor.transit),
+                                       rest: ThemeChrome.barTint)
     /// What the header, the band and the field were last drawn from.
     var groupMembers: [AirGroupMember] = []
     /// KHANDAQ (GRP-11): the keys of the test clients among `groupMembers`, upper case: not in the list of @mentions.
@@ -1199,8 +1206,8 @@ class ChatGroupController: PortraitChatController {
         if let audio = groupAudioItem {
             let active = submanagerGroups.isGroupLiveAudioActive()
             ngcVideoOverlay.setLiveAudio(active)
-            let tint = active ? KQColor.live : KQColor.ink2
-            if audio.tintColor != tint {
+            let tint = active ? liveMediaTints.live : liveMediaTints.rest
+            if audio.tintColor !== tint {
                 audio.tintColor = tint
             }
             audio.accessibilityValue = active ? String(localized: "air_group_live_on") : nil
@@ -1210,13 +1217,13 @@ class ChatGroupController: PortraitChatController {
             let tint: UIColor
             switch state {
                 case .active:
-                    tint = KQColor.live
+                    tint = liveMediaTints.live
                 case .incoming:
-                    tint = KQColor.transit
+                    tint = liveMediaTints.incoming
                 default:
-                    tint = KQColor.ink2
+                    tint = liveMediaTints.rest
             }
-            if video.tintColor != tint {
+            if video.tintColor !== tint {
                 video.tintColor = tint
             }
             // The menu behind "⋯" names the state as VoiceOver does.

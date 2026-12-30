@@ -17,8 +17,10 @@ import org.khandaq.messenger.R;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -700,7 +702,10 @@ final class AirForwardSend
             {
                 ready.add(readyOf(app, pick, source.group));
             }
-            main.post(() -> sendReady(context, ready, chosen, comment));
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): the topics chosen, read here, off the main thread,
+            // once the messages are read: one closed to us since it was chosen takes nothing (AppSink.toGroup).
+            final Set<String> closed = closedPlaces(chosen);
+            main.post(() -> sendReady(context, ready, chosen, comment, closed));
         }, "khandaq-forward");
         read.setDaemon(true);
         read.start();
@@ -772,10 +777,12 @@ final class AirForwardSend
 
     /**
      * KHANDAQ (inbox #122, section 7): what a share from another app sends, read already (texts, or files copied into
-     * the app while the share could read them), to each chat chosen as a forward sends it. Main thread.
+     * the app while the share could read them), to each chat chosen as a forward sends it. KHANDAQ (GRP-16, rule 60):
+     * {@code closed}, the chats whose topic was read closed to us off the main thread (closedPlaces), take nothing.
+     * Main thread.
      */
     static void sendReady(final Context context, final List<Ready> ready, final List<AirForwardTargets.Chat> chosen,
-                          final String comment)
+                          final String comment, final Set<String> closed)
     {
         final List<AirForwardTargets.Fact> facts = new ArrayList<>();
         for (final Ready one : ready)
@@ -790,8 +797,29 @@ final class AirForwardSend
         }
         final List<AirForwardTargets.Outcome> outcomes = each(plan, byId, ready,
                                                               context.getString(R.string.dm_send_failed_not_ready),
-                                                              new AppSink(context.getApplicationContext()));
+                                                              new AppSink(context.getApplicationContext(), closed));
         AirForwardPicker.told(context, AirForwardTargets.result(outcomes, plan.deleted), byId);
+    }
+
+    /**
+     * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md section 5 and rule 60, docs/DESIGN-forward-multi.md section 8): the
+     * chats of {@code chosen} that are a topic closed to us now, read off the main thread as the screen of a topic
+     * reads it (ForumTopicScreens.readClosedToUs), whatever the main thread holds of it: a send into one takes nothing.
+     * General, a group without topics, a person and Saved Messages are never closed.
+     */
+    @WorkerThread
+    static Set<String> closedPlaces(final List<AirForwardTargets.Chat> chosen)
+    {
+        final Set<String> closed = new HashSet<>();
+        for (final AirForwardTargets.Chat chat : chosen)
+        {
+            if ((chat.kind == AirForwardTargets.Kind.GROUP) && ForumTopicScreens.readClosedToUs(
+                    chat.id.substring(AirRepository.GROUP_PREFIX.length()), chat.topic()))
+            {
+                closed.add(chat.id);
+            }
+        }
+        return closed;
     }
 
     /**
@@ -1003,10 +1031,19 @@ final class AirForwardSend
     private static final class AppSink implements Sink
     {
         private final Context app;
+        /** KHANDAQ (GRP-16, rule 60): the chats whose topic was read closed to us before the send (closedPlaces). */
+        private final Set<String> closed;
 
+        /** For Saved Messages alone, which has no topics. */
         AppSink(final Context app)
         {
+            this(app, Collections.emptySet());
+        }
+
+        AppSink(final Context app, final Set<String> closed)
+        {
             this.app = app;
+            this.closed = closed;
         }
 
         @Override
@@ -1073,9 +1110,9 @@ final class AirForwardSend
             }
             // KHANDAQ (GRP-16, docs/DESIGN-forward-multi.md section 8): into the topic chosen for it, General writing
             // none (docs/DESIGN-group-topics.md 12.2 rule 2); a topic closed to us since it was chosen takes nothing,
-            // as its own field would not.
+            // as its own field would not: as read off the main thread before the send (closedPlaces).
             final String topic = chat.topic();
-            if (ForumTopicScreens.closedToUs(groupId, topic))
+            if (closed.contains(chat.id))
             {
                 return new AirForwardTargets.Outcome(chat.id, chat.title, false,
                                                      app.getString(R.string.forum_topic_closed));

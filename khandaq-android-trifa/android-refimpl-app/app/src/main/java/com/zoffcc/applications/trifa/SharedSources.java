@@ -24,6 +24,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 /**
  * KHANDAQ (SYS-01, docs/DESIGN-forward-multi.md section 7.1): the files a share from another app sends to one chat,
@@ -102,13 +103,30 @@ final class SharedSources
         final List<Uri> uris;
         /** How many could not be opened, or not in time. */
         final int failed;
+        /**
+         * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md rule 60): whether the place they go to was closed to us as they
+         * were opened, read off the main thread (prepare); false when nothing was asked.
+         */
+        final boolean placeClosed;
         private final List<Held> held;
 
         Prepared(final List<Uri> uris, final int failed, final List<Held> held)
         {
+            this(uris, failed, held, false);
+        }
+
+        private Prepared(final List<Uri> uris, final int failed, final List<Held> held, final boolean placeClosed)
+        {
             this.uris = Collections.unmodifiableList(uris);
             this.failed = failed;
             this.held = held;
+            this.placeClosed = placeClosed;
+        }
+
+        /** These files, the place they go to read as {@code closed}. */
+        Prepared placeRead(final boolean closed)
+        {
+            return new Prepared(uris, failed, held, closed);
         }
 
         /** Closes what is still held of them: their send was left (Cancel), or their screen closed first. */
@@ -246,12 +264,25 @@ final class SharedSources
     static Preparation prepare(final Activity screen, final List<Uri> uris, final long timeoutMs,
                                final CharSequence notSent, final Sending send)
     {
+        return prepare(screen, uris, timeoutMs, notSent, null, send);
+    }
+
+    /**
+     * As {@link #prepare(Activity, List, long, CharSequence, Sending)}. KHANDAQ (GRP-16, docs/DESIGN-group-topics.md
+     * rule 60): {@code placeClosed}, when not null, is asked off the main thread once the files are held, before they
+     * are handed: whether the place they go to is closed to us now (Prepared.placeClosed). One that fails counts as
+     * closed.
+     */
+    static Preparation prepare(final Activity screen, final List<Uri> uris, final long timeoutMs,
+                               final CharSequence notSent, @Nullable final BooleanSupplier placeClosed,
+                               final Sending send)
+    {
         final Preparation preparation = new Preparation();
         final Context app = screen.getApplicationContext();
         final List<Uri> files = new ArrayList<>(uris);
         final Handler main = new Handler(Looper.getMainLooper());
         final Thread opening = new Thread(() -> {
-            final Prepared held = hold(app, files, timeoutMs, preparation);
+            final Prepared held = hold(app, files, timeoutMs, preparation).placeRead(closed(placeClosed));
             main.post(() -> {
                 if (preparation.isCancelled() || screen.isFinishing() || screen.isDestroyed())
                 {
@@ -269,6 +300,25 @@ final class SharedSources
         opening.setDaemon(true);
         opening.start();
         return preparation;
+    }
+
+    /** {@code placeClosed} asked, off the main thread: false for none, true when it fails. */
+    @WorkerThread
+    static boolean closed(@Nullable final BooleanSupplier placeClosed)
+    {
+        if (placeClosed == null)
+        {
+            return false;
+        }
+        try
+        {
+            return placeClosed.getAsBoolean();
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "closed:EE:" + e.getClass().getSimpleName());
+            return true;
+        }
     }
 
     /**

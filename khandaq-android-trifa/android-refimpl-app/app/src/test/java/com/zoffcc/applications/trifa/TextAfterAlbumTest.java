@@ -2,19 +2,25 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Resources;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 
+import com.vanniktech.emoji.EmojiManager;
+import com.vanniktech.emoji.google.GoogleEmojiProvider;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -22,6 +28,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
+import static com.zoffcc.applications.trifa.ChatPinsTest.body;
+import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static com.zoffcc.applications.trifa.MediaAlbumTest.ALBUM;
 import static com.zoffcc.applications.trifa.MediaAlbumTest.caption;
 import static com.zoffcc.applications.trifa.MediaAlbumTest.item;
@@ -135,6 +144,171 @@ public class TextAfterAlbumTest
     {
         final GroupMessage photo = groupRow(TRIFA_MSG_FILE.value, T0, "photo.jpg");
         assertEquals(Arrays.asList(true, false), shownInGroup(photo, groupText(T0 + 2_000L, "The sea")));
+    }
+
+    // ---- the words of a caption in a group with topics (GRP-16, docs/DESIGN-group-topics.md 12.2 and 12.3) ----
+
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String TOPIC = "1a986bb94d4c5245";
+    private static final String BLOCK = "[KQ|t|" + TOPIC + "]\n";
+    /** The key of a member a caption mentions, as the block of its mentions names it. */
+    private static final String MENTIONED = "C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3";
+    /** A text row bound as the caption of the picture before it. */
+    private static final String FOLDED = "(folded under the picture)";
+    /** A text row bound as a row of its own. */
+    private static final String OWN_ROW = "(a row of its own)";
+    /** A picture bound with no caption under it. */
+    private static final String NO_CAPTION = "(no caption)";
+
+    /**
+     * Every row bound as GroupMessagelistAdapter binds it, the caption, then the album: a picture as the words under
+     * it (ft_caption_text), a text as folded under the picture or as a row of its own.
+     */
+    private List<String> drawnInGroup(final GroupMessage... log)
+    {
+        // The view of a caption draws its emoji from the set the app installs (MainActivity).
+        EmojiManager.install(new GoogleEmojiProvider());
+        final List<GroupMessage> rows = new ArrayList<>(Arrays.asList(log));
+        final GroupMessagelistAdapter group = new GroupMessagelistAdapter(context, rows);
+        final List<String> drawn = new ArrayList<>();
+        for (int i = 0; i < rows.size(); i++)
+        {
+            final CaptionHolder holder = new CaptionHolder(context);
+            ChatCaptionHelper.apply_group_caption_state(context, rows, i, holder, group.album_index);
+            MediaAlbumUi.afterBind(context, group.album_index, i, holder);
+            if (rows.get(i).TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+            {
+                drawn.add((holder.caption.getVisibility() == View.VISIBLE) ? holder.caption.getText().toString()
+                                                                           : NO_CAPTION);
+            }
+            else
+            {
+                drawn.add((holder.itemView.getLayoutParams().height == 0) ? FOLDED : OWN_ROW);
+            }
+        }
+        return drawn;
+    }
+
+    private GroupMessage photo()
+    {
+        return groupRow(TRIFA_MSG_FILE.value, T0, "photo.jpg");
+    }
+
+    /** An event of a topic as its writer writes it (rule 6): the event, then a sentence for an older client. */
+    private GroupMessage event(final long at, final boolean taken)
+    {
+        final GroupMessage m = groupText(at, "[KQ|tc|" + TOPIC + "|close|1798587554||]\nTopic closed: Garden");
+        m.forum_topic_taken = taken;
+        return m;
+    }
+
+    @Test
+    public void the_caption_of_a_photo_in_a_topic_shows_its_words_without_the_block()
+    {
+        // Rules 2 and 5: the caption of a photo of a topic opens with the block of the topic, which is never shown.
+        // Under the photo stand its words, as the text shows them in a bubble of its own.
+        assertEquals(Arrays.asList("The sea", FOLDED),
+                     drawnInGroup(photo(), groupText(T0 + 2_000L, BLOCK + "The sea")));
+        // What TalkBack says of the entry takes the words of that view (AirFileEntry.describe): no block either.
+        assertTrue(bare(body(read(JAVA + "AirFileEntry.java"),
+                             "private static void describe(final Context context, final Views v, final Entry e)"))
+                           .contains("if(visible(v.caption)){append(sentence,v.caption.getText(),join);}"));
+    }
+
+    @Test
+    public void a_caption_that_is_a_block_alone_says_so_as_a_text_does()
+    {
+        // Rule 4: a rest that is empty shows the sentence for markup with nothing after it. Its words come as the
+        // name of their resource: the unit tests run without the app's resources (ForumTopicReadersTest).
+        final Context before = MainActivity.context_s;
+        final Resources named = new Resources(context.getAssets(), context.getResources().getDisplayMetrics(),
+                                              context.getResources().getConfiguration())
+        {
+            @Override
+            public String getString(final int id)
+            {
+                return "#" + id;
+            }
+        };
+        MainActivity.context_s = new ContextWrapper(context)
+        {
+            @Override
+            public Resources getResources()
+            {
+                return named;
+            }
+        };
+        try
+        {
+            assertEquals(Arrays.asList("#" + R.string.air_message_unknown_format, FOLDED),
+                         drawnInGroup(photo(), groupText(T0 + 2_000L, "[KQ|t|" + TOPIC + "]")));
+        }
+        finally
+        {
+            MainActivity.context_s = before;
+        }
+    }
+
+    @Test
+    public void a_caption_reads_as_its_text_reads_and_no_further()
+    {
+        // Rule 4: a block is one at the very start alone, and the rest is read as a text of today is.
+        assertEquals(Arrays.asList("The sea\nat dawn", FOLDED),
+                     drawnInGroup(photo(), groupText(T0 + 2_000L, "The sea\nat dawn")));
+        assertEquals(Arrays.asList("Look [KQ|t|" + TOPIC + "]", FOLDED),
+                     drawnInGroup(photo(), groupText(T0 + 2_000L, "Look [KQ|t|" + TOPIC + "]")));
+        // An id in capitals is no block: the text is read whole, its markup as markup this build cannot read, the
+        // words after its "]", as a bubble of the same text shows them.
+        assertEquals(Arrays.asList("The sea", FOLDED),
+                     drawnInGroup(photo(), groupText(T0 + 2_000L, "[KQ|t|1A986BB94D4C5245]\nThe sea")));
+    }
+
+    @Test
+    public void a_caption_with_mentions_reads_as_the_bubble_reads_it()
+    {
+        // Rule 2: the block of the topic first, then the block of the members it mentions, as iOS writes a caption.
+        final String mentions = "[KQ|m|" + MENTIONED + ":Peer][KQ/m]\n";
+        final String inTopic = BLOCK + mentions + "@Peer look at the sea";
+        assertEquals(Arrays.asList("@Peer look at the sea", FOLDED),
+                     drawnInGroup(photo(), groupText(T0 + 2_000L, inTopic)));
+        // The words of the bubble of that text (GroupMessageListHolder_text_incoming_not_read, GroupMentionHelper).
+        assertEquals("@Peer look at the sea", GroupMentionHelper.parse(inTopic).bodyText);
+        // And outside a topic: the block of the mentions is no word of the caption either.
+        assertEquals(Arrays.asList("@Peer look", FOLDED),
+                     drawnInGroup(photo(), groupText(T0 + 2_000L, mentions + "@Peer look")));
+    }
+
+    @Test
+    public void a_place_after_a_photo_in_a_topic_stays_a_row_of_its_own()
+    {
+        // A place is no caption (HelperLocationMessage.parse finds it after the block of its topic too).
+        assertEquals(Arrays.asList(NO_CAPTION, OWN_ROW),
+                     drawnInGroup(photo(), groupText(T0 + 2_000L, BLOCK + "khandaq-location:55.75580,37.61730")));
+    }
+
+    @Test
+    public void an_event_taken_after_a_photo_of_its_manager_stays_a_line_of_its_own()
+    {
+        // Rule 10: an event taken is a service line, as a line of the group is, and no caption of a picture before
+        // it, as on iOS (ForumTopicScreens.isServiceLine).
+        assertEquals(Arrays.asList(NO_CAPTION, OWN_ROW), drawnInGroup(photo(), event(T0 + 2_000L, true)));
+        // One nobody took shows as its writer's words (rule 10), the sentence: the caption of that member's photo,
+        // as any text of theirs is.
+        assertEquals(Arrays.asList("Topic closed: Garden", FOLDED),
+                     drawnInGroup(photo(), event(T0 + 2_000L, false)));
+    }
+
+    @Test
+    public void an_event_taken_after_an_album_of_its_manager_is_not_its_caption()
+    {
+        // Rule 10, as for a photo: the album takes no service line for its caption, and the line stands on its own.
+        final GroupMessage first = groupItem(0, PHOTOS, true);
+        final GroupMessage last = groupItem(1, PHOTOS, true);
+        final GroupMessage taken = event(T0 + 2_000L, true);
+        assertEquals(Arrays.asList(true, false, true), shownInGroup(first, last, taken));
+        final GroupMessagelistAdapter group = new GroupMessagelistAdapter(context, new ArrayList<>(
+                Arrays.asList(first, last, taken)));
+        assertNull(group.album_index.albumOf(first.id).captionText(context));
     }
 
     // ---- two people ----
@@ -378,6 +552,22 @@ public class TextAfterAlbumTest
             super(new View(context));
             itemView.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+    }
+
+    /** A row with the view of a caption as the layouts of a file have it (AirMessageLinksTest.caption). */
+    private static final class CaptionHolder extends RecyclerView.ViewHolder
+    {
+        final AirEntryTextView caption;
+
+        CaptionHolder(final Context context)
+        {
+            super(new FrameLayout(context));
+            itemView.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                   ViewGroup.LayoutParams.WRAP_CONTENT));
+            caption = new AirEntryTextView(context);
+            caption.setId(R.id.ft_caption_text);
+            ((FrameLayout) itemView).addView(caption);
         }
     }
 }

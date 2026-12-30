@@ -729,7 +729,7 @@ public class ComposerLookTest
     }
 
     /** A colour list of the app (res/color): its items' states and the tokens of their colours. */
-    private static ColorStateList colours(final String file, final boolean dark)
+    static ColorStateList colours(final String file, final boolean dark)
     {
         final List<Element> items = children(PresenceInTitleTest.xml(RES + file).getDocumentElement());
         final int[][] states = new int[items.size()][];

@@ -4512,6 +4512,12 @@ exist only in a palette with a bars seed.
   and the tile went with it, its initials alone on the bar. `bar-accent` stands 4.5:1 on any bar, and is the accent
   itself where the accent stands so already, so there the tile stays as it was. A photo is drawn as it is. Android
   from level 5 (`AirBars.you`), the other clients from the level that draws their bars.
+- **A state with no role of its own on a bar** (30.12.2026), on every client: a glyph whose colour tells a state
+  takes the role of the bar for that state where the bar has one (`bar-live` for `live`: our video going to a
+  group), and `bar-ink` where it has none (`transit`: a member's video coming in). On a bar such a state then stands
+  apart from the same glyph at rest (`bar-ink-2`) only by the strength of its ink, since a bar has no third ink;
+  while pressed it takes `bar-on-selected` on the plate, as any button of the bar. Without bars the glyph keeps the
+  theme's colour of each state.
 - **iOS** draws its own bar of the tabs on every version (`AirTabBar`; the system's bar stays hidden, since iOS 27
   draws it as floating glass): `bar` colours it as on Android, `bar-accent` the chosen tab. From iOS 26 the buttons of
   a header stand in the system's glass capsules, which keep their glass (28.12.2026): `bar` colours the header around
@@ -4594,7 +4600,11 @@ exist only in a palette with a bars seed.
     and in the line under the title of Members); the dot on the photo `bar-live` cut into `bar`; the timer of
     auto-delete `bar-ink-2` on a disc of `bar` (a bar has no third ink); the tap on the name on the plate; the calls
     and Search `bar-ink-2`; the way back and the menu `bar-ink`, where the theme draws them in ink; the hairline under
-    it `bar-line`. The status bar over it takes `bar`, the navigation bar stays on the surface under the composer.
+    it `bar-line`. The video glyph of a group takes the role of its state on the bar (30.12.2026,
+    `HelperGroup.ngc_set_video_call_icon`, `AirBars.buttonGlyph`): `bar-ink-2` at rest, `bar-live` while our video
+    goes, `bar-ink` while a member's comes in (a state with no role of its own on a bar, above), each
+    `bar-on-selected` while pressed. The status bar over it takes `bar`, the navigation bar stays on the surface under
+    the composer.
     The head of a choice (`ToolbarActionMode.barsOnHead`): its ground `bar`, the glyphs of its items, of their menu
     and of the arrow that ends it `bar-ink`, the arrow on the plate; the highlight of the items stays the system's.
   - The band of no network, over the top row of Chats and under the header of a conversation, is a bar too

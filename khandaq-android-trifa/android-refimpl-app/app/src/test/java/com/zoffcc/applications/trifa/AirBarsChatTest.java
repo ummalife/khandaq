@@ -19,11 +19,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -31,8 +33,11 @@ import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
 import android.view.Menu;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -42,6 +47,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.widget.ActionMenuView;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.Toolbar;
@@ -67,10 +73,11 @@ import java.util.List;
  * of Members, the page of a QR code and the band of no network. On the JVM in behaviour: the header
  * (AirChatPanel.barsOnHeader), the grounds behind a conversation (AirChatPanel.barGrounds), the dot on its photo and
  * the disc of its timer (AirBars.presence, AirBars.disc), the head of a choice (ToolbarActionMode.barsOnHead), who is
- * online in a group's counts (AirGroupPanel.liveHeaderLine) and the band of no network (AirNoNetworkBand.barsOnBand,
- * glyphColour, stripWords), each as before without bars; in their wiring (the source): the conversations, the
- * dossier, Members, the page of a QR code and the band, which the unit tests cannot make (they have no resources of
- * the app).
+ * online in a group's counts (AirGroupPanel.liveHeaderLine), the band of no network (AirNoNetworkBand.barsOnBand,
+ * glyphColour, stripWords) and the video glyph of a group's header in each state of its video
+ * (HelperGroup.ngc_set_video_call_icon), each as before without bars; in their wiring (the source): the
+ * conversations, the dossier, Members, the page of a QR code and the band, which the unit tests cannot make (they
+ * have no resources of the app).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -437,6 +444,185 @@ public class AirBarsChatTest
         final ForegroundColorSpan[] inks = words.getSpans(0, 1, ForegroundColorSpan.class);
         assertEquals(1, inks.length);
         return inks[0].getForegroundColor();
+    }
+
+    // ---- the video glyph of a group's header ----
+
+    @Test
+    public void on_the_bars_the_video_glyph_of_a_group_at_rest_keeps_the_second_ink_of_the_bar()
+    {
+        final Context screen = withIconTint(withBars());
+        final ImageButton video = videoAfter(screen, GroupMessageListActivity.NGC_VIDEO_ICON_STATE_INACTIVE);
+        barButton(video, AirBars.INK_2);
+        assertEquals(screen.getString(R.string.group_live_video_toggle), video.getContentDescription());
+    }
+
+    @Test
+    public void on_the_bars_the_video_glyph_of_a_group_while_our_video_goes_takes_the_live_colour_of_the_bar()
+    {
+        final Context screen = withIconTint(withBars());
+        final ImageButton video = videoAfter(screen, GroupMessageListActivity.NGC_VIDEO_ICON_STATE_ACTIVE);
+        barButton(video, AirBars.LIVE);
+        assertEquals(screen.getString(R.string.group_live_video_toggle_active), video.getContentDescription());
+    }
+
+    /** A bar has no role of its own for a video that comes in (the theme's transit): the glyph takes its ink. */
+    @Test
+    public void on_the_bars_the_video_glyph_of_a_group_while_a_members_video_comes_in_takes_the_ink_of_the_bar()
+    {
+        final Context screen = withIconTint(withBars());
+        final ImageButton video = videoAfter(screen, GroupMessageListActivity.NGC_VIDEO_ICON_STATE_INCOMING);
+        barButton(video, AirBars.INK);
+        assertEquals(screen.getString(R.string.group_live_video_toggle_incoming), video.getContentDescription());
+    }
+
+    @Test
+    public void without_bars_the_video_glyph_of_a_group_takes_the_colours_of_the_theme_in_each_state_as_before()
+    {
+        final Context plain = withIconTint(AirReactionFacesTest.appContext());
+        final ColorStateList bare = ComposerLookTest.colours("color/air_icon_button_tint.xml", false);
+        final ImageButton rest = videoAfter(plain, GroupMessageListActivity.NGC_VIDEO_ICON_STATE_INACTIVE);
+        assertEquals(bare.getColorForState(REST, 0), tint(rest, REST));
+        assertEquals(bare.getColorForState(PRESSED, 0), tint(rest, PRESSED));
+        assertEquals(plain.getString(R.string.group_live_video_toggle), rest.getContentDescription());
+        final ImageButton ours = videoAfter(plain, GroupMessageListActivity.NGC_VIDEO_ICON_STATE_ACTIVE);
+        assertEquals(BubbleTokens.color("kq_live", false), tint(ours, REST));
+        assertEquals(BubbleTokens.color("kq_live", false), tint(ours, PRESSED));
+        assertEquals(plain.getString(R.string.group_live_video_toggle_active), ours.getContentDescription());
+        final ImageButton theirs = videoAfter(plain, GroupMessageListActivity.NGC_VIDEO_ICON_STATE_INCOMING);
+        assertEquals(BubbleTokens.color("kq_transit", false), tint(theirs, REST));
+        assertEquals(BubbleTokens.color("kq_transit", false), tint(theirs, PRESSED));
+        assertEquals(plain.getString(R.string.group_live_video_toggle_incoming), theirs.getContentDescription());
+    }
+
+    /**
+     * The video glyph of a group's header in {@code screen} once HelperGroup.ngc_set_video_call_icon(state) has run on
+     * the main looper, drawn first as AirChatPanel.barsOnHeader draws it (on a person's bars a button of the bar in
+     * bar-ink-2, nothing without them). GroupMessageListActivity.ml_video_icon and MainActivity.main_handler_s are set
+     * for it and given back after.
+     */
+    private static ImageButton videoAfter(final Context screen, final int state)
+    {
+        final ImageButton video = new ImageButton(screen);
+        AirBars.iconButton(video, screen, AirBars.INK_2);
+        final ImageButton iconBefore = GroupMessageListActivity.ml_video_icon;
+        final Handler handlerBefore = MainActivity.main_handler_s;
+        try
+        {
+            GroupMessageListActivity.ml_video_icon = video;
+            MainActivity.main_handler_s = new Handler(Looper.getMainLooper());
+            HelperGroup.ngc_set_video_call_icon(state);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        finally
+        {
+            GroupMessageListActivity.ml_video_icon = iconBefore;
+            MainActivity.main_handler_s = handlerBefore;
+        }
+        return video;
+    }
+
+    /** The colour of a glyph's tint in a state. */
+    private static int tint(final ImageView glyph, final int[] state)
+    {
+        return ImageViewCompat.getImageTintList(glyph).getColorForState(state, 0);
+    }
+
+    /**
+     * {@code base} with the theme's tint of a bare icon button, air_icon_button_tint, as its file writes it
+     * (ComposerLookTest.colours; a unit test has no resources of the app). ResourcesCompat leaves a colour of one
+     * value to the platform, so the stand-in says the tint is one and gives its list where the platform reads it.
+     */
+    private static Context withIconTint(final Context base)
+    {
+        final Resources real = base.getResources();
+        final ColorStateList tint = ComposerLookTest.colours("color/air_icon_button_tint.xml", false);
+        final Resources resources = new Resources(real.getAssets(), real.getDisplayMetrics(), real.getConfiguration())
+        {
+            @Override
+            public void getValue(final int id, final TypedValue outValue, final boolean resolveRefs)
+            {
+                if (id != R.color.air_icon_button_tint)
+                {
+                    real.getValue(id, outValue, resolveRefs);
+                    return;
+                }
+                outValue.type = TypedValue.TYPE_INT_COLOR_ARGB8;
+                outValue.data = tint.getDefaultColor();
+            }
+
+            @NonNull
+            @Override
+            public ColorStateList getColorStateList(final int id, @Nullable final Theme theme)
+            {
+                return id == R.color.air_icon_button_tint ? tint : real.getColorStateList(id, theme);
+            }
+
+            @Override
+            public int getColor(final int id, @Nullable final Theme theme)
+            {
+                return real.getColor(id, theme);
+            }
+
+            @NonNull
+            @Override
+            public String getString(final int id)
+            {
+                return real.getString(id);
+            }
+
+            @NonNull
+            @Override
+            public CharSequence getText(final int id)
+            {
+                return real.getText(id);
+            }
+
+            @Override
+            public float getDimension(final int id)
+            {
+                return real.getDimension(id);
+            }
+
+            @Override
+            public int getDimensionPixelSize(final int id)
+            {
+                return real.getDimensionPixelSize(id);
+            }
+
+            @Override
+            public int getInteger(final int id)
+            {
+                return real.getInteger(id);
+            }
+
+            @Override
+            public float getFloat(final int id)
+            {
+                return real.getFloat(id);
+            }
+
+            @Override
+            public Drawable getDrawable(final int id, @Nullable final Theme theme)
+            {
+                return real.getDrawable(id, theme);
+            }
+
+            @NonNull
+            @Override
+            public Configuration getConfiguration()
+            {
+                return real.getConfiguration();
+            }
+        };
+        return new ContextWrapper(base)
+        {
+            @Override
+            public Resources getResources()
+            {
+                return resources;
+            }
+        };
     }
 
     // ---- the wiring ----

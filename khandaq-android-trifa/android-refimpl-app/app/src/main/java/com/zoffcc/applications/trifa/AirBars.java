@@ -116,6 +116,18 @@ final class AirBars
         }
     }
 
+    /**
+     * The glyph of a bare icon button of a bar in {@code role} at rest and ON_SELECTED while pressed, as
+     * {@link #iconButton} tints it, for a glyph whose role goes with a state (the video of a group's header); null
+     * without bars.
+     */
+    @Nullable
+    static ColorStateList buttonGlyph(@NonNull final Context context, @NonNull final String role)
+    {
+        final int[] bars = KqPalette.barsOf(context);
+        return bars != null ? pressedOn(bars, role) : null;
+    }
+
     /** A button of words on a bar (Cancel and Delete of a choice, Done) in {@code role}, as {@link #iconButton}. */
     static void textButton(@Nullable final TextView button, @NonNull final Context context,
                            @NonNull final String role)

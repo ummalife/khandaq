@@ -548,6 +548,8 @@ first; on the desktop `readMessageText`.
 - An event shows its sentence, as a text of its writer.
 - A block with nothing after it shows the sentence for markup with nothing after it.
 - The id of a file reads as an ordinary id, or as the tag that they know (12.4).
+- An Android build before topics draws the caption under a picture as its text came, not through these readers: the
+  block shows there, the words on the next line, and TalkBack says the block with them (seen on a device, v0.2.119).
 
 The phones' tests compare the words and the mentions; the desktop's the words only, as it draws no mention there (§3).
 

@@ -586,9 +586,11 @@ final class MediaAlbumUi
             // .same_proof).
             final boolean confirmed = ChatCaptionHelper.author_confirmed(g);
             final String via = ChatCaptionHelper.relayer_of(g);
+            // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 rule 10): nor is an event taken, a service line, the
+            // caption of an album, as it is the caption of no photo (ChatCaptionHelper.is_group_caption_pair).
             final boolean plain = !file && (confirmed || (via != null)) && (g.private_message == 0) && (g.text != null)
                                   && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(g.tox_group_peer_pubkey)
-                                  && (HelperLocationMessage.parse(g.text) == null);
+                                  && (HelperLocationMessage.parse(g.text) == null) && !g.forum_topic_taken;
             return new MediaAlbum.Row(g.id, file, groupAuthorOf(g), file ? g.msg_id_hash : null, t, plain,
                                       (!own && file) ? t : -1L);
         }

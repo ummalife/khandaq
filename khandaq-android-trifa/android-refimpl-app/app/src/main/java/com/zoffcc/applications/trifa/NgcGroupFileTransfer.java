@@ -1202,6 +1202,15 @@ public final class NgcGroupFileTransfer
 
         FileTransferDebug.logGroupConnection(groupNum);
 
+        if (ownSend)
+        {
+            // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 30.12.2026): what the rule decides
+            // for the file as this attempt begins, kept in this run for its caption, also when the file then waits for
+            // a member it goes to (OutgoingAttachmentQueue.keepRule7Decision).
+            OutgoingAttachmentQueue.keepRule7Decision(g.group_identifier, g.msg_id_hash,
+                                                      GroupFileHolderServe.ownSend(g).holds(groupNum));
+        }
+
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the own send goes to the members
         // online rule 7 lets the file go to, at its start and before each packet; a resend to the member that asked,
         // while rule 7 lets the file go to that member, asked before each packet too.
@@ -5014,6 +5023,9 @@ public final class NgcGroupFileTransfer
                 final long groupNum = tox_group_by_groupid__wrapper(f.groupId);
                 final long[] online = HelperGroup.pickChunkedFileUnicastPeerIds(groupNum);
                 final GroupFileHolderServe.OwnSend send = GroupFileHolderServe.ownSend(m);
+                // KHANDAQ (30.12.2026): what the rule decides for it as this check begins, kept in this run for its
+                // caption, also when it waits on (OutgoingAttachmentQueue.keepRule7Decision).
+                OutgoingAttachmentQueue.keepRule7Decision(f.groupId, f.msgIdHash, send.holds(groupNum));
                 if ((shouldUseChunkedTransfer(m.filesize) || send.holds(groupNum))
                     && (send.of(groupNum, online).length == 0))
                 {

@@ -13,6 +13,7 @@ import com.zoffcc.applications.sorm.Message;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -83,6 +84,17 @@ public final class OutgoingAttachmentQueue
                     return size() > MAX_OFFERED_FILES;
                 }
             });
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): what rule 7 decided in this run for the
+     * send of each file of ours, by captionKey(group, file): TRUE once an attempt of its send, its first send, a send
+     * again or its resume, of one packet too, began where the rule decides for it (NgcGroupFileTransfer); FALSE once an
+     * attempt began after that where it no longer decides, kept only over a TRUE. The caption of the file follows it,
+     * however the group reads as the caption goes (captionWaitsFor, captionWakes, goesAsRowsOnly). In memory only, at
+     * most MAX_DECIDED_FILES: one more, and the run forgets all it kept, the captions of those files reading the rule
+     * as they go, as before. Under its own lock.
+     */
+    private static final int MAX_DECIDED_FILES = 512;
+    private static final Map<String, Boolean> DECIDED_FILES = new HashMap<>();
 
     private OutgoingAttachmentQueue()
     {
@@ -513,8 +525,10 @@ public final class OutgoingAttachmentQueue
         if (caption == null)
         {
             // KHANDAQ (GRP-28, section 12 rule 7): rows of its caption that the group's flush kept for this offer, with
-            // no hold of this run (after a restart of the app), go now.
-            if (GroupFileHolderServe.weighs(HelperGroup.tox_group_by_groupid__wrapper(groupId), groupId))
+            // no hold of this run (after a restart of the app), go now; so do those of a file the rule decided for in
+            // this run (keepRule7Decision), though it weighs nobody in the group now.
+            if (GroupFileHolderServe.weighs(HelperGroup.tox_group_by_groupid__wrapper(groupId), groupId)
+                || Boolean.TRUE.equals(keptRule7Decision(groupId, msgIdHash)))
             {
                 HelperGroup.flush_pending_group_messages(groupId);
             }
@@ -596,12 +610,14 @@ public final class OutgoingAttachmentQueue
     /**
      * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the file of ours whose caption
      * {@code row}, a text of ours that waits, is a row of (GroupCaptionRows.fileOf); null for any other row, and with
-     * no read of the database in a group where rule 7 weighs nobody (GroupFileHolderServe.weighs). Off the main thread.
+     * no read of the database in a group where rule 7 weighs nobody (GroupFileHolderServe.weighs) and decided for no
+     * file of ours in this run (decidedInGroup). Off the main thread.
      */
     @Nullable
     static GroupMessage captionedFile(final long groupNumber, final GroupMessage row)
     {
-        return ((row.group_identifier != null) && GroupFileHolderServe.weighs(groupNumber, row.group_identifier))
+        return ((row.group_identifier != null) && (GroupFileHolderServe.weighs(groupNumber, row.group_identifier)
+                                                   || decidedInGroup(row.group_identifier)))
                ? GroupCaptionRows.fileOf(row) : null;
     }
 
@@ -611,6 +627,8 @@ public final class OutgoingAttachmentQueue
      * its caption goes to the group only once the file was offered in this run (groupFileOffered), if the file is still
      * to go: pending, the pending marks of the earlier runs not read yet, or taken back by its Cancel. A file that went
      * whole lets it go as before. What cannot be read keeps it. Off the main thread: it reads the database.
+     * KHANDAQ (30.12.2026): the rule holds for a file it decided for in this run (keepRule7Decision), however the
+     * group reads now.
      */
     static boolean captionWaitsFor(final long groupNumber, @Nullable final GroupMessage file)
     {
@@ -621,7 +639,8 @@ public final class OutgoingAttachmentQueue
         try
         {
             if (OFFERED_FILES.containsKey(captionKey(file.group_identifier, file.msg_id_hash))
-                || !GroupFileHolderServe.ownSend(file).holds(groupNumber))
+                || (!Boolean.TRUE.equals(keptRule7Decision(file.group_identifier, file.msg_id_hash))
+                    && !GroupFileHolderServe.ownSend(file).holds(groupNumber)))
             {
                 return false;
             }
@@ -639,7 +658,10 @@ public final class OutgoingAttachmentQueue
     /**
      * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the members whose contacts the wake of the
      * caption of our file {@code file} may wake: those the file's send goes to, as for the file's own wake
-     * (PushPreviewSender.wakeForGroupFile); null, all of them, for no file.
+     * (PushPreviewSender.wakeForGroupFile); null, all of them, for no file. KHANDAQ (30.12.2026): as rule 7 decided for
+     * the send of the file in this run (keepRule7Decision): where it decided for it, the members the file goes to,
+     * weighed as in a group where the rule decides, however the group reads now (OwnSend.admitsAsDecided); where an
+     * attempt began after that where it no longer decides, all of them; where the run kept nothing, as before.
      */
     @Nullable
     static Predicate<String> captionWakes(final long groupNumber, @Nullable final GroupMessage file)
@@ -648,7 +670,16 @@ public final class OutgoingAttachmentQueue
         {
             return null;
         }
+        final Boolean kept = keptRule7Decision(file.group_identifier, file.msg_id_hash);
+        if (Boolean.FALSE.equals(kept))
+        {
+            return null;
+        }
         final GroupFileHolderServe.OwnSend send = GroupFileHolderServe.ownSend(file);
+        if (Boolean.TRUE.equals(kept))
+        {
+            return send::admitsAsDecided;
+        }
         return member -> send.admits(groupNumber, member);
     }
 
@@ -657,12 +688,17 @@ public final class OutgoingAttachmentQueue
      * {@code msgIdHash} whose rows its batch did not write goes only as its rows, written at the file's offer and sent
      * by the group's flush with the wakes of the file (captionWakes): while the rule holds for the file
      * (GroupFileHolderServe.OwnSend.holds), for a file with no row, and when that cannot be read. Off the main thread:
-     * it reads the database.
+     * it reads the database. KHANDAQ (30.12.2026): and for a file the rule decided for in this run
+     * (keepRule7Decision), however the group reads now.
      */
     private static boolean goesAsRowsOnly(final String groupId, final String msgIdHash)
     {
         try
         {
+            if (Boolean.TRUE.equals(keptRule7Decision(groupId, msgIdHash)))
+            {
+                return true;
+            }
             final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             if (!GroupFileHolderServe.weighs(groupNumber, groupId))
             {
@@ -676,6 +712,79 @@ public final class OutgoingAttachmentQueue
             Log.i(TAG, "goesAsRowsOnly:EE:" + e.getMessage());
             return true;
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): an attempt of the send of our file
+     * {@code msgIdHash} to the group {@code groupId} begins, rule 7 deciding for it ({@code decided}) or not, and the
+     * run keeps it for the file's caption (DECIDED_FILES): NgcGroupFileTransfer tells its first send, a send again, its
+     * resume and the check of a file that waits for a member, and HelperGroup.send_group_image a file of one packet
+     * that goes to the group. A FALSE is kept only over a TRUE. One file more than MAX_DECIDED_FILES, and the run
+     * forgets all it kept. Any thread.
+     */
+    static void keepRule7Decision(@Nullable final String groupId, @Nullable final String msgIdHash,
+                                  final boolean decided)
+    {
+        if ((groupId == null) || (msgIdHash == null))
+        {
+            return;
+        }
+        final String key = captionKey(groupId, msgIdHash);
+        synchronized (DECIDED_FILES)
+        {
+            if (!decided)
+            {
+                if (DECIDED_FILES.containsKey(key))
+                {
+                    DECIDED_FILES.put(key, Boolean.FALSE);
+                }
+                return;
+            }
+            if ((DECIDED_FILES.size() >= MAX_DECIDED_FILES) && !DECIDED_FILES.containsKey(key))
+            {
+                DECIDED_FILES.clear();
+            }
+            DECIDED_FILES.put(key, Boolean.TRUE);
+        }
+    }
+
+    /** What the run kept for the send of our file (DECIDED_FILES): TRUE, FALSE, or null where it kept nothing. */
+    @Nullable
+    private static Boolean keptRule7Decision(@Nullable final String groupId, @Nullable final String msgIdHash)
+    {
+        if ((groupId == null) || (msgIdHash == null))
+        {
+            return null;
+        }
+        synchronized (DECIDED_FILES)
+        {
+            return DECIDED_FILES.get(captionKey(groupId, msgIdHash));
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): whether rule 7 decided in this run for a
+     * file of ours in the group {@code groupId} (DECIDED_FILES): the flush there reads the files of the captions that
+     * wait (captionedFile, HelperGroup.group_waits_for_files), though the rule weighs nobody in the group now.
+     */
+    static boolean decidedInGroup(@Nullable final String groupId)
+    {
+        if (groupId == null)
+        {
+            return false;
+        }
+        final String prefix = groupId.toLowerCase(Locale.ROOT) + "|";
+        synchronized (DECIDED_FILES)
+        {
+            for (final Map.Entry<String, Boolean> kept : DECIDED_FILES.entrySet())
+            {
+                if (Boolean.TRUE.equals(kept.getValue()) && kept.getKey().startsWith(prefix))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isGroupBatchGoing(final String queueKey)

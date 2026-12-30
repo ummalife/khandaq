@@ -27,6 +27,8 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
@@ -1132,6 +1134,41 @@ public class AppearanceFocusTest
         assertNotSame("the tile chosen now: drawn anew", now, grid.getChildAt(2));
     }
 
+    /**
+     * KHANDAQ (APP-15 level 5h): a group of the app's own that only lays out its views (AirFocusKeep.PlainGroup) is
+     * compared as a row of the platform is: drawn again alike it stays, the views of its new drawing laid in it in
+     * place, and it is told of the drawing it stood for (stoodFor), whose views that stayed stand for the ones shown
+     * (standing). One that is not plain now, and a group of the app's own with no mark, are drawn anew; a view drawn
+     * anew stands for itself.
+     */
+    @Test
+    public void a_plain_group_of_the_app_stays_and_is_told_of_the_drawing_it_stood_for()
+    {
+        final Screen screen = open().get();
+        final LinearLayout shown = column(screen, plain(screen, true), plain(screen, false), new Unmarked(screen));
+        screen.column.addView(shown);
+        idle(100L);
+        final Plain group = (Plain) shown.getChildAt(0);
+        final View words = group.getChildAt(0);
+        final View notNow = shown.getChildAt(1);
+        final View other = shown.getChildAt(2);
+        final Plain next = plain(screen, true);
+        final View nextWords = next.getChildAt(0);
+
+        AirFocusKeep.redraw(shown, column(screen, next, plain(screen, false), new Unmarked(screen)));
+
+        assertSame("a plain group drawn alike stays", group, shown.getChildAt(0));
+        assertSame("and its words in it", words, group.getChildAt(0));
+        assertSame("it is told of the drawing it stood for", next, group.told);
+        assertSame("which stands for it", group, AirFocusKeep.standing(next));
+        assertSame("and whose words stand for those shown", words, AirFocusKeep.standing(nextWords));
+        assertNotSame("a group not plain now: drawn anew", notNow, shown.getChildAt(1));
+        assertNull("and told of nothing", ((Plain) shown.getChildAt(1)).told);
+        assertNotSame("a group of the app's own with no mark: drawn anew", other, shown.getChildAt(2));
+        assertSame("a view drawn anew stands for itself", shown.getChildAt(2),
+                   AirFocusKeep.standing(shown.getChildAt(2)));
+    }
+
     // ---- the means ----
 
     private ActivityController<Screen> open()
@@ -1360,6 +1397,51 @@ public class AppearanceFocusTest
             grid.addView(AirFocusKeep.mark(tile, AirFocusKeep.key("t", place)));
         }
         return grid;
+    }
+
+    /** KHANDAQ (APP-15 level 5h): a group of words, marked plain (AirFocusKeep.PlainGroup) now or not. */
+    private static Plain plain(final Context context, final boolean now)
+    {
+        final Plain group = new Plain(context, now);
+        final TextView words = new TextView(context);
+        words.setText("Words");
+        group.addView(words);
+        return group;
+    }
+
+    /** A group of the app's own that only lays out its views, plain now or not; what it was told it stood for. */
+    private static final class Plain extends LinearLayout implements AirFocusKeep.PlainGroup
+    {
+        private final boolean now;
+        @Nullable
+        View told;
+
+        Plain(final Context context, final boolean now)
+        {
+            super(context);
+            this.now = now;
+        }
+
+        @Override
+        public boolean plainNow()
+        {
+            return now;
+        }
+
+        @Override
+        public void stoodFor(@NonNull final View fresh)
+        {
+            told = fresh;
+        }
+    }
+
+    /** A group of the app's own with no mark. */
+    private static final class Unmarked extends LinearLayout
+    {
+        Unmarked(final Context context)
+        {
+            super(context);
+        }
     }
 
     /** A column holding {@code view}, in no window. */

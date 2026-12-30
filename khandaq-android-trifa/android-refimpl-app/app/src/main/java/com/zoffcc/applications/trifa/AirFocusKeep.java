@@ -18,6 +18,7 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Checkable;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -76,6 +77,30 @@ public final class AirFocusKeep
 
     private AirFocusKeep()
     {
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h; docs/PARITY-settings.md, Appearance, "Where the focus stays"): a group of the app's own
+     * that lays out its views and draws nothing of its own but its ground and its foreground, as a row of the platform
+     * does: the Grid of the tiles of Chat wallpaper, the Flow of the colours, AirSettingRow. redraw compares it as such
+     * a row and draws the views in it again in place in turn.
+     */
+    interface PlainGroup
+    {
+        /** Whether it is plain now: none of its handlers holds one of its views (a row's switch). */
+        default boolean plainNow()
+        {
+            return true;
+        }
+
+        /**
+         * This group stood the same as {@code fresh}, its new drawing, and the views of fresh are laid in it in place
+         * (redraw): what it holds of its views it takes from fresh, as the views that stand for those (standing), and
+         * it turns them for the direction of the screen again. A group that holds none of its views does nothing.
+         */
+        default void stoodFor(@NonNull final View fresh)
+        {
+        }
     }
 
     /** Gives a control its key: the same control has the same key in every drawing of its screen. */
@@ -278,7 +303,8 @@ public final class AirFocusKeep
      * drawn again in place in turn. A view of {@code fresh} comes where none stood, or for one that is not the same; a
      * view {@code fresh} has not goes. A view that stays takes the LayoutParams of the new drawing and keeps its
      * handlers: those must take what they act on as they are pressed (the warning now in their place), not hold what
-     * was drawn. {@code fresh} is left empty.
+     * was drawn; what holds a view of the new drawing acts on the view that stands for it (standing). {@code fresh} is
+     * left empty.
      */
     static void redraw(@NonNull final ViewGroup into, @NonNull final ViewGroup fresh)
     {
@@ -298,9 +324,14 @@ public final class AirFocusKeep
             if (stood != null && same(stood, next))
             {
                 stood.setLayoutParams(params);
+                next.setTag(R.id.kq_focus_stands, stood);
                 if (stood instanceof ViewGroup)
                 {
                     redraw((ViewGroup) stood, (ViewGroup) next);
+                }
+                if (stood instanceof PlainGroup)
+                {
+                    ((PlainGroup) stood).stoodFor(next);
                 }
             }
             else
@@ -317,6 +348,21 @@ public final class AirFocusKeep
         {
             into.removeViews(at, into.getChildCount() - at);
         }
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h; docs/PARITY-settings.md, Appearance, "Where the focus stays"): the view that stands for
+     * {@code drawn}, a view of a new drawing that redraw laid in place: the view shown it was the same as, which stayed
+     * in its place, else {@code drawn} itself. What holds a view of its own drawing acts on the one that stands (the
+     * value a slider of Chat wallpaper shows, the parts the screen draws again).
+     */
+    @NonNull
+    @SuppressWarnings("unchecked")
+    static <T extends View> T standing(@NonNull final T drawn)
+    {
+        final Object stood = drawn.getTag(R.id.kq_focus_stands);
+        // same takes a view for one of its own class only.
+        return stood instanceof View ? (T) stood : drawn;
     }
 
     /**
@@ -343,13 +389,15 @@ public final class AirFocusKeep
     /**
      * Whether {@code kept} is the same as {@code fresh}, its new drawing, in all a person reads or presses of it and in
      * its look: its class and key; its words, description and state description; checked, enabled, selected, shown;
-     * whether it can be focused (in touch mode too), clicked and long clicked, is read and is a heading; the role and
-     * hint TalkBack reads of it; its padding and its ground; a text's colours, size, type, line height, gravity,
-     * alignment (drawnAlignment), least size, lines and ellipsis; a row's orientation. A view whose look is its meaning
-     * is never the same, so it is drawn anew: a view of another class than a text or a row (an image, a swatch, a view
-     * that draws itself), and a text with an icon by it; a ground is the same only as it draws the same (sameGround).
-     * Each property the warnings of Your colours and of an import set on their views is here
-     * (AppearanceFocusWiringTest).
+     * whether it can be focused (in touch mode too), clicked and long clicked, is read and is a heading; the role, hint
+     * and checked state TalkBack reads of it; its padding, its least size, its ground and what it draws over it, and
+     * whether it is clipped to its outline; a text's colours, size, type, line height, gravity, alignment
+     * (drawnAlignment), least size, lines, ellipsis and hyphenation; a row's orientation and gravity. A view whose look
+     * is its meaning is never the same, so it is drawn anew: a view of another class than a text, a row or a frame of
+     * the platform or a plain group of the app (an image, the dot of a swatch, a slider, a ring of work, a view that
+     * draws itself), and a text with an icon by it; a ground or what is drawn over a view is the same only as it draws
+     * the same (sameGround). Each property the warnings of Your colours and of an import and the views of Chat
+     * wallpaper set on their views is here (AppearanceFocusWiringTest).
      */
     private static boolean same(@NonNull final View kept, @NonNull final View fresh)
     {
@@ -366,7 +414,12 @@ public final class AirFocusKeep
             || !sameRole(kept, fresh) || kept.getPaddingLeft() != fresh.getPaddingLeft()
             || kept.getPaddingTop() != fresh.getPaddingTop() || kept.getPaddingRight() != fresh.getPaddingRight()
             || kept.getPaddingBottom() != fresh.getPaddingBottom()
-            || !sameGround(kept, kept.getBackground(), fresh.getBackground()))
+            || !sameGround(kept, kept.getBackground(), fresh.getBackground())
+            // KHANDAQ (APP-15 level 5h): a ripple or a row's selection drawn over a view is its look too.
+            || !sameGround(kept, kept.getForeground(), fresh.getForeground())
+            || kept.getForegroundGravity() != fresh.getForegroundGravity()
+            || kept.getMinimumWidth() != fresh.getMinimumWidth() || kept.getMinimumHeight() != fresh.getMinimumHeight()
+            || kept.getClipToOutline() != fresh.getClipToOutline())
         {
             return false;
         }
@@ -380,15 +433,27 @@ public final class AirFocusKeep
                    && text.getLineHeight() == next.getLineHeight() && text.getGravity() == next.getGravity()
                    && text.getTextAlignment() == drawnAlignment(next) && text.getMinHeight() == next.getMinHeight()
                    && text.getMinWidth() == next.getMinWidth() && text.getMaxLines() == next.getMaxLines()
-                   && text.getEllipsize() == next.getEllipsize();
+                   && text.getEllipsize() == next.getEllipsize()
+                   && text.getHyphenationFrequency() == next.getHyphenationFrequency();
         }
-        return ((LinearLayout) kept).getOrientation() == ((LinearLayout) fresh).getOrientation();
+        if (kept instanceof LinearLayout)
+        {
+            return ((LinearLayout) kept).getOrientation() == ((LinearLayout) fresh).getOrientation()
+                   && ((LinearLayout) kept).getGravity() == ((LinearLayout) fresh).getGravity();
+        }
+        // A frame of the platform, a plain group of the app: their look is all in the above.
+        return true;
     }
 
-    /** Whether {@code view} is a text or a row of the platform's own, whose look is all in what same compares. */
+    /**
+     * Whether {@code view} is a text, a row or a frame of the platform's own, or a group of the app plain now
+     * (PlainGroup), whose look is all in what same compares.
+     */
     private static boolean plain(@NonNull final View view)
     {
-        return view.getClass() == TextView.class || view.getClass() == LinearLayout.class;
+        return view.getClass() == TextView.class || view.getClass() == LinearLayout.class
+               || view.getClass() == FrameLayout.class
+               || view instanceof PlainGroup && view instanceof ViewGroup && ((PlainGroup) view).plainNow();
     }
 
     /**
@@ -406,17 +471,19 @@ public final class AirFocusKeep
     }
 
     /**
-     * Whether TalkBack reads the same role and hint of both: the class name (roleOf) and the hint of their nodes. The
-     * new drawing is in no window as it is compared, and the node of a view in none names no class of its own (the
-     * platform's onInitializeAccessibilityNodeInfoInternal gives nothing then): only what a delegate sets there
-     * (AirUi.markAsButton), and a text's hint.
+     * Whether TalkBack reads the same role, hint and checked state of both: the class name (roleOf), the hint and
+     * whether they are checkable and checked, of their nodes. The new drawing is in no window as it is compared, and
+     * the node of a view in none names no class of its own (the platform's onInitializeAccessibilityNodeInfoInternal
+     * gives nothing then): only what a delegate sets there (AirUi.markAsButton, a choice of AirSettingRow), and a
+     * text's hint.
      */
     private static boolean sameRole(@NonNull final View kept, @NonNull final View fresh)
     {
         final AccessibilityNodeInfo node = kept.createAccessibilityNodeInfo();
         final AccessibilityNodeInfo next = fresh.createAccessibilityNodeInfo();
         return TextUtils.equals(roleOf(kept, node), roleOf(fresh, next))
-               && TextUtils.equals(node.getHintText(), next.getHintText());
+               && TextUtils.equals(node.getHintText(), next.getHintText())
+               && node.isCheckable() == next.isCheckable() && node.isChecked() == next.isChecked();
     }
 
     /**

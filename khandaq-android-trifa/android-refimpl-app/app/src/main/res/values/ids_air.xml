@@ -67,4 +67,6 @@
     <item name="air_you_more_logout" type="id" />
     <!-- KHANDAQ (accessibility A-20, A-21, A-22): the key of a control the focus comes back to (AirFocusKeep). -->
     <item name="kq_focus_key" type="id" />
+    <!-- KHANDAQ (APP-15 level 5h): the view a view of a new drawing stands for, laid in place (AirFocusKeep). -->
+    <item name="kq_focus_stands" type="id" />
 </resources>

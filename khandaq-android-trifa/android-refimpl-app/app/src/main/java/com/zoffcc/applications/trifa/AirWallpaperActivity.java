@@ -389,30 +389,36 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         buildAt(AirFocusKeep.keys(AirFocusKeep.keyNow(findViewById(R.id.air_screen_root)), otherwise));
     }
 
-    /** The same, the focus given to the first of the controls with {@code focus} that can hold it. */
+    /**
+     * The same, the focus given to the first of the controls with {@code focus} that can hold it. KHANDAQ (APP-15
+     * level 5h): the column is drawn anew and laid over the one shown, in place (AirFocusKeep.redraw), so a control
+     * that reads and looks as before stays as it is, with the focus on it, and TalkBack, whose focus did not move, says
+     * nothing again: the tile or the colour chosen, pressed again.
+     */
     private void buildAt(@Nullable final String... focus)
     {
         syncPixels();
         final View screen = findViewById(R.id.air_screen_root);
         final ScrollView scroll = findViewById(R.id.air_screen_scroll);
         final int scrolled = scroll != null ? scroll.getScrollY() : 0;
-        column.removeAllViews();
+        final LinearLayout drawn = new LinearLayout(this);
+        drawn.setOrientation(LinearLayout.VERTICAL);
         sliders.clear();
         preview = preview();
         fit = new LinearLayout(this);
         fit.setOrientation(LinearLayout.VERTICAL);
         tiles = new FrameLayout(this);
-        AirScreenKit.addSection(column, null, null, preview, fit);
-        AirScreenKit.addSection(column, null, null, tiles);
+        AirScreenKit.addSection(drawn, null, null, preview, fit);
+        AirScreenKit.addSection(drawn, null, null, tiles);
         final View solid = solidColours();
         if (solid != null)
         {
-            AirScreenKit.addSection(column, getString(R.string.air_wallpaper_solid), null, solid);
+            AirScreenKit.addSection(drawn, getString(R.string.air_wallpaper_solid), null, solid);
         }
         final View settings = settings();
         if (settings != null)
         {
-            AirScreenKit.addSection(column, null, null, settings);
+            AirScreenKit.addSection(drawn, null, null, settings);
         }
         if (KqBackground.PHOTO.equals(model.written().kind))
         {
@@ -421,7 +427,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
                                                          false);
             another.setOnClickListener(v -> openPicker(KEY_ANOTHER));
             AirFocusKeep.mark(another, KEY_ANOTHER);
-            AirScreenKit.addSection(column, null, null, AirScreenKit.leading(another));
+            AirScreenKit.addSection(drawn, null, null, AirScreenKit.leading(another));
         }
         if (model.canReset())
         {
@@ -430,27 +436,33 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             // Reset goes with its choice: the focus to the wallpaper chosen then.
             reset.setOnClickListener(v -> changed(KEY_RESET, model::reset, this::chosenKey));
             AirFocusKeep.mark(reset, KEY_RESET);
-            AirScreenKit.addSection(column, null, null, AirScreenKit.leading(reset));
+            AirScreenKit.addSection(drawn, null, null, AirScreenKit.leading(reset));
         }
         drawChoice();
+        AirFocusKeep.redraw(column, drawn);
+        // The parts drawn again on their own are those that stand now; the sliders, never the same, are the new ones.
+        preview = AirFocusKeep.standing(preview);
+        fit = AirFocusKeep.standing(fit);
+        tiles = AirFocusKeep.standing(tiles);
         if (scroll != null)
         {
             scroll.post(() -> scroll.scrollTo(0, scrolled));
         }
-        AirFocusKeep.restore(screen, focus);
+        AirFocusKeep.restoreInPlace(screen, focus);
     }
 
     /**
      * What a choice changes, drawn again: the preview's wallpaper, the line of the fit, the tiles and the bar. The
      * sliders stay, so one being moved keeps its focus. KHANDAQ (accessibility A-20): so does a tile, a line's button
-     * or Your photo, drawn again while it holds the focus (a photo's work ends under it).
+     * or Your photo, drawn again while it holds the focus (a photo's work ends under it). KHANDAQ (APP-15 level 5h):
+     * they are drawn again in place, so one that reads and looks as before stays, and TalkBack says nothing again.
      */
     private void showChoice()
     {
         final View screen = findViewById(R.id.air_screen_root);
         final String held = AirFocusKeep.keyNow(screen);
         drawChoice();
-        AirFocusKeep.restore(screen, held);
+        AirFocusKeep.restoreInPlace(screen, held);
     }
 
     /** showChoice without the focus: build keeps it across the whole column. */
@@ -466,11 +478,15 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             }
         }
         onWallpaper(preview, model.written());
-        fit.removeAllViews();
-        showFit(fit);
-        tiles.removeAllViews();
-        tiles.addView(tiles(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        // KHANDAQ (APP-15 level 5h): the lines of the fit and the tiles drawn anew, and laid in place.
+        final LinearLayout lines = new LinearLayout(this);
+        lines.setOrientation(LinearLayout.VERTICAL);
+        showFit(lines);
+        AirFocusKeep.redraw(fit, lines);
+        final FrameLayout drawn = new FrameLayout(this);
+        drawn.addView(tiles(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
+        AirFocusKeep.redraw(tiles, drawn);
         showBar();
     }
 
@@ -973,7 +989,8 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         slider.setContentDescription(name);
         final Runnable show = () -> {
             final String text = AirWallpapers.number(this, setting, range[0] + slider.getProgress() * range[2]);
-            value.setText(AirUi.isolatedValue(this, text));
+            // KHANDAQ (APP-15 level 5h): the value shown, an earlier drawing's when it read the same (buildAt).
+            AirFocusKeep.standing(value).setText(AirUi.isolatedValue(this, text));
             ViewCompat.setStateDescription(slider, text);
         };
         show.run();
@@ -1076,7 +1093,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
      * Tiles side by side in the reading direction, as many in a row as keep each at least the width of a theme card
      * (three at the least), all of one width, onto the next row when one is full.
      */
-    static final class Grid extends ViewGroup
+    static final class Grid extends ViewGroup implements AirFocusKeep.PlainGroup
     {
         Grid(@NonNull final Context context)
         {

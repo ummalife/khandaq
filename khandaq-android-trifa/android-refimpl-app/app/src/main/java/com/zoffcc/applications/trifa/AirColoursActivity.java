@@ -1008,7 +1008,7 @@ public final class AirColoursActivity extends AirScreenActivity
     // ---- a row that wraps ----
 
     /** Chips side by side in the reading direction, onto the next line when the width is full. */
-    static final class Flow extends ViewGroup
+    static final class Flow extends ViewGroup implements AirFocusKeep.PlainGroup
     {
         Flow(@NonNull final Context context)
         {

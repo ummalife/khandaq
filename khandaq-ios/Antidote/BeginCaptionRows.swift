@@ -8,9 +8,11 @@ import Foundation
 /// file, or in the tail of its record. objcTox writes them as texts of the file's author at the row of the file plus
 /// 1 + j ms, each with the uniqueIdentifier of the row of its file (OCTMessageAbstract beginCaptionOf), and keeps the
 /// hash of the tail they came in with the file (OCTMessageFile beginCaptionTail). They join their file as any caption
-/// of a group does (ChatGroupController.isCaption) and are no messages of their own: they count for no unread and tell
-/// of nothing, the file does; a reply or a reaction to one goes to its file. A reply to such a file, or to its album,
-/// quotes the label alone: the caption went only to the members the file went to, and a reply goes to the whole group.
+/// of a group does (ChatGroupController.isCaption); while the row of their file names nobody, those the author proved
+/// go by the member that relayed it (MediaAlbumLog.author). They are no messages of their own: they count for no
+/// unread and tell of nothing, the file does; a reply or a reaction to one goes to its file. A reply to such a file, or
+/// to its album, quotes the label alone: the caption went only to the members the file went to, and a reply goes to
+/// the whole group.
 enum BeginCaptionRows {
     /// Whether `message` is a row of such a caption; false for nil and a message gone.
     static func isRow(_ message: OCTMessageAbstract?) -> Bool {

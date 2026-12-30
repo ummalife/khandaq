@@ -372,10 +372,19 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
     NSParameterAssert(class);
 
     __block OCTObject *object = nil;
-
-    dispatch_sync(self.queue, ^{
+    void (^read)(void) = ^{
         object = [class objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
-    });
+    };
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): on the queue already (the write that places a row of a caption asks
+    // the groups of the session whether it names its author, which look its file up here) the read goes on at once,
+    // as a read of the profile's values does (ngcValueForKey:): a dispatch_sync onto the queue it runs on would never
+    // return.
+    if (dispatch_get_specific(&kOCTRealmManagerQueueKey) == (__bridge void *)self) {
+        read();
+    }
+    else {
+        dispatch_sync(self.queue, read);
+    }
 
     return object;
 }
@@ -2522,9 +2531,11 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
     dispatch_sync(self.queue, ^{
         OCTMessageFile *file = fileRow.isInvalidated ? nil : fileRow.messageFile;
         NSString *fileRowId = file ? fileRow.uniqueIdentifier : nil;
+        // The hash of the tail of the caption the file took before this write, which decides the same tail and another.
+        NSData *took = file.beginCaptionTail;
         // The caption of a tail once, and never on a row of ours: the mark goes in with the rows.
         if (! file || file.groupMsgIdHashHex.length == 0 || fileRowId.length == 0
-            || [file.beginCaptionTail isEqualToData:tailSha256] || [fileRow isOutgoing] || fileRow.groupPrivateMessage
+            || [took isEqualToData:tailSha256] || [fileRow isOutgoing] || fileRow.groupPrivateMessage
             || ! [fileRow.chatUniqueIdentifier isEqualToString:chatId]) {
             return;
         }
@@ -2534,7 +2545,7 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
         // of the chat list, in the write that adds the new ones.
         NSMutableArray<OCTMessageAbstract *> *earlier = [NSMutableArray new];
         NSMutableArray<NSString *> *earlierIds = [NSMutableArray new];
-        if (file.beginCaptionTail.length > 0) {
+        if (took.length > 0) {
             for (OCTMessageAbstract *row in [OCTMessageAbstract objectsInRealm:self.realm
                                                                          where:@"beginCaptionOf == %@", fileRowId]) {
                 [earlier addObject:row];
@@ -2551,6 +2562,10 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
                                                              where:@"messageUniqueIdentifier IN %@", earlierIds]];
             [self removeMessagesWithSubmessages:earlier];
         }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the file keeps the hash of the tail before its rows get their
+        // place, in this write: the place of a row asks whether it names its author, which goes by the file that took
+        // that tail (OCTSubmanagerGroupsImpl isBeginCaptionRowAttributable:inChat:), as it does once they are stored.
+        file.beginCaptionTail = tailSha256;
         for (NSUInteger j = 0; j < texts.count; j++) {
             // At the row of the file plus 1 + j ms, as its author dates its own (docs/LONG-TEXTS.md 7.1).
             const NSTimeInterval after = (NSTimeInterval)(1 + j) / 1000.0;
@@ -2605,7 +2620,6 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
             [self.realm addObject:row];
             [rows addObject:row];
         }
-        file.beginCaptionTail = tailSha256;
         OCTMessageAbstract *last = rows.lastObject;
         // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): the chat's last is the row that stands last, and
         // the chat was active when that row came. A chat whose last was a row of a caption that gave its place lost it

@@ -259,12 +259,16 @@ private struct ForumTopicShownRows {
     }
 
     /// Whether the author of `file` wrote `caption`, and nothing leaves that author unconfirmed (MediaAlbumLog
-    /// captionAuthor).
+    /// captionAuthor). KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row of a caption that came in the fields of `file`
+    /// goes by it as it does once stored (BeginCaptionRows.file): it is placed in the write that stores it, before it
+    /// finds its file by itself.
     private func isByTheAuthor(of file: OCTMessageAbstract, caption: OCTMessageAbstract) -> Bool {
         guard let author = MediaAlbumLog.captionAuthor(of: file, withheld: withheld) else {
             return false
         }
-        return MediaAlbumLog.captionAuthor(of: caption, withheld: withheld) == author
+        let fileId = file.uniqueIdentifier ?? ""
+        let ofFile = !fileId.isEmpty && BeginCaptionRows.isRow(caption) && caption.beginCaptionOf == fileId ? file : nil
+        return MediaAlbumLog.captionAuthor(of: caption, withheld: withheld, file: ofFile) == author
     }
 
     /// Whether the text at `lineAt` is the line of the forwarded photo or video at `fileAt` with words, which stand

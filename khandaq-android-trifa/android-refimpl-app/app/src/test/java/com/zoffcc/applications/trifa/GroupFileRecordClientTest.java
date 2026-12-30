@@ -1295,7 +1295,8 @@ public class GroupFileRecordClientTest
                       "NACKS.heard(receiveDoneKey(groupId,msgIdHex));GroupFileRecordClient.namedWhileItComes(groupId,"
                       + "msgIdHex,beginFromPubkey,displayFilename,totalSize);"
                       + "flushOrphanChunks(groupNumber,assemblyKey);return;",
-                      "if(isGroupMessageMediaReady(dbMessage,null)){return;}",
+                      "if(isGroupMessageMediaReady(dbMessage,null)){GroupFileRecordClient.captionOfItsBegin(groupId,"
+                      + "msgIdHex,beginFromPubkey,caption);return;}",
                       "handleBegin:dropforeign-origin",
                       "GroupFileRecordClient.namedByItsBegin(dbMessage,beginFromPubkey,displayFilename,totalSize);",
                       "if(!HelperGroup.ngc_incoming_download_allowed(", "createAssembly(");

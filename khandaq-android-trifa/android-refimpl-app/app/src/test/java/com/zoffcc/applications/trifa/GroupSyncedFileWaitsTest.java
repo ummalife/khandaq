@@ -71,7 +71,8 @@ public class GroupSyncedFileWaitsTest
                                        "static void handleIncomingBegin(final long groupNumber, final long peerId,"));
         // A BEGIN for a row held without its bytes is taken from the author that row names, the file asked for.
         assertInOrder(begin, "finalGroupMessagedbMessage=HelperGroup.find_group_message_by_msg_id_hash(groupId,msgIdHex);",
-                      "if(isGroupMessageMediaReady(dbMessage,null)){return;}",
+                      "if(isGroupMessageMediaReady(dbMessage,null)){GroupFileRecordClient.captionOfItsBegin(groupId,"
+                      + "msgIdHex,beginFromPubkey,caption);return;}",
                       "!dbMessage.tox_group_peer_pubkey.equalsIgnoreCase(beginFromPubkey)",
                       "if(!HelperGroup.ngc_incoming_download_allowed(groupId,msgIdHex,displayFilename,totalSize,");
         // Its author answers a request for a file of any size.

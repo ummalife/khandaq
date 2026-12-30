@@ -25,6 +25,7 @@ import org.robolectric.annotation.Config;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.RandomAccessFile;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.ByteBuffer;
@@ -79,6 +80,8 @@ public class GroupBeginCaptionTest
     private static final String OTHER = key("D8");
     /** A member whose key toxcore does not give. */
     private static final long UNKNOWN = 9L;
+    /** The member of the key {@link #OTHER}, in the tests that list it. */
+    private static final long OTHER_MEMBER = 7L;
     private static final int PUBLIC = 0;
 
     /** The caches of the receive path are per group: every test has a group of its own. */
@@ -661,6 +664,198 @@ public class GroupBeginCaptionTest
         assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS.value, MEMBER_KEY, "Seen from the hill");
     }
 
+    /**
+     * A BEGIN of its author for the row of a file whose bytes are here names no row and opens no transfer, and proves
+     * the caption a member relayed in a tail of its hash: its rows come from the author then, and name nobody while
+     * the row of their file names nobody.
+     */
+    @Test
+    public void a_begin_of_its_author_with_the_bytes_here_proves_the_caption_a_member_relayed_and_names_no_row()
+            throws Exception
+    {
+        final byte[] begin = captioned(0xF1, "Seen from the hill");
+        final GroupMessage file = bytesHere(stored(begin, MEMBER_KEY, RELAYER));
+        final List<Long> before = ids(captionOf(file));
+        assertRelayed(1, captionOf(file));
+        beginFrom(MEMBER, begin);
+        assertEquals(before, ids(captionOf(file)));
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, MEMBER_KEY, "Seen from the hill");
+        final GroupMessage after = rowById(file.id);
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, after.TRIFA_SYNC_TYPE);
+        assertTrue(RELAYER.equalsIgnoreCase(after.tox_group_peer_pubkey_syncer_01));
+        assertFalse(NgcGroupFileTransfer.hasIncomingAssembly(group, idOf(begin)));
+    }
+
+    /**
+     * A BEGIN of its author with another caption, for the row of a file whose bytes are here, takes the place of the
+     * caption nothing proved, in one write, its mark last: its rows come from the author and name nobody while the
+     * row of their file names nobody.
+     */
+    @Test
+    public void a_begin_of_its_author_with_the_bytes_here_takes_the_place_of_a_caption_nothing_proved()
+            throws Exception
+    {
+        final GroupMessage file = bytesHere(stored(captioned(0xF2, "Seen from the hill", "at noon"), MEMBER_KEY,
+                                                   RELAYER));
+        final List<String> writes = new ArrayList<>();
+        OrmaDatabase.sqldb = told(SqliteJdbcForTest.forSteps(db, sql -> writes.add(
+                (db.inTransaction() ? "in " : "out ") + kindOf(sql))), writes);
+        final byte[] another = captioned(0xF2, "Another caption");
+        beginFrom(MEMBER, another);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, MEMBER_KEY, "Another caption");
+        assertEquals(Arrays.asList("in row", "in gone", "in gone", "in mark"), captionWrites(writes));
+        assertTrue(markOf(another).equalsIgnoreCase(rowById(file.id).begin_caption));
+    }
+
+    /**
+     * A BEGIN of its author brings its caption to the row of a file whose bytes are here and that has none: its rows
+     * come from the author and name nobody while the row of their file names nobody.
+     */
+    @Test
+    public void a_begin_of_its_author_with_the_bytes_here_brings_its_caption_to_a_row_that_has_none()
+            throws Exception
+    {
+        final byte[] begin = captioned(0xF3, "Seen from the hill");
+        final GroupMessage file = bytesHere(fileRow(begin, MEMBER_KEY, RELAYER));
+        beginFrom(MEMBER, begin);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, MEMBER_KEY, "Seen from the hill");
+        assertTrue(markOf(begin).equalsIgnoreCase(rowById(file.id).begin_caption));
+    }
+
+    /**
+     * So does a BEGIN of its author for a file that came whole in this run: here it proves the caption a BEGIN from a
+     * member toxcore does not know brought, whose rows take the proof of the row of their file, from the author, and
+     * are drawn under it.
+     */
+    @Test
+    public void a_begin_of_its_author_for_a_file_that_came_whole_in_this_run_proves_its_caption() throws Exception
+    {
+        final byte[] begin = captioned(0xF4, "Seen from the hill");
+        final GroupMessage file = fileRow(begin, MEMBER_KEY, null);
+        beginFrom(UNKNOWN, begin);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, null, "Seen from the hill");
+        bytesHere(file);
+        NgcGroupFileTransfer.markReceiveComplete(group, idOf(begin));
+        beginFrom(MEMBER, begin);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NONE.value, MEMBER_KEY, "Seen from the hill");
+        assertTrue(ChatCaptionHelper.is_group_caption_pair(rowById(file.id), captionOf(file).get(0)));
+    }
+
+    /**
+     * A record its author sent proves, unsigned, the caption in the fields of its tail for the author's row of its
+     * file here, and is held: the row stays as it was, and the rows a member relayed in a tail of that hash come from
+     * the author then, naming nobody while the row of their file names nobody.
+     */
+    @Test
+    public void a_record_its_author_sent_unsigned_proves_the_caption_of_its_tail_and_is_held()
+    {
+        useTheRecordPaths();
+        final byte[] begin = captioned(0xF5, "Seen from the hill");
+        final GroupMessage file = stored(begin, MEMBER_KEY, RELAYER);
+        final List<Long> before = ids(captionOf(file));
+        assertEquals(GroupFileRecordClient.HELD, takeUnsigned(MEMBER_KEY, begin));
+        assertEquals(before, ids(captionOf(file)));
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, MEMBER_KEY, "Seen from the hill");
+        final GroupMessage after = rowById(file.id);
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, after.TRIFA_SYNC_TYPE);
+        assertTrue(RELAYER.equalsIgnoreCase(after.tox_group_peer_pubkey_syncer_01));
+    }
+
+    /** A record its author sent unsigned with another caption takes the place of the caption nothing proved. */
+    @Test
+    public void a_record_its_author_sent_unsigned_takes_the_place_of_a_caption_nothing_proved()
+    {
+        useTheRecordPaths();
+        final GroupMessage file = stored(captioned(0xF6, "Seen from the hill"), MEMBER_KEY, RELAYER);
+        final byte[] another = captioned(0xF6, "Another caption");
+        assertEquals(GroupFileRecordClient.HELD, takeUnsigned(MEMBER_KEY, another));
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, MEMBER_KEY, "Another caption");
+        assertTrue(markOf(another).equalsIgnoreCase(rowById(file.id).begin_caption));
+    }
+
+    /**
+     * Rows of a caption their author proved stand under the row of their file a member relayed, as the rows that
+     * member relayed do: they claim the author through that member, as the row does, in a pair and in an album alike.
+     * Rows a BEGIN from a member toxcore does not know brought claim the author through nobody, and stand under no
+     * file.
+     */
+    @Test
+    public void rows_their_author_proved_stand_under_the_row_of_their_file_a_member_relayed()
+    {
+        final GroupMessage file = relayedWithItsAuthorsCaption(captioned(0x61, "Seen from the hill"));
+        final GroupMessage row = captionOf(file).get(0);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, MEMBER_KEY, "Seen from the hill");
+        assertEquals(RELAYER, ChatCaptionHelper.relayer_of(row));
+        assertTrue(ChatCaptionHelper.is_group_caption_pair(file, row));
+        assertEquals(MediaAlbumUi.groupAuthorOf(file), MediaAlbumUi.groupAuthorOf(row));
+
+        final GroupMessage relayed = stored(captioned(0x62, "Seen from the hill"), MEMBER_KEY, RELAYER);
+        assertTrue(ChatCaptionHelper.is_group_caption_pair(relayed, captionOf(relayed).get(0)));
+        assertEquals(MediaAlbumUi.groupAuthorOf(relayed), MediaAlbumUi.groupAuthorOf(captionOf(relayed).get(0)));
+
+        final byte[] begin = captioned(0x63, "Seen from the hill");
+        final GroupMessage unknown = fileRow(begin, MEMBER_KEY, RELAYER);
+        GroupBeginCaption.fromBegin(unknown, unknown.id, BeginFields.ofBegin(begin, begin.length), null);
+        assertNull(ChatCaptionHelper.relayer_of(captionOf(unknown).get(0)));
+        assertFalse(ChatCaptionHelper.is_group_caption_pair(rowById(unknown.id), captionOf(unknown).get(0)));
+    }
+
+    /**
+     * Rows of a caption their author proved name the author from the time the row of their file does, whatever names
+     * it: the author's 01 03 with its bytes, a record the author signed over another tail, or the author's BEGIN with
+     * another tail. The caption the author proved stays. Rows a member relayed that nothing proved go on naming nobody
+     * under the row the author's 01 03 named.
+     */
+    @Test
+    public void rows_their_author_proved_name_the_author_from_the_time_the_row_of_their_file_does_whatever_names_it()
+    {
+        useTheRecordPaths();
+        final GroupMessage filled = relayedWithItsAuthorsCaption(captioned(0x64, "Seen from the hill"));
+        assertTrue(GroupFileRecordClient.fill(filled, MEMBER_KEY, "the bytes".getBytes(StandardCharsets.UTF_8),
+                                              false));
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, rowById(filled.id).TRIFA_SYNC_TYPE);
+        assertRows(captionOf(filled), TRIFA_SYNC_TYPE_NGC_PEERS.value, MEMBER_KEY, "Seen from the hill");
+        assertTrue(ChatCaptionHelper.is_group_caption_pair(rowById(filled.id), captionOf(filled).get(0)));
+
+        final GroupMessage signed = relayedWithItsAuthorsCaption(captioned(0x65, "Seen from the hill"));
+        assertEquals(GroupFileRecordClient.NAMED, take(captioned(0x65, "Another caption")));
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, rowById(signed.id).TRIFA_SYNC_TYPE);
+        assertRows(captionOf(signed), TRIFA_SYNC_TYPE_NGC_PEERS.value, MEMBER_KEY, "Seen from the hill");
+
+        final GroupMessage begun = relayedWithItsAuthorsCaption(captioned(0x66, "Seen from the hill"));
+        beginFrom(MEMBER, captioned(0x66, "Another caption"));
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, rowById(begun.id).TRIFA_SYNC_TYPE);
+        assertRows(captionOf(begun), TRIFA_SYNC_TYPE_NGC_PEERS.value, MEMBER_KEY, "Seen from the hill");
+
+        final GroupMessage relayed = stored(captioned(0x67, "Seen from the hill"), MEMBER_KEY, RELAYER);
+        assertTrue(GroupFileRecordClient.fill(relayed, MEMBER_KEY, "the bytes".getBytes(StandardCharsets.UTF_8),
+                                              false));
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, rowById(relayed.id).TRIFA_SYNC_TYPE);
+        assertRelayed(1, captionOf(relayed));
+    }
+
+    /**
+     * A BEGIN for the row of a file whose bytes are here, from a member other than its author or from one whose key
+     * toxcore does not give, brings the caption in its fields when that row keeps the author's signature over the tail
+     * it came in: its rows take the proof of the row, from the member it came from, from none for a key not known.
+     */
+    @Test
+    public void a_begin_with_the_bytes_here_brings_the_caption_the_authors_signature_its_files_row_keeps_proves()
+            throws Exception
+    {
+        final byte[] begin = captioned(0x68, "Seen from the hill");
+        final GroupMessage file = bytesHere(signedRow(begin));
+        beginFrom(UNKNOWN, begin);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS.value, null, "Seen from the hill");
+        assertTrue(ChatCaptionHelper.is_group_caption_pair(rowById(file.id), captionOf(file).get(0)));
+
+        GroupHistoryPrivacyTest.Tox.member(OTHER_MEMBER, OTHER, "Other");
+        final byte[] relayed = captioned(0x69, "Seen from the hill");
+        final GroupMessage other = bytesHere(signedRow(relayed));
+        beginFrom(OTHER_MEMBER, relayed);
+        assertRows(captionOf(other), TRIFA_SYNC_TYPE_NGC_PEERS.value, OTHER, "Seen from the hill");
+    }
+
     /** The rows of a caption stand in the topic of their file, of a file without a picture and of a photo alike. */
     @Test
     public void the_rows_of_a_caption_stand_in_the_topic_of_their_file()
@@ -733,9 +928,16 @@ public class GroupBeginCaptionTest
     {
         final String transfer = bare(body(read(JAVA + "NgcGroupFileTransfer.java"),
                                           "static void handleIncomingBegin("));
+        // A file whole here, or whose bytes are here, takes the caption of a BEGIN its author proves.
         assertInOrder(transfer,
+                      "if(isReceiveAlreadyComplete(groupId,msgIdHex)){if(GroupModeration.admitsLive(groupId,"
+                      + "beginFromPubkey,GroupModerationRules.WHAT_FILE,msgIdHex)){GroupFileRecordClient"
+                      + ".captionOfItsBegin(groupId,msgIdHex,beginFromPubkey,BeginFields.ofBegin(data,"
+                      + "Math.min(length,data.length)));}return;}",
                       "finalBeginFields.Captioncaption=BeginFields.ofBegin(data,Math.min(length,data.length));"
                       + "finalGroupMessagedbMessage=HelperGroup.find_group_message_by_msg_id_hash(groupId,msgIdHex);",
+                      "if(isGroupMessageMediaReady(dbMessage,null)){GroupFileRecordClient.captionOfItsBegin(groupId,"
+                      + "msgIdHex,beginFromPubkey,caption);return;}",
                       "GroupFileRecordClient.namedByItsBegin(dbMessage,beginFromPubkey,displayFilename,totalSize);"
                       + "GroupBeginCaption.fromBegin(dbMessage,dbMessage.id,caption,beginFromPubkey);}",
                       "meta.sentMs=sentMs;meta.caption=caption;meta.captionFrom=beginFromPubkey;"
@@ -770,23 +972,32 @@ public class GroupBeginCaptionTest
                      bare(body(helper, "private static boolean should_notify_incoming_group_file_mention(")));
 
         final String records = bare(read(JAVA + "GroupFileRecordClient.java"));
-        assertInOrder(bare(body(read(JAVA + "GroupFileRecordClient.java"), "static int take(")), "m.id=rowId;",
+        // A record from its author proves the caption of its tail for the author's rows of its file here, signed or
+        // not.
+        assertInOrder(bare(body(read(JAVA + "GroupFileRecordClient.java"), "static int take(")),
+                      "if(!proved){if(senderKey.equalsIgnoreCase(author)){for(finalGroupMessagerow:here){"
+                      + "if(author.equalsIgnoreCase(row.tox_group_peer_pubkey)){GroupBeginCaption.fromRecord(row,"
+                      + "row.id,BeginFields.ofRecordTail(r.fileId,r.name,r.tail),senderKey,false);}}}returnHELD;}",
+                      "m.id=rowId;",
                       "GroupBeginCaption.fromRecord(m,rowId,BeginFields.ofRecordTail(r.fileId,r.name,r.tail),"
                       + "senderKey,proved);if(tells(sessionRow,proved,senderIsAuthor,m.sent_timestamp,nowMs))");
-        // A proved record names the rows of its file here nobody named, and takes the caption of its tail; a row of
-        // its author's file named already, or first-hand, takes that caption alone.
+        // A proved record names the rows of its file here nobody named, and takes the caption of its tail, and the
+        // rows of the caption the author proved take the proof of the row; a row of its author's file named already,
+        // or first-hand, takes that caption alone.
         assertInOrder(bare(body(read(JAVA + "GroupFileRecordClient.java"), "private static int nameHere(")),
                       "if(!namedBy(row,r,display)){if(ofItsAuthor(row,r,display)){captionOf(row,r,senderKey);}"
                       + "continue;}",
-                      "GroupFileTailBook.keep(row,r.tail);}d.update(row);captionOf(row,r,senderKey);};");
+                      "GroupFileTailBook.keep(row,r.tail);}d.update(row);captionOf(row,r,senderKey);"
+                      + "GroupBeginCaption.onFileNamed(row);};");
         assertEquals("{GroupBeginCaption.fromRecord(row,row.id,BeginFields.ofRecordTail(r.fileId,r.name,r.tail),"
                      + "senderKey,true);GroupBeginCaption.named(row,r.tailSha256);}",
                      bare(body(read(JAVA + "GroupFileRecordClient.java"), "private static void captionOf(")));
         assertTrue(records.contains("d.update(row);if(tail!=null){GroupBeginCaption.namedByItsAuthor(row,"
-                                    + "NgcHistSig.sha256Public(tail));}returntrue;"));
-        // The 01 03 of its author names the row of its file, never the rows of its caption.
-        assertFalse(bare(body(read(JAVA + "GroupFileRecordClient.java"), "static boolean fill(")).contains(
-                "GroupBeginCaption"));
+                                    + "NgcHistSig.sha256Public(tail));}GroupBeginCaption.onFileNamed(row);"
+                                    + "returntrue;"));
+        // The 01 03 of its author names the row of its file, and with it the rows of its caption the author proved.
+        assertTrue(bare(body(read(JAVA + "GroupFileRecordClient.java"), "static boolean fill(")).contains(
+                "d.update(row);if(how==FILL_AND_NAME){GroupBeginCaption.onFileNamed(row);}returntrue;"));
 
         assertTrue(bare(body(read(JAVA + "NgcHistoryServePolicy.java"), "static boolean isServable(")).contains(
                 "if(GroupBeginCaption.isCaptionRow(gm)){returnfalse;}"));
@@ -869,6 +1080,24 @@ public class GroupBeginCaptionTest
         return rowById(m.id);
     }
 
+    /**
+     * The row of the member's file of this BEGIN as the relayer relayed it, nobody's, with the caption of the BEGIN as
+     * its author's own BEGIN or record proves it: rows that name nobody, from the author.
+     */
+    private GroupMessage relayedWithItsAuthorsCaption(final byte[] begin)
+    {
+        final GroupMessage m = fileRow(begin, MEMBER_KEY, RELAYER);
+        GroupBeginCaption.fromBegin(m, m.id, BeginFields.ofBegin(begin, begin.length), MEMBER_KEY);
+        final List<GroupMessage> rows = captionOf(m);
+        assertFalse(rows.isEmpty());
+        for (final GroupMessage row : rows)
+        {
+            assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, row.TRIFA_SYNC_TYPE);
+            assertTrue(MEMBER_KEY.equalsIgnoreCase(row.tox_group_peer_pubkey_syncer_01));
+        }
+        return rowById(m.id);
+    }
+
     /** The row of the file of {@code author} of this BEGIN as stored has it, with no caption yet. */
     private GroupMessage fileRow(final byte[] begin, final String author, final String relayer)
     {
@@ -888,6 +1117,20 @@ public class GroupBeginCaptionTest
         m.file_sig = NgcHskStore.toHex(filled(64, 0x5B));
         m.file_tail_sha256 = markOf(begin);
         return kept(m);
+    }
+
+    /** The bytes of the file of {@code file} here, whole, where its row says: the row as stored then. */
+    private GroupMessage bytesHere(final GroupMessage file) throws Exception
+    {
+        final File bytes = folder.newFile("file" + file.id + ".bin");
+        try (RandomAccessFile out = new RandomAccessFile(bytes, "rw"))
+        {
+            out.setLength(file.filesize);
+        }
+        TrifaToxService.orma.updateGroupMessage().idEq(file.id).filename_fullpath(bytes.getAbsolutePath()).execute();
+        final GroupMessage row = rowById(file.id);
+        assertTrue(HelperFiletransfer.isGroupMessageMediaReady(row, null));
+        return row;
     }
 
     private static GroupMessage kept(final GroupMessage m)
@@ -1104,6 +1347,18 @@ public class GroupBeginCaptionTest
                 ByteBuffer.wrap(begin, 299, 8).getLong(), filled(32, 0x5A), filled(64, 0x5B),
                 nameOf(begin).getBytes(StandardCharsets.UTF_8), NgcHistSig.sha256Public(tailOf(begin)), sent);
         return GroupFileRecordClient.take(GroupHistoryPrivacyTest.Tox.group, group, RELAYER, r,
+                                          System.currentTimeMillis());
+    }
+
+    /** The record of the member's file of {@code begin}, unsigned, with its tail, from the member {@code from}. */
+    private int takeUnsigned(final String from, final byte[] begin)
+    {
+        final GroupFileRecord.Record r = new GroupFileRecord.Record(
+                Arrays.copyOfRange(begin, 8, 40), NgcHskStore.fromHex(MEMBER_KEY),
+                System.currentTimeMillis() / 1000L - 60L, "Member".getBytes(StandardCharsets.UTF_8), 0,
+                ByteBuffer.wrap(begin, 299, 8).getLong(), null, null, nameOf(begin).getBytes(StandardCharsets.UTF_8),
+                NgcHistSig.sha256Public(tailOf(begin)), tailOf(begin));
+        return GroupFileRecordClient.take(GroupHistoryPrivacyTest.Tox.group, group, from, r,
                                           System.currentTimeMillis());
     }
 

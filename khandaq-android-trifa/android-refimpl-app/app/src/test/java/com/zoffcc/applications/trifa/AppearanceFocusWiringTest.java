@@ -92,9 +92,14 @@ public class AppearanceFocusWiringTest
                                           + "next))&&TextUtils.equals(node.getHintText(),next.getHintText())",
                                           "finalCharSequencenamed=node.getClassName();returnnamed!=null?named:view"
                                           + ".getAccessibilityClassName();"});
-        compared.put("padding", new String[]{"kept.getPaddingLeft()!=fresh.getPaddingLeft()",
+        // KHANDAQ (APP-15 level 6): a padding set by start and end by them, as a view in no window yet resolves them
+        // from left to right and one shown in the direction of its screen; one set by left and right by them.
+        compared.put("padding", new String[]{"kept.isPaddingRelative()!=fresh.isPaddingRelative()",
+                                             "(kept.isPaddingRelative()?kept.getPaddingStart()!=fresh.getPaddingStart()"
+                                             + "||kept.getPaddingEnd()!=fresh.getPaddingEnd():kept.getPaddingLeft()!="
+                                             + "fresh.getPaddingLeft()||kept.getPaddingRight()!=fresh"
+                                             + ".getPaddingRight())",
                                              "kept.getPaddingTop()!=fresh.getPaddingTop()",
-                                             "kept.getPaddingRight()!=fresh.getPaddingRight()",
                                              "kept.getPaddingBottom()!=fresh.getPaddingBottom()"});
         compared.put("ground", new String[]{"!sameGround(kept,kept.getBackground(),fresh.getBackground())"});
         compared.put("text colours", new String[]{"sameColours(text.getTextColors(),next.getTextColors())"});
@@ -386,9 +391,25 @@ public class AppearanceFocusWiringTest
                 .endsWith("buildBar();build(AirFocusKeep.takeKept());"));
         assertEquals("buildAt(AirFocusKeep.keys(AirFocusKeep.keyNow(findViewById(R.id.air_screen_root)),otherwise));",
                      code(screen, "private void build(@Nullable final String... otherwise)"));
-        assertInOrder(code(screen, "private void buildAt(@Nullable final String... focus)"),
-                      "finalViewscreen=findViewById(R.id.air_screen_root);", "column.removeAllViews();",
-                      "showWarnings();", "AirFocusKeep.restore(screen,focus);");
+        // KHANDAQ (APP-15 level 6): the column drawn anew and laid in place, the warnings drawn into the box that
+        // stands, the focus given only where it moved.
+        final String built = code(screen, "private void buildAt(@Nullable final String... focus)");
+        assertInOrder(built, "finalViewscreen=findViewById(R.id.air_screen_root);",
+                      "finalLinearLayoutdrawn=newLinearLayout(this);", "finalLinearLayoutbox=newLinearLayout(this);",
+                      "warnings=box;AirScreenKit.addSection(drawn,null,null,preview(),box);",
+                      "AirScreenKit.addSection(drawn,getString(AirColours.groupName(seed)),null,groupNote(seed),group("
+                      + "seed));", "AirScreenKit.addSection(drawn,null,null,AirScreenKit.leading(reset));",
+                      "showWarnings();AirFocusKeep.redraw(column,drawn);warnings=AirFocusKeep.standing(box);",
+                      "AirFocusKeep.restoreInPlace(screen,focus);askFixes();");
+        assertFalse("no part of the column drawn anew", built.contains("removeAllViews"));
+        assertFalse("every section in the new drawing", built.contains("addSection(column,"));
+        // The preview is drawn anew each time, a class of its own that same takes for no plain view: it holds the row
+        // of the chat list and the conversation, whose views it does not compare; no control in it holds a focus.
+        assertTrue(code(screen, "private View preview()").contains("finalPreviewCardcard=newPreviewCard(themed);"));
+        assertTrue(flat.contains("staticfinalclassPreviewCardextendsLinearLayout{"));
+        // So is the segment of the side, a class of the kit's own: its answer chosen, pressed again, does nothing.
+        assertTrue(bare(read(JAVA + "AirScreenKit.java")).contains(
+                "privatestaticfinalclassSegmentChoiceextendsLinearLayout{"));
         assertEquals("lastChosen=key;choice.run();build(AirFocusKeep.keys(key,otherwise));",
                      code(screen, "private void changed(@NonNull final String key,"));
         // Every chip, the side edited, Reset and Apply carry their keys; each choice names its own.
@@ -605,6 +626,57 @@ public class AppearanceFocusWiringTest
                                 code(kit, "static LinearLayout plateOf("), code(kit, "static View leading("),
                                 code(kit, "static TextView text(final Context context,"),
                                 code(kit, "static TextView button(final Context context,")};
+        final Set<String> styles = setsOnlyWhatIsCompared("Chat wallpaper", parts);
+        assertEquals(new TreeSet<>(Arrays.asList("TextAppearance.KQ.Air.BodyStrong",
+                                                 "TextAppearance.KQ.Air.CaptionStrong",
+                                                 "TextAppearance.KQ.Air.LabelRegular", "TextAppearance.KQ.Body",
+                                                 "TextAppearance.KQ.Caption", "TextAppearance.KQ.Heading",
+                                                 "TextAppearance.KQ.Label", "Widget.KQ.Air.Button",
+                                                 "Widget.KQ.Air.Button.Ink")), styles);
+        itemsKnown(styles, compared());
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 6): Your colours draws its column in place, so each call its parts make on a view, and each
+     * item of the styles they name, sets what the drawing in place compares, or is known as one that needs none, as
+     * those of Chat wallpaper (chat_wallpaper_draws_in_place_only_what_the_drawing_in_place_compares): its sections,
+     * the names of its groups and the lines under them, the chips of a group, Reset colours. The preview and the
+     * segment of the side are of classes the drawing in place never keeps
+     * (your_colours_keep_the_focus_through_every_drawing_of_their_column); the warnings are read by
+     * a_drawing_in_place_compares_every_property_the_warnings_set.
+     */
+    @Test
+    public void your_colours_draw_in_place_only_what_the_drawing_in_place_compares()
+    {
+        final String screen = read(JAVA + "AirColoursActivity.java");
+        final String kit = read(JAVA + "AirScreenKit.java");
+        final String[] parts = {code(screen, "private void buildAt(@Nullable final String... focus)"),
+                                code(screen, "private TextView groupNote(@NonNull final String seed)"),
+                                code(screen, "private View group(@NonNull final String seed)"),
+                                code(screen, "Flow(@NonNull final Context context)"),
+                                code(screen, "private static View chip("), code(screen, "static View swatch("),
+                                code(screen, "private static GradientDrawable dot("), code(screen, "static View pill("),
+                                code(kit, "static LinearLayout addSection("), code(kit, "static TextView heading("),
+                                code(kit, "static TextView note("), code(kit, "static View leading("),
+                                code(kit, "static TextView text(final Context context,"),
+                                code(kit, "static TextView button(final Context context,")};
+        final Set<String> styles = setsOnlyWhatIsCompared("Your colours", parts);
+        assertEquals(new TreeSet<>(Arrays.asList("TextAppearance.KQ.Caption", "TextAppearance.KQ.Heading",
+                                                 "TextAppearance.KQ.Label", "Widget.KQ.Air.Button",
+                                                 "Widget.KQ.Air.Button.Ink")), styles);
+        itemsKnown(styles, compared());
+        // The chips of a group in a group of the app's own that is plain: its look is all in its chips.
+        assertTrue(bare(screen).contains("staticfinalclassFlowextendsViewGroupimplementsAirFocusKeep.PlainGroup{"));
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h, level 6): each call the code {@code parts} of the screen {@code screen} make on a view
+     * sets what the drawing in place compares (compared), or is known as one that needs none, as
+     * chat_wallpaper_draws_in_place_only_what_the_drawing_in_place_compares names them; a call not known here fails.
+     * The styles the parts name, by their names in the resources.
+     */
+    private static Set<String> setsOnlyWhatIsCompared(final String screen, final String[] parts)
+    {
         final Map<String, String[]> compared = compared();
         final Map<String, String[]> sets = new LinkedHashMap<>();
         sets.put("setOrientation", new String[]{"orientation"});
@@ -620,6 +692,7 @@ public class AppearanceFocusWiringTest
         sets.put("setTextAlignment", new String[]{"alignment"});
         sets.put("setTextAppearance", new String[]{"text size", "type", "line height", "text colours"});
         sets.put("setSelected", new String[]{"selected"});
+        sets.put("setEnabled", new String[]{"enabled"});
         sets.put("setFocusable", new String[]{"focusable"});
         sets.put("setClickable", new String[]{"clickable"});
         sets.put("setVisibility", new String[]{"shown"});
@@ -662,7 +735,8 @@ public class AppearanceFocusWiringTest
                 while (set.find())
                 {
                     final String name = set.group(1);
-                    assertTrue("a call on a view of Chat wallpaper that the drawing in place does not know: " + name,
+                    assertTrue("a call on a view of " + screen + " that the drawing in place does not know: "
+                               + name,
                                sets.containsKey(name) || neverKept.contains(name) || ofAGround.contains(name));
                     for (final String property : sets.getOrDefault(name, new String[0]))
                     {
@@ -676,13 +750,7 @@ public class AppearanceFocusWiringTest
                 styles.add(named.group(1).replace('_', '.'));
             }
         }
-        assertEquals(new TreeSet<>(Arrays.asList("TextAppearance.KQ.Air.BodyStrong",
-                                                 "TextAppearance.KQ.Air.CaptionStrong",
-                                                 "TextAppearance.KQ.Air.LabelRegular", "TextAppearance.KQ.Body",
-                                                 "TextAppearance.KQ.Caption", "TextAppearance.KQ.Heading",
-                                                 "TextAppearance.KQ.Label", "Widget.KQ.Air.Button",
-                                                 "Widget.KQ.Air.Button.Ink")), styles);
-        itemsKnown(styles, compared);
+        return styles;
     }
 
     /**
@@ -841,7 +909,8 @@ public class AppearanceFocusWiringTest
         for (final String screen : new String[]{"Appearance", "Interface size", "Your colours", "Chat wallpaper",
                                                 "Sound set", "the screen of an import", "1.5 s", "AppearanceFocusTest",
                                                 "ImportFocusTest", "ColoursFocusTest", "WallpaperFocusTest",
-                                                "WallpaperKeyboardFocusTest", "AppearanceFocusDeviceTest"})
+                                                "WallpaperKeyboardFocusTest", "AppearanceFocusDeviceTest",
+                                                "ColoursColumnFocusTest", "ColoursColumnKeyboardFocusTest"})
         {
             assertTrue(screen, words.contains(screen));
         }

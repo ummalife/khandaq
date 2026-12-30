@@ -985,8 +985,9 @@ public class YourColoursTest
         assertFalse("not drawn here", screens == surfaceInForce());
 
         final String screen = BubbleTokens.read(JAVA + "AirColoursActivity.java");
+        // KHANDAQ (APP-15 level 6): into the column drawn anew, which is laid in place (AppearanceFocusWiringTest).
         assertTrue("the line under the name of the group, before its colours", screen.contains(
-                "AirScreenKit.addSection(column, getString(AirColours.groupName(seed)), null, groupNote(seed), "
+                "AirScreenKit.addSection(drawn, getString(AirColours.groupName(seed)), null, groupNote(seed), "
                 + "group(seed));"));
         assertTrue(screen.contains("return note != 0 ? AirScreenKit.note(this, getString(note)) : null;"));
     }

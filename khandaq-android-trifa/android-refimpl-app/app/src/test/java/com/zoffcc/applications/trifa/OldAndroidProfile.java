@@ -1255,4 +1255,208 @@ public final class OldAndroidProfile
         final String which = now.equals(words) ? "the new value" : was.equals(words) ? "the old value" : words;
         return beside != null ? "beside the title, " + which : under != null ? "under the title, " + which : "nowhere";
     }
+
+    // ---- the focus on the column of Your colours (APP-15 level 6) ----
+
+    private static final String COLOURS = "colours:";
+
+    /**
+     * The control of Your colours shown with its key (AirFocusKeep) without its screen's part: "SEED:themes", "SEED:N"
+     * (a swatch by its place) or "SEED:other", a chip of the group of the seed SEED; "side:0" Light and "side:1" Dark,
+     * in the form the segment of the side shows (it keys both); "reset" Reset colours; "warning:N:fix" the Fix of the
+     * warning in place N. Null when none is shown.
+     */
+    @Nullable
+    public static View coloursControl(@NonNull final Activity screen, @NonNull final String what)
+    {
+        return shownKeyed(screen.getWindow().getDecorView(), COLOURS + what);
+    }
+
+    @Nullable
+    private static View shownKeyed(@NonNull final View view, @NonNull final String key)
+    {
+        if (key.equals(AirFocusKeep.keyOf(view)) && view.isShown())
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                final View found = shownKeyed(((ViewGroup) view).getChildAt(i), key);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Cancel of the bar of Your colours, shown or not; null for none. */
+    @Nullable
+    public static View coloursCancel(@NonNull final Activity screen)
+    {
+        final View bar = screen.findViewById(R.id.air_screen_bottom);
+        return bar != null ? labelled(bar, screen.getString(R.string.cancel)) : null;
+    }
+
+    /** Whether the bar of Cancel and Apply of Your colours is shown. */
+    public static boolean coloursBarShown(@NonNull final Activity screen)
+    {
+        final View bar = screen.findViewById(R.id.air_screen_bottom);
+        return bar != null && bar.isShown();
+    }
+
+    /**
+     * What {@code view} is on Your colours: by its key "Theme's of Accent", "the swatch N of Accent" or "Other colour
+     * of Accent", a chip of a group by the group's name in English; "Light" or "Dark", an answer of the side; "Reset
+     * colours"; "Cancel" of the bar; else as whatIs says it (a warning's words, its Fix or Keep, the preview, the
+     * class of a view with no key, "nowhere" for none).
+     */
+    public static String coloursIs(@NonNull final Activity screen, @Nullable final View view)
+    {
+        if (view != null && view == coloursCancel(screen))
+        {
+            return "Cancel";
+        }
+        final String key = view != null ? AirFocusKeep.keyOf(view) : null;
+        final String what = key != null && key.startsWith(COLOURS) ? key.substring(COLOURS.length()) : "";
+        if (what.startsWith("side:"))
+        {
+            return what.endsWith(":0") ? "Light" : "Dark";
+        }
+        if ("reset".equals(what))
+        {
+            return "Reset colours";
+        }
+        final int last = what.lastIndexOf(':');
+        final String seed = last > 0 ? what.substring(0, last) : "";
+        if (Arrays.asList(AirColours.SEEDS).contains(seed))
+        {
+            final String which = what.substring(last + 1);
+            final String group = " of " + screen.getString(AirColours.groupName(seed));
+            return "themes".equals(which) ? "Theme's" + group
+                                          : "other".equals(which) ? "Other colour" + group
+                                                                  : "the swatch " + which + group;
+        }
+        return whatIs(screen, view);
+    }
+
+    /**
+     * What a view TalkBack's focus came to is on Your colours, by the first text and the description of the event it
+     * told: the control {@code first} (coloursControl) when it says those words, as the chips of every group say
+     * "Theme's", else the first control of the screen shown that says them (coloursIs), else the words themselves.
+     */
+    public static String coloursSays(@NonNull final Activity screen, @Nullable final CharSequence text,
+                                     @Nullable final CharSequence description, @NonNull final String first)
+    {
+        final CharSequence said = description != null && description.length() > 0 ? description : text;
+        if (said == null)
+        {
+            return "'null'";
+        }
+        final View preferred = first.isEmpty() ? null : coloursControl(screen, first);
+        if (preferred != null && says(preferred, said.toString()))
+        {
+            return coloursIs(screen, preferred);
+        }
+        final View found = sayingColours(screen.getWindow().getDecorView(), said.toString());
+        return found != null ? coloursIs(screen, found) : "'" + said + "'";
+    }
+
+    /** Whether {@code view} says {@code words}: its description, or with none the words of a text under it. */
+    private static boolean says(@NonNull final View view, @NonNull final String words)
+    {
+        final CharSequence described = view.getContentDescription();
+        return described != null ? words.contentEquals(described) : labelled(view, words) != null;
+    }
+
+    /** The control of Your colours shown under {@code view} that says {@code words}, or null. */
+    @Nullable
+    private static View sayingColours(@NonNull final View view, @NonNull final String words)
+    {
+        final String key = AirFocusKeep.keyOf(view);
+        if (key != null && key.startsWith(COLOURS) && view.isShown() && says(view, words))
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                final View found = sayingColours(((ViewGroup) view).getChildAt(i), words);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The views of the column of Your colours that read and look the same at a choice of another colour: the name of
+     * each group, the line under it where there is one (Screen background on Android 8 to 10), and Reset colours while
+     * it stays on. The card of the preview is left out: it is drawn anew at each choice and is one element for
+     * TalkBack, and the words of a day in its conversation are headings too, which name no group.
+     */
+    public static List<View> coloursStill(@NonNull final Activity screen)
+    {
+        final List<View> still = new ArrayList<>();
+        namesAndLines(screen.findViewById(R.id.air_screen_column), preview(screen),
+                      screen.getString(R.string.air_colours_screens_not_drawn), still);
+        still.add(coloursControl(screen, "reset"));
+        return still;
+    }
+
+    private static void namesAndLines(@Nullable final View view, @Nullable final View preview,
+                                      @NonNull final String line, @NonNull final List<View> into)
+    {
+        if (view == null || view == preview)
+        {
+            return;
+        }
+        if (view instanceof TextView && (ViewCompat.isAccessibilityHeading(view)
+                                         || line.contentEquals(((TextView) view).getText())))
+        {
+            into.add(view);
+        }
+        else if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                namesAndLines(((ViewGroup) view).getChildAt(i), preview, line, into);
+            }
+        }
+    }
+
+    /**
+     * A chip of Your colours with a pill (AirColoursActivity.pill: Other colour holding no colour, its plus before its
+     * words), shown in a column from right to left and drawn again in place: whether the chip stays, and whether the
+     * pill in it does. The pill's padding is set by its start and its end, which differ.
+     */
+    public static String pillFromRightToLeftDrawnAgain(@NonNull final Context context)
+    {
+        final String other = context.getString(R.string.air_colours_other_colour);
+        final View chip = AirColoursActivity.pill(context, other, null, false, () -> {
+        });
+        final LinearLayout shown = rows(context, chip);
+        shown.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        lay(shown, ROWS_WIDE);
+        final View pill = pillIn(chip);
+        AirFocusKeep.redraw(shown, rows(context, AirColoursActivity.pill(context, other, null, false, () -> {
+        })));
+        lay(shown, ROWS_WIDE);
+        final View standing = shown.getChildAt(0);
+        return (standing == chip ? "it stays" : "drawn anew") + "; its pill "
+               + (pillIn(standing) == pill ? "stays" : "drawn anew");
+    }
+
+    /** The pill of a chip: the content of the frame of its ring (AirColoursActivity.chip). */
+    @NonNull
+    private static View pillIn(@NonNull final View chip)
+    {
+        return ((ViewGroup) ((ViewGroup) chip).getChildAt(0)).getChildAt(0);
+    }
 }

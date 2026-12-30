@@ -402,6 +402,12 @@ public class ChatCaptionHelper
         {
             return false;
         }
+        // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.3 rule 10): an event taken is a service line, and no
+        // caption of a picture before it, as on iOS (ForumTopicScreens.isServiceLine).
+        if (text_msg.forum_topic_taken)
+        {
+            return false;
+        }
         if (HelperLocationMessage.parse(text_msg.text) != null)
         {
             return false;
@@ -535,7 +541,11 @@ public class ChatCaptionHelper
             if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
                 final GroupMessage caption = group_caption_message_for_file(c, items, pos);
-                show_caption(holder.itemView, (caption == null) ? null : caption.text,
+                // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 4 and 5): the words of the caption as its
+                // text reads in a bubble and as an album reads its caption (MediaAlbumUi.shownText): after the block
+                // of its topic, which is never shown, and its mentions; a block with nothing after it says so.
+                show_caption(holder.itemView,
+                             (caption == null) ? null : GroupMessageLayoutHelper.plainTextForMessage(c, caption),
                              (caption != null) && caption.edited);
                 AirEditHistory.bindCaption(holder.itemView, caption); // inbox #185
             }

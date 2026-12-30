@@ -324,7 +324,15 @@ final class MediaAlbumLog {
     /// (OCTMessageAbstract.groupRelayerPubkey); a row whose author is confirmed is its author's, whoever relayed it.
     /// Those kept without that member (stored before it was kept) are of one album with each other and take no
     /// caption, as before.
-    static func author(of message: OCTMessageAbstract, isGroup: Bool, withheld: (OCTMessageAbstract) -> Bool) -> String {
+    ///
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): a row of a caption that came in the fields of its file, which its
+    /// author proved (the author brought it, or the author's own BEGIN or record of its tail named it, as relayed by
+    /// the author), names nobody while the row of its file does, and goes by the member that relayed that row: it
+    /// stands under it as its caption, as one nothing proved that member brought does. `file`: the row of that file,
+    /// for a row placed in the write that stores it, before it finds its file by itself (ForumTopicPlaces); nil to
+    /// find it so (BeginCaptionRows.file).
+    static func author(of message: OCTMessageAbstract, isGroup: Bool, withheld: (OCTMessageAbstract) -> Bool,
+                       file: OCTMessageAbstract? = nil) -> String {
         guard isGroup else {
             return message.isOutgoing() ? "self" : "them"
         }
@@ -332,18 +340,27 @@ final class MediaAlbumLog {
             return author
         }
         let claimed = AirGroupTranscript.authorKey(of: message).uppercased()
-        let relayer = (message.groupRelayerPubkey ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        var relayer = relayerKey(of: message)
+        if !claimed.isEmpty, relayer == claimed, let file = file ?? BeginCaptionRows.file(of: message) {
+            relayer = relayerKey(of: file)
+        }
         guard !claimed.isEmpty, !relayer.isEmpty else {
             return unconfirmedPrefix + claimed
         }
         return unconfirmedPrefix + claimed + throughMark + relayer
     }
 
+    /// The key of the member that relayed `message`, as it kept it, in upper case; "" for none.
+    private static func relayerKey(of message: OCTMessageAbstract) -> String {
+        return (message.groupRelayerPubkey ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+    }
+
     /// KHANDAQ (GRP-29, rule 6): who a picture of a group and its caption go by (ChatGroupController.isCaption), as
     /// `author` names them; nil for a row nobody confirmed that was kept without the member that relayed it, which is
-    /// the caption of nothing and takes none, as before.
-    static func captionAuthor(of message: OCTMessageAbstract, withheld: (OCTMessageAbstract) -> Bool) -> String? {
-        let author = self.author(of: message, isGroup: true, withheld: withheld)
+    /// the caption of nothing and takes none, as before. `file` as for `author`.
+    static func captionAuthor(of message: OCTMessageAbstract, withheld: (OCTMessageAbstract) -> Bool,
+                              file: OCTMessageAbstract? = nil) -> String? {
+        let author = self.author(of: message, isGroup: true, withheld: withheld, file: file)
         return joins(author) ? author : nil
     }
 

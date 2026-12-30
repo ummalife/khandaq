@@ -17,8 +17,15 @@ import XCTest
  of the chat list; nothing takes the place of one its author proved. Only the author proves a caption: by the author's
  own BEGIN or record, or by the author's signature over the tail it came in; neither the member that brought it, nor
  the proof of the row of the file, nor a BEGIN whose sender's key is not known, which names no relayer. Its rows name
- the author when the author proves them and the row of their file names the author, from the time it does. Deleted
- here, they do not come back with the same caption, nor does one nothing proved take the place of one its author proved.
+ the author when the author proves them and the row of their file names the author, from the time it does. While that
+ row names nobody, the rows the author proved stand under it as its caption, through the member that relayed it; rows
+ kept without the member that brought them stand under no file. The author's own record nobody signed proves the
+ caption of its tail for a row of its file here, which it does not name; the rows of that caption name the author once
+ that row is named: by the author's own 01 03 that fills it, by the author's record that signs it, or by the author's
+ BEGIN while it waits for a tap, of another tail too. In a group with topics a row that stands under its file stands
+ in its topic, and one that stands under none where a text of its own stands; a text right after such rows stored
+ before the group had topics takes its place too. Deleted here,
+ they do not come back with the same caption, nor does one nothing proved take the place of one its author proved.
  A mention of us in them is a mark of the chat list. They are never served, never in the outbox and never asked for by
  their id; they go with their file, and a reaction to one goes to the file, the row of their own file when two rows have
  one id. The members' signing keys are CryptoKit's, made for one run.
@@ -36,6 +43,10 @@ final class GroupBeginCaptionTests: XCTestCase {
     /// A file in chunks: two whole chunks and a part.
     private static let chunked = 2 * chunkPayload + 77
     private static let caption = ["The sea this morning", "Look"]
+    /// A caption of one message, and a tail of a photo with it: the screen and the places of a topic take the text
+    /// right after a file alone as its caption.
+    private static let oneRow = ["The sea this morning"]
+    private static let oneRowTail = GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(oneRow)
 
     /// The history-signing key of the author, made for this run and never written anywhere.
     private let authorSigner = Curve25519.Signing.PrivateKey()
@@ -645,6 +656,456 @@ final class GroupBeginCaptionTests: XCTestCase {
         XCTAssertEqual(row.messageFile?.beginCaptionTail, GroupFileVectors.sha256(own.tail))
     }
 
+    // MARK: - The author's own record nobody signed
+
+    /// The author's own record nobody signed, of a file whose row is here, brings the caption of its tail: the author's
+    /// own record proves it, though it names no row. The row of the file another member's record made, its tail
+    /// withheld, takes the caption from the author and goes on naming nobody, and so do its rows, which stand under it
+    /// as its caption. Another member's record nobody signed brings none there, as before.
+    func testTheAuthorsOwnRecordNobodySignedBringsTheCaptionOfItsTailToTheRowOfItsFileHere() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xB1, name: "IMG_2131.jpg", count: Self.chunked,
+                               tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(try captionRows(of: row, in: world).count, 0,
+                       "a record that withholds its tail brought a caption")
+
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.otherPeer, in: world)
+        XCTAssertEqual(try captionRows(of: row, in: world).count, 0,
+                       "another member's record nobody signed brought a caption to the row of its file here")
+
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.caption,
+                       "the author's own record nobody signed brought no caption to the row of its file here")
+        XCTAssertEqual(row.messageFile?.beginCaptionTail, GroupFileVectors.sha256(shared.tail))
+        XCTAssertFalse(world.api.isGroupMessageAttributable(row, in: world.bed.chat),
+                       "the author's record nobody signed named the row of its file here")
+        for caption in rows {
+            XCTAssertEqual(caption.groupRelayerPubkey?.uppercased(), Self.authorKey,
+                           "the author's own record did not prove the caption")
+            XCTAssertFalse(world.api.isGroupMessageAttributable(caption, in: world.bed.chat),
+                           "a row of the caption named the author before the row of its file did")
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "a row of the caption stands apart from its file, which names nobody")
+        }
+    }
+
+    /// The author's own record nobody signed, of the tail of the caption another member's record brought, proves its
+    /// rows: the same rows, from the author.
+    func testTheAuthorsOwnRecordNobodySignedProvesTheCaptionAnotherMemberBrought() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xB2, name: "IMG_2132.jpg", count: Self.chunked,
+                               tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        let brought = try captionRows(of: row, in: world)
+        XCTAssertEqual(brought.map { $0.groupRelayerPubkey?.uppercased() }, [Self.otherKey, Self.otherKey],
+                       "the record nobody signed brought no caption from the member who served it")
+        let ids = brought.map { $0.uniqueIdentifier }
+
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        XCTAssertFalse(brought.contains { $0.isInvalidated }, "the author's own record wrote the caption again")
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.uniqueIdentifier }, ids, "the author's own record wrote the caption again")
+        for caption in rows {
+            XCTAssertEqual(caption.groupRelayerPubkey?.uppercased(), Self.authorKey,
+                           "the author's own record nobody signed did not prove the caption another member brought")
+            XCTAssertFalse(world.api.isGroupMessageAttributable(caption, in: world.bed.chat),
+                           "a row of the caption named the author before the row of its file did")
+        }
+    }
+
+    /// The author's own record nobody signed, of another tail, takes the place of the caption nothing proved that
+    /// another member's record brought, whose rows go: its rows come from the author, and the file keeps the hash of
+    /// its tail.
+    func testTheAuthorsOwnRecordNobodySignedOfAnotherTailTakesThePlaceOfACaptionNothingProved() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let own = GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption)
+        let shared = Self.file(0xB3, name: "IMG_2133.jpg", count: Self.chunked, tail: own)
+        var claimed = shared
+        claimed.tail = GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(["Not the author's words"])
+        serve(try record(of: claimed, ts: ts, signer: nil, in: world.bed), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        let nothingProved = try captionRows(of: row, in: world)
+        XCTAssertEqual(nothingProved.count, 1, "the record nobody signed brought no caption")
+
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        XCTAssertTrue(nothingProved.allSatisfy { $0.isInvalidated },
+                      "the caption of the author's own record did not take the place of one nothing proved")
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.caption)
+        XCTAssertEqual(row.messageFile?.beginCaptionTail, GroupFileVectors.sha256(own))
+        for caption in rows {
+            XCTAssertEqual(caption.groupRelayerPubkey?.uppercased(), Self.authorKey,
+                           "the caption of the author's own record did not come from the author")
+        }
+    }
+
+    /// Nor does the author's own record nobody signed, of another tail, take the place of a caption the author proved:
+    /// the caption of the author's own BEGIN stays, with the hash of its tail.
+    func testTheAuthorsOwnRecordNobodySignedOfAnotherTailLeavesACaptionTheAuthorProved() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let own = GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption)
+        let shared = Self.file(0xB4, name: "IMG_2134.jpg", count: Self.chunked, tail: own)
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        deliver(Self.begin(of: shared), from: Self.authorPeer, in: world)
+        let proved = try captionRows(of: row, in: world)
+        XCTAssertEqual(proved.map { $0.messageText?.text }, Self.caption, "the author's own BEGIN brought no caption")
+
+        var other = shared
+        other.tail = GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(["Other words"])
+        serve(try record(of: other, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        XCTAssertFalse(proved.contains { $0.isInvalidated },
+                       "the author's own record nobody signed took the place of a caption the author proved")
+        XCTAssertEqual(try captionRows(of: row, in: world).map { $0.messageText?.text }, Self.caption)
+        XCTAssertEqual(row.messageFile?.beginCaptionTail, GroupFileVectors.sha256(own))
+    }
+
+    // MARK: - The row of the file named later
+
+    /// The rows of a caption the author's own record nobody signed proved name nobody while the row of their file does,
+    /// and name the author from the time it does: the author's own 01 03, which fills the row that waits for its bytes,
+    /// names it, and them with it. They are the same rows, and they stand under it.
+    func testACaptionTheAuthorsOwnRecordProvedNamesTheAuthorOnceTheAuthorsCopyFillsItsFile() throws {
+        let world = try start()
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xC1, name: "IMG_2141.jpg", count: 900,
+                               tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        let rows = try provedNamingNobody(of: row, in: world)
+
+        serve(Self.historyFilePacket(of: shared, at: UInt32(ts)), from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { world.api.isGroupMessageAttributable(row, in: world.bed.chat) },
+                      "the author's own 01 03 did not name the row it filled")
+        XCTAssertEqual(row.messageFile?.fileType, .ready, "the author's own 01 03 did not fill the row")
+        try assertNamingTheAuthor(rows, of: row, in: world)
+    }
+
+    /// So do they once the author's record that signs the file names its row, whose bytes another member served: from
+    /// the time its bytes have the hash it signed. The record writes the caption no second time.
+    func testACaptionTheAuthorsOwnRecordProvedNamesTheAuthorOnceTheAuthorsSignatureNamesItsFile() throws {
+        let world = try start()
+        downloads(true, in: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xC2, name: "IMG_2142.jpg", count: 900,
+                               tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.otherPeer, in: world)
+        serve(Self.historyFilePacket(of: shared, at: UInt32(ts)), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.messageFile?.fileType, .ready, "the bytes another member served did not fill the row")
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        let rows = try provedNamingNobody(of: row, in: world)
+
+        serve(try record(of: shared, ts: ts, signer: authorSigner, in: world.bed), from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { world.api.isGroupMessageAttributable(row, in: world.bed.chat) },
+                      "the author's record did not name the row once its bytes had the hash it signed")
+        try assertNamingTheAuthor(rows, of: row, in: world)
+    }
+
+    /// And once the author's BEGIN names the row of their file that waits for a tap, though its tail is another: its
+    /// caption takes no place of the one the author proved, whose hash the file keeps.
+    func testACaptionTheAuthorsOwnRecordProvedNamesTheAuthorOnceTheAuthorsBeginOfAnotherTailNamesItsFile() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let own = GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption)
+        let shared = Self.file(0xC3, name: "IMG_2143.jpg", count: Self.chunked, tail: own)
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "the row of the record does not wait for a tap")
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        let rows = try provedNamingNobody(of: row, in: world)
+
+        var other = shared
+        other.tail = GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(["Other words"])
+        deliver(Self.begin(of: other), from: Self.authorPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 5) { world.api.isGroupMessageAttributable(row, in: world.bed.chat) },
+                      "the author's BEGIN did not name the row that waits for a tap")
+        XCTAssertEqual(row.messageFile?.beginCaptionTail, GroupFileVectors.sha256(own),
+                       "the caption of the author's BEGIN of another tail took the place of the one the author proved")
+        try assertNamingTheAuthor(rows, of: row, in: world)
+    }
+
+    // MARK: - Under the row of its file
+
+    /// A caption another member brought, of a file of the history whose bytes that member served, stands under it as
+    /// its caption before the author's BEGIN of its tail and after. That BEGIN proves its rows but names nobody's file
+    /// whose bytes are here: they go on naming nobody, as the row of their file does, and stand under it through the
+    /// member that relayed it, by rule 6 of section 13 of DESIGN-ngc-signed-history-sync.md.
+    func testACaptionAnotherMemberBroughtStaysUnderItsFileOnceTheAuthorsBeginProvesIt() throws {
+        let world = try start()
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xB5, name: "IMG_2135.jpg", count: 900,
+                               tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.otherPeer, in: world)
+        serve(Self.historyFilePacket(of: shared, at: UInt32(ts)), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.messageFile?.fileType, .ready, "the bytes another member served did not fill the row")
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.caption, "the record nobody signed brought no caption")
+        for caption in rows {
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "a row of the caption another member brought stands apart from its file")
+        }
+
+        deliver(Self.begin(of: shared), from: Self.authorPeer, in: world)
+        XCTAssertFalse(world.api.isGroupMessageAttributable(row, in: world.bed.chat),
+                       "the author's BEGIN named a row whose bytes are here")
+        for caption in rows {
+            XCTAssertEqual(caption.groupRelayerPubkey?.uppercased(), Self.authorKey,
+                           "the author's own BEGIN of the tail did not prove the caption")
+            XCTAssertFalse(world.api.isGroupMessageAttributable(caption, in: world.bed.chat),
+                           "a row of the caption named the author before the row of its file did")
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "a row of the caption the author proved stands apart from its file, which names nobody")
+        }
+    }
+
+    /// A caption the author's own BEGIN brings to a file of the history whose bytes another member served, its record
+    /// having withheld the tail, stands under it as its caption: its rows come from the author and name nobody, as the
+    /// row of their file does, which another member relayed.
+    func testACaptionOfTheAuthorsOwnBeginStandsUnderItsFileWhoseRowNamesNobody() throws {
+        let world = try start()
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xB6, name: "IMG_2136.jpg", count: 900,
+                               tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        serve(Self.historyFilePacket(of: shared, at: UInt32(ts)), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.messageFile?.fileType, .ready, "the bytes another member served did not fill the row")
+        XCTAssertEqual(try captionRows(of: row, in: world).count, 0,
+                       "a record that withholds its tail brought a caption")
+
+        deliver(Self.begin(of: shared), from: Self.authorPeer, in: world)
+        XCTAssertFalse(world.api.isGroupMessageAttributable(row, in: world.bed.chat),
+                       "the author's BEGIN named a row whose bytes are here")
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.caption, "the author's own BEGIN brought no caption")
+        for caption in rows {
+            XCTAssertEqual(caption.groupRelayerPubkey?.uppercased(), Self.authorKey,
+                           "the caption of the author's own BEGIN did not come from the author")
+            XCTAssertFalse(world.api.isGroupMessageAttributable(caption, in: world.bed.chat),
+                           "a row of the caption named the author before the row of its file did")
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "a row of the caption of the author's own BEGIN stands apart from its file")
+        }
+    }
+
+    /// A caption that a BEGIN whose sender's key is not known brought, in the tail the row of its file keeps, stands
+    /// under no file: its rows keep no member that relayed them, and a row nobody confirmed that keeps none is the
+    /// caption of nothing (MediaAlbumLog.captionAuthor).
+    func testACaptionABeginOfAKeyNotKnownBroughtStandsUnderNoFile() throws {
+        let world = try start()
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xB7, name: "IMG_2137.jpg", count: Self.chunked,
+                               tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        deliver(Self.begin(of: shared), from: Self.unknownPeer, in: world)
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.caption,
+                       "a BEGIN whose sender's key is not known wrote no caption in the tail the row keeps")
+        for caption in rows {
+            XCTAssertNil(caption.groupRelayerPubkey, "a BEGIN whose sender's key is not known named a relayer")
+            XCTAssertFalse(standsUnder(caption, file: row, in: world),
+                           "a row of a caption kept without the member that brought it stands under its file")
+        }
+    }
+
+    // MARK: - In the topic of its file
+
+    /// In a group with topics, the caption the author's own record nobody signed brings to a photo of a topic whose row
+    /// names nobody stands in the topic of the photo, as it stands under it (docs/DESIGN-group-topics.md 12.8 rule 33).
+    /// Its place is put in the write that stores it: the groups of the session are asked there whether it names its
+    /// author, and they look its file up on the queue of the realm manager.
+    func testACaptionOfTheAuthorsOwnRecordStandsInTheTopicOfItsPhotoWhoseRowNamesNobody() throws {
+        let world = try start()
+        try knowTopics(in: world)
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.inTopic(ForumTopicBed.qa, Self.file(0xB8, name: "IMG_2138.jpg", count: Self.chunked,
+                                                              tail: Self.oneRowTail))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.forumTopic, ForumTopicBed.qa, "the photo of a topic stands elsewhere")
+
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed), from: Self.authorPeer, in: world)
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.oneRow,
+                       "the author's own record nobody signed brought no caption to the row of its file here")
+        for caption in rows {
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "the row of the caption stands apart from its photo, which names nobody")
+            XCTAssertEqual(caption.forumTopic, ForumTopicBed.qa,
+                           "the row of a caption that stands under its photo stands in another topic")
+        }
+    }
+
+    /// In a group with topics, the caption the author's own BEGIN brings to a photo of a topic whose bytes another
+    /// member served, its record having withheld the tail, stands in the topic of the photo, as it stands under it.
+    func testACaptionOfTheAuthorsOwnBeginStandsInTheTopicOfItsPhotoWhoseBytesAreHere() throws {
+        let world = try start()
+        try knowTopics(in: world)
+        downloads(true, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.inTopic(ForumTopicBed.qa, Self.file(0xB9, name: "IMG_2139.jpg", count: 900,
+                                                              tail: Self.oneRowTail))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        serve(Self.historyFilePacket(of: shared, at: UInt32(ts)), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.messageFile?.fileType, .ready, "the bytes another member served did not fill the row")
+        XCTAssertEqual(row.forumTopic, ForumTopicBed.qa, "the photo of a topic stands elsewhere")
+
+        deliver(Self.begin(of: shared), from: Self.authorPeer, in: world)
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.oneRow, "the author's own BEGIN brought no caption")
+        for caption in rows {
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "the row of the caption stands apart from its photo, which names nobody")
+            XCTAssertEqual(caption.forumTopic, ForumTopicBed.qa,
+                           "the row of a caption that stands under its photo stands in another topic")
+        }
+    }
+
+    /// In a group with topics, a caption that a BEGIN whose sender's key is not known brought, in the tail the row of a
+    /// photo of a topic keeps, stands under no file, and so where a text of its own stands: words with no block of a
+    /// topic stand in General.
+    func testACaptionABeginOfAKeyNotKnownBroughtStandsWhereATextOfItsOwnStands() throws {
+        let world = try start()
+        try knowTopics(in: world)
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.inTopic(ForumTopicBed.qa, Self.file(0xBA, name: "IMG_2140.jpg", count: Self.chunked,
+                                                              tail: Self.oneRowTail))
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.forumTopic, ForumTopicBed.qa, "the photo of a topic stands elsewhere")
+
+        deliver(Self.begin(of: shared), from: Self.unknownPeer, in: world)
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.oneRow,
+                       "a BEGIN whose sender's key is not known wrote no caption in the tail the row keeps")
+        for caption in rows {
+            XCTAssertFalse(standsUnder(caption, file: row, in: world),
+                           "a row of a caption kept without the member that brought it stands under its file")
+            XCTAssertNil(caption.forumTopic, "a row of a caption that stands under no file stands in a topic")
+        }
+    }
+
+    /// In a group with topics, the caption in the tail of a record of a photo of a topic its author signed, which
+    /// another member served, stands in the topic of the photo, as it stands under it: the author's signature over that
+    /// tail proves its row, which names the author, as the row of the photo does. The photo keeps the hash of the tail
+    /// before the row is placed, in the write that stores it.
+    func testACaptionTheAuthorsSignatureProvesStandsInTheTopicOfItsPhotoWhoseRowNamesTheAuthor() throws {
+        let world = try start()
+        try knowTopics(in: world)
+        downloads(false, in: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.inTopic(ForumTopicBed.qa, Self.file(0xBB, name: "IMG_2141.jpg", count: 4_000,
+                                                              tail: Self.oneRowTail))
+        serve(try record(of: shared, ts: ts, signer: authorSigner, in: world.bed), from: Self.otherPeer, in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        XCTAssertEqual(row.forumTopic, ForumTopicBed.qa, "the photo of a topic stands elsewhere")
+        XCTAssertTrue(world.api.isGroupMessageAttributable(row, in: world.bed.chat),
+                      "the author's signature did not name the row of the photo")
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.oneRow,
+                       "the record its author signed brought no caption")
+        for caption in rows {
+            XCTAssertTrue(world.api.isGroupMessageAttributable(caption, in: world.bed.chat),
+                          "a row of the caption the author's signature proves names nobody")
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "the row of the caption stands apart from its photo")
+            XCTAssertEqual(caption.forumTopic, ForumTopicBed.qa,
+                           "the row of a caption that stands under its photo stands in another topic")
+        }
+    }
+
+    /// In a group that came to have topics after the rows of a caption of a file of the history were stored, a text of
+    /// a topic placed right after them stands in its topic: the place of a text asks whether each row of the chat in
+    /// the 6 s before it names its author (ForumTopicShownRows), and the groups look the file of a row of a caption up
+    /// on the queue of the realm manager. A photo of a topic labels the group, and the walk of its rows stored before
+    /// waits or runs: the rows of the caption are among those rows either way.
+    func testATextRightAfterTheRowsOfACaptionStoredBeforeTheGroupHadTopicsStandsInItsTopic() throws {
+        let world = try start()
+        try knowTopics(in: world, labelled: false)
+        downloads(false, in: world)
+        let ts = UInt64(Date().timeIntervalSince1970) - 600
+        let shared = Self.file(0xBC, name: "IMG_2142.jpg", count: Self.chunked, tail: Self.oneRowTail)
+        serve(try record(of: shared, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        let row = try XCTUnwrap(rowOf(shared, in: world), "the record made no row")
+        deliver(Self.begin(of: shared), from: Self.authorPeer, in: world)
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.oneRow, "the author's own BEGIN brought no caption")
+
+        let topical = Self.inTopic(ForumTopicBed.qa, Self.file(0xBD, name: "IMG_2143.jpg", count: Self.chunked,
+                                                               tail: Self.oneRowTail))
+        serve(try record(of: topical, ts: ts, signer: nil, in: world.bed, withheld: true), from: Self.otherPeer,
+              in: world)
+        let places = try GroupTestBed.appClass("OCTForumTopicPlaces", as: OCTForumTopicPlaces.Type.self)
+        XCTAssertTrue(places.knowsTopics(ofChat: world.bed.chat.uniqueIdentifier),
+                      "a photo of a topic gave the group no topics")
+
+        let words = ForumTopicBed.topic(ForumTopicBed.qa, "Where do we meet?")
+        world.groups.tox(world.tox, groupMessage: words, type: .normal, groupNumber: world.bed.group,
+                         peerId: Self.authorPeer, messageId: 0)
+        let text = try XCTUnwrap(textRow(words, in: world), "the text made no row")
+        XCTAssertEqual(text.forumTopic, ForumTopicBed.qa,
+                       "a text of a topic right after the rows of a caption stands elsewhere")
+    }
+
+    // MARK: - A row found on the queue of the realm manager
+
+    /// A row is found by its id on the queue of the realm manager as it is off it: there the read goes on at once, as a
+    /// read of the profile's values does (OCTRealmManager objectWithUniqueIdentifier:class:, ngcValueForKey:). The
+    /// write that places a row of a caption asks there whether it names its author, which finds the row of its file.
+    func testARowIsFoundByItsIdOnTheQueueOfTheRealmManager() throws {
+        let bed = try GroupTestBed(peerName: "This phone", privacy: .public)
+        beds.append(bed)
+        let text = try memberText("On the queue", in: bed)
+        let id = try XCTUnwrap(text.uniqueIdentifier)
+        let manager = bed.realmManager
+        let rowClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let queue = try XCTUnwrap(manager.value(forKey: "queue") as? DispatchQueue, "the queue of the realm manager")
+        // By its selector: no Swift of the app calls it.
+        let lookUp = NSSelectorFromString("objectWithUniqueIdentifier:class:")
+        var found: String?
+        queue.sync {
+            let row = manager.perform(lookUp, with: id, with: rowClass)?.takeUnretainedValue() as? NSObject
+            found = row?.value(forKey: "uniqueIdentifier") as? String
+        }
+        XCTAssertEqual(found, id, "the row was not found on the queue of the realm manager")
+        let off = manager.perform(lookUp, with: id, with: rowClass)?.takeUnretainedValue() as? NSObject
+        XCTAssertEqual(off?.value(forKey: "uniqueIdentifier") as? String, id, "the row was not found off the queue")
+    }
+
     // MARK: - The rows of a caption
 
     /// The rows of a caption of a row of the history stand right after it, where it came: they came at the time it
@@ -989,6 +1450,97 @@ final class GroupBeginCaptionTests: XCTestCase {
         return (0 ..< rows.count).map { unsafeBitCast(rows.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
     }
 
+    /// The rows of the caption of `row` once the author's own record nobody signed proved them: the messages of
+    /// `Self.caption`, from the author, each naming nobody, as the row of their file does.
+    private func provedNamingNobody(of row: OCTMessageAbstract, in world: World) throws -> [OCTMessageAbstract] {
+        let rows = try captionRows(of: row, in: world)
+        XCTAssertEqual(rows.map { $0.messageText?.text }, Self.caption, "the records brought no caption")
+        XCTAssertFalse(world.api.isGroupMessageAttributable(row, in: world.bed.chat),
+                       "the author's record nobody signed named the row of its file here")
+        for caption in rows {
+            XCTAssertEqual(caption.groupRelayerPubkey?.uppercased(), Self.authorKey,
+                           "the author's own record nobody signed did not prove the caption")
+            XCTAssertFalse(world.api.isGroupMessageAttributable(caption, in: world.bed.chat),
+                           "a row of the caption named the author before the row of its file did")
+        }
+        return rows
+    }
+
+    /// The rows `rows` of the caption of `row`, now that `row` names its author: still its caption, the same rows, each
+    /// naming the author and standing under it.
+    private func assertNamingTheAuthor(_ rows: [OCTMessageAbstract], of row: OCTMessageAbstract,
+                                       in world: World) throws {
+        guard !rows.contains(where: { $0.isInvalidated }) else {
+            XCTFail("a row of the caption went as the row of its file was named")
+            return
+        }
+        let ids = rows.map { $0.uniqueIdentifier }
+        XCTAssertEqual(try captionRows(of: row, in: world).map { $0.uniqueIdentifier }, ids,
+                       "the caption was written again as the row of its file was named")
+        for caption in rows {
+            XCTAssertTrue(world.api.isGroupMessageAttributable(caption, in: world.bed.chat),
+                          "a row of the caption the author proved names nobody, the row of its file named")
+            XCTAssertTrue(standsUnder(caption, file: row, in: world),
+                          "a row of the caption the author proved stands apart from its file, both named")
+        }
+    }
+
+    /// The last row of the text `words` in the group of `world`; nil for none.
+    private func textRow(_ words: String, in world: World) throws -> OCTMessageAbstract? {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText.text == %@",
+                                    world.bed.chat.uniqueIdentifier, words)
+        let rows = try XCTUnwrap(world.bed.realmManager.objects(with: messageClass, predicate: predicate))
+        guard rows.count > 0 else {
+            return nil
+        }
+        return unsafeBitCast(rows.object(at: rows.count - 1) as AnyObject, to: OCTMessageAbstract.self)
+    }
+
+    /// Whether `caption` stands under the row of its file `file` as its caption, as the screen asks it
+    /// (ChatGroupController.isCaption, MediaAlbumLog.captionAuthor): both go by one author, or both name nobody and
+    /// claim one key through one member that relayed them.
+    private func standsUnder(_ caption: OCTMessageAbstract, file: OCTMessageAbstract, in world: World) -> Bool {
+        let withheld: (OCTMessageAbstract) -> Bool = { message in
+            AirGroupTranscript.withholdsAuthor(of: message, in: world.bed.chat, groups: world.api)
+        }
+        guard let author = MediaAlbumLog.captionAuthor(of: file, withheld: withheld) else {
+            return false
+        }
+        return MediaAlbumLog.captionAuthor(of: caption, withheld: withheld) == author
+    }
+
+    /// The group of `world` known to have topics, as the label a row of a topic put says when the profile opens, the
+    /// app's placer placing its rows and asking the groups of the test whether a row names its author, as it asks the
+    /// groups of the session (ForumTopicPlacer.groups); the places as they were again after the test. Not `labelled`:
+    /// the placer and the groups alone, the group with no topics until a row of a topic labels it.
+    private func knowTopics(in world: World, labelled: Bool = true) throws {
+        let places = try GroupTestBed.appClass("OCTForumTopicPlaces", as: OCTForumTopicPlaces.Type.self)
+        let placerBefore = places.placer
+        let hiddenBefore = places.hiddenAuthorKeys
+        let groupsBefore = ForumTopicPlacer.shared.groups
+        addTeardownBlock {
+            places.placer = placerBefore
+            places.hiddenAuthorKeys = hiddenBefore
+            places.forgetGroupsForTest()
+            ForumTopicPlacer.shared.groups = groupsBefore
+        }
+        places.placer = ForumTopicPlacer.shared
+        places.hiddenAuthorKeys = []
+        places.forgetGroupsForTest()
+        places.resetQueries()
+        ForumTopicPlacer.shared.groups = world.api
+        guard labelled else {
+            XCTAssertFalse(places.knowsTopics(ofChat: world.bed.chat.uniqueIdentifier), "the group has topics")
+            return
+        }
+        let label = try XCTUnwrap(places.labelKey(of: world.bed.chat), "the label of a group")
+        XCTAssertTrue(world.bed.realmManager.setNgcValue(world.bed.chat.uniqueIdentifier, forKey: label))
+        places.readGroupsWithTopics(in: world.bed.realmManager.realm)
+        XCTAssertTrue(places.knowsTopics(ofChat: world.bed.chat.uniqueIdentifier),
+                      "the group is not known to have topics")
+    }
+
     /// The marks of the chat list on `message` (OCTChatBadge).
     private func badges(of message: OCTMessageAbstract, in bed: GroupTestBed) throws -> Int {
         return try badges(ofRowId: message.uniqueIdentifier ?? "-", in: bed)
@@ -1017,6 +1569,14 @@ final class GroupBeginCaptionTests: XCTestCase {
         id += (1 ... 31).map { UInt8(truncatingIfNeeded: $0 * 7 + Int(tag)) }
         let bytes = Data((0 ..< count).map { UInt8(truncatingIfNeeded: ($0 * 31 + Int(tag)) % 251) })
         return SharedFile(fileId: Data(id), name: name, bytes: bytes, tail: tail)
+    }
+
+    /// `shared` as a file of the topic `topic`, its 16 hex digits: its id begins with the tag of a file of a topic,
+    /// "KQT" and 01, then the id of the topic (OCTForumTopicRules, docs/DESIGN-group-topics.md 12.4).
+    private static func inTopic(_ topic: String, _ shared: SharedFile) -> SharedFile {
+        var id = [UInt8](shared.fileId)
+        id.replaceSubrange(0 ..< 12, with: [0x4B, 0x51, 0x54, 0x01] + hexBytes(topic))
+        return SharedFile(fileId: Data(id), name: shared.name, bytes: shared.bytes, tail: shared.tail)
     }
 
     /// The BEGIN of v1 (01 12) the author's peer sends of `shared`, half a minute ago, with its tail after its first

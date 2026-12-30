@@ -18134,6 +18134,8 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
  * Rule 5: a record of a member's file (02 53) from `serverPeerId` that the history sync took (OCTNgcGroupHistSync). One
  * whose signature does not verify with the author's key this device learned is dropped, and so is one of a file deleted
  * here. A file whose id is here gets no second row: a record that proves its author names the row of it nobody named.
+ * One that proves nothing names none, but the author's own brings the caption its tail carries to the rows of the file
+ * here, as the author's own BEGIN does (GRP-37, docs/LARGE-FILES.md 11.4).
  * Otherwise, when the budget of the run takes it, its row is new: a file of theirs before its bytes, dated by its time
  * and never later than it came, the author's when the signature proved it or the author sent the record and nobody's
  * else, keeping what the signature covers (rule 11), or what the record says of its tail when nothing proved it (rule
@@ -18171,6 +18173,7 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
     }
 
     const BOOL proved = proof == OCTGroupFileRecordProofProved;
+    const BOOL senderIsAuthor = [serverKey caseInsensitiveCompare:record.authorKeyHex] == NSOrderedSame;
     NSString *displayName = record.displayName;
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     NSPredicate *ofTheFile = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@",
@@ -18179,6 +18182,22 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
 
     if (here.count > 0) {
         if (! proved) {
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): it names no row, but the author's own record proves the
+            // caption its tail carries, as the author's own BEGIN does: the rows of the file here take it as
+            // takeBeginCaption:ofRow:inChat:fromKey: lets them. Another member's reads nothing of its tail.
+            OCTBeginCaption *caption = senderIsAuthor ? [OCTBeginCaption captionOfRecordWithFileId:record.fileId
+                                                                                              name:record.name
+                                                                                              tail:record.tail]
+                                                      : nil;
+            if (caption) {
+                NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:here.count];
+                for (OCTMessageAbstract *row in here) {
+                    [rows addObject:row];
+                }
+                for (OCTMessageAbstract *row in rows) {
+                    [self takeBeginCaption:caption ofRow:row inChat:chat fromKey:serverKey];
+                }
+            }
             return OCTNgcGroupHistSyncRecordHeld;
         }
         NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:here.count];
@@ -18214,7 +18233,6 @@ static void OCTGroupFileRecordForget(OCTMessageFile *file)
         return OCTNgcGroupHistSyncRecordDropped;
     }
 
-    const BOOL senderIsAuthor = [serverKey caseInsensitiveCompare:record.authorKeyHex] == NSOrderedSame;
     const uint32_t authorPeerId = [tox groupPeerIdForPublicKeyHex:record.authorKeyHex groupNumber:groupNumber error:nil];
 
     // As for the file of a 01 03: the member whose serve brings it (task 31, version 2.1).

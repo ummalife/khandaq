@@ -786,12 +786,14 @@ final class GroupBeginCaptionTests: XCTestCase {
                                tail: GroupFileVectors.photoTail + BeginCaptionFieldsTests.captionField(Self.caption))
         deliver(Self.begin(of: first), from: Self.authorPeer, in: world)
         deliver(Self.begin(of: second), from: Self.authorPeer, in: world)
-        XCTAssertEqual(try captionRows(of: first, in: world).count, 2)
+        // Held before the file goes: once its row is gone, captionRows(of: first) finds no row to look them up by.
+        let firstCaption = try captionRows(of: first, in: world)
+        XCTAssertEqual(firstCaption.count, 2)
         XCTAssertEqual(try captionRows(of: second, in: world).count, 2)
 
         world.api.removeGroupMessages([try XCTUnwrap(rowOf(first, in: world))], in: world.bed.chat)
         XCTAssertNil(rowOf(first, in: world))
-        XCTAssertEqual(try captionRows(of: first, in: world).count, 0, "the rows of the caption outlived their file")
+        XCTAssertTrue(firstCaption.allSatisfy { $0.isInvalidated }, "the rows of the caption outlived their file")
 
         let alone = try XCTUnwrap(try captionRows(of: second, in: world).first, "the second file took no caption")
         world.api.removeGroupMessages([alone], in: world.bed.chat)

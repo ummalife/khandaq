@@ -231,6 +231,19 @@ final class GroupBeginCaption
     }
 
     /**
+     * Whether the author of the row of {@code file} proves {@code caption}, the caption in the fields of a BEGIN from
+     * the member of {@code fromKey}, null when its key is not known: the BEGIN is the author's own, or the row keeps
+     * the author's signature over the tail it came in.
+     */
+    static boolean provedBy(@Nullable final GroupMessage file, @Nullable final BeginFields.Caption caption,
+                            @Nullable final String fromKey)
+    {
+        return (file != null) && (caption != null) && (file.tox_group_peer_pubkey != null)
+               && (file.tox_group_peer_pubkey.equalsIgnoreCase(fromKey)
+                   || signs(file, NgcHskStore.toHex(caption.sourceSha256)));
+    }
+
+    /**
      * Whether its author proved the caption the row of {@code file} has, of the rows {@code rows}: by a signature the
      * row keeps over its tail, or each row named, or from the author.
      */
@@ -380,6 +393,39 @@ final class GroupBeginCaption
     static void namedByItsAuthor(@Nullable final GroupMessage file, @Nullable final byte[] tailSha256)
     {
         name(file, tailSha256, true);
+    }
+
+    /**
+     * The row of {@code file} names its author now: the rows of its caption its author proved, by the signature the
+     * row keeps over the tail they came in or by coming from the author, take the proof the row has; the rows another
+     * member brought that nothing proved keep theirs.
+     */
+    static void onFileNamed(@Nullable final GroupMessage file)
+    {
+        try
+        {
+            if ((file == null) || (file.tox_group_peer_pubkey == null))
+            {
+                return;
+            }
+            final boolean signed = signs(file, file.begin_caption);
+            for (final GroupMessage row : rowsOf(file))
+            {
+                final boolean proved = signed || file.tox_group_peer_pubkey.equalsIgnoreCase(
+                        row.tox_group_peer_pubkey_syncer_01);
+                if (!proved || (row.TRIFA_SYNC_TYPE == file.TRIFA_SYNC_TYPE))
+                {
+                    continue;
+                }
+                row.TRIFA_SYNC_TYPE = file.TRIFA_SYNC_TYPE;
+                orma.updateGroupMessage().idEq(row.id).TRIFA_SYNC_TYPE(row.TRIFA_SYNC_TYPE).execute();
+                HelperGroup.update_group_message_in_list(row);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "onFileNamed:EE:" + e.getMessage());
+        }
     }
 
     private static void name(@Nullable final GroupMessage file, @Nullable final byte[] tailSha256,

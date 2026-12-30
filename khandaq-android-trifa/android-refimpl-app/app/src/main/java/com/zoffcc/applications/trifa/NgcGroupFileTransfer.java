@@ -1496,6 +1496,13 @@ public final class NgcGroupFileTransfer
 
             if (isReceiveAlreadyComplete(groupId, msgIdHex))
             {
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a file that came whole takes the caption in the
+                // fields of its BEGIN when its author proves it, unless the group's moderation keeps the BEGIN out.
+                if (GroupModeration.admitsLive(groupId, beginFromPubkey, GroupModerationRules.WHAT_FILE, msgIdHex))
+                {
+                    GroupFileRecordClient.captionOfItsBegin(groupId, msgIdHex, beginFromPubkey,
+                                                            BeginFields.ofBegin(data, Math.min(length, data.length)));
+                }
                 return;
             }
 
@@ -1588,6 +1595,9 @@ public final class NgcGroupFileTransfer
                 }
                 if (isGroupMessageMediaReady(dbMessage, null))
                 {
+                    // KHANDAQ (GRP-37, section 11.4): its bytes here, the BEGIN names no row and opens no transfer;
+                    // the row takes the caption in its fields when its author proves it.
+                    GroupFileRecordClient.captionOfItsBegin(groupId, msgIdHex, beginFromPubkey, caption);
                     return;
                 }
                 // KHANDAQ (audit #5): the row already names who sent this file, and only that peer ever

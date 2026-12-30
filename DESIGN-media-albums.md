@@ -652,6 +652,11 @@ photos, and those show on the album.
   | `av` | int | videos, 0 to `an` |
   | `ac` | string, optional | the caption, first 140 characters, cut as `b` is cut |
 
+- **In a group** the wake carries `m` as a group text does (docs/PUSH_PREVIEWS.md): `1` for each
+  woken contact whose member the mention block of the caption lists (docs/DESIGN-group-mentions-hidden.md
+  section 4, rule 1), whether the caption goes as a text or in the fields of the BEGIN of item count
+  minus 1 (section 2.3). A forwarded album carries none. With Only when someone mentions you on, a wake
+  with it alerts as a mention.
 - The receiver shows `📷 Album: %1` (or 🎬, as §5.5) and `ac` on the next line; an old one shows
   "📷 Photo", as one made before 20 does for `an` over 10 (`OCTPushPreview.m:806`,
   `pushextension/PushPreviewContent.swift:127`, `PushPreviewPayload.java:509` read 2 to 10 today).

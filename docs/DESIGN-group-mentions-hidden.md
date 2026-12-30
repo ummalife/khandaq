@@ -169,8 +169,13 @@ was marked read becomes unread again.
    in that contact's sealed preview when the text's mention block lists the key of the contact's member in the group
    (the key the 190/03 match gave). The sender of a file whose caption goes in the fields of its BEGIN
    (docs/LARGE-FILES.md 11.4) puts it in the wake of that file by the caption's mention block, as the caption as a
-   text would. Nothing else sets it: no `m` for another file, a voice or video message, a photo, or a text that names
-   the member only by handle or name. A preview stays at most 900 bytes; `m` is counted in that.
+   text would. The sender of an album puts it in the album's one wake, that of item 0 (DESIGN-media-albums.md 5.6),
+   for each woken contact whose member the mention block of the album's caption lists, whether the caption goes as
+   a text after the last item or in the fields of the BEGIN of the last item (DESIGN-media-albums.md 2.3): the
+   block the caption goes with, made when Send is pressed, before item 0 wakes anyone. A forwarded album sets
+   none: its caption is the line of a forward, which mentions nobody (section 1). Nothing else sets it: no `m` for
+   another file, a voice or video message, a photo of no album, or a text that names the member only by handle or
+   name. A preview stays at most 900 bytes; `m` is counted in that.
 2. **The receiver** with GRP-08 on: a group preview of kind `text`, `voice`, `video`, `photo` or `file` without
    `"m": 1` (an older sender never sets it) does not alert: Android posts nothing and wakes Tox as every wake does;
    iOS delivers it passive and without a sound. A group `reaction` preview alerts as before. When Tox then brings the

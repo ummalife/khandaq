@@ -502,7 +502,9 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
  * of rule 7 in a private group, whether it holds the history of the group for new members Visible, and the first sight
  * and a ban of each member it knew there then. A change of Visible, and a ban or a removal of a member there, change it
  * at once; a member it does not know gets nothing, and is looked up on the main thread once (lookUpBlock). Asked on the
- * upload queue.
+ * upload queue. KHANDAQ (29.12.2026): and of a send of a file to the one member that asked for it, a file of ours or
+ * another member's held here, made as its request is answered, that member read into it
+ * (-memberSendRuleOfGroupNumber:fileTs:memberKey:); asked on the queue that sends it.
  */
 @interface OCTGroupFileOwnSendRule : NSObject <OCTNgcOwnSendRule>
 
@@ -646,7 +648,8 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 @interface OCTSubmanagerGroupsImpl ()
 /// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): what rule 7 says of each send of a file of
 /// ours that runs (-ownSendRuleOfGroupNumber:msgIdHex:), held weakly, the send holding it: a change of Visible, a ban
-/// or a removal changes them at once. Made with the first. Main thread.
+/// or a removal changes them at once. Made with the first. Main thread. KHANDAQ (29.12.2026): and of each send of a
+/// file to the one member that asked for it (-memberSendRuleOfGroupNumber:fileTs:memberKey:), gone with its send.
 @property (nonatomic, strong, nullable) NSHashTable<OCTGroupFileOwnSendRule *> *ownSendRules;
 /// KHANDAQ (GRP-28, rule 7): the files of ours whose offer went in this run, their ids in lower case, the most recent
 /// kOCTGroupFilesOfferedMax: the caption of a file that rule 7 decides for goes once the file is among them
@@ -11217,6 +11220,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     self.fileTransfer.ownSendRuleBlock = ^id<OCTNgcOwnSendRule> (uint32_t groupNumber, NSString *msgIdHex) {
         return [weakSelf ownSendRuleOfGroupNumber:groupNumber msgIdHex:msgIdHex];
     };
+    // KHANDAQ (29.12.2026): and of a send of a file of ours to the one member that asked for it, on the main thread.
+    self.fileTransfer.memberSendRuleBlock = ^id<OCTNgcOwnSendRule> (uint32_t groupNumber, NSString *msgIdHex,
+                                                                    NSString *memberKey) {
+        return [weakSelf memberSendRuleOfGroupNumber:groupNumber msgIdHex:msgIdHex memberKey:memberKey];
+    };
     self.fileTransfer.groupReadsPrivateBlock = ^BOOL (uint32_t groupNumber) {
         __strong typeof(weakSelf) self = weakSelf;
         __block BOOL reads = NO;
@@ -20246,6 +20254,9 @@ static NSData *_Nullable OCTGroupFileRequestFileId(NSData *data)
     }
 
     [self setupFileTransferIfNeeded];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): before each of its packets
+    // rule 7 alone is asked again for the member that asked, by the time the author signed.
+    NSString *memberKey = [self holderMemberKeyOfGroupNumber:groupNumber peerId:peerId];
     [self.fileTransfer serveTheirFileAtPath:file.path
                                 groupNumber:groupNumber
                                      peerId:peerId
@@ -20254,7 +20265,10 @@ static NSData *_Nullable OCTGroupFileRequestFileId(NSData *data)
                                  signedName:file.signedName
                                     created:(uint32_t)file.sigTs
                                        tail:file.tail
-                                     chunks:chunks];
+                                     chunks:chunks
+                                       rule:[self memberSendRuleOfGroupNumber:groupNumber
+                                                                        fileTs:file.sigTs
+                                                                     memberKey:memberKey]];
 }
 
 - (BOOL)holderServesFileIdHex:(NSString *)fileIdHex groupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
@@ -20419,18 +20433,71 @@ static NSData *_Nullable OCTGroupFileRequestFileId(NSData *data)
                                                       msgIdHex:(NSString *)msgIdHex
                                                 knowingMembers:(BOOL)knowingMembers
 {
-    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
-    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
     OCTMessageAbstract *row = [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex];
 
-    if (! realmManager || ! chat || chat.isInvalidated || chat.groupChatIdHex.length != 64 || ! row.messageFile) {
+    return row.messageFile
+        ? [self sendRuleOfGroupNumber:groupNumber fileTs:OCTGroupFileOwnTime(row) knowingMembers:knowingMembers]
+        : nil;
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5, 29.12.2026):
+ * what rule 7 says of a send of our file `msgIdHex` to the one member of `memberKey` that asked for it, the whole file
+ * or the chunks it asked for (memberSendRuleBlock), by the time of the file as a request of it is weighed
+ * (keepsOwnGroupFileFromRequest:groupNumber:peerPublicKeyHex:). Main thread.
+ */
+- (nullable OCTGroupFileOwnSendRule *)memberSendRuleOfGroupNumber:(uint32_t)groupNumber
+                                                          msgIdHex:(NSString *)msgIdHex
+                                                         memberKey:(nullable NSString *)memberKey
+{
+    OCTMessageAbstract *row = [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex];
+
+    return row.messageFile
+        ? [self memberSendRuleOfGroupNumber:groupNumber fileTs:OCTGroupFileOwnTime(row) memberKey:memberKey]
+        : nil;
+}
+
+/**
+ * KHANDAQ (GRP-28, rule 7, 29.12.2026): what rule 7 says of a send of a file of the time `fileTs` to the one member of
+ * `memberKey` that asked for it, a file of ours or another member's held here, by the time its author signed: that
+ * member alone is read into it, its first sight there and a ban of it, however the privacy of the group reads now, so
+ * a member never seen there gets nothing of it while rule 7 decides; a ban or a removal of it changes it at once, as a
+ * change of Visible does (ownSendRules). nil where rule 7 never decides for the file, as for a send to the group.
+ * Main thread.
+ */
+- (nullable OCTGroupFileOwnSendRule *)memberSendRuleOfGroupNumber:(uint32_t)groupNumber
+                                                            fileTs:(int64_t)fileTs
+                                                         memberKey:(nullable NSString *)memberKey
+{
+    OCTGroupFileOwnSendRule *rule = [self sendRuleOfGroupNumber:groupNumber fileTs:fileTs knowingMembers:NO];
+
+    if (rule && memberKey.length > 0) {
+        [self ownSendRule:rule lookUpMemberKey:memberKey.uppercaseString];
+    }
+    return rule;
+}
+
+/**
+ * KHANDAQ (GRP-28, rule 7): what rule 7 says of a send of a file of the time `fileTs` in the group `groupNumber`, held
+ * weakly among ownSendRules: nil for a file from before the time this device first ran with the condition of rule 7
+ * in a private group (-ownSendRuleOfGroupNumber:msgIdHex:). The members this device knows in the group are read into it
+ * when its privacy reads as private now, or with `knowingMembers`; any other member is looked up as the send meets
+ * it. Main thread.
+ */
+- (nullable OCTGroupFileOwnSendRule *)sendRuleOfGroupNumber:(uint32_t)groupNumber
+                                                     fileTs:(int64_t)fileTs
+                                             knowingMembers:(BOOL)knowingMembers
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
+
+    if (! realmManager || ! chat || chat.isInvalidated || chat.groupChatIdHex.length != 64) {
         return nil;
     }
 
     const BOOL privateGroup = [self groupPrivacyReadsPrivateOfGroupNumber:groupNumber];
     const BOOL visible = [self isNewMemberHistoryVisibleInChat:chat];
     const int64_t ruleSince = (int64_t)[[realmManager ngcValueForKey:kOCTGroupFilePrivateRuleSinceKey] longLongValue];
-    const int64_t fileTs = OCTGroupFileOwnTime(row);
 
     if (ruleSince <= 0 || fileTs - ruleSince <= 0) {
         return nil;

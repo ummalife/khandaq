@@ -497,7 +497,9 @@ final class GroupFileSendWaitsForMemberTests: XCTestCase {
  after its BEGIN, and a member asks for what it missed, as Android's place of a send since #2380; a member that asked
  for chunks of it first changes nothing of that. A place that names no chunk of the file is not taken, and in a run
  that sent the file its own place counts. It went from its first chunk after every restart. The transfer on the bed of
- the sends that wait for a member (SendWaitBed), whose clock moves by its own sleeps; a new bed is a new run.
+ the sends that wait for a member (SendWaitBed), whose clock moves by its own sleeps; a new bed is a new run. KHANDAQ
+ (GRP-28, rule 7, 29.12.2026): the chunks a member asked for before the send that its send takes go by what rule 7 says
+ of what goes to that member, as before it.
  */
 final class GroupFileSendAfterRestartTests: XCTestCase {
     /// Seventy chunks, the last of 100 bytes.
@@ -705,6 +707,34 @@ final class GroupFileSendAfterRestartTests: XCTestCase {
         XCTAssertEqual(bed.sentAlone.sorted(), ["4:5", "5:6", "5:7"], "a chunk went to a member that did not ask")
     }
 
+    /// A member asked for chunks of it after the start, and rule 7 no longer let the file go to that member once the
+    /// first of them went: as its send begins, those its send takes from the file kept again go by that rule too, and
+    /// none more goes to the member; those after the place go once, with the send.
+    func testTheChunksAMemberAskedForThatTheSendOfTheirFileTakesGoByTheRuleOfThatMember() throws {
+        let path = try written("film.mp4")
+        let bed = SendWaitBed()
+        let rule = OwnSendTestRule(admitting: [])
+        rule.deciding = false
+        guard bed.keepsPlaces(kept: 31), bed.goesBy(rule) else {
+            return
+        }
+        bed.holdFirstChunkUntilBegin()
+        bed.transfer.sentFileLookupBlock = { _, _, reply in reply(path) }
+        bed.transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 4,
+                                          peerPublicKeyHex: String(repeating: "D4", count: 32),
+                                          data: Self.request(msgIdHex: Self.msgIdHex, chunks: [5, 6, 40, 41]))
+        XCTAssertTrue(GroupFileTransferBed.within(seconds: 10) { bed.chunkHeld }, "the member's chunks did not go")
+        rule.deciding = true
+
+        XCTAssertEqual(bed.send(path, msgIdHex: Self.msgIdHex)?.success, true)
+        let expected = (["begin", "5"] + (32 ..< 70).map { "\($0)" }).sorted()
+        _ = GroupFileTransferBed.within(seconds: 5) { bed.sent.count >= expected.count }
+        // What else would go, goes meanwhile.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(bed.sentAlone, ["4:5"], "a chunk went to the member once rule 7 no longer let the file go to it")
+        XCTAssertEqual(bed.sent.sorted(), expected, "a chunk went twice or not at all")
+    }
+
     /// The file kept again for a member's request is another file under the same id than the one sent: the resend of
     /// the one kept again keeps its chunks, and the send goes on after the place with its own.
     func testTheChunksAMemberAskedForOfAnotherFileUnderTheSameIdStayWithIt() throws {
@@ -910,6 +940,20 @@ private final class SendWaitBed {
         return true
     }
 
+    /// What goes to a member that asked for a file of ours alone goes by `rule` (memberSendRuleBlock, GRP-28, rule 7,
+    /// 29.12.2026); false, the test failed, for a transfer that takes no such rule.
+    @discardableResult
+    func goesBy(_ rule: OCTNgcOwnSendRule) -> Bool {
+        // A core without it would stop the app the tests run in: such a one fails here instead.
+        guard transfer.responds(to: NSSelectorFromString("setMemberSendRuleBlock:")) else {
+            XCTFail("the transfer has no setMemberSendRuleBlock:")
+            return false
+        }
+        let ruleOf: SendWaitMemberRule = { _, _, _ in rule }
+        transfer.setValue(unsafeBitCast(ruleOf, to: AnyObject.self), forKey: "memberSendRuleBlock")
+        return true
+    }
+
     /// The first chunk the transfer sends from now waits until a BEGIN went, 10 s at most; chunkHeld once it waits.
     func holdFirstChunkUntilBegin() {
         locked {
@@ -1066,6 +1110,10 @@ private final class SendWaitBed {
         return body()
     }
 }
+
+/// What rule 7 says of a send of the file of ours `msgIdHex` in the group `groupNumber` to the one member of
+/// `memberKey` that asked for it (memberSendRuleBlock, GRP-28, 29.12.2026).
+private typealias SendWaitMemberRule = @convention(block) (UInt32, NSString, NSString) -> OCTNgcOwnSendRule?
 
 /// A value the transfer reads on its queues and the test sets: the free bytes, the clock of the waits.
 private final class SenderAwayValue<Value> {

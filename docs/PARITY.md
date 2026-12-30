@@ -2683,7 +2683,14 @@ release. Nothing is listed as tested without a run.
   own node is off or connecting"): what waited for a group goes when the count of the group's confirmed peers has not
   gone above the most it was since our node came back for 3 seconds, and 15 seconds after our node came back at the
   most. A member who left meanwhile and came back is no member who came, and puts nothing off; the first count after our
-  node came back is growth, as its peers confirm from then on. The desktop set the count against the one told last
+  node came back is growth, as its peers confirm from then on. A count of us alone is none (30 December): a group whose
+  every count since our node came back was ours alone has not begun its wait, and nothing goes to it (no client sends a
+  group text to nobody); its first count with a member is growth, and its 15 seconds run from then. So a group whose
+  members all timed out while our node was away gives what waited to each member who comes back within that wait, not to
+  the first one alone. A group whose first count has a member waits from our node's return, as before. Android has it
+  (GroupResendSettle); iOS (OCTSubmanagerGroupsImpl -ownNodeLetsGroupGoForChat:) and the desktop (Air::NodeReturn) still
+  take a count of us alone as the first count, so there what waited goes by the group to the first member back alone,
+  and to the others by the group's history only, where it keeps one. The desktop set the count against the one told last
   (Air::NodeReturn), so a member whose link flickered put the queue off by 3 seconds each time it came back, up to the
   15; it takes the most since our node came back now, as iOS (OCTSubmanagerGroupsImpl) and Android (GroupResendSettle)
   do; on the desktop the rule holds the texts and the files of a group alike. Checked by the unit tests of the desktop,
@@ -2703,13 +2710,18 @@ release. Nothing is listed as tested without a run.
   every second until then: the desktop hears the count change from toxcore, Android asks, so a queue here may go up to a
   second after the desktop's would. Our node coming back is seen in toxcore's self connection, as it was and as it is,
   in Android's network going and coming back, in the delivery watchdog's tick and in each send; the first connection
-  after a start of the app counts too. Once a group's queue went, a text goes at once, until our node comes back the
-  next time. The delivery watchdog stays as it was. Not changed: a file into a group does not wait for our node on
-  Android, where iOS and the desktop hold it with the texts. Checked by the unit tests on the JVM, run twice: the rule
-  on a clock of the test (GroupResendSettleTest), the send and the flush of a group with a stand-in toxcore whose third
-  member confirms a second after our node came back (GroupOwnOldTextsTest), and the wiring of the self connection, the
-  network and the watchdog (GroupTextSendReadyTest); fourteen mutants, the code before it among them, each killed; the
-  whole suite once. Not used by hand: no emulator on a stand, no phone.
+  after a start of the app counts too. A group our node came back to alone, every member timed out while it was away,
+  waits from the first count with a member on, its 15 seconds too: before, the count of us alone grew nothing for 3
+  seconds and let the queue go, and the alone rule sent it to the first member who joined, and to nobody else by the
+  group (30 December). Once a group's queue went, a text goes at once, until our node comes back the next time. The
+  delivery watchdog stays as it was. Not changed: a file into a group does not wait for our node on Android, where iOS
+  and the desktop hold it with the texts. Checked by the unit tests on the JVM, run twice: the rule on a clock of the
+  test (GroupResendSettleTest), the send and the flush of a group with a stand-in toxcore whose third member confirms a
+  second after our node came back (GroupOwnOldTextsTest), and the wiring of the self connection, the network and the
+  watchdog (GroupTextSendReadyTest); fourteen mutants, the code before it among them, each killed; the whole suite once.
+  Not used by hand: no emulator on a stand, no phone. The count of us alone (30 December) is checked by the unit tests
+  on the JVM: four new tests of GroupResendSettleTest, three of them red on the code before, and five mutants, each
+  killed; it was not run on an emulator.
 - NET-01 on iOS, our own node off, connecting or on a restricted network (UX-1, 3 December; head-and-field, "Our own
   node is off or connecting"): iOS takes the whole row at once, wherever presence shows and Send. The status line of
   a person's chat says the state of our node in the words of the Network screen ("No network", "Connecting", "No

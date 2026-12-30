@@ -115,6 +115,80 @@ public class GroupResendSettleTest
         assertEquals(GroupResendSettle.LOOK_MIN_MS, quick.waitMs(GROUP, true, 3, 1L));
     }
 
+    @Test
+    public void a_group_of_us_alone_when_our_node_came_back_waits_from_its_first_member_on()
+    {
+        // Every member gone from toxcore's count while our node was away (the stand of 30 December: Tox blocked for
+        // 3 minutes): the count of us alone is no count. Its looks are those of the flush and of the tick; a text
+        // cannot go to nobody (the alone rule holds it until a member joins).
+        final GroupResendSettle settle = backAt(BACK);
+        settle.waitMs(GROUP, true, 1, BACK + 100);
+        settle.looked(GROUP);
+        settle.waitMs(GROUP, true, 1, BACK + 3_500);
+        settle.looked(GROUP);
+        // The first member back is growth: the others come back within the quiet time and each puts it off, so the
+        // queue goes to all of them, not to the first alone.
+        assertEquals(1_000L, settle.waitMs(GROUP, true, 2, BACK + 4_500));
+        settle.looked(GROUP);
+        assertEquals(1_000L, settle.waitMs(GROUP, true, 4, BACK + 4_700));
+        settle.looked(GROUP);
+        assertEquals(100L, settle.waitMs(GROUP, true, 4, BACK + 7_600));
+        settle.looked(GROUP);
+        assertEquals(GroupResendSettle.GOES, settle.waitMs(GROUP, true, 4, BACK + 7_700));
+        assertEquals(GroupResendSettle.GOES, settle.waitMs(GROUP, true, 9, BACK + 7_800));
+    }
+
+    @Test
+    public void the_fifteen_seconds_of_a_group_of_us_alone_run_from_its_first_member()
+    {
+        // Ours alone at the first look; the members come back 20 seconds after our node, one a second.
+        final GroupResendSettle settle = backAt(BACK);
+        settle.waitMs(GROUP, true, 1, BACK + 100);
+        settle.looked(GROUP);
+        final long first = BACK + 20_000L;
+        long peers = 2;
+        for (long at = first; at < first + GroupResendSettle.LIMIT_MS; at += 1_000L)
+        {
+            final long wait = settle.waitMs(GROUP, true, peers++, at);
+            assertEquals("at " + (at - BACK), Math.min(1_000L, first + GroupResendSettle.LIMIT_MS - at), wait);
+            settle.looked(GROUP);
+        }
+        assertEquals(GroupResendSettle.GOES, settle.waitMs(GROUP, true, peers + 1, first + GroupResendSettle.LIMIT_MS));
+    }
+
+    @Test
+    public void a_count_of_us_alone_keeps_nothing_and_a_member_gone_again_puts_nothing_off()
+    {
+        final GroupResendSettle settle = backAt(BACK);
+        // Ours alone: as far as our node goes the queue may go, and no look is set; the alone rule holds it, and the
+        // member who joins flushes it.
+        assertEquals(GroupResendSettle.GOES, settle.waitMs(GROUP, true, 1, BACK + 100));
+        assertEquals(GroupResendSettle.GOES, settle.waitMs(GROUP, true, 1, BACK + 200));
+        assertEquals(1_000L, settle.waitMs(GROUP, true, 2, BACK + 1_000));
+        settle.looked(GROUP);
+        // That member gone again and back: no growth, and the quiet time runs on from the first count with it.
+        assertEquals(1_000L, settle.waitMs(GROUP, true, 1, BACK + 2_000));
+        settle.looked(GROUP);
+        assertEquals(1_000L, settle.waitMs(GROUP, true, 2, BACK + 3_000));
+        settle.looked(GROUP);
+        assertEquals(GroupResendSettle.GOES, settle.waitMs(GROUP, true, 2, BACK + 4_000));
+    }
+
+    @Test
+    public void a_group_seen_alone_before_our_node_went_again_waits_from_its_next_return()
+    {
+        // Ours alone, then our node away and back again before any member came: that return begins the group's wait
+        // as any group's, its 15 seconds too.
+        final GroupResendSettle settle = backAt(BACK);
+        settle.waitMs(GROUP, true, 1, BACK + 100);
+        settle.looked(GROUP);
+        settle.observe(false, BACK + 1_000);
+        settle.observe(true, BACK + 2_000);
+        assertEquals(1_000L, settle.waitMs(GROUP, true, 3, BACK + 15_000));
+        settle.looked(GROUP);
+        assertEquals(GroupResendSettle.GOES, settle.waitMs(GROUP, true, 3, BACK + 17_000));
+    }
+
     /** Our node seen offline, then back at {@code at}. */
     private static GroupResendSettle backAt(final long at)
     {

@@ -703,9 +703,11 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
     }
 
     /**
-     * Whether a message names you: by your key in this group, or by one you had there before a rejoin (parity
-     * GRP-08), or, from an older client that sends no key, by the handle of your name in the text. The last
-     * check reads the member list, so it runs only for a text with an "@" in it.
+     * Whether a message names you, as its notification reads it (KHANDAQ, GRP-38, docs/DESIGN-group-mentions-hidden.md
+     * section 1): by its block, your key in this group with a handle of yours, or a key you had there before a rejoin
+     * (parity GRP-08); by its own words, a handle of yours that no entry of the block gives to another key. It reads
+     * the text as it came, as the receive paths do, not {@code parsed}, the text as the entry shows it. Only a text
+     * with an "@" or a block in it reads the member list.
      */
     private static boolean mentionsSelf(final GroupMentionHelper.ParsedGroupText parsed, final GroupMessage m)
     {
@@ -713,28 +715,9 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
         {
             return false;
         }
-        // No key for this group now: only the handle check below.
+        // Our key in the group now, as toxcore (or a debug build's stand-in) gives it.
         final String selfKey = selfKeyOf(m.group_identifier);
-        for (final GroupMentionHelper.MentionEntry mention : parsed.mentions)
-        {
-            if ((mention != null) && (mention.pubkey != null) && (selfKey != null)
-                && mention.pubkey.equalsIgnoreCase(selfKey))
-            {
-                // KHANDAQ (docs/NAMES.md §4): only an entry whose handle is ours as we derive it.
-                if (GroupMentionHelper.blockNamesKey(parsed, m.group_identifier, selfKey))
-                {
-                    return true;
-                }
-                break;
-            }
-        }
-        // KHANDAQ (parity GRP-08): a key we had in the group before a rejoin names us by itself, with or without "@".
-        if (GroupMentionHelper.listsPreviousOwnKey(parsed.mentions, m.group_identifier, selfKey))
-        {
-            return true;
-        }
-        return (parsed.bodyText != null) && (parsed.bodyText.indexOf('@') >= 0)
-               && GroupMentionHelper.isSelfMentioned(m.text, m.group_identifier);
+        return GroupMentionHelper.mentionsUs(m.text, m.group_identifier, selfKey);
     }
 
     /** A text taken as its words only: no quote, mentions or anything else a message may carry. */

@@ -1129,14 +1129,7 @@ final class NameRules
      */
     static String sharedNameKey(final String cleanName)
     {
-        final StringBuilder folded = new StringBuilder(cleanName.length());
-        for (int i = 0; i < cleanName.length(); )
-        {
-            final int ch = cleanName.codePointAt(i);
-            i += Character.charCount(ch);
-            folded.appendCodePoint(foldCase(ch));
-        }
-        final String s = nfc(folded.toString());
+        final String s = nfc(foldedCase(cleanName));
         final StringBuilder key = new StringBuilder(s.length());
         for (int i = 0; i < s.length(); )
         {
@@ -1145,6 +1138,22 @@ final class NameRules
             key.appendCodePoint(connector(ch) != 0 ? ' ' : lookAlikeDigit(ch));
         }
         return key.toString();
+    }
+
+    /**
+     * Every code point of {@code text} case folded ({@link #foldCase}): what two names (§5.5) and a handle and a token
+     * of a mention (§4; docs/DESIGN-group-mentions-hidden.md section 1) are compared by.
+     */
+    static String foldedCase(final String text)
+    {
+        final StringBuilder folded = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); )
+        {
+            final int ch = text.codePointAt(i);
+            i += Character.charCount(ch);
+            folded.appendCodePoint(foldCase(ch));
+        }
+        return folded.toString();
     }
 
     /**

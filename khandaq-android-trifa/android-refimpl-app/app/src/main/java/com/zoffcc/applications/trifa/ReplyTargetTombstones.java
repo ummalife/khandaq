@@ -25,6 +25,12 @@ final class ReplyTargetTombstones
     static final int MAX_PER_CHAT = 500;
     private static final String ROW_PREFIX = "kq_reply_deleted:";
     private static final String FORMAT_LINE = "kq-reply-deleted-1";
+    /**
+     * KHANDAQ (MSG-47): the first word of the line after a delete's own that says when its message came here: "came",
+     * its row id, the time. A build that reads lines of two numbers alone skips it and reads the deletes by their
+     * dates.
+     */
+    private static final String CAME_LINE = "came";
 
     private ReplyTargetTombstones()
     {
@@ -35,11 +41,22 @@ final class ReplyTargetTombstones
     {
         final long rowId;
         final long dateMs;
+        /**
+         * KHANDAQ (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 6.2, 6): when a person's message came here, by our clock; 0
+         * for ours, and for a delete kept without it.
+         */
+        final long cameMs;
 
         Entry(final long rowId, final long dateMs)
         {
+            this(rowId, dateMs, 0L);
+        }
+
+        Entry(final long rowId, final long dateMs, final long cameMs)
+        {
             this.rowId = rowId;
             this.dateMs = dateMs;
+            this.cameMs = Math.max(0L, cameMs);
         }
     }
 
@@ -77,6 +94,10 @@ final class ReplyTargetTombstones
         for (final Entry entry : book)
         {
             out.append('\n').append(entry.rowId).append(' ').append(entry.dateMs);
+            if (entry.cameMs > 0L)
+            {
+                out.append('\n').append(CAME_LINE).append(' ').append(entry.rowId).append(' ').append(entry.cameMs);
+            }
         }
         return out.toString();
     }
@@ -97,6 +118,11 @@ final class ReplyTargetTombstones
         for (int i = 1; i < lines.length; i++)
         {
             final String[] field = lines[i].trim().split(" ");
+            if ((field.length == 3) && CAME_LINE.equals(field[0]))
+            {
+                came(book, field[1], field[2]);
+                continue;
+            }
             if (field.length != 2)
             {
                 continue;
@@ -121,8 +147,32 @@ final class ReplyTargetTombstones
         return book;
     }
 
-    /** A delete added to a chat's book, the oldest going past MAX_PER_CHAT. Whether the book changed. */
-    static boolean add(final List<Entry> book, final long rowId, final long dateMs)
+    /** KHANDAQ (MSG-47): a line "came": when the message of the delete read last, of that row id, came here. */
+    private static void came(final List<Entry> book, final String rowId, final String cameMs)
+    {
+        if (book.isEmpty())
+        {
+            return;
+        }
+        final Entry last = book.get(book.size() - 1);
+        try
+        {
+            final long ms = Long.parseLong(cameMs);
+            if ((last.rowId == Long.parseLong(rowId)) && (last.cameMs == 0L) && (ms > 0L))
+            {
+                book.set(book.size() - 1, new Entry(last.rowId, last.dateMs, ms));
+            }
+        }
+        catch (NumberFormatException ignored)
+        {
+        }
+    }
+
+    /**
+     * A delete added to a chat's book, the oldest going past MAX_PER_CHAT. Whether the book changed. KHANDAQ (MSG-47):
+     * cameMs, when a person's message came here; 0 for none.
+     */
+    static boolean add(final List<Entry> book, final long rowId, final long dateMs, final long cameMs)
     {
         if ((rowId <= 0L) || (dateMs <= 0L))
         {
@@ -135,7 +185,7 @@ final class ReplyTargetTombstones
                 return false;
             }
         }
-        book.add(new Entry(rowId, dateMs));
+        book.add(new Entry(rowId, dateMs, cameMs));
         while (book.size() > MAX_PER_CHAT)
         {
             book.remove(0);
@@ -234,6 +284,15 @@ final class ReplyTargetTombstones
         /** Remembers a message of the chat deleted here, while its row is still there. Whether it is kept now. */
         boolean record(@Nullable final String chatKey, final long rowId, final long dateMs)
         {
+            return record(chatKey, rowId, dateMs, 0L);
+        }
+
+        /**
+         * KHANDAQ (MSG-47): as record, with when a person's message came here (cameMs, by our clock; 0 for none),
+         * which tells the while of a caption too (anyWithin).
+         */
+        boolean record(@Nullable final String chatKey, final long rowId, final long dateMs, final long cameMs)
+        {
             if ((chatKey == null) || (rowId <= 0L) || (dateMs <= 0L))
             {
                 return false;
@@ -245,7 +304,7 @@ final class ReplyTargetTombstones
                 {
                     return false;
                 }
-                if (add(book, rowId, dateMs))
+                if (add(book, rowId, dateMs, cameMs))
                 {
                     rows.put(rowKey(chatKey), encode(book));
                 }
@@ -276,6 +335,8 @@ final class ReplyTargetTombstones
         /**
          * KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 6): whether a message of the chat dated from fromMs
          * to toMs was deleted here: the caption of a picture saved empty, whose quote then names the picture.
+         * KHANDAQ (MSG-47): or a person's message that came here from fromMs to toMs: a person's text is dated by the
+         * second it says, by their clock, and their picture by when it came, by ours.
          */
         boolean anyWithin(@Nullable final String chatKey, final long fromMs, final long toMs)
         {
@@ -292,7 +353,8 @@ final class ReplyTargetTombstones
                 }
                 for (final Entry entry : book)
                 {
-                    if ((entry.dateMs >= fromMs) && (entry.dateMs <= toMs))
+                    if (((entry.dateMs >= fromMs) && (entry.dateMs <= toMs))
+                        || ((entry.cameMs > 0L) && (entry.cameMs >= fromMs) && (entry.cameMs <= toMs)))
                     {
                         return true;
                     }

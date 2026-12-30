@@ -233,6 +233,101 @@ public class ReplyTargetTombstonesTest
         assertTrue(ReplyTargetTombstones.decode("").isEmpty());
     }
 
+    /**
+     * KHANDAQ (MSG-47): a row as a build that reads lines of two numbers alone reads it: its first line, then a row id
+     * and a date a line, any other line skipped.
+     */
+    private static List<String> readByTwoNumbers(final String stored)
+    {
+        final List<String> read = new ArrayList<>();
+        final String[] lines = stored.split("\n");
+        if (!"kq-reply-deleted-1".equals(lines[0].trim()))
+        {
+            return read;
+        }
+        for (int i = 1; i < lines.length; i++)
+        {
+            final String[] field = lines[i].trim().split(" ");
+            if (field.length != 2)
+            {
+                continue;
+            }
+            try
+            {
+                read.add(Long.parseLong(field[0]) + " " + Long.parseLong(field[1]));
+            }
+            catch (NumberFormatException ignored)
+            {
+            }
+        }
+        return read;
+    }
+
+    @Test
+    public void a_row_keeps_when_a_persons_message_came_and_reads_as_two_numbers_a_line_without_it()
+    {
+        // A text of a person, their clock 2 s behind ours: it says T and came 2.9 s later. Ours keeps no such mark.
+        final List<ReplyTargetTombstones.Entry> book = new ArrayList<>();
+        book.add(new ReplyTargetTombstones.Entry(41, T, T + 2_900));
+        book.add(new ReplyTargetTombstones.Entry(42, T + 5_000));
+        final String row = ReplyTargetTombstones.encode(book);
+
+        final List<ReplyTargetTombstones.Entry> read = ReplyTargetTombstones.decode(row);
+        assertEquals(2, read.size());
+        assertEquals(41, read.get(0).rowId);
+        assertEquals(T, read.get(0).dateMs);
+        assertEquals(T + 2_900, read.get(0).cameMs);
+        assertEquals(42, read.get(1).rowId);
+        assertEquals(T + 5_000, read.get(1).dateMs);
+        assertEquals(0L, read.get(1).cameMs);
+        // Read by two numbers a line: the same messages by the same dates.
+        assertEquals(Arrays.asList("41 " + T, "42 " + (T + 5_000)), readByTwoNumbers(row));
+    }
+
+    @Test
+    public void a_row_of_two_numbers_a_line_reads_here_and_tells_by_its_dates()
+    {
+        final ProfileRows rows = new ProfileRows();
+        rows.rows.put(ReplyTargetTombstones.rowKey(CHAT), "kq-reply-deleted-1\n41 " + T + "\n42 " + (T + 5_000));
+        final List<ReplyTargetTombstones.Entry> read = ReplyTargetTombstones.decode(
+                rows.get(ReplyTargetTombstones.rowKey(CHAT)));
+        assertEquals(2, read.size());
+        assertEquals(T + 5_000, read.get(1).dateMs);
+        assertEquals(0L, read.get(0).cameMs);
+        assertEquals(0L, read.get(1).cameMs);
+        final ReplyTargetTombstones.Store store = new ReplyTargetTombstones.Store(rows);
+        assertTrue(store.isDeleted(CHAT, reply(41, T), 50, live()));
+        assertTrue(store.anyWithin(CHAT, T + 4_000, T + 9_000));
+        assertFalse(store.anyWithin(CHAT, T + 5_001, T + 10_000));
+        // A line of when a message came before any delete, of another row, or that says no time, is left out.
+        assertEquals(0L, ReplyTargetTombstones.decode("kq-reply-deleted-1\ncame 41 " + (T + 9) + "\n41 " + T)
+                                              .get(0).cameMs);
+        assertEquals(0L, ReplyTargetTombstones.decode("kq-reply-deleted-1\n41 " + T + "\ncame 42 " + (T + 9))
+                                              .get(0).cameMs);
+        assertEquals(0L, ReplyTargetTombstones.decode("kq-reply-deleted-1\n41 " + T + "\ncame 41 x").get(0).cameMs);
+    }
+
+    @Test
+    public void a_delete_is_in_a_while_by_its_date_or_when_it_came_and_a_reply_names_it_by_its_date()
+    {
+        final ProfileRows rows = new ProfileRows();
+        final ReplyTargetTombstones.Store store = new ReplyTargetTombstones.Store(rows);
+        // A text of a person whose clock runs 2 s behind ours: it says 58 s and came at 60.9 s.
+        assertTrue(store.record(CHAT, 41, T + 58_000, T + 60_900));
+        assertTrue(store.anyWithin(CHAT, T + 60_700, T + 65_700));
+        assertTrue(store.anyWithin(CHAT, T + 53_000, T + 58_000));
+        assertFalse(store.anyWithin(CHAT, T + 58_001, T + 60_899));
+        assertTrue(new ReplyTargetTombstones.Store(rows).anyWithin(CHAT, T + 60_700, T + 65_700));
+        // One a minute behind: the head of a reply names it by the second it says, not by when it came.
+        assertTrue(store.record(CHAT, 43, T + 200_000, T + 260_000));
+        assertTrue(store.isDeleted(CHAT, reply(43, T + 200_000), 50, live()));
+        assertFalse(store.isDeleted(CHAT, reply(7, T + 260_000), 50, live()));
+        // A delete of ours keeps its date alone.
+        assertTrue(store.record(CHAT, 42, T + 120_000));
+        assertTrue(store.anyWithin(CHAT, T + 119_000, T + 120_000));
+        assertFalse(store.anyWithin(CHAT, T + 120_001, T + 125_000));
+    }
+
     @Test
     public void a_chat_is_named_one_way_whatever_case_its_key_comes_in()
     {

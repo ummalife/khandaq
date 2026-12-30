@@ -280,7 +280,10 @@ final class ReplyHeads
         List<Near> near(long headMs);
     }
 
-    /** KHANDAQ (B1): whether a message of the chat dated from fromMs to toMs was deleted here (ReplyTargetTombstones). */
+    /**
+     * KHANDAQ (B1): whether a message of the chat dated from fromMs to toMs was deleted here (ReplyTargetTombstones).
+     * KHANDAQ (MSG-47): or a person's message that came here then.
+     */
     interface Deleted
     {
         boolean within(long fromMs, long toMs);

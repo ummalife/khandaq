@@ -55,6 +55,15 @@ final class HelperReply
     }
 
     /**
+     * KHANDAQ (MSG-47, docs/MESSAGE-TIME-AND-EDITS.md 6.2, 6): when a person's message came here, by our clock, which a
+     * delete of it here is kept by too (rememberDeletedReplyTarget); 0 for ours.
+     */
+    static long cameMs(final Message m)
+    {
+        return (m.direction == 0) ? Math.max(0L, m.rcvd_timestamp) : 0L;
+    }
+
+    /**
      * KHANDAQ (inbox #162): the date a reply to a message of a group names it by, and a delete of it here is kept by:
      * ours when we sent it; a member's when it was sent, which a row that came by the history of the group has from its
      * record, never later than it came here. The later of the two (GroupMessageLayoutHelper.effectiveSortTimestampMs)
@@ -110,7 +119,7 @@ final class HelperReply
         }
         try
         {
-            REPLY_TARGETS.record(ReplyTargetTombstones.direct(m.tox_friendpubkey), m.id, replyDate(m));
+            REPLY_TARGETS.record(ReplyTargetTombstones.direct(m.tox_friendpubkey), m.id, replyDate(m), cameMs(m));
         }
         catch (Exception e)
         {

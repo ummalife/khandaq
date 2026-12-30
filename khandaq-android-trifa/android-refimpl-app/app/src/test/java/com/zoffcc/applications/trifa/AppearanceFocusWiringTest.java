@@ -61,6 +61,150 @@ public class AppearanceFocusWiringTest
         throw new AssertionError("unbalanced at " + open);
     }
 
+    /**
+     * How same compares each property of a view (AirFocusKeep.same); those of the first lines are read or pressed, set
+     * or not.
+     */
+    private static Map<String, String[]> compared()
+    {
+        final Map<String, String[]> compared = new LinkedHashMap<>();
+        compared.put("text", new String[]{"TextUtils.equals(text.getText(),next.getText())"});
+        compared.put("description",
+                     new String[]{"TextUtils.equals(kept.getContentDescription(),fresh.getContentDescription())"});
+        compared.put("state description", new String[]{"TextUtils.equals(ViewCompat.getStateDescription(kept),"
+                                                       + "ViewCompat.getStateDescription(fresh))"});
+        compared.put("checked", new String[]{"keptinstanceofCheckable&&((Checkable)kept).isChecked()!=((Checkable)"
+                                             + "fresh).isChecked()"});
+        compared.put("enabled", new String[]{"kept.isEnabled()!=fresh.isEnabled()"});
+        compared.put("selected", new String[]{"kept.isSelected()!=fresh.isSelected()"});
+        compared.put("shown", new String[]{"kept.getVisibility()!=fresh.getVisibility()"});
+        compared.put("focusable", new String[]{"kept.isFocusable()!=fresh.isFocusable()",
+                                               "kept.isFocusableInTouchMode()!=fresh.isFocusableInTouchMode()"});
+        compared.put("clickable", new String[]{"kept.isClickable()!=fresh.isClickable()",
+                                               "kept.isLongClickable()!=fresh.isLongClickable()"});
+        compared.put("important for accessibility",
+                     new String[]{"kept.getImportantForAccessibility()!=fresh.getImportantForAccessibility()"});
+        compared.put("heading", new String[]{"ViewCompat.isAccessibilityHeading(kept)!=ViewCompat"
+                                             + ".isAccessibilityHeading(fresh)"});
+        compared.put("key", new String[]{"TextUtils.equals(keyOf(kept),keyOf(fresh))"});
+        // The role of a view in no window, as the new drawing is, by its own class name (roleOf).
+        compared.put("role", new String[]{"!sameRole(kept,fresh)", "TextUtils.equals(roleOf(kept,node),roleOf(fresh,"
+                                          + "next))&&TextUtils.equals(node.getHintText(),next.getHintText())",
+                                          "finalCharSequencenamed=node.getClassName();returnnamed!=null?named:view"
+                                          + ".getAccessibilityClassName();"});
+        compared.put("padding", new String[]{"kept.getPaddingLeft()!=fresh.getPaddingLeft()",
+                                             "kept.getPaddingTop()!=fresh.getPaddingTop()",
+                                             "kept.getPaddingRight()!=fresh.getPaddingRight()",
+                                             "kept.getPaddingBottom()!=fresh.getPaddingBottom()"});
+        compared.put("ground", new String[]{"!sameGround(kept,kept.getBackground(),fresh.getBackground())"});
+        compared.put("text colours", new String[]{"sameColours(text.getTextColors(),next.getTextColors())"});
+        compared.put("text size", new String[]{"text.getTextSize()==next.getTextSize()"});
+        compared.put("type", new String[]{"Objects.equals(text.getTypeface(),next.getTypeface())"});
+        compared.put("line height", new String[]{"text.getLineHeight()==next.getLineHeight()"});
+        compared.put("gravity", new String[]{"text.getGravity()==next.getGravity()"});
+        // The alignment a text of the new drawing is drawn with: added to its row it reads the default until it is
+        // measured (drawnAlignment).
+        compared.put("alignment", new String[]{"text.getTextAlignment()==drawnAlignment(next)",
+                                               "fresh.measure(View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
+                                               + ".UNSPECIFIED),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
+                                               + ".UNSPECIFIED));returnfresh.getTextAlignment();"});
+        compared.put("least size", new String[]{"text.getMinHeight()==next.getMinHeight()",
+                                                "text.getMinWidth()==next.getMinWidth()"});
+        compared.put("lines", new String[]{"text.getMaxLines()==next.getMaxLines()",
+                                           "text.getEllipsize()==next.getEllipsize()"});
+        compared.put("orientation", new String[]{"((LinearLayout)kept).getOrientation()==((LinearLayout)fresh)"
+                                                 + ".getOrientation()"});
+        // KHANDAQ (APP-15 level 5h): what Chat wallpaper sets on its views besides (Your photo is an AirSettingRow).
+        compared.put("row gravity", new String[]{"((LinearLayout)kept).getGravity()==((LinearLayout)fresh)"
+                                                 + ".getGravity()"});
+        compared.put("least size of a view", new String[]{"kept.getMinimumWidth()!=fresh.getMinimumWidth()",
+                                                          "kept.getMinimumHeight()!=fresh.getMinimumHeight()"});
+        compared.put("what is drawn over it", new String[]{"!sameGround(kept,kept.getForeground(),fresh"
+                                                           + ".getForeground())", "kept.getForegroundGravity()!="
+                                                                                  + "fresh.getForegroundGravity()"});
+        compared.put("clip", new String[]{"kept.getClipToOutline()!=fresh.getClipToOutline()"});
+        compared.put("hyphenation", new String[]{"text.getHyphenationFrequency()==next.getHyphenationFrequency()"});
+        compared.put("checked state", new String[]{"node.isCheckable()==next.isCheckable()&&node.isChecked()==next"
+                                                   + ".isChecked()"});
+        return compared;
+    }
+
+    /**
+     * Each item of the styles {@code styles}, of the styles they come from and of the styles they name, in every
+     * folder of values, is known, and what it sets is compared ({@code compared}).
+     */
+    private static void itemsKnown(final Set<String> styles, final Map<String, String[]> compared)
+    {
+        final Map<String, String[]> items = new LinkedHashMap<>();
+        items.put("background", new String[]{"ground"});
+        items.put("minHeight", new String[]{"least size"});
+        items.put("minWidth", new String[]{"least size"});
+        items.put("gravity", new String[]{"gravity"});
+        items.put("paddingStart", new String[]{"padding"});
+        items.put("paddingEnd", new String[]{"padding"});
+        items.put("textAppearance", new String[]{"text size", "type", "line height", "text colours"});
+        items.put("textColor", new String[]{"text colours"});
+        items.put("maxLines", new String[]{"lines"});
+        items.put("ellipsize", new String[]{"lines"});
+        items.put("clickable", new String[]{"clickable"});
+        items.put("focusable", new String[]{"focusable"});
+        items.put("textSize", new String[]{"text size"});
+        items.put("fontFamily", new String[]{"type"});
+        items.put("lineHeight", new String[]{"line height"});
+        final Map<String, List<String[]>> declared = new HashMap<>();
+        final Pattern block = Pattern.compile("(?s)<style\\s+name=\"([^\"]+)\"(?:\\s+parent=\"([^\"]*)\")?\\s*>(.*?)"
+                                              + "</style>");
+        for (final String file : new String[]{"air_styles.xml", "kq_type.xml", "air_type.xml"})
+        {
+            for (final String values : valuesFolders(file))
+            {
+                final Matcher declaration = block.matcher(values);
+                while (declaration.find())
+                {
+                    declared.computeIfAbsent(declaration.group(1), name -> new ArrayList<>()).add(
+                            new String[]{declaration.group(2), declaration.group(3)});
+                }
+            }
+        }
+        final Pattern item = Pattern.compile("<item\\s+name=\"(?:android:)?(\\w+)\">\\s*([^<]*?)\\s*</item>");
+        final List<String> waiting = new ArrayList<>(styles);
+        final Set<String> seen = new HashSet<>();
+        while (!waiting.isEmpty())
+        {
+            final String name = waiting.remove(0);
+            if (!seen.add(name))
+            {
+                continue;
+            }
+            final List<String[]> found = declared.get(name);
+            assertTrue("the style " + name + " in air_styles.xml, kq_type.xml or air_type.xml", found != null);
+            for (final String[] declaration : found)
+            {
+                final String parent = declaration[0] == null && name.contains(".")
+                                      ? name.substring(0, name.lastIndexOf('.'))
+                                      : declaration[0] == null ? "" : declaration[0].replace("@style/", "");
+                if (!parent.isEmpty() && declared.containsKey(parent))
+                {
+                    waiting.add(parent);
+                }
+                final Matcher entry = item.matcher(declaration[1]);
+                while (entry.find())
+                {
+                    assertTrue("an item of " + name + " that the drawing in place does not know: " + entry.group(1),
+                               items.containsKey(entry.group(1)));
+                    for (final String property : items.get(entry.group(1)))
+                    {
+                        assertTrue(entry.group(1) + " sets the " + property, compared.containsKey(property));
+                    }
+                    if (entry.group(2).startsWith("@style/"))
+                    {
+                        waiting.add(entry.group(2).substring("@style/".length()));
+                    }
+                }
+            }
+        }
+    }
+
     /** The text of the file {@code name} of each folder of values of the app's resources that has one. */
     private static List<String> valuesFolders(final String name)
     {
@@ -349,54 +493,7 @@ public class AppearanceFocusWiringTest
                                        + "fresh)") + code(keep, "private static boolean sameRole(")
                             + code(keep, "private static CharSequence roleOf(")
                             + code(keep, "private static int drawnAlignment(");
-        // How same compares each property; those of the first line are read or pressed, set or not.
-        final Map<String, String[]> compared = new LinkedHashMap<>();
-        compared.put("text", new String[]{"TextUtils.equals(text.getText(),next.getText())"});
-        compared.put("description",
-                     new String[]{"TextUtils.equals(kept.getContentDescription(),fresh.getContentDescription())"});
-        compared.put("state description", new String[]{"TextUtils.equals(ViewCompat.getStateDescription(kept),"
-                                                       + "ViewCompat.getStateDescription(fresh))"});
-        compared.put("checked", new String[]{"keptinstanceofCheckable&&((Checkable)kept).isChecked()!=((Checkable)"
-                                             + "fresh).isChecked()"});
-        compared.put("enabled", new String[]{"kept.isEnabled()!=fresh.isEnabled()"});
-        compared.put("selected", new String[]{"kept.isSelected()!=fresh.isSelected()"});
-        compared.put("shown", new String[]{"kept.getVisibility()!=fresh.getVisibility()"});
-        compared.put("focusable", new String[]{"kept.isFocusable()!=fresh.isFocusable()",
-                                               "kept.isFocusableInTouchMode()!=fresh.isFocusableInTouchMode()"});
-        compared.put("clickable", new String[]{"kept.isClickable()!=fresh.isClickable()",
-                                               "kept.isLongClickable()!=fresh.isLongClickable()"});
-        compared.put("important for accessibility",
-                     new String[]{"kept.getImportantForAccessibility()!=fresh.getImportantForAccessibility()"});
-        compared.put("heading", new String[]{"ViewCompat.isAccessibilityHeading(kept)!=ViewCompat"
-                                             + ".isAccessibilityHeading(fresh)"});
-        compared.put("key", new String[]{"TextUtils.equals(keyOf(kept),keyOf(fresh))"});
-        // The role of a view in no window, as the new drawing is, by its own class name (roleOf).
-        compared.put("role", new String[]{"!sameRole(kept,fresh)", "TextUtils.equals(roleOf(kept,node),roleOf(fresh,"
-                                          + "next))&&TextUtils.equals(node.getHintText(),next.getHintText())",
-                                          "finalCharSequencenamed=node.getClassName();returnnamed!=null?named:view"
-                                          + ".getAccessibilityClassName();"});
-        compared.put("padding", new String[]{"kept.getPaddingLeft()!=fresh.getPaddingLeft()",
-                                             "kept.getPaddingTop()!=fresh.getPaddingTop()",
-                                             "kept.getPaddingRight()!=fresh.getPaddingRight()",
-                                             "kept.getPaddingBottom()!=fresh.getPaddingBottom()"});
-        compared.put("ground", new String[]{"!sameGround(kept,kept.getBackground(),fresh.getBackground())"});
-        compared.put("text colours", new String[]{"sameColours(text.getTextColors(),next.getTextColors())"});
-        compared.put("text size", new String[]{"text.getTextSize()==next.getTextSize()"});
-        compared.put("type", new String[]{"Objects.equals(text.getTypeface(),next.getTypeface())"});
-        compared.put("line height", new String[]{"text.getLineHeight()==next.getLineHeight()"});
-        compared.put("gravity", new String[]{"text.getGravity()==next.getGravity()"});
-        // The alignment a text of the new drawing is drawn with: added to its row it reads the default until it is
-        // measured (drawnAlignment).
-        compared.put("alignment", new String[]{"text.getTextAlignment()==drawnAlignment(next)",
-                                               "fresh.measure(View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
-                                               + ".UNSPECIFIED),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec"
-                                               + ".UNSPECIFIED));returnfresh.getTextAlignment();"});
-        compared.put("least size", new String[]{"text.getMinHeight()==next.getMinHeight()",
-                                                "text.getMinWidth()==next.getMinWidth()"});
-        compared.put("lines", new String[]{"text.getMaxLines()==next.getMaxLines()",
-                                           "text.getEllipsize()==next.getEllipsize()"});
-        compared.put("orientation", new String[]{"((LinearLayout)kept).getOrientation()==((LinearLayout)fresh)"
-                                                 + ".getOrientation()"});
+        final Map<String, String[]> compared = compared();
         for (final Map.Entry<String, String[]> property : compared.entrySet())
         {
             for (final String comparison : property.getValue())
@@ -456,88 +553,136 @@ public class AppearanceFocusWiringTest
         assertEquals(new TreeSet<>(Arrays.asList("TextAppearance.KQ.Caption", "TextAppearance.KQ.Label",
                                                  "Widget.KQ.Air.Button", "Widget.KQ.Air.Button.Ink")), styles);
 
-        // Each item of those styles, of the styles they come from and of the styles they name, in every folder of
-        // values, and what it sets.
-        final Map<String, String[]> items = new LinkedHashMap<>();
-        items.put("background", new String[]{"ground"});
-        items.put("minHeight", new String[]{"least size"});
-        items.put("minWidth", new String[]{"least size"});
-        items.put("gravity", new String[]{"gravity"});
-        items.put("paddingStart", new String[]{"padding"});
-        items.put("paddingEnd", new String[]{"padding"});
-        items.put("textAppearance", new String[]{"text size", "type", "line height", "text colours"});
-        items.put("textColor", new String[]{"text colours"});
-        items.put("maxLines", new String[]{"lines"});
-        items.put("ellipsize", new String[]{"lines"});
-        items.put("clickable", new String[]{"clickable"});
-        items.put("focusable", new String[]{"focusable"});
-        items.put("textSize", new String[]{"text size"});
-        items.put("fontFamily", new String[]{"type"});
-        items.put("lineHeight", new String[]{"line height"});
-        final Map<String, List<String[]>> declared = new HashMap<>();
-        final Pattern block = Pattern.compile("(?s)<style\\s+name=\"([^\"]+)\"(?:\\s+parent=\"([^\"]*)\")?\\s*>(.*?)"
-                                              + "</style>");
-        for (final String file : new String[]{"air_styles.xml", "kq_type.xml"})
-        {
-            for (final String values : valuesFolders(file))
-            {
-                final Matcher declaration = block.matcher(values);
-                while (declaration.find())
-                {
-                    declared.computeIfAbsent(declaration.group(1), name -> new ArrayList<>()).add(
-                            new String[]{declaration.group(2), declaration.group(3)});
-                }
-            }
-        }
-        final Pattern item = Pattern.compile("<item\\s+name=\"(?:android:)?(\\w+)\">\\s*([^<]*?)\\s*</item>");
-        final List<String> waiting = new ArrayList<>(styles);
-        final Set<String> seen = new HashSet<>();
-        while (!waiting.isEmpty())
-        {
-            final String name = waiting.remove(0);
-            if (!seen.add(name))
-            {
-                continue;
-            }
-            final List<String[]> found = declared.get(name);
-            assertTrue("the style " + name + " in air_styles.xml or kq_type.xml", found != null);
-            for (final String[] declaration : found)
-            {
-                final String parent = declaration[0] == null && name.contains(".")
-                                      ? name.substring(0, name.lastIndexOf('.'))
-                                      : declaration[0] == null ? "" : declaration[0].replace("@style/", "");
-                if (!parent.isEmpty() && declared.containsKey(parent))
-                {
-                    waiting.add(parent);
-                }
-                final Matcher entry = item.matcher(declaration[1]);
-                while (entry.find())
-                {
-                    assertTrue("an item of " + name + " that the drawing in place does not know: " + entry.group(1),
-                               items.containsKey(entry.group(1)));
-                    for (final String property : items.get(entry.group(1)))
-                    {
-                        assertTrue(entry.group(1) + " sets the " + property, compared.containsKey(property));
-                    }
-                    if (entry.group(2).startsWith("@style/"))
-                    {
-                        waiting.add(entry.group(2).substring("@style/".length()));
-                    }
-                }
-            }
-        }
+        itemsKnown(styles, compared);
 
-        // A view whose look is its meaning is drawn anew (one of another class than a text or a row of the
-        // platform's own, a text with an icon by it), and a ground is the same only as it draws the same.
+        // A view whose look is its meaning is drawn anew (one of another class than a text, a row or a frame of the
+        // platform's own or a group of the app plain now, a text with an icon by it), and a ground is the same only as
+        // it draws the same.
         assertTrue(same.startsWith("if(kept.getClass()!=fresh.getClass()||!plain(kept)||"));
-        assertEquals("returnview.getClass()==TextView.class||view.getClass()==LinearLayout.class;",
-                     code(keep, "private static boolean plain(@NonNull final View view)"));
+        assertEquals("returnview.getClass()==TextView.class||view.getClass()==LinearLayout.class||view.getClass()=="
+                     + "FrameLayout.class||viewinstanceofPlainGroup&&viewinstanceofViewGroup&&((PlainGroup)view)"
+                     + ".plainNow();", code(keep, "private static boolean plain(@NonNull final View view)"));
         assertTrue(same.contains("noIcon(text)&&noIcon(next)"));
         assertTrue(code(keep, "private static boolean sameGround(").contains(
                 "for(finalint[]state:STATES){drawIn(first,one,kept,state);drawIn(second,two,kept,state);if(!first"
                 + ".sameAs(second)){returnfalse;}}"));
         assertTrue(code(keep, "static void redraw(@NonNull final ViewGroup into,").contains(
                 "if(stood!=null&&same(stood,next)){stood.setLayoutParams(params);"));
+    }
+
+    /**
+     * KHANDAQ (APP-15 level 5h): Chat wallpaper draws its column, the lines of its fit and its tiles in place, so each
+     * call its parts make on a view, and each item of the styles they name, sets what the drawing in place compares
+     * (a_drawing_in_place_compares_every_property_the_warnings_set reads how), or is known as one that needs none: the
+     * LayoutParams, which a view that stays takes from its new drawing, and a handler, which takes what it acts on as
+     * it is pressed (the model's choice by a key or a place); a call on a view the drawing in place never keeps (an
+     * image, a slider, a ring of work, a picture drawn in code with no state of its own, KqWallpaper); a call on a
+     * drawable of a ground, which is compared by its drawing. A call or an item not known here fails.
+     */
+    @Test
+    public void chat_wallpaper_draws_in_place_only_what_the_drawing_in_place_compares()
+    {
+        final String screen = read(JAVA + "AirWallpaperActivity.java");
+        final String colours = read(JAVA + "AirColoursActivity.java");
+        final String row = read(JAVA + "AirSettingRow.java");
+        final String kit = read(JAVA + "AirScreenKit.java");
+        final String[] parts = {code(screen, "private void buildAt(@Nullable final String... focus)"),
+                                code(screen, "private View preview()"), code(screen, "private View onWallpaper("),
+                                code(screen, "private void showFit(@NonNull final LinearLayout into)"),
+                                code(screen, "private View lineWith("), code(screen, "private View tiles()"),
+                                code(screen, "private View photoRow("), code(screen, "private View tile("),
+                                code(screen, "private View solidColours()"), code(screen, "private View settings()"),
+                                code(screen, "private View blurAgain()"), code(screen, "private View sliderRow("),
+                                code(screen, "private View sliderEnd("), code(colours, "static View swatch("),
+                                code(colours, "private static View chip("), code(colours, "static View pill("),
+                                code(row, "AirSettingRow(final Context context, final CharSequence titleText, final "
+                                          + "boolean opens)"),
+                                code(row, "AirSettingRow icon("), code(row, "AirSettingRow asChoice()"),
+                                code(row, "void setChosen(final boolean chosen)"),
+                                code(kit, "static LinearLayout addSection("), code(kit, "static TextView heading("),
+                                code(kit, "static TextView note("), code(kit, "static LinearLayout plate(final "
+                                                                             + "Context context)"),
+                                code(kit, "static LinearLayout plateOf("), code(kit, "static View leading("),
+                                code(kit, "static TextView text(final Context context,"),
+                                code(kit, "static TextView button(final Context context,")};
+        final Map<String, String[]> compared = compared();
+        final Map<String, String[]> sets = new LinkedHashMap<>();
+        sets.put("setOrientation", new String[]{"orientation"});
+        sets.put("setGravity", new String[]{"gravity", "row gravity"});
+        sets.put("setPadding", new String[]{"padding"});
+        sets.put("setPaddingRelative", new String[]{"padding"});
+        sets.put("setText", new String[]{"text"});
+        sets.put("setContentDescription", new String[]{"description"});
+        sets.put("setStateDescription", new String[]{"state description"});
+        sets.put("setImportantForAccessibility", new String[]{"important for accessibility"});
+        sets.put("setAccessibilityHeading", new String[]{"heading"});
+        sets.put("setTextColor", new String[]{"text colours"});
+        sets.put("setTextAlignment", new String[]{"alignment"});
+        sets.put("setTextAppearance", new String[]{"text size", "type", "line height", "text colours"});
+        sets.put("setSelected", new String[]{"selected"});
+        sets.put("setFocusable", new String[]{"focusable"});
+        sets.put("setClickable", new String[]{"clickable"});
+        sets.put("setVisibility", new String[]{"shown"});
+        sets.put("setMinimumHeight", new String[]{"least size of a view"});
+        sets.put("setBackground", new String[]{"ground"});
+        sets.put("setBackgroundResource", new String[]{"ground"});
+        sets.put("setClipToOutline", new String[]{"clip"});
+        sets.put("setMaxLines", new String[]{"lines"});
+        sets.put("setEllipsize", new String[]{"lines"});
+        sets.put("setSingleLine", new String[]{"lines"});
+        sets.put("setHyphenationFrequency", new String[]{"hyphenation"});
+        sets.put("mark", new String[]{"key"});
+        sets.put("markAsButton", new String[]{"role"});
+        // A delegate's node: the role TalkBack reads, and whether it is checked (a choice of AirSettingRow).
+        sets.put("setAccessibilityDelegate", new String[]{"role", "checked state"});
+        sets.put("setClassName", new String[]{"role"});
+        sets.put("setCheckable", new String[]{"checked state"});
+        sets.put("setChecked", new String[]{"checked state"});
+        // The LayoutParams and the handlers; setChosen and addSection are read among the parts.
+        for (final String none : new String[]{"addView", "addSection", "setLayoutParams", "setMarginStart",
+                                              "setMarginEnd", "setOnClickListener", "setChosen"})
+        {
+            sets.put(none, new String[0]);
+        }
+        final Set<String> neverKept = new HashSet<>(Arrays.asList(
+                "setImageResource", "setImageTintList", "setMax", "setProgress", "setProgressTintList",
+                "setProgressBackgroundTintList", "setThumbTintList", "setOnSeekBarChangeListener", "setIndeterminate",
+                "setIndeterminateTintList", "setOutlineProvider", "setRoundRect"));
+        final Set<String> ofAGround = new HashSet<>(Arrays.asList("setShape", "setCornerRadius", "setStroke",
+                                                                  "setColor"));
+        final Pattern[] calls = {Pattern.compile("\\.((?:set|add)[A-Z]\\w*|mark\\w*)\\("),
+                                 Pattern.compile("(?<![\\w.])((?:set|add)[A-Z]\\w*)\\(")};
+        final Pattern style = Pattern.compile("R\\.style\\.(\\w+)");
+        final Set<String> styles = new TreeSet<>();
+        for (final String part : parts)
+        {
+            for (final Pattern call : calls)
+            {
+                final Matcher set = call.matcher(part);
+                while (set.find())
+                {
+                    final String name = set.group(1);
+                    assertTrue("a call on a view of Chat wallpaper that the drawing in place does not know: " + name,
+                               sets.containsKey(name) || neverKept.contains(name) || ofAGround.contains(name));
+                    for (final String property : sets.getOrDefault(name, new String[0]))
+                    {
+                        assertTrue(name + " sets the " + property, compared.containsKey(property));
+                    }
+                }
+            }
+            final Matcher named = style.matcher(part);
+            while (named.find())
+            {
+                styles.add(named.group(1).replace('_', '.'));
+            }
+        }
+        assertEquals(new TreeSet<>(Arrays.asList("TextAppearance.KQ.Air.BodyStrong",
+                                                 "TextAppearance.KQ.Air.CaptionStrong",
+                                                 "TextAppearance.KQ.Air.LabelRegular", "TextAppearance.KQ.Body",
+                                                 "TextAppearance.KQ.Caption", "TextAppearance.KQ.Heading",
+                                                 "TextAppearance.KQ.Label", "Widget.KQ.Air.Button",
+                                                 "Widget.KQ.Air.Button.Ink")), styles);
+        itemsKnown(styles, compared);
     }
 
     /**
@@ -587,12 +732,49 @@ public class AppearanceFocusWiringTest
         final String flat = bare(screen);
         assertEquals("buildAt(AirFocusKeep.keys(AirFocusKeep.keyNow(findViewById(R.id.air_screen_root)),otherwise));",
                      code(screen, "private void build(@Nullable final String... otherwise)"));
-        assertInOrder(code(screen, "private void buildAt(@Nullable final String... focus)"),
-                      "finalViewscreen=findViewById(R.id.air_screen_root);", "column.removeAllViews();",
-                      "drawChoice();", "AirFocusKeep.restore(screen,focus);");
-        // The tiles and the lines drawn again on their own (a slider, a photo's work) keep it too.
+        // KHANDAQ (APP-15 level 5h): the column drawn anew and laid in place, the focus given only where it moved.
+        final String built = code(screen, "private void buildAt(@Nullable final String... focus)");
+        assertInOrder(built, "finalViewscreen=findViewById(R.id.air_screen_root);",
+                      "finalLinearLayoutdrawn=newLinearLayout(this);",
+                      "AirScreenKit.addSection(drawn,null,null,preview,fit);", "drawChoice();",
+                      "AirFocusKeep.redraw(column,drawn);", "preview=AirFocusKeep.standing(preview);fit=AirFocusKeep"
+                                                            + ".standing(fit);tiles=AirFocusKeep.standing(tiles);",
+                      "AirFocusKeep.restoreInPlace(screen,focus);");
+        assertFalse("no part of the column drawn anew", built.contains("removeAllViews"));
+        assertFalse("every section in the new drawing", built.contains("addSection(column,"));
+        // The tiles and the lines drawn again on their own (a slider, a photo's work) keep it too, in place.
         assertEquals("finalViewscreen=findViewById(R.id.air_screen_root);finalStringheld=AirFocusKeep.keyNow(screen);"
-                     + "drawChoice();AirFocusKeep.restore(screen,held);", code(screen, "private void showChoice()"));
+                     + "drawChoice();AirFocusKeep.restoreInPlace(screen,held);",
+                     code(screen, "private void showChoice()"));
+        final String choice = code(screen, "private void drawChoice()");
+        assertInOrder(choice, "onWallpaper(preview,model.written());", "showFit(lines);AirFocusKeep.redraw(fit,lines);",
+                      "drawn.addView(tiles(),", "AirFocusKeep.redraw(tiles,drawn);showBar();");
+        assertFalse("no line of the fit nor a tile drawn anew", choice.contains("removeAllViews"));
+        // The value a slider shows is the one standing, an earlier drawing's when it read the same.
+        assertTrue(flat.contains("AirFocusKeep.standing(value).setText(AirUi.isolatedValue(this,text));"));
+        // The groups of the tiles and of the colours of Solid colour, and Your photo, only lay out their views.
+        assertTrue(flat.contains("staticfinalclassGridextendsViewGroupimplementsAirFocusKeep.PlainGroup{"));
+        assertTrue(bare(read(JAVA + "AirColoursActivity.java")).contains(
+                "staticfinalclassFlowextendsViewGroupimplementsAirFocusKeep.PlainGroup{"));
+        final String row = read(JAVA + "AirSettingRow.java");
+        assertTrue(bare(row).contains("finalclassAirSettingRowextendsLinearLayoutimplementsAirFocusKeep.PlainGroup{"));
+        // A row with a switch is never laid in place: its tap and what TalkBack reads of it hold its switch.
+        assertEquals("returntoggle==null;", code(row, "public boolean plainNow()"));
+        // A row that stays takes each view it holds again from its new drawing, then points its chevron as it stands.
+        final String stood = code(row, "public void stoodFor(@NonNull final View fresh)");
+        final Matcher held = Pattern.compile("private (?:LinearLayout|TextView|ImageView) (\\w+);").matcher(row);
+        int views = 0;
+        while (held.find())
+        {
+            final String part = held.group(1);
+            assertTrue("AirSettingRow takes its " + part + " again from a new drawing",
+                       stood.contains(part + "=AirFocusKeep.standing(drawn." + part + ");")
+                       || stood.contains(part + "=drawn." + part + "!=null?AirFocusKeep.standing(drawn." + part
+                                         + "):null;"));
+            views++;
+        }
+        assertEquals("the views AirSettingRow holds", 9, views);
+        assertTrue(stood.endsWith("dangerous=drawn.dangerous;dropdown=drawn.dropdown;pointChevron();"));
         assertEquals("changed(key,choice,()->null);",
                      code(screen, "private void changed(@NonNull final String key, @NonNull final Runnable choice)"));
         assertEquals("photoFailed=false;lastChosen=key;choice.run();build(key,then.get());",
@@ -658,7 +840,8 @@ public class AppearanceFocusWiringTest
         final String words = settings.substring(contract, settings.indexOf("\n\n", contract));
         for (final String screen : new String[]{"Appearance", "Interface size", "Your colours", "Chat wallpaper",
                                                 "Sound set", "the screen of an import", "1.5 s", "AppearanceFocusTest",
-                                                "ImportFocusTest", "ColoursFocusTest", "AppearanceFocusDeviceTest"})
+                                                "ImportFocusTest", "ColoursFocusTest", "WallpaperFocusTest",
+                                                "WallpaperKeyboardFocusTest", "AppearanceFocusDeviceTest"})
         {
             assertTrue(screen, words.contains(screen));
         }

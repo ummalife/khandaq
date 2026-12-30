@@ -4,11 +4,16 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.Filetransfer;
@@ -39,6 +44,8 @@ import java.util.concurrent.ExecutorService;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.view.ViewCompat;
 import androidx.preference.PreferenceManager;
 
 /**
@@ -923,5 +930,329 @@ public final class OldAndroidProfile
             }
         }
         return null;
+    }
+
+    // ---- the focus on Chat wallpaper (APP-15 level 5h) ----
+
+    /** The width of a column of the rows here, in pixels: a phone's. */
+    private static final int ROWS_WIDE = 720;
+    private static final String WALLPAPER = "wallpaper:";
+
+    /** Chat wallpaper of the chat with the contact, as its dossier opens it: Solid colour among its tiles. */
+    public static Intent chatWallpaper(final Context from)
+    {
+        return AirWallpaperActivity.forChat(from, AirWallpapers.personChat(CONTACT), null);
+    }
+
+    /** The place of a tile of the chat's Chat wallpaper: a pattern's (KqBackgroundTokens.ORDER), or "solid". */
+    public static int wallpaperTile(@NonNull final String name)
+    {
+        return "solid".equals(name) ? AirWallpapers.TILE_SOLID
+                                    : AirWallpapers.TILE_FIRST_PATTERN + Arrays.asList(KqBackgroundTokens.ORDER)
+                                            .indexOf(name);
+    }
+
+    /**
+     * The control of Chat wallpaper by its key (AirFocusKeep) without its screen's part, "tile:N" a tile by its place,
+     * "photo" Your photo, "swatch:N" a colour of Solid colour, "setting:S" a slider; null when none is shown.
+     */
+    @Nullable
+    public static View wallpaperControl(@NonNull final Activity screen, @NonNull final String what)
+    {
+        return keyedIn(screen.getWindow().getDecorView(), WALLPAPER + what);
+    }
+
+    @Nullable
+    private static View keyedIn(@NonNull final View view, @NonNull final String key)
+    {
+        if (key.equals(AirFocusKeep.keyOf(view)))
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                final View found = keyedIn(((ViewGroup) view).getChildAt(i), key);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * What {@code view} is on Chat wallpaper, by its key: "the tile Honeycomb" (a pattern by its name in English,
+     * "Solid colour"), "Your photo", "the swatch N", "the slider S"; else its class; "nowhere" for none.
+     */
+    public static String wallpaperIs(@NonNull final Activity screen, @Nullable final View view)
+    {
+        if (view == null)
+        {
+            return "nowhere";
+        }
+        final String key = AirFocusKeep.keyOf(view);
+        if (key == null || !key.startsWith(WALLPAPER))
+        {
+            return view.getClass().getSimpleName();
+        }
+        final String what = key.substring(WALLPAPER.length());
+        if (what.startsWith("tile:"))
+        {
+            final int place = Integer.parseInt(what.substring("tile:".length()));
+            if (place == AirWallpapers.TILE_SOLID)
+            {
+                return "the tile Solid colour";
+            }
+            final String pattern = KqBackgroundTokens.ORDER[place - AirWallpapers.TILE_FIRST_PATTERN];
+            return "the tile " + Character.toUpperCase(pattern.charAt(0)) + pattern.substring(1);
+        }
+        if ("photo".equals(what))
+        {
+            return "Your photo";
+        }
+        if (what.startsWith("swatch:"))
+        {
+            return "the swatch " + what.substring("swatch:".length());
+        }
+        return what.startsWith("setting:") ? "the slider " + what.substring("setting:".length()) : what;
+    }
+
+    /**
+     * What a view TalkBack's focus came to is on Chat wallpaper, by the first text and the description of the event it
+     * told: the control shown that says those words (wallpaperIs), else the words themselves.
+     */
+    public static String wallpaperSays(@NonNull final Activity screen, @Nullable final CharSequence text,
+                                       @Nullable final CharSequence description)
+    {
+        final CharSequence said = description != null && description.length() > 0 ? description : text;
+        final View found = said == null ? null : saying(screen.getWindow().getDecorView(), said.toString());
+        return found != null ? wallpaperIs(screen, found) : "'" + said + "'";
+    }
+
+    /** The control of Chat wallpaper under {@code view} described by {@code words}, or titled so (Your photo). */
+    @Nullable
+    private static View saying(@NonNull final View view, @NonNull final String words)
+    {
+        final String key = AirFocusKeep.keyOf(view);
+        if (key != null && key.startsWith(WALLPAPER))
+        {
+            final CharSequence described = view.getContentDescription();
+            if (described != null ? words.contentEquals(described) : labelled(view, words) != null)
+            {
+                return view;
+            }
+        }
+        if (view instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
+            {
+                final View found = saying(((ViewGroup) view).getChildAt(i), words);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A photo's work under way on Chat wallpaper: the count of its steps as the worker keeps it (KqPhotoWork.busy),
+     * and the screen drawn as after a step given to it (a blur), its ring on Your photo.
+     */
+    public static void photoWorkGoesOn(@NonNull final Activity screen)
+    {
+        ReflectionHelpers.setField(ReflectionHelpers.getField(screen, "work"), "busy", 1);
+        ReflectionHelpers.callInstanceMethod(screen, "showChoice");
+    }
+
+    /** The photo's work done: its count at none, and the screen told as the worker tells it then (KqPhotoWork.done). */
+    public static void photoWorkEnds(@NonNull final Activity screen)
+    {
+        ReflectionHelpers.setField(ReflectionHelpers.getField(screen, "work"), "busy", 0);
+        ((KqPhotoWork.Listener) screen).shown();
+    }
+
+    /** Whether Your photo shown on Chat wallpaper holds the ring of the work. */
+    public static boolean photoRing(@NonNull final Activity screen)
+    {
+        final View row = wallpaperControl(screen, "photo");
+        if (row instanceof ViewGroup)
+        {
+            for (int i = 0; i < ((ViewGroup) row).getChildCount(); i++)
+            {
+                if (((ViewGroup) row).getChildAt(i) instanceof ProgressBar)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether the value the row of a slider of Chat wallpaper shows is the one the slider says (its state description,
+     * as the screen isolates it); else both.
+     */
+    public static String sliderShows(@NonNull final Activity screen, @NonNull final String setting)
+    {
+        final SeekBar slider = (SeekBar) wallpaperControl(screen, "setting:" + setting);
+        // The row of a slider: its line (the name, the value), then its track (minus, the slider, plus).
+        final ViewGroup row = (ViewGroup) ((View) slider.getParent()).getParent();
+        final TextView value = (TextView) ((ViewGroup) row.getChildAt(0)).getChildAt(1);
+        final CharSequence says = ViewCompat.getStateDescription(slider);
+        final String shown = String.valueOf(value.getText());
+        return shown.equals(AirUi.isolatedValue(screen, String.valueOf(says)))
+               ? "its value shown is the one it says" : "its value shown is " + shown + ", it says " + says;
+    }
+
+    /**
+     * A row of the settings ("Row", AirSettingRow) shown with {@code over} drawn over it, and drawn again in place
+     * (AirFocusKeep.redraw, as Chat wallpaper draws Your photo) with {@code overNew} over its new drawing: "it stays"
+     * or "drawn anew".
+     */
+    public static String rowDrawnAgainWith(@NonNull final Context context, @Nullable final Drawable over,
+                                           @Nullable final Drawable overNew)
+    {
+        final AirSettingRow row = new AirSettingRow(context, "Row", true);
+        row.setForeground(over);
+        final LinearLayout shown = rows(context, row);
+        final AirSettingRow next = new AirSettingRow(context, "Row", true);
+        next.setForeground(overNew);
+        AirFocusKeep.redraw(shown, rows(context, next));
+        return shown.getChildAt(0) == row ? "it stays" : "drawn anew";
+    }
+
+    /**
+     * A row of the settings with the value {@code was}, shown in a column {@code wide} pixels wide, drawn again in
+     * place with the value {@code now}: whether it stays, and where its value shows, and which.
+     */
+    public static String rowWithAValueDrawnAgain(@NonNull final Context context, @NonNull final String was,
+                                                 @NonNull final String now, final int wide)
+    {
+        final AirSettingRow row = new AirSettingRow(context, "Title", true);
+        row.setValue(was);
+        final LinearLayout shown = rows(context, row);
+        lay(shown, wide);
+        final AirSettingRow next = new AirSettingRow(context, "Title", true);
+        next.setValue(now);
+        AirFocusKeep.redraw(shown, rows(context, next));
+        lay(shown, wide);
+        final ViewGroup standing = (ViewGroup) shown.getChildAt(0);
+        return (standing == row ? "it stays" : "drawn anew") + "; its value " + valueOf(standing, was, now);
+    }
+
+    /**
+     * A row of the settings that opens something, shown on a screen from right to left and drawn again in place:
+     * whether it stays, and where its chevron points.
+     */
+    public static String rowFromRightToLeftDrawnAgain(@NonNull final Context context)
+    {
+        final AirSettingRow row = new AirSettingRow(context, "Title", true);
+        final LinearLayout shown = rows(context, row);
+        shown.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        lay(shown, ROWS_WIDE);
+        AirFocusKeep.redraw(shown, rows(context, new AirSettingRow(context, "Title", true)));
+        lay(shown, ROWS_WIDE);
+        final ViewGroup standing = (ViewGroup) shown.getChildAt(0);
+        ImageView chevron = null;
+        for (int i = 0; i < standing.getChildCount(); i++)
+        {
+            final View part = standing.getChildAt(i);
+            if (part instanceof ImageView && part.getVisibility() == View.VISIBLE)
+            {
+                chevron = (ImageView) part;
+            }
+        }
+        final float turn = chevron == null ? Float.NaN : chevron.getRotation();
+        return (standing == row ? "it stays" : "drawn anew") + "; its chevron "
+               + (turn == 90f ? "to the left" : turn == -90f ? "to the right" : turn == 0f ? "down" : "nowhere");
+    }
+
+    /**
+     * A row of the settings with a switch, on, drawn again in place: whether it stays, and whether a tap on the row
+     * shown turns the switch shown.
+     */
+    public static String rowWithASwitchDrawnAgain(@NonNull final Context context)
+    {
+        final AirSettingRow row = new AirSettingRow(context, "Title", false);
+        row.withSwitch(true, (button, checked) -> {
+        });
+        final LinearLayout shown = rows(context, row);
+        final AirSettingRow next = new AirSettingRow(context, "Title", false);
+        next.withSwitch(true, (button, checked) -> {
+        });
+        AirFocusKeep.redraw(shown, rows(context, next));
+        final ViewGroup standing = (ViewGroup) shown.getChildAt(0);
+        SwitchCompat toggle = null;
+        for (int i = 0; i < standing.getChildCount(); i++)
+        {
+            if (standing.getChildAt(i) instanceof SwitchCompat)
+            {
+                toggle = (SwitchCompat) standing.getChildAt(i);
+            }
+        }
+        final boolean before = toggle != null && toggle.isChecked();
+        standing.performClick();
+        final boolean after = toggle != null && toggle.isChecked();
+        return (standing == row ? "it stays" : "drawn anew") + "; a tap "
+               + (before != after ? "turns the switch shown" : "leaves the switch shown as it was");
+    }
+
+    /** A column of the rows {@code each}, as wide as it is laid out. */
+    private static LinearLayout rows(@NonNull final Context context, @NonNull final View... each)
+    {
+        final LinearLayout column = new LinearLayout(context);
+        column.setOrientation(LinearLayout.VERTICAL);
+        for (final View row : each)
+        {
+            column.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                              ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return column;
+    }
+
+    /** {@code view} measured {@code wide} pixels wide and laid out so. */
+    private static void lay(@NonNull final View view, final int wide)
+    {
+        view.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.EXACTLY),
+                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, wide, view.getMeasuredHeight());
+    }
+
+    /**
+     * Where the value of a row of the settings shows: "beside the title", on a line of its own "under the title", or
+     * "nowhere"; and which, "the old value" ({@code was}), "the new value" ({@code now}) or its words.
+     */
+    private static String valueOf(@NonNull final ViewGroup row, @NonNull final String was, @NonNull final String now)
+    {
+        String beside = null;
+        String under = null;
+        for (int i = 0; i < row.getChildCount(); i++)
+        {
+            final View part = row.getChildAt(i);
+            if (part instanceof TextView && part.getVisibility() == View.VISIBLE)
+            {
+                beside = String.valueOf(((TextView) part).getText());
+            }
+            else if (part instanceof LinearLayout)
+            {
+                // The words of the row: the title first, then the value under it and the line under the title.
+                for (int j = 1; j < ((ViewGroup) part).getChildCount(); j++)
+                {
+                    final View line = ((ViewGroup) part).getChildAt(j);
+                    if (line instanceof TextView && line.getVisibility() == View.VISIBLE)
+                    {
+                        under = String.valueOf(((TextView) line).getText());
+                    }
+                }
+            }
+        }
+        final String words = beside != null ? beside : under;
+        final String which = now.equals(words) ? "the new value" : was.equals(words) ? "the old value" : words;
+        return beside != null ? "beside the title, " + which : under != null ? "under the title, " + which : "nowhere";
     }
 }

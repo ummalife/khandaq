@@ -386,7 +386,8 @@ keeps addresses in a plain file, as it keeps its history.
 The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector of `addresses`, `requests`, `answers` and
 `schedules`; Android runs them against what it does today (`WakeVectorsTest`, section 1), and `routeAbility`,
 `addressChoice`, `giving` and `routeKeeping` too (`PushRoutesVectorsTest`, section 10), and so does iOS
-(`PushRoutesVectorsTests`, section 9). Android runs `placing` too (`PushRoutesVectorsTest`, `WakePlacing`).
+(`PushRoutesVectorsTests`, section 9). Android and iOS run `placing` too, each against its `WakePlacing`
+(`PushRoutesVectorsTest`, `WakeVectorsTests`).
 
 ## 7. Decisions (the lead, 14 December 2026)
 
@@ -473,6 +474,21 @@ it too (P6). The push extension is given nothing of the second space (P9): the l
 back I10's items ".2" (its `M`, the senders it allows, its level) in the Keychain group shared with the extension, which
 would tell anyone who copies the device's data that a second space exists. Their reading in the extension stays, and
 finds nothing; so a wake of the second space looks like the main space's generic one, as on Android.
+
+P9 on iOS (SEC-05, 30 December 2026): the app is the second space's process, and what a push shows is its to decide only
+while it is in front, in `willPresent`, which shows nothing of a push there (SOUNDS.md: the app rings itself as a
+message comes over Tox). With the switch on and the second space open, `SpaceWake.front` places such a push by the whole
+table (`WakePlacing`, the port of `place_wake`, held to `placing` in `WakeVectorsTests`): its preview opens under the
+second space's `M`, from a sender it allows, or under no key of this process, and the main space counts as Off by its
+push (`OCTPushPreview.ownPushOff`). A wake placed as the main space's posts that space's generic notification
+(`SpaceWake.mainWake`): "Khandaq", "New message", with no tag, no category and no badge, the next one in its place; it
+shows in front, stays when the second space closes and opens nothing in it, and rings by the main space's set and Busy,
+which the extension keeps, in silence during a call and within the burst limit (`AlertAudioPlayer`). Any other wake
+shows nothing of the push, as before: the second space's core runs in front and the push wakes it, so its message comes
+over Tox and rings once, as Android's running core is only woken (`WakePush.decide`). Nothing the extension made of the
+push shows, so a preview the main space's `M` opened stays out of the second space (`SpaceWakeTests`). In the
+background, and in front while the app is not active, the extension places every wake as the main space's (I4); the main
+space in front shows nothing of a push, as before.
 
 ## 10. Android
 

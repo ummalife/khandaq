@@ -287,6 +287,24 @@ final class AirUi
         return true;
     }
 
+    /**
+     * KHANDAQ (APP-15 level 6): the words under {@code anchor} as {@link #sayUnder} shows them, on the same line, and
+     * not said: a screen drawn again in place shows a failure as it stands, and says it only after the tap that
+     * brought it (the card of a link). False when no column holds the anchor.
+     */
+    static boolean showUnder(@Nullable final View anchor, final CharSequence text, final boolean failed)
+    {
+        final TextView line = lineUnder(anchor, true);
+        if (line == null)
+        {
+            return false;
+        }
+        line.setText(text);
+        line.setTextColor(color(line.getContext(), failed ? R.color.kq_danger : R.color.kq_ink_2));
+        line.setVisibility(View.VISIBLE);
+        return true;
+    }
+
     /** Takes the words under {@code anchor} away, when there are any: the field changed, or it went through. */
     static void endUnder(@Nullable final View anchor)
     {

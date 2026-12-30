@@ -7,8 +7,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
@@ -145,7 +147,11 @@ public final class LinkCardActivity extends AirScreenActivity
     {
         handler.removeCallbacks(selfPoll);
         model = new LinkCardModel(text, LinkRouter::relationOf, LinkRouter::ownPublicKey, appActions);
-        render();
+        // KHANDAQ (APP-15 level 6): another link is a new card, drawn anew whole (render draws in place): the control
+        // in the place of the focus is a new view and is given the focus, and TalkBack reads it as on a new screen.
+        final String held = AirFocusKeep.keyNow(column);
+        column.removeAllViews();
+        render(held);
         if (model.link().isPerson() && LinkRouter.ownPublicKey() == null)
         {
             // Our own link cannot be told from another's until Tox gives our ID: ask again until it does.
@@ -168,33 +174,41 @@ public final class LinkCardActivity extends AirScreenActivity
     }
 
     /**
-     * KHANDAQ (APP-13 a2, docs/SPOKEN.md section 4): the card is drawn anew whole, and the focus TalkBack or a keyboard
-     * held on one of its controls ({@code held}, its key) goes to the control of the same key in the new drawing once
-     * it is laid out (AirFocusKeep): Add gives it to Open chat, Show the ID to Hide the ID. It went with the old views.
+     * KHANDAQ (APP-13 a2, APP-15 level 6; docs/SPOKEN.md section 4): the card is drawn into a new column, which is laid
+     * over the one shown in place (AirFocusKeep.redraw): a control that reads and looks as before stays as it is, with
+     * the focus TalkBack or a keyboard held on it, and is not said again; a control that changed is drawn anew, and the
+     * focus that stood on one of the controls ({@code held}, its key) goes to the control of the same key once it is
+     * laid out (AirFocusKeep.restoreInPlace): Add gives it to Open chat, Show the ID to Hide the ID. The button and the
+     * line of the relation are those that stand.
      */
     private void render(@Nullable final String held)
     {
-        column.removeAllViews();
+        final LinearLayout drawn = new LinearLayout(this);
+        drawn.setOrientation(LinearLayout.VERTICAL);
         actionButton = null;
         stateLine = null;
         final String forced = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_MESSAGE);
         final KhandaqLink.Decision decision = model.decision();
         if (forced != null && decision.action != KhandaqLink.Do.SHOW_CARD)
         {
-            renderError(forced, true);
+            renderError(drawn, forced, true);
         }
         else if (decision.action == KhandaqLink.Do.SHOW_CARD)
         {
-            renderCard(decision);
+            renderCard(drawn, decision);
         }
         else
         {
-            renderError(decision.message, false);
+            renderError(drawn, decision.message, false);
         }
-        AirFocusKeep.restore(column, held);
+        AirFocusKeep.redraw(column, drawn);
+        actionButton = actionButton == null ? null : AirFocusKeep.standing(actionButton);
+        stateLine = stateLine == null ? null : AirFocusKeep.standing(stateLine);
+        AirFocusKeep.restoreInPlace(column, held);
     }
 
-    private void renderCard(final KhandaqLink.Decision decision)
+    /** The card of the link of a person or a group, drawn into {@code into}. */
+    private void renderCard(@NonNull final LinearLayout into, final KhandaqLink.Decision decision)
     {
         final KhandaqLink.Result link = decision.link;
         final TextView name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
@@ -224,8 +238,7 @@ public final class LinkCardActivity extends AirScreenActivity
         });
         final int status = statusLine(decision.state);
         stateLine = status == 0 ? null : AirScreenKit.body(this, getString(status));
-        AirScreenKit.addSection(column, null, null, name, fromLink, label, AirScreenKit.leading(toggle), id,
-                                stateLine);
+        AirScreenKit.addSection(into, null, null, name, fromLink, label, AirScreenKit.leading(toggle), id, stateLine);
 
         if (decision.actions.isEmpty())
         {
@@ -238,15 +251,19 @@ public final class LinkCardActivity extends AirScreenActivity
         button.setEnabled(!model.busy());
         button.setOnClickListener(v -> onAction(action));
         actionButton = button;
-        AirScreenKit.addSection(column, null, null, button);
+        AirScreenKit.addSection(into, null, null, button);
         if (model.failure() != null)
         {
-            AirUi.sayUnder(button, model.failure(), true);
+            // KHANDAQ (APP-15 level 6): shown as it stands, not said: onAction says it after the tap that brought it.
+            AirUi.showUnder(button, model.failure(), true);
         }
     }
 
-    /** The words of a refusal; a look's (kind a) has no "Enter an ID yourself", which is for a person's link. */
-    private void renderError(@Nullable final String message, final boolean look)
+    /**
+     * The words of a refusal, drawn into {@code into}; a look's (kind a) has no "Enter an ID yourself", which is for a
+     * person's link.
+     */
+    private void renderError(@NonNull final LinearLayout into, @Nullable final String message, final boolean look)
     {
         final TextView words = AirScreenKit.body(this, getString(errorText(message)));
         words.setTextColor(AirUi.color(this, R.color.kq_ink));
@@ -264,7 +281,7 @@ public final class LinkCardActivity extends AirScreenActivity
             button = AirScreenKit.button(this, getString(R.string.link_error_update_app), true);
             button.setOnClickListener(v -> openStorePage());
         }
-        AirScreenKit.addSection(column, null, null, words, button == null ? null : AirScreenKit.leading(button));
+        AirScreenKit.addSection(into, null, null, words, button == null ? null : AirScreenKit.leading(button));
     }
 
     /**
@@ -376,24 +393,39 @@ public final class LinkCardActivity extends AirScreenActivity
     {
         // The control the focus stood on at the tap, before Off can take a keyboard's from it.
         final String held = AirFocusKeep.keyNow(column);
-        if (actionButton != null)
+        final TextView tapped = actionButton;
+        if (tapped != null)
         {
             // Off from the tap until the result: a second tap cannot ask twice.
-            actionButton.setEnabled(false);
+            tapped.setEnabled(false);
         }
-        if (!model.tap(action))
-        {
-            render(held);
-            return;
-        }
-        if (KhandaqLink.ACTION_OPEN_CHAT.equals(action) || KhandaqLink.ACTION_OPEN_GROUP.equals(action))
+        final boolean ran = model.tap(action);
+        if (ran && (KhandaqLink.ACTION_OPEN_CHAT.equals(action) || KhandaqLink.ACTION_OPEN_GROUP.equals(action)))
         {
             finish();
             return;
         }
+        if (tapped != null && !model.busy())
+        {
+            // KHANDAQ (APP-15 level 6): done at once (Add), so on again before the drawing: a button that reads as
+            // before stays as it is, with TalkBack's focus on it, and a keyboard's, which Off took, comes back to it.
+            tapped.setEnabled(true);
+        }
         render(held);
+        if (!ran)
+        {
+            return;
+        }
+        final String failure = model.failure();
+        if (failure != null)
+        {
+            // KHANDAQ (APP-15 level 6): said once, after the drawing, under the button that stands; the drawings after
+            // show it as it stands and do not say it again.
+            AirUi.sayUnder(actionButton, failure, true);
+            return;
+        }
         final TextView line = stateLine;
-        if (KhandaqLink.ACTION_ADD_CONTACT.equals(action) && model.failure() == null && line != null)
+        if (KhandaqLink.ACTION_ADD_CONTACT.equals(action) && line != null)
         {
             // KHANDAQ (APP-13 a2, docs/SPOKEN.md section 4): the line of the relation says "Request sent" once, as it
             // shows it, in place of an announcement: after the new drawing, whose first frame gives the focus back to

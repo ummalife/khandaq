@@ -57,7 +57,7 @@ document gets fixed.
    the burst clock of docs/SOUNDS.md rule 4. Files never mention anyone, so a file alone is always quiet; the caption
    of an album is a text and mentions as one. A caption that came in the fields of its file's BEGIN
    (docs/LARGE-FILES.md 11.4) makes no notification of its own: when it mentions us, the notification of its file is
-   that of a mention.
+   that of a mention. An album whose caption mentions us notifies once, as a mention (DESIGN-media-albums.md 5.5).
 4. **What still notifies** with the switch on, by the rules that hold without it (mutes, levels, the chat on the
    screen):
    - a message that mentions us, in every group, Khandaq Community included (in Khandaq Community a mention still

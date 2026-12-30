@@ -623,6 +623,13 @@ photos, and those show on the album.
   caption on the next line. Later rows of the album change that notification silently (Android: the
   chat's own notification, `HelperMsgNotification.java:96-121`; iOS: the same request identifier;
   the desktop: no new alert), or nothing when it is gone.
+- **With Only when someone mentions you on** (docs/DESIGN-group-mentions-hidden.md section 2), a row
+  of an album that the switch keeps quiet (rule 3 there) passes no album gate: the first row that
+  mentions us posts the album's one notification, that of a mention, and a later row changes it
+  silently. So an album whose caption mentions us, in the fields of the BEGIN of its last item
+  (docs/LARGE-FILES.md 11.4) or as a text, notifies once, as a mention, and an album that mentions
+  nobody notifies nobody. In the chat on the screen (rule 5 there) and with the switch off, an album
+  notifies as above.
 - The tray, the band and the chat list say the same: the caption, else "Album: 5 photos"; in a group
   after "Name: ". The chat list draws the kit's glyph of an album (`images`) before them, whatever it
   holds, and a screen reader hears what the album holds before its caption, "Album: 5 photos: The sea

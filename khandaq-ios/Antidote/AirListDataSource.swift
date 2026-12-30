@@ -961,6 +961,8 @@ private extension AirListDataSource {
         if line.style == .hint && reach == .pending {
             preview = String(localized: "air_hint_request_sent")
         }
+        // KHANDAQ (inbox #285, docs/CHATLIST-LINE.md rule 8): the mark of the message the line shows, as for a group.
+        let shown = ChatListContent.shownLastMessage(in: chat)
 
         return AirEntry(id: chat.uniqueIdentifier,
                         kind: .direct,
@@ -968,7 +970,7 @@ private extension AirListDataSource {
                         reach: reach,
                         preview: preview,
                         previewStyle: line.style,
-                        lastDelivery: delivery(of: chat.lastMessage, isGroup: false, personOnline: reach.isLive, seenBy: friend),
+                        lastDelivery: delivery(of: shown, isGroup: false, personOnline: reach.isLive, seenBy: friend),
                         timeText: timeText(for: chat),
                         activity: chat.lastActivityDateInterval,
                         transitCount: reach.messagesInTransit(undelivered: transitCount),

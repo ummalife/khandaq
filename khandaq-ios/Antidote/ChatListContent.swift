@@ -290,21 +290,47 @@ enum ChatListContent {
 
     /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the newest message the row of `chat` shows:
     /// its last one, unless that is of a member hidden here, then the newest of the others.
+    /// KHANDAQ (inbox #285, docs/CHATLIST-LINE.md rule 8, version 3): in a chat with a person, the message its
+    /// conversation shows last while the last one is a text of the person that came late (cameLate). The chat keeps the
+    /// message that came last, by which the badges and the dot of the iPad tell what is unread, and a late text stands
+    /// at the second it says, before messages that came before it. The row showed a text of 29.11 that came again in
+    /// late December, with its time, over our text after it.
     static func shownLastMessage(in chat: OCTChat) -> OCTMessageAbstract? {
+        guard let last = chat.lastMessage else {
+            return nil
+        }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): nor a message past its end, as after a delete. KHANDAQ (GRP-16
         // stage 3; task 50, docs/LONG-TEXTS.md 7.4): nor a part of a whole after its first: the whole stands at its
         // first part, which shows its words, as in the conversation (GroupWholeShown).
-        guard let last = chat.lastMessage,
-              (chat.isGroup && AirHiddenMembers.hides(last)) || GroupWholeShown.isHidden(last)
-                  || AutoDeleteSweeper.isHidden(last),
-              let realm = chat.realm else {
-            return chat.lastMessage
+        let hidden = (chat.isGroup && AirHiddenMembers.hides(last)) || GroupWholeShown.isHidden(last)
+            || AutoDeleteSweeper.isHidden(last)
+        let late = !hidden && cameLate(last, in: chat)
+        guard hidden || late, let realm = chat.realm else {
+            return last
         }
-        let all = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
+        var all = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
+        if late {
+            // The rows from the place of the late text on: one that stands before it is not the last.
+            all = NSCompoundPredicate(andPredicateWithSubpredicates: [
+                all, NSPredicate(format: "sortTimestamp >= %@", NSNumber(value: last.sortTimestamp)),
+            ])
+        }
         let shown = GroupWholeShown.shown(AutoDeleteSweeper.shown(chat.isGroup ? AirHiddenMembers.shown(all) : all))
         return OCTMessageAbstract.objects(in: realm, with: shown)
             .sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
             .firstObject() as? OCTMessageAbstract
+    }
+
+    /// KHANDAQ (inbox #285, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): whether `message`, the last of `chat`, is a text of
+    /// its person that came late: it stands at the second it says, more than kOCTLiveTextWindow before it came
+    /// (OCTRealmManager sortTimestampOfTextWrittenInSecond), so that messages which came before it may stand after it.
+    /// A text that came live stands where it came.
+    private static func cameLate(_ message: OCTMessageAbstract, in chat: OCTChat) -> Bool {
+        guard !chat.isGroup, message.messageText != nil, !message.isOutgoing() else {
+            return false
+        }
+        let place = message.sortTimestamp > 0 ? message.sortTimestamp : message.dateInterval
+        return message.dateInterval - place > kOCTLiveTextWindow
     }
 
     /// KHANDAQ (redesign v2, C02; on Android AirRowPreview): the member a group's row names before its preview: the

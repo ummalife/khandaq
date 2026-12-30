@@ -102,10 +102,21 @@ final class ChatListLineTests: XCTestCase {
 /// KHANDAQ (task 54, docs/CHATLIST-LINE.md rules 3, 7 and 8): the line and the time of a row whose messages went, were
 /// past their end before the sweep took them, or were cleared, and the line of an album whose caption has no words, in
 /// a profile of the test's own.
+/// KHANDAQ (inbox #285, rule 8, version 3): the line, the time and the mark of the row of a chat with a person whose
+/// last message is a text of theirs that came late, by the order of the conversation; the place of the row, its count
+/// and the badge of the app by when that text came.
 final class ChatListLineTimeTests: XCTestCase {
     private var directory: URL?
-    /// What the iPad's list holds weakly, kept for the test.
+    /// What the lists hold weakly, kept for the test.
     private var kept: [AnyObject] = []
+    private var savedFilter = AirFilter.all
+
+    override func setUp() {
+        super.setUp()
+        // Every row of the phone's list.
+        savedFilter = AirFilter.current
+        AirFilter.current = .all
+    }
 
     override func tearDown() {
         kept = []
@@ -113,6 +124,7 @@ final class ChatListLineTimeTests: XCTestCase {
             try? FileManager.default.removeItem(at: directory)
         }
         directory = nil
+        AirFilter.current = savedFilter
         super.tearDown()
     }
 
@@ -241,6 +253,90 @@ final class ChatListLineTimeTests: XCTestCase {
                        ChatListContent.Preview(text: holds, kind: .message, glyph: .images), "an item came last")
     }
 
+    // MARK: - A text of the person that came late
+
+    /// A text of the person comes now and says a second a month back, after our text of an hour ago: the conversation
+    /// shows it at that second, before ours, and the row says on the phone and on the iPad what it said before the text
+    /// came: our text, its time and its mark. The chat keeps the text as its last message and its place by when it
+    /// came. A row showed a text of 29.11 that came again in late December, with its time, over our text after it.
+    func testALateTextOfThePersonLeavesTheRowToOurTextThatStandsAfterIt() throws {
+        let realmManager = try makeRealmManager()
+        let (chat, friend) = try makeChat(realmManager)
+        let now = Date().timeIntervalSince1970
+        let ours = try sendOurs("See you at one", at: now - 3_600, in: chat, realmManager)
+        let (list, table) = try ipadList(realmManager)
+        let before = try phoneEntry(of: chat, realmManager)
+        XCTAssertEqual(before.preview, "See you at one")
+        XCTAssertEqual(before.lastDelivery, .delivered)
+        let ipadBefore = try ipadRow(of: chat, in: list, table)
+        XCTAssertTrue(says(ipadBefore, "See you at one"), "the iPad's row does not show our text")
+        let ipadTime = list.dateText(for: chat)
+        XCTAssertEqual(ipadTime, timeText(ours.shownDate()))
+
+        let late = try receive("Are you coming?", writtenAt: now - 30 * 86_400, in: chat, from: friend, realmManager)
+        XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, late.uniqueIdentifier,
+                       "the chat's last message is not the one that came last")
+        XCTAssertLessThan(late.sortTimestamp, ours.sortTimestamp, "the text does not stand at the second it says")
+        let after = try phoneEntry(of: chat, realmManager)
+        XCTAssertEqual(after.activity, late.dateInterval, accuracy: 0.001, "the row lost the place the text gave it")
+
+        XCTAssertEqual(after.preview, before.preview, "the line of the phone")
+        XCTAssertEqual(after.timeText, before.timeText, "the time of the phone")
+        XCTAssertEqual(after.lastDelivery, before.lastDelivery, "the mark of the phone")
+        let ipadAfter = try ipadRow(of: chat, in: list, table)
+        XCTAssertTrue(says(ipadAfter, "See you at one"), "the line of the iPad")
+        XCTAssertEqual(list.dateText(for: chat), ipadTime, "the time of the iPad")
+    }
+
+    /// A text of the person that came late and says a second after our text stands after it, the last in the
+    /// conversation: the row shows it, with its time and no mark, on the phone and on the iPad.
+    func testALateTextOfThePersonThatStandsAfterOursIsTheLine() throws {
+        let realmManager = try makeRealmManager()
+        let (chat, friend) = try makeChat(realmManager)
+        let now = Date().timeIntervalSince1970
+        let ours = try sendOurs("See you at one", at: now - 3_600, in: chat, realmManager)
+        let late = try receive("On my way", writtenAt: now - 600, in: chat, from: friend, realmManager)
+        XCTAssertLessThan(late.sortTimestamp, late.dateInterval - 60, "the text came live")
+        XCTAssertGreaterThan(late.sortTimestamp, ours.sortTimestamp)
+
+        let entry = try phoneEntry(of: chat, realmManager)
+        let time = timeText(late.shownDate())
+        XCTAssertEqual(entry.preview, "On my way")
+        XCTAssertEqual(entry.timeText, time)
+        XCTAssertNil(entry.lastDelivery)
+        let (list, table) = try ipadList(realmManager)
+        let ipad = try ipadRow(of: chat, in: list, table)
+        XCTAssertTrue(says(ipad, "On my way"), "the line of the iPad")
+        XCTAssertEqual(list.dateText(for: chat), time)
+    }
+
+    /// The text that came late is unread and lifts its chat, as any message that comes does: its row counts it, the
+    /// badge of the app counts the chat, the iPad's row shows its dot, and the chat goes over one whose last message
+    /// came after our text and before the late one.
+    func testALateTextOfThePersonIsUnreadAndLiftsItsChat() throws {
+        let realmManager = try makeRealmManager()
+        let (chat, friend) = try makeChat(realmManager)
+        let (other, _) = try makeChat(realmManager, key: String(repeating: "D", count: 64))
+        let now = Date().timeIntervalSince1970
+        try sendOurs("See you at one", at: now - 3_600, in: chat, realmManager)
+        try sendOurs("Thank you", at: now - 600, in: other, realmManager)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        chat.lastReadDateInterval = now - 1_800
+        try realm.commitWriteTransaction()
+        let ids: [String] = [chat.uniqueIdentifier, other.uniqueIdentifier]
+        XCTAssertEqual(phoneEntries(realmManager).map { $0.id }.filter { ids.contains($0) },
+                       [other.uniqueIdentifier, chat.uniqueIdentifier])
+
+        try receive("Are you coming?", writtenAt: now - 30 * 86_400, in: chat, from: friend, realmManager)
+        let entries = phoneEntries(realmManager).filter { ids.contains($0.id) }
+        XCTAssertEqual(entries.map { $0.id }, ids, "the text did not lift its chat")
+        XCTAssertEqual(entries.first?.unreadCount, 1, "the row does not count the text")
+        XCTAssertTrue(try countsForTheBadge(chat, realmManager), "the badge of the app does not count the chat")
+        let (list, _) = try ipadList(realmManager)
+        XCTAssertTrue(list.chatShowsUnreadIndicator(for: chat), "the iPad's row shows no dot")
+    }
+
     // MARK: - A profile of its own
 
     private var noMessagesYet: ChatListContent.Preview {
@@ -257,10 +353,11 @@ final class ChatListLineTimeTests: XCTestCase {
                                                     encryptionKey: nil))
     }
 
-    private func makeChat(_ realmManager: OCTRealmManager) throws -> (OCTChat, OCTFriend) {
+    private func makeChat(_ realmManager: OCTRealmManager,
+                          key: String = String(repeating: "C", count: 64)) throws -> (OCTChat, OCTFriend) {
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.nickname = "QA L"
-        friend.publicKey = String(repeating: "C", count: 64)
+        friend.publicKey = key
         friend.capabilities2 = ""
         realmManager.add(friend)
         return (try XCTUnwrap(realmManager.getOrCreateChat(with: friend)), friend)
@@ -273,6 +370,31 @@ final class ChatListLineTimeTests: XCTestCase {
         return try XCTUnwrap(realmManager.addMessage(withText: text, type: .normal, chat: chat, sender: sender,
                                                      messageId: 0, msgv3HashHex: nil, sentPush: false, tssent: 0,
                                                      tsrcvd: 0))
+    }
+
+    /// A text of ours as objcTox stores one, sent at `time` and standing there, delivered: the chat's last message, and
+    /// its place in the list since then.
+    @discardableResult
+    private func sendOurs(_ text: String, at time: TimeInterval, in chat: OCTChat,
+                          _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let message = try send(text, in: chat, from: nil, realmManager)
+        place(message, at: time, realmManager)
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        message.messageText?.isDelivered = true
+        chat.lastActivityDateInterval = time
+        try realm.commitWriteTransaction()
+        return message
+    }
+
+    /// A text of `friend` that comes now and says it was written in the whole second of `time`, as
+    /// OCTSubmanagerChatsImpl stores one of theirs.
+    @discardableResult
+    private func receive(_ text: String, writtenAt time: TimeInterval, in chat: OCTChat, from friend: OCTFriend,
+                         _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        return try XCTUnwrap(realmManager.addMessage(withText: text, type: .normal, chat: chat, sender: friend,
+                                                     messageId: 0, msgv3HashHex: nil, sentPush: false,
+                                                     tssent: UInt32(time.rounded(.down)), tsrcvd: 0))
     }
 
     /// A message of `sender` in `chat` at `time`, outside the Realm until it is added.
@@ -306,6 +428,44 @@ final class ChatListLineTimeTests: XCTestCase {
                                         submanagerChats: chats, submanagerGroups: groups, submanagerObjects: objects)
         list.reloadRows()
         return (list, table)
+    }
+
+    /// The rows of the phone's list of chats over the profile of `realmManager`, in their order, as it builds them now.
+    private func phoneEntries(_ realmManager: OCTRealmManager) -> [AirEntry] {
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let groups = OCTSubmanagerGroupsMock()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(), tableView: UITableView(),
+                                     submanagerChats: chats, submanagerGroups: groups,
+                                     submanagerObjects: objects, submanagerFriends: friends)
+        kept += [chats, groups, objects, friends, list]
+        var entries: [AirEntry] = []
+        for (section, content) in list.snapshot.sections.enumerated() {
+            for row in content.items.indices {
+                if let entry = list.snapshot.entry(at: IndexPath(row: row, section: section)) {
+                    entries.append(entry)
+                }
+            }
+        }
+        return entries
+    }
+
+    /// The row of `chat` in the phone's list of chats over the profile of `realmManager`.
+    private func phoneEntry(of chat: OCTChat, _ realmManager: OCTRealmManager) throws -> AirEntry {
+        return try XCTUnwrap(phoneEntries(realmManager).first { $0.id == chat.uniqueIdentifier },
+                             "the phone's list has no row of the chat")
+    }
+
+    /// Whether the badge of the app counts `chat` (NotificationCoordinator.unreadChatsPredicate).
+    private func countsForTheBadge(_ chat: OCTChat, _ realmManager: OCTRealmManager) throws -> Bool {
+        let chatClass = try GroupTestBed.appClass("OCTChat", as: AnyClass.self)
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            NotificationCoordinator.unreadChatsPredicate,
+            NSPredicate(format: "uniqueIdentifier == %@", chat.uniqueIdentifier),
+        ])
+        return (realmManager.objects(with: chatClass, predicate: predicate)?.count ?? 0) > 0
     }
 
     /// The row of `chat` in the iPad's `list`, as the table asks for it.

@@ -147,9 +147,14 @@ Version 3 (rule 8) goes on **Android** first: the row of a person and of Saved M
 takes, of the newest messages it reads (two by the time they were sent, one by the time it came), the one that stands
 last in the conversation's order (`ChatListMediaLine.inLogOrder`), and keeps its place by the later time of those two
 newest; the row of a group takes the newest in its conversation's order already (`ChatListUiHelper`, by
-`GroupMessageLayoutHelper.effectiveSortTimestampMs`). **iOS** next, in a level of its own; the check by the vectors
-of `tools/chatlist-line` comes with it. **The desktop** keeps a person's text by when it came, in the row and the
-conversation alike.
+`GroupMessageLayoutHelper.effectiveSortTimestampMs`). **iOS** next: while the last message of a chat with a person is
+a text of theirs that came late, its row (`ChatListContent.shownLastMessage`) takes the newest of the messages that
+stand from that text on in the conversation's order, and its mark is that message's
+(`AirListDataSource.directEntry`); the chat keeps the text as its last message (`OCTRealmManager`), by which the
+badges and the dot of the iPad tell what is unread, and its place by when it came. Saved Messages and a group keep
+the last in their conversation's order already. Its tests read the vectors of `tools/chatlist-line` with the rows of
+each case of a person stored as they came, the one that came last the chat's last message (`ChatListCaptionTests`).
+**The desktop** keeps a person's text by when it came, in the row and the conversation alike.
 
 ## 7. Not in this version
 

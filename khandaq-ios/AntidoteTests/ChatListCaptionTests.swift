@@ -105,24 +105,33 @@ final class ChatListCaptionTests: XCTestCase {
     func testEveryCaseOnTheIPad() throws {
         var differ: [String] = []
         for one in try Self.cases() {
-            let world = try open(one)
-            let last = try XCTUnwrap(world.last, one.says)
-            let words = Self.words(of: one, last: last, in: world.chat)
-            let drawn = (one.glyph == nil ? "" : Self.attachment + " ") + words
-            let cell = try ipadCell(of: world)
-            let label = Self.labels(in: cell).first { $0.attributedText?.string == drawn }
-            if label == nil {
-                differ.append("\(one.says) [drawn] no label says \"\(drawn)\"")
+            differ += try ipadDifferences(one, try open(one))
+        }
+        XCTAssertEqual(differ, [], differ.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (inbox #285, docs/CHATLIST-LINE.md rule 8, version 3): every case of a chat with a person in the list of
+    /// chats of the phone, its rows stored as they came to the phone, the one that came last the chat's last message,
+    /// as objcTox keeps it: the line is the case's, that of the message the conversation shows last.
+    func testEveryCaseOfAPersonOnThePhoneWithItsRowsAsTheyCame() throws {
+        var differ: [String] = []
+        var cameOtherwise = 0
+        for one in try Self.cases() where !one.group && !one.saved {
+            let world = try open(one, asTheyCame: true)
+            if world.last?.uniqueIdentifier != world.rows[Self.int(one.log.last?["row"])]?.uniqueIdentifier {
+                cameOtherwise += 1
             }
-            let glyphs = Self.glyphs(in: label?.attributedText)
-            if glyphs != (one.glyph.map { [$0] } ?? []) {
-                differ.append("\(one.says) [glyph] \(glyphs)")
-            }
-            let said = cell.accessibilityValue ?? ""
-            let spoken = one.spoken ?? words
-            if !said.hasPrefix(spoken + SpokenJoin.english.parts) || said.contains(Self.attachment) {
-                differ.append("\(one.says) [said] \"\(said)\" does not open with \"\(spoken)\"")
-            }
+            differ += try phoneDifferences(one, world)
+        }
+        XCTAssertGreaterThanOrEqual(cameOtherwise, 2, "no case came in another order than its conversation shows")
+        XCTAssertEqual(differ, [], differ.joined(separator: "\n"))
+    }
+
+    /// The same in the list of chats of the iPad.
+    func testEveryCaseOfAPersonOnTheIPadWithItsRowsAsTheyCame() throws {
+        var differ: [String] = []
+        for one in try Self.cases() where !one.group && !one.saved {
+            differ += try ipadDifferences(one, try open(one, asTheyCame: true))
         }
         XCTAssertEqual(differ, [], differ.joined(separator: "\n"))
     }
@@ -497,6 +506,27 @@ final class ChatListCaptionTests: XCTestCase {
             try realm.commitWriteTransaction()
             last = message
         }
+
+        /// Makes the row that came last the chat's last message, and its place in the list, as objcTox keeps those of
+        /// a chat with a person: by when each came (dateInterval); of rows that came at once, the later in the log.
+        func makeLastTheRowThatCameLast() throws {
+            var came: OCTMessageAbstract?
+            for row in one.log {
+                if let message = rows[ChatListCaptionTests.int(row["row"])],
+                   message.dateInterval >= came?.dateInterval ?? -TimeInterval.greatestFiniteMagnitude {
+                    came = message
+                }
+            }
+            guard let message = came else {
+                return
+            }
+            let realm = self.realm
+            realm.beginWriteTransaction()
+            chat.lastMessage = message
+            chat.lastActivityDateInterval = message.dateInterval
+            try realm.commitWriteTransaction()
+            last = message
+        }
     }
 
     /// A profile of the test's own, gone with the test; nothing kept of a search before it.
@@ -513,7 +543,9 @@ final class ChatListCaptionTests: XCTestCase {
         return realmManager
     }
 
-    private func open(_ one: Case) throws -> World {
+    /// The case `one` in a profile of its own, each of its rows the chat's last message in the order of its log; or,
+    /// `asTheyCame`, the row that came last (World.makeLastTheRowThatCameLast).
+    private func open(_ one: Case, asTheyCame: Bool = false) throws -> World {
         let realmManager = try profile()
         let chat: OCTChat
         var friend: OCTFriend?
@@ -548,7 +580,10 @@ final class ChatListCaptionTests: XCTestCase {
         kept.append(groups)
         let world = World(realmManager: realmManager, chat: chat, friend: friend, groups: groups, one: one, plans: plans)
         for row in one.log {
-            try world.add(row)
+            try world.add(row, last: !asTheyCame)
+        }
+        if asTheyCame {
+            try world.makeLastTheRowThatCameLast()
         }
         return world
     }
@@ -666,6 +701,30 @@ final class ChatListCaptionTests: XCTestCase {
         let spoken = one.spoken ?? words
         if !said.contains(SpokenJoin.english.parts + spoken + SpokenJoin.english.parts) || said.contains(Self.attachment) {
             differ.append("\(one.says) [said] \"\(said)\" does not say \"\(spoken)\"")
+        }
+        return differ
+    }
+
+    /// What differs of the row of the case on the iPad, its chat's last message `world.last`, from what the case says:
+    /// the glyph and the words of the row, and what it says of them first.
+    private func ipadDifferences(_ one: Case, _ world: World) throws -> [String] {
+        var differ: [String] = []
+        let last = try XCTUnwrap(world.last, one.says)
+        let words = Self.words(of: one, last: last, in: world.chat)
+        let drawn = (one.glyph == nil ? "" : Self.attachment + " ") + words
+        let cell = try ipadCell(of: world)
+        let label = Self.labels(in: cell).first { $0.attributedText?.string == drawn }
+        if label == nil {
+            differ.append("\(one.says) [drawn] no label says \"\(drawn)\"")
+        }
+        let glyphs = Self.glyphs(in: label?.attributedText)
+        if glyphs != (one.glyph.map { [$0] } ?? []) {
+            differ.append("\(one.says) [glyph] \(glyphs)")
+        }
+        let said = cell.accessibilityValue ?? ""
+        let spoken = one.spoken ?? words
+        if !said.hasPrefix(spoken + SpokenJoin.english.parts) || said.contains(Self.attachment) {
+            differ.append("\(one.says) [said] \"\(said)\" does not open with \"\(spoken)\"")
         }
         return differ
     }

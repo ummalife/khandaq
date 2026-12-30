@@ -1098,8 +1098,9 @@ final class AirRepository
 
         final AirModel.Reach reach = friendReach(friend, publicKey, nowSeconds, selfLinkSettling).known(network);
         final List<Message> near = new ArrayList<>(ChatListMediaLine.NEAR);
-        final Message last = lastDirectMessage(publicKey, near);
-        final long activity = last == null ? 0L : effectiveTimeMs(last);
+        final DirectLast read = directLast(publicKey, near);
+        final Message last = read.shown;
+        final long activity = read.activityMs;
         // KHANDAQ (task 54, docs/CHATLIST-LINE.md rule 6): a draft with no words is none, as an empty one.
         final String draft = ChatDraftHelper.shown_draft(ChatDraftHelper.load_friend_draft(publicKey));
 
@@ -1214,13 +1215,16 @@ final class AirRepository
     }
 
     /**
-     * The newest message of a chat. An outgoing message keeps rcvd_timestamp at 0 until its receipt, so
-     * ordering by that column alone misses what we just sent: ask by both columns and keep the later.
-     * KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): {@code near} gets the newest ChatListMediaLine.NEAR by
-     * the time they were sent, as that read takes them: they tell whether a picture may stand beside the last, with
-     * no read of their own (lineLog).
+     * What the row of a chat takes from its newest messages ({@link DirectLast}). An outgoing message keeps
+     * rcvd_timestamp at 0 until its receipt, so ordering by that column alone misses what we just sent: ask by both
+     * columns. KHANDAQ (inbox #256, docs/CHATLIST-LINE.md section 5): {@code near} gets the newest
+     * ChatListMediaLine.NEAR by the time they were sent, as that read takes them: they tell whether a picture may stand
+     * beside the last, with no read of their own (lineLog). KHANDAQ (inbox #285, docs/CHATLIST-LINE.md rule 8): the row
+     * shows the message of those read that stands last in the conversation, where a person's text that came late
+     * stands at the second it says (DirectTextPlace), and keeps its place in the list by the later time of the newest
+     * by either column (effectiveTimeMs): when its chat last had something.
      */
-    static Message lastDirectMessage(final String publicKey, final List<Message> near)
+    static DirectLast directLast(final String publicKey, final List<Message> near)
     {
         // KHANDAQ (task 48, PWR-03): each read by index_newest_sent_on_Message or index_newest_rcvd_on_Message, from
         // the newest row on, not a sort of every message of the person (Message.tox_friendpubkeyNewestEq).
@@ -1243,15 +1247,44 @@ final class AirRepository
         }
         final Message first = bySent.isEmpty() ? null : bySent.get(0);
         final Message second = byReceived.isEmpty() ? null : byReceived.get(0);
-        if (first == null)
+        if ((first == null) && (second == null))
         {
-            return second;
+            return new DirectLast(null, 0L);
         }
-        if (second == null)
+        final Message newest = (first != null) ? first : second;
+        final List<Message> read = new ArrayList<>(near);
+        read.addAll(bySent);
+        read.addAll(byReceived);
+        // The conversation's order: by the time each was sent, a person's text that came live where it came.
+        final List<Message> ordered = ChatListMediaLine.inLogOrder(read, newest);
+        final long activity = Math.max((first == null) ? 0L : effectiveTimeMs(first),
+                                       (second == null) ? 0L : effectiveTimeMs(second));
+        return new DirectLast(ordered.isEmpty() ? newest : ordered.get(ordered.size() - 1), activity);
+    }
+
+    /**
+     * KHANDAQ (inbox #285, docs/CHATLIST-LINE.md rule 8): what the row of a chat with a person, or of Saved Messages,
+     * takes from its newest messages.
+     */
+    static final class DirectLast
+    {
+        /** The message whose words, mark and time the row shows; null for none. */
+        @Nullable
+        final Message shown;
+        /** When the chat last had something, the row's place in the list; 0 for nothing. */
+        final long activityMs;
+
+        DirectLast(@Nullable final Message shown, final long activityMs)
         {
-            return first;
+            this.shown = shown;
+            this.activityMs = activityMs;
         }
-        return effectiveTimeMs(second) > effectiveTimeMs(first) ? second : first;
+    }
+
+    /** The message the line of the chat with {@code publicKey} shows (directLast). */
+    static Message lastDirectMessage(final String publicKey, final List<Message> near)
+    {
+        return directLast(publicKey, near).shown;
     }
 
     /** How far a preview looks past messages that ended and wait for the sweep (task 31). */
@@ -1932,8 +1965,9 @@ final class AirRepository
     private static AirModel.Entry savedEntry(final Context context)
     {
         final List<Message> near = new ArrayList<>(ChatListMediaLine.NEAR);
-        final Message last = lastDirectMessage(FavoritesChatHelper.CHAT_ID, near);
-        final long activity = last == null ? 0L : effectiveTimeMs(last);
+        final DirectLast read = directLast(FavoritesChatHelper.CHAT_ID, near);
+        final Message last = read.shown;
+        final long activity = read.activityMs;
         final String preview;
         final AirModel.PreviewStyle style;
         AirModel.PreviewMedia media = AirModel.PreviewMedia.NONE;

@@ -14,9 +14,9 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (inbox #61): every delete of a message tells the chat list once its row is gone, so the row is built again
  * from the messages left: a selection deleted here, for me or for everyone, with one person or in a group, the delete
  * of the person or member who wrote it, and a group's history or system messages removed here. The delete of a member
- * told the list nothing, and the row kept the deleted message's words and time. A row takes its words, its time and
- * its place in the list from one message, so no row can show the newest message left beside the time of the one
- * deleted. Pinned on the sources with their comments left out.
+ * told the list nothing, and the row kept the deleted message's words and time. A row takes its words and its time
+ * from one message, the one its line shows, and its place in the list from the messages left, so no row can show the
+ * newest message left beside the time of the one deleted. Pinned on the sources with their comments left out.
  */
 public class ChatListAfterDeleteWiringTest
 {
@@ -75,12 +75,14 @@ public class ChatListAfterDeleteWiringTest
     }
 
     @Test
-    public void a_row_takes_its_words_time_and_place_from_one_message()
+    public void a_row_takes_its_words_and_time_from_one_message()
     {
         final String repository = code("AirRepository.java");
         final String friend = bare(body(repository, "private static AirModel.Entry friendEntry("));
-        assertInOrder(friend, "finalMessagelast=lastDirectMessage(publicKey,near);",
-                      "finallongactivity=last==null?0L:effectiveTimeMs(last);");
+        // KHANDAQ (inbox #285, docs/CHATLIST-LINE.md rule 8): a person's row shows what the conversation shows last,
+        // and keeps its place in the list by when its chat last had something (AirRepository.directLast).
+        assertInOrder(friend, "finalDirectLastread=directLast(publicKey,near);", "finalMessagelast=read.shown;");
+        assertInOrder(friend, "finalMessagelast=read.shown;", "finallongactivity=read.activityMs;");
         // Inbox #81: the open conversation reads a group's row too.
         final String group = bare(body(repository, "static AirModel.Entry groupEntry(final Context context, final GroupDB group, "
                                                           + "final int transitCount,"));

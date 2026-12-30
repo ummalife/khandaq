@@ -449,6 +449,16 @@ final class GroupMentionsOnlyTests: XCTestCase {
         return message
     }
 
+    /// A text of `author` in `chat` with `words` alone, as objcTox stores one whose block did not come.
+    @discardableResult
+    private func store(words: String, in chat: OCTChat, realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let message = try row(kind: "text", author: GroupMentionsOnlyTests.author)
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.messageText?.text = words
+        realmManager.add(message)
+        return message
+    }
+
     /// With the switch on, a message of a group that does not mention us tells of nothing, a mention does (Khandaq
     /// Community too), and so does a private message to us; with it off, every one does.
     func testTheAppTellsOfAGroupsMessageAsTheSwitchSays() throws {
@@ -484,7 +494,8 @@ final class GroupMentionsOnlyTests: XCTestCase {
 
     /// docs/DESIGN-group-mentions-hidden.md section 1: a block that lists a key we had in the group before a rejoin
     /// names us by itself, whatever handle the sender gave it and in lower case, as the chat list counts it (GRP-15).
-    /// Our key now names us as before, a key never ours names nobody, and with no key now no key we had does.
+    /// Our key now names us only with a handle of ours (GRP-38), a key never ours names nobody, and with no key now no
+    /// key we had does.
     func testAKeyWeHadBeforeARejoinNamesUsByItself() {
         func names(_ key: String, _ handle: String, selfKey: String? = GroupMentionsOnlyTests.ours) -> Bool {
             return AirGroupTranscript.mentionsMe([GroupMentionHelper.MentionEntry(pubkey: key, handle: handle)],
@@ -493,7 +504,7 @@ final class GroupMentionsOnlyTests: XCTestCase {
         }
         XCTAssertTrue(names(GroupMentionsOnlyTests.earlier, "Amina"), "a key we had, by a handle not ours")
         XCTAssertTrue(names(GroupMentionsOnlyTests.earlier.lowercased(), "Isa"), "a key we had, in lower case")
-        XCTAssertTrue(names(GroupMentionsOnlyTests.ours, "Amina"), "our key now")
+        XCTAssertFalse(names(GroupMentionsOnlyTests.ours, "Lina"), "our key now, by a handle not ours")
         XCTAssertFalse(names(GroupMentionsOnlyTests.neverOurs, "Isa"), "a key never ours, by our handle")
         XCTAssertFalse(names(GroupMentionsOnlyTests.earlier, "Amina", selfKey: nil), "a key we had, with no key now")
     }
@@ -537,6 +548,43 @@ final class GroupMentionsOnlyTests: XCTestCase {
         let community = try group(in: realmManager, community: true, muted: true)
         let there = try store("text", mentioning: [GroupMentionsOnlyTests.earlier], handle: "Amina", in: community,
                               realmManager: realmManager)
+        guard ChatNotifications.isMuted(community) else {
+            XCTFail("Khandaq Community is not muted here")
+            return
+        }
+        XCTAssertFalse(notifications.tellsOf(message: there), "it breaks a mute in Khandaq Community")
+    }
+
+    // MARK: - A text whose block did not come (GRP-38)
+
+    /// docs/DESIGN-group-mentions-hidden.md section 1: with the switch on, a text whose block did not come tells of
+    /// itself by a whole "@" token of its own words that is a handle of ours, the handle of our name in the group; our
+    /// name without an "@" does not.
+    func testWhileOnlyMentionsATextWhoseBlockDidNotComeIsToldOfByOurHandleInItsWords() throws {
+        let (notifications, realmManager) = try coordinator()
+        notifications.groupSelfIdentity = { _ in (GroupMentionsOnlyTests.ours, "Karim") }
+        let chat = try group(in: realmManager)
+        let byHandle = try store(words: "Salam @Karim", in: chat, realmManager: realmManager)
+        let byName = try store(words: "Salam Karim", in: chat, realmManager: realmManager)
+
+        keep(mentionsOnly: true)
+        XCTAssertTrue(notifications.tellsOf(message: byHandle), "a text that names us by our handle is held back")
+        XCTAssertFalse(notifications.tellsOf(message: byName), "our name without an @ tells of itself")
+    }
+
+    /// Such a text breaks the mute of its group as a mention does (docs/SOUNDS.md, rule 11), but not in Khandaq
+    /// Community.
+    func testATextWhoseBlockDidNotComeBreaksAMuteByOurHandleButNotInKhandaqCommunity() throws {
+        let (notifications, realmManager) = try coordinator()
+        notifications.groupSelfIdentity = { _ in (GroupMentionsOnlyTests.ours, "Karim") }
+        let chat = try group(in: realmManager, muted: true)
+        let message = try store(words: "Salam @Karim", in: chat, realmManager: realmManager)
+        XCTAssertTrue(ChatNotifications.isMuted(chat), "the group is not muted")
+        XCTAssertTrue(notifications.tellsOf(message: message), "it does not break the mute")
+
+        // Khandaq Community, muted by its switch while this device keeps no mute of its own for it.
+        let community = try group(in: realmManager, community: true, muted: true)
+        let there = try store(words: "Salam @Karim", in: community, realmManager: realmManager)
         guard ChatNotifications.isMuted(community) else {
             XCTFail("Khandaq Community is not muted here")
             return

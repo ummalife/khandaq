@@ -108,6 +108,17 @@ final class BeginCaptionRowsTests: XCTestCase {
                        "the file of a caption that does not mention us was told of")
     }
 
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): while only mentions are told of, a file whose
+    /// caption came without a block is told of by a row whose own words name us by our handle, as a text is.
+    func testWhileOnlyMentionsAFileWhoseCaptionNamesUsInItsWordsAloneIsToldOf() throws {
+        UserDefaults.standard.set(true, forKey: BeginCaptionRowsTests.mentionsOnlyKey)
+        try makeCoordinator()
+        let file = try writeFile(at: Date().timeIntervalSince1970 + 10, idTag: 0x24)
+        _ = try caption(["The sea this morning", "@Karim look"], of: file)
+        XCTAssertEqual(try hearAll().compactMap { $0.notified?.uniqueIdentifier }, [file.uniqueIdentifier],
+                       "the file of a caption that names us in its words was held back")
+    }
+
     // MARK: - An album while only mentions are told of
 
     /// While only mentions are told of, an album of three whose caption came in the fields of the BEGIN of its last

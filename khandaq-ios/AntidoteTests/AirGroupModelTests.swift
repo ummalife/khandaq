@@ -1491,14 +1491,23 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(AirGroupTranscript.authorLabel(name: "أمينة", role: .moderator), "\u{2068}أمينة\u{2069}، مشرف")
     }
 
+    /// KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 1): your key in the block names you only with a
+    /// handle of yours, the handle of your name alone or with "_" and the first 4 or 8 hex of your key, in any case;
+    /// another key, or an entry without one while your key is known, names nobody. Without your key the handle of an
+    /// entry decides, as before.
     func testMentionOfYouGoesByKeyAndByNameOnlyWithoutOne() {
         let selfKey = String(repeating: "5E", count: 32)
         let other = String(repeating: "A1", count: 32)
-        XCTAssertTrue(AirGroupTranscript.mentionsMe([mention(selfKey.lowercased(), "Samir")], selfKey: selfKey, selfName: "Samir Valiev"))
+        XCTAssertTrue(AirGroupTranscript.mentionsMe([mention(selfKey.lowercased(), "Samir_Valiev")], selfKey: selfKey, selfName: "Samir Valiev"))
+        XCTAssertTrue(AirGroupTranscript.mentionsMe([mention(selfKey, "samir_valiev_5E5E")], selfKey: selfKey, selfName: "Samir Valiev"),
+                      "the handle of your name with the suffix of your key, in another case")
+        XCTAssertFalse(AirGroupTranscript.mentionsMe([mention(selfKey, "Samir")], selfKey: selfKey, selfName: "Samir Valiev"),
+                       "your key with a handle not yours")
         XCTAssertFalse(AirGroupTranscript.mentionsMe([mention(other, "Samir")], selfKey: selfKey, selfName: "Samir Valiev"),
                        "another Samir in the group is not you")
-        XCTAssertTrue(AirGroupTranscript.mentionsMe([mention(other, "Bilal"), mention("", "samir")], selfKey: selfKey, selfName: "Samir Valiev"),
-                      "an older client sends the handle alone")
+        XCTAssertFalse(AirGroupTranscript.mentionsMe([mention(other, "Lina"), mention("", "samir_valiev")], selfKey: selfKey,
+                                                     selfName: "Samir Valiev"),
+                       "an entry without a key, your key known")
         XCTAssertTrue(AirGroupTranscript.mentionsMe([mention("", "Samir Valiev")], selfKey: nil, selfName: "Samir Valiev"))
         XCTAssertTrue(AirGroupTranscript.mentionsMe([mention(other, "Самир")], selfKey: nil, selfName: "Самир Валиев"),
                       "without your key the handle decides")

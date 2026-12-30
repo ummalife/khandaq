@@ -602,6 +602,20 @@ final class GroupFileRecordClient
         {
             if (!proved)
             {
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a record its author sent proves the caption in
+                // the fields of its tail for the author's rows of its file here, which it does not name.
+                if (senderKey.equalsIgnoreCase(author))
+                {
+                    for (final GroupMessage row : here)
+                    {
+                        if (author.equalsIgnoreCase(row.tox_group_peer_pubkey))
+                        {
+                            GroupBeginCaption.fromRecord(row, row.id,
+                                                         BeginFields.ofRecordTail(r.fileId, r.name, r.tail),
+                                                         senderKey, false);
+                        }
+                    }
+                }
                 return HELD;
             }
             final int came = nameHere(groupId, here, r, display, senderKey, nowMs);
@@ -938,6 +952,9 @@ final class GroupFileRecordClient
                 }
                 d.update(row);
                 captionOf(row, r, senderKey);
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): and the rows of a caption its author proved
+                // name the author from now on, as the row does.
+                GroupBeginCaption.onFileNamed(row);
             };
             if (d.bytesHere(row))
             {
@@ -1042,6 +1059,12 @@ final class GroupFileRecordClient
                 row.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
             }
             d.update(row);
+            if (how == FILL_AND_NAME)
+            {
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the rows of a caption its author proved name the
+                // author from now on, as the row does.
+                GroupBeginCaption.onFileNamed(row);
+            }
             return true;
         }
         catch (Exception e)
@@ -1142,6 +1165,9 @@ final class GroupFileRecordClient
             {
                 GroupBeginCaption.namedByItsAuthor(row, NgcHistSig.sha256Public(tail));
             }
+            // KHANDAQ (GRP-37, section 11.4): and the rows of a caption its author proved, whatever tail they came in,
+            // name the author from now on.
+            GroupBeginCaption.onFileNamed(row);
             return true;
         }
         catch (Exception e)
@@ -1177,6 +1203,35 @@ final class GroupFileRecordClient
         catch (Exception e)
         {
             Log.i(TAG, "namedWhileItComes:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a BEGIN of the file {@code fileIdHex} whose bytes are here,
+     * from the member of {@code fromKey}, null when its key is not known. It names no row and opens no transfer; each
+     * member's row of the file takes the caption in its fields when its author proves it, by the BEGIN being the
+     * author's own or by the author's signature the row keeps over the tail it came in (GroupBeginCaption.provedBy).
+     */
+    static void captionOfItsBegin(@Nullable final String groupId, @Nullable final String fileIdHex,
+                                  @Nullable final String fromKey, @Nullable final BeginFields.Caption caption)
+    {
+        try
+        {
+            if (groupId == null || fileIdHex == null || caption == null)
+            {
+                return;
+            }
+            for (final GroupMessage row : device.rowsOf(groupId, fileIdHex))
+            {
+                if (row.direction == 0 && GroupBeginCaption.provedBy(row, caption, fromKey))
+                {
+                    GroupBeginCaption.fromBegin(row, row.id, caption, fromKey);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "captionOfItsBegin:EE:" + e.getMessage());
         }
     }
 

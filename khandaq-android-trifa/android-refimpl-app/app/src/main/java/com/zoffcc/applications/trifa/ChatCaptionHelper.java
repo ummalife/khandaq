@@ -381,7 +381,15 @@ public class ChatCaptionHelper
         {
             return null;
         }
-        return m.tox_group_peer_pubkey_syncer_01.trim().toUpperCase(Locale.ROOT);
+        final String via = m.tox_group_peer_pubkey_syncer_01.trim().toUpperCase(Locale.ROOT);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): a row of a caption its author proved claims the author
+        // through the member the row of its file claims the author through, none when there is no such row.
+        if (GroupBeginCaption.isCaptionRow(m) && via.equalsIgnoreCase(m.tox_group_peer_pubkey))
+        {
+            final GroupMessage file = GroupBeginCaption.fileOf(m);
+            return (file == null) ? null : relayer_of(file);
+        }
+        return via;
     }
 
     static boolean is_group_caption_pair(final GroupMessage file_msg, final GroupMessage text_msg)

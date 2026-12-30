@@ -856,6 +856,281 @@ public class GroupBeginCaptionTest
         assertRows(captionOf(other), TRIFA_SYNC_TYPE_NGC_PEERS.value, OTHER, "Seen from the hill");
     }
 
+    /**
+     * A BEGIN of another member for the row of a file whose bytes are here, the row keeping no signature of the author
+     * over its tail, brings no caption the author does not prove: none to a row that has none, and none in place of
+     * the caption a member relayed.
+     */
+    @Test
+    public void a_begin_of_another_member_with_the_bytes_here_brings_no_caption_its_author_does_not_prove()
+            throws Exception
+    {
+        GroupHistoryPrivacyTest.Tox.member(OTHER_MEMBER, OTHER, "Other");
+        final byte[] begin = captioned(0x6A, "Seen from the hill");
+        final GroupMessage none = bytesHere(fileRow(begin, MEMBER_KEY, RELAYER));
+        beginFrom(OTHER_MEMBER, begin);
+        assertTrue(captionOf(none).isEmpty());
+        assertFalse(GroupBeginCaption.hasCaption(rowById(none.id)));
+
+        final byte[] relayed = captioned(0x6B, "Seen from the hill");
+        final GroupMessage file = bytesHere(stored(relayed, MEMBER_KEY, RELAYER));
+        final List<Long> before = ids(captionOf(file));
+        beginFrom(OTHER_MEMBER, captioned(0x6B, "Another caption"));
+        assertEquals(before, ids(captionOf(file)));
+        assertRelayed(1, captionOf(file));
+        assertTrue(markOf(relayed).equalsIgnoreCase(rowById(file.id).begin_caption));
+    }
+
+    /**
+     * Nor does a BEGIN from a member whose key toxcore does not give, for the row of a file whose bytes are here: it
+     * proves nothing, and brings no caption to a row that has none, nor in place of the caption a member relayed.
+     */
+    @Test
+    public void a_begin_from_a_member_toxcore_does_not_know_with_the_bytes_here_brings_no_caption_to_a_row()
+            throws Exception
+    {
+        final byte[] begin = captioned(0x6C, "Seen from the hill");
+        final GroupMessage none = bytesHere(fileRow(begin, MEMBER_KEY, RELAYER));
+        beginFrom(UNKNOWN, begin);
+        assertTrue(captionOf(none).isEmpty());
+        assertFalse(GroupBeginCaption.hasCaption(rowById(none.id)));
+
+        final byte[] relayed = captioned(0x6D, "Seen from the hill");
+        final GroupMessage file = bytesHere(stored(relayed, MEMBER_KEY, RELAYER));
+        final List<Long> before = ids(captionOf(file));
+        beginFrom(UNKNOWN, captioned(0x6D, "Another caption"));
+        assertEquals(before, ids(captionOf(file)));
+        assertRelayed(1, captionOf(file));
+        assertTrue(markOf(relayed).equalsIgnoreCase(rowById(file.id).begin_caption));
+    }
+
+    /**
+     * A record another member sent unsigned, for the author's row of its file here, is held and brings no caption: it
+     * proves nothing, and the row stays as it was.
+     */
+    @Test
+    public void a_record_another_member_sent_unsigned_for_a_row_here_is_held_and_brings_no_caption()
+    {
+        useTheRecordPaths();
+        final byte[] begin = captioned(0x6E, "Seen from the hill");
+        final GroupMessage none = fileRow(begin, MEMBER_KEY, RELAYER);
+        assertEquals(GroupFileRecordClient.HELD, takeUnsigned(RELAYER, begin));
+        assertTrue(captionOf(none).isEmpty());
+        final GroupMessage after = rowById(none.id);
+        assertFalse(GroupBeginCaption.hasCaption(after));
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, after.TRIFA_SYNC_TYPE);
+        assertTrue(RELAYER.equalsIgnoreCase(after.tox_group_peer_pubkey_syncer_01));
+    }
+
+    /**
+     * A BEGIN of its author for a file that came whole in this run brings no caption when the group's moderation keeps
+     * the file out: the rows a BEGIN from a member toxcore does not know brought stay as they were.
+     */
+    @Test
+    public void a_begin_for_a_file_that_came_whole_brings_no_caption_when_the_groups_moderation_keeps_it_out()
+            throws Exception
+    {
+        final byte[] begin = captioned(0x6F, "Seen from the hill");
+        final GroupMessage file = fileRow(begin, MEMBER_KEY, null);
+        beginFrom(UNKNOWN, begin);
+        final List<Long> before = ids(captionOf(file));
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, null, "Seen from the hill");
+        bytesHere(file);
+        NgcGroupFileTransfer.markReceiveComplete(group, idOf(begin));
+        final GroupModerationTest.World world = new GroupModerationTest.World();
+        world.now = System.currentTimeMillis();
+        GroupModerationAdmitsTest.hold(world, group, GroupModerationRules.Entry.deletionOfFile(
+                NgcHskStore.fromHex(MEMBER_KEY), world.now / 1000L - 60L, Arrays.copyOfRange(begin, 8, 40)));
+        assertFalse(GroupModeration.admitsLive(group, MEMBER_KEY, GroupModerationRules.WHAT_FILE, idOf(begin)));
+        beginFrom(MEMBER, begin);
+        assertEquals(before, ids(captionOf(file)));
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, null, "Seen from the hill");
+    }
+
+    /**
+     * A record its author sent unsigned proves the caption of its tail for the author's row of its file alone: the row
+     * of another member under the same file id gets none.
+     */
+    @Test
+    public void a_record_its_author_sent_unsigned_brings_no_caption_to_the_row_of_another_author_of_its_file_id()
+    {
+        useTheRecordPaths();
+        final byte[] begin = captioned(0x72, "Seen from the hill");
+        fileRow(begin, MEMBER_KEY, RELAYER);
+        final GroupMessage theirs = fileRow(begin, OTHER, RELAYER);
+        assertEquals(GroupFileRecordClient.HELD, takeUnsigned(MEMBER_KEY, begin));
+        assertTrue(captionOf(theirs).isEmpty());
+        assertFalse(GroupBeginCaption.hasCaption(rowById(theirs.id)));
+    }
+
+    // ---- where a row of a caption its author proved shows its author ----
+
+    /**
+     * Over a row of a caption its author proved, under the row of its file a member relayed, the line says "Author not
+     * confirmed" while that row names nobody; from the time it names the author, the row is the author's.
+     */
+    @Test
+    public void the_line_over_a_row_of_a_caption_its_author_proved_names_them_from_the_time_its_file_does()
+    {
+        final byte[] begin = captioned(0x73, "Seen from the hill");
+        final GroupMessage row = provedOf(begin);
+        final GroupRelayedRowLine line = GroupRelayedRowLine.ofRow(appStrings(), row, row.tox_group_peer_pubkey);
+        assertEquals(GroupRelayedRowLine.Shows.NOT_CONFIRMED, line.shows);
+        assertEquals(GroupRelayedHistoryTest.AppStrings.value("air_group_author_unconfirmed"), line.line);
+        final GroupMessage named = onceNamed(begin, row);
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, named));
+    }
+
+    /**
+     * Beside such a row the tile is the plain one, and a tap on the author opens no profile, while the row of its file
+     * names nobody; from the time it names the author, they are the author's.
+     */
+    @Test
+    public void the_tile_of_a_row_of_a_caption_its_author_proved_is_theirs_from_the_time_its_file_names_them()
+    {
+        final byte[] begin = captioned(0x74, "Seen from the hill");
+        final GroupMessage row = provedOf(begin);
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_show_plain_author_tile(row, true));
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_open_author_profile(false, row, MEMBER_KEY));
+        final GroupMessage named = onceNamed(begin, row);
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_show_plain_author_tile(named, true));
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_open_author_profile(false, named, MEMBER_KEY));
+    }
+
+    /**
+     * Such a row stands as a run of one while the row of its file names nobody, and takes part in the author's run
+     * from the time it names them.
+     */
+    @Test
+    public void a_row_of_a_caption_its_author_proved_joins_their_run_from_the_time_its_file_names_them()
+    {
+        final byte[] begin = captioned(0x75, "Seen from the hill");
+        final GroupMessage row = provedOf(begin);
+        final AirConversationModel.RunKey alone = AirTranscript.groupRunKey(row);
+        assertFalse(alone.joins);
+        assertEquals("unattributed:" + MEMBER_KEY, alone.author);
+        final AirConversationModel.RunKey run = AirTranscript.groupRunKey(onceNamed(begin, row));
+        assertTrue(run.joins);
+        assertEquals(MEMBER_KEY, run.author);
+    }
+
+    /**
+     * A reply to such a row answers the row of its file: its header, which goes to every member, names nobody, by name
+     * or by key, while that row names nobody, and the author from the time it names them.
+     */
+    @Test
+    public void a_reply_to_a_row_of_a_caption_its_author_proved_names_them_from_the_time_its_file_does()
+    {
+        final byte[] begin = captioned(0x76, "Seen from the hill");
+        final GroupMessage row = provedOf(begin);
+        ChatReplyPreviewController.clear();
+        try
+        {
+            final MessageReplyHelper.ReplyMeta before = replyTo(row);
+            assertEquals("", before.senderName);
+            assertEquals("", before.senderPubkeyTail);
+            final MessageReplyHelper.ReplyMeta after = replyTo(onceNamed(begin, row));
+            assertEquals("Member", after.senderName);
+            assertTrue(MessageReplyHelper.pubkeyTail(MEMBER_KEY).equalsIgnoreCase(after.senderPubkeyTail));
+        }
+        finally
+        {
+            ChatReplyPreviewController.clear();
+        }
+    }
+
+    /**
+     * The list of chats shows such a row under "Author not confirmed" while the row of its file names nobody, and under
+     * the author's name from the time it names them.
+     */
+    @Test
+    public void the_list_of_chats_names_the_author_of_a_caption_they_proved_from_the_time_its_file_does()
+    {
+        final byte[] begin = captioned(0x77, "Seen from the hill");
+        final GroupMessage row = provedOf(begin);
+        assertEquals(NameRules.isolate(GroupRelayedHistoryTest.AppStrings.value("air_group_author_unconfirmed"))
+                     + ": Seen from the hill", ChatListUiHelper.air_group_preview(appStrings(), row));
+        assertEquals(NameRules.isolate("Member") + ": Seen from the hill",
+                     ChatListUiHelper.air_group_preview(appStrings(), onceNamed(begin, row)));
+    }
+
+    /**
+     * A search names such a row "Author not confirmed" while the row of its file names nobody, and by the name it came
+     * with from the time that row names the author.
+     */
+    @Test
+    public void a_search_names_the_author_of_a_caption_they_proved_from_the_time_its_file_does()
+    {
+        useTheRecordPaths();
+        final byte[] begin = captioned(0x78, "Seen from the hill");
+        final GroupMessage relayed = fileRowOf(begin, MEMBER_KEY, RELAYER);
+        relayed.tox_group_peername = "Member";
+        final GroupMessage file = kept(relayed);
+        GroupBeginCaption.fromBegin(file, file.id, BeginFields.ofBegin(begin, begin.length), MEMBER_KEY);
+        final GroupMessage row = captionOf(file).get(0);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, MEMBER_KEY, "Seen from the hill");
+        assertEquals(GroupRelayedHistoryTest.AppStrings.value("air_group_author_unconfirmed"),
+                     GlobalSearchActivity.groupMessageTitle(appStrings(), null, row));
+        assertEquals("Member", GlobalSearchActivity.groupMessageTitle(appStrings(), null, onceNamed(begin, row)));
+    }
+
+    /**
+     * The history of the group gives no name of a member who is not in it now by the rows of a caption they proved,
+     * under the row of its file a member relayed, while that row names nobody; from the time it names them, it does.
+     */
+    @Test
+    public void the_history_of_the_group_names_the_author_of_a_caption_they_proved_from_the_time_its_file_does()
+    {
+        final byte[] begin = captioned(0x79, "Seen from the hill");
+        final GroupMessage relayed = fileRowOf(begin, OTHER, RELAYER);
+        relayed.tox_group_peername = "Other";
+        final GroupMessage file = kept(relayed);
+        GroupBeginCaption.fromBegin(file, file.id, BeginFields.ofBegin(begin, begin.length), OTHER);
+        assertRows(captionOf(file), TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value, OTHER, "Seen from the hill");
+        assertEquals(HelperFriend.member_fallback_label(OTHER), GroupContactExchange.memberName(group, OTHER));
+
+        // The row named as a record of the author signed over that tail names it (nameHere), and with it its caption.
+        final GroupMessage named = rowById(file.id);
+        named.TRIFA_SYNC_TYPE = TRIFA_SYNC_TYPE_NGC_PEERS.value;
+        TrifaToxService.orma.updateGroupMessage().idEq(named.id).TRIFA_SYNC_TYPE(named.TRIFA_SYNC_TYPE).execute();
+        GroupBeginCaption.named(named, NgcHistSig.sha256Public(tailOf(begin)));
+        assertRows(captionOf(named), TRIFA_SYNC_TYPE_NGC_PEERS.value, OTHER, "Seen from the hill");
+        assertEquals("Other", GroupContactExchange.memberName(group, OTHER));
+    }
+
+    /**
+     * The authors the mentions of the group offer while its list of members is hidden take none by such rows while the
+     * row of their file names nobody, and take the author from the time it names them.
+     */
+    @Test
+    public void the_authors_a_mention_offers_take_the_author_of_a_caption_they_proved_from_the_time_its_file_does()
+    {
+        final byte[] begin = captioned(0x7A, "Seen from the hill");
+        final GroupMessage row = provedOf(begin);
+        assertFalse(GroupHiddenList.authors(group).contains(MEMBER_KEY));
+        onceNamed(begin, row);
+        // What it read is kept a few seconds for one group: a read for another makes the next one read the table.
+        GroupHiddenList.authors(key("E9"));
+        assertTrue(GroupHiddenList.authors(group).contains(MEMBER_KEY));
+    }
+
+    /**
+     * A forward of such a row names nobody while the row of its file names nobody, and the author from the time it
+     * names them.
+     */
+    @Test
+    public void a_forward_of_a_row_of_a_caption_its_author_proved_names_them_from_the_time_its_file_does()
+    {
+        final byte[] begin = captioned(0x7B, "Seen from the hill");
+        final GroupMessage row = provedOf(begin);
+        final String nobody = GroupRelayedHistoryTest.AppStrings.value("chat_forwarded_noname");
+        assertEquals(AirForward.MARK + nobody + "\nSeen from the hill",
+                     FavoritesChatHelper.forwardText(appStrings(), row.id, false).toPeople);
+        onceNamed(begin, row);
+        assertEquals(AirForward.MARK + NameRules.isolate("Member") + "\nSeen from the hill",
+                     FavoritesChatHelper.forwardText(appStrings(), row.id, false).toPeople);
+    }
+
     /** The rows of a caption stand in the topic of their file, of a file without a picture and of a photo alike. */
     @Test
     public void the_rows_of_a_caption_stand_in_the_topic_of_their_file()
@@ -1096,6 +1371,47 @@ public class GroupBeginCaptionTest
             assertTrue(MEMBER_KEY.equalsIgnoreCase(row.tox_group_peer_pubkey_syncer_01));
         }
         return rowById(m.id);
+    }
+
+    /**
+     * The first row of the caption of this BEGIN as its author proved it, under the member's row of its file the
+     * relayer relayed, which names nobody (relayedWithItsAuthorsCaption): hidden as that row is. The paths that name a
+     * row run on the tables of the test.
+     */
+    private GroupMessage provedOf(final byte[] begin)
+    {
+        useTheRecordPaths();
+        final GroupMessage row = captionOf(relayedWithItsAuthorsCaption(begin)).get(0);
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, row));
+        return row;
+    }
+
+    /**
+     * The row {@code row} of a caption once a record its author signed over the tail of {@code begin}, from the
+     * relayer, names the row of its file, and with it the rows of its caption.
+     */
+    private GroupMessage onceNamed(final byte[] begin, final GroupMessage row)
+    {
+        assertEquals(GroupFileRecordClient.NAMED, take(begin));
+        final GroupMessage named = rowById(row.id);
+        assertEquals(TRIFA_SYNC_TYPE_NGC_PEERS.value, named.TRIFA_SYNC_TYPE);
+        return named;
+    }
+
+    /** What the header of a reply to {@code row} carries, as it goes to every member. */
+    private static MessageReplyHelper.ReplyMeta replyTo(final GroupMessage row)
+    {
+        ChatReplyPreviewController.startReplyToGroupMessage(appStrings(), row);
+        final MessageReplyHelper.ParsedMessage sent =
+                MessageReplyHelper.parse(ChatReplyPreviewController.composeOutgoingText("Who wrote this?"));
+        assertNotNull(sent.reply);
+        return sent.reply;
+    }
+
+    /** The app's strings, as a phone in English shows them. */
+    private static Context appStrings()
+    {
+        return new GroupRelayedHistoryTest.AppStrings(RuntimeEnvironment.getApplication());
     }
 
     /** The row of the file of {@code author} of this BEGIN as stored has it, with no caption yet. */

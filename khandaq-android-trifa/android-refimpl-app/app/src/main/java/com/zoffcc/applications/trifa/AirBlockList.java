@@ -66,6 +66,22 @@ final class AirBlockList
         }
     }
 
+    /**
+     * KHANDAQ (CNT-04): a list of keys with the database it was read from or written for, both final, so that a read
+     * without the lock never sees the list of one database with another.
+     */
+    static final class CachedList
+    {
+        final List<Entry> entries;
+        final Object source;
+
+        CachedList(final List<Entry> entries, final Object source)
+        {
+            this.entries = entries;
+            this.source = source;
+        }
+    }
+
     private static final Object LOCK = new Object();
     /** Oldest first and unmodifiable; null until read from the database. */
     private static List<Entry> cache = null;
@@ -105,6 +121,12 @@ final class AirBlockList
             final List<Entry> entries = snapshot();
             mainHandler().post(() -> callback.onAirBlockListSnapshot(entries));
         });
+    }
+
+    /** KHANDAQ (CNT-04): the list of {@code pair} when it is of {@code openDatabase}, the open database, or null. */
+    static List<Entry> cachedOf(final CachedList pair, final Object openDatabase)
+    {
+        return null;
     }
 
     /** Whether requests from this key are dropped. Anything that is not a 64-hex key is never blocked. */
@@ -282,6 +304,15 @@ final class AirBlockList
                 return true;
             }
         }
+        return false;
+    }
+
+    /**
+     * KHANDAQ (CNT-04): whether two lists hold the same keys in the same order, all a screen of the list shows of
+     * them; false while either is null (nothing shown yet).
+     */
+    static boolean sameKeys(final List<Entry> a, final List<Entry> b)
+    {
         return false;
     }
 

@@ -809,8 +809,8 @@ public class AirEditHistoryTest
                 -1).length);
         assertEquals(3, captions.split("caption\\.edited\\);", -1).length);
         final String album = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "MediaAlbumUi.java"));
-        assertTrue(album.contains("ChatCaptionHelper.show_caption(itemView,caption,album.captionEdited());"
-                                  + "AirEditHistory.bindCaption(itemView,album.caption);"));
+        assertTrue(album.contains("ChatCaptionHelper.show_caption(itemView,caption,album.groupCaption(),"
+                                  + "album.captionEdited());AirEditHistory.bindCaption(itemView,album.caption);"));
     }
 
     @Test

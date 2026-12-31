@@ -1075,11 +1075,7 @@ final class MediaAlbumUi
         view.show(album, itemView);
 
         // Its caption, drawn as the caption of a photo is (emoji, size), or none.
-        final String caption = album.captionText(context);
-        // KHANDAQ (task 24): an edited caption says so.
-        ChatCaptionHelper.show_caption(itemView, caption, album.captionEdited());
-        // KHANDAQ (inbox #185): a tap on "edited" shows what it said before.
-        AirEditHistory.bindCaption(itemView, album.caption);
+        final String caption = drawCaption(context, itemView, album);
         // KHANDAQ (15.12.2026, inbox #171): a forwarded album says whom it came from over its grid.
         final String said = album.forwardSaid(context);
         final Object first = album.present().isEmpty() ? null : album.present().get(0);
@@ -1124,6 +1120,21 @@ final class MediaAlbumUi
                                                                                                  firstItem, emoji));
         // KHANDAQ (MSG-45): a double tap on the album reacts on item 0 too, after what the row's holder set.
         AirQuickReaction.attachAlbum(itemView, album.rowOf(firstItem));
+    }
+
+    /**
+     * KHANDAQ (GRP-38): the caption of {@code album} under its grid, drawn as the caption of a photo is (emoji, size),
+     * or none; its words, null for none.
+     */
+    @Nullable
+    static String drawCaption(final Context context, final View itemView, final Album album)
+    {
+        final String caption = album.captionText(context);
+        // KHANDAQ (task 24): an edited caption says so.
+        ChatCaptionHelper.show_caption(itemView, caption, album.captionEdited());
+        // KHANDAQ (inbox #185): a tap on "edited" shows what it said before.
+        AirEditHistory.bindCaption(itemView, album.caption);
+        return caption;
     }
 
     /**

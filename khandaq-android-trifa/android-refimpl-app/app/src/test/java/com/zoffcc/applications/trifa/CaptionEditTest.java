@@ -235,7 +235,7 @@ public class CaptionEditTest
         assertTrue(album.captionEdited());
         assertFalse(new MediaAlbumUi.Album(false, null, java.util.Collections.emptyList(), null).captionEdited());
         assertTrue(bare(read(JAVA + "MediaAlbumUi.java")).contains(
-                "ChatCaptionHelper.show_caption(itemView,caption,album.captionEdited());"));
+                "ChatCaptionHelper.show_caption(itemView,caption,album.groupCaption(),album.captionEdited());"));
         assertTrue(bare(read(JAVA + "ChatCaptionHelper.java")).contains(
                 "show_caption(holder.itemView,(caption==null)?null:caption.text,(caption!=null)&&caption.edited);"));
     }

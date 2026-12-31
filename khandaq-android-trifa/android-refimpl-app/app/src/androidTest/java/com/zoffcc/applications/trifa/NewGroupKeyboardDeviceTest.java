@@ -186,7 +186,8 @@ public class NewGroupKeyboardDeviceTest
             at.fieldTop = onScreen(screen.findViewById(R.id.air_ng_name_field))[1];
             final WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(screen.getWindow().getDecorView());
             at.keyboard = insets == null ? -1 : insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-            final int count = rowCount();
+            // Already on the UI thread here: rowCount() would post to it and be refused.
+            final int count = rows().size();
             at.rowTop = new int[count];
             at.rowBottom = new int[count];
             at.rowMiddle = new int[count];

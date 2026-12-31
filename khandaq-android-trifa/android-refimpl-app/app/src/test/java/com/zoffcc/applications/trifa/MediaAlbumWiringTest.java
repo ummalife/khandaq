@@ -180,8 +180,9 @@ public class MediaAlbumWiringTest
         assertTrue(media.contains("durationMs->AirFileEntry.showLength(previewImage,durationMs));"));
         assertFalse(media.contains("RoundedCorners"));
         assertTrue(java("AirFileEntry.java").contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));
-        // TalkBack says the album whole, on the entry it stands on, after the entry said its first photo.
-        assertInOrder(ui, "ChatCaptionHelper.show_caption(itemView,caption,album.captionEdited());",
+        // TalkBack says the album whole, on the entry it stands on, after the entry said its first photo; KHANDAQ
+        // (GRP-38) its caption is drawn by drawCaption, which gives back the words the album says.
+        assertInOrder(ui, "finalStringcaption=drawCaption(context,itemView,album);",
                       "finalStringspoken=MediaAlbum.spoken(",
                       "entry.setContentDescription(");
     }

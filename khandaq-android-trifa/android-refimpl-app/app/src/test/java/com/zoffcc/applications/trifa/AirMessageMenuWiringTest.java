@@ -595,7 +595,7 @@ public class AirMessageMenuWiringTest
         }
         assertInOrder(bare(body(read(JAVA + "ChatCaptionHelper.java"),
                                 "static void show_caption(final View itemView, final String original, "
-                                + "final boolean edited)")),
+                                + "@Nullable final GroupCaption group,")),
                       "tv.setCustomRegex(TOXURL_PATTERN);",
                       "tv.addAutoLinkMode(ChatLinkModes.words());",
                       "tv.setAutoLinkOnClickListener((mode,matched)->AirLinkQuestion.open(context,mode,matched));",
@@ -609,7 +609,12 @@ public class AirMessageMenuWiringTest
         assertTrue(bare(body(read(JAVA + "MediaAlbumUi.java"),
                              "private static void drawAlbum(final Context context, final View itemView, "
                              + "final Album album)"))
-                           .contains("ChatCaptionHelper.show_caption(itemView,caption,album.captionEdited());"));
+                           .contains("finalStringcaption=drawCaption(context,itemView,album);"));
+        assertTrue(bare(body(read(JAVA + "MediaAlbumUi.java"),
+                             "static String drawCaption(final Context context, final View itemView, "
+                             + "final Album album)"))
+                           .contains("ChatCaptionHelper.show_caption(itemView,caption,album.groupCaption(),"
+                                     + "album.captionEdited());"));
         assertTrue(bare(body(read(JAVA + "ForwardLineUi.java"),
                              "static void bindFile(final View itemRoot, final Object file, "
                              + "@Nullable final Object line, final AirBubbleFill fill)"))

@@ -165,7 +165,10 @@ words had (docs/LARGE-FILES.md §11.4): the handles name the members as words th
 
 **Showing:** each `@handle` listed in the block is drawn as DESIGN.md draws a mention (ink and bold,
 which holds on both themes and on the selected ground) and opens that member (their sheet or screen)
-on a tap. A message that mentions you has the selected ground (as now) and
+on a tap. The caption of a photo, a video or an album draws them the same way, in the ink of the
+bubble of its file; the words under the line of a forwarded one stay words, as a forward carries no
+block and its handles were written where it came from. A message that mentions you has the selected
+ground (as now) and
 notifies even where the group is set to notify only on mentions. The previews in the chat list and
 the notifications show the body without the block.
 

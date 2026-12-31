@@ -21,6 +21,8 @@ public final class AirBlockedActivity extends AirScreenActivity
         implements AirBlockList.Listener, AirBlockList.SnapshotCallback
 {
     private boolean destroyed = false;
+    /** KHANDAQ (CNT-04): the list the screen shows; null until it shows one. */
+    private List<AirBlockList.Entry> shown = null;
 
     @Override
     protected int screenTitle()
@@ -33,6 +35,13 @@ public final class AirBlockedActivity extends AirScreenActivity
     {
         super.onCreate(savedInstanceState);
         AirBlockList.addListener(this);
+        // KHANDAQ (CNT-04): the list kept, when it is of the open profile, is on the first draw; the answer of the read
+        // on the writer thread comes after that draw.
+        final List<AirBlockList.Entry> cached = AirBlockList.cached();
+        if (cached != null)
+        {
+            onAirBlockListSnapshot(cached);
+        }
         AirBlockList.snapshotAsync(this);
     }
 
@@ -53,10 +62,12 @@ public final class AirBlockedActivity extends AirScreenActivity
     @Override
     public void onAirBlockListSnapshot(final List<AirBlockList.Entry> entries)
     {
-        if (destroyed)
+        // KHANDAQ (CNT-04): a read of the keys shown, in their order, leaves the screen as it is.
+        if (destroyed || AirBlockList.sameKeys(entries, shown))
         {
             return;
         }
+        shown = entries;
         column.removeAllViews();
         if (entries.isEmpty())
         {

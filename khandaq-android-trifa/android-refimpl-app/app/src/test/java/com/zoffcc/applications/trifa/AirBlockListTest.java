@@ -154,4 +154,48 @@ public class AirBlockListTest
         assertEquals(KEY_B, list.get(1).publicKey);
         assertEquals(0L, list.get(1).blockedMs);
     }
+
+    /**
+     * KHANDAQ (CNT-04): the list kept is for the first draw of the Blocked screen only when it is of the database open
+     * now: not before anything was read, not with no database open, not after a profile switch.
+     */
+    @Test
+    public void the_list_kept_is_drawn_at_once_only_for_the_database_open_now()
+    {
+        final Object database = new Object();
+        final List<AirBlockList.Entry> list =
+                AirBlockList.withBlocked(Collections.<AirBlockList.Entry>emptyList(), KEY_A, 1000L);
+        final AirBlockList.CachedList pair = new AirBlockList.CachedList(list, database);
+        assertSame(list, AirBlockList.cachedOf(pair, database));
+        assertNull("nothing read yet", AirBlockList.cachedOf(null, database));
+        assertNull("no database open", AirBlockList.cachedOf(pair, null));
+        assertNull("the database of another profile", AirBlockList.cachedOf(pair, new Object()));
+        final AirBlockList.CachedList keptWithoutDatabase = new AirBlockList.CachedList(list, null);
+        assertNull("kept while no database was open", AirBlockList.cachedOf(keptWithoutDatabase, database));
+        assertNull(AirBlockList.cachedOf(keptWithoutDatabase, null));
+    }
+
+    /**
+     * KHANDAQ (CNT-04): a read that brings the same keys in the same order leaves the Blocked screen as it is; the
+     * cards show the keys only, so other dates change nothing.
+     */
+    @Test
+    public void the_same_keys_in_the_same_order_leave_the_screen_as_it_is()
+    {
+        final List<AirBlockList.Entry> none = Collections.emptyList();
+        final List<AirBlockList.Entry> a = AirBlockList.withBlocked(none, KEY_A, 1000L);
+        final List<AirBlockList.Entry> ab = AirBlockList.withBlocked(a, KEY_B, 2000L);
+        final List<AirBlockList.Entry> abLater =
+                AirBlockList.withBlocked(AirBlockList.withBlocked(none, KEY_A, 5000L), KEY_B, 6000L);
+        final List<AirBlockList.Entry> ba =
+                AirBlockList.withBlocked(AirBlockList.withBlocked(none, KEY_B, 1000L), KEY_A, 2000L);
+        assertTrue(AirBlockList.sameKeys(ab, abLater));
+        assertTrue("the empty state stays", AirBlockList.sameKeys(none, Collections.<AirBlockList.Entry>emptyList()));
+        assertFalse("another order", AirBlockList.sameKeys(ab, ba));
+        assertFalse("a key less", AirBlockList.sameKeys(ab, a));
+        assertFalse("a key more", AirBlockList.sameKeys(a, ab));
+        assertFalse("nothing shown yet", AirBlockList.sameKeys(ab, null));
+        assertFalse(AirBlockList.sameKeys(null, ab));
+        assertFalse(AirBlockList.sameKeys(null, null));
+    }
 }

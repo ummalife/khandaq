@@ -78,6 +78,8 @@ public class MediaSendPreviewActivity extends KqActivity
 
     private ArrayList<Uri> uris;
     private EmojiEditText captionField;
+    /** KHANDAQ (GRP-38): the members listed after "@" in the caption of a send to a group; null for a person. */
+    private GroupMentionInputController captionMentions;
     private EmojiPopup emojiPopup;
     private TextView counterView;
     /**
@@ -175,6 +177,7 @@ public class MediaSendPreviewActivity extends KqActivity
         captionField = findViewById(R.id.media_preview_caption);
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): the caption takes no removed emoji, as the field of a chat.
         captionField.setFilters(new android.text.InputFilter[]{new KhandaqEmojiShown.FieldFilter()});
+        bindCaptionMentions();
         counterView = findViewById(R.id.media_preview_counter);
         counterSpoken = new SpokenOnce(counterView);
         earlierButton = findViewById(R.id.media_preview_earlier);
@@ -328,6 +331,52 @@ public class MediaSendPreviewActivity extends KqActivity
         if (uris != null)
         {
             outState.putParcelableArrayList(STATE_URIS, uris);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 4.1): the caption of a send to a group lists the
+     * members after "@" as the field of the chat does (GroupMentionInputController), above the row of the caption;
+     * the group read off the main thread (AirGroupPanel.read): its members online, and those who may be named while
+     * its list is hidden from us. Send gives the caption the block of those it names
+     * (MediaSendPreviewHelper.groupCaptionAtSend). A send to a person lists nobody.
+     */
+    private void bindCaptionMentions()
+    {
+        final String group = getIntent().getStringExtra(MediaSendPreviewHelper.EXTRA_GROUP_ID);
+        if ((group == null) || !MediaSendPreviewHelper.TARGET_GROUP.equals(getIntent().getStringExtra(
+                MediaSendPreviewHelper.EXTRA_TARGET)))
+        {
+            return;
+        }
+        captionMentions = new GroupMentionInputController();
+        captionMentions.bind(this, captionField, findViewById(R.id.media_preview_caption_row), () -> group);
+        new Thread(() -> {
+            try
+            {
+                final AirGroupPanel.Snapshot snapshot = AirGroupPanel.read(group);
+                runOnUiThread(() -> {
+                    if (!isFinishing())
+                    {
+                        captionMentions.showGroup(snapshot);
+                    }
+                });
+            }
+            catch (RuntimeException e)
+            {
+                Log.i(TAG, "caption mentions: the group could not be read: " + e.getClass().getSimpleName());
+            }
+        }, "caption-mentions").start();
+    }
+
+    /** KHANDAQ (GRP-38): the list of the members after "@" goes with the screen. */
+    @Override
+    protected void onPause()
+    {
+        super.onPause();
+        if (captionMentions != null)
+        {
+            captionMentions.dismiss();
         }
     }
 

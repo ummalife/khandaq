@@ -178,6 +178,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/media_preview_caption_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/kq_space_2"

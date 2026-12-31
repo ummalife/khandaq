@@ -455,10 +455,18 @@ public final class MediaSendPreviewHelper
                                    final String target, final long friendnum, final String groupId,
                                    final boolean activityPeer, final boolean grouped, @Nullable final String topic)
     {
-        final String captionText = (caption == null || caption.trim().isEmpty()) ? null : caption.trim();
+        final String words = (caption == null || caption.trim().isEmpty()) ? null : caption.trim();
         // KHANDAQ (task 14): a file over the limit is refused here, named with its size and the limit, before the
         // sound of a send: it played for it, and then a grey line under the field was all that said it did not go.
         final List<Uri> sendable = OutgoingFileLimit.keepFitting(context, uris, TARGET_GROUP.equals(target));
+        // KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 4.1): the caption of a send to a group takes
+        // the block of the members it names now, at Send, for the files that go; a caption to a person its words.
+        final String captionText = TARGET_GROUP.equals(target)
+                                   ? groupCaptionAtSend(words, groupId,
+                                                        activityPeer ? HelperFileReply.topicForGroupSend(groupId)
+                                                                     : topic,
+                                                        sendable.size(), grouped)
+                                   : words;
 
         // KHANDAQ: GROUP captions must wait for the TRANSFER, not a fixed delay. An NGC receiver
         // only materializes the file bubble once the whole file has arrived, so a caption sent
@@ -555,12 +563,49 @@ public final class MediaSendPreviewHelper
 
     /**
      * KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 4.1): the caption Send gives a send of
-     * {@code files} items to the group {@code groupId}, into the topic {@code topic} (null for General): its words.
+     * {@code files} items to the group {@code groupId}, into the topic {@code topic} (null for General): its words
+     * after the block of the members they name, made now as the field of the chat makes it at its Send, so a member
+     * renamed before the caption goes is still the one it names. Its words alone when they name nobody, and when the
+     * block would leave its first part no room for words (AirGroupModel.headFits), would make the caption of an album
+     * ({@code grouped}, 2 to 20 items) more than one message (MediaAlbum.captionFits), or would take from the fields of
+     * a BEGIN the room its words had there (GroupCaptionFields): the handles still name the members as words then.
      */
     static String groupCaptionAtSend(@Nullable final String words, @Nullable final String groupId,
                                      @Nullable final String topic, final int files, final boolean grouped)
     {
-        return words;
+        if ((words == null) || words.isEmpty() || (groupId == null) || groupId.isEmpty())
+        {
+            return words;
+        }
+        final String wire = GroupMentionHelper.encodeMentionsBlock(
+                words, GroupMentionHelper.collectMentionsForOutgoing(words, groupId));
+        if (wire.equals(words) || !AirGroupModel.headFits(wire, words, topic))
+        {
+            return words;
+        }
+        if (grouped && (files >= MediaAlbum.MIN_COUNT) && (files <= MediaAlbum.MAX_COUNT)
+            && !MediaAlbum.captionFits(wire))
+        {
+            return words;
+        }
+        if ((files > 0) && GroupCaptionFields.sendOn
+            && (takesFieldRoom(words, wire, topic, NgcGroupFileTransfer.VERSION_V1)
+                || takesFieldRoom(words, wire, topic, NgcGroupFileTransfer.VERSION_V2)))
+        {
+            return words;
+        }
+        return wire;
+    }
+
+    /**
+     * KHANDAQ (GRP-38): whether the caption {@code wire}, the block of mentions and {@code words}, finds no room in the
+     * fields of a BEGIN of {@code version} where its words alone find it (GroupCaptionFields.captionHasRoom).
+     */
+    private static boolean takesFieldRoom(final String words, final String wire, @Nullable final String topic,
+                                          final byte version)
+    {
+        return GroupCaptionFields.captionHasRoom(words, topic, version)
+               && !GroupCaptionFields.captionHasRoom(wire, topic, version);
     }
 
     /**
@@ -835,7 +880,7 @@ public final class MediaSendPreviewHelper
             // the field does (AirGroupModel.textParts). It was cut at tox_max_message_length() chars, which
             // lost its end, and a Cyrillic caption of that many chars was twice the bytes toxcore takes, so
             // it was refused and not sent at all.
-            final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed, topic);
+            final List<int[]> parts = captionParts(trimmed, topic);
 
             final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             final long first_sent_timestamp = captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis());
@@ -958,6 +1003,17 @@ public final class MediaSendPreviewHelper
     }
 
     /**
+     * KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 4.1): the parts of a caption to a group, cut as
+     * AirGroupModel.textParts cuts a text from the field of the chat: the block of mentions Send gave it is its head,
+     * which opens the first part with the first words. Cut as words alone, the line break after the block was the cut,
+     * and the block went alone. A caption with no block is cut as before.
+     */
+    private static List<int[]> captionParts(final String trimmed, @Nullable final String topic)
+    {
+        return AirGroupModel.textParts(trimmed, GroupMentionHelper.parse(trimmed).bodyText, topic);
+    }
+
+    /**
      * KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): the rows a caption of a group's batch is written in, one message of
      * the group each, as writeWaitingGroupCaption and sendGroupCaption cut it; 0 for none. Each file of its batch
      * keeps their room after it (GroupWholeSend.filesWithCaption). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2
@@ -971,7 +1027,7 @@ public final class MediaSendPreviewHelper
             return 0;
         }
         final String trimmed = caption.trim();
-        return AirGroupModel.textParts(trimmed, trimmed, topic).size();
+        return captionParts(trimmed, topic).size();
     }
 
     /**
@@ -988,7 +1044,7 @@ public final class MediaSendPreviewHelper
         }
         final String trimmed = caption.trim();
         final String block = ForumTopicRules.blockFor(topic);
-        for (final int[] part : AirGroupModel.textParts(trimmed, trimmed, topic))
+        for (final int[] part : captionParts(trimmed, topic))
         {
             messages.add((block + trimmed.substring(part[0], part[1])).getBytes(StandardCharsets.UTF_8));
         }
@@ -1016,7 +1072,7 @@ public final class MediaSendPreviewHelper
             final String trimmed = caption.trim();
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 2 and 3): in a topic, every part with its block.
             final String block = ForumTopicRules.blockFor(topic);
-            final List<int[]> parts = AirGroupModel.textParts(trimmed, trimmed, topic);
+            final List<int[]> parts = captionParts(trimmed, topic);
             final long group_num = HelperGroup.tox_group_by_groupid__wrapper(groupId);
             final long first_sent_timestamp = captionFirstTimestamp(fileSentTimestamp, System.currentTimeMillis());
             for (int j = 0; j < parts.size(); j++)

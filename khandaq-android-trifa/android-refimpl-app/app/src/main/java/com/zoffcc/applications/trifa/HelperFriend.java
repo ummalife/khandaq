@@ -1867,9 +1867,10 @@ public class HelperFriend
 
     /**
      * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4.7): the name a contact's row keeps when the profile starts. A row with
-     * no name, as a restore of a version 2 backup writes it (a person's name lives in the Tox save, not in the chat
-     * line of the backup), or with a placeholder takes the name toxcore restored from the save, as a new row does; a
-     * known name is never replaced here.
+     * no name, as a restore of a version 2 backup writes it for a contact its save names not (a person's name lives in
+     * the Tox save, not in the chat line of the backup), or with a placeholder takes the name toxcore restored from
+     * the save, as a new row does; a known name is never replaced here. The restore itself writes the name the save
+     * keeps (AndroidBackupImport, ToxSaveSummary.contactNames) through this rule too.
      */
     static String stored_friend_name_at_start(@Nullable final String stored, @Nullable final String friend_pubkey,
                                               @Nullable final String live)

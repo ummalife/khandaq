@@ -125,8 +125,8 @@ public class ToxSaveContactNamesTest
     }
 
     /**
-     * A record changed in its words but whole in its frame still names one contact, by the rules: whatever changed,
-     * no name is longer than 128 bytes and nobody is named who had not answered.
+     * A record changed inside, its size and place in the file kept, still names one contact by the rules: whatever
+     * changed, no name is longer than 128 bytes and nobody is named who had not answered.
      */
     @Test
     public void a_record_damaged_inside_names_nobody_longer_than_toxcore_takes()

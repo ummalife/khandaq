@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -107,6 +108,8 @@ final class AirInviteRow
                 }
                 applyMark(mark, chosen.contains(candidate.publicKey));
                 changed.run();
+                // KHANDAQ (GRP-01): a row tapped where the bar or the header cuts it comes whole into sight.
+                v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()), true);
             });
             ViewCompat.setAccessibilityDelegate(view, new AccessibilityDelegateCompat()
             {

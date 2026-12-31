@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -13,6 +14,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -157,6 +159,57 @@ public final class AirNewGroupActivity extends AirScreenActivity
         {
             nameField.requestFocus();
         }
+        // KHANDAQ (GRP-01): the column grows shorter as the keyboard comes and as the line under the button comes back.
+        findViewById(R.id.air_screen_scroll).addOnLayoutChangeListener(
+                (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                    if (bottom - top != oldBottom - oldTop)
+                    {
+                        v.post(this::keepFirstRowWhole);
+                    }
+                });
+    }
+
+    /**
+     * KHANDAQ (GRP-01): how far the column moves up, in pixels, so that the first contact to invite, which the bar
+     * with Create group cuts while the keyboard is up, stands whole over it; all in the coordinates of the column.
+     * By what the bar cuts, and only when the name field, what the keyboard came for, stays whole under the header
+     * after it; else not at all. A column scrolled so far that the field is under the header is the person's own.
+     */
+    static int firstRowLift(final int rowBottom, final int fieldTop, final int shownTop, final int shownBottom)
+    {
+        final int cut = rowBottom - shownBottom;
+        if (cut <= 0 || fieldTop - shownTop < cut)
+        {
+            return 0;
+        }
+        return cut;
+    }
+
+    /** KHANDAQ (GRP-01): the first contact whole over the bar, by {@link #firstRowLift}; a tapped one, AirInviteRow. */
+    private void keepFirstRowWhole()
+    {
+        if (rows.isEmpty() || isFinishing())
+        {
+            return;
+        }
+        final ScrollView scroll = findViewById(R.id.air_screen_scroll);
+        final int shownTop = scroll.getScrollY() + scroll.getPaddingTop();
+        final int shownBottom = scroll.getScrollY() + scroll.getHeight() - scroll.getPaddingBottom();
+        final Rect row = placeIn(scroll, rows.get(0).view);
+        final Rect field = placeIn(scroll, nameField);
+        final int lift = firstRowLift(row.bottom, field.top, shownTop, shownBottom);
+        if (lift > 0)
+        {
+            scroll.scrollBy(0, lift);
+        }
+    }
+
+    /** Where {@code view} stands in the column of {@code scroll}, in the coordinates of its scrolling. */
+    private static Rect placeIn(final ScrollView scroll, final View view)
+    {
+        final Rect place = new Rect(0, 0, view.getWidth(), view.getHeight());
+        scroll.offsetDescendantRectToMyCoords(view, place);
+        return place;
     }
 
     @Override

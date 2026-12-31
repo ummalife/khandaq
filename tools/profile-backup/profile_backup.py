@@ -642,7 +642,29 @@ def read_message(line: bytes, chat: str) -> Optional[dict]:
     # reads (1 to t), else left out.
     if chat == "group" and not ours and kind == "text" and _integer(obj.get("written"), 1, obj["t"]):
         out["written"] = obj["written"]
+    # Since 31.12.2026 (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): on a group's file of ours, the way its
+    # caption took as its first BEGIN went, the SHA-256 of the bytes it went in, in the fields of that BEGIN, or "" for
+    # none that went there; on a group's text of ours that never went as a text (no gid, not unsent), the id of the
+    # file whose caption it is a row of. Each kept when it reads, else left out.
+    if chat == "group" and ours and kind == "file" and (obj.get("captionWay") == "" or _key(obj.get("captionWay"))):
+        out["captionWay"] = obj["captionWay"]
+    if chat == "group" and ours and kind == "text" and _key(obj.get("captionOf")) and "gid" not in obj \
+            and obj.get("state") != "unsent":
+        out["captionOf"] = obj["captionOf"]
     return out
+
+
+def caption_marks(messages: list) -> dict:
+    """What a restore applies of the ways of the captions of a group's chat it read (GRP-37, docs/PROFILE-BACKUP.md
+    4.7): the way "" on the row of each file of ours whose line keeps it, and on each row of ours whose captionOf names
+    such a file of the chat, before or after it, the mark of that file's row. A hash in captionWay is read and not
+    applied, nor the captionOf of a row of its caption: the device restored has none of the bytes it names, and every
+    BEGIN of such a file goes only with them (docs/LARGE-FILES.md section 11.4). Returns {"ways": [the index of each
+    file whose way applies], "marks": [[the index of a row, the index of its file], ...]}, indexes into messages."""
+    ways = [i for i, m in enumerate(messages) if m.get("captionWay") == ""]
+    files = {messages[i]["file"]["id"]: i for i in ways}
+    marks = [[i, files[m["captionOf"]]] for i, m in enumerate(messages) if m.get("captionOf") in files]
+    return {"ways": ways, "marks": marks}
 
 
 def read_chat(body: bytes) -> dict:

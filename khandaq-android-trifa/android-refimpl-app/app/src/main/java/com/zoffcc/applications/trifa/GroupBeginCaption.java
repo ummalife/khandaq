@@ -79,6 +79,36 @@ final class GroupBeginCaption
                && !file.begin_caption.isEmpty();
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/PROFILE-BACKUP.md 4.7): whether a backup writes and restores the way the caption of a file
+     * of ours took (captionWay, captionOf): the switch of the fields (GroupCaptionFields.sendOn), asked here, so that
+     * no class of the backup names the class that keeps the bytes of a caption, which are in no backup.
+     */
+    static boolean wayOn()
+    {
+        return GroupCaptionFields.sendOn;
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): whether {@code row} is a row of a caption of ours
+     * that names {@code file}, a file of ours of its group, and did not go with it, as resolveGroupOutgoing stands such
+     * a row (MessageStatusHelper): the file's row keeps no hash of bytes its caption went in. False with the switch off
+     * (GroupCaptionFields.sendOn), for any other row, for a caption in the fields of its file, for a member's and for a
+     * row that names another file.
+     */
+    static boolean notSentWith(@Nullable final GroupMessage file, @Nullable final Object row)
+    {
+        if (!GroupCaptionFields.sendOn || (file == null) || (file.direction != 1)
+            || (file.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value) || (file.group_identifier == null)
+            || !isCaptionRow(row))
+        {
+            return false;
+        }
+        final GroupMessage m = (GroupMessage) row;
+        return (m.direction == 1) && (fileRowIdOf(m) == file.id) && file.group_identifier.equalsIgnoreCase(
+                m.group_identifier) && sameAuthor(file, m) && !hasCaption(file);
+    }
+
     /** The row of the file whose caption {@code row} is, of its group and its author, or null. */
     @Nullable
     static GroupMessage fileOf(@Nullable final GroupMessage row)

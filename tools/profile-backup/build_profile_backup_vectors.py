@@ -470,6 +470,94 @@ def text_written_lines() -> list:
     return out
 
 
+def caption_way_lines() -> list:
+    """Message lines of a group with the way of the caption of a file of ours (GRP-37, captionWay) or the file a row of
+    such a caption names (captionOf), and what a reader keeps: captionWay on a file of ours, the SHA-256 of the bytes
+    the caption went in (64 hexadecimal digits in upper case) or ""; captionOf on a text of ours with no gid that is not
+    unsent, the id of its file. Any other value, and either key on any other line, is left out and the line read
+    without it."""
+    came = T0 + 97 * 60_000
+    ours_id = det("a group file of ours with a caption", 32).hex().upper()
+    went_in = det("the bytes a caption went in", 32).hex().upper()
+    our_file = {"t": came, "from": "me", "file": {"name": "IMG_4101.jpg", "size": 48_213, "id": ours_id},
+                "state": "sent"}
+    our_row = {"t": came + 1, "from": "me", "text": "At the river", "state": "sent"}
+    cases = [
+        ("group", "the way of a caption that went in the fields: kept, and a restore does not apply it",
+         dict(our_file, captionWay=went_in)),
+        ("group", "the way of one that did not go there (\"\"): kept, and a restore applies it",
+         dict(our_file, captionWay="")),
+        ("group", "a row of such a caption names its file: kept", dict(our_row, captionOf=ours_id)),
+        ("group", "delivered, named: kept", dict(our_row, state="delivered", captionOf=ours_id)),
+        ("group", "a hash in lower case: left out", dict(our_file, captionWay=went_in.lower())),
+        ("group", "a hash of 63 digits: left out", dict(our_file, captionWay=went_in[:63])),
+        ("group", "the way as true: left out", dict(our_file, captionWay=True)),
+        ("group", "the way on a text of ours: left out", dict(our_row, captionWay=went_in)),
+        ("group", "the file named on a file of ours: left out", dict(our_file, captionOf=ours_id)),
+        ("group", "the way on a member's file: left out",
+         {"t": came, "from": MEMBER, "name": "A member", "file": {"name": "IMG_4101.jpg", "size": 48_213,
+                                                              "id": GROUP_FILE_ID}, "captionWay": went_in}),
+        ("group", "the file named on a member's text: left out",
+         {"t": came + 1, "from": MEMBER, "name": "A member", "text": "At the river", "captionOf": GROUP_FILE_ID}),
+        ("group", "the file named on a text of ours that went as a text (gid): left out",
+         dict(our_row, gid="0A0B0C0D", captionOf=ours_id)),
+        ("group", "the file named on a text of ours not sent: left out",
+         dict(our_row, state="unsent", captionOf=ours_id)),
+        ("group", "the file named in lower case: left out", dict(our_row, captionOf=ours_id.lower())),
+        ("person", "in a chat with a person: left out",
+         {"t": came, "from": "me", "file": {"name": "IMG_4101.jpg", "size": 48_213, "id": FILE_ID}, "state": "sent",
+          "captionWay": went_in}),
+        ("saved", "in Saved Messages: left out", {"t": came, "from": "me", "text": "At the river",
+                                                  "captionOf": ours_id}),
+    ]
+    out = []
+    for chat, case, obj in cases:
+        line = ref.dump(obj)
+        out.append({"case": case, "section": "message", "chat": chat, "line": line.decode("utf-8"),
+                    "reads": ref.read_message(line, chat)})
+    return out
+
+
+def caption_way_restore() -> dict:
+    """A group's chat of a backup with the ways of captions, in the order of its lines, and what a restore applies of
+    them (caption_marks): the way "" of a file of ours and the mark of each row of its caption, one before its file's
+    line too; a hash, read and not applied, and the row of its caption as before; a row that names a file not in the
+    chat, one that names a member's file and one that names a file of ours with no way, each as before."""
+    came = T0 + 98 * 60_000
+    not_gone = det("a group file of ours whose caption did not go", 32).hex().upper()
+    later = det("a group file of ours whose caption did not go, after its row", 32).hex().upper()
+    in_fields = det("a group file of ours whose caption went in the fields", 32).hex().upper()
+    elsewhere = det("a group file of ours in no line of the chat", 32).hex().upper()
+    no_way = det("a group file of ours with no way", 32).hex().upper()
+    went_in = det("the bytes a caption went in", 32).hex().upper()
+
+    def file_of_ours(t: int, name: str, file_id: str, **way) -> dict:
+        return dict({"t": t, "from": "me", "file": {"name": name, "size": 48_213, "id": file_id}, "state": "sent"},
+                    **way)
+
+    def row_of_ours(t: int, words: str, file_id: str) -> dict:
+        return {"t": t, "from": "me", "text": words, "state": "sent", "captionOf": file_id}
+
+    lines = [
+        file_of_ours(came, "IMG_4201.jpg", not_gone, captionWay=""),
+        row_of_ours(came + 1, "At the river", not_gone),
+        row_of_ours(came + 5_000, "Before its file", later),
+        file_of_ours(came + 10_000, "IMG_4202.jpg", later, captionWay=""),
+        file_of_ours(came + 20_000, "IMG_4203.jpg", in_fields, captionWay=went_in),
+        row_of_ours(came + 20_001, "In the fields", in_fields),
+        row_of_ours(came + 30_000, "Of no file here", elsewhere),
+        {"t": came + 40_000, "from": MEMBER, "name": "A member",
+         "file": {"name": "IMG_4204.jpg", "size": 48_213, "id": GROUP_FILE_ID}},
+        row_of_ours(came + 40_001, "Of a member's file", GROUP_FILE_ID),
+        file_of_ours(came + 50_000, "IMG_4205.jpg", no_way),
+        row_of_ours(came + 50_001, "Of a file with no way", no_way),
+    ]
+    dumped = [ref.dump(obj) for obj in lines]
+    reads = [ref.read_message(line, "group") for line in dumped]
+    return {"chat": "group", "lines": [line.decode("utf-8") for line in dumped], "reads": reads,
+            "applies": ref.caption_marks(reads)}
+
+
 def auto_delete_backup(x: bytes) -> dict:
     """A whole backup with every key of auto-delete, what a restore reads from it, and what a restore at AD_NOW
     writes: no message whose end is past (counted), the others with their end."""
@@ -797,6 +885,12 @@ def build(slow: bool) -> dict:
             "and what a reader keeps of it ('reads'): only the JSON value true; any other value is left out.",
             "onlineSeenBy (docs/DESIGN-online-badge.md 12.9): lines: a line of the profile section with onlineSeenBy "
             "and what a reader keeps of it ('reads'): everyone, contacts or nobody; any other value is left out.",
+            "captionWay (GRP-37, docs/PROFILE-BACKUP.md 4.7): lines: a group's message line with captionWay or "
+            "captionOf and what a reader keeps of it ('reads'): each kept when it reads, else left out. restore: the "
+            "message lines of a group's chat, what a reader keeps of each ('reads') and what a restore applies of them "
+            "('applies'): 'ways', the index of each file of ours whose way \"\" its row takes, and 'marks', [the index "
+            "of a row, the index of the file whose row it names]; a hash in captionWay is read and not applied, nor "
+            "the captionOf of a row of its caption.",
             "topicDrafts (GRP-16, docs/PROFILE-BACKUP.md 4.7): lines: a group's chat line with the drafts of its "
             "topics and what a reader keeps of it ('reads'): the key whole when it reads, else none of it.",
         ],
@@ -835,6 +929,7 @@ def build(slow: bool) -> dict:
         "communityHint": {"lines": community_hint_lines()},
         "fileSent": {"lines": file_sent_lines()},
         "textWritten": {"lines": text_written_lines()},
+        "captionWay": {"lines": caption_way_lines(), "restore": caption_way_restore()},
         "onlineSeenBy": {"lines": online_seen_by_lines()},
         "topicDrafts": {"lines": topic_drafts_lines()},
     }
@@ -884,12 +979,13 @@ def main(argv: list) -> int:
     sodium = sodium_checks(vectors)
     target = Path(files[0])
     summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line, %d community "
-               "hint line, %d file sent line, %d text written line, %d online seen by line, %d topic drafts line "
-               "cases; %d checked against libsodium") % (
+               "hint line, %d file sent line, %d text written line, %d caption way line, %d online seen by line, "
+               "%d topic drafts line cases; %d checked against libsodium") % (
         len(vectors["kdf"]), len(vectors["chunks"]), len(vectors["backups"]), len(vectors["refusals"]),
         len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]),
         len(vectors["communityHint"]["lines"]), len(vectors["fileSent"]["lines"]),
-        len(vectors["textWritten"]["lines"]), len(vectors["onlineSeenBy"]["lines"]),
+        len(vectors["textWritten"]["lines"]), len(vectors["captionWay"]["lines"]),
+        len(vectors["onlineSeenBy"]["lines"]),
         len(vectors["topicDrafts"]["lines"]), sodium)
     if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:

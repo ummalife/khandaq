@@ -1029,6 +1029,47 @@ public class AirEntryMetaLayoutTest
     }
 
     /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): under a caption of ours that did not go with its
+     * photo stands the mark of one not sent, the last line of the body: the meta follows that line as it follows the
+     * caption's last line without it, and the caption keeps its lines. Without the caption the mark is no tail.
+     */
+    @Test
+    public void a_caption_that_did_not_go_has_the_meta_on_the_line_of_its_mark()
+    {
+        final View picture = new View(context);
+        final TextView caption = text("A caption");
+        final LinearLayout body = photo(picture, WIDTH, 120, caption);
+        final TextView notSent = words("not sent", CAPTION_PX);
+        notSent.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
+        body.addView(notSent, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
+        final Entry e = entry(body, false, false, true);
+        e.frame.setPicture(picture, WIDTH, 120);
+        e.frame.setTailText(caption);
+        e.frame.setTailMark(notSent);
+        layOut(e);
+        assertEquals(1, caption.getLayout().getLineCount());
+        assertTrue(e.frame.isMetaOnLastLine());
+        assertEquals("on the line of the mark", body.getTop() + lastBaseline(notSent), timeBaseline(e));
+        assertEquals(Math.max(body.getBottom(), metaBottom(e)) + AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP,
+                     e.frame.getHeight());
+
+        // A caption that went: no mark, the meta on the caption's last line again.
+        notSent.setVisibility(View.GONE);
+        layOut(e);
+        assertTrue(e.frame.isMetaOnLastLine());
+        assertEquals(body.getTop() + lastBaseline(caption), timeBaseline(e));
+
+        // No caption: the picture alone, whatever the mark.
+        notSent.setVisibility(View.VISIBLE);
+        caption.setVisibility(View.GONE);
+        e.frame.setPlace(AirEntryMetaLayout.Place.OVER, false);
+        layOut(e);
+        assertFalse(e.frame.isMetaOnLastLine());
+        assertFalse(e.frame.isMetaOnOwnLine());
+    }
+
+    /**
      * The state and the actions of a file under its picture, as chat_file_attachment_row holds them: the bar, the line
      * of state, then the actions (air_file_actions), each 48 high with 16 after its words.
      */

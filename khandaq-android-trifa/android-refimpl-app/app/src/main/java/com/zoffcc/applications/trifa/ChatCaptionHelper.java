@@ -557,6 +557,9 @@ public class ChatCaptionHelper
                              (caption == null) ? null : GroupMessageLayoutHelper.plainTextForMessage(c, caption),
                              GroupCaption.of(m, caption), (caption != null) && caption.edited);
                 AirEditHistory.bindCaption(holder.itemView, caption); // inbox #185
+                // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): under a caption of ours that did not
+                // go with its file, the mark of a message that did not go.
+                show_not_sent(holder.itemView, GroupBeginCaption.notSentWith(m, caption));
             }
             else
             {
@@ -622,6 +625,9 @@ public class ChatCaptionHelper
     static void show_caption(final View itemView, final String original, @Nullable final GroupCaption group,
                              final boolean edited)
     {
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): no mark of a caption that did not go, until the
+        // caller that knows it shows it (show_not_sent); an entry drawn again never keeps that of another row.
+        show_not_sent(itemView, false);
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): as drawn, without the emoji the rules hide; one with nothing left goes.
         final String caption = original == null ? null : KhandaqEmojiShown.lineOrNothing(original);
         final boolean shown = (caption != null) && (caption.trim().length() > 0);
@@ -690,6 +696,49 @@ public class ChatCaptionHelper
             tv.setOnLongClickListener(v -> container.performLongClick());
         }
         tv.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): under the words of the caption
+     * {@link #show_caption} shows in {@code itemView}, the mark of a message that did not go and its words, for a
+     * caption of ours that did not go with its file ({@code notSent}, GroupBeginCaption.notSentWith); TalkBack then
+     * says its words and "not sent" as one (spokenNotSent). Nothing for any other caption, for none shown, and in a
+     * layout without the mark.
+     */
+    static void show_not_sent(final View itemView, final boolean notSent)
+    {
+        final TextView words = itemView.findViewById(R.id.ft_caption_text);
+        final View mark = itemView.findViewById(R.id.air_caption_not_sent);
+        final boolean shown = notSent && (words != null) && (words.getVisibility() == View.VISIBLE) && (mark != null);
+        if (words != null)
+        {
+            words.setTag(R.id.air_caption_not_sent, shown ? Boolean.TRUE : null);
+        }
+        if (mark != null)
+        {
+            mark.setVisibility(shown ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): what TalkBack says of the caption {@code words}
+     * shows while it has the mark of one that did not go (show_not_sent): its words and "not sent", as one; null for a
+     * caption without it and for none shown.
+     */
+    @Nullable
+    static String spokenNotSent(final Context context, @Nullable final TextView words, final SpokenJoin join)
+    {
+        if ((words == null) || (words.getVisibility() != View.VISIBLE)
+            || !Boolean.TRUE.equals(words.getTag(R.id.air_caption_not_sent)))
+        {
+            return null;
+        }
+        final CharSequence said = words.getText();
+        if ((said == null) || said.toString().trim().isEmpty())
+        {
+            return null;
+        }
+        return said + join.parts + context.getString(R.string.air_delivery_failed);
     }
 
     private static void collapse_text_row(final RecyclerView.ViewHolder holder, final boolean collapse)

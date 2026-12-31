@@ -199,6 +199,22 @@ final class MediaAlbumUi
         }
 
         /**
+         * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): its caption is ours and did not go with the
+         * item of ours it names (GroupBeginCaption.notSentWith); false when it names none of its items.
+         */
+        boolean captionNotSent()
+        {
+            for (final Object item : items)
+            {
+                if ((item instanceof GroupMessage) && GroupBeginCaption.notSentWith((GroupMessage) item, caption))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
          * KHANDAQ (GRP-38): what its caption draws its mentions by in a group, in the fill of its first item here; null
          * in a chat with a person, without a caption or an item here, and for a forwarded album, whose caption is its
          * line, drawn as words as that of a forwarded photo is (ForwardLineUi.bindFile).
@@ -1119,9 +1135,14 @@ final class MediaAlbumUi
             final SpokenJoin join = SpokenJoin.of(context);
             final String whoAndSaid = (said == null) ? who
                                       : ((who == null) || who.isEmpty()) ? said : who + join.parts + said;
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): a caption that did not go, said with "not
+            // sent" as one.
+            final String notSent = ChatCaptionHelper.spokenNotSent(context, itemView.findViewById(R.id.ft_caption_text),
+                                                                   join);
             final String spoken = MediaAlbum.spoken(whoAndSaid,
                                                     (time == null) ? null : time.getText(),
-                                                    album.grid.shape.count, album.grid.shape.videos, caption,
+                                                    album.grid.shape.count, album.grid.shape.videos,
+                                                    (notSent == null) ? caption : notSent,
                                                     words(context), join);
             // KHANDAQ (task 14): and the progress of the whole album, while it says anything.
             final String progress = view.progressText();
@@ -1151,6 +1172,9 @@ final class MediaAlbumUi
         ChatCaptionHelper.show_caption(itemView, caption, album.groupCaption(), album.captionEdited());
         // KHANDAQ (inbox #185): a tap on "edited" shows what it said before.
         AirEditHistory.bindCaption(itemView, album.caption);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): under a caption of ours that did not go with
+        // the album, the mark of a message that did not go.
+        ChatCaptionHelper.show_not_sent(itemView, album.captionNotSent());
         return caption;
     }
 

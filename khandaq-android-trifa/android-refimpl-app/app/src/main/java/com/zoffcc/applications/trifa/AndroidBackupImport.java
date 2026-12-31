@@ -81,6 +81,13 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     AutoDeleteBook.Restore autoDeleteWrites = AutoDeleteBook.RESTORE_DATABASE;
     private boolean lookNewer = false;
     private boolean filesMissing = false;
+    /**
+     * KHANDAQ (GRP-37, docs/PROFILE-BACKUP.md 4.7): in the chat being read, the switch on, the rows of the files of
+     * ours whose row took the way "" by the id of their line, and the rows of a caption of ours by the id of the file
+     * they name, which each names at the end of the chat (chatEnd), its file's line before or after it.
+     */
+    private final Map<String, Long> ourFileRows = new LinkedHashMap<>();
+    private final Map<Long, String> captionRows = new LinkedHashMap<>();
     private String vfsRoot;
     private String outgoingRoot;
 
@@ -399,6 +406,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     @Override
     public void chat(final Map<String, Object> header)
     {
+        ourFileRows.clear();
+        captionRows.clear();
         chatKind = (String) header.get("chat");
         chatKey = (String) header.get("key");
         final String draft = (String) header.get("draft");
@@ -738,6 +747,14 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             m.filesize = BackupContent.whole(f.get("size"));
             m.text = name;
             m.reply_header = line.containsKey("reply") ? (String) line.get("reply") : null;
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; 4.7): the switch on, the way "" its caption
+            // took, as the row of a file of ours keeps it. A hash is read and not applied: this device has none of the
+            // bytes it names, and every BEGIN of the file goes only with them; the file goes as before.
+            final boolean wayOfTexts = ours && GroupBeginCaption.wayOn() && "".equals(line.get("captionWay"));
+            if (wayOfTexts)
+            {
+                m.begin_caption = "";
+            }
             // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member dated by when it said it was sent,
             // standing at t, when it came; one without sentAt (a backup made before, or by Android) by t.
             if (!ours && line.containsKey("sentAt"))
@@ -748,6 +765,10 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             ForumTopicPlaces.beforeInsert(m);
             final long id = orma.insertIntoGroupMessage(m);
             endOf(line, AutoDeleteBook.groupChat(chatId), id);
+            if (wayOfTexts && (id > 0) && (m.msg_id_hash != null))
+            {
+                ourFileRows.put(m.msg_id_hash, id);
+            }
             if (sha != null)
             {
                 target(sha, new Target(true, id, path, vfs));
@@ -772,11 +793,42 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         final long id = orma.insertIntoGroupMessage(m);
         endOf(line, AutoDeleteBook.groupChat(chatId), id);
         pinned(line, id, MessagePins.groupKey(chatId));
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; 4.7): the switch on, a row of a caption of ours
+        // names its file at the end of the chat.
+        final Object captionOf = line.get("captionOf");
+        if (ours && GroupBeginCaption.wayOn() && BackupContent.isKey(captionOf) && (id > 0))
+        {
+            captionRows.put(id, (String) captionOf);
+        }
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; docs/PROFILE-BACKUP.md 4.7): each row of a caption
+     * of ours takes the mark of its file's row (the id of that row, no message id of its own), as the write of its
+     * file's first BEGIN gave it, when that row took the way ""; one whose file is not in the chat, or did not take
+     * that way, stays as it was written.
+     */
     @Override
     public void chatEnd(final int skippedLines)
     {
+        for (final Map.Entry<Long, String> row : captionRows.entrySet())
+        {
+            final Long file = ourFileRows.get(row.getValue());
+            if (file == null)
+            {
+                continue;
+            }
+            try
+            {
+                orma.updateGroupMessage().idEq(row.getKey()).begin_caption(Long.toString(file)).execute();
+            }
+            catch (Exception e)
+            {
+                Log.w(TAG, "caption of a file: " + e.getClass().getSimpleName());
+            }
+        }
+        captionRows.clear();
+        ourFileRows.clear();
     }
 
     /** The bytes of a file the history names, into the first place a row gave it; the others get copies. */

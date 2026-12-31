@@ -934,6 +934,20 @@ final class BackupContent
         {
             out.put("written", obj.get("written"));
         }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; docs/PROFILE-BACKUP.md 4.7): on a group's file
+        // of ours, the way its caption took ("", or the SHA-256 of the bytes it went in, in the fields of its BEGIN);
+        // on a group's text of ours with no gid that is not unsent, the id of the file it is a row of the caption of.
+        // Each kept when it reads, else left out: never a refusal.
+        final Object way = obj.get("captionWay");
+        if (group && ours && "file".equals(kind) && ("".equals(way) || isKey(way)))
+        {
+            out.put("captionWay", way);
+        }
+        final Object captionOf = obj.get("captionOf");
+        if (group && ours && text && isKey(captionOf) && !obj.containsKey("gid") && !"unsent".equals(obj.get("state")))
+        {
+            out.put("captionOf", captionOf);
+        }
         return out;
     }
 

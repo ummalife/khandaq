@@ -184,6 +184,27 @@
                                 android:textColor="?attr/kqBubbleOtherInk"
                                 android:textColorLink="?attr/kqBubbleOtherLink"
                                 android:visibility="gone" />
+
+                            <!-- KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): under the words of a
+                                 caption of ours that did not go with its file, the mark of a message that did not go
+                                 and its words (ChatCaptionHelper.show_not_sent); TalkBack says them with the words of
+                                 the caption, and the time and the mark of the file follow its line. -->
+                            <TextView
+                                android:id="@+id/air_caption_not_sent"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/kq_space_2"
+                                android:drawableStart="@drawable/air_caption_not_sent_mark"
+                                android:drawablePadding="@dimen/kq_space_4"
+                                android:drawableTint="?attr/kqDanger"
+                                android:gravity="center_vertical|start"
+                                android:importantForAccessibility="no"
+                                android:maxLines="1"
+                                android:text="@string/air_delivery_failed"
+                                android:textAlignment="textStart"
+                                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                                android:textColor="?attr/kqDanger"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <!-- KHANDAQ (task 24): "edited" before the time, for an edited caption (ChatCaptionHelper.show_caption). -->

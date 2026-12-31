@@ -103,6 +103,8 @@ public class AirEntryMetaLayout extends LinearLayout
 
     @Nullable
     private TextView tailText;
+    @Nullable
+    private TextView tailMark;
     private boolean textBody = true;
     private Place place = Place.BY_BODY;
     /** The body takes all the width it can get, up to {@link #ELASTIC_WIDEST_DP} (a voice note): the meta its room. */
@@ -222,6 +224,20 @@ public class AirEntryMetaLayout extends LinearLayout
         if (tailText != text)
         {
             tailText = text;
+            requestLayout();
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): a line under the tail text, the bottom of the body
+     * while it shows with it (the mark of a caption of ours that did not go with its file): the meta follows its line
+     * in place of the tail text's last line. Null for none.
+     */
+    void setTailMark(@Nullable final TextView mark)
+    {
+        if (tailMark != mark)
+        {
+            tailMark = mark;
             requestLayout();
         }
     }
@@ -584,7 +600,12 @@ public class AirEntryMetaLayout extends LinearLayout
         {
             return textBody ? (TextView) body : null;
         }
-        return shownInBody(tailText) ? tailText : null;
+        if (!shownInBody(tailText))
+        {
+            return null;
+        }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): the mark under the tail text, while both show.
+        return shownInBody(tailMark) ? tailMark : tailText;
     }
 
     /** {@code view} is inside the body and shows, every view between them shown. */

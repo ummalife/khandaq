@@ -25,11 +25,11 @@ import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
 
 import java.lang.reflect.Field;
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -313,7 +313,9 @@ public class NewGroupKeyboardDeviceTest
     private static String randomKey()
     {
         final byte[] bytes = new byte[32];
-        new SecureRandom().nextBytes(bytes);
+        ThreadLocalRandom.current().nextBytes(bytes);
+        // toxcore takes a public key only when the top bit of its last byte is clear (public_key_valid).
+        bytes[31] &= 0x7F;
         final StringBuilder hex = new StringBuilder(64);
         for (final byte b : bytes)
         {

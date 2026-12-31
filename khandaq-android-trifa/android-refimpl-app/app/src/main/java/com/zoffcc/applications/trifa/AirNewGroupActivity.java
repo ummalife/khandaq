@@ -10,6 +10,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -79,6 +80,8 @@ public final class AirNewGroupActivity extends AirScreenActivity
     private List<AirGroupModel.InviteCandidate> candidates = new ArrayList<>();
     /** The contacts the search shows, in the order of the list. */
     private final List<AirInviteRow> rows = new ArrayList<>();
+    /** KHANDAQ (GRP-01): a lift of the first contact waits for the next draw of the column. */
+    private boolean liftPending = false;
     /**
      * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): who is online now. The rows follow it in their places while the
      * screen shows; the order is by who was online when it opened, so nothing moves while the person chooses.
@@ -164,9 +167,37 @@ public final class AirNewGroupActivity extends AirScreenActivity
                 (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
                     if (bottom - top != oldBottom - oldTop)
                     {
-                        v.post(this::keepFirstRowWhole);
+                        liftBeforeNextDraw(v);
                     }
                 });
+    }
+
+    /**
+     * KHANDAQ (GRP-01): {@link #keepFirstRowWhole} before the next draw of {@code column}, in the same pass as the
+     * layout that changed its height and after the whole screen is laid out, the bar too: the first draw of a new
+     * height already has the first contact whole. A Runnable posted from the layout ran only after that draw, which
+     * showed the contact cut. One listener at a time; it takes itself off and is free to be set again before it asks
+     * the rule, so a change of height the lift brings sets it again. scrollBy takes effect at once, so the draw goes
+     * on with the lift in it.
+     */
+    private void liftBeforeNextDraw(final View column)
+    {
+        if (liftPending)
+        {
+            return;
+        }
+        liftPending = true;
+        column.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener()
+        {
+            @Override
+            public boolean onPreDraw()
+            {
+                column.getViewTreeObserver().removeOnPreDrawListener(this);
+                liftPending = false;
+                keepFirstRowWhole();
+                return true;
+            }
+        });
     }
 
     /**

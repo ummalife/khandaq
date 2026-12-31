@@ -83,10 +83,12 @@ final class AirBlockList
     }
 
     private static final Object LOCK = new Object();
-    /** Oldest first and unmodifiable; null until read from the database. */
-    private static List<Entry> cache = null;
-    /** The database the cache was read from: a profile switch replaces it, and the cache goes. */
-    private static Object cacheSource = null;
+    /**
+     * The list, oldest first and unmodifiable, with the database it was read from; null until read from the database.
+     * A profile switch replaces the database, and the list goes. KHANDAQ (CNT-04): one reference, replaced whole under
+     * LOCK and read without it by {@link #cached}.
+     */
+    private static volatile CachedList cache = null;
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static ExecutorService writer = null;
     private static Handler mainHandler = null;
@@ -123,10 +125,19 @@ final class AirBlockList
         });
     }
 
+    /**
+     * KHANDAQ (CNT-04): the list kept, for a screen to draw as it opens: no lock and no database, so the UI thread
+     * never waits for a read; null when nothing was read yet or the list is of another database than the open one.
+     */
+    static List<Entry> cached()
+    {
+        return cachedOf(cache, TrifaToxService.orma);
+    }
+
     /** KHANDAQ (CNT-04): the list of {@code pair} when it is of {@code openDatabase}, the open database, or null. */
     static List<Entry> cachedOf(final CachedList pair, final Object openDatabase)
     {
-        return null;
+        return pair != null && openDatabase != null && pair.source == openDatabase ? pair.entries : null;
     }
 
     /** Whether requests from this key are dropped. Anything that is not a 64-hex key is never blocked. */
@@ -156,7 +167,7 @@ final class AirBlockList
             {
                 return true;
             }
-            cache = next;
+            keepLocked(next);
             json = encode(next);
         }
         persist(json);
@@ -181,7 +192,7 @@ final class AirBlockList
             {
                 return false;
             }
-            cache = next;
+            keepLocked(next);
             json = next.isEmpty() ? null : encode(next);
         }
         persist(json);
@@ -205,17 +216,26 @@ final class AirBlockList
     private static List<Entry> loadedLocked()
     {
         final Object source = TrifaToxService.orma;
+        final CachedList kept = cache;
         if (source == null)
         {
             // The database is not open yet (or any more); nothing can be read or kept.
-            return cache == null ? Collections.<Entry>emptyList() : cache;
+            return kept == null ? Collections.<Entry>emptyList() : kept.entries;
         }
-        if (cache == null || cacheSource != source)
+        if (kept == null || kept.source != source)
         {
-            cache = decode(HelperGeneric.get_g_opts(OPTS_KEY));
-            cacheSource = source;
+            final CachedList read = new CachedList(decode(HelperGeneric.get_g_opts(OPTS_KEY)), source);
+            cache = read;
+            return read.entries;
         }
-        return cache;
+        return kept.entries;
+    }
+
+    /** The list {@code entries} kept in place of the one before, of the same database; under LOCK. */
+    private static void keepLocked(final List<Entry> entries)
+    {
+        final CachedList kept = cache;
+        cache = new CachedList(entries, kept == null ? null : kept.source);
     }
 
     private static ExecutorService writer()
@@ -313,7 +333,18 @@ final class AirBlockList
      */
     static boolean sameKeys(final List<Entry> a, final List<Entry> b)
     {
-        return false;
+        if (a == null || b == null || a.size() != b.size())
+        {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++)
+        {
+            if (!a.get(i).publicKey.equals(b.get(i).publicKey))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

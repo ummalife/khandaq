@@ -74,7 +74,7 @@ preview is in the table below, those of an album, of a forwarded file and of a t
 | `g` | string, group events only | the group's name as the sender sees it (first 48 characters) |
 | `gid` | string, group events only | the group's chat id, 64 uppercase hex |
 | `gp` | string, a group text without `h` only | the sender's public key in that group, 64 uppercase hex (a text that waits, see "Group message wakes") |
-| `m` | int, a group text, or a file whose caption goes in the fields of its BEGIN | `1` when the text's mention block, or that of the file's caption (docs/LARGE-FILES.md 11.4), lists the key of the woken contact's member in that group; absent otherwise. With Only when someone mentions you on, the receiver alerts for a group preview only with it (docs/DESIGN-group-mentions-hidden.md section 4) |
+| `m` | int, a group text, a file whose caption goes in the fields of its BEGIN, or the wake of an album in a group | `1` when the text's mention block, or that of the file's or the album's caption (docs/LARGE-FILES.md 11.4, [DESIGN-media-albums.md](../DESIGN-media-albums.md) 5.6), lists the key of the woken contact's member in that group; absent otherwise, and in the wake of an album forwarded. With Only when someone mentions you on, the receiver alerts for a group preview only with it (docs/DESIGN-group-mentions-hidden.md section 4) |
 | `ts` | int | sender's clock, unix seconds |
 | `h` | string, optional | event key, for de-duplication on the recipient (below) |
 | `al` | string, the wake of an album only | the album's id, 16 lowercase hex ([DESIGN-media-albums.md](../DESIGN-media-albums.md) 5.6) |
@@ -375,9 +375,10 @@ theirs reached it, and their contact may still be woken.
 
 **A caption in the fields of a BEGIN** (a contract of 29.12.2026 that no client writes yet,
 docs/LARGE-FILES.md section 11.4). The caption of a file that condition 5 is for, and the line of a
-forward of it, go in the fields of the file's BEGIN and wake nobody of their own. The wake of the file,
-which goes only as condition 5 says, carries `ac` and `fc` as before, and `m` by the caption's mention
-block; the wake of a single photo or video carries no word of its caption: it says only its kind.
+forward of it, go in the fields of the file's BEGIN and wake nobody of their own. The wake of the file
+(of an album, the one wake of its item 0), which goes only as condition 5 says, carries `ac` and `fc` as
+before, and `m` by the caption's mention block; the wake of a single photo or video carries no word of
+its caption: it says only its kind.
 
 **A text that waits.** A text that cannot go yet, because nobody else is connected in G or G is not
 connected, waits on the sender's device until a member is there (Android

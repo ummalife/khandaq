@@ -228,7 +228,7 @@ public class EarPlaybackTest
 
         assertEquals(EarState.Mode.WATCHING, EarPlayback.mode());
         assertEquals(AudioManager.MODE_NORMAL, phone.audio.getMode());
-        assertNull(EarTestRig.lock());
+        assertTrue(EarTestRig.lock() == null);
         assertTrue(ChatVoicePlaybackManager.isPlaying());
         assertEquals(AudioManager.STREAM_MUSIC, shadowOf(newest()).getTheAudioStreamType());
     }
@@ -363,13 +363,18 @@ public class EarPlaybackTest
         assertEquals(EarState.Mode.OFF, EarPlayback.mode());
         assertFalse("it pauses", ChatVoicePlaybackManager.isPlaying());
         assertTrue(ChatVoicePlaybackManager.isActivePath(note));
-        assertEquals(AudioManager.MODE_NORMAL, phone.audio.getMode());
-        assertNull(phone.audio.getCommunicationDevice());
-        assertEquals(AudioManager.STREAM_MUSIC, shadowOf(newest()).getTheAudioStreamType());
         assertFalse(EarTestRig.screenOff());
         assertEquals("still at the ear: the screen waits for the phone to leave it",
                      PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY, EarPlayback.lockLetGoWith);
         assertFalse(phone.listened());
+
+        // The audio is put back on its own thread, and the note made again for the media after it.
+        EarTestRig.idle();
+        assertEquals(AudioManager.MODE_NORMAL, phone.audio.getMode());
+        assertNull(phone.audio.getCommunicationDevice());
+        assertEquals(AudioManager.STREAM_MUSIC, shadowOf(newest()).getTheAudioStreamType());
+        assertFalse(ChatVoicePlaybackManager.isPlaying());
+        assertTrue(ChatVoicePlaybackManager.isActivePath(note));
     }
 
     @Test
@@ -381,7 +386,7 @@ public class EarPlaybackTest
         phone.audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
         phone.raised();
         assertEquals(EarState.Mode.WATCHING, EarPlayback.mode());
-        assertNull(EarTestRig.lock());
+        assertTrue(EarTestRig.lock() == null);
         phone.audio.setMode(AudioManager.MODE_NORMAL);
 
         phone.lowered();

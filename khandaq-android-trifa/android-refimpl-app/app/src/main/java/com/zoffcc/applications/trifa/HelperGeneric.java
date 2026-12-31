@@ -6750,7 +6750,15 @@ public class HelperGeneric
         }
     }
 
-    synchronized public static void set_calling_audio_mode()
+    // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what the ear asked of the audio is done first, at most a second
+    // (EarPlayback.awaitAudio), so that its normal mode does not come after the call's.
+    public static void set_calling_audio_mode()
+    {
+        EarPlayback.awaitAudio("a call's mode");
+        set_calling_audio_mode_now();
+    }
+
+    synchronized private static void set_calling_audio_mode_now()
     {
         try
         {
@@ -6800,7 +6808,15 @@ public class HelperGeneric
         }
     }
 
-    synchronized public static void set_audio_to_loudspeaker(AudioManager manager)
+    // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what the ear asked of the audio is done first, at most a second
+    // (EarPlayback.awaitAudio), so that its normal mode does not come after the call's.
+    public static void set_audio_to_loudspeaker(AudioManager manager)
+    {
+        EarPlayback.awaitAudio("a call's loudspeaker");
+        set_audio_to_loudspeaker_now(manager);
+    }
+
+    synchronized private static void set_audio_to_loudspeaker_now(AudioManager manager)
     {
         try
         {
@@ -6861,7 +6877,15 @@ public class HelperGeneric
         }
     }
 
-    synchronized public static void set_audio_to_ear(AudioManager manager)
+    // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what the ear asked of the audio is done first, at most a second
+    // (EarPlayback.awaitAudio), so that its normal mode does not come after the call's.
+    public static void set_audio_to_ear(AudioManager manager)
+    {
+        EarPlayback.awaitAudio("a call's earpiece");
+        set_audio_to_ear_now(manager);
+    }
+
+    synchronized private static void set_audio_to_ear_now(AudioManager manager)
     {
         try
         {
@@ -6923,7 +6947,15 @@ public class HelperGeneric
         }
     }
 
-    synchronized public static void set_audio_to_headset(AudioManager manager)
+    // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what the ear asked of the audio is done first, at most a second
+    // (EarPlayback.awaitAudio), so that its normal mode does not come after the call's.
+    public static void set_audio_to_headset(AudioManager manager)
+    {
+        EarPlayback.awaitAudio("a call's headset");
+        set_audio_to_headset_now(manager);
+    }
+
+    synchronized private static void set_audio_to_headset_now(AudioManager manager)
     {
         try
         {

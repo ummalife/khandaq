@@ -26,6 +26,7 @@ import org.robolectric.shadows.util.DataSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -39,8 +40,8 @@ import static org.robolectric.Shadows.shadowOf;
  * order it was asked, and the main thread does not wait for it. The audio of the test (EarAudioShadow) holds one call
  * as a phone's takes a fifth of a second for the normal mode: away from the ear the note has paused at once, a near
  * meanwhile goes after it, headphones take the note once the audio is back, a far before the route is done leaves
- * nothing at the ear, a recording and a call of the app's own wait for the audio before they set up theirs, and a call
- * that starts while the route is under way keeps its mode and device.
+ * nothing at the ear, a recording and a call of the app's own wait for the audio before they set up theirs, a call
+ * that starts while the route is under way keeps its mode and device, and the audio's thread does not wait for itself.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class, shadows = {EarAudioShadow.class, EarAudioShadow.CountedLock.class})
@@ -241,7 +242,7 @@ public class EarAudioThreadTest
                              NORMAL + " on " + AUDIO), EarAudioShadow.calls());
         assertEquals(AudioManager.MODE_NORMAL, phone.audio.getMode());
         assertNull(phone.audio.getCommunicationDevice());
-        assertNull("the screen lock never taken", EarTestRig.lock());
+        assertTrue("the screen lock never taken", EarTestRig.lock() == null);
         assertFalse(EarPlayback.atTheEar());
         assertEquals("no player made for the earpiece", 1, made.size());
         assertEquals(AudioManager.STREAM_MUSIC, shadowOf(newest()).getTheAudioStreamType());
@@ -258,7 +259,7 @@ public class EarAudioThreadTest
         assertEquals(EarState.Mode.WATCHING, EarPlayback.mode());
         assertFalse(EarPlayback.atTheEar());
         assertEquals(AudioManager.MODE_NORMAL, phone.audio.getMode());
-        assertNull(EarTestRig.lock());
+        assertTrue(EarTestRig.lock() == null);
         assertTrue(ChatVoicePlaybackManager.isPlaying());
         assertEquals(AudioManager.STREAM_MUSIC, shadowOf(newest()).getTheAudioStreamType());
         phone.reading(true);
@@ -368,10 +369,31 @@ public class EarAudioThreadTest
         assertEquals(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE, phone.audio.getCommunicationDevice().getType());
         assertFalse("the ear does not come in a call", EarPlayback.atTheEar());
         assertEquals(EarState.Mode.WATCHING, EarPlayback.mode());
-        assertNull("the screen lock is not taken", EarTestRig.lock());
+        assertTrue("the screen lock is not taken", EarTestRig.lock() == null);
         assertEquals("the note stays with the media", AudioManager.STREAM_MUSIC,
                      shadowOf(newest()).getTheAudioStreamType());
         assertEquals(1, made.size());
+    }
+
+    @Test
+    public void an_await_on_the_ear_thread_returns_at_once()
+    {
+        playing();
+        final AtomicLong tookMs = new AtomicLong(-1L);
+        final AtomicLong askedOn = new AtomicLong(-1L);
+        EarAudioShadow.before(COMMUNICATION, () -> {
+            askedOn.set(Thread.currentThread().getId());
+            final long from = System.nanoTime();
+            EarPlayback.awaitAudio("the test");
+            tookMs.set((System.nanoTime() - from) / 1_000_000L);
+        });
+
+        phone.raised();
+
+        assertTrue("asked on the audio's thread", askedOn.get() >= 0L
+                                                  && askedOn.get() != Looper.getMainLooper().getThread().getId());
+        assertTrue("it went on at once: " + tookMs.get() + " ms", tookMs.get() >= 0L && tookMs.get() < 100L);
+        assertTrue(EarPlayback.atTheEar());
     }
 
     // ------------------------------------------------------------------------------------------------ helpers

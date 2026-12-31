@@ -5,15 +5,20 @@ import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.Looper;
 import android.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
 
+import androidx.annotation.Nullable;
+
 import java.lang.ref.WeakReference;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * KHANDAQ: global (app-scoped) voice message playback — Telegram-style.
@@ -61,6 +66,17 @@ public final class ChatVoicePlaybackManager
     private static final CopyOnWriteArrayList<WeakReference<Listener>> listeners = new CopyOnWriteArrayList<>();
 
     private static final Handler ui = new Handler(Looper.getMainLooper());
+    /**
+     * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): each player is made on a thread of its own and tells its events
+     * there, so that what it is told as the route changes waits on nothing on the main thread; the thread ends as its
+     * player is let go. What the player tells is done on the main thread, as before.
+     */
+    private static final String PLAYER_THREAD = "khandaq-voice-player-";
+    /** How long a player made on its own thread is waited for, before one is made where it is asked for. */
+    private static final long PLAYER_WAIT_MS = 500L;
+    private static final AtomicInteger playerThreads = new AtomicInteger();
+    /** The thread of each player made on one, until that player is let go (under the class lock). */
+    private static final IdentityHashMap<MediaPlayer, HandlerThread> threadOf = new IdentityHashMap<>();
     private static final Runnable ticker = new Runnable()
     {
         @Override
@@ -122,7 +138,7 @@ public final class ChatVoicePlaybackManager
 
             if (mp == null)
             {
-                mp = new MediaPlayer();
+                mp = newPlayer();
             }
             else
             {
@@ -294,8 +310,15 @@ public final class ChatVoicePlaybackManager
         {
             if (mp != null)
             {
-                mp.reset();
-                mp.release();
+                try
+                {
+                    mp.reset();
+                }
+                finally
+                {
+                    // Its thread ends with it, even when the reset could not be done.
+                    letGo(mp);
+                }
             }
         }
         catch (Exception ignored)
@@ -352,7 +375,7 @@ public final class ChatVoicePlaybackManager
     {
         final MediaPlayer old = mp;
         final String path = activePath;
-        final MediaPlayer fresh = new MediaPlayer();
+        final MediaPlayer fresh = newPlayer();
         try
         {
             setSource(fresh, path, activeVfs);
@@ -363,13 +386,7 @@ public final class ChatVoicePlaybackManager
         catch (Exception e)
         {
             HelperGeneric.logI(TAG, "rebuild:EE:" + e.getMessage());
-            try
-            {
-                fresh.release();
-            }
-            catch (Exception ignored)
-            {
-            }
+            letGo(fresh);
             return false;
         }
         boolean playing = false;
@@ -412,15 +429,125 @@ public final class ChatVoicePlaybackManager
         catch (IllegalStateException ignored)
         {
         }
+        letGo(old);
+        notifyTickOnUi();
+        return true;
+    }
+
+    /**
+     * KHANDAQ (task 49): a player made on a thread of its own; when that thread has not made it within PLAYER_WAIT_MS,
+     * one made here, as before, with a line in the log, and the late one is let go on its thread, which then ends.
+     */
+    private static MediaPlayer newPlayer()
+    {
+        final PlayerThread thread = new PlayerThread(PLAYER_THREAD + playerThreads.incrementAndGet());
+        thread.start();
+        final MediaPlayer made = thread.take(PLAYER_WAIT_MS);
+        if (made != null)
+        {
+            threadOf.put(made, thread);
+            return made;
+        }
+        HelperGeneric.logI(TAG, "a player made here: its own thread made none in " + PLAYER_WAIT_MS + " ms");
+        return new MediaPlayer();
+    }
+
+    /** A player let go, and its own thread ends with it. */
+    private static void letGo(final MediaPlayer player)
+    {
         try
         {
-            old.release();
+            player.release();
         }
         catch (Exception ignored)
         {
         }
-        notifyTickOnUi();
-        return true;
+        final HandlerThread thread = threadOf.remove(player);
+        if (thread != null)
+        {
+            thread.quitSafely();
+        }
+    }
+
+    /** The thread a player is made on and tells its events on. */
+    private static final class PlayerThread extends HandlerThread
+    {
+        @Nullable
+        private MediaPlayer player;
+        /** The thread tried to make its player. */
+        private boolean tried;
+        /** The one who asked went on without it. */
+        private boolean late;
+
+        PlayerThread(final String name)
+        {
+            super(name);
+        }
+
+        @Override
+        protected void onLooperPrepared()
+        {
+            MediaPlayer made = null;
+            try
+            {
+                made = new MediaPlayer();
+            }
+            catch (RuntimeException e)
+            {
+                HelperGeneric.logI(TAG, "player thread:EE:" + e.getMessage());
+            }
+            final boolean letGo;
+            synchronized (this)
+            {
+                player = made;
+                tried = true;
+                letGo = late || made == null;
+                notifyAll();
+            }
+            if (letGo)
+            {
+                if (made != null)
+                {
+                    try
+                    {
+                        made.release();
+                    }
+                    catch (Exception ignored)
+                    {
+                    }
+                }
+                quit();
+            }
+        }
+
+        /** Its player, or null when none came within {@code ms}: then the thread lets go of a late one and ends. */
+        @Nullable
+        synchronized MediaPlayer take(final long ms)
+        {
+            final long until = System.nanoTime() + ms * 1_000_000L;
+            try
+            {
+                while (!tried)
+                {
+                    final long left = until - System.nanoTime();
+                    if (left <= 0L)
+                    {
+                        break;
+                    }
+                    wait(Math.max(1L, left / 1_000_000L));
+                }
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+            }
+            if (!tried)
+            {
+                late = true;
+                return null;
+            }
+            return player;
+        }
     }
 
     // ---------------------------------------------------------------- speed
@@ -610,32 +737,34 @@ public final class ChatVoicePlaybackManager
             @Override
             public void onCompletion(MediaPlayer player)
             {
-                // finished: forget the resume position so the next play starts from 0
-                final Long seekLeft;
-                synchronized (ChatVoicePlaybackManager.class)
-                {
-                    if (player != mp)
+                onMain(() -> {
+                    // finished: forget the resume position so the next play starts from 0
+                    final Long seekLeft;
+                    synchronized (ChatVoicePlaybackManager.class)
                     {
-                        return;
+                        if (player != mp)
+                        {
+                            return;
+                        }
+                        if (activePath != null)
+                        {
+                            savedPosMs.remove(activePath);
+                        }
+                        seekLeft = handSeekLeftMs.remove(path);
+                        try
+                        {
+                            player.seekTo(0);
+                        }
+                        catch (Exception ignored)
+                        {
+                        }
                     }
-                    if (activePath != null)
-                    {
-                        savedPosMs.remove(activePath);
-                    }
-                    seekLeft = handSeekLeftMs.remove(path);
-                    try
-                    {
-                        player.seekTo(0);
-                    }
-                    catch (Exception ignored)
-                    {
-                    }
-                }
-                notifyTickOnUi();
-                // KHANDAQ (task 29): it reached the end of its file by playing; the next one may start
-                // (PlayNextChain), once the bubbles heard that this one is at rest; else the focus goes.
-                ui.post(() -> PlayNextChain.voiceEnded(path, seekLeft));
-                PlaybackFocus.settle();
+                    notifyTickOnUi();
+                    // KHANDAQ (task 29): it reached the end of its file by playing; the next one may start
+                    // (PlayNextChain), once the bubbles heard that this one is at rest; else the focus goes.
+                    ui.post(() -> PlayNextChain.voiceEnded(path, seekLeft));
+                    PlaybackFocus.settle();
+                });
             }
         });
         target.setOnErrorListener(new MediaPlayer.OnErrorListener()
@@ -643,14 +772,16 @@ public final class ChatVoicePlaybackManager
             @Override
             public boolean onError(MediaPlayer player, int what, int extra)
             {
-                synchronized (ChatVoicePlaybackManager.class)
-                {
-                    if (player != mp)
+                onMain(() -> {
+                    synchronized (ChatVoicePlaybackManager.class)
                     {
-                        return true;
+                        if (player != mp)
+                        {
+                            return;
+                        }
                     }
-                }
-                stopAndForget(path);
+                    stopAndForget(path);
+                });
                 return true;
             }
         });
@@ -659,17 +790,19 @@ public final class ChatVoicePlaybackManager
             @Override
             public void onSeekComplete(MediaPlayer player)
             {
-                // KHANDAQ (#82): the knob hears at once that the player is where it was put, and the ticks go on
-                // for a note that plays: a player that calls itself paused while it seeks (some phones) stopped
-                // them at a tick that came meanwhile.
-                synchronized (ChatVoicePlaybackManager.class)
-                {
-                    if ((player == mp) && isPlaying())
+                onMain(() -> {
+                    // KHANDAQ (#82): the knob hears at once that the player is where it was put, and the ticks go on
+                    // for a note that plays: a player that calls itself paused while it seeks (some phones) stopped
+                    // them at a tick that came meanwhile.
+                    synchronized (ChatVoicePlaybackManager.class)
                     {
-                        startTicker();
+                        if ((player == mp) && isPlaying())
+                        {
+                            startTicker();
+                        }
                     }
-                }
-                notifyTickOnUi();
+                    notifyTickOnUi();
+                });
             }
         });
     }
@@ -713,6 +846,19 @@ public final class ChatVoicePlaybackManager
     {
         ui.removeCallbacks(ticker);
         ui.postDelayed(ticker, 400);
+    }
+
+    /** KHANDAQ (task 49): what a player told, on the main thread: at once when it is told there, else after it. */
+    private static void onMain(final Runnable r)
+    {
+        if (Looper.myLooper() == Looper.getMainLooper())
+        {
+            r.run();
+        }
+        else
+        {
+            ui.post(r);
+        }
     }
 
     private static void notifyTickOnUi()

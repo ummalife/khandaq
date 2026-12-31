@@ -35,12 +35,15 @@ public class EarAudioShadow extends ShadowAudioManager
     private static boolean holding;
     private static boolean letGo;
     private static int locksTaken;
+    private static String toRunBefore;
+    private static Runnable runBefore;
 
     @Implementation
     @Override
     protected void setMode(final int mode)
     {
         final String call = "mode " + mode;
+        runIfAsked(call);
         waitIfHeld(call);
         super.setMode(mode);
         done(call);
@@ -51,6 +54,7 @@ public class EarAudioShadow extends ShadowAudioManager
     protected boolean setCommunicationDevice(final AudioDeviceInfo device)
     {
         final String call = "device " + device.getType();
+        runIfAsked(call);
         waitIfHeld(call);
         final boolean set = super.setCommunicationDevice(device);
         done(call);
@@ -61,6 +65,7 @@ public class EarAudioShadow extends ShadowAudioManager
     @Override
     protected void clearCommunicationDevice()
     {
+        runIfAsked("clear");
         waitIfHeld("clear");
         super.clearCommunicationDevice();
         done("clear");
@@ -71,6 +76,7 @@ public class EarAudioShadow extends ShadowAudioManager
     protected void setSpeakerphoneOn(final boolean on)
     {
         final String call = "speakerphone " + on;
+        runIfAsked(call);
         waitIfHeld(call);
         super.setSpeakerphoneOn(on);
         done(call);
@@ -84,6 +90,16 @@ public class EarAudioShadow extends ShadowAudioManager
             toHold = call;
             caught = false;
             letGo = false;
+        }
+    }
+
+    /** Before the next {@code call} off the main thread, {@code what} runs there, once. */
+    static void before(final String call, final Runnable what)
+    {
+        synchronized (LOCK)
+        {
+            toRunBefore = call;
+            runBefore = what;
         }
     }
 
@@ -161,12 +177,34 @@ public class EarAudioShadow extends ShadowAudioManager
             caught = false;
             letGo = false;
             locksTaken = 0;
+            toRunBefore = null;
+            runBefore = null;
         }
     }
 
     private static String where()
     {
         return (Looper.myLooper() == Looper.getMainLooper()) ? "main" : Thread.currentThread().getName();
+    }
+
+    private static void runIfAsked(final String call)
+    {
+        if (Looper.myLooper() == Looper.getMainLooper())
+        {
+            return;
+        }
+        final Runnable what;
+        synchronized (LOCK)
+        {
+            if (!call.equals(toRunBefore))
+            {
+                return;
+            }
+            what = runBefore;
+            toRunBefore = null;
+            runBefore = null;
+        }
+        what.run();
     }
 
     private static void waitIfHeld(final String call)

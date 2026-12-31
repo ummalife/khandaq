@@ -1154,7 +1154,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
     private void apply(final Snapshot next)
     {
-        if (destroyed || next == null)
+        // KHANDAQ (CNT-04): nor while the chat closes: a read that lands once the person was removed would draw them
+        // as somebody unknown under the dossier still open.
+        if (destroyed || next == null || activity.isFinishing())
         {
             return;
         }
@@ -3448,10 +3450,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 });
     }
 
-    /** As the contacts list removes one: messages, files and the contact itself, then the chat closes. */
+    /**
+     * As the contacts list removes one: messages, files and the contact itself, then the chat closes. KHANDAQ (CNT-04):
+     * with the dossier still open over it, which closed first showed the chat again for a moment; the list it closes
+     * onto has lost the person already (delete_friend_now, AirRepository.forgetPerson).
+     */
     private void removeContact(final String key)
     {
-        closeDossier(false);
         // KHANDAQ (inbox #99): nor the message a draft answered; first, as an edit it ends gives the field back its
         // draft (ChatReplyPreviewController.clear).
         ChatReplyPreviewController.clear();

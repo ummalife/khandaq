@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -246,6 +247,13 @@ final class AirRepository
     private static volatile Context uiContext = null;
     private static volatile boolean dirty = true;
     private static volatile Data latest = Data.EMPTY;
+    /**
+     * KHANDAQ (CNT-04): the people removed here by their key in upper case, each with when (elapsedRealtime), so that
+     * a list whose read began before cannot bring them back ({@link #publishBuilt}). Kept a minute, far longer than a
+     * read takes. Guarded by itself; {@link #latest} is written under it too.
+     */
+    private static final Map<String, Long> FORGOTTEN = new HashMap<>();
+    private static final long FORGOTTEN_KEPT_MS = 60_000L;
     /** Worker thread only. */
     private static long lastRefreshAt = 0L;
     /** A refresh is posted to the worker and has not started yet (Handler.hasCallbacks needs API 29). */
@@ -332,28 +340,117 @@ final class AirRepository
     }
 
     /**
-     * KHANDAQ (CNT-04): a person removed here, once their row has left the database
-     * (FriendListHolder.delete_friend_now). Not done yet: the list keeps them until it is built again.
+     * KHANDAQ (CNT-04): a person removed here, once their row has left the database (FriendListHolder's
+     * delete_friend_now, for Remove or Block in their dossier, Remove in the menu of a row and a contact a group's
+     * proof made). The list Air built last loses them at once, so that a list that comes (Chats, Contacts, the one a
+     * chat closes onto) no longer shows them; a list whose read began before never brings them back
+     * ({@link #publishBuilt}). Done on the UI thread, where the screens take the list: a call from another thread is
+     * done there.
      */
     static void forgetPerson(final String publicKey)
     {
+        forgetPerson(publicKey, SystemClock.elapsedRealtime());
     }
 
+    /** As {@link #forgetPerson(String)}, removed at {@code removedAt} (elapsedRealtime). */
     static void forgetPerson(final String publicKey, final long removedAt)
     {
+        if (TextUtils.isEmpty(publicKey))
+        {
+            return;
+        }
+        if (Looper.myLooper() != Looper.getMainLooper())
+        {
+            MAIN.post(() -> forgetPerson(publicKey, removedAt));
+            return;
+        }
+        final String key = publicKey.trim().toUpperCase(Locale.ROOT);
+        synchronized (FORGOTTEN)
+        {
+            FORGOTTEN.put(key, removedAt);
+            latest = withoutPeople(latest, Collections.singleton(key));
+        }
     }
 
-    /** A list built on the worker from a read that began at {@code startedAt}, as refreshOnWorker hands it on. */
+    /**
+     * A list built on the worker from a read that began at {@code startedAt} (elapsedRealtime): the list Air shows from
+     * now on, told to the screen on the UI thread. KHANDAQ (CNT-04): without anybody removed since that read began,
+     * then and when it is told.
+     */
     static void publishBuilt(final Data data, final long startedAt)
     {
-        latest = data;
+        final Data shown;
+        synchronized (FORGOTTEN)
+        {
+            shown = withoutPeople(data, forgottenSince(startedAt));
+            latest = shown;
+        }
         MAIN.post(() -> {
             final Listener current = listener;
             if (current != null)
             {
-                current.onAirData(data);
+                final Data told;
+                synchronized (FORGOTTEN)
+                {
+                    told = withoutPeople(shown, forgottenSince(startedAt));
+                }
+                current.onAirData(told);
             }
         });
+    }
+
+    /** The keys removed at or after {@code startedAt}; those removed long before it are let go. Under FORGOTTEN. */
+    private static Set<String> forgottenSince(final long startedAt)
+    {
+        final Set<String> keys = new HashSet<>();
+        for (final Iterator<Map.Entry<String, Long>> it = FORGOTTEN.entrySet().iterator(); it.hasNext(); )
+        {
+            final Map.Entry<String, Long> removed = it.next();
+            if (removed.getValue() < startedAt - FORGOTTEN_KEPT_MS)
+            {
+                it.remove();
+            }
+            else if (removed.getValue() >= startedAt)
+            {
+                keys.add(removed.getKey());
+            }
+        }
+        return keys;
+    }
+
+    /**
+     * {@code data} without the people of {@code keys} (upper case): their rows, what each stood for and their photos;
+     * the same object when none of them is in it.
+     */
+    private static Data withoutPeople(final Data data, final Set<String> keys)
+    {
+        if (keys.isEmpty())
+        {
+            return data;
+        }
+        final List<AirModel.Entry> entries = new ArrayList<>(data.entries.size());
+        final Map<String, Source> sources = new HashMap<>(data.sources);
+        final Map<String, ChatBubbleUiHelper.AvatarMeta> photos = new HashMap<>(data.photos);
+        for (final AirModel.Entry entry : data.entries)
+        {
+            if (entry.id.startsWith(FRIEND_PREFIX)
+                && keys.contains(entry.id.substring(FRIEND_PREFIX.length()).toUpperCase(Locale.ROOT)))
+            {
+                sources.remove(entry.id);
+                if (entry.photoKey != null)
+                {
+                    photos.remove(entry.photoKey);
+                }
+                continue;
+            }
+            entries.add(entry);
+        }
+        if (entries.size() == data.entries.size())
+        {
+            return data;
+        }
+        return new Data(entries, data.requests, data.network, data.selfName, data.selfPhoto, photos, sources,
+                        data.loaded, data.seenBy);
     }
 
     /**
@@ -692,6 +789,7 @@ final class AirRepository
 
         dirty = false;
         lastRefreshAt = now;
+        final long startedAt = SystemClock.elapsedRealtime();
         final Data data;
         try
         {
@@ -705,14 +803,7 @@ final class AirRepository
             reschedule(RETRY_WITHOUT_DATABASE_MS);
             return;
         }
-        latest = data;
-        MAIN.post(() -> {
-            final Listener current = listener;
-            if (current != null)
-            {
-                current.onAirData(data);
-            }
-        });
+        publishBuilt(data, startedAt);
     }
 
     private static void reschedule(final long delayMs)

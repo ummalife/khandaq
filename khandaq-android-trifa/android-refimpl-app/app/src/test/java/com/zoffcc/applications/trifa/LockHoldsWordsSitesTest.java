@@ -92,6 +92,8 @@ public class LockHoldsWordsSitesTest
             {"AirUi.java", "1", "the lines of AirUi.sayOnLine: " + SPOKEN + "; on a lock's own page they speak (the "
                                 + "PIN's refusal)"},
             {"CallStateSpeech.java", "1", CALL},
+            {"GroupMentionInputController.java", "1", "the number the list after \"@\" offers, as a key is "
+                                                      + "typed in a group's field on the page in front (GRP-38)"},
             {"LinkCardActivity.java", "1", "the line of the relation: Request sent, as Add to contacts is pressed "
                                            + "on the card in front (APP-13 a2)"},
             {"MediaAlbumViewer.java", "1", FOCUS + ": the new place of a page the person turned (accessibility A-12)"},

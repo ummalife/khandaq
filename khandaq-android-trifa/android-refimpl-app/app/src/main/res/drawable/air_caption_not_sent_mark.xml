@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): the mark of a message that did not go before the
+     words of a caption of ours that did not go with its file, as tall as the time text, so it grows with the text;
+     the view that shows it tints it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="@dimen/kq_text_time"
+        android:height="@dimen/kq_text_time"
+        android:drawable="@drawable/kq_ic_alert" />
+</layer-list>

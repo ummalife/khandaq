@@ -209,9 +209,28 @@ public class AirTranscriptCompactTest
             assertEquals(name, "@dimen/kq_space_4", length.getAttribute("android:drawablePadding"));
             assertEquals(name, "?attr/kqFixedWhite", length.getAttribute("android:drawableTint"));
             assertEquals(name, "ltr", length.getAttribute("android:layoutDirection"));
-            // The caption is the last view of the content, the line the meta may follow.
+            // The caption is the last view of the content, the line the meta may follow. KHANDAQ (GRP-37,
+            // docs/LARGE-FILES.md section 11.4, Not sent): in a file of ours, the mark of a caption that did not go
+            // with its file under it, gone until it shows, whose line the meta follows then.
             final List<Element> content = children(kids.get(0));
-            assertEquals(name, "@+id/ft_caption_text", content.get(content.size() - 1).getAttribute("android:id"));
+            final boolean ours = name.startsWith("message_list_ft_outgoing");
+            assertEquals(name, "@+id/ft_caption_text",
+                         content.get(content.size() - (ours ? 2 : 1)).getAttribute("android:id"));
+            if (ours)
+            {
+                final Element notSent = content.get(content.size() - 1);
+                assertEquals(name, "TextView", notSent.getTagName());
+                assertEquals(name, "@+id/air_caption_not_sent", notSent.getAttribute("android:id"));
+                assertEquals(name, "gone", notSent.getAttribute("android:visibility"));
+                assertEquals(name, "@string/air_delivery_failed", notSent.getAttribute("android:text"));
+                assertEquals(name, "@drawable/air_caption_not_sent_mark",
+                             notSent.getAttribute("android:drawableStart"));
+                assertEquals(name, "?attr/kqDanger", notSent.getAttribute("android:drawableTint"));
+                assertEquals(name, "?attr/kqDanger", notSent.getAttribute("android:textColor"));
+                assertEquals(name, "textStart", notSent.getAttribute("android:textAlignment"));
+                // TalkBack says it with the words of the caption, in the sentence of the entry.
+                assertEquals(name, "no", notSent.getAttribute("android:importantForAccessibility"));
+            }
             // The reactions stay under the content.
             assertTrue(name, read(RES + "layout/" + name).indexOf("air_file_frame")
                              < read(RES + "layout/" + name).indexOf("@layout/chat_reactions_row"));
@@ -221,6 +240,11 @@ public class AirTranscriptCompactTest
         assertTrue(glyph.contains("android:width=\"@dimen/kq_text_time\""));
         assertTrue(glyph.contains("android:height=\"@dimen/kq_text_time\""));
         assertTrue(glyph.contains("android:drawable=\"@drawable/kq_ic_play_filled\""));
+        // The mark of a caption that did not go is the mark of a message that did not go, as tall as the time too.
+        final String notSent = read(RES + "drawable/air_caption_not_sent_mark.xml");
+        assertTrue(notSent.contains("android:width=\"@dimen/kq_text_time\""));
+        assertTrue(notSent.contains("android:height=\"@dimen/kq_text_time\""));
+        assertTrue(notSent.contains("android:drawable=\"@drawable/kq_ic_alert\""));
         final String file = bare(code(JAVA + "AirFileEntry.java"));
         assertTrue(file.contains(bare("v.frame.setTailText(v.caption);")));
         // Redesign v2: a file with nothing else names its size line for the meta to end.

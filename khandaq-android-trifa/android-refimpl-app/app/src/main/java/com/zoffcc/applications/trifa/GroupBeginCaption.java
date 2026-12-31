@@ -79,6 +79,18 @@ final class GroupBeginCaption
                && !file.begin_caption.isEmpty();
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): whether {@code row} is a row of a caption of ours
+     * that names {@code file}, a file of ours of its group, and did not go with it, as resolveGroupOutgoing stands such
+     * a row (MessageStatusHelper): the file's row keeps no hash of bytes its caption went in. False with the switch off
+     * (GroupCaptionFields.sendOn), for any other row, for a caption in the fields of its file, for a member's and for a
+     * row that names another file.
+     */
+    static boolean notSentWith(@Nullable final GroupMessage file, @Nullable final Object row)
+    {
+        return false;
+    }
+
     /** The row of the file whose caption {@code row} is, of its group and its author, or null. */
     @Nullable
     static GroupMessage fileOf(@Nullable final GroupMessage row)

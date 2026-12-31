@@ -227,6 +227,15 @@ public class AirEntryMetaLayout extends LinearLayout
     }
 
     /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): a line under the tail text, the bottom of the body
+     * while it shows with it (the mark of a caption of ours that did not go with its file): the meta follows its line
+     * in place of the tail text's last line. Null for none.
+     */
+    void setTailMark(@Nullable final TextView mark)
+    {
+    }
+
+    /**
      * Whether a body that is a TextView reads as a text, the meta following its last line (the default), or as a
      * block the meta stands beside, as a file card: the call row, whose words are the label of the call.
      */

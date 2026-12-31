@@ -199,6 +199,15 @@ final class MediaAlbumUi
         }
 
         /**
+         * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): its caption is ours and did not go with the item
+         * of ours it names (GroupBeginCaption.notSentWith); false when it names none of its items.
+         */
+        boolean captionNotSent()
+        {
+            return false;
+        }
+
+        /**
          * KHANDAQ (GRP-38): what its caption draws its mentions by in a group, in the fill of its first item here; null
          * in a chat with a person, without a caption or an item here, and for a forwarded album, whose caption is its
          * line, drawn as words as that of a forwarded photo is (ForwardLineUi.bindFile).

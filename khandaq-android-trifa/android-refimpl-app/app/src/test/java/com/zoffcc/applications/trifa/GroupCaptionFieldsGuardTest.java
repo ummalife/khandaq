@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase;
 
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.GroupPeerDB;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
@@ -31,6 +32,7 @@ import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -746,6 +748,111 @@ public class GroupCaptionFieldsGuardTest
         assertEquals("its group asked that sync", 1, resyncs());
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; docs/PROFILE-BACKUP.md 4.7): a backup without the
+     * way of a caption, as every backup was before it, made a day ago from a photo of ours whose caption did not go
+     * with it: the restore writes the row of the caption as a text of ours with no id of its own. It stands on its
+     * clock however long ago it was written, with Send again, and neither Send again nor the flush of the group sends
+     * it.
+     */
+    @Test(timeout = 30_000L)
+    public void a_caption_restored_without_its_way_stands_on_its_clock_and_send_again_sends_nothing() throws Exception
+    {
+        final GroupMessage row = restored(false).get(1);
+        assertNull("no mark", row.begin_caption);
+        assertEquals("no id of its own", "", row.message_id_tox);
+        assertEquals("on its clock", MessageStatusHelper.OutgoingStatus.SENDING,
+                     MessageStatusHelper.resolveGroupOutgoing(row));
+        assertEquals(AirConversationModel.EntryStatus.SENDING, AirTranscript.groupStatus(row, true));
+        assertTrue("with Send again", MessageDeliveryRetryHelper.canRetryGroup(row));
+        MessageDeliveryRetryHelper.retryGroupMessage(RuntimeEnvironment.getApplication(), fresh(row));
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("nothing goes", Collections.emptyList(), wire.events);
+        assertEquals(Collections.emptyList(), Tox.texts());
+        assertEquals("still on its clock", MessageStatusHelper.OutgoingStatus.SENDING,
+                     MessageStatusHelper.resolveGroupOutgoing(fresh(row)));
+    }
+
+    /**
+     * The same backup with the way of each caption (captionWay, captionOf): the row of the caption that did not go
+     * takes the mark of one that did not go with its file again. It stands as not sent, the group connected or not,
+     * with no Send again, and nothing sends it. The hash on the line of the file whose caption went in the fields is
+     * read and not applied, as this device has none of the bytes it names: that file keeps no way, and the row of its
+     * caption stands on its clock with Send again, as before.
+     */
+    @Test(timeout = 30_000L)
+    public void a_caption_restored_with_its_way_stands_as_not_sent_with_no_send_again() throws Exception
+    {
+        final List<GroupMessage> rows = restored(true);
+        final GroupMessage notGone = rows.get(0);
+        final GroupMessage row = rows.get(1);
+        assertEquals("the row names its file", Long.toString(notGone.id), row.begin_caption);
+        assertEquals("no id of its own", "", row.message_id_tox);
+        assertEquals("not sent", MessageStatusHelper.OutgoingStatus.FAILED,
+                     MessageStatusHelper.resolveGroupOutgoing(row));
+        for (final boolean connected : new boolean[]{true, false})
+        {
+            assertEquals(AirConversationModel.EntryStatus.FAILED, AirTranscript.groupStatus(row, connected));
+        }
+        assertFalse("no Send again", MessageDeliveryRetryHelper.canRetryGroup(row));
+        assertNull("the hash read and not applied", rows.get(2).begin_caption);
+        assertNull("the row of a caption in the fields as before", rows.get(3).begin_caption);
+        assertEquals("on its clock as before", MessageStatusHelper.OutgoingStatus.SENDING,
+                     MessageStatusHelper.resolveGroupOutgoing(rows.get(3)));
+        assertTrue("with Send again as before", MessageDeliveryRetryHelper.canRetryGroup(rows.get(3)));
+        MessageDeliveryRetryHelper.retryGroupMessage(RuntimeEnvironment.getApplication(), fresh(row));
+        HelperGroup.flush_pending_group_messages(group);
+        assertEquals("nothing goes", Collections.emptyList(), wire.events);
+        assertEquals(Collections.emptyList(), Tox.texts());
+        assertMarked(Collections.singletonList(row), notGone);
+    }
+
+    /** With the switch off a backup with the way of a caption is restored as one without it, as today. */
+    @Test(timeout = 30_000L)
+    public void with_the_switch_off_a_caption_restored_with_its_way_stands_as_today() throws Exception
+    {
+        GroupCaptionFields.sendOn = false;
+        final List<GroupMessage> rows = restored(true);
+        assertNull("the file as today", rows.get(0).begin_caption);
+        assertNull("its caption as today", rows.get(1).begin_caption);
+        assertEquals(MessageStatusHelper.OutgoingStatus.SENDING, MessageStatusHelper.resolveGroupOutgoing(rows.get(1)));
+        assertTrue(MessageDeliveryRetryHelper.canRetryGroup(rows.get(1)));
+    }
+
+    /**
+     * After a restore with the switch on, on a device that first ran with it as the restore ended (kqfcap_since, set
+     * here as such a device has it: after the files of the backup), a file of ours whose caption went in the fields of
+     * its BEGIN goes again, its bytes here: to the member that asks for its chunk
+     * (NgcGroupFileTransfer.sendGroupFileChunkedSelective) and by Send again (sendGroupFileChunked, where the person's
+     * Send again ends), each its BEGIN with no fields, then its chunk. The hash on its line is read and not applied:
+     * this device has none of the bytes it names, and a BEGIN goes only with them (GroupCaptionFields.begin). The rows
+     * of the captions stay as they came, with no mark and no id of their own, and no text goes.
+     */
+    @Test(timeout = 90_000L)
+    public void after_a_restore_a_file_whose_caption_went_in_the_fields_goes_to_a_request_and_by_send_again()
+            throws Exception
+    {
+        HelperGeneric.set_g_opts(SWITCH_SINCE, Long.toString(System.currentTimeMillis() / 1000L));
+        firstSeenAWeekAgo(MEMBER);
+        final List<GroupMessage> rows = restoredInTheFields();
+        final GroupMessage asked = rows.get(0);
+        final GroupMessage again = rows.get(2);
+        NgcGroupFileTransfer.sendGroupFileChunkedSelective(fresh(asked), MEMBER, new boolean[]{true});
+        assertWentWhole("to the member that asked", asked);
+        NgcGroupFileTransfer.sendGroupFileChunked(fresh(again));
+        assertWentWhole("by Send again", again);
+        assertNull("the hash read and not applied", asked.begin_caption);
+        assertNull(again.begin_caption);
+        for (final GroupMessage row : Arrays.asList(rows.get(1), rows.get(3)))
+        {
+            final GroupMessage now = fresh(row);
+            assertNull("the rows of the captions as they came", now.begin_caption);
+            assertEquals("no id of its own, as it came", "", now.message_id_tox);
+        }
+        assertEquals("no text goes", Collections.emptyList(), wire.events);
+        assertEquals(Collections.emptyList(), Tox.texts());
+    }
+
     // ---- the room ----
 
     /**
@@ -1075,6 +1182,161 @@ public class GroupCaptionFieldsGuardTest
                 (String) key.invoke(null, file.group_identifier, file.msg_id_hash),
                 caption.newInstance(RuntimeEnvironment.getApplication(), file.group_identifier, file.msg_id_hash,
                                     words, rows, released));
+    }
+
+    /**
+     * The group restored from a backup made a day ago (AndroidBackupImport), in place of the row of the group this test
+     * has: a photo of ours whose caption did not go with it and the row of that caption, then one whose caption went in
+     * the fields of its BEGIN and its row; with the way of each caption on their lines ({@code withWay}) or without.
+     * The rows in their order.
+     */
+    private List<GroupMessage> restored(final boolean withWay) throws Exception
+    {
+        TrifaToxService.orma.deleteFromGroupDB().group_identifierEq(group).execute();
+        final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
+        final Map<String, Object> header = new LinkedHashMap<>();
+        header.put("chat", "group");
+        header.put("key", group.toUpperCase(Locale.ROOT));
+        restore.chat(header);
+        final long t = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+        final String notGone = key("3a");
+        final String inFields = key("3b");
+        restore.message(ourLine(t, "file", "IMG_4301.jpg", notGone, "captionWay", withWay ? "" : null));
+        restore.message(ourLine(t + 1L, "text", "Words that did not go", null, "captionOf",
+                                withWay ? notGone : null));
+        restore.message(ourLine(t + 10_000L, "file", "IMG_4302.jpg", inFields, "captionWay",
+                                withWay ? TAIL_HASH.toUpperCase(Locale.ROOT) : null));
+        restore.message(ourLine(t + 10_001L, "text", "Words of the fields", null, "captionOf",
+                                withWay ? inFields : null));
+        restore.chatEnd(0);
+        final List<GroupMessage> rows = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(group)
+                                                            .orderByIdAsc().toList();
+        assertEquals(4, rows.size());
+        return rows;
+    }
+
+    /**
+     * The restore, the switch on, of a backup made a day ago: two photos of ours whose captions went in the fields of
+     * their BEGINs, each with the hash of those bytes on its line, and the row of each caption; then the bytes of each
+     * photo here, where the restore of a backup that holds them writes them (AndroidBackupImport.file). The rows in
+     * their order.
+     */
+    private List<GroupMessage> restoredInTheFields() throws Exception
+    {
+        TrifaToxService.orma.deleteFromGroupDB().group_identifierEq(group).execute();
+        final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
+        final Map<String, Object> header = new LinkedHashMap<>();
+        header.put("chat", "group");
+        header.put("key", group.toUpperCase(Locale.ROOT));
+        restore.chat(header);
+        final long t = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+        final String asked = key("3c");
+        final String again = key("3d");
+        restore.message(ourLine(t, "file", "IMG_4303.jpg", asked, "captionWay", TAIL_HASH.toUpperCase(Locale.ROOT)));
+        restore.message(ourLine(t + 1L, "text", "Words of the fields", null, "captionOf", asked));
+        restore.message(ourLine(t + 10_000L, "file", "IMG_4304.jpg", again, "captionWay",
+                                TAIL_HASH.toUpperCase(Locale.ROOT)));
+        restore.message(ourLine(t + 10_001L, "text", "More words of the fields", null, "captionOf", again));
+        restore.chatEnd(0);
+        final List<GroupMessage> rows = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(group)
+                                                            .orderByIdAsc().toList();
+        assertEquals(4, rows.size());
+        for (final GroupMessage file : Arrays.asList(rows.get(0), rows.get(2)))
+        {
+            final File bytes = folder.newFile(file.file_name);
+            final byte[] data = new byte[1_000];
+            for (int i = 0; i < data.length; i++)
+            {
+                data[i] = (byte) (i * 7 + 3);
+            }
+            Files.write(bytes.toPath(), data);
+            TrifaToxService.orma.updateGroupMessage().idEq(file.id).filename_fullpath(bytes.getAbsolutePath())
+                                .path_name(bytes.getParent() + "/").execute();
+        }
+        return TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(group).orderByIdAsc().toList();
+    }
+
+    /** The member {@code peer} first seen here a week before the files of the tests, as rule 7 reads it. */
+    private void firstSeenAWeekAgo(final long peer)
+    {
+        final GroupPeerDB row = new GroupPeerDB();
+        row.group_identifier = group;
+        row.tox_group_peer_pubkey = HelperGroup.tox_group_peer_get_public_key__wrapper(Tox.group, peer);
+        row.peer_name = "Member";
+        row.first_join_timestamp = start - 7L * GroupFileHolderServe.DAY_SECONDS * 1000L;
+        TrifaToxService.orma.insertIntoGroupPeerDB(row);
+    }
+
+    /**
+     * The BEGIN of {@code file}, with no fields, and then its one chunk went to the member alone, within 20 s; the
+     * sends of the file end.
+     */
+    private static void assertWentWhole(final String what, final GroupMessage file) throws Exception
+    {
+        final byte[] id = NgcHskStore.fromHex(file.msg_id_hash);
+        byte[] begin = null;
+        boolean chunk = false;
+        final long until = System.currentTimeMillis() + 20_000L;
+        while (!chunk && (System.currentTimeMillis() < until))
+        {
+            begin = null;
+            for (final byte[] data : Tox.packetsTo(MEMBER))
+            {
+                if ((data.length < 40) || !Arrays.equals(Arrays.copyOfRange(data, 8, 40), id))
+                {
+                    continue;
+                }
+                if (data[7] == NgcGroupFileTransfer.PKT_FILE_BEGIN)
+                {
+                    begin = data;
+                }
+                else if ((data[7] == NgcGroupFileTransfer.PKT_FILE_CHUNK) && (begin != null))
+                {
+                    chunk = true;
+                }
+            }
+            if (!chunk)
+            {
+                Thread.sleep(20L);
+            }
+        }
+        assertNotNull(what + ": its BEGIN", begin);
+        assertTrue(what + ": its chunk after it", chunk);
+        assertNull(what + ": no fields", BeginFields.ofBegin(begin, begin.length));
+        while (NgcGroupFileTransfer.isOutgoingGoing(file.group_identifier, file.msg_id_hash)
+               && (System.currentTimeMillis() < until + 10_000L))
+        {
+            Thread.sleep(20L);
+        }
+        assertFalse(what + ": the send ended",
+                    NgcGroupFileTransfer.isOutgoingGoing(file.group_identifier, file.msg_id_hash));
+    }
+
+    /** A line of ours of a backup: a file named {@code words} with the id {@code id}, or a text; and its key. */
+    private static Map<String, Object> ourLine(final long t, final String kind, final String words,
+                                               final String id, final String key, final String value)
+    {
+        final Map<String, Object> line = new LinkedHashMap<>();
+        line.put("t", t);
+        line.put("from", "me");
+        if ("file".equals(kind))
+        {
+            final Map<String, Object> file = new LinkedHashMap<>();
+            file.put("name", words);
+            file.put("size", 1_000L);
+            file.put("id", id);
+            line.put("file", file);
+        }
+        else
+        {
+            line.put("text", words);
+        }
+        line.put("state", "sent");
+        if (value != null)
+        {
+            line.put(key, value);
+        }
+        return line;
     }
 
     /** Each row keeps the mark of a caption of {@code file}: the id of its file's row, and no id of its own. */

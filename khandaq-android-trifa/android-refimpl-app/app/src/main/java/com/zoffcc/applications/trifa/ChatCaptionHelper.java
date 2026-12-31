@@ -692,6 +692,27 @@ public class ChatCaptionHelper
         tv.setVisibility(View.VISIBLE);
     }
 
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): under the words of the caption {@link #show_caption}
+     * shows in {@code itemView}, the mark of a message that did not go and its words, for a caption of ours that did
+     * not go with its file ({@code notSent}, GroupBeginCaption.notSentWith); TalkBack then says its words and "not
+     * sent" as one (spokenNotSent). Nothing for any other caption, for none shown, and in a layout without the mark.
+     */
+    static void show_not_sent(final View itemView, final boolean notSent)
+    {
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): what TalkBack says of the caption {@code words}
+     * shows while it has the mark of one that did not go (show_not_sent): its words and "not sent", as one; null for a
+     * caption without it and for none shown.
+     */
+    @Nullable
+    static String spokenNotSent(final Context context, @Nullable final TextView words, final SpokenJoin join)
+    {
+        return null;
+    }
+
     private static void collapse_text_row(final RecyclerView.ViewHolder holder, final boolean collapse)
     {
         collapse_row(holder.itemView, collapse);

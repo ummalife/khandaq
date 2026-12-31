@@ -46,7 +46,9 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 10.4 step 4): a backup Android's own writer makes from Android's rows, for
  * the other clients to restore (tools/profile-backup/made_by_clients.json). The rows are those of a profile in memory
  * (InMemoryOrma): a person with texts both ways, an edit, a reaction, a "/me" line of theirs, a photo of ours pinned
- * and a text not sent; a group with a member's text, a "/me" line of ours and our text; Saved Messages with a note. No call: a call's row is read back by its words in
+ * and a text not sent; a group with a member's text, a "/me" line of ours, our text and a photo of ours whose caption
+ * did not go with it, with the way of that caption (GRP-37: written with the switch on); Saved Messages with a note.
+ * No call: a call's row is read back by its words in
  * the app's strings, which a unit test does not have. AndroidBackupSource lays them out and
  * BackupExport seals them, as Export profile does; the identity is the vectors' "me", since toxcore is not here.
  *
@@ -71,6 +73,7 @@ public class BackupMadeByAndroidTest
     private String group;
     private String member;
     private byte[] save;
+    private final boolean sendWas = GroupCaptionFields.sendOn;
 
     @Before
     public void setUp() throws IOException
@@ -87,6 +90,7 @@ public class BackupMadeByAndroidTest
     @After
     public void tearDown()
     {
+        GroupCaptionFields.sendOn = sendWas;
         TrifaToxService.orma = null;
     }
 
@@ -94,6 +98,8 @@ public class BackupMadeByAndroidTest
     public void aBackupAndroidMakesFromItsRowsReadsBackWhole() throws IOException
     {
         final Context context = RuntimeEnvironment.getApplication();
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): the switch on, so the way of a caption is in.
+        GroupCaptionFields.sendOn = true;
         rows(context);
         final String out = System.getenv("KHANDAQ_BACKUP_OUT");
         final ByteArrayOutputStream file = new ByteArrayOutputStream();
@@ -121,14 +127,18 @@ public class BackupMadeByAndroidTest
         assertEquals("android", read.meta.get("client"));
         assertArrayEquals(save, read.identity);
         assertEquals(java.util.Arrays.asList("person", "group", "saved"), read.kinds);
-        // Every row a line: five of the person's, three of the group's, the note.
-        assertEquals(9, read.lines.size());
+        // Every row a line: five of the person's, five of the group's, the note.
+        assertEquals(11, read.lines.size());
         int unsent = 0;
         int named = 0;
         int actions = 0;
+        int ways = 0;
+        int captionRows = 0;
         for (final Map<String, Object> line : read.lines)
         {
             unsent += "unsent".equals(line.get("state")) ? 1 : 0;
+            ways += line.containsKey("captionWay") ? 1 : 0;
+            captionRows += line.containsKey("captionOf") ? 1 : 0;
             // A "/me" line, a person's and a group's (PROFILE-BACKUP.md 4.7).
             actions += Boolean.TRUE.equals(line.get("action")) ? 1 : 0;
             final Object f = line.get("file");
@@ -142,6 +152,8 @@ public class BackupMadeByAndroidTest
         assertEquals(1, unsent);
         assertEquals(1, named);
         assertEquals(2, actions);
+        assertEquals("the way of the caption of our photo", 1, ways);
+        assertEquals("the row of that caption names its photo", 1, captionRows);
         assertArrayEquals(PHOTO, read.files.get(sha256(PHOTO)));
     }
 
@@ -331,6 +343,20 @@ public class BackupMadeByAndroidTest
         gm = groupText(1, "I bring the dates", T0 + 560_000L);
         gm.message_id_tox = "4e5f6a7b";
         gm.sync_confirmations = 1;
+        db.insertIntoGroupMessage(gm);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): a photo of ours whose caption did not go with
+        // it, and the row of that caption, which names the photo's row and has no id of its own.
+        final GroupMessage notGone = groupText(1, "IMG_4102.jpg", T0 + 570_000L);
+        notGone.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        notGone.file_name = "IMG_4102.jpg";
+        notGone.filesize = 48_213L;
+        notGone.msg_id_hash = "5A".repeat(32);
+        notGone.message_id_tox = "";
+        notGone.begin_caption = "";
+        final long notGoneId = db.insertIntoGroupMessage(notGone);
+        gm = groupText(1, "At the river", T0 + 570_001L);
+        gm.message_id_tox = "";
+        gm.begin_caption = Long.toString(notGoneId);
         db.insertIntoGroupMessage(gm);
 
         final Message note = text(FavoritesChatHelper.CHAT_ID, 1, "milk, dates", T0 + 600_000L);

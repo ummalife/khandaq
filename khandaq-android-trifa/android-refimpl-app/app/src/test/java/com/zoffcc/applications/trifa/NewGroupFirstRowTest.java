@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -16,7 +17,8 @@ import static org.junit.Assert.assertTrue;
  * keyboard came for, stays whole under the header; a row tapped comes whole into sight. The numbers are those of a
  * screen of 1080 x 2340 at 440 dpi with a keyboard of 836 px, read from its pixels: the header ends at 312, the name
  * field starts at 442, the first contact stands from 1158 to 1332, and the bar starts at 1241 while the line under
- * Create group says why it waits (an empty name), at 1309 without that line, and at 2076 with no keyboard.
+ * Create group says why it waits (an empty name), at 1309 without that line, and at 2076 with no keyboard. The column
+ * moves before the first draw of each new height, so that no draw shows the first contact cut.
  */
 public class NewGroupFirstRowTest
 {
@@ -77,7 +79,7 @@ public class NewGroupFirstRowTest
         assertTrue("the column's listener", listen > 0);
         final String listener = screen.substring(listen, screen.indexOf("});", listen));
         assertTrue(listener, listener.contains("if (bottom - top != oldBottom - oldTop)"));
-        assertTrue(listener, listener.contains("v.post(this::keepFirstRowWhole);"));
+        assertTrue(listener, listener.contains("liftBeforeNextDraw(v);"));
         final String keep = body(screen, "private void keepFirstRowWhole()");
         assertTrue(keep, keep.contains("final int lift = firstRowLift(row.bottom, field.top, shownTop, shownBottom);"));
         assertTrue(keep, keep.contains("scroll.scrollBy(0, lift);"));
@@ -87,6 +89,38 @@ public class NewGroupFirstRowTest
         assertTrue("the tap of a row", changed > 0);
         assertTrue("a row tapped asks to be in sight", row.indexOf(
                 "v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()), true);") > changed);
+    }
+
+    /**
+     * The first contact comes up before the first draw of the column's new height: a listener of the next draw, set
+     * once for it, asks the rule in the same pass as the layout. A Runnable posted from the layout ran only after that
+     * draw, so the first draw of each new height showed the first contact cut. The listener takes itself off and is
+     * free to be set again before it asks the rule, so a change of height the lift brings sets it again; the draw goes
+     * on with the lift in it.
+     */
+    @Test
+    public void the_first_contact_comes_up_before_the_first_draw_of_a_new_height() throws IOException
+    {
+        final String screen = read("AirNewGroupActivity.java");
+        final int listen = screen.indexOf("findViewById(R.id.air_screen_scroll).addOnLayoutChangeListener(");
+        assertTrue("the column's listener", listen > 0);
+        final String listener = screen.substring(listen, screen.indexOf("});", listen));
+        assertFalse("nothing posted to run after the draw: " + listener, listener.contains("post("));
+        final String next = body(screen, "private void liftBeforeNextDraw(final View column)");
+        final int guard = next.indexOf("if (liftPending)");
+        final int set = next.indexOf("liftPending = true;");
+        final int add = next.indexOf(
+                "column.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener()");
+        assertTrue("one listener at a time: " + next, guard > 0 && set > guard && add > set);
+        final String onPreDraw = next.substring(Math.max(0, next.indexOf("public boolean onPreDraw()")));
+        final int off = onPreDraw.indexOf("column.getViewTreeObserver().removeOnPreDrawListener(this);");
+        final int free = onPreDraw.indexOf("liftPending = false;");
+        final int ask = onPreDraw.indexOf("keepFirstRowWhole();");
+        final int draws = onPreDraw.indexOf("return true;");
+        assertTrue("the listener takes itself off: " + onPreDraw, off > 0);
+        assertTrue("then it is free to be set again: " + onPreDraw, free > off);
+        assertTrue("then it asks the rule: " + onPreDraw, ask > free);
+        assertTrue("and the draw goes on: " + onPreDraw, draws > ask);
     }
 
     // ---- helpers ----

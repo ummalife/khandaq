@@ -29,7 +29,9 @@ clock of its author's that runs behind ours no longer stands a person's text tha
 nor dates it back. A text that came while the link to its person had stood for 60 s, or that quotes a message standing
 after its second, came live: it stands where it came and is dated by its second, never more than 2 s before it came;
 and the head of a reply to a person's text carries the second the text says (sections 2.4 and 2.4.3, the `place`
-cases). Nothing changes on the wire.
+cases). Nothing changes on the wire. Version 12, 31.12.2026 (MSG-47, main): with a person, a message of theirs
+deleted here that came from the time of their picture to 5 seconds after it is in the while of its caption, whatever
+second it says (section 6.2, 6). Nothing changes on the wire.
 
 | File | What |
 |---|---|
@@ -547,7 +549,9 @@ the deleted form ("Deleted message", inbox #10) followed the log.
    photos" in the words of this device, without the old words. The caption is gone when the picture, found as in 2,
    shows none now and the quote carries words that are not its label, and the items of its album say that the album
    has a caption, or a message was deleted here dated from the picture to 5 seconds after it (the while of a caption,
-   design/DESIGN.md "Pictures, files, voice, calls, places").
+   design/DESIGN.md "Pictures, files, voice, calls, places"). With a person, a message of theirs deleted here that
+   came here in that while is in it too, whatever second it says: their text is dated by the second it says, on their
+   clock (2.4.3), and their picture by when it came, on ours.
 7. **Not here.** When the quoted message is not in this chat (never received, history cleared, dated further than
    5 seconds from the head), the quote keeps what the reply carried. When the message itself was deleted here, by us
    or by its author, the quote says "Deleted message", as before (inbox #10: a deletion within 5 seconds of the head
@@ -582,6 +586,8 @@ this device. docs/PARITY.md MSG-33 follows each client's commit. A mark is dated
 here names its message (section 2.4: Android `HelperReply.replyDate`, iOS `replyDateInterval` since 27.12.2026: the
 moment it is shown, a text of a person the second it says), and so are a picture whose caption may have gone and the
 rows near a head, which are read by both their times; the desktop keeps when an entry came (docs/PARITY.md GRP-24).
+Android keeps with the mark of a person's message when it came here too (`HelperReply.cameMs`, `ReplyTargetTombstones`:
+a line of its own, which a reader of two numbers a line skips), and the while of a caption reads either (6.2, 6).
 
 ### 6.4 Cases
 

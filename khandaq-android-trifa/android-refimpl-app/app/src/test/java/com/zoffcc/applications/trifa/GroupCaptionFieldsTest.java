@@ -893,6 +893,40 @@ public class GroupCaptionFieldsTest
     }
 
     /**
+     * KHANDAQ (GRP-37, docs/PROFILE-BACKUP.md 4.7): the backup asks the switch of the fields only through
+     * GroupBeginCaption.wayOn(), and GroupBeginCaption names this class only as GroupCaptionFields.sendOn, which it
+     * reads and never sets, and neither the table of the kept bytes nor their keys: so no kept byte reaches a backup
+     * through it, where the guard above reads only the classes of the backup. Read as the source has it.
+     */
+    @Test
+    public void the_backup_asks_the_switch_through_a_class_that_names_this_one_only_by_its_switch()
+    {
+        final String code = read(JAVA + "GroupBeginCaption.java");
+        final String name = "GroupCaptionFields";
+        final String allowed = name + ".sendOn";
+        int found = 0;
+        for (int at = code.indexOf(name); at >= 0; at = code.indexOf(name, at + name.length()))
+        {
+            final int after = at + allowed.length();
+            final boolean named = code.startsWith(allowed, at)
+                                  && ((after == code.length()) || !Character.isJavaIdentifierPart(code.charAt(after)));
+            assertTrue("only as " + allowed + ", at " + at, named);
+            final String next = code.substring(after).trim();
+            assertFalse("read, never set, at " + at, next.startsWith("=") && !next.startsWith("=="));
+            found++;
+        }
+        assertTrue("it reads the switch", found > 0);
+        assertEquals("{returnGroupCaptionFields.sendOn;}", bare(body(code, "static boolean wayOn()")));
+        assertFalse(code.contains("TRIFADatabaseGlobalsNew"));
+        assertFalse(code.contains("keyLike("));
+        assertFalse(code.contains(GroupCaptionFields.PREFIX));
+        for (final String backup : new String[]{"AndroidBackupSource.java", "AndroidBackupImport.java"})
+        {
+            assertTrue(backup, read(JAVA + backup).contains("GroupBeginCaption.wayOn()"));
+        }
+    }
+
+    /**
      * Where the way is taken: in the one place every BEGIN of ours is made, the first and every one after it (an
      * attempt, a request of a member), only once a member is there to take it, right before it goes.
      */

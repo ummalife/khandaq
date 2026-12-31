@@ -659,6 +659,12 @@ final class AndroidBackupSource implements BackupExport.Source
                         line.put("pinned", true);
                     }
                     putReactions(line, m.reactions, null);
+                    // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; docs/PROFILE-BACKUP.md 4.7): with
+                    // the switch on, the way the caption of a file of ours took, and the file a row of it names.
+                    if (ours && GroupBeginCaption.wayOn())
+                    {
+                        putCaptionWay(line, m);
+                    }
                     last = t;
                     sink.line(new BackupExport.Line(line, bytes));
                 }
@@ -918,6 +924,39 @@ final class AndroidBackupSource implements BackupExport.Source
         if (value != null && !value.isEmpty() && BackupContent.text(value, max, false))
         {
             map.put(key, value);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/PROFILE-BACKUP.md 4.7): on the line of a file of ours whose caption took a way, captionWay:
+     * "" when none of it went in the fields of its BEGIN, else the SHA-256 of the bytes it went in, in upper case; on
+     * the line of a row of such a caption that never went as a text, captionOf: the id of its file's line, while its
+     * file is here with an id of its own. Nothing on any other line.
+     */
+    private static void putCaptionWay(final Map<String, Object> line, final GroupMessage m)
+    {
+        if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+        {
+            if (m.begin_caption == null)
+            {
+                return;
+            }
+            final String way = m.begin_caption.isEmpty() ? "" : upperKey(m.begin_caption);
+            if (way != null)
+            {
+                line.put("captionWay", way);
+            }
+            return;
+        }
+        if (!GroupBeginCaption.isCaptionRow(m) || line.containsKey("gid") || "unsent".equals(line.get("state")))
+        {
+            return;
+        }
+        final GroupMessage file = GroupBeginCaption.fileOf(m);
+        final String id = (file == null || file.direction != 1) ? null : upperKey(file.msg_id_hash);
+        if (id != null)
+        {
+            line.put("captionOf", id);
         }
     }
 

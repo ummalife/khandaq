@@ -64,6 +64,8 @@ public class BackupMadeByAndroidTest
     private static final LockVault.Primitives PRIMITIVES = new LockVaultTestPrimitives();
     private static final long T0 = 1765500000000L;
     private static final byte[] PHOTO = ("a photo of the garden, " + "p".repeat(5000)).getBytes(StandardCharsets.UTF_8);
+    /** The photo of ours in the group, here as a file of ours is, so the backup holds it (made_by_clients.json). */
+    private static final byte[] RIVER = ("a photo at the river, " + "r".repeat(3000)).getBytes(StandardCharsets.UTF_8);
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -144,17 +146,19 @@ public class BackupMadeByAndroidTest
             final Object f = line.get("file");
             if (f instanceof Map && ((Map<?, ?>) f).containsKey("sha256"))
             {
-                assertEquals(sha256(PHOTO), ((Map<?, ?>) f).get("sha256"));
-                assertEquals((long) PHOTO.length, ((Map<?, ?>) f).get("size"));
+                final byte[] bytes = sha256(PHOTO).equals(((Map<?, ?>) f).get("sha256")) ? PHOTO : RIVER;
+                assertEquals(sha256(bytes), ((Map<?, ?>) f).get("sha256"));
+                assertEquals((long) bytes.length, ((Map<?, ?>) f).get("size"));
                 named++;
             }
         }
         assertEquals(1, unsent);
-        assertEquals(1, named);
+        assertEquals("the photo of the person and the photo of the group", 2, named);
         assertEquals(2, actions);
         assertEquals("the way of the caption of our photo", 1, ways);
         assertEquals("the row of that caption names its photo", 1, captionRows);
         assertArrayEquals(PHOTO, read.files.get(sha256(PHOTO)));
+        assertArrayEquals(RIVER, read.files.get(sha256(RIVER)));
     }
 
     /**
@@ -349,7 +353,10 @@ public class BackupMadeByAndroidTest
         final GroupMessage notGone = groupText(1, "IMG_4102.jpg", T0 + 570_000L);
         notGone.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
         notGone.file_name = "IMG_4102.jpg";
-        notGone.filesize = 48_213L;
+        final File river = folder.newFile("IMG_4102.jpg");
+        Files.write(river.toPath(), RIVER);
+        notGone.filename_fullpath = river.getAbsolutePath();
+        notGone.filesize = RIVER.length;
         notGone.msg_id_hash = "5A".repeat(32);
         notGone.message_id_tox = "";
         notGone.begin_caption = "";

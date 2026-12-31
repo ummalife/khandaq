@@ -1020,6 +1020,9 @@ final class AirFileEntry
         {
             // Under a photo with a caption the meta follows the caption's last line, as after a text.
             v.frame.setTailText(v.caption);
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): or the line of the mark under a caption of
+            // ours that did not go with its file, while it shows.
+            v.frame.setTailMark(v.root.findViewById(R.id.air_caption_not_sent));
         }
         if (v.dayRow != null)
         {
@@ -1604,6 +1607,28 @@ final class AirFileEntry
             params.topMargin = top;
             caption.setLayoutParams(params);
         }
+        notSentMargins(caption, side);
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): the mark of a caption of ours that did not go with
+     * its file stands at the sides of its caption, under it.
+     */
+    private static void notSentMargins(final TextView caption, final int side)
+    {
+        final View box = (caption.getParent() instanceof View) ? (View) caption.getParent() : null;
+        final View mark = (box == null) ? null : box.findViewById(R.id.air_caption_not_sent);
+        if (mark == null || !(mark.getLayoutParams() instanceof ViewGroup.MarginLayoutParams))
+        {
+            return;
+        }
+        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) mark.getLayoutParams();
+        if (params.getMarginStart() != side || params.getMarginEnd() != side)
+        {
+            params.setMarginStart(side);
+            params.setMarginEnd(side);
+            mark.setLayoutParams(params);
+        }
     }
 
     /**
@@ -1858,13 +1883,20 @@ final class AirFileEntry
         append(sentence, forward instanceof String ? (String) forward : null, join);
         append(sentence, spokenWhat(context, v, e), join);
         append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null, join);
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): a caption of ours that did not go with its file
+        // is said with "not sent" as one, before the state of the file, and not again at the end.
+        final String captionNotSent = ChatCaptionHelper.spokenNotSent(context, v.caption, join);
+        append(sentence, captionNotSent, join);
         append(sentence, e.note, join);
         append(sentence, spokenState(context, e.status, e.note), join);
         final Object preview = v.root.getTag(R.id.air_file_spoken_preview);
         append(sentence, preview instanceof String ? (String) preview : null, join);
-        if (visible(v.caption))
+        if (captionNotSent == null)
         {
-            append(sentence, v.caption.getText(), join);
+            if (visible(v.caption))
+            {
+                append(sentence, v.caption.getText(), join);
+            }
         }
         v.container.setContentDescription(sentence.toString());
     }

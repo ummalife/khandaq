@@ -556,6 +556,9 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
             // delete friend -------
             // Log.i(TAG, "onMenuItemClick:1.a:pubkey=" + pubkey);
             delete_friend(pubkey);
+            // KHANDAQ (CNT-04): and from the list Air built last, at once, before it is built again below: a list that
+            // comes (Chats, Contacts, the one the chat of a removal closes onto) no longer shows them.
+            AirRepository.forgetPerson(pubkey);
             // delete friend -------
 
             // delete friend - tox ----

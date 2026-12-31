@@ -11,6 +11,7 @@ import android.os.Looper;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -293,9 +294,9 @@ public class LinkCardSpokenTest
 
     /**
      * {@code screen}, an Air screen of the app built by Robolectric and not created, made one a unit test can draw:
-     * the app's words, sizes and colours as its resources (screenResources), and as its content the views of the
-     * layout air_screen, made here as the layout has them but its header: the column, which scrolls, and the bar at the
-     * bottom, gone until the screen fills it. Returns the bar.
+     * the app's words, sizes and colours as its resources (screenResources), its window with no title, as the app's
+     * theme makes it, and as its content the views of the layout air_screen, made here as the layout has them but its
+     * header: the column, which scrolls, and the bar at the bottom, gone until the screen fills it. Returns the bar.
      */
     static LinearLayout airScreen(final AirScreenActivity screen)
     {
@@ -321,6 +322,11 @@ public class LinkCardSpokenTest
         root.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                            ViewGroup.LayoutParams.WRAP_CONTENT));
         screen.column = column;
+        // No title, so no action bar of the platform's, as AppTheme of the manifest makes the window (AppCompat's
+        // Platform.AppCompat: android:windowNoTitle, a platform theme with no action bar). A unit test has none of the
+        // app's resources, so no AppTheme: the screen has the platform's default theme, with an action bar, and that
+        // window asks the screen for its menu once it is on the display, which AppCompat builds only under its theme.
+        screen.getWindow().requestFeature(Window.FEATURE_NO_TITLE);
         screen.getWindow().setContentView(root);
         return bottom;
     }

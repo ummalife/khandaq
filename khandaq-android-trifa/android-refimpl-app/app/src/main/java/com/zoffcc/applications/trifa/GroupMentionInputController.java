@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.PopupWindow;
 
 import com.vanniktech.emoji.EmojiEditText;
@@ -66,6 +67,23 @@ final class GroupMentionInputController
      * letter after it read them all again, on the main thread: toxcore's list and a query of the database for each.
      */
     private AtMembers atMembers;
+    /**
+     * KHANDAQ (GRP-38): how long the list's window is in sight before it says its number. A screen reader hears no
+     * change of a window that comes before its first frame is on the screen, a little after the app draws it.
+     */
+    static final long SHOWN_MS = 500L;
+    /**
+     * KHANDAQ (GRP-38, docs/SPOKEN.md section 4, WCAG 2.2 4.1.3): how many members the list offers, said by its plate
+     * (group_mention_picker) once its window has been in sight for {@link #SHOWN_MS}, and again as a letter changes
+     * that number; the focus stays in the field where the person types.
+     */
+    private SpokenOnce listSpoken;
+    /** The number the list says, or waits to say; -1 while it is not up. */
+    private int spokenCount = -1;
+    /** Whether the words of a list that came wait for its window: to come into sight, then {@link #SHOWN_MS}. */
+    private boolean waitsForWindow = false;
+    private final ViewTreeObserver.OnPreDrawListener untilInSight = this::untilInSight;
+    private final Runnable sayOnceShown = this::sayOnceShown;
 
     void bind(final Activity activity,
               final EmojiEditText inputField,
@@ -93,6 +111,10 @@ final class GroupMentionInputController
         popupWindow.setOutsideTouchable(true);
         // KHANDAQ (26.11.2026): Air's plate carries its own line instead of a shadow (air_bg_mention_list).
         popupWindow.setElevation(0f);
+        // KHANDAQ (GRP-38): the plate says the number. A text view is important for accessibility from the start; the
+        // plate is made so, or its first words would go out as a change of what it holds, which SpokenOnce holds back.
+        content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        listSpoken = new SpokenOnce(content);
 
         inputField.addTextChangedListener(new TextWatcher()
         {
@@ -162,6 +184,8 @@ final class GroupMentionInputController
     /** KHANDAQ (task 48): the list hidden while its "@" goes on: no member matches the query yet. */
     private void hide()
     {
+        // KHANDAQ (GRP-38): nothing of its number waits as it goes; a list that comes again says it again.
+        forgetCount();
         if (popupWindow != null && popupWindow.isShowing())
         {
             popupWindow.dismiss();
@@ -380,19 +404,96 @@ final class GroupMentionInputController
         mentionList.requestLayout();
 
         anchorView.post(() -> {
-            if (popupWindow.isShowing())
-            {
-                popupWindow.dismiss();
-            }
             final View content = popupWindow.getContentView();
             content.measure(
                     View.MeasureSpec.makeMeasureSpec(anchorView.getWidth(), View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST));
             final int popupHeight = content.getMeasuredHeight();
-            popupWindow.showAsDropDown(anchorView, 0, -(anchorView.getHeight() + popupHeight));
+            // KHANDAQ (GRP-38): the list stays in its window as a letter narrows it, moved to stand over the field
+            // again: a window shown anew at each letter would say the number anew at each.
+            final boolean comes = !popupWindow.isShowing();
+            if (comes)
+            {
+                // Nothing of the plate is told on its way into sight, before its words.
+                listSpoken.hold();
+                popupWindow.showAsDropDown(anchorView, 0, -(anchorView.getHeight() + popupHeight));
+            }
+            else
+            {
+                popupWindow.update(anchorView, 0, -(anchorView.getHeight() + popupHeight), -1, -1);
+            }
             // KHANDAQ (task 18, A12b): Block screenshots covers the list of members as the screen under it.
             ScreenshotGuard.mark(popupWindow);
+            sayCount(comes);
         });
+    }
+
+    /**
+     * KHANDAQ (GRP-38, docs/SPOKEN.md section 4): the number of members the list offers, said by its plate when the
+     * list comes or a letter changed that number: by a list that comes once its window has been in sight for
+     * {@link #SHOWN_MS}, by one that stays at once. A letter that keeps the number says nothing.
+     */
+    private void sayCount(final boolean comes)
+    {
+        final int offered = adapter.getItemCount();
+        if (comes)
+        {
+            forgetCount();
+            spokenCount = offered;
+            waitsForWindow = true;
+            popupWindow.getContentView().getViewTreeObserver().addOnPreDrawListener(untilInSight);
+            return;
+        }
+        if (offered == spokenCount)
+        {
+            return;
+        }
+        spokenCount = offered;
+        if (!waitsForWindow)
+        {
+            listSpoken.say(membersWords(offered));
+        }
+    }
+
+    /** Each frame of the list's window until it is in sight: then its words wait {@link #SHOWN_MS} more. */
+    private boolean untilInSight()
+    {
+        final View content = popupWindow.getContentView();
+        if (content.isAttachedToWindow() && (content.getWindowVisibility() == View.VISIBLE) && content.isShown())
+        {
+            content.getViewTreeObserver().removeOnPreDrawListener(untilInSight);
+            anchorView.postDelayed(sayOnceShown, SHOWN_MS);
+        }
+        return true;
+    }
+
+    /** The words of a list that came, its window in sight for {@link #SHOWN_MS}: the number it offers by then. */
+    private void sayOnceShown()
+    {
+        waitsForWindow = false;
+        if (popupWindow.isShowing() && (spokenCount > 0))
+        {
+            listSpoken.say(membersWords(spokenCount));
+        }
+    }
+
+    /** Nothing of the list's number waits any more: the list goes, or comes anew. */
+    private void forgetCount()
+    {
+        if (popupWindow == null)
+        {
+            return;
+        }
+        popupWindow.getContentView().getViewTreeObserver().removeOnPreDrawListener(untilInSight);
+        anchorView.removeCallbacks(sayOnceShown);
+        waitsForWindow = false;
+        spokenCount = -1;
+    }
+
+    /** "3 members", "1 member". */
+    private String membersWords(final int count)
+    {
+        return activity.getResources().getQuantityString(R.plurals.air_group_members_count, count, count);
     }
 
     private void insertMention(final HelperGroup.GroupMemberDisplay member)

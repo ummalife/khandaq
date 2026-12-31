@@ -179,10 +179,12 @@ final class SpokenOnce
             gate.holding = false;
             return;
         }
-        gate.holding = false;
-        // No live region first: the description taken off after it is no change a screen reader speaks.
+        // No live region first: the description taken off after it is no change a screen reader speaks. Both while its
+        // changes are still held back (GRP-38): a screen reader reads a change a moment after it comes, from the view
+        // as it is then, so the end of these words, told, would be read as new words said at once.
         view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);
         view.setContentDescription(null);
+        gate.holding = false;
     }
 
     private boolean handle(@NonNull final Message message)

@@ -12,6 +12,7 @@ import android.preference.PreferenceManager;
 import org.khandaq.messenger.R;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import java.lang.ref.WeakReference;
 import java.util.IdentityHashMap;
@@ -74,6 +75,12 @@ public final class ChatVoicePlaybackManager
     private static final String PLAYER_THREAD = "khandaq-voice-player-";
     /** How long a player made on its own thread is waited for, before one is made where it is asked for. */
     private static final long PLAYER_WAIT_MS = 500L;
+    /**
+     * The tests' own wait in place of PLAYER_WAIT_MS, null for the phone's: on a test machine short of processor
+     * time a player's thread may take longer than that, and the player made here would not be the one tested.
+     */
+    @VisibleForTesting
+    static volatile Long playerWaitMsForTests = null;
     private static final AtomicInteger playerThreads = new AtomicInteger();
     /** The thread of each player made on one, until that player is let go (under the class lock). */
     private static final IdentityHashMap<MediaPlayer, HandlerThread> threadOf = new IdentityHashMap<>();
@@ -442,13 +449,15 @@ public final class ChatVoicePlaybackManager
     {
         final PlayerThread thread = new PlayerThread(PLAYER_THREAD + playerThreads.incrementAndGet());
         thread.start();
-        final MediaPlayer made = thread.take(PLAYER_WAIT_MS);
+        final Long forTests = playerWaitMsForTests;
+        final long waitMs = (forTests != null) ? forTests : PLAYER_WAIT_MS;
+        final MediaPlayer made = thread.take(waitMs);
         if (made != null)
         {
             threadOf.put(made, thread);
             return made;
         }
-        HelperGeneric.logI(TAG, "a player made here: its own thread made none in " + PLAYER_WAIT_MS + " ms");
+        HelperGeneric.logI(TAG, "a player made here: its own thread made none in " + waitMs + " ms");
         return new MediaPlayer();
     }
 

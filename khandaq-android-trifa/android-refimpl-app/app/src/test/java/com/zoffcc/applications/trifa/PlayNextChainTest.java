@@ -15,8 +15,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -57,6 +60,10 @@ public class PlayNextChainTest
 
     private final List<String> files = new ArrayList<>();
     private FakeLog log;
+
+    /** The app waits for the threads of the ear and of the players as long as the tests do. */
+    @Rule
+    public final TestRule patient = EarTestRig.patient();
 
     /** The conversation of the test: rows in the log's order, each with its path. */
     static final class FakeLog implements PlayNextChain.Log
@@ -165,6 +172,12 @@ public class PlayNextChainTest
         Callstate.state = 0;
         ToastGate.HELD.clear();
         ToastGate.lockScreens = 0;
+    }
+
+    @AfterClass
+    public static void theAppWaitsAsOnAPhoneAgain()
+    {
+        EarTestRig.assertPhoneWaits();
     }
 
     @Test

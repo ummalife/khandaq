@@ -7,7 +7,10 @@ import android.media.MediaPlayer;
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
+import org.junit.AfterClass;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
@@ -46,6 +49,10 @@ public class ChatVoicePlaybackManagerTest
 
     private final List<String> files = new ArrayList<>();
 
+    /** The app waits for the threads of the ear and of the players as long as the tests do. */
+    @Rule
+    public final TestRule patient = EarTestRig.patient();
+
     @After
     public void forget()
     {
@@ -57,6 +64,12 @@ public class ChatVoicePlaybackManagerTest
         idle();
         VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
         ShadowMediaPlayer.setCreateListener(null);
+    }
+
+    @AfterClass
+    public static void theAppWaitsAsOnAPhoneAgain()
+    {
+        EarTestRig.assertPhoneWaits();
     }
 
     @Test

@@ -26,8 +26,8 @@ import java.util.List;
 @Implements(AudioManager.class)
 public class EarAudioShadow extends ShadowAudioManager
 {
-    /** A call is held at most this long, so that a test that forgets it still ends. */
-    private static final long HOLD_MS = 10_000L;
+    /** A call is held at most this long, so that a test that forgets it still ends: a detector of a hang. */
+    private static final long HOLD_MS = EarTestRig.HANG_MS;
     private static final Object LOCK = new Object();
     private static final List<String> calls = new ArrayList<>();
     private static String toHold;
@@ -35,6 +35,8 @@ public class EarAudioShadow extends ShadowAudioManager
     private static boolean holding;
     private static boolean letGo;
     private static int locksTaken;
+    /** Counted at each reset: a release asked before it does not let go of a call held after it. */
+    private static int resets;
     private static String toRunBefore;
     private static Runnable runBefore;
 
@@ -103,12 +105,15 @@ public class EarAudioShadow extends ShadowAudioManager
         }
     }
 
-    /** A held call waits now. */
+    /**
+     * A held call waits now, and was not let go: once let go, its thread goes on with the call and is not at rest,
+     * though it may not have run yet.
+     */
     static boolean holding()
     {
         synchronized (LOCK)
         {
-            return holding;
+            return holding && !letGo;
         }
     }
 
@@ -132,22 +137,112 @@ public class EarAudioShadow extends ShadowAudioManager
         }
     }
 
-    /** {@link #release()} from a thread of its own after {@code ms}: the main thread may be waiting meanwhile. */
+    /**
+     * {@link #release()} from a thread of its own, {@code ms} after the call to hold was held (or let go): the main
+     * thread may be waiting meanwhile. The audio's thread may come to that call late on a busy machine, so the
+     * time is counted from there, not from now; nothing is let go after a reset.
+     */
     static Thread releaseIn(final long ms)
     {
+        final int asked;
+        synchronized (LOCK)
+        {
+            asked = resets;
+        }
         final Thread later = new Thread(() -> {
             try
             {
+                synchronized (LOCK)
+                {
+                    final long until = System.nanoTime() + HOLD_MS * 1_000_000L;
+                    while (!caught && !letGo && resets == asked)
+                    {
+                        final long left = until - System.nanoTime();
+                        if (left <= 0L)
+                        {
+                            break;
+                        }
+                        LOCK.wait(Math.max(1L, left / 1_000_000L));
+                    }
+                }
                 Thread.sleep(ms);
             }
             catch (InterruptedException e)
             {
                 Thread.currentThread().interrupt();
             }
-            release();
+            synchronized (LOCK)
+            {
+                if (resets == asked)
+                {
+                    release();
+                }
+            }
         }, "kq-test-release");
         later.start();
         return later;
+    }
+
+    /**
+     * {@link #release()} from a thread of its own once the call to hold was held and {@code waiter} waits for the
+     * audio inside EarPlayback.awaitAudio, so that the wait is there to be seen whatever the machine's speed; after
+     * HOLD_MS without both it lets go all the same, and the test's checks tell. Nothing is let go after a reset.
+     */
+    static Thread releaseOnceAwaited(final Thread waiter)
+    {
+        final int asked;
+        synchronized (LOCK)
+        {
+            asked = resets;
+        }
+        final Thread later = new Thread(() -> {
+            final long until = System.nanoTime() + HOLD_MS * 1_000_000L;
+            while (System.nanoTime() < until)
+            {
+                synchronized (LOCK)
+                {
+                    if (resets != asked || ((caught || letGo) && awaitsAudio(waiter)))
+                    {
+                        break;
+                    }
+                }
+                try
+                {
+                    Thread.sleep(1L);
+                }
+                catch (InterruptedException e)
+                {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            synchronized (LOCK)
+            {
+                if (resets == asked)
+                {
+                    release();
+                }
+            }
+        }, "kq-test-release");
+        later.start();
+        return later;
+    }
+
+    /** {@code thread} waits inside EarPlayback.awaitAudio now. */
+    private static boolean awaitsAudio(final Thread thread)
+    {
+        if (thread.getState() != Thread.State.TIMED_WAITING)
+        {
+            return false;
+        }
+        for (final StackTraceElement frame : thread.getStackTrace())
+        {
+            if (frame.getClassName().equals(EarPlayback.class.getName()) && frame.getMethodName().equals("awaitAudio"))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** What was done, in order. */
@@ -179,6 +274,8 @@ public class EarAudioShadow extends ShadowAudioManager
             locksTaken = 0;
             toRunBefore = null;
             runBefore = null;
+            resets++;
+            LOCK.notifyAll();
         }
     }
 
@@ -221,6 +318,7 @@ public class EarAudioShadow extends ShadowAudioManager
             }
             caught = true;
             holding = true;
+            LOCK.notifyAll();
             final long until = System.nanoTime() + HOLD_MS * 1_000_000L;
             try
             {

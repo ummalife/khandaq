@@ -11,8 +11,11 @@ import android.os.PowerManager;
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -51,6 +54,10 @@ public class EarPlaybackTest
     private Activity chat;
     private Context app;
 
+    /** The app waits for the threads of the ear and of the players as long as the tests do. */
+    @Rule
+    public final TestRule patient = EarTestRig.patient();
+
     @Before
     public void aChat()
     {
@@ -77,6 +84,12 @@ public class EarPlaybackTest
         PlaybackFocus.remember(null);
         VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
         screen.pause().stop().destroy();
+    }
+
+    @AfterClass
+    public static void theAppWaitsAsOnAPhoneAgain()
+    {
+        EarTestRig.assertPhoneWaits();
     }
 
     /** A voice note of 3 minutes plays in the chat on the screen, 10 seconds in. */

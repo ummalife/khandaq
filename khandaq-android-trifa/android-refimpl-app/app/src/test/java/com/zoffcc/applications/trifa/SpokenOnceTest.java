@@ -52,6 +52,7 @@ import static org.robolectric.Shadows.shadowOf;
 public class SpokenOnceTest
 {
     private static final String WORDS = "Couldn't edit photo";
+    private static final String OTHER_WORDS = "Couldn't send photo";
     private static final int NONE = View.ACCESSIBILITY_LIVE_REGION_NONE;
     private static final int POLITE = View.ACCESSIBILITY_LIVE_REGION_POLITE;
     private ActivityController<Activity> screen;
@@ -186,6 +187,26 @@ public class SpokenOnceTest
         mark();
         spoken.say(WORDS);
         assertEquals("said again after them: " + since(), 1, told(since()));
+        assertNoAnnouncement();
+    }
+
+    /**
+     * New words told while the line still says others go out as one change, read as a screen reader reads each change:
+     * a moment after it went out, from the line as it is then. The end of the words before goes with its changes still
+     * held back: told, it would be read as the new words too (GRP-38).
+     */
+    @Test
+    public void new_words_while_others_are_said_go_out_as_one_change_read_as_the_line_is_then()
+    {
+        final SpokenOnce spoken = new SpokenOnce(line);
+        line.setText(WORDS);
+        spoken.say(WORDS);
+        idle(SpokenOnce.SAYING_MS / 4);
+        mark();
+        spoken.say(OTHER_WORDS);
+        idle(SpokenOnce.SAYING_MS / 4);
+        assertEquals("the new words, once", 1, readNow(of(line, since())));
+        assertEquals(OTHER_WORDS, String.valueOf(line.getContentDescription()));
         assertNoAnnouncement();
     }
 
@@ -546,6 +567,25 @@ public class SpokenOnceTest
         for (final Sent one : out)
         {
             if (one.tells())
+            {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * How many of {@code out} a screen reader says as it reads each a moment after it went out, from its view as it is
+     * then: a change of a view that is a live region by then and has words to say.
+     */
+    private static int readNow(final List<Sent> out)
+    {
+        int n = 0;
+        for (final Sent one : out)
+        {
+            final CharSequence words = one.from.getContentDescription();
+            if ((one.type == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+                && (one.from.getAccessibilityLiveRegion() != NONE) && (words != null) && (words.length() > 0))
             {
                 n++;
             }

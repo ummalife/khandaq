@@ -415,10 +415,11 @@ final class PushPreviewSender
         }
         final String ownPeerKey = HelperGroup.tox_group_self_get_public_key__wrapper(groupNumber);
         // ts is when it goes, as for a text: a file that waited days for a member is no stale preview (48 hours).
+        // KHANDAQ (GRP-38): an album's caption shows as the chat shows it, without the block of mentions Send gave it.
         final PushPreviewPayload payload = (album != null)
                 ? PushPreviewPayload.groupFile(PushPreviewPayload.albumKind(album), null, g.msg_id_hash, ownName(),
                                                System.currentTimeMillis() / 1000L)
-                                    .inAlbum(album, MediaAlbumSend.captionOf(album.albumId))
+                                    .inAlbum(album, previewText(MediaAlbumSend.captionOf(album.albumId)))
                 : PushPreviewPayload.groupFile(messageKind(g), shownFileName(g.file_name), g.msg_id_hash, ownName(),
                                                System.currentTimeMillis() / 1000L);
         // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line wakes nobody; its wake says it.

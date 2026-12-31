@@ -156,7 +156,12 @@ choice on the desktop.
 
 **Sending:** every `@token` in the body (`@([\p{L}\p{M}\p{N}_]+)`, Unicode-aware on every client) that is
 the handle of a member at that moment goes into the block with the member's key; others stay plain
-text.
+text. The caption of photos and videos sent to a group takes its block the same way, from the members
+at the moment Send is pressed, and keeps it however long it waits for its files
+(docs/DESIGN-group-mentions-hidden.md §4.1); its field lists the members as the field of the chat does.
+The block stays out where it would leave the first message no room for words, make the caption of an
+album more than one message (DESIGN-media-albums.md §6) or take from the fields of a BEGIN the room its
+words had (docs/LARGE-FILES.md §11.4): the handles name the members as words then.
 
 **Showing:** each `@handle` listed in the block is drawn as DESIGN.md draws a mention (ink and bold,
 which holds on both themes and on the selected ground) and opens that member (their sheet or screen)

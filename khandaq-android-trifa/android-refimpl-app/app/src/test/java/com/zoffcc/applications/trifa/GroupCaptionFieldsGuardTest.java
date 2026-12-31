@@ -43,6 +43,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
+import static com.zoffcc.applications.trifa.ChatPinsTest.body;
+import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static org.junit.Assert.assertEquals;
@@ -853,13 +855,15 @@ public class GroupCaptionFieldsGuardTest
     }
 
     /**
-     * A caption of ours is written as its words, with no block of mentions: only the field of a group's chat writes
-     * one. So the wake of a file of ours whose caption goes in its fields says of no member that it is mentioned, as
-     * the wake of the file names no mentions (GroupMessageWakeWiringTest); one that did would take m by that block
-     * (docs/PUSH_PREVIEWS.md).
+     * KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 4.1): a caption of ours carries the block of
+     * mentions its Send made (MediaSendPreviewHelper.groupCaptionAtSend), as a text from the field of a group's chat
+     * does; nothing else writes one. The wake of a file of ours still says of no member that it is mentioned, item 0
+     * of an album and a file whose BEGIN carries its caption in its fields too (GroupMessageWakeWiringTest): only the
+     * wake of a caption that goes as a text of the group takes m by its block (docs/PUSH_PREVIEWS.md).
      */
     @Test
-    public void a_caption_of_ours_carries_no_block_of_mentions_so_the_wake_of_its_file_names_none() throws Exception
+    public void a_caption_of_ours_carries_the_block_its_send_made_and_the_wake_of_its_file_names_none()
+            throws Exception
     {
         final List<String> writers = new ArrayList<>();
         for (final File source : sources())
@@ -870,7 +874,10 @@ public class GroupCaptionFieldsGuardTest
                 writers.add(source.getName());
             }
         }
-        assertEquals(Collections.singletonList("GroupMessageListActivity.java"), writers);
+        Collections.sort(writers);
+        assertEquals(Arrays.asList("GroupMessageListActivity.java", "MediaSendPreviewHelper.java"), writers);
+        assertTrue(bare(body(read(JAVA + "PushPreviewSender.java"), "static void wakeForGroupFile(")).contains(
+                "wakeGroupMembers(g.group_identifier,ownPeerKey,payload,payload.eventKey,null,"));
     }
 
     // ---- helpers ----

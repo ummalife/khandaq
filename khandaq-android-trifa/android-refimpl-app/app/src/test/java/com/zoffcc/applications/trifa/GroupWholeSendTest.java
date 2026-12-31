@@ -492,7 +492,7 @@ public class GroupWholeSendTest
                                                   + "groupId, final String caption,\n"));
         assertInOrder(caption, "if(GroupWholeSend.onMainThread()){GroupWholeSend.offMain().execute(",
                       "if(fileSentTimestamp<=0L){sendGroupText(groupId,trimmed,topic);return;}",
-                      "finalList<int[]>parts=AirGroupModel.textParts(trimmed,trimmed,topic);",
+                      "finalList<int[]>parts=captionParts(trimmed,topic);",
                       "GroupWholeSend.inLane(groupId,()->sendCaptionParts(groupId,group_num,trimmed,parts,");
         final String text = bare(body(preview, "private static void sendGroupText("));
         assertInOrder(text, "finalList<MessageSplitter.GroupCut>messages=AirGroupModel.textMessages(text,topic);",

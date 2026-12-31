@@ -222,6 +222,8 @@ public class MediaAlbumWiringTest
     {
         final String push = java("PushPreviewSender.java");
         assertTrue(push.contains(".inAlbum(album,MediaAlbumSend.captionOf(album.albumId))"));
+        // KHANDAQ (GRP-38): the caption of an album to a group shows without its block of mentions.
+        assertTrue(push.contains(".inAlbum(album,previewText(MediaAlbumSend.captionOf(album.albumId)))"));
         assertTrue(push.contains("if((album!=null)&&(album.index!=0)){return;}"));
         assertTrue(java("MessageListActivity.java").contains(
                 "if(!MediaAlbumSend.wakes(item_id)){m.sent_push=TrifaToxService.PUSH_WAKE_MAX_ATTEMPTS;}"));

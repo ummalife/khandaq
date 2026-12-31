@@ -233,7 +233,7 @@ public class ForumTopicFilesTest
         final String preview = bare(read(JAVA + "MediaSendPreviewHelper.java"));
         assertInOrder(body(preview, "staticList<Long>writeWaitingGroupCaption("),
                       "finalStringblock=ForumTopicRules.blockFor(topic);",
-                      "finalList<int[]>parts=AirGroupModel.textParts(trimmed,trimmed,topic);",
+                      "finalList<int[]>parts=captionParts(trimmed,topic);",
                       "groupId,group_num,block+trimmed.substring(parts.get(j)[0],parts.get(j)[1]),at,");
         assertTrue(preview.contains("sendCaptionParts(groupId,group_num,trimmed,parts,first_sent_timestamp,"
                                     + "ForumTopicRules.blockFor(topic))"));

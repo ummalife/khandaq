@@ -558,6 +558,59 @@ public class GroupCaptionFieldsTest
     }
 
     /**
+     * KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 4.1): Send gives the caption of a file the block of
+     * the members it names (MediaSendPreviewHelper.groupCaptionAtSend), unless the block would take from the fields of
+     * a BEGIN the room its words had: then its words go alone, naming the member as words, and its file carries them.
+     * With the switch off no BEGIN carries a caption, and the block goes.
+     */
+    @Test
+    public void a_block_of_mentions_never_takes_from_the_fields_the_room_its_words_had()
+    {
+        final String mentions = GroupMentionHelper.MENTION_BLOCK_PREFIX + MEMBER_KEY + ":Member"
+                                + GroupMentionHelper.MENTION_BLOCK_SUFFIX + "\n";
+        assertEquals("a caption with room", mentions + "@Member see",
+                     MediaSendPreviewHelper.groupCaptionAtSend("@Member see", group, null, 1, false));
+        String typed = null;
+        for (int k = 1; typed == null; k++)
+        {
+            assertTrue("the fields of v1 have an end", k < 5000);
+            final String words = "@Member " + words(6 * k);
+            if (!GroupCaptionFields.captionHasRoom(mentions + words, null, V1))
+            {
+                typed = words;
+            }
+        }
+        assertTrue("its words alone have room", GroupCaptionFields.captionHasRoom(typed, null, V1));
+        assertEquals("its words go alone", typed,
+                     MediaSendPreviewHelper.groupCaptionAtSend(typed, group, null, 1, false));
+        GroupCaptionFields.sendOn = false;
+        assertEquals("with the switch off the block goes", mentions + typed,
+                     MediaSendPreviewHelper.groupCaptionAtSend(typed, group, null, 1, false));
+    }
+
+    /**
+     * KHANDAQ (GRP-38, section 4.1): a caption with its block of mentions, longer than a message of the group, goes in
+     * the fields of the first BEGIN of its photo as its rows: the first of them the block and the first words.
+     */
+    @Test
+    public void a_caption_with_its_block_goes_in_the_fields_as_its_rows_the_first_with_its_first_words()
+            throws Exception
+    {
+        final String mentions = GroupMentionHelper.MENTION_BLOCK_PREFIX + MEMBER_KEY + ":Member"
+                                + GroupMentionHelper.MENTION_BLOCK_SUFFIX + "\n";
+        final File photo = picture("IMG_3790.jpg", 1200, 900, Color.rgb(46, 134, 171));
+        final GroupMessage file = ourFile("IMG_3790.jpg", photo, photo.length(), start);
+        final List<GroupMessage> rows = caption(file, mentions + "@Member " + words(1500));
+        assertTrue("a caption of more than one message", rows.size() > 1);
+        assertTrue(rows.get(0).text, rows.get(0).text.startsWith(mentions + "@Member salam salam"));
+        final byte[] begin = begin(file, V1);
+        assertNotNull(begin);
+        final BeginFields.Caption caption = BeginFields.ofBegin(begin, begin.length);
+        assertNotNull("the caption in the fields of its tail", caption);
+        assertEquals("each message as its row would go", textsOf(rows), utf8(caption.messages));
+    }
+
+    /**
      * The marks and the kept bytes are one write with the BEGIN they are for: when the database refuses a part of it,
      * no BEGIN goes, and the next BEGIN takes the way again with every row of the caption.
      */

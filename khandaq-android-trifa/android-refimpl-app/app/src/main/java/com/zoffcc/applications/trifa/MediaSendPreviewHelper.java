@@ -554,6 +554,16 @@ public final class MediaSendPreviewHelper
     }
 
     /**
+     * KHANDAQ (GRP-38, docs/DESIGN-group-mentions-hidden.md section 4.1): the caption Send gives a send of
+     * {@code files} items to the group {@code groupId}, into the topic {@code topic} (null for General): its words.
+     */
+    static String groupCaptionAtSend(@Nullable final String words, @Nullable final String groupId,
+                                     @Nullable final String topic, final int files, final boolean grouped)
+    {
+        return words;
+    }
+
+    /**
      * KHANDAQ (inbox #122): files of a forward (AirForwardSend), on this device already, to a person or a group as
      * {@link #sendConfirmedMedia} sends what was picked: an album by its plan ({@code album}, a new id for this chat;
      * null for files of their own) with its caption after its files, or files of their own with the caption after

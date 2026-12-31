@@ -133,6 +133,15 @@ final class ToxSaveSummary
     }
 
     /**
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4.7): the names a plain profile file keeps of its contacts, by their
+     * public key. Not read yet: none.
+     */
+    static Map<String, String> contactNames(@Nullable final byte[] data)
+    {
+        return Collections.emptyMap();
+    }
+
+    /**
      * Where each section of a plain profile file stands, as {type, offset of its data, size}, in their order up to the
      * end section; null when the bytes are no such file: no zero word and global cookie first, or a section garbled or
      * cut.

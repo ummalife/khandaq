@@ -23,6 +23,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -53,6 +54,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     private final Context context;
     private final SecureRandom random = new SecureRandom();
     private byte[] save;
+    /** KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4.7): the names the save keeps of the contacts, by their key. */
+    private Map<String, String> savedNames = Collections.emptyMap();
     // The look, until the per-chat map and its pictures came.
     private JSONObject document;
     private Map<String, Object> chatLooks;
@@ -247,6 +250,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     public void identity(final byte[] identity)
     {
         save = identity.clone();
+        savedNames = ToxSaveSummary.contactNames(save);
     }
 
     @Override
@@ -457,7 +461,11 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     {
         final FriendList row = new FriendList();
         row.tox_public_key_string = chatKey;
-        row.name = "";
+        // KHANDAQ (PRF-02): a person's name lives in the save, not in the line of their chat. The row takes the one
+        // the save keeps of them now, as toxcore gives it at the first start, so that the list names them from the
+        // first moment; one the save does not name waits for that start (HelperFriend.stored_friend_name_at_start).
+        row.name = HelperFriend.stored_friend_name_at_start("", chatKey,
+                                                             savedNames.get(chatKey.toUpperCase(Locale.ROOT)));
         row.alias_name = h.containsKey("alias") ? (String) h.get("alias") : "";
         row.status_message = "";
         row.avatar_pathname = null;

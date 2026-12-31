@@ -2,13 +2,18 @@ package com.zoffcc.applications.trifa;
 
 import androidx.annotation.Nullable;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * KHANDAQ (redesign stage 4, E20): what a plain Tox profile file says about itself before it is moved
@@ -44,6 +49,8 @@ final class ToxSaveSummary
      */
     private static final int FRIEND_SIZE = 2216;
     private static final int FRIEND_KEY_AT = 1;
+    private static final int FRIEND_NAME_AT = 1060;
+    private static final int FRIEND_NAME_LENGTH_AT = 1188;
     private static final int FRIEND_LAST_SEEN_AT = 2208;
     /** FRIEND_CONFIRMED: they answered; toxcore saves one online as one too. 1 and 2 are requests of ours that wait. */
     private static final int FRIEND_CONFIRMED = 3;
@@ -64,7 +71,7 @@ final class ToxSaveSummary
     @Nullable
     static ToxSaveSummary read(@Nullable final byte[] data)
     {
-        final List<int[]> sections = sections(data);
+        final List<int[]> sections = sections(data, false);
         if (sections == null)
         {
             return null;
@@ -101,7 +108,7 @@ final class ToxSaveSummary
     @Nullable
     static Map<String, Long> contactsSeen(@Nullable final byte[] data)
     {
-        final List<int[]> sections = sections(data);
+        final List<int[]> sections = sections(data, false);
         if (sections == null)
         {
             return null;
@@ -133,12 +140,65 @@ final class ToxSaveSummary
     }
 
     /**
+     * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4.7): the names a plain profile file keeps of its contacts, by their
+     * public key, 64 hexadecimal digits in upper case, as toxcore gives them once it has loaded the file (friend_load
+     * in Messenger.c): only those who answered (status 3 or more: a request of ours that waits keeps the words of the
+     * request where a name stands), a name of 1 to 128 bytes of UTF-8, from the first record of a key. Empty, and never
+     * an exception, for bytes that are no whole such file: a section garbled or cut, no end section (toxcore always
+     * writes it last), or a section of the contacts that is no whole number of records.
+     */
+    static Map<String, String> contactNames(@Nullable final byte[] data)
+    {
+        final List<int[]> sections = sections(data, true);
+        if (sections == null)
+        {
+            return Collections.emptyMap();
+        }
+        final Map<String, String> names = new LinkedHashMap<>();
+        final Set<String> keys = new HashSet<>();
+        for (final int[] section : sections)
+        {
+            if (section[0] != TYPE_FRIENDS)
+            {
+                continue;
+            }
+            if (section[2] % FRIEND_SIZE != 0)
+            {
+                // friends_list_load refuses it, and with it the whole file.
+                return Collections.emptyMap();
+            }
+            for (int at = section[1]; at < section[1] + section[2]; at += FRIEND_SIZE)
+            {
+                final int status = data[at] & 0xff;
+                final String key = hex(data, at + FRIEND_KEY_AT, PUBLIC_KEY_SIZE);
+                // A record of status 0 toxcore passes over; it takes a key once, and refuses a second record of it.
+                if (status == 0 || !keys.add(key) || status < FRIEND_CONFIRMED)
+                {
+                    continue;
+                }
+                final int length = readShortBigEndian(data, at + FRIEND_NAME_LENGTH_AT);
+                if (length < 1 || length > MAX_NAME_BYTES)
+                {
+                    // setfriendname takes no other length.
+                    continue;
+                }
+                final String name = utf8(data, at + FRIEND_NAME_AT, length);
+                if (name != null)
+                {
+                    names.put(key, name);
+                }
+            }
+        }
+        return Collections.unmodifiableMap(names);
+    }
+
+    /**
      * Where each section of a plain profile file stands, as {type, offset of its data, size}, in their order up to the
      * end section; null when the bytes are no such file: no zero word and global cookie first, or a section garbled or
-     * cut.
+     * cut. {@code whole}: also null when the end section never came, as in a file cut between two sections.
      */
     @Nullable
-    private static List<int[]> sections(@Nullable final byte[] data)
+    private static List<int[]> sections(@Nullable final byte[] data, final boolean whole)
     {
         if (data == null || data.length < HEADER_SIZE || readInt(data, 0) != 0 || readInt(data, 4) != COOKIE_GLOBAL)
         {
@@ -159,12 +219,12 @@ final class ToxSaveSummary
             }
             if (type == TYPE_END)
             {
-                break;
+                return sections;
             }
             sections.add(new int[]{type, at, (int) length});
             at += (int) length;
         }
-        return sections;
+        return whole ? null : sections;
     }
 
     /**
@@ -197,6 +257,27 @@ final class ToxSaveSummary
     private static int readShort(final byte[] data, final int at)
     {
         return (data[at] & 0xff) | ((data[at + 1] & 0xff) << 8);
+    }
+
+    private static int readShortBigEndian(final byte[] data, final int at)
+    {
+        return ((data[at] & 0xff) << 8) | (data[at + 1] & 0xff);
+    }
+
+    /** The bytes as UTF-8, or null when they are no UTF-8. */
+    @Nullable
+    private static String utf8(final byte[] data, final int at, final int length)
+    {
+        try
+        {
+            return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(data, at, length))
+                    .toString();
+        }
+        catch (CharacterCodingException e)
+        {
+            return null;
+        }
     }
 
     private static long readLongBigEndian(final byte[] data, final int at)

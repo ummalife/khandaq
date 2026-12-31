@@ -354,7 +354,7 @@ public class EarDeviceTest
         assertEquals("the end: the screen lock let go to wait for the far",
                      PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY, (int) onMain(() -> EarPlayback.lockLetGoWith));
         assertFalse("the end: no screen lock held", earLockHeld());
-        assertEquals("the end: the normal mode", AudioManager.MODE_NORMAL, audio().getMode());
+        normalModeBack("the end: the normal mode");
         SystemClock.sleep(1_500L);
         snapshot("ended-near");
         assertEquals("the end: the screen stays dark near the ear", Display.STATE_OFF, displayState());
@@ -381,12 +381,13 @@ public class EarDeviceTest
         SystemClock.sleep(AFTER_START_MS);
         near();
         assertTrue("near: at the ear", waitFor(() -> mode() == EarState.Mode.EAR, CHANGE_MS));
+        waitFor(() -> !audio().isSpeakerphoneOn(), CHANGE_MS);
         assertFalse("near: the speakerphone off at the ear", audio().isSpeakerphoneOn());
         snapshot("speaker-ear");
         far();
         assertTrue("far: it pauses", waitFor(() -> !ChatVoicePlaybackManager.isPlaying(), CHANGE_MS));
         assertTrue("far: the speakerphone on again, as it was", waitFor(() -> audio().isSpeakerphoneOn(), 1_000L));
-        assertEquals("far: the normal mode", AudioManager.MODE_NORMAL, audio().getMode());
+        normalModeBack("far: the normal mode");
         snapshot("speaker-far");
         log("P8 passed: the speakerphone as it was");
     }
@@ -440,6 +441,7 @@ public class EarDeviceTest
         final long c1 = circlePlace();
         log("circle: the place before the ear " + c0 + " ms, after " + c1 + " ms");
         assertTrue("near: the circle goes on from where it was, " + c0 + " then " + c1, c1 >= c0 - 200);
+        waitFor(() -> onMain(CirclePlayback::soundUsage) == C.USAGE_VOICE_COMMUNICATION, CHANGE_MS);
         assertEquals("near: the voice call's usage", C.USAGE_VOICE_COMMUNICATION,
                      (int) onMain(CirclePlayback::soundUsage));
         assertTrue("near: the circle's sound plays with the voice call's usage " + usages(),
@@ -470,6 +472,7 @@ public class EarDeviceTest
     /** At the ear: the communication mode, the earpiece, the screen lock of the sensor, the screen off. */
     private void atTheEarAsTheSystemSays(@NonNull final String what)
     {
+        waitFor(() -> audio().getMode() == AudioManager.MODE_IN_COMMUNICATION, CHANGE_MS);
         assertEquals(what + " near: the communication mode", AudioManager.MODE_IN_COMMUNICATION, audio().getMode());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         {
@@ -511,7 +514,7 @@ public class EarDeviceTest
     private void awayAsTheSystemSays(@NonNull final String what, final boolean speakerphoneWas)
     {
         assertTrue(what + " far: off the ear", waitFor(() -> mode() != EarState.Mode.EAR, CHANGE_MS));
-        assertEquals(what + " far: the normal mode", AudioManager.MODE_NORMAL, audio().getMode());
+        normalModeBack(what + " far: the normal mode");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         {
             log(what + " far, the app among the clients of the communication route: " + ourRouteClient());
@@ -524,6 +527,18 @@ public class EarDeviceTest
         assertTrue(what + " far: the screen lock let go", waitFor(() -> !earLockHeld(), 2_000L));
         assertEquals(what + " far: let go without waiting for a far", 0, (int) onMain(() -> EarPlayback.lockLetGoWith));
         assertTrue(what + " far: the screen on", waitFor(() -> displayState() == Display.STATE_ON, SCREEN_MS));
+    }
+
+    /**
+     * The normal mode back once the ear is left. The ear puts it back on its own audio thread, after a route asked
+     * before it: the test waits for it, and its log says how long it took.
+     */
+    private static void normalModeBack(@NonNull final String what)
+    {
+        final long from = SystemClock.uptimeMillis();
+        waitFor(() -> audio().getMode() == AudioManager.MODE_NORMAL, CHANGE_MS);
+        log(what + " after " + (SystemClock.uptimeMillis() - from) + " ms");
+        assertEquals(what, AudioManager.MODE_NORMAL, audio().getMode());
     }
 
     /** The player's place moves at the pace of the clock for two seconds. */

@@ -45,7 +45,10 @@ final class EarState
         /** The proximity sensor and the outputs are listened to, or no longer. */
         void listen(boolean on);
 
-        /** The sound to the earpiece, from where it is, and the screen off; false when the phone could not. */
+        /**
+         * The sound to the earpiece, from where it is, and the screen off: false when it cannot be asked. KHANDAQ (task
+         * 49): the audio answers later, and a no then comes as {@link #earRefused()}.
+         */
         boolean toEar();
 
         /** The sound back to where it was; the screen stays off until the phone leaves the ear when asked to. */
@@ -172,6 +175,22 @@ final class EarState
             mode = Mode.WATCHING;
             farNeeded = true;
         }
+    }
+
+    /**
+     * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): the ear asked could not be had after all: the audio refused the
+     * route, or a call of the app's own came while it was asked. Watching again, and as after a no at once, a far comes
+     * before a near counts when the phone is still near.
+     */
+    void earRefused()
+    {
+        if (mode != Mode.EAR)
+        {
+            return;
+        }
+        phone.cancel(away);
+        mode = Mode.WATCHING;
+        farNeeded = near;
     }
 
     /** An output came or went. */

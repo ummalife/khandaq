@@ -327,7 +327,7 @@ final class KhandaqSounds
     /** A call goes on: our one-to-one call (also while it rings), a group's voice chat, or the phone's own call. */
     static boolean inCall(final Context context)
     {
-        if ((Callstate.state != 0) || Callstate.audio_group_active || Callstate.audio_ngc_group_active)
+        if (ourCall())
         {
             return true;
         }
@@ -346,6 +346,16 @@ final class KhandaqSounds
         {
             return false;
         }
+    }
+
+    /**
+     * A call of the app's own goes on: a one-to-one call (also while it rings) or a group's voice chat. KHANDAQ (task
+     * 49, docs/DESIGN-ear-playback.md): the ear asks this once its route is done, as the communication mode is then its
+     * own.
+     */
+    static boolean ourCall()
+    {
+        return (Callstate.state != 0) || Callstate.audio_group_active || Callstate.audio_ngc_group_active;
     }
 
     /** Rule 6: the ringer is not normal, or Do Not Disturb is on (an interruption filter other than ALL). */

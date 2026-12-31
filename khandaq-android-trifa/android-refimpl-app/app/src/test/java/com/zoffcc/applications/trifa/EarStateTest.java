@@ -297,6 +297,61 @@ public class EarStateTest
         assertEquals("not asked again while it stays near", List.of("listen on", "to ear"), phone.calls);
     }
 
+    @Test
+    public void an_ear_the_audio_refuses_later_keeps_the_speaker_until_raised_again()
+    {
+        playingInAChat();
+        state.reading(false);
+        state.reading(true);
+        assertEquals(EarState.Mode.EAR, state.mode());
+
+        // The audio said no once the route was tried, or a call of the app's own came meanwhile.
+        state.earRefused();
+
+        assertEquals(EarState.Mode.WATCHING, state.mode());
+        assertFalse(state.atTheEar());
+        state.reading(true);
+        assertEquals("a near again without a far is nothing", EarState.Mode.WATCHING, state.mode());
+        state.reading(false);
+        state.reading(true);
+        assertEquals("raised again, it is asked again", EarState.Mode.EAR, state.mode());
+        assertEquals(List.of("listen on", "to ear", "to ear"), phone.calls);
+    }
+
+    @Test
+    public void a_refusal_after_a_far_keeps_no_pause_and_lets_the_next_near_count()
+    {
+        playingInAChat();
+        state.reading(false);
+        state.reading(true);
+        // Away a moment as the refusal comes: the far that waited pauses nothing, and the next near is asked again.
+        state.reading(false);
+        state.earRefused();
+        phone.advance(EarState.FAR_MS + 50L);
+        assertEquals(List.of("listen on", "to ear"), phone.calls);
+        assertEquals(EarState.Mode.WATCHING, state.mode());
+        state.reading(true);
+        assertEquals(EarState.Mode.EAR, state.mode());
+        assertEquals(List.of("listen on", "to ear", "to ear"), phone.calls);
+    }
+
+    @Test
+    public void a_refusal_after_the_ear_was_left_changes_nothing()
+    {
+        playingInAChat();
+        state.reading(false);
+        state.reading(true);
+        state.reading(false);
+        phone.advance(EarState.FAR_MS);
+        assertEquals(EarState.Mode.OFF, state.mode());
+        phone.calls.clear();
+
+        state.earRefused();
+
+        assertEquals(EarState.Mode.OFF, state.mode());
+        assertEquals(List.of(), phone.calls);
+    }
+
     /** The phone the state asks; the tasks run as the clock passes them. */
     private static final class TestPhone implements EarState.Phone
     {

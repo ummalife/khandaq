@@ -52,7 +52,8 @@ Paths below are short: Android under
 ## 2. Android
 
 `EarState` decides, with nothing of Android in it (`EarStateTest` gives it a clock and a phone of its own).
-`EarPlayback` is the phone it asks; everything runs on the main thread.
+`EarPlayback` is the phone it asks. Both run on the main thread; what the ear asks of the audio runs on a thread of its
+own (below).
 
 - **Hooks:** `PlaybackFocus.take` and its release (rule 1), `ChatVoiceSessionHelper.onVoiceRecordingStarting` (rule 8),
   and `onResume` and `onPause` of `MessageListActivity` and `GroupMessageListActivity` (rules 1 and 7).
@@ -69,21 +70,42 @@ Paths below are short: Android under
   (`seekTo(..., SEEK_CLOSEST)`) at the same speed; the old one is let go. A circle's ExoPlayer takes the voice usage
   where it is (`setAudioAttributes` without the focus; the player names a short gap). The system keeps an app's
   communication mode only while it plays with the voice usage, so both players take it. Then the screen lock.
-- **Back:** the players for the media again, a paused voice note too (it stays paused, at its place); the earpiece
-  given back (`clearCommunicationDevice`) or the speakerphone as it was; then `MODE_NORMAL`, which takes back only this
-  app's request: a call of the phone keeps its own. The screen lock is let go with
+- **Back:** the earpiece given back (`clearCommunicationDevice`) or the speakerphone as it was; then `MODE_NORMAL`,
+  which takes back only this app's request: a call of the phone keeps its own; then the players for the media again, a
+  paused voice note too (it stays paused, at its place). The screen lock is let go with
   `RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY` while the phone is near (rules 5, 6, 7), and without it once the phone left the
   ear (rule 4). If the earpiece or a player cannot be had, everything stays on the loudspeaker until the phone is raised
   again.
+- **The audio's thread:** the mode, the device and the speakerphone are asked on a thread of their own
+  (`khandaq-ear-audio`), one ask after the other in the order asked, and the main thread does not wait for them (a
+  phone's audio takes about a fifth of a second for `MODE_NORMAL`). To the ear, the players and the screen lock follow
+  once the audio is there; back, the screen lock goes at once and the players once the audio is back. Each ask is
+  numbered on the main thread, and only the last one's answer counts there: a route that the phone left before it was
+  done brings nothing, and the unroute that follows it is still asked. A route that the audio refuses, or that a call of
+  the app's own came during, leaves the sound on the loudspeaker (`EarState.earRefused`): that call keeps the mode and
+  the device it found, and its end puts them back.
+- **What waits for the audio:** a recording that starts (rule 8) and a call or a group's voice chat of the app's own,
+  where it sets its audio (`HelperGeneric.set_calling_audio_mode`, `set_audio_to_loudspeaker`, `set_audio_to_ear`,
+  `set_audio_to_headset`), wait for what the ear asked of the audio first, at most a second, with a line in the log
+  when they waited (`EarPlayback.awaitAudio`). They wait for the audio's thread only, not for what it tells the main
+  thread after; on that thread itself nothing waits.
+- **The players' threads:** each voice note's `MediaPlayer` is made on a thread of its own and tells its events there
+  (its end, an error, a seek done), so that what it is told as the route changes waits on nothing on the main thread;
+  what it tells is done on the main thread, as before. The thread ends as its player is let go. When the thread has
+  not made its player within half a second, one is made where it was asked for, as before, with a line in the log, and
+  the late one is let go on its thread.
 - **The screen:** the lock turns the screen off near the ear without pausing the activity, so the chat stays on the
   screen for rule 1; the device does not sleep while it is near.
 - **Volume:** at the ear the sound has the volume of a call, as the communication mode gives it.
 - **Calls and sounds:** `KhandaqSounds.inCall` reads the audio mode, so a call (any) keeps the ear away (rule 2) and
-  the communication mode of the ear keeps the sounds of new messages quiet (rule 3).
+  the communication mode of the ear keeps the sounds of new messages quiet (rule 3). Once the ear's route is done, the
+  mode is the ear's own, so only a call of the app's own (`KhandaqSounds.ourCall`) keeps the ear away then.
 
 Tests: `EarStateTest` (the rule, with its times), `EarPlaybackTest` (Robolectric: the mode, the earpiece, the lock, the
 players, Android 11's speakerphone, headphones, a phone without the sensor, the earpiece or the lock),
-`CirclePlaybackTest` (a circle at the ear), `EarWiringTest` (the two conversations).
+`EarAudioThreadTest` (the audio's thread: the order of the asks, the last answer, what waits for it, a call that comes
+meanwhile), `VoicePlayerThreadsTest` (the players' threads), `CirclePlaybackTest` (a circle at the ear),
+`EarWiringTest` (the two conversations).
 
 ## 3. iOS
 

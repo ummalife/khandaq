@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import android.app.Application;
 import android.content.Context;
 import android.media.MediaPlayer;
-import android.os.Looper;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -268,6 +267,6 @@ public class ChatVoicePlaybackManagerTest
 
     private static void idle()
     {
-        shadowOf(Looper.getMainLooper()).idle();
+        EarTestRig.idle();
     }
 }

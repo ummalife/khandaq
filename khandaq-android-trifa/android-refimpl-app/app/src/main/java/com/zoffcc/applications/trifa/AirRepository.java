@@ -332,6 +332,31 @@ final class AirRepository
     }
 
     /**
+     * KHANDAQ (CNT-04): a person removed here, once their row has left the database
+     * (FriendListHolder.delete_friend_now). Not done yet: the list keeps them until it is built again.
+     */
+    static void forgetPerson(final String publicKey)
+    {
+    }
+
+    static void forgetPerson(final String publicKey, final long removedAt)
+    {
+    }
+
+    /** A list built on the worker from a read that began at {@code startedAt}, as refreshOnWorker hands it on. */
+    static void publishBuilt(final Data data, final long startedAt)
+    {
+        latest = data;
+        MAIN.post(() -> {
+            final Listener current = listener;
+            if (current != null)
+            {
+                current.onAirData(data);
+            }
+        });
+    }
+
+    /**
      * KHANDAQ (wave 1, 30.11.2026): the chats for a screen other than Air (the choice of a chat to forward to) when Air
      * has not built them in this process yet: built once on Air's worker, as a refresh is, and handed to {@code then}
      * on the main thread. {@code context} carries the language the user picked.

@@ -11,8 +11,11 @@ import android.os.Looper;
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -32,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -64,6 +67,10 @@ public class VoicePlayerThreadsTest
     private ActivityController<Activity> screen;
     private Activity chat;
     private Context app;
+
+    /** The app waits for the threads of the ear and of the players as long as the tests do. */
+    @Rule
+    public final TestRule patient = EarTestRig.patient();
 
     @Before
     public void aChat()
@@ -98,6 +105,12 @@ public class VoicePlayerThreadsTest
         PlayNextChain.cancel();
         VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
         screen.pause().stop().destroy();
+    }
+
+    @AfterClass
+    public static void theAppWaitsAsOnAPhoneAgain()
+    {
+        EarTestRig.assertPhoneWaits();
     }
 
     @Test
@@ -199,18 +212,19 @@ public class VoicePlayerThreadsTest
             synchronized (ChatVoicePlaybackManager.class)
             {
                 locked.countDown();
-                await(letGo, 5_000L);
+                // Held longer than the test waits for the event below: an event that waits for the lock fails.
+                await(letGo, 2L * EarTestRig.HANG_MS);
             }
         }, "kq-test-lock");
         holder.start();
-        await(locked, 5_000L);
+        await(locked, EarTestRig.HANG_MS);
         final CountDownLatch past = new CountDownLatch(1);
         final boolean went;
         try
         {
             shadowOf(player).postEvent((p, shadow) -> shadow.invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0));
             shadowOf(player).postEvent((p, shadow) -> past.countDown());
-            went = await(past, 1_000L);
+            went = await(past, EarTestRig.HANG_MS);
         }
         finally
         {
@@ -269,15 +283,19 @@ public class VoicePlayerThreadsTest
     @Test
     public void a_player_made_too_late_on_its_thread_is_let_go_with_it()
     {
-        final AtomicBoolean heldOnce = new AtomicBoolean();
+        // The phone's half second, as this test is of it.
+        ChatVoicePlaybackManager.playerWaitMsForTests = null;
+        // The player's thread: 0 before it comes to its player, 1 held there, 2 let go.
+        final AtomicInteger held = new AtomicInteger();
         final CountDownLatch letGo = new CountDownLatch(1);
         ShadowMediaPlayer.setCreateListener((player, shadow) -> {
             made.add(player);
             madeOn.put(player, Thread.currentThread());
             final boolean onItsThread = Thread.currentThread().getName().startsWith(EarTestRig.PLAYER_THREADS);
-            if (onItsThread && heldOnce.compareAndSet(false, true))
+            if (onItsThread && held.compareAndSet(0, 1))
             {
-                await(letGo, 5_000L);
+                await(letGo, EarTestRig.HANG_MS);
+                held.set(2);
             }
         });
         final String note = file("voice_1A2B3C4D.file.m4a", NOTE_MS);
@@ -288,9 +306,10 @@ public class VoicePlayerThreadsTest
             ChatVoicePlaybackManager.play(note, false);
             final long tookMs = (System.nanoTime() - from) / 1_000_000L;
 
-            assertTrue("a player's thread was asked first", heldOnce.get());
-            assertTrue("the main thread waited half a second, then made one itself: " + tookMs + " ms",
-                       tookMs >= 450L && tookMs < 2_000L);
+            assertTrue("the main thread waited half a second: " + tookMs + " ms", tookMs >= 450L);
+            // On a busy machine the player's thread may come to its player after the half second: late as well.
+            assertTrue("then made one itself, not waiting for the player's thread, which is held",
+                       held.get() != 2);
             assertTrue(ChatVoicePlaybackManager.isPlaying());
         }
         finally
@@ -300,6 +319,7 @@ public class VoicePlayerThreadsTest
         }
         EarTestRig.idle();
 
+        assertEquals("a player's thread was asked first, and let go", 2, held.get());
         assertEquals("the late one and the one that plays", 2, made.size());
         MediaPlayer late = null;
         int alive = 0;
@@ -418,7 +438,7 @@ public class VoicePlayerThreadsTest
     {
         try
         {
-            thread.join(5_000L);
+            thread.join(EarTestRig.HANG_MS);
         }
         catch (InterruptedException e)
         {

@@ -12,13 +12,17 @@ import android.os.PowerManager;
 import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowMediaPlayer;
 import org.robolectric.shadows.util.DataSource;
@@ -62,6 +66,10 @@ public class EarAudioThreadTest
     private AudioManager callAudioBefore;
     private boolean speakerBefore;
 
+    /** The app waits for the threads of the ear and of the players as long as the tests do. */
+    @Rule
+    public final TestRule patient = EarTestRig.patient();
+
     @Before
     public void aChat()
     {
@@ -101,6 +109,12 @@ public class EarAudioThreadTest
         Callstate.audio_speaker = speakerBefore;
         MainActivity.audio_manager_s = callAudioBefore;
         EarAudioShadow.reset();
+    }
+
+    @AfterClass
+    public static void theAppWaitsAsOnAPhoneAgain()
+    {
+        EarTestRig.assertPhoneWaits();
     }
 
     @Test
@@ -271,17 +285,17 @@ public class EarAudioThreadTest
     {
         final String note = atTheEar();
         EarAudioShadow.hold(NORMAL);
-        final Thread letGo = EarAudioShadow.releaseIn(200L);
+        // The normal mode goes on once the recording waits for it, however long the machine takes to get there.
+        final Thread letGo = EarAudioShadow.releaseOnceAwaited(Thread.currentThread());
 
-        final long from = System.nanoTime();
         ChatVoiceSessionHelper.onVoiceRecordingStarting();
-        final long tookMs = (System.nanoTime() - from) / 1_000_000L;
 
         assertTrue("the normal mode was held on the audio's thread", EarAudioShadow.caught());
         assertFalse(EarAudioShadow.holding());
         assertEquals("the normal mode before the recording sets up its audio", AudioManager.MODE_NORMAL,
                      phone.audio.getMode());
-        assertTrue("it waited as long as the audio: " + tookMs + " ms", tookMs >= 150L && tookMs < 1_000L);
+        assertEquals("it waited for the audio until it was done",
+                     List.of("a recording waited for the audio of the ear"), waits("a recording"));
         join(letGo);
         EarTestRig.idle();
         assertEquals(EarState.Mode.OFF, EarPlayback.mode());
@@ -392,7 +406,9 @@ public class EarAudioThreadTest
 
         assertTrue("asked on the audio's thread", askedOn.get() >= 0L
                                                   && askedOn.get() != Looper.getMainLooper().getThread().getId());
-        assertTrue("it went on at once: " + tookMs.get() + " ms", tookMs.get() >= 0L && tookMs.get() < 100L);
+        assertTrue("it came back", tookMs.get() >= 0L);
+        assertEquals("it went on at once (" + tookMs.get() + " ms): no wait in the log", List.of(),
+                     waits("the test"));
         assertTrue(EarPlayback.atTheEar());
     }
 
@@ -450,11 +466,25 @@ public class EarAudioThreadTest
         Callstate.audio_ngc_group_active = false;
     }
 
+    /** The lines of EarPlayback.awaitAudio for {@code what}, without their milliseconds. */
+    private static List<String> waits(final String what)
+    {
+        final List<String> found = new ArrayList<>();
+        for (final ShadowLog.LogItem item : ShadowLog.getLogsForTag("trifa.EarPlayback"))
+        {
+            if (item.msg.startsWith(what + " waited "))
+            {
+                found.add(item.msg.replaceAll(" waited [0-9]+ ms ", " waited "));
+            }
+        }
+        return found;
+    }
+
     private static void join(final Thread thread)
     {
         try
         {
-            thread.join(5_000L);
+            thread.join(EarTestRig.HANG_MS);
         }
         catch (InterruptedException e)
         {

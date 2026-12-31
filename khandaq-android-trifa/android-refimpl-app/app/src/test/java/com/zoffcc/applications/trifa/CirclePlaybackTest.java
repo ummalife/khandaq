@@ -10,8 +10,11 @@ import android.widget.LinearLayout;
 import androidx.media3.common.C;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
 import org.robolectric.Robolectric;
@@ -42,6 +45,10 @@ public class CirclePlaybackTest
     private Activity activity;
     private CircleTileView upper;
     private CircleTileView lower;
+
+    /** The app waits for the threads of the ear and of the players as long as the tests do. */
+    @Rule
+    public final TestRule patient = EarTestRig.patient();
 
     @Before
     public void twoCirclesOnScreen() throws Exception
@@ -76,6 +83,12 @@ public class CirclePlaybackTest
         CirclePlayback.playheadForTests = null;
     }
 
+    @AfterClass
+    public static void theAppWaitsAsOnAPhoneAgain()
+    {
+        EarTestRig.assertPhoneWaits();
+    }
+
     private CircleTileView tile(final long row) throws Exception
     {
         final File file = new File(activity.getCacheDir(), "circle_test_" + row + ".mp4");
@@ -96,10 +109,13 @@ public class CirclePlaybackTest
         return t;
     }
 
-    /** Frames until the player of {@code tile} is made, the file being opened on a thread of its own. */
+    /**
+     * Frames until the player of {@code tile} is made, the file being opened on a thread of its own: at most
+     * EarTestRig.HANG_MS, a detector of a hang.
+     */
     private static void settle(final CircleTileView tile)
     {
-        final long until = System.currentTimeMillis() + 5_000L;
+        final long until = System.currentTimeMillis() + EarTestRig.HANG_MS;
         while (System.currentTimeMillis() < until && !CirclePlayback.isPlaying(tile))
         {
             BubbleRows.frames(1);

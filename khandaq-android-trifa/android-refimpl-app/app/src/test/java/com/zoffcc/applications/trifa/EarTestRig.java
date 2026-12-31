@@ -10,6 +10,8 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.PowerManager;
 
+import org.junit.rules.ExternalResource;
+import org.junit.rules.TestRule;
 import org.robolectric.shadows.AudioDeviceInfoBuilder;
 import org.robolectric.shadows.SensorEventBuilder;
 import org.robolectric.shadows.ShadowLooper;
@@ -23,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import static org.junit.Assert.assertNull;
 import static org.robolectric.Shadows.shadowOf;
 
 /**
@@ -37,8 +40,13 @@ final class EarTestRig
     static final String AUDIO_THREAD = "khandaq-ear-audio";
     /** The beginning of the name of each voice note's player's thread (ChatVoicePlaybackManager). */
     static final String PLAYER_THREADS = "khandaq-voice-player-";
-    /** How long the threads may take to come to rest, so that a test that waits for nothing still ends. */
-    private static final long REST_MS = 5_000L;
+    /**
+     * How long a test waits for a thread of the ear or of a player, or for what such a thread does, before it
+     * counts it as hung: a detector of a hang, not a measure of speed. Each wait ends as soon as what it waits for
+     * is there. On a machine short of processor time (the tests' JVM below normal priority beside busy processes)
+     * a thread may take seconds where a phone takes milliseconds.
+     */
+    static final long HANG_MS = 300_000L;
     private static final int ROUNDS = 1_000;
 
     final SensorManager sensors;
@@ -162,14 +170,14 @@ final class EarTestRig
      */
     static void threadsAtRest()
     {
-        final long until = System.nanoTime() + REST_MS * 1_000_000L;
+        final long until = System.nanoTime() + HANG_MS * 1_000_000L;
         for (final HandlerThread thread : audioThreads())
         {
             while (!atRest(thread))
             {
                 if (System.nanoTime() > until)
                 {
-                    throw new AssertionError(thread.getName() + " did not come to rest");
+                    throw new AssertionError(thread.getName() + " did not come to rest in " + HANG_MS + " ms");
                 }
                 try
                 {
@@ -235,5 +243,37 @@ final class EarTestRig
     static void clock(final long ms)
     {
         ShadowSystemClock.advanceBy(Duration.ofMillis(ms));
+    }
+
+    /**
+     * For each test: the app waits for a player's thread and for the ear's audio as long as HANG_MS, where a phone
+     * waits half a second and a second, so that a machine short of processor time does not take the app's way for
+     * a late thread in place of the one tested; after the test, whatever it did, the phone's waits again.
+     */
+    static TestRule patient()
+    {
+        return new ExternalResource()
+        {
+            @Override
+            protected void before()
+            {
+                ChatVoicePlaybackManager.playerWaitMsForTests = HANG_MS;
+                EarPlayback.audioWaitMsForTests = HANG_MS;
+            }
+
+            @Override
+            protected void after()
+            {
+                ChatVoicePlaybackManager.playerWaitMsForTests = null;
+                EarPlayback.audioWaitMsForTests = null;
+            }
+        };
+    }
+
+    /** After a class of the ear: the app waits as on a phone again, for the classes after it in the same JVM. */
+    static void assertPhoneWaits()
+    {
+        assertNull("the wait for a player's thread", ChatVoicePlaybackManager.playerWaitMsForTests);
+        assertNull("the wait for the ear's audio", EarPlayback.audioWaitMsForTests);
     }
 }

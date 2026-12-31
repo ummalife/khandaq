@@ -418,7 +418,8 @@ public class KhandaqSoundsTest
         KhandaqSounds.lastLoadThread = null;
         assertTrue(android.os.Looper.getMainLooper().isCurrentThread());
         KhandaqSounds.init(context);
-        final long until = System.currentTimeMillis() + 10_000L;
+        // At most EarTestRig.HANG_MS, a detector of a hang: a busy machine may run the loading thread late.
+        final long until = System.currentTimeMillis() + EarTestRig.HANG_MS;
         while ((KhandaqSounds.callPool == null || KhandaqSounds.lastLoadThread == null)
                && (System.currentTimeMillis() < until))
         {

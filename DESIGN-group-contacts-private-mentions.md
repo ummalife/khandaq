@@ -152,7 +152,9 @@ break) opens the members above the field: tile, name, `@handle`, yourself left o
 first, then by name. What follows the `@` filters it (start of the handle or anywhere in the name,
 case and diacritics ignored, any script). A tap, or Enter/Tab on the desktop, puts `@handle ` in place
 of what was typed; Escape, a space, or the caret leaving the word closes it. Arrow keys move the
-choice on the desktop.
+choice on the desktop. A screen reader hears how many members the list offers, "3 members", as it
+comes and again, once, as a letter changes that number; a letter that keeps it says nothing, and the
+focus stays in the field (docs/SPOKEN.md section 4).
 
 **Sending:** every `@token` in the body (`@([\p{L}\p{M}\p{N}_]+)`, Unicode-aware on every client) that is
 the handle of a member at that moment goes into the block with the member's key; others stay plain

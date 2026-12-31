@@ -159,6 +159,16 @@ public final class AirNewGroupActivity extends AirScreenActivity
         }
     }
 
+    /**
+     * KHANDAQ (GRP-01): how far the column moves up, in pixels, so that the first contact to invite, which the bar
+     * with Create group cuts while the keyboard is up, stands whole over it; all in the coordinates of the column.
+     * Not done yet: never.
+     */
+    static int firstRowLift(final int rowBottom, final int fieldTop, final int shownTop, final int shownBottom)
+    {
+        return 0;
+    }
+
     @Override
     protected void onStart()
     {

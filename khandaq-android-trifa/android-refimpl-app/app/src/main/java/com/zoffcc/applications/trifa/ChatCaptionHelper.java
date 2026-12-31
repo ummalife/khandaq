@@ -552,9 +552,10 @@ public class ChatCaptionHelper
                 // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rules 4 and 5): the words of the caption as its
                 // text reads in a bubble and as an album reads its caption (MediaAlbumUi.shownText): after the block
                 // of its topic, which is never shown, and its mentions; a block with nothing after it says so.
+                // KHANDAQ (GRP-38): the members its block names drawn as in its text, in the ink of the file's bubble.
                 show_caption(holder.itemView,
                              (caption == null) ? null : GroupMessageLayoutHelper.plainTextForMessage(c, caption),
-                             (caption != null) && caption.edited);
+                             GroupCaption.of(m, caption), (caption != null) && caption.edited);
                 AirEditHistory.bindCaption(holder.itemView, caption); // inbox #185
             }
             else
@@ -564,6 +565,39 @@ public class ChatCaptionHelper
         }
         catch (Exception ignored)
         {
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-38, DESIGN-group-contacts-private-mentions.md section 3, Showing): what the caption of a file of a
+     * group draws its mentions by: its group, the members its block names, and the fill of the bubble of its file,
+     * whose ink they take.
+     */
+    static final class GroupCaption
+    {
+        final String group;
+        @Nullable
+        final List<GroupMentionHelper.MentionEntry> mentions;
+        final AirBubbleFill fill;
+
+        private GroupCaption(final String group, @Nullable final List<GroupMentionHelper.MentionEntry> mentions,
+                             final AirBubbleFill fill)
+        {
+            this.group = group;
+            this.mentions = mentions;
+            this.fill = fill;
+        }
+
+        /** The row {@code caption}, the caption of the file {@code file} of a group; null for none or no group. */
+        @Nullable
+        static GroupCaption of(@Nullable final GroupMessage file, @Nullable final GroupMessage caption)
+        {
+            if ((file == null) || (caption == null) || (caption.text == null) || (caption.group_identifier == null))
+            {
+                return null;
+            }
+            return new GroupCaption(caption.group_identifier, GroupMentionHelper.parse(caption.text).mentions,
+                                    AirTranscript.fillOf(file, false));
         }
     }
 
@@ -577,6 +611,16 @@ public class ChatCaptionHelper
 
     /** KHANDAQ (task 24): as above; {@code edited}, the caption was edited, and the time says so, as a text's does. */
     static void show_caption(final View itemView, final String original, final boolean edited)
+    {
+        show_caption(itemView, original, null, edited);
+    }
+
+    /**
+     * KHANDAQ (GRP-38): as above; {@code group}, the caption of a file of a group, whose mentions are drawn as those of
+     * a text of the group (GroupMentionHelper.showWords); null in a chat with a person and for the line of a forward.
+     */
+    static void show_caption(final View itemView, final String original, @Nullable final GroupCaption group,
+                             final boolean edited)
     {
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): as drawn, without the emoji the rules hide; one with nothing left goes.
         final String caption = original == null ? null : KhandaqEmojiShown.lineOrNothing(original);
@@ -602,21 +646,35 @@ public class ChatCaptionHelper
         // (AirLinkQuestion). Its view linked web addresses itself before (android:autoLink="web"), by Linkify's rules:
         // a sign of the sentence was taken in, a bracket the address opened was left out, a domain without a scheme was
         // a link, and a tap opened it without asking.
-        tv.setCustomRegex(TOXURL_PATTERN);
-        tv.addAutoLinkMode(ChatLinkModes.words());
         final Context context = tv.getContext();
-        tv.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
-        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a caption is formatted as a text is.
-        tv.formatNextWords(null);
         // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): a caption a search finds shows its places, as a text does.
         final String query = ChatSearchMarks.queryOf(context);
-        if (query != null)
+        if (group != null)
         {
-            tv.setAutoLinkTextHighlight(caption, query);
+            // KHANDAQ (GRP-38, DESIGN-group-contacts-private-mentions.md section 3): the caption of a file of a group
+            // shows its words as a text of the group does: its links, and the members its block names bold, a tap
+            // opening that member. A mention keeps the ink it is drawn in, so the view takes the inks of the bubble
+            // first, as the words of a text do (AirTranscript.beforeGroupText); its entry gives them again after
+            // (AirFileEntry).
+            AirTranscript.inkWords(tv, group.fill);
+            GroupMentionHelper.showWords(tv, caption, group.mentions, group.group, query,
+                                         GroupMessageBubbleTextHelper.createAutoLinkListener(context, group.group));
         }
         else
         {
-            tv.setAutoLinkText(caption);
+            tv.setCustomRegex(TOXURL_PATTERN);
+            tv.addAutoLinkMode(ChatLinkModes.words());
+            tv.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
+            // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a caption is formatted as a text is.
+            tv.formatNextWords(null);
+            if (query != null)
+            {
+                tv.setAutoLinkTextHighlight(caption, query);
+            }
+            else
+            {
+                tv.setAutoLinkText(caption);
+            }
         }
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, MESSAGE_TEXT_SIZE[PREF__global_font_size]);
         // KHANDAQ (#emoji-caption): render the caption with the app's Google-sprite emoji (ft_caption_text

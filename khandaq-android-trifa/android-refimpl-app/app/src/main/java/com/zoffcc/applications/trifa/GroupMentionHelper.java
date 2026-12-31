@@ -626,16 +626,33 @@ final class GroupMentionHelper
         // mentions are found in what it shows. The header of a forwarded message is a line of its own (AirForward).
         final String body = AirLongText.shown(parsed.bodyText == null ? "" : AirForward.words(parsed.bodyText),
                                               searchHighlight);
+        showWords(textView, body, parsed.mentions, groupIdentifier, searchHighlight, linkListener);
+        textView.setOnClickListener(null);
+        textView.setClickable(true);
+        textView.setLongClickable(true);
+    }
+
+    /**
+     * KHANDAQ (GRP-38): {@code body}, the words of a message of the group or the caption of its file
+     * (ChatCaptionHelper.show_caption), in {@code textView} with the links of a group's words, the places of
+     * {@code searchHighlight} marked, and the members of {@code groupIdentifier} that {@code mentions}, the block
+     * it came with, names drawn as DESIGN.md draws a mention. The view has the inks of its bubble by now.
+     */
+    static void showWords(final EmojiTextViewLinks textView, final String body,
+                          @Nullable final List<MentionEntry> mentions, final String groupIdentifier,
+                          @Nullable final String searchHighlight, final AutoLinkOnClickListener linkListener)
+    {
         textView.setCustomRegex(TOXURL_PATTERN);
         // KHANDAQ (redesign, stage 5): a mention in ink, bold, as iOS draws it (link-text is ink there); the old
         // dark green vanished on the dark theme, on the selected ground of a message that mentions you. The ink is the
-        // one of its bubble (#102), which the words have by now (AirTranscript.beforeGroupText).
+        // one of its bubble (#102), which the words have by now (AirTranscript.beforeGroupText; a caption,
+        // ChatCaptionHelper.show_caption).
         textView.setMentionModeColor(textView.getCurrentTextColor());
         textView.addAutoLinkMode(ChatLinkModes.groupWords());
 
         // KHANDAQ (X-6, docs/TEXT-FORMATTING.md sections 2 and 3.6): the words of a group's message are formatted; a
         // mention it holds is never a mark.
-        final List<MentionEntry> effectiveMentions = effectiveMentions(body, parsed.mentions, groupIdentifier);
+        final List<MentionEntry> effectiveMentions = effectiveMentions(body, mentions, groupIdentifier);
         textView.formatNextWords(mentionRanges(body, effectiveMentions));
         if (searchHighlight != null && !searchHighlight.isEmpty())
         {
@@ -648,9 +665,6 @@ final class GroupMentionHelper
 
         applyMentionSpans(textView, effectiveMentions);
         textView.setAutoLinkOnClickListener(linkListener);
-        textView.setOnClickListener(null);
-        textView.setClickable(true);
-        textView.setLongClickable(true);
     }
 
     static void openMentionFromMatchedText(final Context context, final String groupIdentifier,

@@ -55,6 +55,9 @@ final class EarPlayback
     private static final String AUDIO_THREAD = "khandaq-ear-audio";
     /** A recording or a call of the app's own waits at most this long for what the ear asked of the audio. */
     private static final long AUDIO_WAIT_MS = 1_000L;
+    /** The tests' own wait in place of AUDIO_WAIT_MS, null for the phone's, as ChatVoicePlaybackManager's. */
+    @VisibleForTesting
+    static volatile Long audioWaitMsForTests = null;
     /** The system's own measure: near is closer than this, or than the sensor's range when it is shorter. */
     private static final float NEAR_CM = 5f;
 
@@ -151,9 +154,10 @@ final class EarPlayback
             return;
         }
         boolean in = false;
+        final Long forTests = audioWaitMsForTests;
         try
         {
-            in = done.await(AUDIO_WAIT_MS, TimeUnit.MILLISECONDS);
+            in = done.await((forTests != null) ? forTests : AUDIO_WAIT_MS, TimeUnit.MILLISECONDS);
         }
         catch (InterruptedException e)
         {

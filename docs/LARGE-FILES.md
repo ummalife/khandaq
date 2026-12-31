@@ -1079,6 +1079,20 @@ BEGIN went: the SHA-256 of the bytes it went in, or "" when it went as texts, di
 keeps those bytes in `g_opts`, under `kqfcap:` and the id of the file's row, and every BEGIN of the file carries
 them. The rows of a caption that did not go keep the id of their file's row as well.
 
+**Not sent.** Under the words of a caption of ours that did not go with its file, in the bubble of its file or of its
+album, stand the mark of a message that did not go and its word, "not sent"; the file keeps its own mark. A screen
+reader says the caption and that word as one, "At the river, not sent", before the state of the file. Nothing offers
+Retry, Send again or Edit for such a caption (The mark, above). A caption in the fields of its file's BEGIN, one that
+went as texts and a member's show neither. A backup carries the way the caption of a file of ours took and, on each
+row of that caption, the line of its file (`captionWay` and `captionOf`, docs/PROFILE-BACKUP.md 4.7), never the bytes
+under `kqfcap:`. A restore applies only the way of a caption that did not go (`""`): its rows stand as not sent
+again. The way of a caption that went in the fields, the hash of those bytes, is read and not applied, as the device
+restored has none of them and every BEGIN with that way goes only with them: the file goes again as before, its BEGIN
+with no fields and then its chunks, to a member that asks for it and by its Send again once its send failed or was
+cancelled, and the rows of its caption stand on their clock, as before, with no Retry or Send again. Android shows the
+mark, and writes and restores the keys, while the switch is on (31.12.2026); with it off, a backup and the bubbles are
+as before. iOS and the desktop leave the keys out of a restore.
+
 **Wakes.** A caption in the fields wakes nobody of its own. The wake of its file goes only to the contacts of the
 members it goes to (docs/PUSH_PREVIEWS.md, "Who is woken", condition 5) and carries `ac` and `fc` as before, and `m`
 when the caption's mention block lists the key of the woken contact's member, as the wake of the caption as a text

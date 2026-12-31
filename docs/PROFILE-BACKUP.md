@@ -358,6 +358,8 @@ them is a kind of a newer version: it is skipped and counted. A line with two is
 | `expires` | person, group | the end of a message under auto-delete, Unix ms (docs/AUTO-DELETE.md 8.3); a backup never holds a message whose end has passed when it is written |
 | `sentAt` | group, theirs, file | since 15.12.2026 (GRP-24, docs/LARGE-FILES.md section 12): the time the file said it was sent, Unix ms, not after `t`, which is when it came and where it stands; written by a client that keeps the two apart (the desktop's `file_transfers.sent_at`, iOS `tssent`); Android keeps the time the file said in `sent_timestamp`, its `t`, and writes none |
 | `written` | group, theirs, text | since 16.12.2026 (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the time the member's text said it was written (its author's `02 69`), Unix ms, not after `t`, which is when it came and where it stands; written when the client dated the text by it (Android `written_timestamp`, the desktop's `text_messages.sent_at`, iOS `tssent`), on no text of ours (its own `t` is when it was written), none of a person and none in Saved Messages |
+| `captionWay` | group, ours, file | since 31.12.2026 (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): the way the caption of the file took as its first BEGIN went: the SHA-256 of the bytes it went in, in the fields of that BEGIN, 64 hexadecimal digits in upper case, or `""` when it went as texts, did not go, or there was none; none on a file that took no way. A restore applies only `""`: a hash is read and not applied (4.7). Android writes it while the switch of the fields is on (off in its releases); iOS and the desktop write none |
+| `captionOf` | group, ours, text | since 31.12.2026 (GRP-37): on a row of such a caption, which never went as a text (no `gid`, not `"unsent"`), the `id` of the line of its file, in the same chat; written with `captionWay`; a restore applies it only when that line has the way `""` |
 
 Rules of a restore:
 
@@ -383,6 +385,19 @@ Rules of a restore:
   kept when it reads (a whole number of 1 to `t`) and left out when it does not, on any other line too: never a
   refusal. A reader older than it (0.2.111 and before on the desktop and Android, 1.4.41 and before on iOS) leaves it
   out as a key it does not know and dates the text by `t`, as before.
+- `captionWay` is kept when it reads (on a group's file of ours, `""` or 64 hexadecimal digits in upper case), and
+  `captionOf` when it reads (on a group's text of ours with no `gid` that is not `"unsent"`, 64 hexadecimal digits in
+  upper case); each is left out when it does not, on any other line too: never a refusal. A restore applies only the
+  way `""`, on every client that applies the keys: a hash in `captionWay` is read and not applied, as the device
+  restored has none of the bytes it names (they are in no backup, and every BEGIN of a file with that way goes only
+  with them, docs/LARGE-FILES.md section 11.4); that file goes as before, its BEGIN with no fields. `captionOf` is
+  applied only when the line of the file it names, in the same chat, has the way `""`. While the switch of the fields
+  is on, Android's restore keeps that way on the row of the file and, at the end of the chat, gives each row of its
+  caption the mark of the file's row (docs/LARGE-FILES.md section 11.4, The mark): a caption that did not go with its
+  file stands as not sent again, with no Send again. A row of a caption whose file's line has a hash, a row whose
+  file's line is not in the chat or has no way, and every row with the switch off, is restored as a text of ours, as
+  before: on its clock, with no Retry or Send again. iOS and the desktop leave the keys out as keys they do not know
+  (2.5) and restore such a row as a text of ours.
 - The keys of auto-delete (`autoDeleteDefault`, `autoDelete`, `autoDeleteOwn`, `expires`) are kept when their value
   reads and left out when it does not, as a reader that does not know them leaves them: never a refusal. A restore
   writes no message whose `expires` is past at the moment it runs (an end exactly then is past) and says how many had
@@ -798,6 +813,20 @@ labels, a Tox save made from a secret key here):
   after it came, 0, a string, a fraction; on a text of ours, on a member's file, on a text of a person, in Saved
   Messages. Android (`BackupGroupTextWrittenTest`), the desktop (`test_profilebackup`) and iOS
   (`ProfileBackupFormatTests`) read every line as the reference does.
+- `captionWay` (since 31.12.2026, GRP-37): `lines`, 16 message lines of a group with `captionWay` or `captionOf` and
+  what a reader keeps of each: kept, the way of a caption that went in the fields (a restore does not apply it) and of
+  one that did not go there (`""`, a restore applies it), the file a row of such a caption names, sent and delivered;
+  left out, a hash in small letters or of 63 digits, `true`, the way on a text of ours, the file named on a file of
+  ours, the way on a member's file, the file named on a member's text, on a text of ours with a `gid` or not sent, in
+  small letters, in a chat with a person, in Saved Messages. `restore`, the 11 lines of a group's chat, what a reader
+  keeps of them (`reads`) and what a restore applies of them (`applies`, by the index of each line): the way `""` of
+  each file of ours whose line has it and the mark of each row of its caption, one before its file's line too; the
+  hash of a caption that went in the fields read and not applied, and the row of that caption as before; a row that
+  names a file not in the chat, one that names a member's file and one that names a file of ours with no way, each as
+  before. Android (`BackupCaptionWayTest`) reads every line as the reference does and restores the chat of `restore`
+  as `applies` says. 6 mutants of the reference's part (the way left out; the way kept on a member's file; the file
+  named kept with a `gid` or on a text not sent; a hash applied; the mark of any file of ours) each make `--check`
+  fail.
 - `topicDrafts` (since 27.12.2026, GRP-16): `lines`, 18 chat lines with `topicDrafts` and what a reader keeps of each:
   kept, two topics, a line feed and a word in Arabic, no draft of General beside it, 100 topics, one topic of 64 KiB;
   left out, 101 topics, 64 KiB and 1 byte together, no topic, an id in small letters, of 15 and 17 digits, of 16
@@ -821,7 +850,9 @@ sent) and its writer in a test (a person with a file, an edit, a pin and reactio
 writer's own cost (3 passes, 64 MiB, a random salt): one Android's writer made in a test (`BackupMadeByAndroidTest`:
 AndroidBackupSource on Android's rows, a person with texts both ways, an edit, a reaction, a "/me" line, a photo of ours
 pinned and a text not sent, a group with a member's text, a "/me" line of ours and our text, Saved Messages; no call,
-which a unit test cannot read back; the two "/me" lines since 13.12.2026, once Android kept the action type), and
+which a unit test cannot read back; the two "/me" lines since 13.12.2026, once Android kept the action type; since
+31.12.2026 the group has a photo of ours, its bytes in the backup, whose caption did not go with it, with `captionWay`
+and `captionOf`, written with the switch of the fields on), and
 one the desktop's writer made in a test (`test_profilebackupexport`, `aBackupForTheOtherClients`: the lines `gather`
 lays out, a person with a note and a check of their key, a reaction, an edit, a photo pinned, a call, a "/me" line and a
 text not sent, a group with a member hidden, a reaction by the hash of a key, a private line and a synced line not

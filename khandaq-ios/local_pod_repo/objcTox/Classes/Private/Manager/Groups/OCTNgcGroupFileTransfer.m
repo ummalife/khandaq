@@ -262,6 +262,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 @property (nonatomic, copy, nullable) NSData *beginPacket;
 // The chunks still to go: those asked meanwhile join them. Guarded by theirServes.
 @property (nonatomic, strong) NSMutableIndexSet *pending;
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): what rule 7 says of it, asked
+// before each of its packets (serveTheirFileAtPath:...rule:); nil for none. Set before it goes.
+@property (nonatomic, strong, nullable) id<OCTNgcOwnSendRule> rule;
 @end
 
 @implementation OCTNgcTheirServe
@@ -269,13 +272,27 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 
 // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): what a member asked for again of a file of ours, which goes to it
 // alone: the key its peer id named as it asked (empty without groupChatIdHexBlock), and the chunks still to go to it.
-// Guarded by the file it is of (OCTNgcSentChunkedFile).
+// Guarded by the file it is of (OCTNgcSentChunkedFile). KHANDAQ (GRP-28, rule 7, 29.12.2026): and what rule 7 says of
+// what goes to it, asked before each chunk (memberSendRuleBlock), as read for the newest of its requests; nil for none.
 @interface OCTNgcMemberResend : NSObject
 @property (nonatomic, copy) NSString *peerKeyHex;
 @property (nonatomic, strong) NSMutableIndexSet *pending;
+@property (nonatomic, strong, nullable) id<OCTNgcOwnSendRule> rule;
 @end
 
 @implementation OCTNgcMemberResend
+@end
+
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): what rule 7 says of a send of a
+// file of ours to the member of `memberKey` that asks for it (memberSendRuleBlock), read on the main thread for a
+// request: `rule`, nil where it never decides for the file. A request comes with none when it was not read.
+@interface OCTNgcRequestRule : NSObject
+// The key of that member as the request named it, empty for none.
+@property (nonatomic, copy) NSString *memberKey;
+@property (nonatomic, strong, nullable) id<OCTNgcOwnSendRule> rule;
+@end
+
+@implementation OCTNgcRequestRule
 @end
 
 // KHANDAQ (#15): kept by the sender so it can re-send chunks the receiver asks for via NACK.
@@ -322,6 +339,10 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the key wholeFilePeerId named when its request was taken: the whole
 // file goes only while that peer id still names that member. Guarded by the object.
 @property (nonatomic, copy, nullable) NSString *wholeFilePeerKeyHex;
+// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): what rule 7 says of that send
+// (memberSendRuleBlock), from its request until the send takes it: the send holds it alone, and it goes with the send.
+// nil for none. Guarded by the object.
+@property (nonatomic, strong, nullable) id<OCTNgcOwnSendRule> wholeFileRule;
 @property (nonatomic, strong) NSMutableIndexSet *wholeFilePending;
 // When (nowMsBlock) the request of a member for the whole file was last taken, by its peer id. Guarded by the object.
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *wholeFileTakenAtMs;
@@ -385,11 +406,13 @@ static void OCTNgcTrimMemberResends(OCTNgcSentChunkedFile *context, NSUInteger f
 
 // KHANDAQ (MED-16): adds `chunks` to what goes again to the member `peerId` of `peerKeyHex` alone of the file of
 // `context`, at the end of the turns when it has none to go yet; what a member of another key at that peer id asked for
-// does not go. YES when the resend of the file is to start. Under its lock.
+// does not go. YES when the resend of the file is to start. Under its lock. KHANDAQ (GRP-28, rule 7, 29.12.2026): what
+// goes to that member goes by `rule` from now on, when one was read (memberSendRuleBlock).
 static BOOL OCTNgcAddMemberResend(OCTNgcSentChunkedFile *context,
                                   uint32_t peerId,
                                   NSString *_Nullable peerKeyHex,
-                                  NSIndexSet *chunks)
+                                  NSIndexSet *chunks,
+                                  id<OCTNgcOwnSendRule> _Nullable rule)
 {
     NSNumber *peer = @(peerId);
     OCTNgcMemberResend *member = context.memberResends[peer];
@@ -404,6 +427,9 @@ static BOOL OCTNgcAddMemberResend(OCTNgcSentChunkedFile *context,
         context.memberResends[peer] = member;
     }
     [member.pending addIndexes:chunks];
+    if (rule) {
+        member.rule = rule;
+    }
 
     if (context.resendUnderWay) {
         return NO;
@@ -728,14 +754,21 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     _resumingMsgIdHexes = [NSMutableSet set];
     _sentChunkedFiles = [NSMutableDictionary new];
     _sentFileLookups = [NSMutableDictionary new];
-    _sendQueue = dispatch_queue_create("ngc-group-file-send", DISPATCH_QUEUE_SERIAL);
+    // KHANDAQ (GRP-28, rule 7, 31.12.2026): the queues a rule of a send to one member goes through, the one of what
+    // comes in, where its request is taken, and those that send the chunks it asked for, our file whole and a
+    // member's file held here, run each block in an autorelease pool of its own: what a block leaves to the pool, the
+    // rule among it, goes as that block ends, not once the thread that ran it drains its pool.
+    dispatch_queue_attr_t serialWithPoolPerBlock =
+        dispatch_queue_attr_make_with_autorelease_frequency(DISPATCH_QUEUE_SERIAL,
+                                                            DISPATCH_AUTORELEASE_FREQUENCY_WORK_ITEM);
+    _sendQueue = dispatch_queue_create("ngc-group-file-send", serialWithPoolPerBlock);
     _uploadQueue = dispatch_queue_create("ngc-group-file-upload", DISPATCH_QUEUE_SERIAL);
-    _resendQueue = dispatch_queue_create("ngc-group-file-resend", DISPATCH_QUEUE_SERIAL);
+    _resendQueue = dispatch_queue_create("ngc-group-file-resend", serialWithPoolPerBlock);
     _checkQueue = dispatch_queue_create("ngc-group-file-check", DISPATCH_QUEUE_SERIAL);
-    _wholeFileQueue = dispatch_queue_create("ngc-group-file-whole", DISPATCH_QUEUE_SERIAL);
+    _wholeFileQueue = dispatch_queue_create("ngc-group-file-whole", serialWithPoolPerBlock);
     _sources = [OCTGroupFileSources new];
     _theirServes = [NSMutableDictionary new];
-    _theirFileQueue = dispatch_queue_create("ngc-group-file-theirs", DISPATCH_QUEUE_SERIAL);
+    _theirFileQueue = dispatch_queue_create("ngc-group-file-theirs", serialWithPoolPerBlock);
     _stops = [OCTNgcFileStops new];
     _uploadPace = [[OCTNgcUploadPace alloc] initWithBytesPerSecond:kOCTNgcUploadBytesPerSecond burstMs:kOCTNgcUploadBurstMs];
     _relayPace = [[OCTNgcUploadPace alloc] initWithBytesPerSecond:kOCTNgcRelayedUploadBytesPerSecond
@@ -1057,6 +1090,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
     }
 
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): what rule 7 says of a send of
+    // a file of ours this transfer holds to the member that asks for it, read here, on the main thread, where the Realm
+    // is (memberSendRuleBlock); a request that finds its file only on the queue below reads it there.
+    OCTNgcRequestRule *requestRule = pkt == kOCTNgcPktFileRequest
+                                     ? [self requestRuleOfData:data groupNumber:groupNumber
+                                              peerPublicKeyHex:peerPublicKeyHex]
+                                     : nil;
+
     // KHANDAQ (PWR-01 step 4b, inbox #87): the data of a file holds toxcore's pace.
     void (^came)(uint32_t) = self.fileDataCameBlock;
     if (came) {
@@ -1097,7 +1138,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                     data:data];
                 break;
             case kOCTNgcPktFileRequest:
-                [self handleIncomingRequestWithGroupNumber:groupNumber peerId:peerId data:data];
+                [self handleIncomingRequestWithGroupNumber:groupNumber peerId:peerId data:data requestRule:requestRule];
                 break;
             default:
                 break;
@@ -1788,6 +1829,26 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 }
 
 /**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5, 29.12.2026):
+ * whether a packet of a send of a file to the one member of `memberKey` that asked for it goes, as `rule` says
+ * (memberSendRuleBlock, serveTheirFileAtPath:...rule:), asked as the pace lets it go: while rule 7 decides, with the
+ * privacy of the group read then, only when it lets the file go to that member. nil, for every packet, without a
+ * rule. On the queues that send.
+ */
+- (nullable BOOL (^)(void))goesOfRule:(nullable id<OCTNgcOwnSendRule>)rule
+                          toMemberKey:(nullable NSString *)memberKey
+                          groupNumber:(uint32_t)groupNumber
+{
+    if (! rule) {
+        return nil;
+    }
+    return ^BOOL {
+        return ! [rule decidesInPrivateGroup:[self groupReadsPrivateOfGroupNumber:groupNumber]]
+            || [rule admitsMemberKey:memberKey];
+    };
+}
+
+/**
  * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, docs/LARGE-FILES.md section 5): the packet
  * `packet` of the send of the file of ours of `context`, a chunk, or nil for its BEGIN, to each member it goes to now
  * (ownSendMembersOf:groupNumber:msgIdHex:allStopped:), alone, at the pace of one member each, and only while the peer
@@ -1978,7 +2039,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
-    // Each member's, in its turn: its peer id, its key and its chunks.
+    // Each member's, in its turn: its peer id, its key and its chunks. KHANDAQ (GRP-28, rule 7, 29.12.2026): and what
+    // rule 7 says of what goes to it (NSNull for none), which it goes by with the send.
     NSMutableArray<NSArray *> *asked = [NSMutableArray new];
     @synchronized (keptAgain) {
         const BOOL same = keptAgain.groupNumber == context.groupNumber && keptAgain.fileSize == context.fileSize &&
@@ -1991,7 +2053,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             NSMutableIndexSet *chunks = [member.pending mutableCopy];
             [chunks removeIndexesInRange:NSMakeRange(firstChunk, NSUIntegerMax - firstChunk)];
             if (member && chunks.count > 0) {
-                [asked addObject:@[peer, member.peerKeyHex ?: @"", chunks]];
+                [asked addObject:@[peer, member.peerKeyHex ?: @"", chunks, member.rule ?: (id)[NSNull null]]];
             }
         }
         OCTNgcDropMemberResends(keptAgain);
@@ -2008,8 +2070,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                 continue;
             }
             NSIndexSet *chunks = member[2];
+            id<OCTNgcOwnSendRule> rule = member[3] == [NSNull null] ? nil : member[3];
             taken += chunks.count;
-            if (OCTNgcAddMemberResend(context, peer.unsignedIntValue, member[1], chunks)) {
+            if (OCTNgcAddMemberResend(context, peer.unsignedIntValue, member[1], chunks, rule)) {
                 startResend = YES;
             }
         }
@@ -4337,18 +4400,25 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 - (void)handleIncomingRequestWithGroupNumber:(uint32_t)groupNumber
                                       peerId:(uint32_t)peerId
                                         data:(NSData *)data
+                                 requestRule:(nullable OCTNgcRequestRule *)requestRule
 {
-    [self handleIncomingRequestWithGroupNumber:groupNumber peerId:peerId data:data keyOfRequest:nil];
+    [self handleIncomingRequestWithGroupNumber:groupNumber
+                                        peerId:peerId
+                                          data:data
+                                  keyOfRequest:nil
+                                   requestRule:requestRule];
 }
 
 /// A request of `peerId` for a file of ours. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): `keyOfRequest`, for a
 /// request that waited for its file to be found, the key of the member that asked as its peer id named it then (empty
 /// for none): the file goes to that member or nowhere, whoever the peer id names now. nil for a request as it comes,
-/// whose key is read now.
+/// whose key is read now. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026):
+/// `requestRule`, what rule 7 says of the send to that member as the main thread read it; nil when it did not.
 - (void)handleIncomingRequestWithGroupNumber:(uint32_t)groupNumber
                                       peerId:(uint32_t)peerId
                                         data:(NSData *)data
                                 keyOfRequest:(nullable NSString *)keyOfRequest
+                                 requestRule:(nullable OCTNgcRequestRule *)requestRule
 {
     if (data.length < 8 + 32 + 4) {
         return;
@@ -4418,7 +4488,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // file's message and no assembly of it (no BEGIN came, or the assembly was dropped). It was read here as a request
     // for no chunk, so such a member never got the file from an iPhone.
     if (data.length == kOCTNgcFileRequestHeader && [self readU32BEFromData:data offset:40] == 0) {
-        [self takeWholeFileRequestOfContext:context msgIdHex:msgIdHex peerId:peerId peerKeyHex:peerKeyHex];
+        if ([self request:data ofPeerId:peerId groupNumber:groupNumber msgIdHex:msgIdHex peerKeyHex:peerKeyHex
+                waitsForItsRule:requestRule]) {
+            return;
+        }
+        [self takeWholeFileRequestOfContext:context
+                                   msgIdHex:msgIdHex
+                                     peerId:peerId
+                                 peerKeyHex:peerKeyHex
+                                       rule:requestRule.rule];
         return;
     }
 
@@ -4458,6 +4536,13 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return;
     }
 
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): and by what rule 7 says of
+    // what goes to that member, read on the main thread first when it was not.
+    if ([self request:data ofPeerId:peerId groupNumber:groupNumber msgIdHex:msgIdHex peerKeyHex:peerKeyHex
+            waitsForItsRule:requestRule]) {
+        return;
+    }
+
     // KHANDAQ (0.2.57): the chunks go at the pace on resendQueue, never on sendQueue, which carries what comes in. A
     // request that comes while they go adds to them: each chunk asked for goes once more, however often it is asked
     // for, and the work a file can make is its count of chunks.
@@ -4471,7 +4556,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     // more than the pace sends in 2 s.
     BOOL startResend = NO;
     @synchronized (context) {
-        startResend = OCTNgcAddMemberResend(context, peerId, peerKeyHex, wanted);
+        startResend = OCTNgcAddMemberResend(context, peerId, peerKeyHex, wanted, requestRule.rule);
     }
 
     if (startResend) {
@@ -4479,6 +4564,79 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             [self resendPendingChunksOfContext:context];
         });
     }
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): what rule 7 says of a send of
+ * the file the REQUEST `data` names to the member of `peerPublicKeyHex` that asks for it (memberSendRuleBlock), when
+ * this transfer holds that file; nil for a file it does not hold, and without the block: such a request reads it once
+ * its file is held (request:ofPeerId:groupNumber:msgIdHex:peerKeyHex:waitsForItsRule:). Main thread, where the Realm
+ * is.
+ */
+- (nullable OCTNgcRequestRule *)requestRuleOfData:(NSData *)data
+                                      groupNumber:(uint32_t)groupNumber
+                                 peerPublicKeyHex:(nullable NSString *)peerPublicKeyHex
+{
+    id<OCTNgcOwnSendRule> (^ruleBlock)(uint32_t, NSString *, NSString *) = self.memberSendRuleBlock;
+
+    if (! ruleBlock || data.length < kOCTNgcFileRequestHeader) {
+        return nil;
+    }
+
+    NSString *msgIdHex = [[OCTTox binToHexString:(uint8_t *)data.bytes + 8 length:32] lowercaseString];
+    @synchronized (self.sentChunkedFiles) {
+        if (! self.sentChunkedFiles[msgIdHex]) {
+            return nil;
+        }
+    }
+
+    OCTNgcRequestRule *read = [OCTNgcRequestRule new];
+    read.memberKey = peerPublicKeyHex ?: @"";
+    read.rule = ruleBlock(groupNumber, msgIdHex, read.memberKey);
+    return read;
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): on sendQueue: whether the REQUEST
+ * `data` of `peerId`, the member of `peerKeyHex`, for the file of ours `msgIdHex` waits for what rule 7 says of what
+ * goes to that member (memberSendRuleBlock): when `requestRule` was not read for that member, it is read on the main
+ * thread, and the request is handled again here after it, for that member alone. Each queue hands it to the other and
+ * goes on: neither waits for the other. NO without the block.
+ */
+- (BOOL)request:(NSData *)data
+           ofPeerId:(uint32_t)peerId
+        groupNumber:(uint32_t)groupNumber
+           msgIdHex:(NSString *)msgIdHex
+         peerKeyHex:(nullable NSString *)peerKeyHex
+    waitsForItsRule:(nullable OCTNgcRequestRule *)requestRule
+{
+    id<OCTNgcOwnSendRule> (^ruleBlock)(uint32_t, NSString *, NSString *) = self.memberSendRuleBlock;
+
+    if (! ruleBlock || (requestRule && OCTNgcSameMemberKey(requestRule.memberKey, peerKeyHex))) {
+        return NO;
+    }
+
+    NSString *memberKey = peerKeyHex ?: @"";
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self) {
+            return;
+        }
+
+        OCTNgcRequestRule *read = [OCTNgcRequestRule new];
+        read.memberKey = memberKey;
+        read.rule = ruleBlock(groupNumber, msgIdHex, memberKey);
+        dispatch_async(self.sendQueue, ^{
+            [self handleIncomingRequestWithGroupNumber:groupNumber
+                                                peerId:peerId
+                                                  data:data
+                                          keyOfRequest:memberKey
+                                           requestRule:read];
+        });
+    });
+    return YES;
 }
 
 #pragma mark - KHANDAQ (0.2.60): files of ours from the app
@@ -4859,11 +5017,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                    OCTNgcShortMsgId(msgIdHex));
     }
 
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): each reads what rule 7 says of
+    // what goes to its member first, on the main thread
+    // (request:ofPeerId:groupNumber:msgIdHex:peerKeyHex:waitsForItsRule:).
     for (NSArray *request in requests) {
         [self handleIncomingRequestWithGroupNumber:groupNumber
                                             peerId:[request[0] unsignedIntValue]
                                               data:request[1]
-                                      keyOfRequest:request[2]];
+                                      keyOfRequest:request[2]
+                                       requestRule:nil];
     }
 }
 
@@ -4981,12 +5143,20 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             continue;
         }
 
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): and as the rule of its
+        // requests says, asked as the pace lets it go.
+        id<OCTNgcOwnSendRule> rule = nil;
+        @synchronized (context) {
+            rule = member.rule;
+        }
         if ([self sendPacedPacket:chunkPacket
                       groupNumber:context.groupNumber
                         chatIdHex:context.chatIdHex
                          toPeerId:peerId
                        peerKeyHex:member.peerKeyHex
-                         msgIdHex:msgIdHex]) {
+                         msgIdHex:msgIdHex
+                             goes:[self goesOfRule:rule toMemberKey:member.peerKeyHex
+                                       groupNumber:context.groupNumber]]) {
             continue;
         }
 
@@ -5067,12 +5237,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
  * less than kOCTNgcWholeFileRequestThrottleMs ago: Android serves this request so (RESEND_SERVICE_THROTTLE_MS), and
  * asks again every few seconds while it still lacks the file. KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the
  * member is `peerKeyHex`, read with the group (groupChatIdHexBlock): the whole file goes only while its peer id still
- * names that member.
+ * names that member. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): and while
+ * `rule`, asked before each packet, lets it go to that member (memberSendRuleBlock); nil for none.
  */
 - (void)takeWholeFileRequestOfContext:(OCTNgcSentChunkedFile *)context
                              msgIdHex:(NSString *)msgIdHex
                                peerId:(uint32_t)peerId
                            peerKeyHex:(nullable NSString *)peerKeyHex
+                                 rule:(nullable id<OCTNgcOwnSendRule>)rule
 {
     NSString *file = OCTNgcShortMsgId(msgIdHex);
     NSString *refusal = nil;
@@ -5084,7 +5256,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         refusal = @"its send was cancelled";
     }
     else {
-        refusal = [self startWholeFileOfContext:context forPeerId:peerId peerKeyHex:peerKeyHex atMs:self.nowMsBlock()];
+        refusal = [self startWholeFileOfContext:context
+                                      forPeerId:peerId
+                                     peerKeyHex:peerKeyHex
+                                           rule:rule
+                                           atMs:self.nowMsBlock()];
     }
 
     if (refusal) {
@@ -5100,10 +5276,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 }
 
 /// KHANDAQ (0.2.57): marks the whole file of `context` as going to `peerId`, the member of `peerKeyHex`, and returns
-/// nil; or, when it may not go now, returns why.
+/// nil; or, when it may not go now, returns why. KHANDAQ (GRP-28, rule 7, 29.12.2026): by `rule`, for its send to take.
 - (NSString *)startWholeFileOfContext:(OCTNgcSentChunkedFile *)context
                             forPeerId:(uint32_t)peerId
                            peerKeyHex:(nullable NSString *)peerKeyHex
+                                 rule:(nullable id<OCTNgcOwnSendRule>)rule
                                  atMs:(uint64_t)nowMs
 {
     @synchronized (context) {
@@ -5134,6 +5311,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         context.wholeFileUnderWay = YES;
         context.wholeFilePeerId = peerId;
         context.wholeFilePeerKeyHex = peerKeyHex;
+        context.wholeFileRule = rule;
         context.wholeFilePending = [NSMutableIndexSet indexSetWithIndexesInRange:NSMakeRange(0, (NSUInteger)context.totalChunks)];
         return nil;
     }
@@ -5144,17 +5322,22 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
  * then its chunks lowest first, with those the member's requests add meanwhile, at the pace. A chunk the file's own
  * upload has not reached is left to the upload, as for any request. It stops at a cancel and at the first packet that
  * does not go (the member left, or toxcore holds too much for it already): the member asks again while it lacks the
- * file. On wholeFileQueue.
+ * file. On wholeFileQueue. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): and at
+ * the first packet the rule of its request (wholeFileRule) no longer lets go to that member.
  */
 - (void)sendWholeFileOfContext:(OCTNgcSentChunkedFile *)context msgIdHex:(NSString *)msgIdHex
 {
     uint32_t peerId = 0;
     NSString *peerKeyHex = nil;
+    id<OCTNgcOwnSendRule> rule = nil;
     @synchronized (context) {
         peerId = context.wholeFilePeerId;
         peerKeyHex = context.wholeFilePeerKeyHex;
+        rule = context.wholeFileRule;
+        context.wholeFileRule = nil;
     }
     NSString *chatIdHex = context.chatIdHex;
+    BOOL (^goes)(void) = [self goesOfRule:rule toMemberKey:peerKeyHex groupNumber:context.groupNumber];
 
     NSUInteger chunksSent = 0;
     NSFileHandle *handle = nil;
@@ -5167,7 +5350,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  chatIdHex:chatIdHex
                                   toPeerId:peerId
                                 peerKeyHex:peerKeyHex
-                                  msgIdHex:msgIdHex];
+                                  msgIdHex:msgIdHex
+                                      goes:goes];
 
     if (! stopped && signature) {
         [self sendPacedPacket:signature
@@ -5175,7 +5359,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                     chatIdHex:chatIdHex
                      toPeerId:peerId
                    peerKeyHex:peerKeyHex
-                     msgIdHex:msgIdHex];
+                     msgIdHex:msgIdHex
+                         goes:goes];
     }
 
     void (^privateOfferSent)(uint32_t, uint32_t, NSString *) = self.privateOfferSentBlock;
@@ -5219,7 +5404,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                           chatIdHex:chatIdHex
                            toPeerId:peerId
                          peerKeyHex:peerKeyHex
-                           msgIdHex:msgIdHex]) {
+                           msgIdHex:msgIdHex
+                               goes:goes]) {
             stopped = YES;
             break;
         }
@@ -5446,6 +5632,29 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                         tail:(NSData *)tail
                       chunks:(nullable NSIndexSet *)chunks
 {
+    [self serveTheirFileAtPath:filePath
+                   groupNumber:groupNumber
+                        peerId:peerId
+                      msgIdHex:msgIdHex
+                      fileSize:fileSize
+                    signedName:signedName
+                       created:created
+                          tail:tail
+                        chunks:chunks
+                          rule:nil];
+}
+
+- (void)serveTheirFileAtPath:(NSString *)filePath
+                 groupNumber:(uint32_t)groupNumber
+                      peerId:(uint32_t)peerId
+                    msgIdHex:(NSString *)msgIdHex
+                    fileSize:(uint64_t)fileSize
+                  signedName:(NSData *)signedName
+                     created:(uint32_t)created
+                        tail:(NSData *)tail
+                      chunks:(nullable NSIndexSet *)chunks
+                        rule:(nullable id<OCTNgcOwnSendRule>)rule
+{
     NSData *msgId = msgIdHex.length == 64 ? [self msgIdDataFromHex:msgIdHex] : nil;
 
     if (msgId.length != 32 || filePath.length == 0 || fileSize < 1 || fileSize > kOCTLargeFileV1GroupCapBytes
@@ -5496,6 +5705,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         serve.peerId = peerId;
         serve.chatIdHex = chatIdHex;
         serve.peerKeyHex = peerKeyHex;
+        serve.rule = rule;
         serve.pending = wanted;
         serve.beginPacket = chunks ? nil : [self theirBeginOfMsgId:msgId
                                                         signedName:signedName
@@ -5656,15 +5866,19 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 /// Another member's file to the member that asked it alone: its BEGIN for the whole file, then the chunks, lowest
 /// first, with those it asks for meanwhile, at the pace. It stops at the first packet that does not go (the member
-/// left, or toxcore holds too much for it): the member asks again. On theirFileQueue.
+/// left, or toxcore holds too much for it): the member asks again. On theirFileQueue. KHANDAQ (GRP-28,
+/// DESIGN-ngc-signed-history-sync.md section 12 rule 7, 29.12.2026): and at the first packet its rule no longer lets go
+/// to that member.
 - (void)sendTheirServe:(OCTNgcTheirServe *)serve key:(NSString *)key msgIdHex:(NSString *)msgIdHex
 {
+    BOOL (^goes)(void) = [self goesOfRule:serve.rule toMemberKey:serve.peerKeyHex groupNumber:serve.groupNumber];
     BOOL stopped = serve.beginPacket && ! [self sendPacedPacket:serve.beginPacket
                                                     groupNumber:serve.groupNumber
                                                       chatIdHex:serve.chatIdHex
                                                        toPeerId:serve.peerId
                                                      peerKeyHex:serve.peerKeyHex
-                                                       msgIdHex:msgIdHex];
+                                                       msgIdHex:msgIdHex
+                                                           goes:goes];
     NSUInteger chunksSent = 0;
     NSFileHandle *handle = nil;
 
@@ -5694,7 +5908,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                            chatIdHex:serve.chatIdHex
                                             toPeerId:serve.peerId
                                           peerKeyHex:serve.peerKeyHex
-                                            msgIdHex:msgIdHex]) {
+                                            msgIdHex:msgIdHex
+                                                goes:goes]) {
             stopped = YES;
             break;
         }

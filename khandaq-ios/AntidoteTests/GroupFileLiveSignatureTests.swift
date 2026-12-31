@@ -31,7 +31,10 @@ import XCTest
  rule 7, 29.12.2026): the caption of such a file whose rows its send did not write goes only as its rows, under that
  file, or not at all; what holds a caption for the offer of its file, and whom its wake is for, follow what rule 7
  decided for the send of that file in the run; a text of ours right under a file is a row of its caption only when it
- is flagged as one.
+ is flagged as one. KHANDAQ (GRP-28, rule 7, 29.12.2026): a file that goes to the one member that asked for it, a file
+ of ours whole or the chunks it asked for, or a member's file this device holds, goes no further to that member from
+ the next packet once rule 7 no longer lets it go there: a ban of that member, our removal of it, or its group read as
+ private where that member was never seen, in the middle of the send, after a start of the app too.
  */
 final class GroupFileLiveSignatureTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -1410,6 +1413,202 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         }
     }
 
+    // MARK: - A file sent to the one member that asked for it under rule 7 (GRP-28, 29.12.2026)
+
+    /// In a private group, our file in chunks that a member first seen there before it asks for whole, by its 01 14 to
+    /// us alone, goes to it alone, its BEGIN and its 02 52 first; a ban of that member there in the middle of that send
+    /// stops it at its next packet: nothing more of it goes to that member.
+    func testInAPrivateGroupOurWholeFileStopsAtItsNextPacketOnceTheMemberThatAskedForItIsBanned() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        join(Self.moderatorKey, peer: Self.moderatorPeer, name: "Moderator", role: .moderator, in: world)
+        let (fileId, toOther) = try ourFileGoneInTenChunks(in: world, seed: 0x5A)
+        let banned = between(chunks: 5, of: fileId, in: world) {
+            XCTAssertNoThrow(try self.ban(Self.otherKey, at: now - 60, in: world), "the ban was not taken")
+        }
+
+        serve(Self.request(of: fileId, chunks: []), from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 30) { banned.value && !self.sendsToAMember(fileId, in: world) },
+                      "the send of our file to the member that asked for it did not reach its fifth chunk and end")
+        XCTAssertEqual(Self.kinds(Array(world.tox.toMember(Self.otherPeer, ofFile: fileId).dropFirst(toOther))),
+                       ["01 12", "02 52"] + Array(repeating: "01 13", count: 5),
+                       "our file went on to the member banned there")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a private group, the chunks of our file that a member first seen there before it asks for again, by its
+    /// 01 14 to the group, go to it alone; once we remove that member in the middle of them, though toxcore still lists
+    /// it, nothing more of them goes to it from the next chunk.
+    func testInAPrivateGroupTheChunksOfOursAMemberAskedForStopAtTheNextOnceWeRemoveThatMember() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, toOther) = try ourFileGoneInTenChunks(in: world, seed: 0x5B)
+        let removed = between(chunks: 4, of: fileId, in: world) {
+            XCTAssertNoThrow(try world.api.kickPeer(withId: Self.otherPeer, in: world.bed.chat),
+                             "the member was not removed")
+        }
+
+        deliver(Self.request(of: fileId, chunks: Array(0 ..< 10)), from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 30) { removed.value && !self.sendsToAMember(fileId, in: world) },
+                      "the chunks of our file the member asked for did not reach their fourth and end")
+        XCTAssertEqual(world.tox.members.kicked, [Self.otherPeer], "the member was not removed")
+        XCTAssertEqual(Self.kinds(Array(world.tox.toMember(Self.otherPeer, ofFile: fileId).dropFirst(toOther))),
+                       Array(repeating: "01 13", count: 4), "our file went on to the member we removed")
+        XCTAssertTrue(world.tox.toGroup(ofFile: fileId).isEmpty, "our file went to the group")
+    }
+
+    /// In a private group, a member's file this device holds goes whole, as its author's BEGIN and chunks, to a member
+    /// first seen there before it that asks this device alone for it (02 54); a ban of that member there in the middle
+    /// of that send stops it at its next packet: nothing more of it goes to that member.
+    func testInAPrivateGroupAHolderStopsAMembersFileAtItsNextPacketOnceTheMemberThatAskedForItIsBanned() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let api = world.api
+        api.groupFileWouldComeByItself = { _, _, _ in true }
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        let date = TimeInterval(now - 600)
+        let held = Self.file(0xB1, name: "photo.jpg", count: Self.tenChunks, tail: GroupFileVectors.photoTail)
+        _ = try memberRow(held.name, tag: 0xB1, size: Self.tenChunks, onDevice: true, tail: held.tail, at: date,
+                          signer: authorSigner, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        join(Self.moderatorKey, peer: Self.moderatorPeer, name: "Moderator", role: .moderator, in: world)
+        let request = try XCTUnwrap(OCTGroupFileHolderRequest.packet(fileId: held.fileId, chunks: []))
+        let banned = between(chunks: 5, of: held.fileId, in: world) {
+            XCTAssertNoThrow(try self.ban(Self.otherKey, at: now - 60, in: world), "the ban was not taken")
+        }
+
+        serve(request, from: Self.otherPeer, in: world)
+        let transfer = try fileTransfer(of: world)
+        XCTAssertTrue(Self.within(seconds: 30) {
+            banned.value && !transfer.servesTheirFile(withMsgIdHex: held.idHex, groupNumber: world.bed.group,
+                                                      toPeerId: Self.otherPeer)
+        }, "the send of the file to the member that asked for it did not reach its fifth chunk and end")
+        XCTAssertEqual(world.tox.toMember(Self.otherPeer, ofFile: held.fileId),
+                       Array(Self.packets(of: held, created: UInt32(date) - 5).prefix(6)),
+                       "the file went on to the member banned there")
+    }
+
+    /// After a start of the app, our file in chunks that a member first seen there before it asks for whole goes to it
+    /// alone once the transfer found the file again; a ban of that member there in the middle of that send stops it at
+    /// its next packet, as in the run that sent the file.
+    func testAfterAStartOfTheAppOurWholeFileStopsAtItsNextPacketOnceTheMemberThatAskedForItIsBanned() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        join(Self.moderatorKey, peer: Self.moderatorPeer, name: "Moderator", role: .moderator, in: world)
+        let (fileId, toOther) = try ourFileGoneInTenChunks(in: world, seed: 0x5C)
+        let again = try restarted(world)
+        let banned = between(chunks: 5, of: fileId, in: again) {
+            XCTAssertNoThrow(try self.ban(Self.otherKey, at: now - 60, in: again), "the ban was not taken")
+        }
+
+        serve(Self.request(of: fileId, chunks: []), from: Self.otherPeer, in: again)
+        XCTAssertTrue(Self.within(seconds: 30) { banned.value && !self.sendsToAMember(fileId, in: again) },
+                      "after a start our file did not reach its fifth chunk to the member that asked for it and end")
+        let kinds = Self.kinds(Array(again.tox.toMember(Self.otherPeer, ofFile: fileId).dropFirst(toOther)))
+        XCTAssertEqual(kinds.first, "01 12", "after a start our file did not go to the member that asked for it")
+        XCTAssertEqual(kinds.filter { $0 == "01 13" }.count, 5,
+                       "after a start of the app our file went on to the member banned there")
+    }
+
+    /// The rule a send of our file to the member that asked for it goes by is among those a ban, a removal or a change
+    /// of Visible reaches while the send runs, and is held no more once it ended: the rules of ended sends do not pile
+    /// up.
+    func testTheRuleOfASendOfOurFileToTheMemberThatAskedForItIsHeldWhileTheSendRunsAndNoLonger() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, _) = try ourFileGoneInTenChunks(in: world, seed: 0x5D)
+        let before = heldSendRules(in: world)
+        let during = GroupFileStopValue(-1)
+        let looked = between(chunks: 5, of: fileId, in: world) {
+            during.value = self.sendRules(madeSince: before, in: world)
+        }
+
+        // In a pool of its own, as a packet comes to the app in a turn of its main loop: what the request leaves to the
+        // pool, the rule of its send among it, goes at the end of the pool, not at the end of the test.
+        autoreleasepool {
+            serve(Self.request(of: fileId, chunks: []), from: Self.otherPeer, in: world)
+        }
+        XCTAssertTrue(Self.within(seconds: 30) { looked.value && !self.sendsToAMember(fileId, in: world) },
+                      "the send of our file to the member that asked for it did not reach its fifth chunk and end")
+        XCTAssertGreaterThanOrEqual(during.value, 1,
+                                    "our file went to the member that asked for it by no rule a ban reaches")
+        XCTAssertTrue(Self.within(seconds: 5) { self.sendRules(madeSince: before, in: world) == 0 },
+                      "the rule of the send of our file to the member that asked for it is held once the send ended")
+    }
+
+    /// Our file in chunks that a member first seen there before it asks for whole while its group reads as no privacy,
+    /// as right after a join, goes on to that member to its last chunk once the group reads as private in the middle of
+    /// that send: what rule 7 says of that member was read as the request was answered, however the group read then.
+    func testOurWholeFileGoesOnToTheMemberThatAskedForItOnceItsGroupReadsAsPrivateInTheMiddleOfTheSend() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, toOther) = try ourFileGoneInTenChunks(in: world, seed: 0x5E)
+        world.tox.unsynced = true
+        let synced = between(chunks: 2, of: fileId, in: world) {
+            world.tox.unsynced = false
+        }
+
+        serve(Self.request(of: fileId, chunks: []), from: Self.otherPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 30) { synced.value && !self.sendsToAMember(fileId, in: world) },
+                      "the send of our file to the member that asked for it did not reach its second chunk and end")
+        XCTAssertEqual(Self.kinds(Array(world.tox.toMember(Self.otherPeer, ofFile: fileId).dropFirst(toOther))),
+                       Self.tenChunksAlone,
+                       "our file stopped going to the member first seen there before it once its group read as private")
+    }
+
+    /// Our file in chunks that a member never seen there asks for whole while its group reads as no privacy, as right
+    /// after a join, goes to that member until the group reads as private in the middle of that send: from the next
+    /// packet nothing more of it goes to that member, as rule 7 says of it then.
+    func testOurWholeFileStopsAtItsNextPacketToAMemberNeverSeenThereOnceItsGroupReadsAsPrivate() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        ranWithThePrivateRule(at: now - 7 * 86_400, in: world.bed)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let (fileId, _) = try ourFileGoneInTenChunks(in: world, seed: 0x5F)
+        world.tox.unsynced = true
+        let synced = between(chunks: 2, of: fileId, in: world) {
+            world.tox.unsynced = false
+        }
+
+        serve(Self.request(of: fileId, chunks: []), from: Self.writerPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 30) { synced.value && !self.sendsToAMember(fileId, in: world) },
+                      "the send of our file to the member never seen there did not reach its second chunk and end")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.writerPeer, ofFile: fileId)),
+                       ["01 12", "02 52", "01 13", "01 13"],
+                       "our file went on to a member never seen there once its group read as private")
+    }
+
+    /// In a private group, a file of ours of v2 whose row is from before this device first ran with the condition of
+    /// rule 7 there goes as before to a member never seen there, as its 02 14 of the whole file asks: what rule 7 says
+    /// of that send goes by the time its row shows, as the request was weighed, and not by the time the file goes.
+    func testInAPrivateGroupOurFileOfV2FromBeforeTheRuleGoesAsBeforeToAMemberNeverSeenThere() throws {
+        let world = try start()
+        let now = UInt64(Date().timeIntervalSince1970)
+        let rowTime = now - 3_600
+        ranWithThePrivateRule(at: rowTime + 1, in: world.bed)
+        let fileId = try ourFileOfV2(at: TimeInterval(rowTime), in: world)
+        defer {
+            stopSending(fileId, in: world)
+        }
+
+        serve(Self.request(of: fileId, chunks: [], version: 2), from: Self.writerPeer, in: world)
+        XCTAssertTrue(Self.within(seconds: 20) { !world.tox.toMember(Self.writerPeer, ofFile: fileId).isEmpty },
+                      "our file of v2 from before the rule did not go to a member never seen there")
+        XCTAssertEqual(Self.kinds(world.tox.toMember(Self.writerPeer, ofFile: fileId)).first, "02 12",
+                       "our file of v2 did not go as its 02 14 of the whole file asks")
+    }
+
     // MARK: - A file of ours of one packet, its wake and its caption under rule 7 (GRP-28, 29.12.2026)
 
     /// In a private group, a file of ours of one packet written after this device first ran with the condition of
@@ -2217,6 +2416,99 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         return (try Self.fileId(of: row), pace)
     }
 
+    /// A file of ours in ten chunks sent to the private group of `world`, once it went: under rule 7 to the member
+    /// first seen there before it alone, whole. Its id, and how many of its packets went to that member (29.12.2026).
+    private func ourFileGoneInTenChunks(in world: World, seed: UInt8) throws -> (Data, Int) {
+        world.api.sendFile(atPath: try Self.ourFile("notes.bin", bytes: Self.bytes(Self.tenChunks, seed: seed),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let fileId = try Self.fileId(of: try ourRowOnceSent(in: world))
+        let toOther = world.tox.toMember(Self.otherPeer, ofFile: fileId)
+        XCTAssertEqual(Self.kinds(toOther), Self.tenChunksAlone,
+                       "our file did not go whole to the member first seen there before it")
+        return (fileId, toOther.count)
+    }
+
+    /// From now on, once `count` chunks of the file `fileId` went to members alone, the send waits on its queue while
+    /// `event` runs on the main thread, as something that comes between two of its packets. Whether it ran
+    /// (29.12.2026). `event` may throw (30.12.2026): a closure whose only `try` stands in the autoclosure of an
+    /// assertion, as `{ XCTAssertNoThrow(try ...) }`, is inferred as throwing; an error it lets out fails the test.
+    private func between(chunks count: Int, of fileId: Data, in world: World,
+                         _ event: @escaping () throws -> Void) -> GroupFileStopValue<Bool> {
+        let ran = GroupFileStopValue(false)
+        let seen = GroupFileStopValue(0)
+        world.tox.whenSent = { packet in
+            let bytes = [UInt8](packet)
+            guard bytes.count >= 44, bytes[7] == 0x13, Data(bytes[8 ..< 40]) == fileId else {
+                return false
+            }
+            seen.value += 1
+            guard seen.value == count else {
+                return false
+            }
+            let done = DispatchSemaphore(value: 0)
+            DispatchQueue.main.async {
+                do {
+                    try event()
+                }
+                catch {
+                    XCTFail("the event between two packets threw: \(error)")
+                }
+                ran.value = true
+                done.signal()
+            }
+            _ = done.wait(timeout: .now() + 10)
+            return true
+        }
+        return ran
+    }
+
+    /// Whether a send of our file `fileId` to one member alone that its request started runs in the transfer of
+    /// `world`: the whole file (wholeFileUnderWay) or the chunks it asked for (resendUnderWay), read under the lock of
+    /// the file (29.12.2026).
+    private func sendsToAMember(_ fileId: Data, in world: World) -> Bool {
+        guard let transfer = world.groups.value(forKey: "fileTransfer") as? NSObject,
+              let files = transfer.value(forKey: "sentChunkedFiles") as? NSDictionary else {
+            return false
+        }
+        let key = fileId.map { String(format: "%02x", $0) }.joined()
+        guard let file = Self.synchronized(files, { files[key] as? NSObject }) else {
+            return false
+        }
+        return Self.synchronized(file) {
+            (file.value(forKey: "wholeFileUnderWay") as? NSNumber)?.boolValue == true
+                || (file.value(forKey: "resendUnderWay") as? NSNumber)?.boolValue == true
+        }
+    }
+
+    /// The file transfer of `world`, set up: the app's copy of the class, which this bundle's Swift does not take for
+    /// its own (29.12.2026).
+    private func fileTransfer(of world: World) throws -> OCTNgcGroupFileTransfer {
+        _ = world.groups.perform(NSSelectorFromString("setupFileTransferIfNeeded"))
+        let object = try XCTUnwrap(world.groups.value(forKey: "fileTransfer") as? NSObject, "no transfer")
+        return unsafeBitCast(object as AnyObject, to: OCTNgcGroupFileTransfer.self)
+    }
+
+    /// The rules of the sends of ours that a ban, a removal or a change of Visible reaches now (ownSendRules), held
+    /// weakly here (29.12.2026).
+    private func heldSendRules(in world: World) -> NSHashTable<AnyObject> {
+        let held = NSHashTable<AnyObject>.weakObjects()
+        autoreleasepool {
+            for rule in (world.groups.value(forKey: "ownSendRules") as? NSHashTable<AnyObject>)?.allObjects ?? [] {
+                held.add(rule)
+            }
+        }
+        return held
+    }
+
+    /// How many of the rules a ban, a removal or a change of Visible reaches now are not among `before` (29.12.2026).
+    private func sendRules(madeSince before: NSHashTable<AnyObject>, in world: World) -> Int {
+        return autoreleasepool {
+            let rules = (world.groups.value(forKey: "ownSendRules") as? NSHashTable<AnyObject>)?.allObjects ?? []
+            return rules.filter { !before.contains($0) }.count
+        }
+    }
+
     /// The sends of files of ours that the queue of the group runs now (groupFileSendsInFlight).
     private func sendsInFlight(in world: World) throws -> Int {
         return try XCTUnwrap(world.groups.value(forKey: "groupFileSendsInFlight") as? NSSet, "no sends in flight").count
@@ -2764,6 +3056,15 @@ final class GroupFileLiveSignatureTests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.01))
         }
         return true
+    }
+
+    /// `body` under the lock of `object`, as objcTox's @synchronized takes it (29.12.2026).
+    private static func synchronized<T>(_ object: AnyObject, _ body: () -> T) -> T {
+        objc_sync_enter(object)
+        defer {
+            objc_sync_exit(object)
+        }
+        return body()
     }
 
     private static func hexBytes(_ hex: String) -> [UInt8] {

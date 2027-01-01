@@ -947,14 +947,14 @@ its rule in `tokens.json`):
   its ground already says whether it holds ours, and a long press on it opens the menu of its message (below).
   - **Faces on a chip.** A chip given by one, two or three members shows their faces after the emoji, 4 from it, in
     place of the count. The faces are the kit's tiles, drawn as the rule of the tiles has them (yours as your own
-    tile, a member's with the photo of the contact behind them where there is one), 16 square (`icon-small`, corners
-    by `avatar-corner`), each one after the first 4 under the one before it. You come first, then the others in the
-    order they reacted. The first face is on top: around each face a ring of `stroke-strong` is cut out of the one
-    under it, so the chip's own ground shows between them, ours or theirs. A chip given by four members or more
-    keeps its count and shows no faces. The faces are lower than the line of the words, so a chip stays 24 high and
-    the meta keeps its height; the place of the chips does not change (inside the bubble before the time, under it
-    in the exceptions above). The screen reader hears the emoji and the names in the order of the faces, "You" for
-    ours.
+    tile, with your photo where you set one; a member's with the photo of the contact behind them where there is one),
+    16 square (`icon-small`, corners by `avatar-corner`), each one after the first 4 under the one before it. You come
+    first, then the others in the order they reacted. The first face is on top: around each face a ring of
+    `stroke-strong` is cut out of the one under it, so the chip's own ground shows between them, ours or theirs. A
+    chip given by four members or more keeps its count and shows no faces. The faces are lower than the line of the
+    words, so a chip stays 24 high and the meta keeps its height; the place of the chips does not change (inside the
+    bubble before the time, under it in the exceptions above). The screen reader hears the emoji and the names in the
+    order of the faces, "You" for ours.
   - **Who reacted.** A long press on any chip of a group's message, with faces or with a count, opens a sheet from
     below titled "Who reacted": one row per reaction, yours on top, then the others in the order of the chips and,
     under one emoji, in the order they reacted. A newer packet of the reaction a member shows is no new reaction
@@ -1000,7 +1000,10 @@ its rule in `tokens.json`):
     the menu), `AirMessagePopup.whoReacted`; the time kept by `HelperMessageReaction` (`withGroupReactionTimes`,
     `shownAt`) and carried by `MediaAlbum.mergedReactions` and `GroupWholeBook`; the plural `air_reactions_count`;
     tests `AirReactionLineTest` (the cases of tools/message-menu, the row, the words), `GroupReactionTimesTest`, the
-    receive path in `GroupPacketCopiesTest` and the time of a row in `AirReactionWhoTest`.
+    receive path in `GroupPacketCopiesTest` and the time of a row in `AirReactionWhoTest`. KHANDAQ (task 60,
+    01.01.2027): your face with your photo, `PeerPhotos.Kind.YOU` (your photo as Air's own tile signs it, by its
+    content, looked up once in 3 s at most) and `ChatBubbleUiHelper.show_own_photo`, on a chip and in a row of the
+    list; tests in `AirReactionFacesTest` and `AirReactionWhoTest`.
   - **iOS:** `AirReactionChipsView` (the faces on a chip: each face its tile on a ring of the chip's fill, which lies
     over the face under it, the first one added last so that it lies over the others; `pressed(in:at:)`, the chips
     under a long press), `AirReactionFace`, `ChatGroupController.facedChips` (the faces on the chips of a message, a
@@ -1021,7 +1024,10 @@ its rule in `tokens.json`):
     `MessageMenuVectorsTests` (the cases of tools/message-menu), `ChatMessageMenuTests` (the moment of a row, the
     words in every language), `ChatMessageMenuCardTests` (the row of the card), `GroupWhoReactedTests` (the time of a
     row, the line in the menu, none without reactions or on a private message), the receive path in
-    `GroupPacketCopiesTests` and a whole in `GroupWholeReactReplyTests`.
+    `GroupPacketCopiesTests` and a whole in `GroupWholeReactReplyTests`. KHANDAQ (task 60, 01.01.2027): your face with
+    your photo, `AirMemberPhotos.ownPhoto` (decoded once while the profile's photo stays the same) in
+    `ChatGroupController.reactionFace`, on a chip, in a row of the list and on the line of the menu; tests in
+    `GroupWhoReactedTests`.
   - **The desktop:** next (PARITY MSG-39, MSG-46).
 - **The double-tap reaction (task 52, MSG-45, docs/QUICK-REACTION.md).** A double tap on a message (a double click
   on a computer) puts the reaction Settings > Chats names, a thumbs up at first, and a second takes it back, as a pick

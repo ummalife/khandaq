@@ -130,31 +130,28 @@ public class IdentityRulesTest
         assertEquals(31, save.length());
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): no start makes a new identity by itself, however many in a
+     * row find no profile. The tenth forgot the anchor and let the core make a key pair, which the eleventh kept: every
+     * contact went with the old ID, and nobody was asked. Now the anchor stays, and from the tenth on the next start
+     * stops on the sign-in page of a profile that does not open (CheckPasswordActivity), which asks the person: try
+     * again, or set the profile aside and create a new one.
+     */
     @Test
-    public void the_anchor_goes_only_at_the_tenth_start_in_a_row_without_a_profile() throws Exception
+    public void no_start_without_a_profile_makes_a_key_pair_and_the_tenth_asks_the_person() throws Exception
     {
         prefs.edit().putString(ANCHOR, OURS).commit();
-        for (int i = 1; i <= 9; i++)
+        for (int i = 1; i <= 12; i++)
         {
             assertFalse("start " + i, start());
             assertEquals(i, prefs.getInt(BLOCKS, 0));
+            assertEquals("start " + i + ": no key pair", 0, FakeCore.tries.size());
+            assertEquals(OURS, prefs.getString(ANCHOR, ""));
+            assertTrue("the session may write nothing", MainActivity.identity_load_blocked);
+            assertEquals("start " + i + ": the person is asked from the tenth on", i >= 10,
+                         prefs.getBoolean(CheckPasswordActivity.PREF_PROFILE_NOT_OPENED, false));
         }
-        assertEquals(0, FakeCore.tries.size());
-        assertEquals(OURS, prefs.getString(ANCHOR, ""));
-
-        // The tenth forgets the anchor and lets the core make a key pair, which the identity check of that same start
-        // still holds against the anchor it read first: the session is blocked.
-        assertFalse("start 10", start());
-        assertEquals(1, FakeCore.tries.size());
-        assertEquals("", prefs.getString(ANCHOR, ""));
-        assertEquals(0, prefs.getInt(BLOCKS, -1));
-        assertTrue(MainActivity.identity_load_blocked);
-
-        // The eleventh takes the key pair the core makes then as the profile's.
-        assertTrue("start 11", start());
-        assertEquals(2, FakeCore.tries.size());
-        assertEquals(FakeCore.loaded, prefs.getString(ANCHOR, ""));
-        assertFalse(MainActivity.identity_load_blocked);
+        assertFalse(save.exists());
     }
 
     @Test

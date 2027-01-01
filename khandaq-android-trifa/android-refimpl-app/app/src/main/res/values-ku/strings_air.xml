@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Nehat şandin. Dîsa biceribînin</string>
     <string name="air_failed_retry_hint">Peyamê dîsa dişîne</string>
     <string name="air_entry_read_more">Bêtir bixwînin</string>
+    <string name="push_row_rest_comes">Yê mayî dê were gava %1$s serhêl be</string>
     <string name="air_entry_read_more_hint">Hemû peyamê vedike</string>
     <string name="air_long_text_title">Peyam</string>
     <string name="air_chat_dossier_hint">Rûpela têkiliyê vedike: pêwendî, kilîl</string>

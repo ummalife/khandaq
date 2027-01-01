@@ -34,6 +34,8 @@ static NSString *const kOCTPushPreviewMasterAccount = @"master";
 static NSString *const kOCTPushPreviewAllowedAccount = @"allow";
 /// Where the keys contacts sent us are kept, one item per contact (account = their public key).
 static NSString *const kOCTPushPreviewPeerService = @"org.khandaq.push.preview.peer";
+/// KHANDAQ (task 57): the service of the previews the push extension keeps for the app (PushRowStore).
+static NSString *const kOCTPushRowsKeychainService = @"org.khandaq.push.rows";
 static NSString *const kOCTGroupPresenceDefaultsPrefix = @"khandaq.groupPresence.";
 static NSString *const kOCTGroupWakeDefaultsPrefix = @"khandaq.groupWake.";
 /// M once read or made in this process; resetAll drops it with the stored one.
@@ -523,6 +525,13 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
             (__bridge id)kSecAttrService : kOCTPushPreviewPeerService,
         };
         SecItemDelete((__bridge CFDictionaryRef)peers);
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): and every preview the push extension
+        // kept for the app, in whichever group it is: a profile deleted or replaced takes them.
+        NSDictionary *keptRows = @{
+            (__bridge id)kSecClass : (__bridge id)kSecClassGenericPassword,
+            (__bridge id)kSecAttrService : kOCTPushRowsKeychainService,
+        };
+        SecItemDelete((__bridge CFDictionaryRef)keptRows);
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
         for (NSString *key in defaults.dictionaryRepresentation.allKeys) {
             if ([key hasPrefix:kOCTGroupPresenceDefaultsPrefix] || [key hasPrefix:kOCTGroupWakeDefaultsPrefix]) {

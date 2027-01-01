@@ -590,10 +590,13 @@ public class HelperMessageReaction
         }
     }
 
-    /** Can this row carry a NETWORK reaction (shared anchor exists)? Favorites are local-only. */
+    /**
+     * Can this row carry a NETWORK reaction (shared anchor exists)? Favorites are local-only. KHANDAQ (task 57, NOT-06):
+     * a row from a push carries none: its sender still holds its message (PushRows).
+     */
     static boolean friendRowAddressable(final Message m)
     {
-        if (m == null)
+        if (m == null || PushRows.isPushRow(m))
         {
             return false;
         }

@@ -3991,3 +3991,6 @@
 
 /* MSG-46: the count of the line of reactions (the forms are in Localizable.stringsdict; this is its other form) */
 "air_reactions_count" = "%d ری ایکشن";
+
+/* Task 57: the line under a row from a push that says the start of a longer text; %@ is the name of the person */
+"chat_push_row_rest_comes" = "باقی حصہ %@ دے آن لائن ہوݨ اُتے آوے گا";

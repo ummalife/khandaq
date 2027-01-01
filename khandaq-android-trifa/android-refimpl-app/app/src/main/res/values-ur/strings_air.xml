@@ -184,6 +184,7 @@
     <string name="air_failed_retry">نہیں بھیجا گیا۔ دوبارہ کوشش کریں</string>
     <string name="air_failed_retry_hint">پیغام دوبارہ بھیجتا ہے</string>
     <string name="air_entry_read_more">مزید پڑھیں</string>
+    <string name="push_row_rest_comes">باقی حصہ %1$s کے آن لائن ہونے پر آئے گا</string>
     <string name="air_entry_read_more_hint">پورا پیغام کھولتا ہے</string>
     <string name="air_long_text_title">پیغام</string>
     <string name="air_chat_dossier_hint">تفصیلی پینل کھولتا ہے: کنکشن، کلید</string>

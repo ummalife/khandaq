@@ -525,7 +525,8 @@ public class MessageListFragment extends Fragment
                     public Object messageKeyAt(int position)
                     {
                         com.zoffcc.applications.sorm.Message m = swipe_adapter.getMessageAtPosition(position);
-                        if (m == null)
+                        // KHANDAQ (task 57, NOT-06): a row from a push takes no reply until its message takes it.
+                        if (m == null || PushRows.isPushRow(m))
                         {
                             return null;
                         }

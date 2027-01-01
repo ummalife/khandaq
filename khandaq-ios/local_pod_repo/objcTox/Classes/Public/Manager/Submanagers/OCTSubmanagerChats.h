@@ -41,6 +41,18 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeleteRemovedEventKeysKey;
 /// The uniqueIdentifiers of their chats.
 FOUNDATION_EXPORT NSString *const kOCTAutoDeleteRemovedChatsKey;
 
+/**
+ * KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a text of a person that came over Tox took the
+ * row its push had put in (OCTMessageText.pushRow): the row is that text now, changed in place, not inserted. Posted on
+ * the manager's notification center (the app's ToxNotificationBridge passes it on), on the main thread, with the keys
+ * below.
+ */
+FOUNDATION_EXPORT NSNotificationName const kOCTPushRowTakenNotification;
+/// The chat of the row.
+FOUNDATION_EXPORT NSString *const kOCTPushRowTakenChatKey;
+/// The person, as the row names its sender (OCTMessageAbstract senderUniqueIdentifier).
+FOUNDATION_EXPORT NSString *const kOCTPushRowTakenSenderKey;
+
 NS_ASSUME_NONNULL_BEGIN
 
 /**
@@ -409,5 +421,28 @@ NS_ASSUME_NONNULL_END
  * to the front. Main thread.
  */
 - (void)sweepAutoDelete;
+
+/**
+ * KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): puts in a preview of a text of the person of
+ * `friendPublicKey` that a push showed and the push extension kept (the app's PushRowStore): `pid` the push's id,
+ * `eventKey` its h ("t:" and the msgV3 hash; nil for none), `body` what it said, `ts` when the text was written (Unix
+ * seconds), `plaintextBytes` the length of its plaintext, `cameMs` when it came to the device. A row goes in as a text of
+ * theirs goes in, unread, where the rule says so (OCTPushRows); the text that comes over Tox takes it. Returns what it
+ * did, one of kOCTPushRowPut.... Main thread.
+ */
+- (NSString *)putPushRowFromFriendWithPublicKey:(NSString *)friendPublicKey
+                                            pid:(NSString *)pid
+                                       eventKey:(nullable NSString *)eventKey
+                                           body:(NSString *)body
+                                             ts:(int64_t)ts
+                                 plaintextBytes:(NSUInteger)plaintextBytes
+                                         cameMs:(int64_t)cameMs
+    NS_SWIFT_NAME(putPushRow(friendPublicKey:pid:eventKey:body:ts:plaintextBytes:cameMs:));
+
+/**
+ * KHANDAQ (task 57): the rows from a push whose text will not come go (a later text of their person came over Tox
+ * kOCTPushRowOrphanMs ago or longer), and the keys taken kOCTPushRowMarkMs ago are forgotten. Main thread.
+ */
+- (void)sweepPushRows;
 
 @end

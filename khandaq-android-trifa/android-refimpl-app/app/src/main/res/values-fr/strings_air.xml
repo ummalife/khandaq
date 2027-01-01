@@ -196,6 +196,7 @@
     <string name="air_failed_retry">Non envoyé. Réessayer</string>
     <string name="air_failed_retry_hint">Renvoie le message</string>
     <string name="air_entry_read_more">Lire la suite</string>
+    <string name="push_row_rest_comes">La suite arrivera quand %1$s sera en ligne</string>
     <string name="air_entry_read_more_hint">Ouvre le message en entier</string>
     <string name="air_long_text_title">Message</string>
     <string name="air_chat_dossier_hint">Ouvre la fiche : connexion, clé</string>

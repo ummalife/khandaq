@@ -145,15 +145,39 @@ final class PushWakeWatch {
         let watch = PushWakeWatch(manager: manager, target: target, completion: completion)
         live.append(watch)
         watch.start()
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a text that takes the row its push put
+        // in changes that row, inserting nothing: objcTox tells of it (ToxNotificationBridge passes it on).
+        if takenObserver == nil {
+            takenObserver = NotificationCenter.default.addObserver(forName: .octPushRowTaken, object: nil,
+                                                                   queue: .main) { note in
+                guard let sender = note.userInfo?[kOCTPushRowTakenSenderKey] as? String,
+                      let chat = note.userInfo?[kOCTPushRowTakenChatKey] as? String else {
+                    return
+                }
+                PushWakeWatch.noteTaken(senderId: sender, chatId: chat)
+            }
+        }
     }
+
+    /// The observer of the rows from a push that texts took, once for the process.
+    private static var takenObserver: NSObjectProtocol?
 
     /// A message was written: a wake on now that waits for its sender, or for quiet, hears of it.
     static func noteInserted(_ message: OCTMessageAbstract) {
-        guard !live.isEmpty, !message.isInvalidated, !message.isOutgoing(), !message.groupSystemMessage else {
+        // KHANDAQ (task 57): a row from a push is what the push said, not the message of the waking friend that came.
+        guard !live.isEmpty, !message.isInvalidated, !message.isOutgoing(), !message.groupSystemMessage,
+              (message.messageText?.pushRow ?? 0) == 0 else {
             return
         }
         for watch in live {
             watch.heardIncoming(message)
+        }
+    }
+
+    /// KHANDAQ (task 57): a text of `senderId` in `chatId` came over Tox and took the row its push put in.
+    static func noteTaken(senderId: String, chatId: String) {
+        for watch in live {
+            watch.heardTaken(senderId: senderId, chatId: chatId)
         }
     }
 
@@ -182,6 +206,18 @@ final class PushWakeWatch {
         timer.tolerance = PushWakeWatch.tick / 5
         RunLoop.main.add(timer, forMode: .commonModes)
         self.timer = timer
+    }
+
+    private func heardTaken(senderId: String, chatId: String) {
+        lastActivityAt = ProcessInfo.processInfo.systemUptime
+        switch resolved {
+            case .friend(let friendId):
+                heard = heard || senderId == friendId
+            case .group(let groupChatId):
+                heard = heard || chatId == groupChatId
+            case .nobody:
+                break
+        }
     }
 
     private func heardIncoming(_ message: OCTMessageAbstract) {

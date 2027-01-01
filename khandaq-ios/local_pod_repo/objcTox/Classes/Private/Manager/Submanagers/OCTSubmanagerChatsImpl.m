@@ -9,6 +9,7 @@
 #import "OCTManagerConfiguration.h"
 #import "OCTPushUrlValidator.h"
 #import "OCTPushPreview.h"
+#import "OCTPushRows.h"
 #import "OCTPushRoutes.h"
 #import "OCTProfileDefaults.h"
 #import "OCTFriendKeepalive.h"
@@ -76,6 +77,71 @@ NSNotificationName const kOCTAutoDeleteDidRemoveMessagesNotification = @"kOCTAut
 NSString *const kOCTAutoDeleteRemovedIdentifiersKey = @"identifiers";
 NSString *const kOCTAutoDeleteRemovedEventKeysKey = @"eventKeys";
 NSString *const kOCTAutoDeleteRemovedChatsKey = @"chats";
+NSNotificationName const kOCTPushRowTakenNotification = @"kOCTPushRowTakenNotification";
+NSString *const kOCTPushRowTakenChatKey = @"chat";
+NSString *const kOCTPushRowTakenSenderKey = @"sender";
+
+/// KHANDAQ (task 57): now, in ms since 1970.
+static int64_t OCTPushRowsNowMs(void)
+{
+    return (int64_t)llround([[NSDate date] timeIntervalSince1970] * 1000.0);
+}
+
+/**
+ * KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the keys the rule of a row from a push asks
+ * of, in the profile's key-value rows (kOCTPushRowMarkKeyPrefix and the key, when in ms). Read there; what the rule
+ * writes and forgets is held here, for the caller to write in the transaction that goes with it.
+ */
+@interface OCTRealmPushRowMarks : NSObject <OCTPushRowMarks>
+
+@property (strong, nonatomic, readonly) NSMutableDictionary<NSString *, NSString *> *written;
+@property (strong, nonatomic, readonly) NSMutableSet<NSString *> *forgotten;
+
+- (instancetype)initWithRealmManager:(OCTRealmManager *)realmManager;
+
+@end
+
+@implementation OCTRealmPushRowMarks {
+    OCTRealmManager *_realmManager;
+}
+
+- (instancetype)initWithRealmManager:(OCTRealmManager *)realmManager
+{
+    self = [super init];
+    if (! self) {
+        return nil;
+    }
+    _realmManager = realmManager;
+    _written = [NSMutableDictionary dictionary];
+    _forgotten = [NSMutableSet set];
+    return self;
+}
+
+- (NSNumber *)takenAtOfKey:(NSString *)key
+{
+    NSString *stored = [kOCTPushRowMarkKeyPrefix stringByAppendingString:key];
+    if ([self.forgotten containsObject:stored]) {
+        return nil;
+    }
+    NSString *value = self.written[stored] ?: [_realmManager ngcValueForKey:stored];
+    return value.length > 0 ? @(value.longLongValue) : nil;
+}
+
+- (void)setTakenAt:(int64_t)atMs forKey:(NSString *)key
+{
+    NSString *stored = [kOCTPushRowMarkKeyPrefix stringByAppendingString:key];
+    [self.forgotten removeObject:stored];
+    self.written[stored] = [NSString stringWithFormat:@"%lld", (long long)atMs];
+}
+
+- (void)forgetKey:(NSString *)key
+{
+    NSString *stored = [kOCTPushRowMarkKeyPrefix stringByAppendingString:key];
+    [self.written removeObjectForKey:stored];
+    [self.forgotten addObject:stored];
+}
+
+@end
 // KHANDAQ (task 31): at most this many messages go in one sweep; the next sweep follows at once.
 static const NSUInteger kOCTAutoDeleteSweepMost = 200;
 int bin_to_hex(const char *bin_id, size_t bin_id_size, char *output);
@@ -909,8 +975,9 @@ static NSMutableDictionary<NSString *, NSNumber *> *OCTOrderFloors(void)
     service.ownKey = ^NSString *{
         return [[weakSelf.dataSource managerGetTox] publicKey];
     };
-    service.previewFields = ^NSDictionary<NSString *, NSString *> *(NSString *key, NSString *text, NSString *hash) {
-        return [weakSelf wakePreviewForFriendKey:key text:text hash:hash];
+    service.previewFields = ^NSDictionary<NSString *, NSString *> *(NSString *key, NSString *text, NSString *hash,
+                                                                    int64_t second) {
+        return [weakSelf wakePreviewForFriendKey:key text:text hash:hash second:second];
     };
     service.callPreviewFields = ^NSDictionary<NSString *, NSString *> *(NSString *key, NSString *callEventId) {
         return [weakSelf callWakePreviewForFriendKey:key callEventId:callEventId];
@@ -966,6 +1033,7 @@ static NSMutableDictionary<NSString *, NSNumber *> *OCTOrderFloors(void)
             fact.waitingSince = (int64_t)(message.dateInterval * 1000.0);
             fact.waitingText = message.messageText.text;
             fact.waitingHash = message.messageText.msgv3HashHex;
+            fact.waitingSecond = (int64_t)message.tssent;
             facts[key] = fact;
             if (facts.count == friendOfChat.count) {
                 break;
@@ -994,14 +1062,18 @@ static NSMutableDictionary<NSString *, NSNumber *> *OCTOrderFloors(void)
 }
 
 /// docs/PUSH_PREVIEWS.md: the wake of a waiting text says what was written, sealed for the friend's device; every wake
-/// of that text carries the same event id, so it is shown once.
-- (nullable NSDictionary<NSString *, NSString *> *)wakePreviewForFriendKey:(NSString *)key text:(NSString *)text hash:(NSString *)hash
+/// of that text carries the same event id, so it is shown once. KHANDAQ (task 57, "A text's preview in its chat"): and
+/// the second it was written in (`second`, its msgV3 second), where the row it puts in stands.
+- (nullable NSDictionary<NSString *, NSString *> *)wakePreviewForFriendKey:(NSString *)key
+                                                                      text:(NSString *)text
+                                                                      hash:(NSString *)hash
+                                                                    second:(int64_t)second
 {
     NSString *previewText = [OCTPushPreview previewTextFromMessageText:text];
     if (previewText.length == 0) {
         return nil;
     }
-    NSMutableDictionary<NSString *, id> *fields = [self pushPreviewFieldsWithKind:kOCTPushPreviewKindText];
+    NSMutableDictionary<NSString *, id> *fields = [self pushPreviewFieldsWithKind:kOCTPushPreviewKindText second:second];
     fields[@"b"] = previewText;
     if (hash.length == 64) {
         fields[@"h"] = [@"t:" stringByAppendingString:hash.uppercaseString];
@@ -1495,13 +1567,20 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
 
 - (NSMutableDictionary<NSString *, id> *)pushPreviewFieldsWithKind:(NSString *)kind
 {
+    return [self pushPreviewFieldsWithKind:kind second:0];
+}
+
+/// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): `ts` the second the text was written in
+/// (`second`), so that the row the preview puts in stands at the text's time; now for anything without one (0).
+- (NSMutableDictionary<NSString *, id> *)pushPreviewFieldsWithKind:(NSString *)kind second:(int64_t)second
+{
     NSMutableDictionary<NSString *, id> *fields = [NSMutableDictionary dictionary];
     fields[@"k"] = kind;
     NSString *ownName = [[self.dataSource managerGetTox] userName];
     if (ownName.length > 0) {
         fields[@"n"] = ownName;
     }
-    fields[@"ts"] = @((long long)[[NSDate date] timeIntervalSince1970]);
+    fields[@"ts"] = second > 0 ? @((long long)second) : @((long long)[[NSDate date] timeIntervalSince1970]);
     return fields;
 }
 
@@ -1611,7 +1690,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
                          inChat:(OCTChat *)chat
 {
     // KHANDAQ (NOT-03, docs/WAKE.md W1 to W4): the text waits now; the plan wakes their phone at once and by the slots
-    // of the contract, with the preview of the newest text that waits (wakePreviewForFriendKey:text:hash:). It went 9
+    // of the contract, with the preview of the newest text that waits (wakePreviewForFriendKey:text:hash:second:). It went 9
     // times 21 s apart, also while our own node was offline.
     [self.wakeService poke];
 }
@@ -2540,6 +2619,11 @@ static BOOL OCTTextGoesWhole(NSString *text)
                            sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
 
     for (OCTMessageAbstract *message in results) {
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push is no text that came:
+        // the receipt names the newest text that did.
+        if (message.messageText.pushRow != OCTPushRowStateNone) {
+            continue;
+        }
         NSData *packet = nil;
         if (message.messageText.msgv3HashHex.length > 0) {
             packet = [OCTSeenReceipt packetWithAnchorType:OCTSeenAnchorTypeText
@@ -3150,6 +3234,141 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
     }];
 }
 
+#pragma mark -  KHANDAQ (task 57) a text's preview in its chat
+
+- (NSString *)putPushRowFromFriendWithPublicKey:(NSString *)friendPublicKey
+                                            pid:(NSString *)pid
+                                       eventKey:(NSString *)eventKey
+                                           body:(NSString *)body
+                                             ts:(int64_t)ts
+                                 plaintextBytes:(NSUInteger)plaintextBytes
+                                         cameMs:(int64_t)cameMs
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    if (realmManager == nil || friendPublicKey.length == 0) {
+        return kOCTPushRowPutNobody;
+    }
+    // The key as the push carried it, in either case.
+    NSPredicate *theirs = [NSPredicate predicateWithFormat:@"publicKey ==[c] %@", friendPublicKey];
+    OCTFriend *friend = [[realmManager objectsWithClass:[OCTFriend class] predicate:theirs] firstObject];
+    if (friend == nil || friend.isInvalidated) {
+        return kOCTPushRowPutNobody;
+    }
+    OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
+    if (chat == nil || chat.isInvalidated) {
+        return kOCTPushRowPutNobody;
+    }
+    NSString *hash = [OCTPushRows hashOfEventKey:eventKey];
+    BOOL holds = NO;
+    if (hash) {
+        NSPredicate *holding = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.msgv3HashHex ==[c] %@",
+                                chat.uniqueIdentifier, hash];
+        holds = [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:holding].count > 0;
+    }
+    OCTRealmPushRowMarks *marks = [[OCTRealmPushRowMarks alloc] initWithRealmManager:realmManager];
+    NSString *outcome = [OCTPushRows putOutcomeWithPid:pid
+                                               hashHex:hash
+                                                  body:body
+                                                    ts:ts
+                                                cameMs:cameMs
+                                             senderKey:friend.publicKey
+                                         chatHoldsHash:holds
+                                                 marks:marks];
+    const int64_t timeMs = [OCTPushRows rowTimeMsOfTs:ts cameMs:cameMs];
+    // A row past the end the chat's timer gives it does not go in (docs/AUTO-DELETE.md 6.4); no end of a text is taken.
+    if ([outcome isEqualToString:kOCTPushRowPutRow]
+        && [self.autoDeleteBook refusesTheirMessageInChat:chat anchorHex:nil timeMs:timeMs]) {
+        outcome = kOCTPushRowPutEnded;
+    }
+    if (! [outcome isEqualToString:kOCTPushRowPutRow]) {
+        [realmManager applyNgcValues:marks.written removingKeys:marks.forgotten.allObjects];
+        OCTLogInfo(@"push row: %@", outcome);
+        return outcome;
+    }
+    const NSInteger state = [OCTPushRows isCutBody:body plaintextBytes:plaintextBytes] ? OCTPushRowStateCut
+                                                                                      : OCTPushRowStateWhole;
+    OCTMessageAbstract *row = [realmManager addPushRowText:body
+                                                      chat:chat
+                                                    sender:friend
+                                              msgv3HashHex:hash
+                                                     state:state
+                                                    timeMs:timeMs
+                                                     marks:marks.written
+                                             removingMarks:marks.forgotten.allObjects];
+    // Its end by the chat's timer (the end that waits for its text is the text's).
+    [self.autoDeleteBook judgeNewMessage:row inChat:chat];
+    OCTLogInfo(@"push row: put in");
+    return outcome;
+}
+
+- (void)sweepPushRows
+{
+    [self sweepPushRowsAtMs:OCTPushRowsNowMs()];
+}
+
+- (void)sweepPushRowsAtMs:(int64_t)nowMs
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    if (realmManager == nil) {
+        return;
+    }
+    NSPredicate *waiting = [NSPredicate predicateWithFormat:@"messageText != nil AND messageText.pushRow > 0"];
+    NSMutableArray<OCTMessageAbstract *> *gone = [NSMutableArray array];
+    for (OCTMessageAbstract *row in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:waiting]) {
+        if (row.isInvalidated || row.senderUniqueIdentifier.length == 0) {
+            continue;
+        }
+        const int64_t rowTimeMs = (int64_t)llround(row.tssent * 1000.0);
+        // The texts of its person in its chat written after it that came over Tox.
+        NSPredicate *later = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == %@ AND messageText != nil "
+                              @"AND messageText.pushRow == 0 AND tssent > %@",
+                              row.chatUniqueIdentifier, row.senderUniqueIdentifier, @((double)rowTimeMs / 1000.0)];
+        for (OCTMessageAbstract *text in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:later]) {
+            // When it came over Tox: a text that took a row keeps when the row came here, and its key says when it came.
+            int64_t arrivalMs = (int64_t)llround(text.dateInterval * 1000.0);
+            NSString *hash = text.messageText.msgv3HashHex;
+            if (hash.length > 0) {
+                NSString *mark = [realmManager ngcValueForKey:[kOCTPushRowMarkKeyPrefix
+                                                               stringByAppendingString:[OCTPushRows keyOfHash:hash]]];
+                arrivalMs = MAX(arrivalMs, (int64_t)mark.longLongValue);
+            }
+            if ([OCTPushRows isOrphanRowTimeMs:rowTimeMs
+                                    textTimeMs:(int64_t)llround(text.tssent * 1000.0)
+                                 textArrivalMs:arrivalMs
+                                         nowMs:nowMs]) {
+                [gone addObject:row];
+                break;
+            }
+        }
+    }
+    if (gone.count > 0) {
+        OCTLogInfo(@"push row: %lu whose text will not come", (unsigned long)gone.count);
+        [self removeMessages:gone];
+    }
+    // The keys taken kOCTPushRowMarkMs ago are forgotten.
+    NSDictionary<NSString *, NSString *> *marks = [realmManager ngcValuesWithKeyPrefix:kOCTPushRowMarkKeyPrefix];
+    NSMutableArray<NSString *> *old = [NSMutableArray array];
+    [marks enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+        if (! [OCTPushRows keepsMarkTakenAtMs:value.longLongValue nowMs:nowMs]) {
+            [old addObject:key];
+        }
+    }];
+    if (old.count > 0) {
+        [realmManager applyNgcValues:@{} removingKeys:old];
+    }
+}
+
+/// A sweep once a row that waits may go: kOCTPushRowOrphanMs after a text, on the main thread, where the realm is.
+- (void)planPushRowSweep
+{
+    __weak OCTSubmanagerChatsImpl *weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kOCTPushRowOrphanMs + 1000) * (int64_t)NSEC_PER_MSEC)),
+                   dispatch_get_main_queue(), ^{
+        [weakSelf sweepPushRows];
+    });
+}
+
 #pragma mark -  OCTToxDelegate
 
 /*
@@ -3202,7 +3421,9 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
     {
         // KHANDAQ (dup fix): dedup by hash across BOTH directions — a copy matching one of OUR OWN
         // outgoing hashes (echo/relay) must be ignored too (Android-parity, HelperGeneric).
-        NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.msgv3HashHex == %@",
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push is no copy: the
+        // text takes it below.
+        NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.msgv3HashHex == %@ AND messageText.pushRow == 0",
                                   chat.uniqueIdentifier, msgv3HashHex];
         RLMResults *results = [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
         OCTMessageAbstract *message_found = [results firstObject];
@@ -3219,6 +3440,19 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
     if ([self.autoDeleteBook refusesTheirMessageInChat:chat anchorHex:msgv3HashHex timeMs:(int64_t)sendTimestamp * 1000]) {
         [OCTAutoDeleteBook postRefusedEvent:msgv3HashHex.length == 64 ? [@"t:" stringByAppendingString:msgv3HashHex.uppercaseString] : nil
                                      center:[self.dataSource managerGetNotificationCenter]];
+        // KHANDAQ (task 57): and the row its push put in goes with it.
+        if (msgv3HashHex.length > 0) {
+            NSPredicate *itsRow = [NSPredicate predicateWithFormat:
+                                   @"chatUniqueIdentifier == %@ AND messageText.pushRow > 0 AND messageText.msgv3HashHex ==[c] %@",
+                                   chat.uniqueIdentifier, msgv3HashHex];
+            NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray array];
+            for (OCTMessageAbstract *row in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:itsRow]) {
+                [rows addObject:row];
+            }
+            if (rows.count > 0) {
+                [self removeMessages:rows];
+            }
+        }
         return;
     }
 
@@ -3237,16 +3471,80 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
                                         personPublicKey:personPublicKey
                                            ownPublicKey:ownPublicKey];
     };
-    OCTMessageAbstract *stored = [realmManager addPersonText:message
-                                                        type:type
-                                                        chat:chat
-                                                      sender:friend
-                                                msgv3HashHex:msgv3HashHex
-                                                      tssent:sendTimestamp
-                                                 linkStoodMs:linkStoodMs
-                                                 quotedPlace:quotedPlace];
-    // KHANDAQ (task 31): its end, the one that came before it or the timer this device holds (6.3, 6.6).
-    [self.autoDeleteBook judgeNewMessage:stored inChat:chat];
+    // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the row its push put in, found by its
+    // hash, else by its words, the oldest first, is taken in place: one row, unread once, no second alert.
+    NSString *shown = [OCTPushPreview previewTextFromMessageText:message];
+    NSPredicate *waiting = [NSPredicate predicateWithFormat:
+                            @"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == %@ AND messageText != nil AND messageText.pushRow > 0",
+                            chat.uniqueIdentifier, friend.uniqueIdentifier];
+    NSMutableArray<OCTPushRowCandidate *> *candidates = [NSMutableArray array];
+    NSMutableDictionary<NSString *, OCTMessageAbstract *> *rowOfId = [NSMutableDictionary dictionary];
+    for (OCTMessageAbstract *row in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:waiting]) {
+        if (row.isInvalidated || row.messageText == nil || row.uniqueIdentifier.length == 0) {
+            continue;
+        }
+        [candidates addObject:[[OCTPushRowCandidate alloc] initWithIdentifier:row.uniqueIdentifier
+                                                                          text:row.messageText.text ?: @""
+                                                                       hashHex:row.messageText.msgv3HashHex
+                                                                           cut:row.messageText.pushRow == OCTPushRowStateCut
+                                                                        timeMs:(int64_t)llround(row.tssent * 1000.0)
+                                                                     arrivalMs:(int64_t)llround(row.dateInterval * 1000.0)]];
+        rowOfId[row.uniqueIdentifier] = row;
+    }
+    OCTPushRowTake *take = candidates.count > 0
+        ? [OCTPushRows takeByTextWithHash:msgv3HashHex text:message shown:shown among:candidates] : nil;
+    OCTMessageAbstract *stored = take ? rowOfId[take.row.identifier] : nil;
+    if (stored == nil) {
+        take = nil;
+    }
+    // KHANDAQ (task 57): the keys it takes, so that a preview of it that comes later puts nothing, go in with it, in
+    // the write that stores it (task 48: a text of a person is one write).
+    NSMutableDictionary<NSString *, NSString *> *marks = [NSMutableDictionary dictionary];
+    NSString *at = [NSString stringWithFormat:@"%lld", (long long)OCTPushRowsNowMs()];
+    for (NSString *key in [OCTPushRows keysOfTextWithHash:msgv3HashHex text:message shown:shown senderKey:friend.publicKey]) {
+        marks[[kOCTPushRowMarkKeyPrefix stringByAppendingString:key]] = at;
+    }
+    if (stored != nil) {
+        [realmManager takePushRow:stored
+                           inChat:chat
+                         withText:message
+                             type:type
+                           sender:friend
+                     msgv3HashHex:msgv3HashHex
+                           tssent:sendTimestamp
+                      linkStoodMs:linkStoodMs
+                      quotedPlace:quotedPlace
+                            marks:marks];
+        OCTLogInfo(@"push row: taken by its %@", take.how);
+    }
+    else {
+        stored = [realmManager addPersonText:message
+                                        type:type
+                                        chat:chat
+                                      sender:friend
+                                msgv3HashHex:msgv3HashHex
+                                      tssent:sendTimestamp
+                                 linkStoodMs:linkStoodMs
+                                 quotedPlace:quotedPlace
+                                       marks:marks];
+    }
+    // KHANDAQ (task 31): its end, the one that came before it or the timer this device holds (6.3, 6.6). A row taken
+    // keeps the end its author sent for it while it waited.
+    if (take == nil || stored.autoDeleteSource != OCTAutoDeleteSourceAuthor) {
+        [self.autoDeleteBook judgeNewMessage:stored inChat:chat];
+    }
+    if (stored != nil && take != nil) {
+        [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTPushRowTakenNotification
+                                                                      object:nil
+                                                                    userInfo:@{
+            kOCTPushRowTakenChatKey : chat.uniqueIdentifier ?: @"",
+            kOCTPushRowTakenSenderKey : friend.uniqueIdentifier ?: @"",
+        }];
+    }
+    // The rows that still wait may go once this text stood for kOCTPushRowOrphanMs.
+    if (candidates.count > (take != nil ? 1 : 0)) {
+        [self planPushRowSweep];
+    }
 }
 
 // KHANDAQ (#179): the friend retracted one of their own messages (KQ delete packet, id 187).
@@ -3261,6 +3559,11 @@ static BOOL OCTIsAlbumTag(NSString *idHex)
         return;
     }
     OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
+
+    // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): its key counts as taken, whether its row
+    // is here or not: a delete that came before the push of its text leaves that push nothing to put (D9).
+    [realmManager setNgcValue:[NSString stringWithFormat:@"%lld", (long long)OCTPushRowsNowMs()]
+                       forKey:[kOCTPushRowMarkKeyPrefix stringByAppendingString:[OCTPushRows keyOfHash:msgv3HashHex]]];
 
     // anti-spoofing: only a message this friend SENT us can be retracted by them
     NSPredicate *predicate = [NSPredicate predicateWithFormat:

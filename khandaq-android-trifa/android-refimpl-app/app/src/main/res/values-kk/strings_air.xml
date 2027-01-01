@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Жіберілмеді. Қайталау</string>
     <string name="air_failed_retry_hint">Хабарды тағы жібереді</string>
     <string name="air_entry_read_more">Толығырақ оқу</string>
+    <string name="push_row_rest_comes">Қалғаны %1$s желіге қосылғанда келеді</string>
     <string name="air_entry_read_more_hint">Хабарды толығымен ашады</string>
     <string name="air_long_text_title">Хабар</string>
     <string name="air_chat_dossier_hint">Карточканы ашады: байланыс, кілт</string>

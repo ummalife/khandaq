@@ -528,10 +528,16 @@ final class AutoDeleteFriend
             {
                 return false;
             }
-            final long[] end = endOf(m, held(m.tox_friendpubkey), pendingFor(m, false));
+            // KHANDAQ (task 57, section 6 rule 6): a row from a push has no end of its own; the end that waits for its
+            // message stays for that message (PushRows).
+            final boolean pushRow = PushRows.isPushRow(m);
+            final long[] end = endOf(m, held(m.tox_friendpubkey), pushRow ? null : pendingFor(m, false));
             if (!AutoDelete.keeps(end[0], System.currentTimeMillis()))
             {
-                pendingFor(m, true);
+                if (!pushRow)
+                {
+                    pendingFor(m, true);
+                }
                 return true;
             }
         }
@@ -551,7 +557,8 @@ final class AutoDeleteFriend
             {
                 return;
             }
-            final long[] end = endOf(m, held(m.tox_friendpubkey), m.direction == 0 ? pendingFor(m, true) : null);
+            final long[] end = endOf(m, held(m.tox_friendpubkey),
+                                     (m.direction == 0) && !PushRows.isPushRow(m) ? pendingFor(m, true) : null);
             if (end[0] != 0)
             {
                 synchronized (LOCK)

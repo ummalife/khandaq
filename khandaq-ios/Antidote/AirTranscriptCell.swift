@@ -571,6 +571,9 @@ final class AirEntryTextCellModel: ChatBaseTextCellModel {
     var privateNote: String?
     /// KHANDAQ (owner, 01.12.2026, bubbles): another member's message that names you has a fill of its own.
     var mentionsYou = false
+    /// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push: a clock beside its
+    /// time until its text comes over Tox.
+    var fromPush = false
 
     override var kindSide: AirBubbleSide {
         return isOutgoing ? .own : .other
@@ -672,12 +675,20 @@ final class AirEntryTextCell: ChatBaseTextCell {
             }
         }
 
-        let shown = entry.previousStatus ?? entry.status
-        mark.set(shown, animated: false)
-        mark.isHidden = !entry.isOutgoing || entry.status == .none
-        pendingStatus = shown != entry.status ? entry.status : nil
-        if window != nil {
-            applyPendingStatus()
+        if entry.fromPush {
+            // KHANDAQ (task 57): the faint clock of a message on its way, as the text of a row from a push is.
+            mark.set(.sending, animated: false)
+            mark.isHidden = false
+            pendingStatus = nil
+        }
+        else {
+            let shown = entry.previousStatus ?? entry.status
+            mark.set(shown, animated: false)
+            mark.isHidden = !entry.isOutgoing || entry.status == .none
+            pendingStatus = shown != entry.status ? entry.status : nil
+            if window != nil {
+                applyPendingStatus()
+            }
         }
         row.showMeta(time: entry.timeText, edited: entry.edited && !entry.hasLocation)
         setNeedsLayout()

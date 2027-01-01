@@ -196,6 +196,7 @@
     <string name="air_failed_retry">Nije poslano. Pokušaj ponovo</string>
     <string name="air_failed_retry_hint">Ponovo šalje poruku</string>
     <string name="air_entry_read_more">Pročitaj više</string>
+    <string name="push_row_rest_comes">Ostatak stiže kad %1$s bude na mreži</string>
     <string name="air_entry_read_more_hint">Otvara cijelu poruku</string>
     <string name="air_long_text_title">Poruka</string>
     <string name="air_chat_dossier_hint">Otvara dosije: veza, ključ</string>

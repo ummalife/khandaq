@@ -297,10 +297,15 @@ extension ProfileBackupExport {
     }
 
     /// The row of a message of Realm; nil for what the backup leaves out (a system line, a row of theirs without its
-    /// author's key, an empty text).
+    /// author's key, an empty text, a row from a push).
     static func row(of message: OCTMessageAbstract, chat: OCTChat, kind: ProfileBackup.ChatKind, friend: OCTFriend?,
                     manager: OCTManager) -> ProfileBackupRow? {
         guard !message.groupSystemMessage else {
+            return nil
+        }
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push is what a push said
+        // of a text still to come, not the text: a backup never holds it, as on Android (AndroidBackupSource).
+        guard (message.messageText?.pushRow ?? 0) == 0 else {
             return nil
         }
         let ours = kind == .saved || message.isOutgoing()

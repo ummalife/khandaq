@@ -1351,3 +1351,159 @@ enum PushPreviewPresenter {
         return open(sealed, sender: sender, masterKey: second.masterKey, allowedSenders: second.allowedSenders, now: now)
     }
 }
+
+/// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the previews of texts of a person the push
+/// extension opened, kept for the app, which puts each in its chat as a row from a push and deletes it (PushRowImport):
+/// the sender's key, when it came (ms) and the preview as it came, sealed, never its words. One item a push id, service
+/// org.khandaq.push.rows, in the shared group, this device only; at most `capacity`, the oldest goes first.
+enum PushRowStore {
+    static let service = "org.khandaq.push.rows"
+    /// As objcTox's kOCTPushRowMaxKept (PushRowsVectorsTests holds the two together): the extension has no objcTox.
+    static let capacity = 128
+    /// A kept preview goes this long after it came, as a key the profile took (kOCTPushRowMarkMs).
+    static let maxAgeMs: Int64 = 49 * 3600 * 1000
+
+    struct Item: Equatable {
+        /// The push's id (`khq_pid`), lower case.
+        let pid: String
+        /// The sender's public key, upper case.
+        let sender: String
+        /// When it came to this device, in ms.
+        let cameMs: Int64
+        /// The preview as it came (`khq_pv`).
+        let sealed: String
+    }
+
+    /// Keeps the preview of `userInfo` when it opens with `masterKey` (the main space's: the second space's previews are
+    /// never kept) from an allowed sender, is fresh (PushPreviewPresenter.maxAge) and tells of a text of a person; whatever
+    /// the extension shows, with previews off too. One kept already stays as it is. True when it is kept.
+    @discardableResult
+    static func keep(userInfo: [AnyHashable: Any],
+                     masterKey: Data? = PushPreviewStore.masterKey(),
+                     allowedSenders: Data? = PushPreviewStore.allowedSenders(),
+                     now: Date = Date(),
+                     capacity: Int = PushRowStore.capacity) -> Bool {
+        guard let sealed = userInfo["khq_pv"] as? String, !sealed.isEmpty,
+              let sender = userInfo["sender_pubkey"] as? String,
+              let pid = pid(of: userInfo),
+              let preview = PushPreviewPresenter.open(sealed, sender: sender, masterKey: masterKey,
+                                                      allowedSenders: allowedSenders, now: now),
+              preview.kind == .text, preview.groupId == nil, preview.body?.isEmpty == false else {
+            return false
+        }
+        if items().contains(where: { $0.pid == pid }) {
+            return true
+        }
+        return add(Item(pid: pid, sender: sender.uppercased(), cameMs: milliseconds(now), sealed: sealed),
+                   capacity: capacity)
+    }
+
+    /// The push id of `userInfo`: 16 to 64 hex digits, lower case; nil for none.
+    static func pid(of userInfo: [AnyHashable: Any]) -> String? {
+        guard let pid = (userInfo["khq_pid"] as? String)?.lowercased(), (16...64).contains(pid.count),
+              pid.rangeOfCharacter(from: CharacterSet(charactersIn: "0123456789abcdef").inverted) == nil else {
+            return nil
+        }
+        return pid
+    }
+
+    /// Writes `item` in the shared group, the oldest kept going first while `capacity` or more are kept. True when it
+    /// is written.
+    @discardableResult
+    static func add(_ item: Item, capacity: Int = PushRowStore.capacity) -> Bool {
+        let fields: [String: Any] = ["s": item.sender, "c": NSNumber(value: item.cameMs), "p": item.sealed]
+        guard let value = try? JSONSerialization.data(withJSONObject: fields, options: []) else {
+            return false
+        }
+        remove(pid: item.pid)
+        var kept = items()
+        while !kept.isEmpty && kept.count >= max(capacity, 1) {
+            remove(pid: kept.removeFirst().pid)
+        }
+        var add: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: item.pid,
+            kSecValueData as String: value,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        if let group = PushKeychainGroup.shared {
+            add[kSecAttrAccessGroup as String] = group
+        }
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+    }
+
+    /// Every kept preview, the oldest first. kSecAttrAccessible and the group stay out of the query, so it covers every
+    /// group of the process (PushPreviewStore.read says why).
+    static func items() -> [Item] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var found: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess,
+              let entries = found as? [[String: Any]] else {
+            return []
+        }
+        var items: [Item] = []
+        for entry in entries {
+            guard let pid = entry[kSecAttrAccount as String] as? String,
+                  let value = entry[kSecValueData as String] as? Data,
+                  let fields = (try? JSONSerialization.jsonObject(with: value, options: [])) as? [String: Any],
+                  let sender = fields["s"] as? String,
+                  let came = (fields["c"] as? NSNumber)?.int64Value,
+                  let sealed = fields["p"] as? String else {
+                continue
+            }
+            items.append(Item(pid: pid, sender: sender, cameMs: came, sealed: sealed))
+        }
+        return items.sorted { ($0.cameMs, $0.pid) < ($1.cameMs, $1.pid) }
+    }
+
+    static func remove(pid: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: pid,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    /// Every kept preview, in whichever group (also done by objcTox's OCTPushPreview resetAll).
+    static func removeAll() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    /// The kept previews that came maxAgeMs ago or longer go.
+    static func removeExpired(now: Date = Date()) {
+        let nowMs = milliseconds(now)
+        for item in items() where nowMs - item.cameMs >= maxAgeMs {
+            remove(pid: item.pid)
+        }
+    }
+
+    /// The preview of `item` and the length of its plaintext, opened with `masterKey` as the extension opened it, as it
+    /// came; nil when it does not open.
+    static func open(_ item: Item, masterKey: Data?, allowedSenders: Data?) -> (preview: PushPreview, plaintextBytes: Int)? {
+        let came = Date(timeIntervalSince1970: TimeInterval(item.cameMs) / 1000)
+        guard let preview = PushPreviewPresenter.open(item.sealed, sender: item.sender, masterKey: masterKey,
+                                                      allowedSenders: allowedSenders, now: came),
+              let masterKey = masterKey,
+              let key = PushPreviewCrypto.contactKey(masterKey: masterKey, publicKeyHex: item.sender),
+              let plaintext = PushPreviewCrypto.open(item.sealed, key: key) else {
+            return nil
+        }
+        return (preview, plaintext.count)
+    }
+
+    private static func milliseconds(_ date: Date) -> Int64 {
+        return Int64((date.timeIntervalSince1970 * 1000).rounded(.down))
+    }
+}

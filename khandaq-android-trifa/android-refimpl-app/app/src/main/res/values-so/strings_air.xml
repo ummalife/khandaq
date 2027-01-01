@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Lama dirin. Isku day mar kale</string>
     <string name="air_failed_retry_hint">Wuxuu fariinta u diraa mar kale</string>
     <string name="air_entry_read_more">Akhri dhammaan</string>
+    <string name="push_row_rest_comes">Inta kale waxay imaan doontaa marka %1$s khadka soo galo</string>
     <string name="air_entry_read_more_hint">Wuxuu furaa fariinta oo dhan</string>
     <string name="air_long_text_title">Fariin</string>
     <string name="air_chat_dossier_hint">Wuxuu furaa kaarka: xiriiriyaha, furaha</string>

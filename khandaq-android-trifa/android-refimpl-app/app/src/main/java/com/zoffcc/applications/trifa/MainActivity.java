@@ -337,7 +337,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10266; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10267; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2610,6 +2610,16 @@ public class MainActivity extends KqActivity
         if (new_version == 10266) {
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN begin_caption TEXT");
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_begin_caption_on_GroupMessage` ON `GroupMessage` (`begin_caption`) WHERE `begin_caption` IS NOT NULL");
+        }
+        // KHANDAQ (task 57, NOT-06, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push, which
+        // stands in its chat until its text comes over Tox and takes it (PushRows). push_row is 0 on every other row and
+        // on every row of before, which the step leaves as it is (a column with a constant default rewrites no row). Its
+        // index holds only the rows from a push, a few at a time, which each text that comes reads (PushRows.take). It is
+        // partial on "push_row + 0 > 0", which only Message.push_rowWaiting writes, and SQLite takes a partial index only
+        // for a query whose terms imply its WHERE, so no other query's plan changes with it (PushRowsSchemaTest).
+        if (new_version == 10267) {
+            run_multi_sql("ALTER TABLE Message ADD COLUMN push_row INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_push_row_on_Message` ON `Message` (push_row + 0, `tox_friendpubkey`) WHERE push_row + 0 > 0");
         }
     }
 

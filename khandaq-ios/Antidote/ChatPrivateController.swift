@@ -660,6 +660,22 @@ class ChatPrivateController: PortraitChatController {
         LocationSharingCoordinator.shared.stop()
     }
 
+    /// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push says what its push said,
+    /// with a clock beside its time; the start of a longer text ends with an ellipsis, over a line that says the rest
+    /// comes when the person is online.
+    fileprivate func showPushRow(_ model: AirEntryTextCellModel, of messageText: OCTMessageText) {
+        guard messageText.pushRow != 0 else {
+            return
+        }
+        model.fromPush = true
+        guard messageText.pushRow == OCTPushRowState.cut.rawValue, model.locationLatitude == nil else {
+            return
+        }
+        // The person as every screen names them (docs/NAMES.md 5.4), as Android's AirTranscript does.
+        let name = friend?.displayName ?? ""
+        model.message += "\u{2026}\n" + String(localized: "chat_push_row_rest_comes", NameDisplay.isolate(name))
+    }
+
     fileprivate func populateTextModel(_ model: ChatBaseTextCellModel, text: String, of message: OCTMessageAbstract) {
         let parsed = MessageReplyHelper.parse(text)
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of ours names us "You"; the contact is named
@@ -1747,6 +1763,7 @@ extension ChatPrivateController: UITableViewDataSource {
 
                 if (UserDefaultsManager().DebugMode == false) {
                     populateTextModel(incomingModel, text: messageText.text ?? "", of: message)
+                    showPushRow(incomingModel, of: messageText)
                 } else {
                     let s1 = (messageText.text ?? "")
                     let s2 = (messageText.msgv3HashHex ?? "")
@@ -2805,6 +2822,11 @@ extension ChatPrivateController: ChatReplySwipeDelegate {
         guard let tableView = tableView, !tableView.isEditing, let message = drawnEntry(of: cell)?.message else {
             return false
         }
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push is not yet a text to
+        // quote: its text has not come.
+        if (message.messageText?.pushRow ?? 0) != 0 {
+            return false
+        }
         // As on Android: a message there is something to quote from (a text or a file), not a call.
         return MessageReplyHelper.previewText(for: message) != nil
     }
@@ -3045,6 +3067,8 @@ extension ChatPrivateController {
         let copied = copiedContent(of: message, storageIndex: entry.storageIndex)
         var facts = ChatMessageMenuFacts()
         facts.canReply = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.replyAction))
+        // KHANDAQ (task 57): a row from a push offers Copy only.
+        facts.fromPush = (message.messageText?.pushRow ?? 0) != 0
         facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album edits its caption (an album's, under any of
         // its items: captionShown).

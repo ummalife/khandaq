@@ -733,6 +733,7 @@ final class AirTranscript
         // KHANDAQ (inbox #185): a tap on it shows what the message said before.
         AirEditHistory.bindMark(views.edited, views.container, m);
         bindMore(views, cut, AirLongTextActivity.KIND_DIRECT, m.id);
+        bindRestComes(views, m, cut);
 
         bindState(views, m);
         serviceLine(views, line);
@@ -812,6 +813,35 @@ final class AirTranscript
         views.more.setVisibility(cut ? View.VISIBLE : View.GONE);
         views.more.setOnClickListener(cut ? v -> AirLongTextActivity.open(v.getContext(), kind, messageId) : null);
         views.more.setClickable(cut);
+    }
+
+    /**
+     * KHANDAQ (task 57, NOT-06, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push whose words may
+     * have been cut ends with an ellipsis, and the line of Read more says instead that the rest comes when its sender is
+     * online, a line with no tap. Every other entry has Read more there, as bindMore left it.
+     */
+    private static void bindRestComes(final Views views, final Message m, final boolean longTextCut)
+    {
+        if (views.more == null)
+        {
+            return;
+        }
+        final Context context = views.more.getContext();
+        if ((m.push_row != PushRows.CUT) || longTextCut)
+        {
+            views.more.setText(R.string.air_entry_read_more);
+            return;
+        }
+        if (views.text != null)
+        {
+            views.text.append("\u2026");
+        }
+        final String name = TextUtils.isEmpty(personName) ? HelperFriend.contact_fallback_label(m.tox_friendpubkey)
+                                                          : personName;
+        views.more.setText(context.getString(R.string.push_row_rest_comes, NameRules.isolate(name)));
+        views.more.setVisibility(View.VISIBLE);
+        views.more.setOnClickListener(null);
+        views.more.setClickable(false);
     }
 
     /** Whether the entry offers Read more; the line under the text stands while it does. */
@@ -941,6 +971,12 @@ final class AirTranscript
      */
     static AirConversationModel.EntryStatus statusOf(final Message m)
     {
+        // KHANDAQ (task 57, NOT-06): a row from a push wears the clock of a message on its way, and TalkBack says so,
+        // until its message takes it (PushRows).
+        if (PushRows.isPushRow(m))
+        {
+            return AirConversationModel.EntryStatus.TRANSIT;
+        }
         if (m == null || m.direction != 1 || HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m)
             || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey)
             || TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_friendpubkey))

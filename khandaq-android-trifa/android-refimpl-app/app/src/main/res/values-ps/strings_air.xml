@@ -184,6 +184,7 @@
     <string name="air_failed_retry">ونه لېږل شو. بیا هڅه</string>
     <string name="air_failed_retry_hint">پیغام بیا لېږي</string>
     <string name="air_entry_read_more">نور ولولئ</string>
+    <string name="push_row_rest_comes">پاتې برخه به هغه وخت راشي چې %1$s آنلاین شي</string>
     <string name="air_entry_read_more_hint">بشپړ پیغام پرانیزي</string>
     <string name="air_long_text_title">پیغام</string>
     <string name="air_chat_dossier_hint">دوسیه پرانیزي: نښلون، کیلي</string>

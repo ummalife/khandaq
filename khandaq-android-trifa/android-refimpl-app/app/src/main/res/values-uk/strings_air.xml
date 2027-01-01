@@ -208,6 +208,7 @@
     <string name="air_failed_retry">Не надіслано. Повторити</string>
     <string name="air_failed_retry_hint">Надсилає повідомлення ще раз</string>
     <string name="air_entry_read_more">Читати далі</string>
+    <string name="push_row_rest_comes">Решта надійде, коли %1$s буде в мережі</string>
     <string name="air_entry_read_more_hint">Відкриває повідомлення повністю</string>
     <string name="air_long_text_title">Повідомлення</string>
     <string name="air_chat_dossier_hint">Відкриває картку: з’єднання, ключ</string>

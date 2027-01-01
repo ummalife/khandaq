@@ -172,6 +172,7 @@
     <string name="air_failed_retry">Kò lọ. Tún gbìyànjú</string>
     <string name="air_failed_retry_hint">Ó ń tún ìfiránṣẹ́ náà fi ránṣẹ́</string>
     <string name="air_entry_read_more">Ka sí i</string>
+    <string name="push_row_rest_comes">Ìyókù yóò dé nígbà tí %1$s bá wà lórí ayélujára</string>
     <string name="air_entry_read_more_hint">Ó ń ṣí gbogbo ìfiránṣẹ́ náà</string>
     <string name="air_long_text_title">Ìfiránṣẹ́</string>
     <string name="air_chat_dossier_hint">Ó ń ṣí àlàyé: ìsopọ̀, kọ́kọ́rọ́</string>

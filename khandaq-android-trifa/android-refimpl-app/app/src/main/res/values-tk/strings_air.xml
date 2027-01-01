@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Iberilmedi. Gaýtala</string>
     <string name="air_failed_retry_hint">Habary täzeden iberýär</string>
     <string name="air_entry_read_more">Dowamyny oka</string>
+    <string name="push_row_rest_comes">Galany %1$s onlaýn bolanda geler</string>
     <string name="air_entry_read_more_hint">Habary doly açýar</string>
     <string name="air_long_text_title">Habar</string>
     <string name="air_chat_dossier_hint">Kartoçkany açýar: baglanyşyk, açar</string>

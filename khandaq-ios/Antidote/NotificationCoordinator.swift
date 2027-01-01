@@ -176,6 +176,9 @@ class NotificationCoordinator: NSObject {
     var groupPrivateUnread: ((OCTChat) -> Int)?
     /// KHANDAQ (task 48): what the coordinator made of each change of the messages, for the tests (MessagesHeard).
     var messagesHeard: ((MessagesHeard) -> Void)?
+    /// KHANDAQ (task 57, docs/SOUNDS.md rules 1 and 3): the rows a push put in with the app in front, heard as messages
+    /// that come (ringsAsItGoesIn); the tests set their own.
+    var pushRowRings = PushRowRings.shared
     /// KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.4): whether a map of a whole that waits took a text of a group:
     /// its notification waits for the notice that names it (OCTSubmanagerGroups.groupWholeHolds).
     var groupWholeHolds: ((OCTMessageAbstract) -> Bool)?
@@ -789,8 +792,13 @@ private extension NotificationCoordinator {
                 }
                 var rows: [OCTMessageAbstract] = []
                 for place in change.insertions where place.uintValue < results.count {
+                    // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push is
+                    // what the push showed: no alert of its own, but for the row of a push that came with the app in
+                    // front, which showed nothing (ringsAsItGoesIn). The text that takes a row changes it, inserting
+                    // nothing.
                     if let message = results.object(at: place.uintValue) as? OCTMessageAbstract,
-                       !message.isInvalidated {
+                       !message.isInvalidated,
+                       (message.messageText?.pushRow ?? 0) == 0 || self.ringsAsItGoesIn(message) {
                         rows.append(message)
                     }
                 }
@@ -847,6 +855,20 @@ private extension NotificationCoordinator {
                     os_log("NotificationCoordinator:requests:realm:error:%{public}@", String(describing: error))
             }
         }
+    }
+
+    /// KHANDAQ (task 57, docs/SOUNDS.md rules 1 and 3): whether a row from a push that goes in is heard as a message
+    /// that comes, by the rules of hear(inserted:fresh:): the row of a push that came with the app in front
+    /// (PushRowRings), once. In Realm's call.
+    func ringsAsItGoesIn(_ message: OCTMessageAbstract) -> Bool {
+        guard !pushRowRings.isEmpty, let words = message.messageText?.text,
+              let friend = submanagerObjects?.object(withUniqueIdentifier: message.senderUniqueIdentifier,
+                                                     for: .friend) as? OCTFriend else {
+            return false
+        }
+        return pushRowRings.take(PushRowRings.Row(sender: friend.publicKey.uppercased(),
+                                                  timeMs: Int64((message.tssent * 1000).rounded()),
+                                                  words: words))
     }
 
     /// KHANDAQ (task 48): the rows a change of the messages inserted, newest first, and the new ones of them

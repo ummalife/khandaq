@@ -184,6 +184,7 @@
     <string name="air_failed_retry">يوللانمىدى. قايتا سىناش</string>
     <string name="air_failed_retry_hint">ئۇچۇرنى قايتا يوللايدۇ</string>
     <string name="air_entry_read_more">داۋامىنى ئوقۇش</string>
+    <string name="push_row_rest_comes">قالغان قىسمى %1$s تورغا چىققاندا كېلىدۇ</string>
     <string name="air_entry_read_more_hint">پۈتۈن ئۇچۇرنى ئاچىدۇ</string>
     <string name="air_long_text_title">ئۇچۇر</string>
     <string name="air_chat_dossier_hint">تەپسىلات تاختىسىنى ئاچىدۇ: ئۇلىنىش، ئاچقۇچ</string>

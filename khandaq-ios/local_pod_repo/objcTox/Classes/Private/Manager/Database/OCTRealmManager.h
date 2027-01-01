@@ -248,6 +248,8 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  * @param linkStoodMs How long the link to the person had stood as it came, in ms (OCTFriendKeepalive); 0 when not known.
  * @param quotedPlace Where the message it quotes stands (placeOfMessageQuotedByText:inChat:personPublicKey:
  *        ownPublicKey:), asked outside the queue of the realm manager of a text that would come late otherwise.
+ * @param marks KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the profile's key-value rows
+ *        written in that same write, the keys the text takes; nil for none.
  */
 - (OCTMessageAbstract *)addPersonText:(NSString *)text
                                  type:(OCTToxMessageType)type
@@ -256,7 +258,42 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                          msgv3HashHex:(nullable NSString *)msgv3HashHex
                                tssent:(UInt32)tssent
                           linkStoodMs:(int64_t)linkStoodMs
-                          quotedPlace:(nullable NSTimeInterval (^)(void))quotedPlace;
+                          quotedPlace:(nullable NSTimeInterval (^)(void))quotedPlace
+                                marks:(nullable NSDictionary<NSString *, NSString *> *)marks;
+
+/**
+ * KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push of `sender` in `chat`, in
+ * one write transaction with the chat's last message and time, as a text of theirs goes in: `text` as the preview said
+ * it, `msgv3HashHex` of its h or nil, `state` (OCTPushRowState) whole or cut, standing at `timeMs` (its tssent and its
+ * place), and the profile's key-value rows `marks` written and `removedMarks` removed in the same transaction.
+ */
+- (OCTMessageAbstract *)addPushRowText:(NSString *)text
+                                  chat:(OCTChat *)chat
+                                sender:(OCTFriend *)sender
+                          msgv3HashHex:(nullable NSString *)msgv3HashHex
+                                 state:(NSInteger)state
+                                timeMs:(int64_t)timeMs
+                                 marks:(NSDictionary<NSString *, NSString *> *)marks
+                         removingMarks:(NSArray<NSString *> *)removedMarks;
+
+/**
+ * KHANDAQ (task 57): the text `text` of `sender` that came over Tox now takes the row from a push `row` of `chat` in
+ * place: its words, hash and second, the place a new text of theirs gets (as addPersonText:... gives it), no longer a
+ * row from a push. It keeps when it came here, so it counts unread once; where another row of the chat stands at that
+ * place (the parts of one second), it stands where it came, now, and a chat read with nothing else unread stays read.
+ * The chat's last message is found again. The profile's key-value rows `marks`, the keys the text takes, are written
+ * in the same transaction.
+ */
+- (void)takePushRow:(OCTMessageAbstract *)row
+             inChat:(OCTChat *)chat
+           withText:(NSString *)text
+               type:(OCTToxMessageType)type
+             sender:(OCTFriend *)sender
+       msgv3HashHex:(nullable NSString *)msgv3HashHex
+             tssent:(UInt32)tssent
+        linkStoodMs:(int64_t)linkStoodMs
+        quotedPlace:(nullable NSTimeInterval (^)(void))quotedPlace
+              marks:(nullable NSDictionary<NSString *, NSString *> *)marks;
 
 /**
  * KHANDAQ (MSG-47, rule 5): where the message that the text of a person `text` quotes stands in `chat` (its

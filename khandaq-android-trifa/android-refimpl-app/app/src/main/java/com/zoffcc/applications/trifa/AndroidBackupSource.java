@@ -360,6 +360,11 @@ final class AndroidBackupSource implements BackupExport.Source
                 {
                     continue;
                 }
+                // KHANDAQ (task 57): nor a row from a push, which waits for its message (PUSH_PREVIEWS.md).
+                if (PushRows.isPushRow(m))
+                {
+                    continue;
+                }
                 final long expires = saved ? 0L : AutoDeleteFriend.expiresOf(m);
                 if (!AutoDelete.keeps(expires, now))
                 {

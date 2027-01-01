@@ -319,7 +319,7 @@ static int64_t OCTWakeWallClockMs(void)
     // for all the wakes of that wait.
     if (fact.waitingSince > 0 && fact.waitingSince >= self.calls[key].longLongValue && fact.waitingText.length > 0
         && self.previewFields != nil) {
-        fields = self.previewFields(key, fact.waitingText, fact.waitingHash);
+        fields = self.previewFields(key, fact.waitingText, fact.waitingHash, fact.waitingSecond);
     }
     else if (self.calls[key] != nil && self.calls[key].longLongValue > fact.waitingSince && self.callIds[key] != nil
              && self.callPreviewFields != nil) {

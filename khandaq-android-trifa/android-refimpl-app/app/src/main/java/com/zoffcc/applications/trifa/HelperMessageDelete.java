@@ -132,7 +132,11 @@ public class HelperMessageDelete
 
             final boolean isFile =
                     (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value);
-            final String anchorHex = isFile ? m.ft_id_anchor_hex : m.msg_idv3_hash;
+            // KHANDAQ (task 57, LONG-TEXTS.md 4.3): a text that has not left goes by the id it waits under, which its
+            // wakes carried, so that a row its preview put in the person's chat goes with it.
+            final String anchorHex = isFile ? m.ft_id_anchor_hex
+                                            : ((m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() == 64))
+                                              ? m.msg_idv3_hash : PushPreviewSender.waitingTextId(m);
             if (anchorHex == null || anchorHex.length() != 64)
             {
                 return;
@@ -189,23 +193,32 @@ public class HelperMessageDelete
             }
 
             Message m = null;
-            try
+            synchronized (PushRows.LOCK)
             {
-                // direction==0 = anti-spoofing: only a message this friend SENT me can be retracted
-                final List<Message> list = (isFile
-                        ? orma.selectFromMessage().ft_id_anchor_hexEq(anchorHex)
-                        : orma.selectFromMessage().msg_idv3_hashEq(anchorHex)).
-                        tox_friendpubkeyEq(senderPubkey).
-                        directionEq(0).
-                        orderByIdDesc().
-                        toList();
-                if (list != null && !list.isEmpty())
+                // KHANDAQ (task 57, NOT-06): the text counts as taken, so that a preview of it that comes after this
+                // delete, also one that comes before its message, puts nothing in the chat (PushRows).
+                if (!isFile)
                 {
-                    m = list.get(0);
+                    PushRows.deleted(senderPubkey, anchorHex, System.currentTimeMillis());
                 }
-            }
-            catch (Exception ignored)
-            {
+                try
+                {
+                    // direction==0 = anti-spoofing: only a message this friend SENT me can be retracted
+                    final List<Message> list = (isFile
+                            ? orma.selectFromMessage().ft_id_anchor_hexEq(anchorHex)
+                            : orma.selectFromMessage().msg_idv3_hashEq(anchorHex)).
+                            tox_friendpubkeyEq(senderPubkey).
+                            directionEq(0).
+                            orderByIdDesc().
+                            toList();
+                    if (list != null && !list.isEmpty())
+                    {
+                        m = list.get(0);
+                    }
+                }
+                catch (Exception ignored)
+                {
+                }
             }
 
             if (m == null)

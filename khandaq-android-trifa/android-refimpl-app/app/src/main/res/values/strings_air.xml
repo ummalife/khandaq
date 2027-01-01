@@ -199,6 +199,8 @@
     <string name="air_failed_retry_hint">Sends the message again</string>
     <!-- KHANDAQ (inbox #26, 27.11): an entry that shows only the start of a long text (AirLongText). -->
     <string name="air_entry_read_more">Read more</string>
+    <!-- KHANDAQ (task 57, NOT-06): under a row from a push whose words may have been cut; %1$s is the sender's name. -->
+    <string name="push_row_rest_comes">The rest comes when %1$s is online</string>
     <string name="air_entry_read_more_hint">Opens the whole message</string>
     <string name="air_long_text_title">Message</string>
     <string name="air_chat_dossier_hint">Opens the dossier: link, key</string>

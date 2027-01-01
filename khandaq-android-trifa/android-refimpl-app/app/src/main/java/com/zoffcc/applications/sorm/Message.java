@@ -153,6 +153,12 @@ public class Message
     @Column(helpers = Column.Helpers.ALL)
     public String reply_header;
 
+    // KHANDAQ (task 57, NOT-06, docs/PUSH_PREVIEWS.md): a row from a push, which stands in its chat until its text comes
+    // over Tox and takes it (PushRows): 0 on every other row and on every row of before, PushRows.WHOLE or
+    // PushRows.CUT. Its index (schema step 10267) holds the few rows that have one (push_rowWaiting).
+    @Column(helpers = Column.Helpers.ALL)
+    public int push_row;
+
     static Message deep_copy(Message in)
     {
         Message out = new Message();
@@ -195,6 +201,7 @@ public class Message
         out.ft_outgoing_preparing = in.ft_outgoing_preparing;
         out.ft_cancelled_there = in.ft_cancelled_there;
         out.reply_header = in.reply_header;
+        out.push_row = in.push_row;
 
         return out;
     }
@@ -202,7 +209,7 @@ public class Message
     @Override
     public String toString()
     {
-        return "id=" + id + ", message_id=" + message_id + ", tox_friendpubkey=" + tox_friendpubkey + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", state=" + state + ", ft_accepted=" + ft_accepted + ", ft_outgoing_started=" + ft_outgoing_started + ", filedb_id=" + filedb_id + ", filetransfer_id=" + filetransfer_id + ", sent_timestamp=" + sent_timestamp + ", sent_timestamp_ms=" + sent_timestamp_ms + ", rcvd_timestamp=" + rcvd_timestamp + ", rcvd_timestamp_ms=" + rcvd_timestamp_ms + ", read=" + read + ", send_retries=" + send_retries + ", is_new=" + is_new + ", text=" + text + ", filename_fullpath=" + filename_fullpath + ", msg_id_hash=" + msg_id_hash + ", raw_msgv2_bytes=" + raw_msgv2_bytes + ", msg_version=" + msg_version + ", resend_count=" + resend_count + ", storage_frame_work=" + storage_frame_work + ", ft_outgoing_queued=" + ft_outgoing_queued + ", msg_at_relay=" + msg_at_relay + ", msg_idv3_hash=" + msg_idv3_hash + ", sent_push=" + sent_push + ", filetransfer_kind=" + filetransfer_kind + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", ft_id_anchor_hex=" + ft_id_anchor_hex + ", ft_outgoing_preparing=" + ft_outgoing_preparing + ", ft_cancelled_there=" + ft_cancelled_there + ", reply_header=" + reply_header;
+        return "id=" + id + ", message_id=" + message_id + ", tox_friendpubkey=" + tox_friendpubkey + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", state=" + state + ", ft_accepted=" + ft_accepted + ", ft_outgoing_started=" + ft_outgoing_started + ", filedb_id=" + filedb_id + ", filetransfer_id=" + filetransfer_id + ", sent_timestamp=" + sent_timestamp + ", sent_timestamp_ms=" + sent_timestamp_ms + ", rcvd_timestamp=" + rcvd_timestamp + ", rcvd_timestamp_ms=" + rcvd_timestamp_ms + ", read=" + read + ", send_retries=" + send_retries + ", is_new=" + is_new + ", text=" + text + ", filename_fullpath=" + filename_fullpath + ", msg_id_hash=" + msg_id_hash + ", raw_msgv2_bytes=" + raw_msgv2_bytes + ", msg_version=" + msg_version + ", resend_count=" + resend_count + ", storage_frame_work=" + storage_frame_work + ", ft_outgoing_queued=" + ft_outgoing_queued + ", msg_at_relay=" + msg_at_relay + ", msg_idv3_hash=" + msg_idv3_hash + ", sent_push=" + sent_push + ", filetransfer_kind=" + filetransfer_kind + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", ft_id_anchor_hex=" + ft_id_anchor_hex + ", ft_outgoing_preparing=" + ft_outgoing_preparing + ", ft_cancelled_there=" + ft_cancelled_there + ", reply_header=" + reply_header + ", push_row=" + push_row;
     }
 
 
@@ -290,6 +297,7 @@ public class Message
                 out.ft_outgoing_preparing = rs.getBoolean("ft_outgoing_preparing");
                 out.ft_cancelled_there = rs.getBoolean("ft_cancelled_there");
                 out.reply_header = rs.getString("reply_header");
+                out.push_row = rs.getInt("push_row");
 
                 list.add(out);
             }
@@ -383,6 +391,7 @@ public class Message
                     + ",ft_outgoing_preparing"
                     + ",ft_cancelled_there"
                     + ",reply_header"
+                    + ",push_row"
                     + ")" +
                     "values" +
                     "("
@@ -424,6 +433,7 @@ public class Message
                     + ",?36"
                     + ",?37"
                     + ",?38"
+                    + ",?39"
                     + ")";
 
             insert_pstmt = sqldb.prepareStatement(insert_pstmt_sql);
@@ -467,6 +477,7 @@ public class Message
             insert_pstmt.setBoolean(36, this.ft_outgoing_preparing);
             insert_pstmt.setBoolean(37, this.ft_cancelled_there);
             insert_pstmt.setString(38, this.reply_header);
+            insert_pstmt.setInt(39, this.push_row);
             // @formatter:on
 
             if (ORMA_TRACE)
@@ -1256,6 +1267,22 @@ public class Message
         }
         this.sql_set = this.sql_set + " reply_header=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
         bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, reply_header));
+        bind_set_count++;
+        return this;
+    }
+
+    public Message push_row(int push_row)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " push_row=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, push_row));
         bind_set_count++;
         return this;
     }
@@ -2861,6 +2888,30 @@ public class Message
         this.sql_where = this.sql_where + " and msg_idv3_hash NOT LIKE ?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ESCAPE '\\' ";
         bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, msg_idv3_hash));
         bind_where_count++;
+        return this;
+    }
+
+    public Message push_rowEq(int push_row)
+    {
+        this.sql_where = this.sql_where + " and push_row=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, push_row));
+        bind_where_count++;
+        return this;
+    }
+
+    public Message push_rowNotEq(int push_row)
+    {
+        this.sql_where = this.sql_where + " and push_row<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, push_row));
+        bind_where_count++;
+        return this;
+    }
+
+    // KHANDAQ (task 57, NOT-06): the term of the rows from a push (PushRows), which only index_push_row_on_Message
+    // (MainActivity, schema 10267) serves; as is_newUnread.
+    public Message push_rowWaiting()
+    {
+        this.sql_where = this.sql_where + " and push_row + 0>0 ";
         return this;
     }
 

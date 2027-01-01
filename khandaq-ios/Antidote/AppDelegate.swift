@@ -414,6 +414,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // KHANDAQ (task 10, power P1): the wake ends once the sender's message is in and all is quiet for 3 s, or after 25
     // of the 30 s iOS gives, as before (PushWakeRule).
     if !ToxOptionsRestartScheduler.isRestartInProgress, let toxManager = activeToxManager {
+        // KHANDAQ (task 57): the text the push tells of stands in its chat before it comes over Tox; with the app in
+        // front, where no notification shows, its row is heard as a message that comes (PushRowRings).
+        PushRowImport.shared.take(userInfo: userInfo, front: application.applicationState == .active)
         PushWakeWatch.begin(manager: toxManager, userInfo: userInfo, completion: completionHandler)
         return
     }
@@ -534,6 +537,10 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
                               withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions)
                                 -> Void) {
     let userInfo = notification.request.content.userInfo
+    // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a text a push tells of stands in its chat
+    // at once, with the app in front too; there, where this notification does not show, its row is heard as a message
+    // that comes, once (PushRowRings, docs/SOUNDS.md rules 1 and 3).
+    PushRowImport.shared.take(userInfo: userInfo, front: UIApplication.shared.applicationState == .active)
 
     if let messageID = userInfo[gcmMessageIDKey] {
       log("Message ID: \(messageID)")

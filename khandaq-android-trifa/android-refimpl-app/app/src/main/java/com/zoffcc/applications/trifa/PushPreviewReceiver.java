@@ -45,6 +45,8 @@ public final class PushPreviewReceiver
     static final String DATA_PREVIEW = "khq_pv";
     static final String DATA_REPEAT = "khq_rep";
     static final String DATA_SENDER = "sender_pubkey";
+    /** KHANDAQ (task 57): the relay's event id of the preview, under which a text's preview waits for its chat. */
+    static final String DATA_PID = "khq_pid";
 
     /** How long the handler waits for the name of a sender this device knows, when the database is open anyway. */
     private static final long LOCAL_NAME_WAIT_MS = 250L;
@@ -107,7 +109,7 @@ public final class PushPreviewReceiver
                 nudge(context);
                 return true;
             }
-            final Outcome outcome = present(context, data.get(DATA_SENDER), preview);
+            final Outcome outcome = present(context, data.get(DATA_SENDER), preview, data.get(DATA_PID));
             if (outcome == Outcome.UNREADABLE)
             {
                 Log.i(TAG, "preview push not readable here");
@@ -155,7 +157,8 @@ public final class PushPreviewReceiver
         }
     }
 
-    private static Outcome present(final Context context, final String senderHex, final String preview)
+    private static Outcome present(final Context context, final String senderHex, final String preview,
+                                   final String pid)
     {
         if (!PushPreviewStore.supported() || (senderHex == null)
             || (senderHex.length() != PushPreviewCrypto.PUBLIC_KEY_BYTES * 2))
@@ -172,11 +175,16 @@ public final class PushPreviewReceiver
         final byte[] key = PushPreviewCrypto.friendKey(PushPreviewStore.existingMasterKey(context),
                                                        PushPreviewCrypto.unhex(senderKey,
                                                                                PushPreviewCrypto.PUBLIC_KEY_BYTES));
-        final PushPreviewPayload p = PushPreviewPayload.parse(PushPreviewCrypto.open(key, preview));
+        final byte[] plain = PushPreviewCrypto.open(key, preview);
+        final PushPreviewPayload p = PushPreviewPayload.parse(plain);
         if (p == null)
         {
             return Outcome.UNREADABLE;
         }
+        // KHANDAQ (task 57, NOT-06, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a text's preview waits for
+        // its chat, still sealed, whatever becomes of its notification below: a call, a mute, the level, the chat on
+        // the screen (PushRows).
+        PushRows.keep(context, senderKey, pid, preview, plain.length, p);
         // The call is there already: its screen and its notification say it.
         if (PushPreviewPayload.KIND_CALL.equals(p.kind)
             && callWith(senderKey, Callstate.state, Callstate.friend_pubkey))

@@ -43,6 +43,7 @@ import sys
 import tempfile
 import zipfile
 import zlib
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -105,29 +106,42 @@ def _prefixed(data: bytes, pos: int) -> tuple[bytes, int]:
     return data[pos + 4:pos + 4 + length], pos + 4 + length
 
 
+def signing_block_of(read: Callable[[int, int], bytes], total: int, name: str) -> dict[int, bytes]:
+    """The id-value pairs of the APK Signing Block, which stands just before the central directory, of a file of total
+    bytes whose parts read(first, count) gives; {} when the APK has none (signed with v1 alone, or not at all).
+    signing_block reads a file here so; a file on a server is read the same way, a range at a time."""
+    tail_start = max(0, total - 65557)
+    tail = read(tail_start, total - tail_start)
+    end = tail.rfind(b"PK\x05\x06")
+    if end < 0 or end + 22 > len(tail):
+        raise GuardError(f"{name} is not a zip archive")
+    directory = int.from_bytes(tail[end + 16:end + 20], "little")
+    if directory < 32 or directory > total:
+        return {}
+    footer = read(directory - 24, 24)
+    if footer[8:] != BLOCK_MAGIC:
+        return {}
+    size = int.from_bytes(footer[:8], "little")
+    start = directory - size - 8
+    if start < 0 or int.from_bytes(read(start, 8), "little") != size:
+        raise GuardError(f"{name}: the two sizes of the signing block disagree")
+    limit = directory - 24 - (start + 8)
+    block = read(start + 8, limit) if limit > 0 else b""
+    pairs, pos = {}, 0
+    while pos < len(block):
+        length = int.from_bytes(block[pos:pos + 8], "little")
+        if length < 4 or pos + 8 + length > len(block):
+            raise GuardError(f"{name}: a pair of the signing block runs past its end")
+        pairs[int.from_bytes(block[pos + 8:pos + 12], "little")] = bytes(block[pos + 12:pos + 8 + length])
+        pos += 8 + length
+    return pairs
+
+
 def signing_block(apk: Path) -> dict[int, bytes]:
-    """The id-value pairs of the APK Signing Block, which stands just before the central directory; {} when the APK
-    has none (signed with v1 alone, or not at all)."""
+    """The id-value pairs of the APK Signing Block of a file here (signing_block_of)."""
     try:
         with open(apk, "rb") as handle, mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ) as data:
-            end = data.rfind(b"PK\x05\x06", max(0, len(data) - 65557))
-            if end < 0 or end + 22 > len(data):
-                raise GuardError(f"{apk.name} is not a zip archive")
-            directory = int.from_bytes(data[end + 16:end + 20], "little")
-            if directory < 32 or data[directory - 16:directory] != BLOCK_MAGIC:
-                return {}
-            size = int.from_bytes(data[directory - 24:directory - 16], "little")
-            start = directory - size - 8
-            if start < 0 or int.from_bytes(data[start:start + 8], "little") != size:
-                raise GuardError(f"{apk.name}: the two sizes of the signing block disagree")
-            pairs, pos = {}, start + 8
-            while pos < directory - 24:
-                length = int.from_bytes(data[pos:pos + 8], "little")
-                if length < 4 or pos + 8 + length > directory - 24:
-                    raise GuardError(f"{apk.name}: a pair of the signing block runs past its end")
-                pairs[int.from_bytes(data[pos + 8:pos + 12], "little")] = bytes(data[pos + 12:pos + 8 + length])
-                pos += 8 + length
-            return pairs
+            return signing_block_of(lambda first, count: data[first:first + count], len(data), apk.name)
     except (OSError, ValueError) as exc:
         raise GuardError(f"{apk.name}: {exc}") from exc
 
@@ -329,23 +343,19 @@ def inspect(apk: Path, tools: Path | None = None) -> Facts:
 
 # ---- the rule ------------------------------------------------------------------------------------
 
-def refusals(facts: Facts, certificate: str | None = None, build: int | None = None,
-             version: str | None = None) -> list[str]:
-    """Why khandaq.org may not publish this APK; empty when it may. certificate: CERTIFICATE unless a test names its
-    own; build and version: the release's, when known."""
+def signer_refusals(schemes: dict[str, list[dict]], certificate: str | None = None) -> list[str]:
+    """Why an APK whose signers are these (schemes_of) is not signed by the Play App Signing key alone; empty when it
+    is. certificate: CERTIFICATE unless a test names its own."""
     certificate = certificate or CERTIFICATE
     errors = []
-    if not facts.verified:
-        errors.append(f"apksigner does not verify it ({facts.verify_error or 'no reason given'}): an unsigned APK or "
-                      f"a broken signature never goes out (KHQ-01)")
-    if not ({"v2", "v3"} & set(facts.schemes)):
+    if not ({"v2", "v3"} & set(schemes)):
         errors.append("it is not signed with APK Signature Scheme v2 or v3 (only v1, or not at all)")
-    for scheme, signers in sorted(facts.schemes.items()):
+    for scheme, signers in sorted(schemes.items()):
         if len(signers) != 1:
             errors.append(f"{len(signers)} signers in its {scheme} block: exactly one, the Play App Signing key, "
                           f"signs the site's APK")
     seen = set()
-    for scheme, signers in sorted(facts.schemes.items()):
+    for scheme, signers in sorted(schemes.items()):
         for signer in signers:
             if signer["sha256"] in seen or signer["sha256"] == certificate:
                 seen.add(signer["sha256"])
@@ -358,6 +368,18 @@ def refusals(facts: Facts, certificate: str | None = None, build: int | None = N
                 errors.append(f"signed ({scheme}) with the certificate {signer['sha256']} (CN={signer.get('cn')}), not "
                               f"the Play App Signing certificate {certificate}: it would not install over a copy from "
                               f"Google Play, nor Google Play over it")
+    return errors
+
+
+def refusals(facts: Facts, certificate: str | None = None, build: int | None = None,
+             version: str | None = None) -> list[str]:
+    """Why khandaq.org may not publish this APK; empty when it may. certificate: CERTIFICATE unless a test names its
+    own; build and version: the release's, when known."""
+    errors = []
+    if not facts.verified:
+        errors.append(f"apksigner does not verify it ({facts.verify_error or 'no reason given'}): an unsigned APK or "
+                      f"a broken signature never goes out (KHQ-01)")
+    errors += signer_refusals(facts.schemes, certificate)
     if facts.package != PACKAGE:
         errors.append(f"the package is {facts.package!r}, not {PACKAGE}")
     if facts.debuggable:
@@ -403,10 +425,13 @@ def _lv(value: bytes) -> bytes:
     return len(value).to_bytes(4, "little") + value
 
 
-def fake_apk(path: Path, blocks: dict[int, list[bytes]]) -> None:
-    """A zip with an APK Signing Block before its central directory, holding one signer per certificate given."""
+def fake_apk(path: Path, blocks: dict[int, list[bytes]], files: dict[str, bytes] | None = None) -> None:
+    """A zip with an APK Signing Block before its central directory, holding one signer per certificate given; files:
+    more entries of the zip, stored before the block."""
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("AndroidManifest.xml", b"\x00")
+        for entry, content in (files or {}).items():
+            archive.writestr(entry, content)
     data = path.read_bytes()
     if not blocks:
         return

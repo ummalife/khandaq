@@ -137,13 +137,18 @@ public class OrmaDatabase
     private static int step_runs = 0;
     /** The version of the step under way, for the log. */
     private static int step_version = 0;
-    /** Whether the step under way runs the old way, a statement that fails passed over (STEP_FAILED_STARTS). */
+    /**
+     * Whether the step under way runs the old way, a statement that fails passed over as passed_over_the_old_way
+     * says (STEP_FAILED_STARTS).
+     */
     private static boolean step_old_way = false;
     /**
      * After this many starts in a row that failed the same step, the next start runs it the old way: each statement
      * by itself, one that fails logged (ERR:STEP:005) and passed over, and the step counted. A step that fails at every
      * start, through a mistake in it or rows it did not expect, would otherwise hold the steps after it for good, and
-     * the code of the new version would read tables and columns that are not there.
+     * the code of the new version would read tables and columns that are not there. KHANDAQ (docs/KEEP-HISTORY.md,
+     * 01.01.2027): only what passed_over_the_old_way says is passed over; any other failure stops the open, as at
+     * the starts before.
      */
     private static final int STEP_FAILED_STARTS = 2;
     /**
@@ -648,13 +653,17 @@ public class OrmaDatabase
 
     /**
      * KHANDAQ (Q9, 22.12.2026): the schema steps after {@code from_version} up to {@code to_version}, each in a
-     * transaction of its own that writes its version too. Returns the version the database is at then: {@code
-     * to_version}, or the last one before a step that failed.
+     * transaction of its own that writes its version too. Returns {@code to_version}.
      *
-     * <p>A step that fails is rolled back and not counted: its version is not written, the steps after it wait, the
-     * open goes on, and the next start runs that step again. Before, each statement went by itself and the version was
-     * written once, at the end: a step that failed was only logged and never run again, and a kill in the middle ran
-     * every step again at the next start. A version with no step writes nothing; update_db writes the last one.
+     * <p>A step that fails is rolled back and not counted: its version is not written, the steps after it wait, and
+     * the next start runs that step again. Before, each statement went by itself and the version was written once,
+     * at the end: a step that failed was only logged and never run again, and a kill in the middle ran every step
+     * again at the next start. A version with no step writes nothing; update_db writes the last one.
+     *
+     * <p>KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the open stops there: once the failure is counted, this throws
+     * (ERR:STEP:010), init with it, and the start goes to the page of a profile that does not open. Before, the open
+     * went on at the version before, and the code of the new version wrote into columns and tables that were not
+     * there: the rows it stored then did not go in.
      *
      * <p>Nothing of a step has to run outside a transaction: the steps make, copy and drop tables, add columns, make
      * indexes and triggers and update rows, and SQLite does all of it inside one. What cannot, the PRAGMAs of the
@@ -664,7 +673,7 @@ public class OrmaDatabase
      * (repeatable_step_sql).
      *
      * <p>A step that failed STEP_FAILED_STARTS starts in a row runs the old way at the next (STEP_FAILED_TABLE); the
-     * steps after it run in transactions again.
+     * steps after it run in transactions again. A failure the old way does not pass over stops the open there too.
      *
      * <p>KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): from 0 only over tables that hold no row: it throws otherwise,
      * before any step (refuse_steps_over_rows).
@@ -676,6 +685,8 @@ public class OrmaDatabase
             refuse_steps_over_rows();
         }
         int done = from_version;
+        // What stopped the steps: the failure of a step, or of the driver.
+        Exception stopped = null;
         // The connection the steps begin on, should another open take sqldb meanwhile.
         final Connection steps_db = sqldb;
         orma_global_sqlfreehand_lock.lock();
@@ -726,6 +737,7 @@ public class OrmaDatabase
                 }
                 if (step_failure != null)
                 {
+                    stopped = step_failure;
                     Log.i(TAG, "ERR:STEP:001:" + next + ":" + step_failure.getMessage());
                     steps_db.rollback();
                     count_failed_step(next, next == failed[0] ? failed[1] + 1 : 1);
@@ -743,6 +755,10 @@ public class OrmaDatabase
         {
             // A step that threw, or a transaction the driver could not begin or end: that step is not counted.
             Log.i(TAG, "ERR:STEP:002:" + e.getMessage());
+            if (stopped == null)
+            {
+                stopped = e;
+            }
         }
         finally
         {
@@ -767,6 +783,11 @@ public class OrmaDatabase
                 Log.i(TAG, "ERR:STEP:004:" + e.getMessage());
             }
             orma_global_sqlfreehand_lock.unlock();
+        }
+        if (stopped != null)
+        {
+            throw new IllegalStateException("ERR:STEP:010:the step after " + done + " did not go through: "
+                                            + stopped.getMessage(), stopped);
         }
         return done;
     }
@@ -1243,7 +1264,8 @@ public class OrmaDatabase
      * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): what init does with the schema of the database it opened, on sqldb:
      * the version read, the steps after it up to THIS_DB_SCHEMA_VERSION, the version written. Returns the version the
      * database is at then. Taken out of init, for the tests of the open. The version read is the higher of
-     * orma_schema and the highest version written (highest_db_version).
+     * orma_schema and the highest version written (highest_db_version). A step that does not go through stops it:
+     * it throws (run_schema_steps), as init does then.
      */
     public static int open_schema()
     {
@@ -1575,11 +1597,12 @@ public class OrmaDatabase
 
     /**
      * A statement of the step under way failed. In the step's transaction it fails the step: nothing of the step runs
-     * after it, and the step is rolled back. Run the old way, it is passed over, and the log says which.
+     * after it, and the step is rolled back. Run the old way, it is passed over when passed_over_the_old_way says so,
+     * and the log says which; otherwise it fails the step as at the starts before.
      */
     private static void step_failed(final String query, final Exception e)
     {
-        if (step_old_way)
+        if (step_old_way && passed_over_the_old_way(query, e))
         {
             Log.i(TAG, "ERR:STEP:005:" + step_version + ":" + query.trim());
         }
@@ -1587,6 +1610,36 @@ public class OrmaDatabase
         {
             step_failure = e;
         }
+    }
+
+    /** A statement that makes a column or a table: what the old way may find there already. */
+    private static final Pattern STEP_COLUMN_OR_TABLE = Pattern.compile(
+            "^\\s*(?:ALTER\\s+TABLE|CREATE\\s+(?:TEMP(?:ORARY)?\\s+)?TABLE)\\b", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): whether the old way passes over a statement that failed. An ALTER
+     * TABLE or a CREATE TABLE only when SQLite said that what it makes is there already ("duplicate column",
+     * "already exists"); an update, an index, a trigger or any other statement whatever the failure, as before.
+     * Before, the old way counted the step without a column or a table that did not go in, for good, and the rows
+     * the code wrote there did not go in.
+     */
+    private static boolean passed_over_the_old_way(final String query, final Throwable e)
+    {
+        if (!STEP_COLUMN_OR_TABLE.matcher(query).find())
+        {
+            return true;
+        }
+        Throwable cause = e;
+        for (int depth = 0; (cause != null) && (depth < 8); depth++)
+        {
+            final String message = String.valueOf(cause.getMessage()).toLowerCase(Locale.ROOT);
+            if (message.contains("duplicate column") || message.contains("already exists"))
+            {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     /** {version, starts}: the step the last starts failed and how many in a row, or {0, 0} (STEP_FAILED_TABLE). */

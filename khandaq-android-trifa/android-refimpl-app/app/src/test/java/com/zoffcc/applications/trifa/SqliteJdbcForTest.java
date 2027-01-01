@@ -64,11 +64,32 @@ final class SqliteJdbcForTest
     static Connection forSteps(final SQLiteDatabase target, final Consumer<String> beforeWrite)
     {
         return connection(target, () -> {
-        }, beforeWrite);
+        }, beforeWrite, null);
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): as {@link #forSteps(SQLiteDatabase, Consumer)}, with the reads of a
+     * plain statement too, as OrmaDatabase reads the version of the schema at the open of a profile
+     * (get_current_db_version, PRAGMA user_version). {@code beforeRead} sees each query before it runs, a prepared one
+     * and a plain one, and may throw to fail it. The other connections here take no read of a plain statement, as
+     * before.
+     */
+    static Connection forSteps(final SQLiteDatabase target, final Consumer<String> beforeWrite,
+                               final Consumer<String> beforeRead)
+    {
+        return connection(target, () -> {
+        }, beforeWrite, beforeRead);
     }
 
     private static Connection connection(final SQLiteDatabase target, final Runnable onStatement,
                                          final Consumer<String> beforeWrite)
+    {
+        return connection(target, onStatement, beforeWrite, null);
+    }
+
+    /** {@code beforeRead} null: no read of a plain statement, and nothing sees a read before it runs. */
+    private static Connection connection(final SQLiteDatabase target, final Runnable onStatement,
+                                         final Consumer<String> beforeWrite, final Consumer<String> beforeRead)
     {
         return (Connection) Proxy.newProxyInstance(SqliteJdbcForTest.class.getClassLoader(),
                                                    new Class<?>[]{Connection.class},
@@ -76,9 +97,9 @@ final class SqliteJdbcForTest
             switch (method.getName())
             {
                 case "prepareStatement":
-                    return statement(target, (String) args[0], onStatement, beforeWrite);
+                    return statement(target, (String) args[0], onStatement, beforeWrite, beforeRead);
                 case "createStatement":
-                    return plain(target, onStatement, beforeWrite);
+                    return plain(target, onStatement, beforeWrite, beforeRead);
                 case "getAutoCommit":
                     return !target.inTransaction();
                 case "setAutoCommit":
@@ -115,25 +136,49 @@ final class SqliteJdbcForTest
         });
     }
 
-    /** A plain statement: what it writes runs on {@code target}. */
+    /**
+     * A plain statement: what it writes runs on {@code target}. KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): and what it
+     * reads, with a {@code beforeRead}, its result sets closed with it or when it runs again.
+     */
     private static Statement plain(final SQLiteDatabase target, final Runnable onStatement,
-                                   final Consumer<String> beforeWrite)
+                                   final Consumer<String> beforeWrite, final Consumer<String> beforeRead)
     {
+        final List<Cursor> made = new ArrayList<>();
         return (Statement) Proxy.newProxyInstance(SqliteJdbcForTest.class.getClassLoader(),
                                                   new Class<?>[]{Statement.class},
                                                   (proxy, method, args) -> {
             switch (method.getName())
             {
                 case "setQueryTimeout":
+                    return null;
                 case "close":
+                    closeAll(made);
                     return null;
                 case "executeUpdate":
                 {
+                    closeAll(made);
                     final String sql = (String) args[0];
                     beforeWrite.accept(sql);
                     onStatement.run();
                     target.execSQL(sql);
                     return changes(target);
+                }
+                case "executeQuery":
+                {
+                    if (beforeRead == null)
+                    {
+                        throw new UnsupportedOperationException(method.getName());
+                    }
+                    closeAll(made);
+                    final String sql = (String) args[0];
+                    beforeRead.accept(sql);
+                    onStatement.run();
+                    final Cursor cursor = counted(target.rawQuery(sql, null));
+                    synchronized (made)
+                    {
+                        made.add(cursor);
+                    }
+                    return results(cursor);
                 }
                 default:
                     throw new UnsupportedOperationException(method.getName());
@@ -142,7 +187,8 @@ final class SqliteJdbcForTest
     }
 
     private static PreparedStatement statement(final SQLiteDatabase target, final String sql,
-                                               final Runnable onStatement, final Consumer<String> beforeWrite)
+                                               final Runnable onStatement, final Consumer<String> beforeWrite,
+                                               final Consumer<String> beforeRead)
     {
         final Map<Integer, Object> bound = new HashMap<>();
         // The cursors of the result sets this statement made, closed with it or when it runs again.
@@ -186,6 +232,10 @@ final class SqliteJdbcForTest
                 case "executeQuery":
                 {
                     closeAll(made);
+                    if (beforeRead != null)
+                    {
+                        beforeRead.accept(sql);
+                    }
                     onStatement.run();
                     // KHANDAQ (task 48, PWR-03): each value at its number, a number as a number and a text as a text,
                     // as executeUpdate binds them; sorm's numbers start at 400, and the numbers below them, bound to

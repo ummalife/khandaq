@@ -172,6 +172,7 @@
     <string name="air_failed_retry">未送信。再試行</string>
     <string name="air_failed_retry_hint">メッセージをもう一度送信します</string>
     <string name="air_entry_read_more">続きを読む</string>
+    <string name="push_row_rest_comes">残りは %1$s がオンラインになると届きます</string>
     <string name="air_entry_read_more_hint">メッセージ全体を開きます</string>
     <string name="air_long_text_title">メッセージ</string>
     <string name="air_chat_dossier_hint">情報を開きます：接続、公開鍵</string>

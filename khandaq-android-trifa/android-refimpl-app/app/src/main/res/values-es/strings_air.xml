@@ -196,6 +196,7 @@
     <string name="air_failed_retry">No enviado. Reintentar</string>
     <string name="air_failed_retry_hint">Vuelve a enviar el mensaje</string>
     <string name="air_entry_read_more">Leer más</string>
+    <string name="push_row_rest_comes">El resto llegará cuando %1$s esté en línea</string>
     <string name="air_entry_read_more_hint">Abre el mensaje completo</string>
     <string name="air_long_text_title">Mensaje</string>
     <string name="air_chat_dossier_hint">Abre la ficha: conexión, clave</string>

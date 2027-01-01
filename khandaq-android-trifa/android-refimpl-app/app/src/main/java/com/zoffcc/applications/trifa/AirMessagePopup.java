@@ -237,6 +237,8 @@ final class AirMessagePopup
         final boolean callRow = HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m);
         final boolean isText = !callRow && m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value;
         final boolean isFile = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+        // KHANDAQ (task 57, NOT-06): a row from a push: Copy only, no reaction and no reply until its message takes it.
+        final boolean pushRow = PushRows.isPushRow(m);
 
         final Held held = new Held();
         held.id = m.id;
@@ -254,9 +256,10 @@ final class AirMessagePopup
             held.album = MediaAlbumUi.albumOf(false, m.id);
             held.text = (held.album != null) ? held.album.captionText(context) : directCaption(m);
         }
-        held.canReact = HelperMessageReaction.canReactToCurrentSelection();
+        held.canReact = !pushRow && HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
         held.facts.saved = saved;
+        held.facts.pushRow = pushRow;
         // KHANDAQ (inbox #122): a file of its own whose bytes are here can be forwarded, as its album cell says.
         held.facts.fileHere = isFile && !callRow && (held.album == null) && MediaAlbumUi.Cell.hereDirect(m);
         // KHANDAQ (MSG-06): a photo without words whose bytes are here gives Copy Photo, as on iOS.
@@ -267,7 +270,7 @@ final class AirMessagePopup
         held.message = m;
         // KHANDAQ (MED-29): as its entry draws it, a name that gives no type by its first bytes (PictureHead).
         held.facts.pictureHere = held.facts.fileHere && isPicture(PictureHead.drawnType(context, m));
-        held.facts.canReply = HelperReply.canReplyToCurrentSelection();
+        held.facts.canReply = !pushRow && HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album of ours edits its caption, a text of its
         // own that the chat draws under it.
         if (isFile && !callRow)

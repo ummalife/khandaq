@@ -53,6 +53,7 @@
 #import <objcTox/OCTToxReturnWatch.h>
 #import <objcTox/OCTView.h>
 #import <objcTox/OCTPushPreview.h>
+#import <objcTox/OCTPushRows.h>
 #import <objcTox/OCTPushRoutes.h>
 // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 and 12.8): the rules of the topics of a group, and where a row of a
 // group stands as it is stored, by the rules of the chat that the app gives (ForumTopicPlacer).

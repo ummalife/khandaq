@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Yuborilmadi. Qayta urinish</string>
     <string name="air_failed_retry_hint">Xabarni qayta yuboradi</string>
     <string name="air_entry_read_more">To‘liq o‘qish</string>
+    <string name="push_row_rest_comes">Qolgani %1$s onlayn bo‘lganda keladi</string>
     <string name="air_entry_read_more_hint">Xabarni to‘liq ochadi</string>
     <string name="air_long_text_title">Xabar</string>
     <string name="air_chat_dossier_hint">Kartochkani ochadi: aloqa, kalit</string>

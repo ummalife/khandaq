@@ -182,7 +182,9 @@ final class PushPreviewSender
         final PushPreviewPayload payload;
         if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
         {
-            payload = PushPreviewPayload.text(previewText(m.text), m.msg_idv3_hash, ownName(), ts);
+            // KHANDAQ (task 57): a text that has not left wakes under the id it will leave with, so that the row its
+            // preview puts in the person's chat is the one its message takes, and a delete for everyone of it finds.
+            payload = PushPreviewPayload.text(previewText(m.text), waitingTextId(m), ownName(), ts);
         }
         else if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {
@@ -206,6 +208,38 @@ final class PushPreviewSender
         // cannot tell anything from it, as a random one could not either.
         return seal(key, payload, (payload.eventKey != null)
                                   ? payload.eventKey : "local:" + m.id + ":" + m.sent_timestamp);
+    }
+
+    /**
+     * KHANDAQ (task 57, LONG-TEXTS.md 4.3): the msgV3 id a text of ours goes under: its own once it has one, else the id
+     * it waits under (PushPreviewCrypto.waitingTextId), the same at every attempt and every wake of it, which it leaves
+     * with (TrifaToxService.send_waiting_row). Null for anything else, for a text that left without one (to a client
+     * without msgV3), for Saved Messages, and without this installation's key M: no preview went for the text then
+     * either, and it leaves under a new id, as before.
+     */
+    @Nullable
+    static String waitingTextId(@Nullable final Message m)
+    {
+        if ((m == null) || (m.direction != 1) || (m.TRIFA_MESSAGE_TYPE != TRIFA_MSG_TYPE_TEXT.value)
+            || (m.tox_friendpubkey == null))
+        {
+            return null;
+        }
+        if (PushRows.isHash(m.msg_idv3_hash))
+        {
+            return m.msg_idv3_hash.toUpperCase(Locale.ROOT);
+        }
+        if (m.message_id >= 0L)
+        {
+            return null;
+        }
+        final Context context = MainActivity.context_s;
+        if ((context == null) || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
+        {
+            return null;
+        }
+        return PushPreviewCrypto.waitingTextId(PushPreviewStore.existingMasterKey(context), PushPreviewCrypto.unhex(
+                m.tox_friendpubkey, PushPreviewCrypto.PUBLIC_KEY_BYTES), m.id, m.sent_timestamp);
     }
 
     // ---- the wake of a reaction ----

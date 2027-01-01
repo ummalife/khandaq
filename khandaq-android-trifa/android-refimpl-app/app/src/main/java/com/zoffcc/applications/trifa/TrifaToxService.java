@@ -3319,8 +3319,10 @@ public class TrifaToxService extends Service
         // waited while the timer changed keeps the end it was written with (the audit of MSG-34, 2f).
         if (caption_id == null)
         {
-            result = tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text, stamp_sec, true, null,
-                                                     m_unsent.id);
+            // KHANDAQ (task 57, LONG-TEXTS.md 4.3): under the id it waits under, its wakes carried and a row of its
+            // preview in the person's chat holds: its own once it has one, the same at every attempt.
+            result = tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text, stamp_sec, true,
+                                                     PushPreviewSender.waitingTextId(m_unsent), m_unsent.id);
         }
         else
         {

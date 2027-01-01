@@ -172,6 +172,7 @@
     <string name="air_failed_retry">Tidak dihantar. Cuba semula</string>
     <string name="air_failed_retry_hint">Menghantar mesej sekali lagi</string>
     <string name="air_entry_read_more">Baca lagi</string>
+    <string name="push_row_rest_comes">Selebihnya tiba apabila %1$s dalam talian</string>
     <string name="air_entry_read_more_hint">Membuka keseluruhan mesej</string>
     <string name="air_long_text_title">Mesej</string>
     <string name="air_chat_dossier_hint">Membuka dosier: sambungan, kunci</string>

@@ -172,6 +172,7 @@
     <string name="air_failed_retry">Фиристода нашуд. Такрор кардан</string>
     <string name="air_failed_retry_hint">Паёмро дубора мефиристад</string>
     <string name="air_entry_read_more">Бештар хондан</string>
+    <string name="push_row_rest_comes">Боқимонда вақте меояд, ки %1$s дар шабака бошад</string>
     <string name="air_entry_read_more_hint">Тамоми паёмро мекушояд</string>
     <string name="air_long_text_title">Паём</string>
     <string name="air_chat_dossier_hint">Маълумотномаро мекушояд: алоқа, калид</string>

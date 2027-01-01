@@ -19,6 +19,9 @@ class NotificationService: UNNotificationServiceExtension {
             // for this device (docs/PUSH_PREVIEWS.md); it is opened here and shown in place of the relay's
             // generic text. Anything that does not open keeps the relay's text, as before.
             let previewOpened = PushPreviewPresenter.apply(to: bestAttemptContent, userInfo: request.content.userInfo)
+            // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a text of a person it opens is
+            // kept for the app, which puts it in its chat at once, whatever the notification shows (PushRowStore).
+            PushRowStore.keep(userInfo: request.content.userInfo)
 
             if bestAttemptContent.title.isEmpty {
                 bestAttemptContent.title = "Khandaq"

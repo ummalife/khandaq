@@ -46,9 +46,13 @@ final class ForumTopicWiringTests: XCTestCase {
         "addBeginCaptionTexts:ofFileRow:inChat:tailSha256:authorKeyHex:relayerKeyHex:",
     ]
     /// The rows of a person, which stand in no topic. KHANDAQ (MSG-47): the add that knows how long the link had stood
-    /// and where the message a text quotes stands; the add before it hands its rows on to it.
+    /// and where the message a text quotes stands; the add before it hands its rows on to it. KHANDAQ (task 57): with
+    /// the keys a text of theirs takes, in its one write.
     private static let personAdd = "addMessageAbstractWithChat:sender:messageText:messageFile:messageCall:"
-        + "tssent:tsrcvd:sentDateInterval:linkStoodMs:quotedPlace:"
+        + "tssent:tsrcvd:sentDateInterval:linkStoodMs:quotedPlace:marks:"
+    /// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the row a push puts in, which stands for
+    /// a text of a person until the text comes over Tox, in no topic either.
+    private static let pushRowAdd = "addPushRowText:chat:sender:msgv3HashHex:state:timeMs:marks:removingMarks:"
 
     func testEveryAddOfARowOfAGroupPutsItsPlaceInTheWriteThatAddsIt() throws {
         let source = try Self.source(Self.realmManager)
@@ -91,7 +95,7 @@ final class ForumTopicWiringTests: XCTestCase {
         }
         // Whatever adds a row of a message to the profile, a person's aside: right after its place, in the write.
         var adding: Set<String> = []
-        for add in Self.rowAdds(of: source) where add.selector != Self.personAdd {
+        for add in Self.rowAdds(of: source) where add.selector != Self.personAdd && add.selector != Self.pushRowAdd {
             adding.insert(add.selector)
             let placed = "[OCTForumTopicPlaces placeRow:\(add.row) inChat:chat realm:self.realm];"
             XCTAssertTrue(add.before.hasSuffix(placed), "\(add.selector) adds \(add.row) right after its place")
@@ -100,6 +104,14 @@ final class ForumTopicWiringTests: XCTestCase {
                                     "addPlacedMessage:inChat:"] + Self.placedWrites))
         let person = try XCTUnwrap(methods[Self.personAdd])
         XCTAssertTrue(person.contains("[self addObject:messageAbstract]"))
+        // The row from a push: placed nowhere, in a write of its own with the keys it takes.
+        let pushRow = try XCTUnwrap(methods[Self.pushRowAdd])
+        XCTAssertFalse(pushRow.contains("placeRow:"), "a row from a push is placed in a topic")
+        XCTAssertNil(Self.firstMissing(of: ["dispatch_sync(self.queue", "[self.realm beginWriteTransaction];",
+                                            "[self.realm addObject:messageAbstract];",
+                                            "[self writeNgcValuesInTransaction:marks removingKeys:removedMarks];",
+                                            "[self.realm commitWriteTransaction];"], in: pushRow),
+                     "a row from a push goes in with its keys in one write")
         // No row of a message is made anywhere else in objcTox.
         for file in try Self.files(in: "local_pod_repo/objcTox/Classes", ending: ".m") where !file.hasSuffix("OCTRealmManager.m") {
             XCTAssertFalse(try Self.source(file).contains("[OCTMessageAbstract new]"), file)

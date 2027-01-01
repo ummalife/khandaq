@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Gönderilmedi. Yeniden dene</string>
     <string name="air_failed_retry_hint">Mesajı yeniden gönderir</string>
     <string name="air_entry_read_more">Devamını oku</string>
+    <string name="push_row_rest_comes">Kalanı %1$s çevrimiçi olunca gelecek</string>
     <string name="air_entry_read_more_hint">Mesajın tamamını açar</string>
     <string name="air_long_text_title">Mesaj</string>
     <string name="air_chat_dossier_hint">Kartı açar: bağlantı, anahtar</string>

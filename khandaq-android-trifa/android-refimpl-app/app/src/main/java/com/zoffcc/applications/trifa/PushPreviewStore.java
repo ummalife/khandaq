@@ -54,9 +54,12 @@ final class PushPreviewStore
      */
     static final String PREFS_ALLOWED = "khandaq_push_preview_allowed";
     static final String KEY_ALLOWED = "senders";
-    /** Every file this store and PushPreviewSeen write, for a profile that is wiped. */
+    /**
+     * Every file this store, PushPreviewSeen and PushRows write, for a profile that is wiped. KHANDAQ (task 57): the
+     * texts' previews that wait for their chats go with it.
+     */
     private static final String[] ALL_PREFS = {PREFS_MASTER, PREFS_PEERS, PREFS_PRESENCE, PREFS_WAKE, PREFS_MUTED,
-                                               PREFS_ALLOWED, PushPreviewSeen.PREFS_SEEN};
+                                               PREFS_ALLOWED, PushPreviewSeen.PREFS_SEEN, PushRows.PREFS};
     private static final Object ALLOWED_LOCK = new Object();
 
     private static final Object MASTER_LOCK = new Object();
@@ -378,6 +381,12 @@ final class PushPreviewStore
         {
             forgetFriend(prefs(context, PREFS_PEERS), prefs(context, PREFS_PRESENCE), prefs(context, PREFS_WAKE),
                          prefs(context, PREFS_ALLOWED), friendPublicKey);
+            // KHANDAQ (task 57): and the previews of theirs that wait for their chat (PushRows).
+            final String friend = friendKey(friendPublicKey);
+            if (friend != null)
+            {
+                PushRows.forgetSender(prefs(context, PushRows.PREFS), friend);
+            }
         }
     }
 

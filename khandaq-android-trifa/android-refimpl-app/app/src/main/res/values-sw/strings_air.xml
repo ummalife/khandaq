@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Haukutumwa. Jaribu tena</string>
     <string name="air_failed_retry_hint">Hutuma ujumbe tena</string>
     <string name="air_entry_read_more">Soma zaidi</string>
+    <string name="push_row_rest_comes">Sehemu iliyobaki itafika %1$s akiwa mtandaoni</string>
     <string name="air_entry_read_more_hint">Hufungua ujumbe mzima</string>
     <string name="air_long_text_title">Ujumbe</string>
     <string name="air_chat_dossier_hint">Hufungua taarifa: muunganisho, ufunguo</string>

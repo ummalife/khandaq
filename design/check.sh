@@ -44,6 +44,9 @@ python3 -I -W error "$ROOT/tools/long-texts/build_long_text_vectors.py" --check
 # The double-tap reaction (task 52, MSG-45): what it puts, what the setting offers, the toggle, the lines that take it
 # and the parts of a message where a double tap reacts and a tap waits (docs/QUICK-REACTION.md).
 python3 -I -W error "$ROOT/tools/quick-reaction/build_quick_reaction_vectors.py" --check
+# A text's preview in its chat (task 57, NOT-06): the cut, the time, the words that take a row and one person's chat
+# through pushes, texts, deletes and sweeps (docs/PUSH_PREVIEWS.md).
+python3 -I -W error "$ROOT/tools/push-rows/build_push_rows_vectors.py" --check
 # What an APK takes from Android that an older phone has not got (docs/BUILDING.md): the scan on its own cases.
 python3 -I -W error "$ROOT/tools/old-android/scan_apk.py" --self-test
 # What Khandaq costs a phone (docs/POWER.md section 4): the script's reading of its fixtures, its table and its runs.

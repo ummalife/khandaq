@@ -184,6 +184,7 @@
     <string name="air_failed_retry">পাঠানো যায়নি। আবার চেষ্টা করুন</string>
     <string name="air_failed_retry_hint">মেসেজটি আবার পাঠায়</string>
     <string name="air_entry_read_more">আরও পড়ুন</string>
+    <string name="push_row_rest_comes">বাকিটা %1$s অনলাইনে এলে আসবে</string>
     <string name="air_entry_read_more_hint">পুরো মেসেজটি খোলে</string>
     <string name="air_long_text_title">মেসেজ</string>
     <string name="air_chat_dossier_hint">তথ্য প্যানেল খোলে: সংযোগ, পাবলিক কি</string>

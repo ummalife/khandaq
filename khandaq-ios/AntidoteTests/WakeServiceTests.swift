@@ -28,7 +28,8 @@ final class WakeServiceTests: XCTestCase {
         var sent: [(request: URLRequest, route: KhandaqRelayRoute, answer: (Int) -> Void)] = []
         var lines: [String] = []
         var timers: [(at: Int64, block: () -> Void)] = []
-        var previews: [(key: String, text: String, hash: String?)] = []
+        /// KHANDAQ (task 57): and the second the text was written in, which its preview says (docs/PUSH_PREVIEWS.md).
+        var previews: [(key: String, text: String, hash: String?, second: Int64)] = []
         /// The call previews a wake asked for (W10): the contact and the call's event id.
         var calls: [(key: String, id: String)] = []
         /// Contacts the facts no longer hold (removed): the app's facts return nothing of them.
@@ -57,8 +58,8 @@ final class WakeServiceTests: XCTestCase {
             service.nodeOnline = { [unowned self] in self.node }
             service.route = { [unowned self] in self.route }
             service.ownKey = { WakeServiceTests.ourKey }
-            service.previewFields = { [unowned self] key, text, hash in
-                self.previews.append((key, text, hash))
+            service.previewFields = { [unowned self] key, text, hash, second in
+                self.previews.append((key, text, hash, second))
                 return ["preview": "c2VhbGVkLXByZXZpZXc", "pid": "0123456789abcdef"]
             }
             service.callPreviewFields = { [unowned self] key, id in
@@ -109,7 +110,7 @@ final class WakeServiceTests: XCTestCase {
     }
 
     static func fact(_ key: String, waiting: Int64, online: Bool = false, address: String? = WakeServiceTests.address,
-                     text: String? = "hello", hash: String? = nil) -> OCTWakeFacts {
+                     text: String? = "hello", hash: String? = nil, second: Int64 = 0) -> OCTWakeFacts {
         let fact = OCTWakeFacts()
         fact.key = key
         fact.waitingSince = waiting
@@ -117,12 +118,13 @@ final class WakeServiceTests: XCTestCase {
         fact.address = address
         fact.waitingText = waiting > 0 ? text : nil
         fact.waitingHash = hash
+        fact.waitingSecond = waiting > 0 ? second : 0
         return fact
     }
 
     func testATextThatWaitsWakesAtOnceByTheContract() throws {
         let bed = Bed()
-        bed.facts["A"] = WakeServiceTests.fact("A", waiting: WakeServiceTests.t0)
+        bed.facts["A"] = WakeServiceTests.fact("A", waiting: WakeServiceTests.t0, second: WakeServiceTests.t0 / 1000 - 5)
         bed.check()
         XCTAssertEqual(bed.sent.count, 1)
         let request = try XCTUnwrap(bed.sent.first?.request)
@@ -138,6 +140,8 @@ final class WakeServiceTests: XCTestCase {
         XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"), "no secret, no signature")
         XCTAssertEqual(request.timeoutInterval, 10)
         XCTAssertEqual(bed.previews.first?.text, "hello")
+        // KHANDAQ (task 57): its preview says the second the text was written in, not when the wake went.
+        XCTAssertEqual(bed.previews.first?.second, WakeServiceTests.t0 / 1000 - 5)
         bed.answer(200)
         XCTAssertEqual(bed.lines, ["Wake: went, 200"])
         // The next slot is 45 s after the text, not 21 s after the wake.
@@ -151,7 +155,7 @@ final class WakeServiceTests: XCTestCase {
         let bed = Bed()
         bed.service.secret = "khandaq wake test secret"
         bed.clock = 1_765_700_000_000
-        bed.service.previewFields = { _, _, _ in nil }
+        bed.service.previewFields = { _, _, _, _ in nil }
         bed.facts["A"] = WakeServiceTests.fact("A", waiting: bed.clock)
         bed.check()
         let request = try XCTUnwrap(bed.sent.first?.request)

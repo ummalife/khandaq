@@ -363,7 +363,8 @@ final class EditHistoryTests: XCTestCase {
         // group keeps the whole it is a part of (GroupWholeLiveTests), 60 since a row of a caption that came in the
         // fields of a BEGIN keeps the row of its file and the file the hash of the tail it came in
         // (GroupBeginCaptionTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 60)
+        // KHANDAQ (task 57): 61 since a text of a person keeps whether it stands as a row from a push (PushRowsTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 61)
         let rows = try messages(in: manager).sorted { $0.uniqueIdentifier < $1.uniqueIdentifier }
         XCTAssertEqual(rows.map { $0.messageText?.text }, ["Words 0", "Words 1"])
         XCTAssertEqual(rows.map { $0.edited }, [true, false])

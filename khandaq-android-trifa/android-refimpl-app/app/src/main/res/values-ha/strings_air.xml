@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Ba a aika ba. Sake gwadawa</string>
     <string name="air_failed_retry_hint">Yana sake aika saƙon</string>
     <string name="air_entry_read_more">Karanta duka</string>
+    <string name="push_row_rest_comes">Sauran zai zo idan %1$s ya shigo kan layi</string>
     <string name="air_entry_read_more_hint">Yana buɗe dukkan saƙon</string>
     <string name="air_long_text_title">Saƙo</string>
     <string name="air_chat_dossier_hint">Yana buɗe katin: haɗi, maɓalli</string>

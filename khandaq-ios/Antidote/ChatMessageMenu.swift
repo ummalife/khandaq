@@ -173,6 +173,9 @@ struct ChatMessageMenuFacts: Equatable {
     var isPicture = false
     /// KHANDAQ (media albums): the message is an album; nil for any other.
     var album: ChatMessageMenuAlbum?
+    /// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push, what a push said of a
+    /// text until the text comes over Tox: Copy is all it offers.
+    var fromPush = false
 }
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 1.4): what the menu of an album knows of it.
@@ -195,6 +198,12 @@ struct ChatMessageMenuAlbum: Equatable {
 
 enum ChatMessageMenu {
     static func items(for facts: ChatMessageMenuFacts) -> [ChatMessageMenuItem] {
+        if facts.fromPush {
+            if case .text = facts.copied {
+                return [.copyText]
+            }
+            return []
+        }
         var items: [ChatMessageMenuItem] = []
         if facts.canReply {
             items.append(.reply)

@@ -2375,11 +2375,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                     files.addAll(cancel.files);
                     for (final Message m : cancel.texts)
                     {
-                        // Gone here, and taken back from the person's device if a copy ever went out.
-                        if (!neverLeft(m))
-                        {
-                            HelperMessageDelete.sendOwnFriendDelete(m);
-                        }
+                        // Gone here, and taken back from the person's device if a copy ever went out. KHANDAQ (task 57):
+                        // also a text that never left, by the id it waited under: a row its preview put in the
+                        // person's chat goes with it.
+                        HelperMessageDelete.sendOwnFriendDelete(m);
                         // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted.
                         HelperReply.rememberDeletedReplyTarget(m);
                         TrifaToxService.orma.deleteFromMessage().idEq(m.id).execute();

@@ -1,0 +1,1528 @@
+{
+ "contract": "docs/PUSH_PREVIEWS.md",
+ "section": "A text's preview in its chat",
+ "version": 1,
+ "characters": 140,
+ "cutBytes": 836,
+ "staleMs": 172800000,
+ "markMs": 176400000,
+ "orphanMs": 120000,
+ "maxKept": 128,
+ "clients": [
+  "android",
+  "ios"
+ ],
+ "cases": {
+  "cut": [
+   {
+    "name": "a short text is whole",
+    "b": "Peace be upon you",
+    "bytes": 92,
+    "cut": false
+   },
+   {
+    "name": "139 characters are whole",
+    "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 214,
+    "cut": false
+   },
+   {
+    "name": "140 characters are cut",
+    "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bytes": 215,
+    "cut": true
+   },
+   {
+    "name": "140 characters of 4 bytes are cut by their count",
+    "b": "𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜",
+    "bytes": 635,
+    "cut": true
+   },
+   {
+    "name": "a text cut for the bytes is cut",
+    "b": "𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜",
+    "bytes": 899,
+    "cut": true
+   },
+   {
+    "name": "836 bytes are whole",
+    "b": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "bytes": 836,
+    "cut": false
+   },
+   {
+    "name": "837 bytes are cut",
+    "b": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "bytes": 837,
+    "cut": true
+   },
+   {
+    "name": "a family emoji is one character",
+    "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa👨‍👩‍👧",
+    "bytes": 232,
+    "cut": true
+   },
+   {
+    "name": "a family emoji at 139 characters is whole",
+    "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa👨‍👩‍👧",
+    "bytes": 231,
+    "cut": false
+   },
+   {
+    "name": "a flag is one character",
+    "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🇹🇷",
+    "bytes": 222,
+    "cut": true
+   },
+   {
+    "name": "a letter with its mark is one character",
+    "b": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaé",
+    "bytes": 216,
+    "cut": false
+   }
+  ],
+  "time": [
+   {
+    "name": "a preview of a text written before it came stands at its ts",
+    "ts": 1798761600,
+    "came": 1798761630000,
+    "time": 1798761600000,
+    "stale": false
+   },
+   {
+    "name": "a sender whose clock runs ahead stands when it came",
+    "ts": 1798761900,
+    "came": 1798761630000,
+    "time": 1798761630000,
+    "stale": false
+   },
+   {
+    "name": "48 hours old is not stale",
+    "ts": 1798761600,
+    "came": 1798934400000,
+    "time": 1798761600000,
+    "stale": false
+   },
+   {
+    "name": "a second over 48 hours is stale",
+    "ts": 1798761600,
+    "came": 1798934401000,
+    "time": 1798761600000,
+    "stale": true
+   }
+  ],
+  "words": [
+   {
+    "name": "the same words",
+    "b": "See you at six",
+    "cut": false,
+    "text": "See you at six",
+    "takes": true
+   },
+   {
+    "name": "more words do not take a whole row",
+    "b": "See you",
+    "cut": false,
+    "text": "See you at six",
+    "takes": false
+   },
+   {
+    "name": "another case does not take it",
+    "b": "see you at six",
+    "cut": false,
+    "text": "See you at six",
+    "takes": false
+   },
+   {
+    "name": "lines are spaces",
+    "b": "Wake  test\none ",
+    "cut": false,
+    "text": "Wake  test\r\none",
+    "takes": true
+   },
+   {
+    "name": "spaces around the text",
+    "b": "See you at six",
+    "cut": false,
+    "text": "  See you at six \n",
+    "takes": true
+   },
+   {
+    "name": "a cut row is the start of the text",
+    "b": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm ",
+    "cut": true,
+    "text": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm and do not wait for us, we will call from the station.",
+    "takes": true
+   },
+   {
+    "name": "a cut row with another start",
+    "b": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm!",
+    "cut": true,
+    "text": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm and do not wait for us, we will call from the station.",
+    "takes": false
+   },
+   {
+    "name": "a row cut for the bytes",
+    "b": "𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜",
+    "cut": true,
+    "text": "𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜 end",
+    "takes": true
+   },
+   {
+    "name": "a whole row of 100 characters of 4 bytes",
+    "b": "𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜",
+    "cut": false,
+    "text": "𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜𝒜",
+    "takes": true
+   },
+   {
+    "name": "what the chat shows takes it",
+    "b": "Yes, at noon",
+    "cut": false,
+    "text": "> Lunch tomorrow?\nYes, at noon",
+    "shown": "Yes, at noon",
+    "takes": true
+   },
+   {
+    "name": "the text as it came takes it",
+    "b": "> Lunch tomorrow? Yes, at noon",
+    "cut": false,
+    "text": "> Lunch tomorrow?\nYes, at noon",
+    "shown": "Yes, at noon",
+    "takes": true
+   },
+   {
+    "name": "a row that says nothing on its line",
+    "b": " \n ",
+    "cut": false,
+    "text": " \n ",
+    "takes": false
+   }
+  ],
+  "events": [
+   {
+    "name": "a text a push told of takes its row by its hash",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 94,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "hash",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   },
+   {
+    "name": "a row read before its text came stays read",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 94,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "read",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": false,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "hash",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": false
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   },
+   {
+    "name": "a push after its text puts nothing",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761600,
+      "at": 1798761630000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798761690000,
+      "bytes": 94,
+      "outcome": "held",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   },
+   {
+    "name": "a push after its text was deleted puts nothing",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761600,
+      "at": 1798761630000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "delete",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "at": 1798761660000,
+      "outcome": "gone",
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798761690000,
+      "bytes": 94,
+      "outcome": "marked",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "the relay sends a preview again",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 94,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798783230000,
+      "bytes": 94,
+      "outcome": "held",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+      "b": "On my way",
+      "ts": 1798761660,
+      "at": 1798783290000,
+      "bytes": 89,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "push",
+        "text": "On my way",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+      "b": "On my way",
+      "ts": 1798761660,
+      "at": 1798804830000,
+      "bytes": 89,
+      "outcome": "marked",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "push",
+        "text": "On my way",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a silent repeat puts nothing",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 94,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "repeat",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a text without h takes its row by its words",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "On my way",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 89,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "On my way",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "On my way",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "words",
+      "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "On my way",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true
+       }
+      ],
+      "anchor": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B"
+     }
+    ]
+   },
+   {
+    "name": "two texts with the same words take their rows oldest first",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "ok",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 82,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "ok",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+      "b": "ok",
+      "ts": 1798761605,
+      "at": 1798761635000,
+      "bytes": 82,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "ok",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "push",
+        "text": "ok",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "read",
+      "rows": [
+       {
+        "who": "push",
+        "text": "ok",
+        "hash": null,
+        "unread": false,
+        "cut": false
+       },
+       {
+        "who": "push",
+        "text": "ok",
+        "hash": null,
+        "unread": false,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "ok",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "words",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "ok",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": false
+       },
+       {
+        "who": "push",
+        "text": "ok",
+        "hash": null,
+        "unread": false,
+        "cut": false
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "text",
+      "text": "ok",
+      "second": 1798761605,
+      "at": 1798761691000,
+      "outcome": "words",
+      "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "ok",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": false
+       },
+       {
+        "who": "tox",
+        "text": "ok",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": false
+       }
+      ],
+      "anchor": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B"
+     }
+    ]
+   },
+   {
+    "name": "a text sent again under another hash takes its row by its words",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "Dinner at seven",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 95,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Dinner at seven",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "Dinner at seven",
+      "second": 1798761640,
+      "at": 1798761690000,
+      "outcome": "words",
+      "hash": "9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "Dinner at seven",
+        "hash": "9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F",
+        "unread": true
+       }
+      ],
+      "anchor": "9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F9F"
+     }
+    ]
+   },
+   {
+    "name": "a cut row is taken by its whole text",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm ",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 220,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm ",
+        "hash": null,
+        "unread": true,
+        "cut": true
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm and do not wait for us, we will call from the station.",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "words",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "Peace be upon you. The road was closed after the rain, so we went round by the old bridge and will be late for dinner; keep the plates warm and do not wait for us, we will call from the station.",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   },
+   {
+    "name": "a text with a quote takes its row by what the chat shows",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "Yes, at noon",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 92,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Yes, at noon",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "> Lunch tomorrow?\nYes, at noon",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "words",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "shown": "Yes, at noon",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "> Lunch tomorrow?\nYes, at noon",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   },
+   {
+    "name": "the parts of one second keep their order",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "and the third part",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 98,
+      "outcome": "row",
+      "h": "t:3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C",
+      "rows": [
+       {
+        "who": "push",
+        "text": "and the third part",
+        "hash": "3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "The first part",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "and the third part",
+        "hash": "3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C",
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "tox",
+        "text": "The first part",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "text",
+      "text": "the second part",
+      "second": 1798761600,
+      "at": 1798761690200,
+      "outcome": "new",
+      "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+      "rows": [
+       {
+        "who": "push",
+        "text": "and the third part",
+        "hash": "3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C",
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "tox",
+        "text": "The first part",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       },
+       {
+        "who": "tox",
+        "text": "the second part",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true
+       }
+      ],
+      "anchor": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B"
+     },
+     {
+      "do": "text",
+      "text": "and the third part",
+      "second": 1798761600,
+      "at": 1798761690400,
+      "outcome": "hash",
+      "hash": "3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "The first part",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       },
+       {
+        "who": "tox",
+        "text": "the second part",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true
+       },
+       {
+        "who": "tox",
+        "text": "and the third part",
+        "hash": "3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C",
+        "unread": true
+       }
+      ],
+      "anchor": "3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C"
+     }
+    ]
+   },
+   {
+    "name": "a row whose text does not come goes two minutes after a later text",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "Wait for me",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 91,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Wait for me",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "Never mind",
+      "second": 1798761660,
+      "at": 1798761690000,
+      "outcome": "new",
+      "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Wait for me",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "tox",
+        "text": "Never mind",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true
+       }
+      ],
+      "anchor": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B"
+     },
+     {
+      "do": "sweep",
+      "at": 1798761809999,
+      "rows": [
+       {
+        "who": "push",
+        "text": "Wait for me",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "tox",
+        "text": "Never mind",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true
+       }
+      ],
+      "anchor": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B"
+     },
+     {
+      "do": "sweep",
+      "at": 1798761810000,
+      "rows": [
+       {
+        "who": "tox",
+        "text": "Never mind",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true
+       }
+      ],
+      "anchor": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B"
+     }
+    ]
+   },
+   {
+    "name": "an earlier text leaves a row",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "Later words",
+      "ts": 1798761660,
+      "at": 1798761690000,
+      "bytes": 91,
+      "outcome": "row",
+      "h": "t:2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Later words",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "Earlier words",
+      "second": 1798761600,
+      "at": 1798761750000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "Earlier words",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       },
+       {
+        "who": "push",
+        "text": "Later words",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "sweep",
+      "at": 1798763430000,
+      "rows": [
+       {
+        "who": "tox",
+        "text": "Earlier words",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       },
+       {
+        "who": "push",
+        "text": "Later words",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   },
+   {
+    "name": "a stale preview puts nothing",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798934401000,
+      "bytes": 94,
+      "outcome": "stale",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a preview that says nothing puts nothing",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "  \n ",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 84,
+      "outcome": "empty",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a delete for everyone takes a row away",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 94,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "delete",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "at": 1798765230000,
+      "outcome": "gone",
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798786830000,
+      "bytes": 94,
+      "outcome": "marked",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a delete for everyone that comes before its preview leaves nothing to put",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "delete",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "at": 1798761630000,
+      "outcome": "none",
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798761600,
+      "at": 1798765230000,
+      "bytes": 94,
+      "outcome": "marked",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+      "b": "On my way",
+      "ts": 1798761660,
+      "at": 1798765290000,
+      "bytes": 89,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "On my way",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a late preview without h of a text that came puts nothing once",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "text",
+      "text": "On my way",
+      "second": 1798761600,
+      "at": 1798761630000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "On my way",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "On my way",
+      "ts": 1798761600,
+      "at": 1798761660000,
+      "bytes": 89,
+      "outcome": "came",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "On my way",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "push",
+      "pid": "1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+      "b": "On my way",
+      "ts": 1798761690,
+      "at": 1798761750000,
+      "bytes": 89,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "On my way",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       },
+       {
+        "who": "push",
+        "text": "On my way",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "text",
+      "text": "On my way",
+      "second": 1798761690,
+      "at": 1798761810000,
+      "outcome": "words",
+      "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "On my way",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       },
+       {
+        "who": "tox",
+        "text": "On my way",
+        "hash": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B",
+        "unread": true
+       }
+      ],
+      "anchor": "2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B"
+     }
+    ]
+   },
+   {
+    "name": "a key taken less than 49 hours ago counts",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761600,
+      "at": 1798761630000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "delete",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "at": 1798761630000,
+      "outcome": "gone",
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "sweep",
+      "at": 1798938029999,
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798768800,
+      "at": 1798938029999,
+      "bytes": 94,
+      "outcome": "marked",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a key taken 49 hours ago no longer counts",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761600,
+      "at": 1798761630000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "delete",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "at": 1798761630000,
+      "outcome": "gone",
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "sweep",
+      "at": 1798938030000,
+      "rows": [],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "See you at six",
+      "ts": 1798768800,
+      "at": 1798938030000,
+      "bytes": 94,
+      "outcome": "row",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a text of ours with its hash",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "own",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "text": "Hello",
+      "second": 1798761600,
+      "at": 1798761630000,
+      "rows": [
+       {
+        "who": "own",
+        "text": "Hello",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "Hello",
+      "ts": 1798761600,
+      "at": 1798761690000,
+      "bytes": 85,
+      "outcome": "held",
+      "h": "t:1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "own",
+        "text": "Hello",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": false
+       }
+      ],
+      "anchor": null
+     }
+    ]
+   },
+   {
+    "name": "a copy that comes again is today's copy",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761600,
+      "at": 1798761630000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     },
+     {
+      "do": "text",
+      "text": "See you at six",
+      "second": 1798761607,
+      "at": 1798761690000,
+      "outcome": "copy",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "tox",
+        "text": "See you at six",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   },
+   {
+    "name": "a text that matches no row is a new row and the row waits",
+    "sender": "5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E",
+    "steps": [
+     {
+      "do": "push",
+      "pid": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "b": "Are you home?",
+      "ts": 1798761600,
+      "at": 1798761630000,
+      "bytes": 93,
+      "outcome": "row",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Are you home?",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       }
+      ],
+      "anchor": null
+     },
+     {
+      "do": "text",
+      "text": "Are you there?",
+      "second": 1798761600,
+      "at": 1798761690000,
+      "outcome": "new",
+      "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+      "rows": [
+       {
+        "who": "push",
+        "text": "Are you home?",
+        "hash": null,
+        "unread": true,
+        "cut": false
+       },
+       {
+        "who": "tox",
+        "text": "Are you there?",
+        "hash": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A",
+        "unread": true
+       }
+      ],
+      "anchor": "1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A"
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -101,6 +101,11 @@ final class AirMessageMenu
         /** Of an album: every item of it is here (it can be forwarded whole; KHANDAQ, inbox #122). */
         boolean albumHere;
         /**
+         * KHANDAQ (task 57, NOT-06): a row from a push, which waits for its message (PushRows): Copy only, until its
+         * message takes it.
+         */
+        boolean pushRow;
+        /**
          * KHANDAQ (inbox #122): a photo, a video, a file or a voice note of its own (no album) whose bytes are here: it
          * can be forwarded (DESIGN-forward-multi.md section 3).
          */
@@ -140,6 +145,11 @@ final class AirMessageMenu
     static List<Item> items(final Facts facts)
     {
         final List<Item> items = new ArrayList<>();
+        if (facts.pushRow)
+        {
+            items.add(Item.COPY_TEXT);
+            return items;
+        }
         if (facts.canReply)
         {
             items.add(Item.REPLY);

@@ -211,7 +211,8 @@ final class GroupPhotoStoreTests: XCTestCase {
         // with topics the times of its rows (ForumTopicStoreTests), 59 since a text of a group keeps the whole it is a
         // part of (GroupWholeLiveTests), 60 since a row of a caption that came in the fields of a BEGIN keeps the row
         // of its file and the file the hash of the tail it came in (GroupBeginCaptionTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 60)
+        // KHANDAQ (task 57): 61 since a text of a person keeps whether it stands as a row from a push (PushRowsTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 61)
         let chat = try XCTUnwrap(manager.chat(withGroupChatIdHex: chatIdHex), "the group of the profile of schema 51 is gone")
         XCTAssertEqual(chat.uniqueIdentifier, "chat-51")
         XCTAssertEqual(chat.groupPhotoSetAt, 0)

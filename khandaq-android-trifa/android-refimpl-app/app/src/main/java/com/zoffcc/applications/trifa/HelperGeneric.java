@@ -4470,9 +4470,10 @@ public class HelperGeneric
             {
                 msgV3hash_hex_string = HelperGeneric.bytesToHex(msgV3hash_bin, 0, msgV3hash_bin.length);
 
+                // KHANDAQ (task 57, NOT-06): a row from a push with this hash is no copy of it: the text takes it below.
                 int got_messages = orma.selectFromMessage().tox_friendpubkeyEq(
                         HelperFriend.tox_friend_get_public_key__wrapper(friend_number)).directionEq(0).msg_idv3_hashEq(
-                        msgV3hash_hex_string).count();
+                        msgV3hash_hex_string).push_rowEq(PushRows.NONE).count();
 
                 // Log.i(TAG, "friend_message:friend:" + friend_number + " msgV3hash_hex_string:" + msgV3hash_hex_string +
                 //           " got_messages=" + got_messages);
@@ -4591,6 +4592,16 @@ public class HelperGeneric
             final long link_ms = HelperFiletransfer.friend_online_for_ms(m.tox_friendpubkey);
             DirectTextPlace.INCOMING.place(m, message_timestamp, link_ms, () -> HelperReply.quotedPlaceMs(m));
 
+            // KHANDAQ (task 57, NOT-06, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the row a push put in the
+            // chat for this text goes, and the text stands in its place as if it had just come, with what the person had
+            // of that row: read or unread, and no second notification (PushRows).
+            final Message taken = PushRows.take(m, PushPreviewSender.previewText(m.text), System.currentTimeMillis());
+            if (taken != null)
+            {
+                m.is_new = m.is_new && taken.is_new;
+                do_notification = false;
+            }
+
             long db_result = -1;
 
             if (MainActivity.message_list_activity != null)
@@ -4659,6 +4670,8 @@ public class HelperGeneric
             }
 
             schedule_dm_chat_refresh_for_friend(m.tox_friendpubkey, db_result);
+            // KHANDAQ (task 57): a row from a push of theirs that this text leaves goes two minutes after it.
+            PushRows.afterText(m.tox_friendpubkey);
         }
         else if (msg_type == 1)
         {

@@ -278,6 +278,10 @@ final class ProfileStore
             OnlineAsks.profileImported();
             markRestoredContacts(context);
         }
+        // KHANDAQ (task 57, NOT-06, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the texts' previews that came
+        // while the profile was closed go into their chats before Tox starts and before the first row is drawn
+        // (PushRows); never in the second space.
+        PushRows.importKept(context);
         String choice = ProfileAppearance.SYSTEM;
         try
         {

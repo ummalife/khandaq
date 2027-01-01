@@ -468,10 +468,14 @@ final class HelperMessageSeen
             this.rowId = rowId;
         }
 
-        /** Null for one of ours and for an item without an anchor: a text without a msgV3 id, a call note. */
+        /**
+         * Null for one of ours and for an item without an anchor: a text without a msgV3 id, a call note. KHANDAQ (task
+         * 57, NOT-06): and for a row from a push, whose sender still holds its message (PushRows).
+         */
         static Candidate of(final Message m)
         {
-            if (m == null || m.direction != 0 || HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m))
+            if (m == null || m.direction != 0 || HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m)
+                || PushRows.isPushRow(m))
             {
                 return null;
             }

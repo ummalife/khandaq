@@ -2229,6 +2229,7 @@
   "The request goes when «{1}» is back in «{2}».": "Запит вирушить, коли «{1}» повернеться в «{2}».",
   "The request was not sent. Try again.": "Запит не надіслано. Спробуйте ще раз.",
   "The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.": "Роздільна здатність вашої камери. Що вона вища, то чіткіше зображення отримують ваші контакти і то краще з’єднання потрібне для відеодзвінка.",
+  "The rest comes when {1} is online": "Решта надійде, коли {1} буде в мережі",
   "The restore finishes the next time Khandaq starts.": "Відновлення завершиться під час наступного запуску Khandaq.",
   "The screenshot couldn't be saved for sending. Try again.": "Не вдалося зберегти знімок екрана для надсилання. Спробуйте ще раз.",
   "The second space is ready. Lock Khandaq and enter its PIN to open it.": "Другий простір готовий. Заблокуйте Khandaq і введіть його PIN-код, щоб відкрити його.",

@@ -184,6 +184,7 @@
     <string name="air_failed_retry">Niet verstuurd. Opnieuw proberen</string>
     <string name="air_failed_retry_hint">Verstuurt het bericht opnieuw</string>
     <string name="air_entry_read_more">Meer lezen</string>
+    <string name="push_row_rest_comes">De rest komt als %1$s online is</string>
     <string name="air_entry_read_more_hint">Opent het hele bericht</string>
     <string name="air_long_text_title">Bericht</string>
     <string name="air_chat_dossier_hint">Opent het dossier: verbinding, sleutel</string>

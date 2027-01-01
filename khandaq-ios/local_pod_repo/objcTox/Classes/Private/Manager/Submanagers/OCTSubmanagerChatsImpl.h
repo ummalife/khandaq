@@ -35,6 +35,9 @@ FOUNDATION_EXPORT void KQRecordFileDelivery(NSString *chatId, NSString *messageI
  * name and our clock.
  */
 - (NSMutableDictionary<NSString *, id> *)pushPreviewFieldsWithKind:(NSString *)kind;
+/// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the same, `ts` the second the text was
+/// written in (`second`); now for 0.
+- (NSMutableDictionary<NSString *, id> *)pushPreviewFieldsWithKind:(NSString *)kind second:(int64_t)second;
 
 /**
  * KHANDAQ (NET-02; docs/WAKE.md 5.6): the way this profile's calls to the push relay go, its core's (its manager's

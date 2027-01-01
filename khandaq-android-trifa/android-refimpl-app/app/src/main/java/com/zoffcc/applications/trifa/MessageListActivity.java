@@ -4824,7 +4824,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         is_selected = selected_messages.contains(message_.id);
         // KHANDAQ (redesign v2, C03 Select, 20.12.2026): the auto-delete timer's service line is nobody's message:
         // Select never picks it nor counts it (its row has no mark), as iOS leaves it out of editing (canEditRowAt).
-        if (!is_selected && AutoDeleteFriend.isLine(message_))
+        // KHANDAQ (task 57, NOT-06): nor a row from a push, which waits for its message (PushRows).
+        if (!is_selected && (AutoDeleteFriend.isLine(message_) || PushRows.isPushRow(message_)))
         {
             return false;
         }
@@ -5005,7 +5006,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                         // menu the bar comes at once, as before.
                         if (!AirMessagePopup.openDirect(context, v, message_))
                         {
-                            if (AutoDeleteFriend.isLine(message_))
+                            // KHANDAQ (task 57): nor does a row from a push, which Select never picks (PushRows).
+                            if (AutoDeleteFriend.isLine(message_) || PushRows.isPushRow(message_))
                             {
                                 // KHANDAQ (C03 Select, 20.12.2026): a service line has no Select: it lets go of the
                                 // choice it joined for its menu, and no bar comes.

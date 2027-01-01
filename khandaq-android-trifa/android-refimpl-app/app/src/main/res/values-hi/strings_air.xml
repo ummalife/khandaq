@@ -184,6 +184,7 @@
     <string name="air_failed_retry">नहीं भेजा गया। फिर से कोशिश करें</string>
     <string name="air_failed_retry_hint">मैसेज दोबारा भेजता है</string>
     <string name="air_entry_read_more">और पढ़ें</string>
+    <string name="push_row_rest_comes">बाकी हिस्सा %1$s के ऑनलाइन होने पर आएगा</string>
     <string name="air_entry_read_more_hint">पूरा मैसेज खोलता है</string>
     <string name="air_long_text_title">मैसेज</string>
     <string name="air_chat_dossier_hint">जानकारी पैनल खोलता है: कनेक्शन, कुंजी</string>

@@ -49,6 +49,10 @@ them; the system volume does the rest.
      system's per-app settings apply.
    - In the foreground it plays once, with whatever shows the message (the system notification or an
      in-app banner), never twice.
+   - A text a push told of (PUSH_PREVIEWS.md, "A text's preview in its chat"), on Android and
+     iOS: where the push showed nothing (Android: its chat open on screen; iOS: the app in front),
+     its row sounds once as it goes in, by rules 1 and 3, as the message would; the message that
+     takes the row plays nothing.
    - On the desktop it plays with the notification while the window is inactive or another chat is
      open. On Windows the toast is shown with `-silent` (SnoreToast, snore's hint "silent";
      inbox #85), so only the app's own sound plays, once.

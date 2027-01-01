@@ -47,6 +47,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// That text and its msgV3 hash, for the preview of a wake.
 @property (nonatomic, copy, nullable) NSString *waitingText;
 @property (nonatomic, copy, nullable) NSString *waitingHash;
+/// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the second that text was written in, its
+/// msgV3 second; 0 when none waits. Its preview says it (ts), so that the row it puts in stands at the text's time.
+@property (nonatomic, assign) int64_t waitingSecond;
 /// The address as kept (OCTFriend.pushToken).
 @property (nonatomic, copy, nullable) NSString *address;
 
@@ -72,7 +75,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSString *_Nullable (^ownKey)(void);
 /// The sealed preview fields (preview, pid) of a waiting text for the contact, or nil.
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> *_Nullable (^previewFields)(NSString *key, NSString *text,
-                                                                                            NSString *_Nullable hash);
+                                                                                            NSString *_Nullable hash, int64_t second);
 /// KHANDAQ (NOT-03, docs/WAKE.md W10): the call preview fields for the contact under the call's event id (sealed, with
 /// the hour of section 4), or nil.
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> *_Nullable (^callPreviewFields)(NSString *key,

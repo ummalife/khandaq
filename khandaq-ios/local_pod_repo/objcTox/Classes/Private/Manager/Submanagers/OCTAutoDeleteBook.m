@@ -590,7 +590,9 @@ static int64_t OCTADTimeOf(OCTMessageAbstract *message)
         return;
     }
     const BOOL theirs = message.senderUniqueIdentifier != nil;
-    OCTAutoDeleteEndPacket *end = theirs && ! message.messageCall
+    // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the end that waits for a text is its
+    // own, not the row from a push that stands for it: the text takes it when it comes.
+    OCTAutoDeleteEndPacket *end = theirs && ! message.messageCall && message.messageText.pushRow == 0
         ? [self pendingEndOfFriendKey:key anchor:OCTADAnchorOf(message) remove:YES] : nil;
     const int64_t expires = [OCTAutoDelete personEndOurs:! theirs
                                                   timeMs:OCTADTimeOf(message)

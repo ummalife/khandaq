@@ -172,6 +172,7 @@
     <string name="air_failed_retry">Tidak terkirim. Coba lagi</string>
     <string name="air_failed_retry_hint">Mengirim ulang pesan</string>
     <string name="air_entry_read_more">Selengkapnya</string>
+    <string name="push_row_rest_comes">Sisanya tiba saat %1$s online</string>
     <string name="air_entry_read_more_hint">Membuka seluruh pesan</string>
     <string name="air_long_text_title">Pesan</string>
     <string name="air_chat_dossier_hint">Membuka info: koneksi, kunci</string>

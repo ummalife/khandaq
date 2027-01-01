@@ -2179,6 +2179,7 @@
   "The request goes when «{1}» is back in «{2}».": "「{1}」が「{2}」に戻ると、リクエストが送信されます。",
   "The request was not sent. Try again.": "リクエストを送信できませんでした。もう一度お試しください。",
   "The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.": "カメラの解像度です。高いほど連絡先に届く映像は鮮明になり、ビデオ通話にはより良い接続が必要になります。",
+  "The rest comes when {1} is online": "残りは {1} がオンラインになると届きます",
   "The restore finishes the next time Khandaq starts.": "復元は次回Khandaqを起動したときに完了します。",
   "The screenshot couldn't be saved for sending. Try again.": "送信するスクリーンショットを保存できませんでした。もう一度お試しください。",
   "The second space is ready. Lock Khandaq and enter its PIN to open it.": "2つ目のスペースの準備ができました。Khandaqをロックし、そのPINを入力すると開きます。",

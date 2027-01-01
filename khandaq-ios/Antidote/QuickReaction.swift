@@ -177,8 +177,11 @@ final class QuickReaction: NSObject {
     @objc(takes:in:groupMayReact:choosing:)
     static func takes(_ message: OCTMessageAbstract?, in place: QuickReactionPlace, groupMayReact: Bool,
                       choosing: Bool) -> Bool {
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push takes no reaction:
+        // its text has not come, and a reaction names the text.
         guard let message = message, !message.isInvalidated, !choosing, message.messageCall == nil,
-              !message.groupSystemMessage, message.messageText != nil || message.messageFile != nil else {
+              !message.groupSystemMessage, message.messageText != nil || message.messageFile != nil,
+              (message.messageText?.pushRow ?? 0) == 0 else {
             return false
         }
         switch place {

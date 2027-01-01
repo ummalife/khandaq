@@ -163,7 +163,8 @@ final class GroupSystemPayloadTests: XCTestCase {
         // of (GroupWholeLiveTests), new properties nil and 0 on these rows; 60 since a row of a caption that came in
         // the fields of a BEGIN keeps the row of its file and the file the hash of the tail it came in
         // (GroupBeginCaptionTests), new properties nil on these rows.
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 60)
+        // KHANDAQ (task 57): 61 since a text of a person keeps whether it stands as a row from a push (PushRowsTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 61)
         let row = try XCTUnwrap(Self.systemRows(of: "chat-47", in: manager).first, "the system row of the profile of schema 47 is gone")
         XCTAssertEqual(row.messageText?.text, words)
         XCTAssertNil(row.messageText?.groupSystemPayload)

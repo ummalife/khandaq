@@ -184,6 +184,7 @@
     <string name="air_failed_retry">አልተላከም። እንደገና ሞክር</string>
     <string name="air_failed_retry_hint">መልእክቱን እንደገና ይልካል</string>
     <string name="air_entry_read_more">ሙሉውን አንብብ</string>
+    <string name="push_row_rest_comes">ቀሪው %1$s መስመር ላይ ሲሆን ይደርሳል</string>
     <string name="air_entry_read_more_hint">ሙሉውን መልእክት ይከፍታል</string>
     <string name="air_long_text_title">መልእክት</string>
     <string name="air_chat_dossier_hint">የመረጃ ገጹን ይከፍታል፦ ግንኙነት፣ ቁልፍ</string>

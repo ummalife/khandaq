@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 import javax.crypto.Cipher;
 import javax.crypto.Mac;
@@ -47,6 +49,7 @@ final class PushPreviewCrypto
     private static final byte[] AAD = ascii("khandaq push preview v1");
     private static final byte[] EVENT_LABEL = ascii("khandaq push event v1");
     private static final byte[] PRESENCE_LABEL = ascii("khandaq group presence v1");
+    private static final byte[] WAITING_TEXT_LABEL = ascii("khandaq waiting text id v1");
 
     /**
      * Conscrypt (Android 9 and later) knows the IETF ChaCha20-Poly1305 by the first name, the JDK that runs the
@@ -285,6 +288,30 @@ final class PushPreviewCrypto
         }
         final byte[] mac = hmac(key, EVENT_LABEL, eventKey.getBytes(StandardCharsets.UTF_8));
         return mac == null ? null : hex(mac, 0, EVENT_ID_CHARS / 2);
+    }
+
+    // ---- the id a text of ours waits under ----
+
+    /**
+     * KHANDAQ (task 57, LONG-TEXTS.md 4.3): the msgV3 id of a text of ours that has not left, the same at every attempt
+     * and every wake of it, also after a restart: HMAC-SHA256(M, "khandaq waiting text id v1" || P || the row's id ||
+     * its sent time), the row's id and its time as 8 bytes each, most significant first; 64 hex characters in upper
+     * case, as toxcore's ids are kept. M is this installation's own key, which never leaves it: the person, who knows
+     * both keys and about when it was written, cannot tell the id before it comes. Null without M, a well-formed key of
+     * the person or a row.
+     */
+    static String waitingTextId(final byte[] master, final byte[] friendPublicKey, final long rowId,
+                                final long sentTimestampMs)
+    {
+        if (master == null || master.length != KEY_BYTES || friendPublicKey == null
+            || friendPublicKey.length != PUBLIC_KEY_BYTES || rowId <= 0L)
+        {
+            return null;
+        }
+        final byte[] message = ByteBuffer.allocate(PUBLIC_KEY_BYTES + 16).put(friendPublicKey).putLong(rowId)
+                                         .putLong(sentTimestampMs).array();
+        final byte[] mac = hmac(master, WAITING_TEXT_LABEL, message);
+        return mac == null ? null : hex(mac).toUpperCase(Locale.ROOT);
     }
 
     // ---- helpers ----

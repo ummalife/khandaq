@@ -631,6 +631,7 @@ class ActiveSessionCoordinator: NSObject {
         ChatNotifications.Clock.shared.stop()
         ChatNotifications.PushMirror.shared.stop()
         AutoDeleteSweeper.shared.stop()
+        PushRowImport.shared.stop()
         // KHANDAQ (task 19C, NOT-09): no session, no Busy: a push rings again.
         AirOwnStatus.current = OCTToxUserStatus.none
         PushNameMirror.shared.stop()
@@ -672,6 +673,9 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): the messages whose end came go before the chat list or any
         // notification shows, and again whenever the app comes to the front.
         AutoDeleteSweeper.shared.start(chats: toxManager.chats)
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the texts pushes showed stand in their
+        // chats before the chat list shows, and again whenever the app comes to the front.
+        PushRowImport.shared.start(chats: toxManager.chats)
 
         switch InterfaceIdiom.current() {
             case .iPhone:

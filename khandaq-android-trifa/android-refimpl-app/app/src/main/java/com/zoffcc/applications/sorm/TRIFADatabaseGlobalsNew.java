@@ -422,6 +422,16 @@ public class TRIFADatabaseGlobalsNew
         return this;
     }
 
+    // KHANDAQ (task 57, NOT-06): the keys PushRows took before a moment, whose value is that moment in milliseconds
+    // written with 16 digits, so that the order of the text is the order of the number.
+    public TRIFADatabaseGlobalsNew valueLt(String value)
+    {
+        this.sql_where = this.sql_where + " and value<?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, value));
+        bind_where_count++;
+        return this;
+    }
+
     public TRIFADatabaseGlobalsNew valueNotEq(String value)
     {
         this.sql_where = this.sql_where + " and value<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

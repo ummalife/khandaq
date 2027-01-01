@@ -184,6 +184,7 @@
     <string name="air_failed_retry">نہیں گیا۔ فیر کوشش کرو</string>
     <string name="air_failed_retry_hint">سنیہا فیر گھلدا اے</string>
     <string name="air_entry_read_more">ہور پڑھو</string>
+    <string name="push_row_rest_comes">باقی حصہ %1$s دے آن لائن ہوݨ اُتے آوے گا</string>
     <string name="air_entry_read_more_hint">پورا سنیہا کھولدا اے</string>
     <string name="air_long_text_title">سنیہا</string>
     <string name="air_chat_dossier_hint">ویروا کھولدا اے: کنکشن، کنجی</string>

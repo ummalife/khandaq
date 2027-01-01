@@ -184,6 +184,7 @@
     <string name="air_failed_retry">ارسال نشد. تلاش دوباره</string>
     <string name="air_failed_retry_hint">پیام را دوباره ارسال می‌کند</string>
     <string name="air_entry_read_more">ادامهٔ مطلب</string>
+    <string name="push_row_rest_comes">بقیه وقتی %1$s آنلاین شود می‌رسد</string>
     <string name="air_entry_read_more_hint">کل پیام را باز می‌کند</string>
     <string name="air_long_text_title">پیام</string>
     <string name="air_chat_dossier_hint">پرونده را باز می‌کند: اتصال، کلید</string>

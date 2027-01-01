@@ -108,6 +108,13 @@
 @property (nullable) NSString *groupWholeWords;
 @property (nullable) NSData *groupWholeMap;
 
+/**
+ * KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a row from a push (OCTPushRowState): 0 for a
+ * text that came over Tox and for anything else, 1 for a row that says a whole text a push showed, 2 for one that says
+ * the start of its text. The text that comes over Tox takes the row in place and sets it to 0. Schema 61.
+ */
+@property NSInteger pushRow;
+
 @end
 
 RLM_ARRAY_TYPE(OCTMessageText)

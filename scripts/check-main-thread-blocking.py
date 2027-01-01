@@ -490,21 +490,31 @@ for table in sorted(SORM.glob("*.java")):
 reader_parts = {
     "shutdown": body(orma_db, r"public static void shutdown\(\)"),
     "init": body(orma_db, r"public static void init\(final int db_schema_version\)"),
+    "schema": body(orma_db, r"public static int open_schema\(\)"),
     "open": body(orma_db, r"static void open_reader\(final long generation\)"),
     "prepare": body(orma_db, r"static PreparedStatement prepare_read\(final String sql\)"),
     "single": body(orma_db, r"public static String run_query_for_single_result\(String sql_query\)"),
 }
 if not all(reader_parts.values()):
-    failures.append("sorm/OrmaDatabase.java: shutdown, init, the reader's open, prepare_read or "
+    failures.append("sorm/OrmaDatabase.java: shutdown, init, open_schema, the reader's open, prepare_read or "
                     "run_query_for_single_result not found - re-aim check 13")
 else:
     shutdown = reader_parts["shutdown"]
     if not (0 <= shutdown.find("close_reader();") < shutdown.find("sqldb.close()")):
         failures.append("sorm/OrmaDatabase.java: shutdown() no longer closes the reader before sqldb; it would read "
                         "a database closed, or one replaced since")
+    # 01.01.2027: init() opens the schema in open_schema() (the steps, the version written, the columns added), then
+    # the reader.
     init = reader_parts["init"]
-    if not (0 <= init.find("update_db(") < init.find("open_reader_later();")):
+    if not (0 <= init.find("open_schema();") < init.find("open_reader_later();")):
         failures.append("sorm/OrmaDatabase.java: init() opens the reader before the schema is final, or not at all")
+    schema = reader_parts["schema"]
+    lost = [call for call in ("run_schema_steps(", "update_db(", "add_missing_columns(") if call not in schema]
+    if lost:
+        failures.append(f"sorm/OrmaDatabase.java: open_schema() no longer calls {', '.join(lost)}: the reader init "
+                        "opens after it would read a schema that is not final")
+    elif schema.find("run_schema_steps(") > schema.find("update_db("):
+        failures.append("sorm/OrmaDatabase.java: open_schema() writes the version before the steps run")
     opener = reader_parts["open"]
     for needed, why in (('"wal".equalsIgnoreCase(', "only in WAL does a second connection read while a write runs"),
                         ("PRAGMA query_only = 1;", "the reader writes nothing"),

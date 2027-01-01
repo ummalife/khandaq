@@ -13,7 +13,7 @@ final class PushRowImport {
     static let shared = PushRowImport()
 
     /// The mark of this install in the app's own defaults, which go with the app while the keychain stays: without it
-    /// the kept previews are of an install before, and all go.
+    /// the kept previews that came before the app was installed (installedAt) are of an install before, and go.
     static let installedKey = "khandaq-push-rows/installed"
     /// What importKept says of a kept preview the main space's key does not open; it goes all the same.
     static let unopened = "unopened"
@@ -85,15 +85,31 @@ final class PushRowImport {
         PushRowImport.importKept(into: chats)
     }
 
-    /// At the start of a session the kept previews of PushRowStore.maxAgeMs ago go; on the first launch after an install
-    /// (no mark in `defaults`) all go.
-    static func purgeAtStart(defaults: UserDefaults = .standard, now: Date = Date()) {
-        guard defaults.bool(forKey: installedKey) else {
-            PushRowStore.removeAll()
+    /// At the start of a session the kept previews of PushRowStore.maxAgeMs ago go. At the first start without the mark
+    /// in `defaults`, after an install or after the update that brings the mark, those that came before the app was
+    /// installed (`installedAt`) go too, and those the push extension kept since stay; all go when that date is not
+    /// known.
+    static func purgeAtStart(defaults: UserDefaults = .standard, now: Date = Date(),
+                             installedAt: Date? = PushRowImport.installedAt()) {
+        if !defaults.bool(forKey: installedKey) {
+            if let installedAt = installedAt {
+                PushRowStore.removeCame(before: installedAt)
+            } else {
+                PushRowStore.removeAll()
+            }
             defaults.set(true, forKey: installedKey)
-            return
         }
         PushRowStore.removeExpired(now: now)
+    }
+
+    /// When the app was installed: the creation date of its Documents, which an install makes anew and an update keeps;
+    /// nil when it cannot be read.
+    static func installedAt(fileManager: FileManager = .default) -> Date? {
+        guard let documents = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first,
+              let attributes = try? fileManager.attributesOfItem(atPath: documents.path) else {
+            return nil
+        }
+        return attributes[.creationDate] as? Date
     }
 
     /// Puts every kept preview in through `chats`, the oldest first, and deletes it, whatever came of it; the row of

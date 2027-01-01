@@ -1489,6 +1489,14 @@ enum PushRowStore {
         }
     }
 
+    /// The kept previews that came before `date` go; one that came in its very ms stays.
+    static func removeCame(before date: Date) {
+        let beforeMs = milliseconds(date)
+        for item in items() where item.cameMs < beforeMs {
+            remove(pid: item.pid)
+        }
+    }
+
     /// The preview of `item` and the length of its plaintext, opened with `masterKey` as the extension opened it, as it
     /// came; nil when it does not open.
     static func open(_ item: Item, masterKey: Data?, allowedSenders: Data?) -> (preview: PushPreview, plaintextBytes: Int)? {

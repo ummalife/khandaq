@@ -286,8 +286,12 @@ anything can ask, and again as Tox starts.
 
 **Migrations** run inside the open of the database (`OrmaDatabase.run_schema_steps`, `com/zoffcc/applications/sorm/`):
 since Q9 (22.12.2026) each step in a transaction of its own, which writes the step's version too. A step that fails is
-rolled back and not counted: the version stays at the step before it, the steps after it wait, the open goes on, and
-the next start runs the step again. A kill in the middle of a step leaves it uncommitted, and SQLite rolls it back at
+rolled back and not counted: the version stays at the step before it, the steps after it wait, and the next start
+runs the step again. Since level C (docs/KEEP-HISTORY.md, 01.01.2027) the open stops there: once the failure is
+counted, `run_schema_steps` throws (`ERR:STEP:010`), and the start goes to the page of a profile that did not open.
+Before, the open went on at the version before, and the code of the new version wrote into columns and tables that
+were not there: the rows it stored then did not go in.
+A kill in the middle of a step leaves it uncommitted, and SQLite rolls it back at
 the next open. Before, each statement went by itself and the version was written once, at the end: a step that
 failed was only logged and never run again, and a kill ran every step again at the next start. What a kill left so,
 steps done under an older version, the steps meet again, and they repeat: a column that is there is not added again, an
@@ -296,10 +300,31 @@ table (a copy, a drop and a rename, in steps older than 10242) that a kill cut s
 before the first step. Nothing in the steps has to run outside a transaction; the PRAGMAs of the journal do, before the
 steps, and set the same values at every start. A step that failed two starts in a row runs the old way at the third,
 each statement by itself, one that fails logged (`ERR:STEP:005`) and passed over, and the step counted: a mistake in a
-step, or rows it did not expect, holds the steps after it for two starts, not until the next build. The count is kept
-outside the step's transaction (`orma_schema_failed_step`), the start that runs the step through drops it, and a kill
-counts nothing. The long work on old messages comes later, on the thread of Tox, in slices
+step, or rows it did not expect, holds the steps after it for two starts, not until the next build. Since level C it
+passes over an ALTER TABLE or a CREATE TABLE only when SQLite says that what it makes is there already ("duplicate
+column", "already exists"), and an update, an index or a trigger whatever the failure, as before; any other failure
+stops the open, as at the starts before; before, it counted the step without that column or table, for good. The
+count is kept outside the step's transaction (`orma_schema_failed_step`), the start that runs the step through drops
+it, and a kill counts nothing. The long work on old messages comes later, on the thread of Tox, in slices
 (`TrifaToxService.java:1160-1173`).
+
+**The version is never written lower** (level C, docs/KEEP-HISTORY.md, 01.01.2027). `set_new_db_version` writes
+neither `orma_schema` nor the highest version written, kept as `PRAGMA user_version`, below what is there, and the
+highest version first, in the transaction of the step: a failure after it takes it back with the step. The released
+builds before level C write their own version into `orma_schema` at every open, lower than a newer one, and never
+write `user_version`; the open takes the higher of the two, so that no step runs again when a newer build opens the
+database again. A newer build's database keeps its version, and the open of an older build with level C writes
+nothing of it (`update_db`). A database that says no version, whose tables hold rows and have the column of 10242
+(`Filetransfer.transfer_start_ts`), opens from 10242, a profile of Khandaq whose version went; rows without it
+are still refused. After the steps, the open adds the columns that the steps after 10242 add and the database
+lacks, as each step adds them (`add_missing_columns`): the builds before level C counted a step whose column did
+not go in. It gathers the statements of the steps and runs none of them; a column that does not go in fails the
+open. The steps that run again over a version a build before level C lowered leave the rows the app wrote since
+as they are, all but one: 10255 takes the role away from a file of the founder stored since, which shows the
+founder's role again once the founder is in the group, as the live role is asked first. 10249 makes muted for good
+only a chat whose old switch is on, and the app turns it on only with a mute for good (`ChatMuteStore`), so it
+needs no guard of `muted_until`: with one, a chat that a build before 10249 muted over a mute for a time would stay
+muted for the paths that read the switch and not for the others.
 
 **A version that does not read** (docs/KEEP-HISTORY.md, 01.01.2027) is no new database. `get_current_db_version`
 gives 0 only for a database with no `orma_schema`, a new one. Where the table is there and its read fails, or
@@ -538,7 +563,13 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   each statement, then run again by the next start: the same schema, the same rows. Also a rebuild of a table cut short
   by the old way (10241), a new profile (the schema the old way gave it), a version table with no row, and a step that
   fails at every start: two starts stop at it, the third runs it the old way and the rest after it, and a kill counts
-  no failure.
+  no failure. Level C (01.01.2027): a step that fails on a column, an update or an index stops the open with none of
+  its columns, and the next start goes on; the old way stops at a column or a table it cannot make and passes over
+  one that is there and an update; a newer database keeps its version and runs no step; a version is never written
+  lower; a database an older build lowered runs no step again; the highest version goes back with a step that
+  fails; the steps run again from each released version change no row the app wrote; a profile whose version went
+  opens from 10242, rows without its column still open nothing; a column a step passed over is added at the next
+  open, one that cannot be added stops it, and an open with every column writes nothing but the version.
 - `IdentityRulesTest` (Robolectric, commit 5), with a stand-in for the native library: the rules that guard the
   identity as the start runs them, the very same tests before commit 5 and after it. Only the anchor left: no Tox
   at all, the session may write nothing, the start is counted; a save of fewer than 32 bytes counts as none. No

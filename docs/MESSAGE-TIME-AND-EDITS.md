@@ -127,6 +127,10 @@ person's text (version 11, below), in the head of a reply to it (design/DESIGN.m
    a call line, a text of a group that came live and did not wait, or whose author's client sends no `02 69`, a text
    of an older client without the trailer): when it came here.
 
+A row from a push (docs/PUSH_PREVIEWS.md, "A text's preview in its chat") stands for a person's text that has not
+come yet. It is dated `min(ts, came)`, the second its preview says and never later than it came, and stands there as
+a text that came late stands (2.4.3). The text that takes it is dated and placed as a text that comes then.
+
 So a text written while its person was away, which came an hour later, says when it was written, in its bubble and
 in the row of the list alike. A clock of the author's that runs behind still dates a text that came late that far
 back, as nothing tells the two apart then; one that came live it no longer dates back (version 11: the choice of

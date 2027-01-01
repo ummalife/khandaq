@@ -110,8 +110,8 @@ API 28 names 20 fewer, `3gp2 f4v flv m2v` among them: a video on iOS, a file on 
 none of the 196 is both a movie and audio (an m4a is audio alone); `mkv`, which iOS has no type for, is a
 video by the list.
 
-**Event key `h`**, identical on both ends so the recipient can match a push to the message that
-arrives later over Tox:
+**Event key `h`**, identical on both ends so the recipient can match a push, and the row it put in
+its chat ("A text's preview in its chat"), to the message that arrives later over Tox:
 
 * text: `t:` + msgV3 hash (64 uppercase hex); omitted when the message has none
 * file: `f:` + the Tox file id (64 uppercase hex)
@@ -187,12 +187,14 @@ The extension cannot read the app's settings, so the app mirrors two of them int
 missing means `1`), and account `lang`, the app's language (`en`, `ru`, `ar` or `zh`; missing means
 the phone's language when the app speaks it, else English). The app's own notification of a message
 or a reaction is skipped when a delivered notification already carries its event key in `khq_ev`,
-or, for a group text, its mark in `khq_tm` (see "Group message wakes").
+or, for a group text, its mark in `khq_tm` (see "Group message wakes"). A text's preview of a person is
+also kept for the app, which puts it in its chat ("A text's preview in its chat").
 
 **Android `FirebaseMessagingService`.**
-* `khq_pv` present: decrypt; on success post the notification on the chat's own notification id
-  (so the message arriving later over Tox updates it rather than stacking a second one), unless that
-  chat is open in the foreground, then nudge Tox as today. On failure: the existing `WakePush` path.
+* `khq_pv` present: decrypt; on success keep a text's preview of a person for its chat ("A text's
+  preview in its chat"), then post the notification on the chat's own notification id (so the
+  message arriving later over Tox updates it rather than stacking a second one), unless that chat is
+  open in the foreground, then nudge Tox as today. On failure: the existing `WakePush` path.
 * `khq_rep=1` without `khq_pv`: nudge only, never the generic "A contact is trying to reach you".
 * Remember the event keys shown from pushes for 30 minutes; the Tox path skips its own alert for an
   event key already shown (it may still update the notification silently).
@@ -225,6 +227,98 @@ note was told as "📎 cff1995f235303b88c4ef..."). Android since #1870, iOS sinc
 
 A missing `n` falls back to the contact's local name if the platform has it, else "Khandaq". Arabic
 and Chinese follow the same table in the app's wording for those languages.
+
+### A text's preview in its chat
+
+Task 57 (NOT-06), 01.01.2027: a person's texts, on Android and iOS. A preview used to draw a notification and nothing
+else. The chat showed nothing until the message came over Tox, which needs its sender online at the same time, so a
+person who opened the chat from the notification found nothing there once the sender had gone offline or closed the
+app. Now a text's preview also puts the text in its chat, as a **row from a push**, and the message takes that row when
+it comes over Tox: one row, never two. A group's texts do not yet; the desktop gets no push.
+
+**Which previews.** One this device opens with its main space's key, from a contact on its list of allowed senders (a
+contact removed or blocked is not on it), of `k` = `text` to a person (no `gid`, no `gp`), with `h` = `t:` or without
+`h`, whose `b` says something, at most 48 hours old by `ts`. Nothing else puts a row, and everything notifies as
+before: voice, video, photo, file, an album, a forwarded file, a reaction, a call, anything of a group or of the second
+space (WAKE.md 2.1 P9). The level of notifications (Off included), a muted chat and the chat on the screen change what
+a notification shows, not what a chat holds.
+
+**Who can put a row.** Only the contact `sender_pubkey` names, and only in their own chat: a preview opens only with
+the `K` this device gave that contact over Tox (190/01), and ChaCha20-Poly1305 refuses anything else, so the relay, FCM
+and APNs can neither make a row nor change one. The row names its sender as the chat does, never by `n`.
+
+**Where a preview waits for its chat**: as it came, still sealed, with its sender's key and the moment it came, under
+its `khq_pid`; at most 128, the one that came first goes first.
+
+| Platform | Where it waits | When it goes into its chat |
+|---|---|---|
+| Android | app-private preferences `khandaq_push_rows`, written by `FirebaseMessagingService` before it looks at a call, a mute, the level or the chat on the screen; nothing while the second space runs | at once when the main space's profile is open, else as it next opens (`ProfileStore`), before Tox starts and before a chat draws a row |
+| iOS | the Keychain of this device, written by the notification service extension whatever it shows: service `org.khandaq.push.rows`, account the `khq_pid`, in the group it shares with the app, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` | as the main space's session starts, each time the app comes to the front, and at once for a push the app is handed itself, in front or woken behind |
+
+A preview leaves where it waited once it went into its chat or was dropped; one of a contact since removed or blocked
+does not open and is dropped. All go when the profile is deleted, and on iOS with Erase everything; on Android a deleted
+contact's go at once. iOS drops what waited more than 49 hours as a session starts, and everything at the first start
+after the app is installed, as a Keychain item outlives the app. None goes to another phone: Android keeps it out of
+every backup and transfer of the device, and on iOS it is a Keychain item of this device only, which no other device
+restores from a backup and no transfer takes. None is logged, and the words of a text are never written in the clear
+outside the profile.
+
+**The row.**
+
+1. **Words.** `b`, as the chat shows a text. The sender cuts `b` at 140 characters, or shorter to fit 900 bytes, and
+   adds nothing, so the row is **cut** when `b` has 140 characters as the sender counts them or the plaintext has more
+   than 836 bytes (within 64 bytes of the limit, where a cut may have happened), else whole. `b` holds no reply's
+   header and no mention block, so the row shows no quote; its message does.
+2. **Look.** The bubble of a text that came, with the clock of a message on its way beside its time. A cut row ends
+   with an ellipsis and, under it, "The rest comes when <name> is online", in each of the app's languages. Its menu
+   offers Copy alone, and it takes no reaction and no reply by a swipe until its message takes it.
+3. **Time.** `min(ts, came)`: the second its preview says, never later than it came (MESSAGE-TIME-AND-EDITS.md 2.4).
+4. **Key.** With `h` = `t:` the row holds that hash as its msgV3 id; without `h`, only its words.
+5. **Counts.** An unread message once, from when it goes in, as a text that comes then: in the chat list, the badge and
+   the unread line.
+6. **Nothing goes back for it.** No receipt, no read receipt (189), no reaction, and it is never the anchor of a read
+   receipt: its sender still holds the message, and a receipt would say it arrived.
+7. **Its sound.** None where its push showed a notification: the push alerted already. Where the push showed
+   nothing, the row sounds once as it goes in, as its message would sound coming then and by the same rules
+   (SOUNDS.md rules 1 and 3, a chat muted and the level of notifications included): on Android when its chat is
+   open on screen, on iOS when the app is in front. A push reaches the iOS app in front two ways; the first puts the
+   row in and sounds, the other finds the row and is silent. iOS keeps the row it put in ready to sound for at most
+   60 seconds; if its notifications see the row only later, it stays silent. The message that takes a row sounds
+   for nothing. A wake of the app does not count a row as its sender's message coming (iOS `PushWakeWatch`).
+8. **Auto-delete.** Its end is that of a message without an end of its own (AUTO-DELETE.md section 6, rule 6), counted
+   from its time; a row past its end does not go in.
+9. **Backup.** A backup never holds it (PROFILE-BACKUP.md section 5).
+
+**One row, never two.** A preview puts no row when:
+
+1. its chat holds a row with its hash, whatever the direction;
+2. its key, `t:` and the hash or, without `h`, its `khq_pid`, was taken in the last 49 hours (48 hours of `ts` and an
+   hour for clocks that differ): by a text that came over Tox, by a delete for everyone from its sender (187), or by a
+   preview of it that went in or was dropped. So no row comes from a push after its message, also once that message
+   was deleted here, nor again from the relay;
+3. it has no `h`, and a text of its sender that came over Tox said its words. That uses the mark up, so that the next
+   preview that says the same is a row again.
+
+The relay's silent repeat carries no preview. Two texts with the same words and no `h` make two rows, which their
+messages take oldest first. Opening a chat again puts nothing in.
+
+**Its message takes it.** A text of that contact that comes over Tox takes the row that holds its hash, else the
+oldest row of that sender whose words it says: the row's words on one line are the text's first 140 characters on one
+line, as the chat shows them or as they came; a cut row's words are their start. So a text sent again under a new hash
+with the same words is still one row. The text stands where a text that came then stands (MESSAGE-TIME-AND-EDITS.md
+2.4.3), with its own words, time, hash and end, and keeps what the person had of the row: read or unread, no second
+unread, no second notification or sound whatever window the marks keep, no second line in the chat list. Its receipts
+go as for any text. Android deletes the row and stores the text; iOS writes the text into the row.
+
+**A row whose message does not come** goes, without a word, 2 minutes after a text of its sender with a later time
+came over Tox: its text was deleted or changed while it waited, or had no `h` and its words came otherwise. A
+contact's texts go in the order they were written (LONG-TEXTS.md 4.1). Until then it stays as long as the chat's timer
+allows, however long the sender is away. A delete for everyone (187) of its hash takes it as it takes any row.
+
+**What the senders do.** iOS: `ts` of a text's preview is the text's own second, as Android and the desktop send it;
+until 01.01.2027 it was the moment the wake went. Android: a waiting text goes under one id, the same at every attempt
+and in every wake, so each of its wakes carries `h`; a delete for everyone of a text that never left, or Cancel of it
+in the In transit tray, names that id and goes as the delete of a text that went goes.
 
 ### A call
 

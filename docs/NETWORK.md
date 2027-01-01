@@ -18,7 +18,7 @@ person asks for it (see [Desktop update check](#desktop-update-check)).
 │  Public Tox DHT bootstrap nodes (nodes.tox.chat)      │
 └──────────────────────────────────────────────────────┘
 
-       │ wake only (no message body)
+       │ wake, with a preview sealed for the recipient
        ▼
 ┌──────────────────────┐
 │ push.khandaq.org     │  ──► FCM / APNs ──► offline device

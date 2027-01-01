@@ -242,7 +242,9 @@ A member's own timer in a group has **no packet**: the others learn it from the 
    end is `min(time, arrived) + period`, `time` the message's own (a text its msgV3 stamp, a file and a call line the
    time the client gives them). When a change is taken later, every message of the chat that is still here and has no
    end of its own is judged again by this rule: so our messages written before we learned of a change made before
-   them go as the contact's copies of them go.
+   them go as the contact's copies of them go. A row from a push (docs/PUSH_PREVIEWS.md, "A text's preview in its
+   chat") is such a message, its time `min(ts, came)`; the text that takes it gets its own end, as a text that comes
+   does.
 7. **Saved Messages** never.
 8. **When the device deletes it:** at its end, by the clock of the system, while the app runs (one timer for the
    nearest end of the profile, set again after each change); at each start, before the chat list or any notification
@@ -269,7 +271,8 @@ device deletes its own copy.
    time of its last change (the owner, 13.12.2026); a file the person moved, renamed or changed is theirs.
 3. **Its notification**, withdrawn if it is still shown (Android by the notification's id, iOS
    `removeDeliveredNotifications`, the desktop its own popup and the count of the tray). A push preview the phone
-   showed while the app was not running goes when the app next runs.
+   showed while the app was not running goes when the app next runs, and so does a preview that waits for its chat
+   (docs/PUSH_PREVIEWS.md, "A text's preview in its chat").
 4. **Search**, the files and media of the chat (MSG-14), the chat list (its row shows the newest message still here,
    as after a delete, ChatListAfterDeleteTest), the unread count, the unread line, the marks of reactions (MSG-23) and
    mentions (GRP-15), the place a chat opens at (MSG-25: the nearest message still here). On both phones also the In

@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
@@ -44,6 +45,14 @@ import static org.junit.Assert.fail;
  * old way ran each statement by itself and wrote the version at the end: a kill left steps done under the old version,
  * which the next start runs again. A step that fails at every start holds the steps after it for two starts; the third
  * runs it the old way, and the rest in transactions again.
+ *
+ * <p>KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027), level C: a step that fails stops the open, at any start: the steps
+ * throw, init with them, and the start goes to the page of a profile that does not open (ProfileStore.notOpened), so
+ * the code of a version never writes into a column its step did not make. The old way passes over a statement that
+ * makes a table or a column only when SQLite says it is there already. The version is never written lower, and the
+ * highest one written is kept where older builds write nothing (PRAGMA user_version), so the steps a newer build did
+ * do not run again after an older build wrote its own. A profile whose version went opens from FIRST when its tables
+ * have the column of FIRST, and a column of a step that the database lacks is added at the open (open_schema).
  *
  * <p>The SQLite of Android (NATIVE): Robolectric's LEGACY one, its default on Windows, makes no index on an
  * expression, and step 10256 makes one.
@@ -158,9 +167,10 @@ public class OpenCutShortTest
                     throw new IllegalStateException("database or disk is full");
                 }
             });
-            final int at = OrmaDatabase.run_schema_steps(FIRST, last);
+            // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the open stops there
+            stops(what, () -> OrmaDatabase.run_schema_steps(FIRST, last));
+            final int at = version(db);
             assertTrue(what, at < last);
-            assertEquals(what, at, version(db));
             assertEquals(what, (at + 1) + ":1", failedStep(db));
             same(what, after.get(at), uncounted(dump(db)));
             db = reopen(db, file);
@@ -170,34 +180,30 @@ public class OpenCutShortTest
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the open of a start whose step fails stops (init throws), with the
+     * version of the step before and none of the columns the step adds, at its first statement as at a statement after
+     * its columns: an update, an index. Before, the open went on at the version before, and the code of the new version
+     * wrote into columns that were not there: the rows it stored then did not go in. The next start, with nothing
+     * failing, runs the step and goes on.
+     */
     @Test
-    public void the_end_of_the_open_keeps_the_version_that_a_failed_step_left() throws Exception
+    public void a_step_that_fails_on_a_column_stops_the_open_and_the_next_start_goes_on()
     {
-        // init: run_schema_steps, then update_db, which writes the app's version only once every step went through
-        final Field app = OrmaDatabase.class.getDeclaredField("THIS_DB_SCHEMA_VERSION");
-        app.setAccessible(true);
-        final int appBefore = app.getInt(null);
-        app.setInt(null, last);
-        try
-        {
-            final SQLiteDatabase db = open(copy(base), sql -> {
-                if (sql.contains("muted_until"))
-                {
-                    throw new IllegalStateException("database or disk is full");
-                }
-            });
-            final int at = OrmaDatabase.run_schema_steps(FIRST, last);
-            assertEquals("10249 adds muted_until", 10248, at);
-            assertEquals(at, OrmaDatabase.update_db(at));
-            assertEquals(at, version(db));
-            OrmaDatabase.sqldb = SqliteJdbcForTest.forSteps(db, NOTHING);
-            assertEquals(last, OrmaDatabase.update_db(OrmaDatabase.run_schema_steps(at, last)));
-            assertEquals(last, version(db));
-        }
-        finally
-        {
-            app.setInt(null, appBefore);
-        }
+        failsThenGoesOn("ADD COLUMN muted_until", 10249, "FriendList.muted_until");
+    }
+
+    @Test
+    public void a_step_that_fails_on_an_update_stops_the_open_and_leaves_none_of_its_columns()
+    {
+        failsThenGoesOn("UPDATE FriendList SET muted_until", 10249, "FriendList.muted_until", "GroupDB.muted_until",
+                        "ConferenceDB.muted_until");
+    }
+
+    @Test
+    public void a_step_that_fails_on_an_index_stops_the_open_and_leaves_none_of_its_columns()
+    {
+        failsThenGoesOn("index_push_row_on_Message", 10267, "Message.push_row");
     }
 
     @Test
@@ -219,7 +225,9 @@ public class OpenCutShortTest
         SQLiteDatabase db = open(file, broken);
         for (int start = 1; start <= 2; start++)
         {
-            assertEquals("start " + start, BROKEN - 1, OrmaDatabase.run_schema_steps(version(db), last));
+            // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the open of each stops
+            final int from = version(db);
+            stops("start " + start, () -> OrmaDatabase.run_schema_steps(from, last));
             assertEquals("start " + start, BROKEN - 1, version(db));
             assertEquals("start " + start, BROKEN + ":" + start, failedStep(db));
             db.close();
@@ -388,6 +396,282 @@ public class OpenCutShortTest
         assertEquals("", failedStep(db));
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the old way, at the third start of a step that fails at every start,
+     * passes over a statement that adds a column only when SQLite says the column is there. Any other failure of it
+     * stops the open, as at the starts before: before, the step was counted without its column, for good, and the rows
+     * the code wrote into that column did not go in.
+     */
+    @Test
+    public void the_old_way_stops_the_open_at_a_column_it_cannot_add()
+    {
+        final SQLiteDatabase db = oldWayStops(BROKEN, "written_timestamp");
+        assertFalse("the column of the step", columns(db, "GroupMessage").contains("written_timestamp"));
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): as a column, a table: the one of ChatBadgeBook, of 10251. */
+    @Test
+    public void the_old_way_stops_the_open_at_a_table_it_cannot_make()
+    {
+        final SQLiteDatabase db = oldWayStops(10251, "CREATE TABLE IF NOT EXISTS `" + ChatBadgeBook.TABLE + "`");
+        assertEquals("the table of 10251 was made", 0, AppSchemaForTest.number(
+                db, "SELECT count(*) FROM sqlite_master WHERE name = ?", ChatBadgeBook.TABLE));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): what the old way still passes over: a table SQLite says is there, and
+     * an update, an index or a trigger that fails, whatever the failure, as before. The step is counted, and the open
+     * goes on to the last version.
+     */
+    @Test
+    public void the_old_way_passes_over_a_table_that_is_there_and_an_update_as_before()
+    {
+        oldWayPasses(10251, "CREATE TABLE IF NOT EXISTS `" + ChatBadgeBook.TABLE + "`",
+                     "table " + ChatBadgeBook.TABLE + " already exists");
+        oldWayPasses(10249, "UPDATE FriendList SET muted_until", "database or disk is full");
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): an older build that opens a database of a newer one runs no step and
+     * writes no version: before, it wrote its own, lower, and the newer build, back, ran again every step after it.
+     */
+    @Test
+    public void a_newer_database_keeps_its_version_and_runs_no_step()
+    {
+        final File file = copy(base);
+        SQLiteDatabase db = open(file, NOTHING);
+        assertEquals(last, openSchema(last));
+        // what a newer build with level C leaves: its version, in orma_schema and as the highest one
+        db.execSQL("update orma_schema set db_version='" + (last + 3) + "'");
+        db.execSQL("PRAGMA user_version = " + (last + 3));
+        final List<String> before = dump(db);
+        db.close();
+        final List<String> writes = new ArrayList<>();
+        db = open(file, writes::add);
+        final int at = openSchema(last);
+        assertEquals("the version a newer build wrote", last + 3, version(db));
+        assertEquals("the highest version", last + 3, userVersion(db));
+        assertEquals("what the open of the older build wrote", Collections.emptyList(), writes);
+        assertEquals(last + 3, at);
+        same("a newer database", before, dump(db));
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the version of the schema is never written lower. */
+    @Test
+    public void a_version_is_never_written_lower()
+    {
+        final SQLiteDatabase db = open(copy(base), NOTHING);
+        assertEquals(last, openSchema(last));
+        final long highest = userVersion(db);
+        OrmaDatabase.set_new_db_version(FIRST);
+        assertEquals("a version lower than the database's", last, version(db));
+        assertEquals("the highest version", highest, userVersion(db));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the released builds before level C write their own version at every
+     * open, lower than a newer one (update_db). The highest version written is kept where they write nothing, PRAGMA
+     * user_version, and the open takes the higher of the two: no step runs again. Before, the steps after the older
+     * build's version ran again; 10255, run again, took the role of the founder's file stored since.
+     */
+    @Test
+    public void a_database_an_older_build_lowered_runs_no_step_again()
+    {
+        final File file = copy(base);
+        SQLiteDatabase db = open(file, NOTHING);
+        assertEquals(last, openSchema(last));
+        // a file of the founder, stored since 10255 with the founder's role, 0
+        db.execSQL("UPDATE GroupMessage SET TRIFA_MESSAGE_TYPE = 1, direction = 0, tox_group_peer_role = 0"
+                   + " WHERE TRIFA_MESSAGE_TYPE = 2");
+        final List<String> before = dump(db);
+        // the open of 0.2.111, a released build at 10252
+        db.execSQL("update orma_schema set db_version='10252'");
+        db.close();
+        final List<String> writes = new ArrayList<>();
+        db = open(file, writes::add);
+        assertEquals(last, openSchema(last));
+        final List<String> steps = new ArrayList<>();
+        for (final String write : writes)
+        {
+            if (!versionOnly(write))
+            {
+                steps.add(write);
+            }
+        }
+        assertEquals("no step ran again", Collections.emptyList(), steps);
+        assertEquals(last, version(db));
+        same("a database an older build lowered", before, dump(db));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the highest version is written in the transaction of the step, before
+     * its version in orma_schema: a step that fails after it takes it back with the rest of the step.
+     */
+    @Test
+    public void the_highest_version_goes_back_with_a_step_that_fails()
+    {
+        final SQLiteDatabase db = open(copy(base), sql -> {
+            if (sql.trim().toLowerCase(Locale.ROOT).startsWith("update orma_schema") && sql.contains(BROKEN + "'"))
+            {
+                throw new IllegalStateException("database or disk is full");
+            }
+        });
+        try
+        {
+            OrmaDatabase.run_schema_steps(FIRST, last);
+        }
+        catch (IllegalStateException stopped)
+        {
+            // the open stops there (a_step_that_fails_on_a_column_stops_the_open_and_the_next_start_goes_on)
+        }
+        assertEquals("the step's version went back with it", BROKEN - 1, version(db));
+        assertEquals("the highest version went back with the step", BROKEN - 1, userVersion(db));
+        assertFalse("the column of the step went back with it",
+                    columns(db, "GroupMessage").contains("written_timestamp"));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the steps run again over a database at the last version, from each
+     * released version, as after a lower version a build before level C wrote, change none of the rows the app wrote:
+     * chats muted for a time, for a time now gone, for good and not at all, as ChatMuteStore writes them (the old
+     * switch on only with a mute for good). 10249 makes muted for good only a chat whose old switch is on, so it needs
+     * no guard of muted_until: with one, a chat a build before 10249 muted over a mute for a time would keep its switch
+     * on with a time, muted for the paths that read the switch and not for the others.
+     */
+    @Test
+    public void steps_run_again_from_each_released_version_change_no_row_the_app_wrote()
+    {
+        final File written = copy(base);
+        final SQLiteDatabase db = open(written, NOTHING);
+        assertEquals(last, OrmaDatabase.run_schema_steps(FIRST, last));
+        // the first row of each: muted for a time, for a time now gone, for good; the second not muted
+        db.execSQL("UPDATE FriendList SET notification_silent = 0, muted_until = 1900000000"
+                   + " WHERE notification_silent = 1");
+        db.execSQL("UPDATE GroupDB SET notification_silent = 0, muted_until = 1700000000"
+                   + " WHERE notification_silent = 1");
+        db.execSQL("UPDATE ConferenceDB SET notification_silent = 1, muted_until = 2147483647"
+                   + " WHERE notification_silent = 1");
+        for (final String table : new String[]{"FriendList", "GroupDB", "ConferenceDB"})
+        {
+            db.execSQL("UPDATE " + table + " SET notification_silent = 0, muted_until = 0"
+                       + " WHERE notification_silent = 2");
+        }
+        db.execSQL("PRAGMA user_version = 0");
+        final List<String> before = dump(db);
+        db.close();
+        // the schema versions of the released builds, from 0.2.0-beta.1 to 0.2.119
+        for (final int released : new int[]{10242, 10243, 10245, 10246, 10247, 10248, 10250, 10251, 10252, 10257,
+                                             10258})
+        {
+            final SQLiteDatabase again = open(copy(written), NOTHING);
+            again.execSQL("update orma_schema set db_version='" + released + "'");
+            assertEquals("released " + released, last, OrmaDatabase.run_schema_steps(released, last));
+            same("released " + released, before, dump(again));
+            again.close();
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): a database whose tables hold rows and that says no version, as a kill
+     * between the two statements that make orma_schema left it under the builds before Q9, is a profile of Khandaq when
+     * its tables have the column of FIRST: it opens from FIRST, the steps after it repeatable, and keeps every row.
+     * Before, the steps from 0 refused it and the profile did not open.
+     */
+    @Test
+    public void a_profile_whose_version_went_opens_from_the_first_khandaq_schema()
+    {
+        final List<String> whole = whole();
+        final SQLiteDatabase db = open(copy(base), NOTHING);
+        assertEquals(last, OrmaDatabase.run_schema_steps(FIRST, last));
+        db.execSQL("DELETE FROM orma_schema");
+        db.execSQL("PRAGMA user_version = 0");
+        final int at;
+        try
+        {
+            at = openSchema(last);
+        }
+        catch (IllegalStateException e)
+        {
+            throw new AssertionError("the open stopped: " + e.getMessage(), e);
+        }
+        assertEquals(last, at);
+        assertEquals(last, version(db));
+        same("a profile whose version went", whole, dump(db));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): rows, no version, and not the column of FIRST: no Khandaq made it,
+     * and the open stops with nothing written, as before.
+     */
+    @Test
+    public void rows_without_the_column_of_the_first_khandaq_schema_still_open_nothing()
+    {
+        final SQLiteDatabase db = open(copy(made(REBUILD - 1)), NOTHING);
+        db.execSQL("DELETE FROM orma_schema");
+        final List<String> before = dump(db);
+        stops("rows of before Khandaq", () -> openSchema(last));
+        same("rows of before Khandaq", before, dump(db));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the builds before level C counted a step whose column failed, at the
+     * third start since Q9 and at every start before it, and the column stayed out for good. The open adds a column of
+     * a step the database lacks, as its step adds it.
+     */
+    @Test
+    public void a_column_a_step_passed_over_is_added_at_the_next_open()
+    {
+        final File file = passedOver();
+        final SQLiteDatabase db = open(file, NOTHING);
+        assertEquals(last, openSchema(last));
+        assertTrue("the column 10253 adds is there", columns(db, "GroupMessage").contains("written_timestamp"));
+        assertEquals("as its step adds it", "INTEGER 1 0", column(db, "GroupMessage", "written_timestamp"));
+        assertEquals(2, AppSchemaForTest.number(db, "SELECT count(*) FROM GroupMessage WHERE written_timestamp = 0"));
+        assertEquals(last, version(db));
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): a column that is not there and does not go in stops the open. */
+    @Test
+    public void a_column_that_cannot_be_added_stops_the_open()
+    {
+        final File file = passedOver();
+        SQLiteDatabase db = open(file, sql -> {
+            if (sql.contains("ADD COLUMN written_timestamp"))
+            {
+                throw new IllegalStateException("database or disk is full");
+            }
+        });
+        stops("the column of 10253 did not go in", () -> openSchema(last));
+        assertFalse(columns(db, "GroupMessage").contains("written_timestamp"));
+        db = reopen(db, file);
+        assertEquals(last, openSchema(last));
+        assertTrue(columns(db, "GroupMessage").contains("written_timestamp"));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): to find the columns of the steps, the open gathers the statements of
+     * every step and runs none of them: an open with every column writes nothing but its version.
+     */
+    @Test
+    public void an_open_with_every_column_writes_nothing_but_the_version()
+    {
+        final File file = copy(base);
+        SQLiteDatabase db = open(file, NOTHING);
+        assertEquals(last, openSchema(last));
+        // the old switch on and no time, as a build before 10249 leaves a chat it mutes: 10249, run, would change it
+        db.execSQL("UPDATE FriendList SET muted_until = 0 WHERE notification_silent = 1");
+        final List<String> before = dump(db);
+        db.close();
+        final List<String> writes = new ArrayList<>();
+        db = open(file, writes::add);
+        assertEquals(last, openSchema(last));
+        for (final String write : writes)
+        {
+            assertTrue(write, versionOnly(write));
+        }
+        same("an open with every column", before, dump(db));
+    }
+
     /** A start that was not cut, every step after FIRST: what it leaves. */
     private List<String> whole()
     {
@@ -401,6 +685,218 @@ public class OpenCutShortTest
         assertEquals(-1L, AppSchemaForTest.number(
                 db, "SELECT tox_group_peer_role FROM GroupMessage WHERE TRIFA_MESSAGE_TYPE = 1"));
         return dump(db);
+    }
+
+    /**
+     * A start on a copy of {@code base} whose step {@code step} fails at the first statement that holds
+     * {@code failing}: its open stops, with the version of the step before, the step counted once and none of its
+     * {@code columns} (table.column); the next start, with nothing failing, goes on to the last version with them.
+     */
+    private void failsThenGoesOn(final String failing, final int step, final String... columns)
+    {
+        final File file = copy(base);
+        SQLiteDatabase db = open(file, sql -> {
+            if (sql.contains(failing))
+            {
+                throw new IllegalStateException("database or disk is full");
+            }
+        });
+        final String what = "step " + step + " fails at " + failing;
+        stops(what, () -> openSchema(last));
+        assertEquals(what, step - 1, version(db));
+        assertEquals(what, step + ":1", failedStep(db));
+        for (final String column : columns)
+        {
+            final String[] at = column.split("\\.");
+            assertFalse(what + ": " + column + " stayed", columns(db, at[0]).contains(at[1]));
+        }
+        db = reopen(db, file);
+        assertEquals(what + ", then the next start", last, openSchema(last));
+        assertEquals(what + ", then the next start", last, version(db));
+        assertEquals(what + ", then the next start", "", failedStep(db));
+        for (final String column : columns)
+        {
+            final String[] at = column.split("\\.");
+            assertTrue(what + ", then the next start: " + column, columns(db, at[0]).contains(at[1]));
+        }
+    }
+
+    /**
+     * The third start of a step that failed two starts in a row (its count set so), at the version before it: the
+     * statement that holds {@code failing} fails with no word that it is there already. The open stops, nothing of the
+     * step stays and the count goes on. Returns the database, still open.
+     */
+    private SQLiteDatabase oldWayStops(final int step, final String failing)
+    {
+        final File file = copy(base);
+        SQLiteDatabase db = open(file, NOTHING);
+        assertEquals(step - 1, OrmaDatabase.run_schema_steps(FIRST, step - 1));
+        countFailed(db, step, 2);
+        final List<String> before = dump(db);
+        db.close();
+        db = open(file, sql -> {
+            if (sql.contains(failing))
+            {
+                throw new IllegalStateException("database or disk is full");
+            }
+        });
+        final String what = "the old way, step " + step;
+        stops(what, () -> OrmaDatabase.run_schema_steps(step - 1, last));
+        assertEquals(what, step - 1, version(db));
+        assertEquals(what, step + ":3", failedStep(db));
+        same(what, uncounted(before), uncounted(dump(db)));
+        return db;
+    }
+
+    /**
+     * As oldWayStops, with the statement failing with {@code message}: passed over, the step counted and the open on to
+     * the last version.
+     */
+    private void oldWayPasses(final int step, final String failing, final String message)
+    {
+        final File file = copy(base);
+        SQLiteDatabase db = open(file, NOTHING);
+        assertEquals(step - 1, OrmaDatabase.run_schema_steps(FIRST, step - 1));
+        countFailed(db, step, 2);
+        db.close();
+        db = open(file, sql -> {
+            if (sql.contains(failing))
+            {
+                throw new IllegalStateException(message);
+            }
+        });
+        final String what = "the old way, step " + step + ", " + message;
+        assertEquals(what, last, OrmaDatabase.run_schema_steps(step - 1, last));
+        assertEquals(what, last, version(db));
+        assertEquals(what, "", failedStep(db));
+        db.close();
+    }
+
+    /** Counts {@code starts} starts in a row that failed the step {@code version}, as OrmaDatabase counts them. */
+    private static void countFailed(final SQLiteDatabase db, final int version, final int starts)
+    {
+        db.execSQL("CREATE TABLE " + COUNT + " (db_version INTEGER NOT NULL, starts INTEGER NOT NULL)");
+        db.execSQL("INSERT INTO " + COUNT + " (db_version, starts) VALUES (" + version + ", " + starts + ")");
+    }
+
+    /**
+     * A database at the last version without the column of 10253, as the builds before level C left it when its
+     * statement failed: the old way passed it over, and the version was written at the end.
+     */
+    private File passedOver()
+    {
+        final File file = copy(base);
+        final SQLiteDatabase db = open(file, sql -> {
+            if (sql.contains("written_timestamp"))
+            {
+                throw new IllegalStateException("database or disk is full");
+            }
+        });
+        oldWay(FIRST, last);
+        db.execSQL("update orma_schema set db_version='" + last + "'");
+        assertFalse(columns(db, "GroupMessage").contains("written_timestamp"));
+        db.close();
+        return file;
+    }
+
+    /**
+     * What init does with the schema once the database is open (OrmaDatabase.open_schema), the app at {@code app}: the
+     * version it leaves. Throws what the open throws.
+     */
+    private static int openSchema(final int app)
+    {
+        final Field field;
+        final int before;
+        try
+        {
+            field = OrmaDatabase.class.getDeclaredField("THIS_DB_SCHEMA_VERSION");
+            field.setAccessible(true);
+            before = field.getInt(null);
+            field.setInt(null, app);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(e);
+        }
+        try
+        {
+            return OrmaDatabase.open_schema();
+        }
+        finally
+        {
+            try
+            {
+                field.setInt(null, before);
+            }
+            catch (IllegalAccessException e)
+            {
+                throw new AssertionError(e);
+            }
+        }
+    }
+
+    /**
+     * An open that stops: what it runs throws, as init does then, and the start goes to the page of a profile that does
+     * not open (ProfileStore.notOpened).
+     */
+    private static void stops(final String what, final IntSupplier open)
+    {
+        final int at;
+        try
+        {
+            at = open.getAsInt();
+        }
+        catch (IllegalStateException stopped)
+        {
+            return;
+        }
+        fail(what + ": the open went on at " + at);
+    }
+
+    /** Whether a statement writes only the version: orma_schema's row, or the highest version (PRAGMA user_version). */
+    private static boolean versionOnly(final String sql)
+    {
+        final String statement = sql.trim().toLowerCase(Locale.ROOT);
+        return statement.startsWith("update orma_schema ") || statement.startsWith("insert into orma_schema ")
+               || statement.startsWith("pragma user_version");
+    }
+
+    /** The highest version of the schema the database was at (PRAGMA user_version). */
+    private static long userVersion(final SQLiteDatabase db)
+    {
+        return AppSchemaForTest.number(db, "PRAGMA user_version");
+    }
+
+    /** The names of the columns of {@code table}. */
+    private static List<String> columns(final SQLiteDatabase db, final String table)
+    {
+        final List<String> names = new ArrayList<>();
+        try (Cursor c = db.rawQuery("PRAGMA table_info(`" + table + "`)", null))
+        {
+            while (c.moveToNext())
+            {
+                names.add(c.getString(c.getColumnIndexOrThrow("name")));
+            }
+        }
+        return names;
+    }
+
+    /** A column of {@code table} as SQLite keeps it: its type, whether NOT NULL (1) and its default; "" if none. */
+    private static String column(final SQLiteDatabase db, final String table, final String name)
+    {
+        try (Cursor c = db.rawQuery("PRAGMA table_info(`" + table + "`)", null))
+        {
+            while (c.moveToNext())
+            {
+                if (name.equals(c.getString(c.getColumnIndexOrThrow("name"))))
+                {
+                    return c.getString(c.getColumnIndexOrThrow("type")) + " "
+                           + c.getInt(c.getColumnIndexOrThrow("notnull")) + " "
+                           + c.getString(c.getColumnIndexOrThrow("dflt_value"));
+                }
+            }
+        }
+        return "";
     }
 
     /** The database of a profile at {@code version}, its steps run as AppSchemaForTest runs them, two rows a table. */
@@ -493,14 +989,17 @@ public class OpenCutShortTest
         return to;
     }
 
-    /** A start on {@code file}: OrmaDatabase on it, each statement that writes seen by {@code beforeWrite} first. */
+    /**
+     * A start on {@code file}: OrmaDatabase on it, each statement that writes seen by {@code beforeWrite} first, and
+     * the reads of a plain statement there, as the open reads the version of the schema (OrmaDatabase.open_schema).
+     */
     private SQLiteDatabase open(final File file, final Consumer<String> beforeWrite)
     {
         final SQLiteDatabase db = SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READWRITE);
         opened.add(db);
         // A test needs no file kept safe from a power cut, and goes faster for it.
         db.execSQL("PRAGMA synchronous = OFF");
-        OrmaDatabase.sqldb = SqliteJdbcForTest.forSteps(db, beforeWrite);
+        OrmaDatabase.sqldb = SqliteJdbcForTest.forSteps(db, beforeWrite, NOTHING);
         return db;
     }
 

@@ -136,6 +136,12 @@ FOUNDATION_EXPORT const NSInteger kOCTKeepHistoryMaxUnfinishedAttempts;
 /// profile's database is never removed.
 + (BOOL)folderHoldsHistoryOfDatabaseAtPath:(NSString *)path NS_SWIFT_NAME(folderHoldsHistory(ofDatabaseAtPath:));
 
+/// Whether the entry `name` of the folder of the database `base` is kept there with its history, or is a side file of
+/// one: a copy of any kind, the copy an earlier build moved aside, the clone being taken back, the count of the tries,
+/// the file as it was before a compaction and the mark of a compaction. The database's key keeps the copies as it keeps
+/// the database, the rest hold no message; a start reads each as it was written (OCTSpaceFiles leaves them).
++ (BOOL)isKeptFileName:(NSString *)name base:(NSString *)base NS_SWIFT_NAME(isKeptFile(name:base:));
+
 /// Tests: the free bytes of a folder, nil for the volume's.
 + (void)setFreeBytesReaderForTesting:(nullable unsigned long long (^)(NSString *folder))reader;
 /// Tests: the build number, nil for the app's CFBundleVersion.

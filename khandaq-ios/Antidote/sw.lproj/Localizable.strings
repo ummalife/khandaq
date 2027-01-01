@@ -3994,3 +3994,12 @@
 
 /* Task 57: the line under a row from a push that says the start of a longer text; %@ is the name of the person */
 "chat_push_row_rest_comes" = "Sehemu iliyobaki itafika %@ akiwa mtandaoni";
+
+/* SYS-08 (docs/KEEP-HISTORY.md): the screen of a profile a newer version of the app wrote, under the title update_title_required */
+"keep_newer_body" = "Toleo jipya zaidi la Khandaq lilihifadhi gumzo zako, na toleo hili haliwezi kuzifungua. Hakuna kilichobadilishwa ndani yake. Sasisha Khandaq ili kuzifungua.";
+
+/* SYS-08: what the chat list says once when the profile's database did not open and was kept aside on the device */
+"keep_kept_notice" = "Gumzo zako za awali hazikuweza kufunguliwa, kwa hivyo Khandaq ilianza na orodha tupu. Zimehifadhiwa kwenye kifaa hiki.";
+
+/* SYS-08: what the chat list says once when the chats kept aside are back in the profile */
+"keep_restored_notice" = "Gumzo zako za awali zimerudi.";

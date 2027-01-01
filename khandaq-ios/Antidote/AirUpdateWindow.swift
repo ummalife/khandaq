@@ -322,39 +322,137 @@ final class AirUpdateRequiredController: AirScrollController {
 }
 
 /**
- KHANDAQ (docs/KEEP-HISTORY.md, D1): the screen of a profile whose database a newer version of the app wrote.
+ KHANDAQ (docs/KEEP-HISTORY.md, D1): the screen of a profile whose database a newer version of the app wrote, which
+ this version leaves as it is: what happened and what to do, the version of this app, Update on the ink button (the
+ TestFlight app, where the newer version is: UpdateFlow, D10) and Close. It writes nothing into the profile's folder.
+ As it shows, the start is marked as ended, as the sign-in page marks it, so that the app does not forget the profile
+ it signs in to (LaunchRecovery). When TestFlight does not open, a line says to open it.
  */
 final class AirKeepNewerController: AirScrollController {
     /// Update was pressed; failed(store) tells that the store did not open.
     var onUpdate: ((_ failed: @escaping (String) -> Void) -> Void)?
-    /// Close was pressed.
+    /// Close was pressed; the screen goes.
     var onClose: (() -> Void)?
 
     let shortVersion: String
     let updateButton = AirButton(style: .ink, title: String(localized: "update_update"))
     let note = AirKit.note("")
     let closeButton = AirButton(style: .normal, title: String(localized: "qr_close_button"))
+    /// Where Update and Close stand (AirUpdateFoot).
+    private(set) var foot: AirUpdateFoot!
 
     init(shortVersion: String) {
         self.shortVersion = shortVersion
         super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .fullScreen
+        isModalInPresentation = true
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The screen, its Update opening the store through `flow`, its Close calling `closed`.
+    /// Whether `error` is the stop of a start at a database a newer version wrote (objcTox, OCTKeepHistory).
+    static func isNewerDatabase(_ error: Error) -> Bool {
+        let error = error as NSError
+        return error.domain == kOCTManagerErrorDomain && error.code == OCTManagerInitError.databaseNewerThanApp.rawValue
+    }
+
+    /// The screen, Update opening the TestFlight app through `flow` (no profile is open here: nothing holds it);
+    /// `closed` runs once Close took it away.
     static func make(flow: UpdateFlow = .shared, closed: (() -> Void)? = nil) -> AirKeepNewerController {
-        return AirKeepNewerController(shortVersion: UpdateFlow.shortVersion)
+        let screen = AirKeepNewerController(shortVersion: UpdateFlow.shortVersion)
+        screen.onUpdate = { failed in
+            flow.openStore(channel: UpdatePolicy.testFlight, failed: failed)
+        }
+        screen.onClose = closed
+        return screen
+    }
+
+    /// The screen over `host` (make).
+    static func present(over host: UIViewController, closed: (() -> Void)? = nil) {
+        host.present(make(closed: closed), animated: true, completion: nil)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.accessibilityIdentifier = "keep.newer.screen"
+        AirUpdateLayout.addKeepNewerWords(shortVersion: shortVersion, to: self, identifier: "keep.newer")
+
+        updateButton.accessibilityIdentifier = "keep.newer.update"
+        updateButton.addTarget(self, action: #selector(updateTapped), for: .touchUpInside)
+        note.accessibilityIdentifier = "keep.newer.note"
+        note.isHidden = true
+        closeButton.accessibilityIdentifier = "keep.newer.close"
+        closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        foot = AirUpdateFoot(section: addSection(nil, views: [updateButton, note, closeButton]), of: self)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        navigationController?.setNavigationBarHidden(true, animated: false)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        foot.place()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        LaunchRecovery.markLaunchCompleted()
+    }
+
+    @objc private func updateTapped() {
+        onUpdate?({ [weak self] store in
+            guard let self = self else {
+                return
+            }
+            self.note.text = String(localized: "update_store_failed", store)
+            self.note.isHidden = false
+        })
+    }
+
+    @objc private func closeTapped() {
+        let closed = onClose
+        let presented: UIViewController = navigationController ?? self
+        guard let presenting = presented.presentingViewController else {
+            closed?()
+            return
+        }
+        presenting.dismiss(animated: true) {
+            closed?()
+        }
     }
 }
 
-/// KHANDAQ (docs/KEEP-HISTORY.md, D3 and D5): what the chat list says once of the history of the profile.
+/// KHANDAQ (docs/KEEP-HISTORY.md, D3 and D5): what the chat list says once of the history of the profile: kept aside
+/// or back in the chats. In the app, over the chat list, never as a notification of the system.
 enum KeepNotice {
+    /// How long the notice stays: two sentences to read.
+    static let seconds: TimeInterval = 8
+
     /// The words of the notice the profile kept, nil for none.
     static func text(for notice: String?) -> String? {
+        if notice == kOCTKeepHistoryNoticeKept {
+            return String(localized: "keep_kept_notice")
+        }
+        if notice == kOCTKeepHistoryNoticeRestored {
+            return String(localized: "keep_restored_notice")
+        }
         return nil
+    }
+
+    /// Takes the notice of the profile, once, and shows it over `host`. Under a lock it is not taken: it shows as the
+    /// lock goes (ChatListController), or the next time the chat list shows.
+    static func show(objects: OCTSubmanagerObjects?, in host: UIView) {
+        guard let objects = objects, !PinAuthorizationCoordinator.isUnderLock(host) else {
+            return
+        }
+        guard let words = text(for: objects.takeKeepNotice()) else {
+            return
+        }
+        AirToast.show(words, seconds: seconds, in: host)
     }
 }
 
@@ -508,6 +606,19 @@ private enum AirUpdateLayout {
             let heading: String? = words.notes == nil ? nil : String(localized: "update_whats_new")
             screen.addSection(heading, views: notes)
         }
+    }
+
+    /// KHANDAQ (docs/KEEP-HISTORY.md, D1): the words of the screen of a database a newer version wrote: the title of
+    /// the required screen, what happened and what to do, and the version of this app.
+    static func addKeepNewerWords(shortVersion: String, to screen: AirScrollController, identifier: String) {
+        let title = text(String(localized: "update_title_required"), role: .heading)
+        title.accessibilityTraits = UIAccessibilityTraitHeader
+        title.accessibilityIdentifier = identifier + ".title"
+        let body = text(String(localized: "keep_newer_body"), role: .body)
+        body.accessibilityIdentifier = identifier + ".body"
+        let version = AirKit.body(String(localized: "update_current", AirUpdateWords.leftToRight(shortVersion)))
+        version.accessibilityIdentifier = identifier + ".version"
+        screen.addSection(nil, views: [AirKit.column([title, body, version], spacing: KQSpace.x8)])
     }
 
     /// Words of a role of the type scale in ink, on as many lines as they take.

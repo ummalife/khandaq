@@ -26,6 +26,7 @@
 #import "OCTNgcHistoryCatchUp.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
+#import "OCTKeepHistory+Private.h"
 #import "OCTForumTopicPlaces.h"
 #import "OCTForumTopicBook.h"
 #import "OCTForumTopicRules.h"
@@ -47,6 +48,11 @@ static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrim
 static char kOCTRealmManagerQueueKey;
 /// KHANDAQ (GRP-16, task 48): the queue of the walk of the rows of groups stored before their labels.
 static char kOCTRealmManagerTopicWalkQueueKey;
+/// KHANDAQ (docs/KEEP-HISTORY.md): 1 from the first build that leaves a database of a schema above kCurrentSchemeVersion
+/// as it is and stops the start (OCTKeepHistory, -initWithDatabaseFileURL:encryptionKey:error:). Set once, beside the
+/// schema: tools/keep-history/check_store_schema.py records it for each build uploaded, and OCTKeepHistoryTests holds it
+/// to that behaviour.
+static const NSInteger kOCTKeepsNewerDatabase = 1;
 /// The pause between two writes of that walk, for the writes of the app.
 static const useconds_t kOCTTopicWalkPauseMicroseconds = 20000;
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
@@ -221,22 +227,60 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
 
 + (BOOL)keepsNewerDatabase
 {
-    return NO;
+    return kOCTKeepsNewerDatabase == 1;
 }
 
 + (NSString *)putBackUnfinishedCompactionAtURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
 {
-    return nil;
+    NSString *path = fileURL.path;
+    NSString *originalPath = [path stringByAppendingString:kOCTCompactionOriginalSuffix];
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSDictionary<NSFileAttributeKey, id> *original = [fileManager attributesOfItemAtPath:originalPath error:nil];
+    NSDictionary<NSFileAttributeKey, id> *current = [fileManager attributesOfItemAtPath:path error:nil];
+
+    if (! original || ! current || [current[NSFileSystemFileNumber] isEqual:original[NSFileSystemFileNumber]]) {
+        // Nothing to keep: no file of a compaction, the file itself, or no file it would replace.
+        OCTPutBackFileOfUnfinishedCompaction(path);
+        return nil;
+    }
+
+    NSString *folder = path.stringByDeletingLastPathComponent;
+    NSString *kept = [OCTKeepHistory nameForBase:path.lastPathComponent
+                                            kind:kOCTKeepHistoryKindKept
+                                            date:[NSDate date]
+                                        existing:[fileManager contentsOfDirectoryAtPath:folder error:nil] ?: @[]];
+    NSString *keptPath = [folder stringByAppendingPathComponent:kept];
+
+    if (link(path.fileSystemRepresentation, keptPath.fileSystemRepresentation) != 0) {
+        OCTLogWarn(@"compaction: the file a compaction left cannot be kept aside (errno %d); nothing is put back", errno);
+        return nil;
+    }
+    if (rename(originalPath.fileSystemRepresentation, path.fileSystemRepresentation) != 0) {
+        OCTLogWarn(@"compaction: the file as it was before a compaction was not put back (errno %d)", errno);
+        unlink(keptPath.fileSystemRepresentation);
+        return nil;
+    }
+    OCTLogWarn(@"compaction: the file as it was before a compaction is put back; the file it replaces is %@", kept);
+
+    NSError *markError = nil;
+
+    if (! [OCTKeepHistory writeValues:@{kOCTKeepHistoryFallbackKey : kept}
+                   intoDatabaseAtPath:path
+                        encryptionKey:encryptionKey
+                                error:&markError]) {
+        OCTLogWarn(@"compaction: the file put back does not name %@ (%@); a start takes it in as any copy", kept, markError);
+    }
+    return kept;
 }
 
 #pragma mark -  Lifecycle
 
-- (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey error:(NSError **)error
+- (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
 {
-    return [self initWithDatabaseFileURL:fileURL encryptionKey:encryptionKey];
+    return [self initWithDatabaseFileURL:fileURL encryptionKey:encryptionKey error:nil];
 }
 
-- (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
+- (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey error:(NSError **)error
 {
     NSParameterAssert(fileURL);
 
@@ -263,29 +307,72 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
     _topicWalk = [OCTRealmManagerTopicWalk new];
 
     __weak OCTRealmManager *weakSelf = self;
+    __block NSError *stopError = nil;
     dispatch_sync(_queue, ^{
         __strong OCTRealmManager *strongSelf = weakSelf;
 
+        NSString *path = fileURL.path;
+        NSArray<NSString *> *sideFilesMade = [OCTKeepHistory sideFilesMissingBesideDatabaseAtPath:path];
         NSError *realmError = nil;
         self->_realm = [OCTRealmManager createRealmWithFileURL:fileURL encryptionKey:encryptionKey error:&realmError];
 
         if (! self->_realm) {
-            // KHANDAQ (#6): the Realm DB is only the on-device CACHE of contacts/messages — the
-            // canonical friend list lives in the atomically-saved .tox file and is re-synced into a
-            // fresh Realm by -[OCTSubmanagerFriends configure] on every launch. A crash mid-write can
-            // leave the Realm file corrupt or unmigratable, so realmWithConfiguration returns nil; a
-            // nil realm then makes ALL contacts vanish from the UI ("контакты исчезли после краша").
-            // Recover by moving the bad file aside and creating a fresh Realm — friends reappear from
-            // .tox on this same launch. We RENAME rather than delete, so the old DB (e.g. message
-            // history) can still be recovered manually.
-            OCTLogError(@"Realm open failed (%@); moving corrupt DB aside and recreating", realmError);
+            // KHANDAQ (#6, docs/KEEP-HISTORY.md): the contacts come back from the save into a database made anew
+            // (-[OCTSubmanagerFriends configure]), the history only from the file it was in. A file a newer version
+            // wrote, or one that cannot be reached now, stays as it is and the start stops; a file that never opens
+            // goes aside under a name of its own, never over an earlier copy, and a start takes it back once it can.
+            const OCTKeepHistoryFailure failure = [OCTKeepHistory failureOfOpenOfDatabaseAtPath:path
+                                                                                  encryptionKey:encryptionKey
+                                                                                          error:realmError];
+            if (failure != OCTKeepHistoryFailureUnopenable) {
+                OCTLogError(@"Realm open failed (%@); the database stays as it is", realmError);
+                [OCTKeepHistory removeSideFiles:sideFilesMade];
+                stopError = [OCTKeepHistory stopErrorWithCode:failure == OCTKeepHistoryFailureNewer
+                             ? OCTManagerInitErrorDatabaseNewerThanApp : OCTManagerInitErrorDatabaseUnavailable
+                                              underlyingError:realmError];
+                return;
+            }
 
-            NSString *path = fileURL.path;
-            NSString *corruptPath = [path stringByAppendingPathExtension:@"corrupt"];
-            [[NSFileManager defaultManager] removeItemAtPath:corruptPath error:nil];
-            [[NSFileManager defaultManager] moveItemAtPath:path toPath:corruptPath error:nil];
+            NSError *asideError = nil;
+            NSString *kept = [OCTKeepHistory keepAsideDatabaseAtPath:path error:&asideError];
 
-            self->_realm = [OCTRealmManager createRealmWithFileURL:fileURL encryptionKey:encryptionKey error:nil];
+            if (! kept) {
+                OCTLogError(@"Realm open failed (%@); the database cannot go aside (%@) and stays as it is", realmError,
+                            asideError);
+                stopError = [OCTKeepHistory stopErrorWithCode:OCTManagerInitErrorDatabaseUnavailable underlyingError:realmError];
+                return;
+            }
+            OCTLogError(@"Realm open failed (%@); the database is kept aside as %@ and made anew", realmError, kept);
+
+            NSError *freshError = nil;
+            self->_realm = [OCTRealmManager createRealmWithFileURL:fileURL encryptionKey:encryptionKey error:&freshError];
+
+            if (! self->_realm) {
+                // The file goes back to its place, over what the failed open left there; a start tries again.
+                NSString *keptPath = [path.stringByDeletingLastPathComponent stringByAppendingPathComponent:kept];
+
+                if (rename(keptPath.fileSystemRepresentation, path.fileSystemRepresentation) != 0) {
+                    OCTLogError(@"the database stays aside as %@ (errno %d); a start takes it back", kept, errno);
+                }
+                stopError = [OCTKeepHistory stopErrorWithCode:OCTManagerInitErrorDatabaseUnavailable underlyingError:freshError];
+                return;
+            }
+
+            // The database made in place of the copy names it, which a start then takes back in its place, and the
+            // chat list tells once that the history was kept.
+            NSError *markError = nil;
+            [self->_realm beginWriteTransaction];
+            [@{kOCTKeepHistoryFallbackKey : kept, kOCTKeepHistoryNoticeKey : kOCTKeepHistoryNoticeKept}
+                enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+                OCTNgcKeyValue *row = [OCTNgcKeyValue new];
+                row.uniqueIdentifier = key;
+                row.value = value;
+                [self->_realm addOrUpdateObject:row];
+            }];
+
+            if (! [self->_realm commitWriteTransaction:&markError]) {
+                OCTLogError(@"the database made anew does not name %@ (%@); a start takes it in as any copy", kept, markError);
+            }
         }
 
         [strongSelf createSettingsStorage];
@@ -297,6 +384,14 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
             [self keepTopicTimesInBackground];
         }
     });
+
+    // KHANDAQ (docs/KEEP-HISTORY.md): no realm manager over a database left as it is.
+    if (stopError) {
+        if (error) {
+            *error = stopError;
+        }
+        return nil;
+    }
 
     // KHANDAQ (crash fix): a few legacy group-file helpers query via RLMObject CLASS methods
     // (`+objectsWithPredicate:`) which hit the DEFAULT Realm — not our encrypted `self.realm`. They run
@@ -706,8 +801,8 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
 + (BOOL)compactDatabaseIfNeededAtURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
 {
     NSString *path = fileURL.path;
-    // Before anything reads the file.
-    OCTPutBackFileOfUnfinishedCompaction(path);
+    // Before anything reads the file, keeping the file it replaces (docs/KEEP-HISTORY.md).
+    [self putBackUnfinishedCompactionAtURL:fileURL encryptionKey:encryptionKey];
 
     const unsigned long long sizeBefore = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil].fileSize;
 
@@ -4072,7 +4167,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
  * KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.8 rule 33): in a group the last in the order of the chat, where a
  * row of the history stands where it came, whatever time it says.
  */
-- (NSArray<RLMSortDescriptor *> *)lastMessageSortDescriptorsOfChat:(OCTChat *)chat
+static NSArray<RLMSortDescriptor *> *OCTLastMessageSortDescriptorsOfChat(OCTChat *chat)
 {
     if (chat.isGroup) {
         return [OCTMessageAbstract chatOrderSortDescriptorsAscending:YES];
@@ -4083,6 +4178,11 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     ];
 }
 
+- (NSArray<RLMSortDescriptor *> *)lastMessageSortDescriptorsOfChat:(OCTChat *)chat
+{
+    return OCTLastMessageSortDescriptorsOfChat(chat);
+}
+
 /**
  * KHANDAQ (30.12.2026, docs/CHATLIST-LINE.md rule 8): the last message of a chat with a person once some of its rows
  * are removed, `rows` all its rows left, sorted by lastMessageSortDescriptorsOfChat:. It is the one the adds left it
@@ -4091,12 +4191,24 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
  * after it do (docs/LONG-TEXTS.md 4.5). So: of the rows written after the newest of the person, the one that stands
  * last in the chat's order; the row written last when none was written after it. On the queue.
  */
-- (OCTMessageAbstract *)lastMessageOfPersonChatAmongRows:(RLMResults *)rows
+static OCTMessageAbstract *OCTLastMessageOfPersonChatAmongRows(RLMResults *rows)
 {
     NSNumber *theirs = [[rows objectsWhere:@"senderUniqueIdentifier != nil"] maxOfProperty:@"dateInterval"];
     RLMResults *since = theirs ? [rows objectsWhere:@"dateInterval > %@", theirs] : rows;
     return [since sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]].lastObject
         ?: rows.lastObject;
+}
+
+- (OCTMessageAbstract *)lastMessageOfPersonChatAmongRows:(RLMResults *)rows
+{
+    return OCTLastMessageOfPersonChatAmongRows(rows);
+}
+
++ (OCTMessageAbstract *)lastMessageOfChat:(OCTChat *)chat inRealm:(RLMRealm *)realm
+{
+    RLMResults *rows = [[OCTMessageAbstract objectsInRealm:realm where:@"chatUniqueIdentifier == %@", chat.uniqueIdentifier]
+                        sortedResultsUsingDescriptors:OCTLastMessageSortDescriptorsOfChat(chat)];
+    return chat.isGroup ? rows.lastObject : OCTLastMessageOfPersonChatAmongRows(rows);
 }
 
 - (OCTMessageAbstract *)addGroupSyncedMessageWithText:(NSString *)text

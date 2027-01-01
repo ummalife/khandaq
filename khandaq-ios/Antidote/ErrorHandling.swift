@@ -413,6 +413,13 @@ extension OCTManagerInitError {
             case .createToxBadFormat:
                 return (String(localized: "error_title"),
                         String(localized: "error_general_bad_format_message"))
+            case .databaseNewerThanApp:
+                // KHANDAQ (docs/KEEP-HISTORY.md): the database stays as a newer version wrote it.
+                return (String(localized: "update_title_required"),
+                        String(localized: "keep_newer_body"))
+            case .databaseUnavailable:
+                return (String(localized: "air_signin_failed_title"),
+                        String(localized: "error_try_again_message"))
             @unknown default:
                 return (String(localized: "error_title"), String(localized: "error_internal_message"))
         }

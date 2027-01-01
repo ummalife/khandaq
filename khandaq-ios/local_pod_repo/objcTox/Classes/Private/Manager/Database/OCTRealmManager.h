@@ -20,6 +20,7 @@
 @class OCTForumTopicOffer;
 @class RLMResults;
 @class RLMRealm;
+@class RLMRealmConfiguration;
 
 /// KHANDAQ (#170): the name of a group file without the "NNN_" prefixes a stored copy gets, so that copies of one file
 /// compare equal. Also what OCTGroupMessageTombstones remembers a deleted file by.
@@ -86,6 +87,13 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 /// KHANDAQ (docs/KEEP-HISTORY.md): whether this build leaves a database a newer version wrote as it is
 /// (kOCTKeepsNewerDatabase, which tools/keep-history/check_store_schema.py records for each build).
 + (BOOL)keepsNewerDatabase;
+
+/// The configuration every open of a profile's file uses (task 48), and every open of a copy of its history.
++ (RLMRealmConfiguration *)configurationWithFileURL:(NSURL *)fileURL encryptionKey:(nullable NSData *)encryptionKey;
+
+/// KHANDAQ (docs/KEEP-HISTORY.md): the message `chat` shows last among all its rows in `realm`, as the adds and the
+/// removals of rows leave it (lastMessageSortDescriptorsOfChat:, lastMessageOfPersonChatAmongRows:).
++ (nullable OCTMessageAbstract *)lastMessageOfChat:(OCTChat *)chat inRealm:(RLMRealm *)realm;
 
 /**
  * Create RealmManager.

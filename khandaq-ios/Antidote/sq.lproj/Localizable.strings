@@ -3994,3 +3994,12 @@
 
 /* Task 57: the line under a row from a push that says the start of a longer text; %@ is the name of the person */
 "chat_push_row_rest_comes" = "Pjesa tjetër vjen kur %@ të jetë në linjë";
+
+/* SYS-08 (docs/KEEP-HISTORY.md): the screen of a profile a newer version of the app wrote, under the title update_title_required */
+"keep_newer_body" = "Një version më i ri i Khandaq i ruajti bisedat tuaja dhe ky version nuk mund t’i hapë. Asgjë në to nuk u ndryshua. Përditësoni Khandaq për t’i hapur.";
+
+/* SYS-08: what the chat list says once when the profile's database did not open and was kept aside on the device */
+"keep_kept_notice" = "Bisedat tuaja të mëparshme nuk mund të hapeshin, prandaj Khandaq nisi me një listë bosh. Ato ruhen në këtë pajisje.";
+
+/* SYS-08: what the chat list says once when the chats kept aside are back in the profile */
+"keep_restored_notice" = "Bisedat tuaja të mëparshme u kthyen.";

@@ -214,6 +214,13 @@ enum ProfileOpenFailure: Equatable {
             case .toxFileDecryptNull, .toxFileDecryptBadFormat, .databaseKeyDecryptNull, .databaseKeyDecryptBadFormat,
                  .createToxBadFormat, .createToxEncrypted, .databaseKeyMigrationToEncryptedFailed:
                 return .damaged(details: details)
+            case .databaseNewerThanApp:
+                return .newerThanApp(details: details)
+            case .databaseUnavailable:
+                // The database stays as it is; a later start opens it (docs/KEEP-HISTORY.md).
+                return .other(title: String(localized: "air_signin_failed_title"),
+                              message: String(localized: "error_try_again_message"),
+                              details: details)
             case .databaseKeyCannotCreateKey, .createToxUnknown, .createToxMemoryError, .createToxPortAlloc,
                  .createToxProxyBadType, .createToxProxyBadHost, .createToxProxyBadPort, .createToxProxyNotFound:
                 let words = code.strings()
@@ -321,10 +328,13 @@ enum ProfileOpening {
     /// A history key without a history was left by an attempt with a wrong password on a profile that
     /// had none yet (an imported file): objcTox sealed a new key with that password, and the right one
     /// would never open it again. It guards nothing, so it goes, and the next attempt makes a new one.
+    /// KHANDAQ (docs/KEEP-HISTORY.md): a copy of the history beside the database, kept aside or taken back, is a
+    /// history the key opens: the key stays.
     static func removeKeyWithoutHistory(_ configuration: OCTManagerConfiguration) {
         let storage = configuration.fileStorage
         let fileManager = FileManager.default
         guard !fileManager.fileExists(atPath: storage.pathForDatabase),
+              !OCTKeepHistory.folderHoldsHistory(ofDatabaseAtPath: storage.pathForDatabase),
               fileManager.fileExists(atPath: storage.pathForDatabaseEncryptionKey) else {
             return
         }

@@ -4,6 +4,7 @@
 
 #import "OCTSubmanagerObjectsImpl.h"
 #import "OCTRealmManager.h"
+#import "OCTKeepHistory.h"
 #import "OCTFriend.h"
 #import "OCTFriendRequest.h"
 #import "OCTChat.h"
@@ -211,7 +212,14 @@
 
 - (NSString *)takeKeepNotice
 {
-    return nil;
+    OCTRealmManager *manager = [self.dataSource managerGetRealmManager];
+    NSString *notice = [manager ngcValueForKey:kOCTKeepHistoryNoticeKey];
+
+    if (notice.length == 0) {
+        return nil;
+    }
+    [manager removeNgcValueForKey:kOCTKeepHistoryNoticeKey];
+    return notice;
 }
 
 @end

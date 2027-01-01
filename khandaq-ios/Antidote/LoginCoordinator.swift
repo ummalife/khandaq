@@ -298,8 +298,18 @@ private extension LoginCoordinator {
                     page?.showKeyMissing()
                 case .failed(let failure):
                     page?.showFailure(failure)
+                    self?.showKeepNewer(failure, over: page)
             }
         }
+    }
+
+    /// KHANDAQ (docs/KEEP-HISTORY.md, D1): a profile a newer version wrote: its screen over the page, whose words under
+    /// the field stay when it goes.
+    func showKeepNewer(_ failure: ProfileOpenFailure, over page: UIViewController?) {
+        guard case .newerThanApp = failure, let page = page else {
+            return
+        }
+        AirKeepNewerController.present(over: page)
     }
 
     func choosePasswordForUnencrypted(_ name: String) {
@@ -330,6 +340,7 @@ private extension LoginCoordinator {
                             ProfileDeviceKey.remove(profilePath: path)
                         }
                         controller?.showFailure(failure.text, details: failure.details, said: failure.said)
+                        self?.showKeepNewer(failure, over: controller)
                 }
             }
         }
@@ -754,6 +765,7 @@ private extension LoginCoordinator {
                     ProfileBackupRestore.announce(outcome)
                 case .failed(let failure):
                     page?.showFailure(failure.text, details: failure.details, said: failure.said)
+                    self?.showKeepNewer(failure, over: page)
             }
         }
     }

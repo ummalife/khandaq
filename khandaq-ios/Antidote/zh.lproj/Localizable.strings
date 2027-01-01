@@ -2240,3 +2240,12 @@
 
 /* Task 57: the line under a row from a push that says the start of a longer text; %@ is the name of the person */
 "chat_push_row_rest_comes" = "其余内容将在 %@ 上线后送达";
+
+/* SYS-08 (docs/KEEP-HISTORY.md): the screen of a profile a newer version of the app wrote, under the title update_title_required */
+"keep_newer_body" = "较新版本的 Khandaq 保存了你的聊天，此版本无法打开。聊天内容没有任何改动。请更新 Khandaq 以打开它们。";
+
+/* SYS-08: what the chat list says once when the profile's database did not open and was kept aside on the device */
+"keep_kept_notice" = "无法打开你之前的聊天，因此 Khandaq 以空列表启动。这些聊天仍保存在本设备上。";
+
+/* SYS-08: what the chat list says once when the chats kept aside are back in the profile */
+"keep_restored_notice" = "你之前的聊天已恢复。";

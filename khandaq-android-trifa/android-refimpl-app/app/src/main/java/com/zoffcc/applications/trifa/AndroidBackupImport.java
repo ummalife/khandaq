@@ -83,10 +83,12 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     private boolean filesMissing = false;
     /**
      * KHANDAQ (GRP-37, docs/PROFILE-BACKUP.md 4.7): in the chat being read, the switch on, the rows of the files of
-     * ours whose row took the way "" by the id of their line, and the rows of a caption of ours by the id of the file
-     * they name, which each names at the end of the chat (chatEnd), its file's line before or after it.
+     * ours whose row took a way, "" or a hash, by the id of their line; those of the files of ours whose line keeps no
+     * way, likewise; and the rows of a caption of ours by the id of the file they name, which each names at the end of
+     * the chat (chatEnd), its file's line before or after it.
      */
     private final Map<String, Long> ourFileRows = new LinkedHashMap<>();
+    private final Map<String, Long> ourFilesNoWay = new LinkedHashMap<>();
     private final Map<Long, String> captionRows = new LinkedHashMap<>();
     private String vfsRoot;
     private String outgoingRoot;
@@ -407,6 +409,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     public void chat(final Map<String, Object> header)
     {
         ourFileRows.clear();
+        ourFilesNoWay.clear();
         captionRows.clear();
         chatKind = (String) header.get("chat");
         chatKey = (String) header.get("key");
@@ -747,13 +750,15 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             m.filesize = BackupContent.whole(f.get("size"));
             m.text = name;
             m.reply_header = line.containsKey("reply") ? (String) line.get("reply") : null;
-            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; 4.7): the switch on, the way "" its caption
-            // took, as the row of a file of ours keeps it. A hash is read and not applied: this device has none of the
-            // bytes it names, and every BEGIN of the file goes only with them; the file goes as before.
-            final boolean wayOfTexts = ours && GroupBeginCaption.wayOn() && "".equals(line.get("captionWay"));
-            if (wayOfTexts)
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; 4.7): the switch on, the way its caption
+            // took, "" or the hash of the bytes it went in, as the row of a file of ours keeps it, the hash in lower
+            // case. No backup carries those bytes: here the file is from before the switch, and each BEGIN of it goes
+            // with no fields (section 11.4, One way a file).
+            final boolean wayOn = ours && GroupBeginCaption.wayOn();
+            final Object way = wayOn ? line.get("captionWay") : null;
+            if ("".equals(way) || BackupContent.isKey(way))
             {
-                m.begin_caption = "";
+                m.begin_caption = ((String) way).toLowerCase(Locale.ROOT);
             }
             // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member dated by when it said it was sent,
             // standing at t, when it came; one without sentAt (a backup made before, or by Android) by t.
@@ -765,9 +770,16 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             ForumTopicPlaces.beforeInsert(m);
             final long id = orma.insertIntoGroupMessage(m);
             endOf(line, AutoDeleteBook.groupChat(chatId), id);
-            if (wayOfTexts && (id > 0) && (m.msg_id_hash != null))
+            if (wayOn && (id > 0) && (m.msg_id_hash != null))
             {
-                ourFileRows.put(m.msg_id_hash, id);
+                if (m.begin_caption != null)
+                {
+                    ourFileRows.put(m.msg_id_hash, id);
+                }
+                else
+                {
+                    ourFilesNoWay.put(m.msg_id_hash, id);
+                }
             }
             if (sha != null)
             {
@@ -805,21 +817,29 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     /**
      * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; docs/PROFILE-BACKUP.md 4.7): each row of a caption
      * of ours takes the mark of its file's row (the id of that row, no message id of its own), as the write of its
-     * file's first BEGIN gave it, when that row took the way ""; one whose file is not in the chat, or did not take
-     * that way, stays as it was written.
+     * file's first BEGIN gave it, when that row took a way, "" or a hash. A file of ours whose line keeps no way, as in
+     * a backup made while its caption waited for the first BEGIN of the file, first takes the way "" of a caption that
+     * did not go, read back, and then the rows that name it their marks: here it is from before the switch, and its
+     * first BEGIN would send rows marked under a file with no way as texts. A row whose file is not in the chat, or is
+     * not ours, stays as it was written.
      */
     @Override
     public void chatEnd(final int skippedLines)
     {
         for (final Map.Entry<Long, String> row : captionRows.entrySet())
         {
-            final Long file = ourFileRows.get(row.getValue());
-            if (file == null)
-            {
-                continue;
-            }
             try
             {
+                Long file = ourFileRows.get(row.getValue());
+                if (file == null)
+                {
+                    file = ourFilesNoWay.remove(row.getValue());
+                    if ((file == null) || !notSentWay(file))
+                    {
+                        continue;
+                    }
+                    ourFileRows.put(row.getValue(), file);
+                }
                 orma.updateGroupMessage().idEq(row.getKey()).begin_caption(Long.toString(file)).execute();
             }
             catch (Exception e)
@@ -829,6 +849,15 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         }
         captionRows.clear();
         ourFileRows.clear();
+        ourFilesNoWay.clear();
+    }
+
+    /** The way "" of a caption that did not go on the row {@code file}: true when the row keeps it, read back. */
+    private static boolean notSentWay(final long file)
+    {
+        orma.updateGroupMessage().idEq(file).begin_caption("").execute();
+        final List<GroupMessage> now = orma.selectFromGroupMessage().idEq(file).toList();
+        return (now != null) && (now.size() == 1) && "".equals(now.get(0).begin_caption);
     }
 
     /** The bytes of a file the history names, into the first place a row gave it; the others get copies. */

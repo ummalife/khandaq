@@ -1187,6 +1187,23 @@ public class OrmaDatabase
         // --------------- CREATE THE DATABASE ---------------
         // --------------- CREATE THE DATABASE ---------------
         // --------------- CREATE THE DATABASE ---------------
+        open_schema();
+        // --------------- CREATE THE DATABASE ---------------
+        // --------------- CREATE THE DATABASE ---------------
+        // --------------- CREATE THE DATABASE ---------------
+        // --------------- CREATE THE DATABASE ---------------
+        // KHANDAQ (ANR, 16.12.2026): the schema is final here; the main thread's reader opens on a thread of its own.
+        open_reader_later();
+        Log.i(TAG, "INIT:finished");
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): what init does with the schema of the database it opened, on sqldb:
+     * the version read, the steps after it up to THIS_DB_SCHEMA_VERSION, the version written. Returns the version the
+     * database is at then. Taken out of init as it was, for the tests of the open.
+     */
+    public static int open_schema()
+    {
         current_db_schema_version = get_current_db_version();
         if (current_db_schema_version == 0)
         {
@@ -1209,13 +1226,7 @@ public class OrmaDatabase
         }
         current_db_schema_version = update_db(current_db_schema_version);
         Log.i(TAG, "trifa:new_db_version=" + current_db_schema_version);
-        // --------------- CREATE THE DATABASE ---------------
-        // --------------- CREATE THE DATABASE ---------------
-        // --------------- CREATE THE DATABASE ---------------
-        // --------------- CREATE THE DATABASE ---------------
-        // KHANDAQ (ANR, 16.12.2026): the schema is final here; the main thread's reader opens on a thread of its own.
-        open_reader_later();
-        Log.i(TAG, "INIT:finished");
+        return current_db_schema_version;
     }
 
     /**

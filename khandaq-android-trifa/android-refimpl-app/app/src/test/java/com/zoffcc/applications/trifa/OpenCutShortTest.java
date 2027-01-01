@@ -100,13 +100,16 @@ public class OpenCutShortTest
     @Test
     public void init_runs_the_steps_one_by_one_before_it_writes_the_last_version()
     {
-        final String init = ChatPinsTest.body(BubbleTokens.read(ORMA),
-                                              "public static void init(final int db_schema_version)");
-        final int steps = init.indexOf(
+        final String orma = BubbleTokens.read(ORMA);
+        final String init = ChatPinsTest.body(orma, "public static void init(final int db_schema_version)");
+        assertTrue("init runs the schema of the open", init.contains("open_schema();"));
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): what init does with the schema, taken out of it as it was
+        final String open = ChatPinsTest.body(orma, "public static int open_schema()");
+        final int steps = open.indexOf(
                 "current_db_schema_version = run_schema_steps(current_db_schema_version, THIS_DB_SCHEMA_VERSION);");
-        final int written = init.indexOf("current_db_schema_version = update_db(current_db_schema_version);");
+        final int written = open.indexOf("current_db_schema_version = update_db(current_db_schema_version);");
         assertTrue(steps > 0 && written > steps);
-        assertFalse("a step runs outside run_schema_steps", init.contains(".upgrade("));
+        assertFalse("a step runs outside run_schema_steps", init.contains(".upgrade(") || open.contains(".upgrade("));
     }
 
     @Test

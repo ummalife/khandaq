@@ -1137,21 +1137,26 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   deleting the profile take whole, with the lock (A11, 08.12.2026). On Android both leave one folder, empty: the start
   that finishes them asks whether a profile is there through `Context.getDir`, which makes the folder of the database,
   `app_dbs`, again, as on a new install, with nothing of the profile in it (23.12.2026). Deleting the main space's
-  profile on Android (Delete profile, and Delete and create new on the sign-in page) takes the lock whole too: the
-  vault goes, and with it the second space's slots, so its PIN and its recovery key open nothing any more. Nothing in
-  this design keeps a second space for a main profile deleted under it, and no way is left to reach it, so with the
-  switch of S2 on both erase the second space as well, as Erase everything does (11): its folder `files/spaces/<id>`
-  (its database, IOCipher container, Tox save, `key.bin` and settings), its wallpaper photos, its caches and its
-  temporary copies; data that nothing can open any more does not stay on the phone (23.12.2026; before, its folder
-  stayed until making a second space again erased every folder under `spaces/`). Without the switch nothing of it
-  runs, as with the lock's own erase of the second space; the switch is off in every build. The flag of those two
+  profile on Android (Delete profile) takes the lock whole too: the vault goes, and with it the second space's slots,
+  so its PIN and its recovery key open nothing any more. Nothing in this design keeps a second space for a main
+  profile deleted under it, and no way is left to reach it, so with the switch of S2 on it erases the second space as
+  well, as Erase everything does (11): its folder `files/spaces/<id>` (its database, IOCipher container, Tox save,
+  `key.bin` and settings), its wallpaper photos, its caches and its temporary copies; data that nothing can open any
+  more does not stay on the phone (23.12.2026; before, its folder stayed until making a second space again erased
+  every folder under `spaces/`). Without the switch nothing of it runs, as with the lock's own erase of the second
+  space; the switch is off in every build. The sign-in page deletes nothing any more (level B of docs/KEEP-HISTORY.md,
+  01.01.2027; its Delete and create new was the second such delete): Set aside and create new moves the profile into
+  a folder of its own, at level 2 with the lock's folder, at level 1 with the lock dropped as with a delete, the keys
+  of the Keystore kept either way; a second space is no part of it (below). The flag of Delete profile
   goes last, so a start cut short in the middle deletes the rest at the next start; a wipe that an exception stops,
   or a file the system refuses to delete, takes the flag all the same, since a flag kept there would delete the
   profile made after it at the next start, so what that wipe left stays on the phone, no later start tries again,
   and the person sees the first launch as after a whole delete (the sign-in page asking for a password, when the
   database itself stayed), with no word of what stayed (a known edge, 23.12.2026).
-- **Before the switch of S2 goes on** (Android): the questions of Delete profile and of Delete and create new on the
-  sign-in page say that the second space goes too; today they name this profile alone.
+- **Before the switch of S2 goes on** (Android): the question of Delete profile says that the second space goes too,
+  and Set aside and create new on the sign-in page takes the second space with the profile or says what becomes of
+  it; today the question names this profile alone, and a profile set aside leaves the folder of its second space
+  where it is.
 
 ## 14. Existing users
 

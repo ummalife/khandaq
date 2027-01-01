@@ -154,7 +154,8 @@ row 0 holds only when the start was taken: a screen of ours, the PIN's, is open 
 brings this works at once:
 
 - the identity anchor `kq_own_tox_pubkey`: written each time the profile has loaded (`:3635`, since 0.2.40), removed by
-  Delete profile (`DbSecretKeyStorage.java:749`) and at the tenth start in a row without a profile (`:3443`);
+  Delete profile (`DbSecretKeyStorage.java:749`), and taken along by a profile set aside (`KeptProfiles`, level B of
+  docs/KEEP-HISTORY.md, 01.01.2027); before level B the tenth start in a row without a profile removed it too;
 - the session flag: off at Log out, on at the sign-in.
 
 Three marks are new. Commit 1 writes the day Tox ran last, at each of its starts and from the 15-minute worker, once a
@@ -365,9 +366,11 @@ opening after a force stop brings `BOOT_COMPLETED`.
 
 **A start by itself never** makes a profile, a database or a file store (`:1661`), counts toward the starts in a row
 without a profile (`:3417-3447`), sets the save aside (`TrifaToxService.java:959-965`), logs the profile out, clears
-Keystore entries (`DbSecretKeyStorage.java:1491`), or finishes an erase, a restore or a password change. Of those starts
-in a row, the tenth takes the anchor away and lets the core make a key pair, but its own check holds that key against
-the anchor it read first and refuses it (MISMATCH); a new identity comes at the eleventh, as `IdentityRulesTest` holds.
+Keystore entries (`DbSecretKeyStorage.java:1491`), or finishes an erase, a restore or a password change. None of those
+starts in a row makes an identity either (level B of docs/KEEP-HISTORY.md, 01.01.2027): the anchor stays, and from the
+tenth on the next start stops on the sign-in page of a profile that does not open, which asks the person to update and
+try again, or to set the profile aside and create a new one, as `IdentityRulesTest` holds. Before level B the tenth
+took the anchor away and the eleventh kept a new key pair, and nobody was asked.
 When a start by itself fails, it stops the service, posts the notification and ends the process, so the person's start
 is a fresh one; a screen that already waits gets the failure.
 
@@ -538,9 +541,10 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   no failure.
 - `IdentityRulesTest` (Robolectric, commit 5), with a stand-in for the native library: the rules that guard the
   identity as the start runs them, the very same tests before commit 5 and after it. Only the anchor left: no Tox
-  at all, the session may write nothing, the start is counted; a save of fewer than 32 bytes counts as none. The
-  tenth start in a row without a profile forgets the anchor, but the key pair the core makes then is refused by
-  the check of that same start, which read the anchor before; the eleventh start keeps a new one. Only the save:
+  at all, the session may write nothing, the start is counted; a save of fewer than 32 bytes counts as none. No
+  start in a row without a profile forgets the anchor or asks the core for a key pair, twelve of them in the test;
+  from the tenth on the profile is noted as one that does not open, so the next start asks the person (level B,
+  01.01.2027; before it the tenth forgot the anchor and the eleventh kept a new key pair). Only the save:
   opened under the key of now, and its key becomes the anchor. A save of another identity than the anchor:
   refused, nothing written over it. A save under the key of before: opened with that key and written again under
   the key of now, after the check and never before it. A save that no key opens: kept as it is, and the next start

@@ -35,10 +35,10 @@ import static org.junit.Assert.assertTrue;
  * file of ours in a group took goes through a backup. Android's reader keeps captionWay and captionOf as the reference
  * does (the captionWay vectors). With the switch on (GroupCaptionFields.sendOn) its writer puts captionWay on the line
  * of a file of ours whose caption took a way, and captionOf, the id of the file's line, on the line of each row of
- * such a caption; its restore applies the way "" and gives the rows of such a caption their marks again, as the
- * reference does (captionWay, restore), so a caption that did not go with its file stands as not sent, with no Send
- * again. A hash is read and not applied: the rows of a caption in the fields come back as before. With the switch off
- * the lines and the rows are those of today.
+ * such a caption; its restore applies the way, "" or the hash, gives a file of ours with no way that such a row names
+ * the way "", and gives the rows of such a caption their marks again, as the reference does (captionWay, restore): a
+ * caption that went in the fields stands as sent, and one that did not go with its file as not sent, neither with
+ * Retry or Send again. With the switch off the lines and the rows are those of today.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -53,6 +53,7 @@ public class BackupCaptionWayTest
     private static final String NOT_GONE_FILE = "42".repeat(32);
     private static final String BEFORE_FILE = "43".repeat(32);
     private static final String MEMBER_FILE = "44".repeat(32);
+    private static final String WAITED_FILE = "45".repeat(32);
     private InMemoryOrma db;
     private boolean sendWas;
 
@@ -132,16 +133,16 @@ public class BackupCaptionWayTest
     }
 
     /**
-     * The restore, the switch on: a file of ours with the way "" keeps it in its row, and a text of ours with captionOf
-     * names the row of that file, its file's line before or after it, with no message id of its own: a caption that
-     * did not go with its file stands as not sent, with no Send again. A hash on the line of a file is read and not
-     * applied, as this device has none of the bytes it names: that file keeps no way, and the row of its caption stands
-     * on its clock with Send again, as before; so does a row that names no file of the backup. Written again, the
-     * lines say what the rows keep.
+     * The restore, the switch on: a file of ours keeps the way its caption took, "" or the hash of the bytes it went
+     * in, in lower case as the row of a file keeps a way; a file of ours with no way that a row of a caption names,
+     * one that waited for its first BEGIN, takes the way "". A text of ours with captionOf names the row of its file,
+     * its file's line before or after it, with no message id of its own: a caption that went in the fields stands as
+     * sent, one that did not go with its file as not sent, and the helper canRetryGroup says no to each row. A row that
+     * names no file of the backup stays as it was written: on its clock, as before. Written again, the lines say what
+     * the rows keep.
      */
     @Test
-    public void a_restore_applies_the_way_of_a_caption_that_did_not_go_and_reads_a_hash_without_applying_it()
-            throws IOException
+    public void a_restore_applies_the_way_of_each_caption_and_gives_its_rows_their_marks() throws IOException
     {
         GroupCaptionFields.sendOn = true;
         final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
@@ -155,41 +156,58 @@ public class BackupCaptionWayTest
         restore.message(withKey(ourFileLine("IMG_4102.jpg", CAME + 10_000L, NOT_GONE_FILE), "captionWay", ""));
         restore.message(withKey(ourTextLine("Of no file here", CAME + 20_000L), "captionOf",
                                 BEFORE_FILE.toUpperCase(Locale.ROOT)));
+        restore.message(ourFileLine("IMG_4105.jpg", CAME + 40_000L, WAITED_FILE));
+        restore.message(withKey(ourTextLine("Waited for its file", CAME + 40_001L), "captionOf",
+                                WAITED_FILE.toUpperCase(Locale.ROOT)));
         restore.chatEnd(0);
 
         final List<GroupMessage> rows = db.selectFromGroupMessage().orderByIdAsc().toList();
-        assertEquals(5, rows.size());
+        assertEquals(7, rows.size());
         final GroupMessage inFields = rows.get(0);
         final GroupMessage notGone = rows.get(3);
-        assertNull("the hash read and not applied", inFields.begin_caption);
+        final GroupMessage waited = rows.get(5);
+        assertEquals("the hash kept as the way", WENT_IN, inFields.begin_caption);
         assertEquals("the way of a caption that did not go", "", notGone.begin_caption);
-        assertNull("the row of a caption in the fields as before", rows.get(1).begin_caption);
+        assertEquals("a file a row names, with no way: the way of one that did not go", "", waited.begin_caption);
+        assertEquals("the row of a caption in the fields names its file", Long.toString(inFields.id),
+                     rows.get(1).begin_caption);
         assertEquals("names its file, which came after it", Long.toString(notGone.id), rows.get(2).begin_caption);
-        for (final GroupMessage row : Arrays.asList(rows.get(1), rows.get(2), rows.get(4)))
+        assertEquals("names the file that waited", Long.toString(waited.id), rows.get(6).begin_caption);
+        for (final GroupMessage row : Arrays.asList(rows.get(1), rows.get(2), rows.get(4), rows.get(6)))
         {
             assertEquals("no message id of its own", "", row.message_id_tox);
         }
-        assertEquals("on its clock as before", MessageStatusHelper.OutgoingStatus.SENDING,
+        assertEquals("sent", MessageStatusHelper.OutgoingStatus.SENT,
                      MessageStatusHelper.resolveGroupOutgoing(rows.get(1)));
-        assertTrue("with Send again as before", MessageDeliveryRetryHelper.canRetryGroup(rows.get(1)));
-        assertEquals("not sent", MessageStatusHelper.OutgoingStatus.FAILED,
-                     MessageStatusHelper.resolveGroupOutgoing(rows.get(2)));
-        assertFalse("no Send again", MessageDeliveryRetryHelper.canRetryGroup(rows.get(2)));
+        for (final GroupMessage row : Arrays.asList(rows.get(2), rows.get(6)))
+        {
+            assertEquals("not sent", MessageStatusHelper.OutgoingStatus.FAILED,
+                         MessageStatusHelper.resolveGroupOutgoing(row));
+        }
+        for (final GroupMessage row : Arrays.asList(rows.get(1), rows.get(2), rows.get(6)))
+        {
+            assertFalse("the helper canRetryGroup says no", MessageDeliveryRetryHelper.canRetryGroup(row));
+        }
         assertNull("a row of no file here as today", rows.get(4).begin_caption);
+        assertEquals("on its clock as before", MessageStatusHelper.OutgoingStatus.SENDING,
+                     MessageStatusHelper.resolveGroupOutgoing(rows.get(4)));
 
         final List<Map<String, Object>> again = groupLines();
-        assertEquals(5, again.size());
-        assertFalse("no way on the file with the hash", again.get(0).containsKey("captionWay"));
-        assertFalse(again.get(1).containsKey("captionOf"));
+        assertEquals(7, again.size());
+        assertEquals("the way written again", WENT_IN.toUpperCase(Locale.ROOT), again.get(0).get("captionWay"));
+        assertEquals(FIELDS_FILE.toUpperCase(Locale.ROOT), again.get(1).get("captionOf"));
         assertEquals(NOT_GONE_FILE.toUpperCase(Locale.ROOT), again.get(2).get("captionOf"));
         assertEquals("", again.get(3).get("captionWay"));
         assertFalse(again.get(4).containsKey("captionOf"));
+        assertEquals("", again.get(5).get("captionWay"));
+        assertEquals(WAITED_FILE.toUpperCase(Locale.ROOT), again.get(6).get("captionOf"));
     }
 
     /**
      * The restore, the switch on, of the chat of the vectors (captionWay, restore), each line read as a backup reads
-     * it: the rows take what the reference applies, the way "" of each file of ours it lists and the mark of each row
-     * of a caption it lists; every other row keeps no way and no mark, the file with a hash too.
+     * it: the rows take what the reference applies, the way of each file of ours it lists, "" or the hash in lower
+     * case as the row of a file keeps a way, and the mark of each row of a caption it lists; every other row keeps no
+     * way and no mark.
      */
     @Test
     public void a_restore_of_the_chat_of_the_vectors_applies_what_the_reference_applies() throws IOException
@@ -212,7 +230,8 @@ public class BackupCaptionWayTest
         final String[] expected = new String[rows.size()];
         for (final JsonElement way : applies.getAsJsonArray("ways"))
         {
-            expected[way.getAsInt()] = "";
+            final JsonArray pair = way.getAsJsonArray();
+            expected[pair.get(0).getAsInt()] = pair.get(1).getAsString().toLowerCase(Locale.ROOT);
         }
         for (final JsonElement mark : applies.getAsJsonArray("marks"))
         {
@@ -223,13 +242,14 @@ public class BackupCaptionWayTest
         {
             assertEquals("row " + i + ", " + rows.get(i).text, expected[i], rows.get(i).begin_caption);
         }
-        assertEquals("two ways and two marks", 4,
+        assertEquals("four ways and four marks", 8,
                      applies.getAsJsonArray("ways").size() + applies.getAsJsonArray("marks").size());
     }
 
     /**
      * The switch off: the lines of the same rows are those of today, byte for byte, and a backup with the keys is
-     * restored into the rows of today: the caption of ours on its clock, with Send again.
+     * restored into the rows of today: the caption of ours on its clock, as today; the helper canRetryGroup, of the
+     * old bind, says yes to it, and the bind of a group text offers no Retry.
      */
     @Test
     public void with_the_switch_off_the_lines_and_the_rows_are_those_of_today() throws IOException
@@ -274,7 +294,7 @@ public class BackupCaptionWayTest
         assertEquals("", rows.get(1).message_id_tox);
         assertEquals("on its clock", MessageStatusHelper.OutgoingStatus.SENDING,
                      MessageStatusHelper.resolveGroupOutgoing(rows.get(1)));
-        assertTrue("with Send again", MessageDeliveryRetryHelper.canRetryGroup(rows.get(1)));
+        assertTrue("the helper canRetryGroup, as today", MessageDeliveryRetryHelper.canRetryGroup(rows.get(1)));
     }
 
     // ---- the rows ----

@@ -656,13 +656,21 @@ def read_message(line: bytes, chat: str) -> Optional[dict]:
 
 def caption_marks(messages: list) -> dict:
     """What a restore applies of the ways of the captions of a group's chat it read (GRP-37, docs/PROFILE-BACKUP.md
-    4.7): the way "" on the row of each file of ours whose line keeps it, and on each row of ours whose captionOf names
-    such a file of the chat, before or after it, the mark of that file's row. A hash in captionWay is read and not
-    applied, nor the captionOf of a row of its caption: the device restored has none of the bytes it names, and every
-    BEGIN of such a file goes only with them (docs/LARGE-FILES.md section 11.4). Returns {"ways": [the index of each
-    file whose way applies], "marks": [[the index of a row, the index of its file], ...]}, indexes into messages."""
-    ways = [i for i, m in enumerate(messages) if m.get("captionWay") == ""]
-    files = {messages[i]["file"]["id"]: i for i in ways}
+    4.7): on the row of each file of ours whose line keeps a way, that way, "" or the hash; on the row of a file of
+    ours whose line keeps none and that the captionOf of a row of ours names, "", as for a caption that did not go
+    (one that waited for the first BEGIN of its file); and on each row of ours whose captionOf names such a file of
+    the chat, before or after it, the mark of that file's row. The device restored keeps none of the bytes a hash
+    names, as no backup carries them: every BEGIN of such a file goes with no fields (docs/LARGE-FILES.md section 11.4,
+    Not sent). Returns {"ways": [[the index of a file, its way], ...], "marks": [[the index of a row, the index of its
+    file], ...]}, indexes into messages, the ways by their index."""
+    ours = [i for i, m in enumerate(messages) if m.get("from") == "me" and "file" in m]
+    named = {m["captionOf"] for m in messages if "captionOf" in m}
+    files = {messages[i]["file"]["id"]: i for i in ours if "captionWay" in messages[i]}
+    waited = {messages[i]["file"]["id"]: i for i in ours if "captionWay" not in messages[i]}
+    waited = {file_id: i for file_id, i in waited.items() if file_id in named and file_id not in files}
+    ways = sorted([[i, messages[i]["captionWay"]] for i in ours if "captionWay" in messages[i]]
+                  + [[i, ""] for i in waited.values()])
+    files.update(waited)
     marks = [[i, files[m["captionOf"]]] for i, m in enumerate(messages) if m.get("captionOf") in files]
     return {"ways": ways, "marks": marks}
 

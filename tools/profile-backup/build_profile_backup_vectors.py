@@ -483,7 +483,7 @@ def caption_way_lines() -> list:
                 "state": "sent"}
     our_row = {"t": came + 1, "from": "me", "text": "At the river", "state": "sent"}
     cases = [
-        ("group", "the way of a caption that went in the fields: kept, and a restore does not apply it",
+        ("group", "the way of a caption that went in the fields: kept, and a restore applies it",
          dict(our_file, captionWay=went_in)),
         ("group", "the way of one that did not go there (\"\"): kept, and a restore applies it",
          dict(our_file, captionWay="")),
@@ -521,8 +521,9 @@ def caption_way_lines() -> list:
 def caption_way_restore() -> dict:
     """A group's chat of a backup with the ways of captions, in the order of its lines, and what a restore applies of
     them (caption_marks): the way "" of a file of ours and the mark of each row of its caption, one before its file's
-    line too; a hash, read and not applied, and the row of its caption as before; a row that names a file not in the
-    chat, one that names a member's file and one that names a file of ours with no way, each as before."""
+    line too; a hash and the mark of the row of its caption; the way "" of a file of ours with no way that a row
+    names, and the mark of that row; a row that names a file not in the chat and one that names a member's file,
+    each as before."""
     came = T0 + 98 * 60_000
     not_gone = det("a group file of ours whose caption did not go", 32).hex().upper()
     later = det("a group file of ours whose caption did not go, after its row", 32).hex().upper()
@@ -888,9 +889,9 @@ def build(slow: bool) -> dict:
             "captionWay (GRP-37, docs/PROFILE-BACKUP.md 4.7): lines: a group's message line with captionWay or "
             "captionOf and what a reader keeps of it ('reads'): each kept when it reads, else left out. restore: the "
             "message lines of a group's chat, what a reader keeps of each ('reads') and what a restore applies of them "
-            "('applies'): 'ways', the index of each file of ours whose way \"\" its row takes, and 'marks', [the index "
-            "of a row, the index of the file whose row it names]; a hash in captionWay is read and not applied, nor "
-            "the captionOf of a row of its caption.",
+            "('applies'): 'ways', [the index of a file of ours, the way its row takes]: its line's, \"\" or the hash, "
+            "or \"\" for one with none that the captionOf of a row of ours names; and 'marks', [the index of a row, "
+            "the index of the file whose row it names].",
             "topicDrafts (GRP-16, docs/PROFILE-BACKUP.md 4.7): lines: a group's chat line with the drafts of its "
             "topics and what a reader keeps of it ('reads'): the key whole when it reads, else none of it.",
         ],

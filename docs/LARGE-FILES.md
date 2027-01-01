@@ -1019,7 +1019,10 @@ caption whose send writes no row of a file, as when every file of it was refused
 A file Android sent before it first ran with the switch on goes as before: no BEGIN of it carries fields, and its
 caption goes as texts and changes as a text does, as a BEGIN of it may have gone so already. Android keeps the time
 of that first run once in the profile, in Unix seconds (`kqfcap_since`), and weighs a file by the time rule 7 weighs
-it by.
+it by: a file is of that time when its time is before the time kept, not at it. A file of ours of that time whose
+row keeps the hash of the bytes its caption went in and none of those bytes, as a restore leaves each such file,
+sends each BEGIN with no fields, and the rows of its caption stay as they stand (Not sent, below). A file of a later
+time sends no BEGIN without its bytes, and no file sends one with bytes of another hash.
 
 **Signed.** The fields of a tail of v1 are bytes of that tail: the author's signature covers them (`sha256(tail)`,
 section 12 rule 1 there), the record of the file carries them with the tail (rule 4), and no other member can change
@@ -1077,7 +1080,8 @@ members; on the file's row the SHA-256, in hex, of the bytes the caption came in
 BEGIN of v2 after its first 355. On the row of a file of its own Android keeps the way its caption took as its first
 BEGIN went: the SHA-256 of the bytes it went in, or "" when it went as texts, did not go, or there was none. It
 keeps those bytes in `g_opts`, under `kqfcap:` and the id of the file's row, and every BEGIN of the file carries
-them. The rows of a caption that did not go keep the id of their file's row as well.
+them, but for a file a restore left with the hash and none of them (One way a file, above). The rows of a caption
+that did not go keep the id of their file's row as well.
 
 **Not sent.** Under the words of a caption of ours that did not go with its file, in the bubble of its file or of its
 album, stand the mark of a message that did not go and its word, "not sent"; the file keeps its own mark. A screen
@@ -1085,13 +1089,15 @@ reader says the caption and that word as one, "At the river, not sent", before t
 Retry, Send again or Edit for such a caption (The mark, above). A caption in the fields of its file's BEGIN, one that
 went as texts and a member's show neither. A backup carries the way the caption of a file of ours took and, on each
 row of that caption, the line of its file (`captionWay` and `captionOf`, docs/PROFILE-BACKUP.md 4.7), never the bytes
-under `kqfcap:`. A restore applies only the way of a caption that did not go (`""`): its rows stand as not sent
-again. The way of a caption that went in the fields, the hash of those bytes, is read and not applied, as the device
-restored has none of them and every BEGIN with that way goes only with them: the file goes again as before, its BEGIN
-with no fields and then its chunks, to a member that asks for it and by its Send again once its send failed or was
-cancelled, and the rows of its caption stand on their clock, as before, with no Retry or Send again. Android shows the
-mark, and writes and restores the keys, while the switch is on (31.12.2026); with it off, a backup and the bubbles are
-as before. iOS and the desktop leave the keys out of a restore.
+under `kqfcap:`. A restore applies the way of each caption. The rows of a caption that did not go (`""`) stand as not
+sent again. The rows of a caption that went in the fields (the hash of those bytes) stand as sent, with no Retry,
+Send again or Edit, and nothing sends them; the device restored has none of those bytes, and the file goes again as a
+file of ours from before the switch goes (One way a file, above), its BEGIN with no fields and then its chunks, to a
+member that asks for it and by its Send again once its send failed or was cancelled. A file of ours with no way that
+a row of a caption names, as in a backup made while that caption waited for the first BEGIN of the file, takes the
+way `""`: its rows stand as not sent, and a reply to the file quotes none of their words (Replies, reactions,
+deletes, above). Android shows the mark, and writes and restores the keys, while the switch is on (31.12.2026); with
+it off, a backup and the bubbles are as before. iOS and the desktop leave the keys out of a restore.
 
 **Wakes.** A caption in the fields wakes nobody of its own. The wake of its file goes only to the contacts of the
 members it goes to (docs/PUSH_PREVIEWS.md, "Who is woken", condition 5) and carries `ac` and `fc` as before, and `m`

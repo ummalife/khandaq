@@ -66,6 +66,8 @@ final class GroupCaptionFields
                                       + PREFIX + "' || OLD.`id`; END";
     /** The bytes kept of a file's row, over any kept before. */
     static final String KEEP_SQL = "INSERT OR REPLACE INTO `TRIFADatabaseGlobalsNew` (`key`, `value`) VALUES (?, ?)";
+    /** How many bytes kept a file's row has, 0 or 1, by the key of the table. */
+    static final String KEPT_SQL = "SELECT count(*) FROM `TRIFADatabaseGlobalsNew` WHERE `key` = ?";
     /** At most SWEPT_AT_MOST kept bytes of no file of ours that is there, by the range of the key of the table. */
     static final String SWEEP_SQL = "DELETE FROM `TRIFADatabaseGlobalsNew` WHERE `key` IN (SELECT `key` FROM"
                                     + " `TRIFADatabaseGlobalsNew` WHERE `key` >= '" + PREFIX + "' AND `key` < '"
@@ -141,8 +143,10 @@ final class GroupCaptionFields
      * off, as before: a BEGIN of v1 with the tail of its picture (NgcGroupFileTransfer.withPictureTail), one of v2 as
      * it is. With it on, the first BEGIN of the file takes the way of its caption, and each BEGIN goes as the way taken
      * says: with the bytes kept from the first, when their SHA-256 is the one the file's row keeps, or with none of
-     * them. Null when no BEGIN goes: the row cannot be read, its kept bytes are gone or are other bytes, or the way
-     * could not be written whole. On the thread of the send: it reads the database and the file.
+     * them; a file from before the switch whose row keeps a hash and none of its bytes, as a restore leaves it, with
+     * none of them (restoredWithout). Null when no BEGIN goes: the row cannot be read, its kept bytes are other bytes
+     * or, for a file not from before, gone, or the way could not be written whole. On the thread of the send: it reads
+     * the database and the file.
      */
     @Nullable
     static byte[] begin(final GroupMessage g, final byte[] head, final byte version)
@@ -360,12 +364,33 @@ final class GroupCaptionFields
     @Nullable
     private static byte[] wayTaken(final GroupMessage file, final byte[] head, final byte version)
     {
-        if (file.begin_caption.isEmpty())
+        if (file.begin_caption.isEmpty() || restoredWithout(file))
         {
             return plain(file, head, version);
         }
         final byte[] kept = kept(file);
         return (kept == null) ? null : join(head, kept);
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, One way a file): whether {@code file}, a file of ours from
+     * before the switch (fromBefore), keeps a hash of the bytes its caption went in and none of those bytes, as a
+     * restore leaves each such file (docs/PROFILE-BACKUP.md 4.7): no backup carries them. Its BEGIN goes with no
+     * fields, as that of a file from before goes; one of a later time sends none without its bytes (kept). Throws when
+     * the bytes kept cannot be counted.
+     */
+    private static boolean restoredWithout(final GroupMessage file)
+    {
+        if (!fromBefore(file))
+        {
+            return false;
+        }
+        final List<Object[]> found = OrmaDatabase.run_query_rows_with_args(KEPT_SQL, 1, PREFIX + file.id);
+        if ((found.size() != 1) || !(found.get(0)[0] instanceof Number))
+        {
+            throw new IllegalStateException("the bytes kept of a file do not read");
+        }
+        return ((Number) found.get(0)[0]).longValue() == 0L;
     }
 
     /**

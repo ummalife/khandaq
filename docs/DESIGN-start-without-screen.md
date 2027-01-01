@@ -189,6 +189,12 @@ with a backup sealed by `ANDROID_ID` for phones that lose such keys at a restart
 restart. The start resolves the key as the sign-in page does (`ProfileStore.java:133`), on its own thread: after an
 update that waits up to 30 s for the repair of the copies (`DbSecretKeyStorage.java:587`), too long for a receiver.
 
+**Copies that open nothing** (docs/KEEP-HISTORY.md, 01.01.2027) stay while the profile's database is there
+(`DbSecretKeyStorage.recoverInconsistentUnlockStateIfNeeded`). After the preferences came back onto another phone, or
+while the Keystore does not give its key, they are the only way into that database, and a later start that reads one
+opens it. Before, the start cleared them all, and the database never opened again. Without a database they go as
+before, and the first launch comes back (`OrphanedKeyEntriesTest`).
+
 **When a person must type something** (level 2, Q7), or no copy opens the database, Khandaq does not start, and says:
 
 > **Khandaq**
@@ -293,6 +299,23 @@ step, or rows it did not expect, holds the steps after it for two starts, not un
 outside the step's transaction (`orma_schema_failed_step`), the start that runs the step through drops it, and a kill
 counts nothing. The long work on old messages comes later, on the thread of Tox, in slices
 (`TrifaToxService.java:1160-1173`).
+
+**A version that does not read** (docs/KEEP-HISTORY.md, 01.01.2027) is no new database. `get_current_db_version`
+gives 0 only for a database with no `orma_schema`, a new one. Where the table is there and its read fails, or
+`sqlite_master` does not say whether it is there, the open fails at that start and writes nothing, and the next start
+reads the version again. Before, any failed read gave 0, and every step ran from nothing over the profile: the rebuilds
+of the tables before 10242 put the columns of every step since (edits, reactions, replies, mutes, the captions of
+groups, topics) back to what a new row holds, with nothing left to tell. The steps from 0 also refuse a database whose
+tables hold a row (`refuse_steps_over_rows`), before any step and with no failed step counted: such a database is a
+profile whose version went. A new profile's tables hold none, nor do those of a first start that was cut short. The
+failed open leads to the page of level B (docs/KEEP-HISTORY.md), the page of a profile that did not open
+(`OpenCutShortTest`).
+
+**The appearance of the profile**, read as it opens (`ProfileAppearance.open`): a read that fails is no profile
+without a document. Nothing is written over the document, and the sweep deletes none of the photos it names; the
+profile opens as in the system at that start, and the next start that reads the document opens it with its photos.
+Before, such a read came back as no row, and a document of defaults took the profile's place
+(`AppearanceReadFailsTest`).
 
 **One start.** Khandaq has one process (the manifest names no other), so one lock in `ToxStart` is enough. A receiver
 and a screen do meet: an update taken inside the app opens it again as the broadcast comes, and on Android 15 the first

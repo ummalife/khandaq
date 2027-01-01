@@ -2207,6 +2207,19 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
     });
 }
 
+- (BOOL)writeOwnCaptionWayOfFileRow:(OCTMessageAbstract *)fileRow
+                        captionRows:(NSArray<OCTMessageAbstract *> *)captionRows
+                               mark:(NSData *)mark
+                             values:(NSDictionary<NSString *, NSString *> *)values
+{
+    return NO;
+}
+
+- (NSUInteger)sweepOwnCaptionKept
+{
+    return 0;
+}
+
 /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): `messages` and, after them, the rows of the caption that came in the
 /// fields of a BEGIN of each file among them (OCTMessageAbstract beginCaptionOf), each row once. On the queue.
 - (NSArray<OCTMessageAbstract *> *)messagesWithTheirBeginCaptions:(NSArray<OCTMessageAbstract *> *)messages

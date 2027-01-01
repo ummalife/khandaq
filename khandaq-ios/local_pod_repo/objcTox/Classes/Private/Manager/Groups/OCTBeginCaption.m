@@ -155,6 +155,21 @@ static const NSUInteger kOCTBeginCaptionTailHeader = 15;
     return times;
 }
 
++ (nullable NSData *)captionFieldOfMessages:(NSArray<NSData *> *)messages
+{
+    return nil;
+}
+
++ (NSInteger)posterRoomOfField:(nullable NSData *)field
+{
+    return -1;
+}
+
++ (nullable NSData *)beginV2:(NSData *)beginV2 withField:(nullable NSData *)field
+{
+    return nil;
+}
+
 @end
 
 /// A caption that waits: when it came here.

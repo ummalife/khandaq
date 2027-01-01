@@ -559,6 +559,8 @@
 		KQG37BCF0000000000000001 /* BeginCaptionFieldsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQG37BCF0000000000000002 /* BeginCaptionFieldsTests.swift */; };
 		KQG37GBC0000000000000001 /* GroupBeginCaptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQG37GBC0000000000000002 /* GroupBeginCaptionTests.swift */; };
 		KQG37BRT0000000000000001 /* BeginCaptionRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQG37BRT0000000000000002 /* BeginCaptionRowsTests.swift */; };
+		KQG37BCW0000000000000001 /* BeginCaptionFieldsWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQG37BCW0000000000000002 /* BeginCaptionFieldsWriteTests.swift */; };
+		KQG37GCF0000000000000001 /* GroupCaptionFieldsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQG37GCF0000000000000002 /* GroupCaptionFieldsTests.swift */; };
 		KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */; };
 		KQT50GST0000000000000001 /* GroupWholeShownTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GST0000000000000002 /* GroupWholeShownTests.swift */; };
 		KQT50GLG0000000000000001 /* GroupWholeLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */; };
@@ -1643,6 +1645,8 @@
 		KQG37BCF0000000000000002 /* BeginCaptionFieldsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BeginCaptionFieldsTests.swift; sourceTree = "<group>"; };
 		KQG37GBC0000000000000002 /* GroupBeginCaptionTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupBeginCaptionTests.swift; sourceTree = "<group>"; };
 		KQG37BRT0000000000000002 /* BeginCaptionRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BeginCaptionRowsTests.swift; sourceTree = "<group>"; };
+		KQG37BCW0000000000000002 /* BeginCaptionFieldsWriteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BeginCaptionFieldsWriteTests.swift; sourceTree = "<group>"; };
+		KQG37GCF0000000000000002 /* GroupCaptionFieldsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupCaptionFieldsTests.swift; sourceTree = "<group>"; };
 		KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeSendTests.swift; sourceTree = "<group>"; };
 		KQT50GST0000000000000002 /* GroupWholeShownTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeShownTests.swift; sourceTree = "<group>"; };
 		KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWholeLogTests.swift; sourceTree = "<group>"; };
@@ -2181,6 +2185,8 @@
 				KQG37BCF0000000000000002 /* BeginCaptionFieldsTests.swift */,
 				KQG37GBC0000000000000002 /* GroupBeginCaptionTests.swift */,
 				KQG37BRT0000000000000002 /* BeginCaptionRowsTests.swift */,
+				KQG37BCW0000000000000002 /* BeginCaptionFieldsWriteTests.swift */,
+				KQG37GCF0000000000000002 /* GroupCaptionFieldsTests.swift */,
 				KQT50GWS0000000000000002 /* GroupWholeSendTests.swift */,
 				KQT50GST0000000000000002 /* GroupWholeShownTests.swift */,
 				KQT50GLG0000000000000002 /* GroupWholeLogTests.swift */,
@@ -4441,6 +4447,8 @@
 				KQG37BCF0000000000000001 /* BeginCaptionFieldsTests.swift in Sources */,
 				KQG37GBC0000000000000001 /* GroupBeginCaptionTests.swift in Sources */,
 				KQG37BRT0000000000000001 /* BeginCaptionRowsTests.swift in Sources */,
+				KQG37BCW0000000000000001 /* BeginCaptionFieldsWriteTests.swift in Sources */,
+				KQG37GCF0000000000000001 /* GroupCaptionFieldsTests.swift in Sources */,
 				KQT50GWS0000000000000001 /* GroupWholeSendTests.swift in Sources */,
 				KQT50GST0000000000000001 /* GroupWholeShownTests.swift in Sources */,
 				KQT50GLG0000000000000001 /* GroupWholeLogTests.swift in Sources */,

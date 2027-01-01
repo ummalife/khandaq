@@ -688,6 +688,7 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
 @synthesize largeFileNoticeFate = _largeFileNoticeFate;
 @synthesize groupMessageHoldsPace = _groupMessageHoldsPace;
 @synthesize largeFileV2Send = _largeFileV2Send;
+@synthesize groupCaptionFieldsSend = _groupCaptionFieldsSend;
 @synthesize largeFileNoticeText = _largeFileNoticeText;
 @synthesize largeFileNoticeWent = _largeFileNoticeWent;
 @synthesize largeFileNoticeSent = _largeFileNoticeSent;
@@ -11026,6 +11027,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file of ours over 200 MiB goes as v2 behind its switch,
     // with the notice for old members the app words, sent as an ordinary text of the group right after its first BEGIN.
     self.fileTransfer.v2SendOn = self.largeFileV2Send;
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): and the caption of a file of ours in the fields of its BEGIN,
+    // behind its switch.
+    self.fileTransfer.captionFieldsSendOn = self.groupCaptionFieldsSend;
     self.fileTransfer.largeFileNoticeTextBlock = ^NSString *(NSString *fileName, uint64_t fileSize) {
         __strong typeof(weakSelf) self = weakSelf;
         NSString *(^words)(NSString *, uint64_t) = self.largeFileNoticeText;
@@ -13643,6 +13647,12 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
 {
     _largeFileV2Send = largeFileV2Send;
     self.fileTransfer.v2SendOn = largeFileV2Send;
+}
+
+- (void)setGroupCaptionFieldsSend:(BOOL)groupCaptionFieldsSend
+{
+    _groupCaptionFieldsSend = groupCaptionFieldsSend;
+    self.fileTransfer.captionFieldsSendOn = groupCaptionFieldsSend;
 }
 
 - (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error
@@ -21012,6 +21022,21 @@ static const int64_t kOCTGroupCaptionFileBeforeMs = 512;
             return;
         }
     }
+}
+
+#pragma mark - KHANDAQ (GRP-37) the caption of a file of ours in the fields of its BEGIN (docs/LARGE-FILES.md 11.4)
+
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, One way a file): the BEGIN of our file `msgIdHex` that goes now
+ * (ownCaptionWayBlock), `begin` as the transfer made it, as the way of its caption says, on the queue that sends it.
+ */
+- (nullable NSData *)ownCaptionBeginOfGroupNumber:(uint32_t)groupNumber
+                                         msgIdHex:(NSString *)msgIdHex
+                                            begin:(NSData *)begin
+                                         filePath:(NSString *)filePath
+                                            alone:(BOOL)alone
+{
+    return begin;
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

@@ -489,6 +489,16 @@ static NSInteger OCTTailKindOfName(NSString *name)
     return out;
 }
 
++ (nullable NSData *)writeKind:(NSInteger)kind
+                         width:(NSInteger)width
+                        height:(NSInteger)height
+                    durationMs:(uint32_t)durationMs
+                        poster:(nullable NSData *)poster
+                        fields:(nullable NSData *)fields
+{
+    return nil;
+}
+
 + (nullable OCTBeginTail *)readBegin:(NSData *)begin
 {
     const uint8_t *p = begin.bytes;
@@ -738,9 +748,22 @@ static NSData *OCTTailCleanJpeg(NSData *data)
     return result;
 }
 
++ (nullable NSData *)posterOfImage:(CGImageRef)image maxBytes:(NSUInteger)maxBytes
+{
+    return nil;
+}
+
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name
 {
     return [self tailOfFileAtPath:path name:name fileId:nil];
+}
+
++ (nullable NSData *)tailOfFileAtPath:(NSString *)path
+                                 name:(NSString *)name
+                               fileId:(nullable NSData *)fileId
+                       posterMaxBytes:(NSUInteger)posterMaxBytes
+{
+    return nil;
 }
 
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name fileId:(nullable NSData *)fileId

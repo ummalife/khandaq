@@ -544,6 +544,13 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * went now, with our key in the group in upper case and its hash, which the file's BEGIN names.
  */
 @property (nonatomic, assign) BOOL largeFileV2Send;
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption of a file of ours, and the line of a forward of it,
+ * go in the fields of the file's BEGIN where rule 7 decides for the file as its first BEGIN goes, while
+ * groupCaptionFieldsSend is on (the app's LargeFileRules.groupCaptionFieldsSend); off, a caption goes as section 12
+ * rule 7 says it goes now, and every BEGIN of ours goes as before.
+ */
+@property (nonatomic, assign) BOOL groupCaptionFieldsSend;
 @property (nonatomic, copy, nullable) NSString *_Nullable (^largeFileNoticeText)(NSString *_Nonnull fileName,
                                                                                  uint64_t fileSize);
 @property (nonatomic, copy, nullable) BOOL (^largeFileNoticeWent)(NSString *_Nonnull msgIdHex);

@@ -207,6 +207,18 @@ typedef NS_ENUM(NSInteger, OCTBeginTailKind) {
                     durationMs:(uint32_t)durationMs
                         poster:(nullable NSData *)poster NS_SWIFT_NAME(write(kind:width:height:durationMs:poster:));
 
+/** KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the tail of a BEGIN of v1 with `fields` after its poster
+ * (write_tail_with_fields); with none, the tail of write(kind:width:height:durationMs:poster:). A file with no picture
+ * holds them in a tail of kind kOCTBeginTailKindNone (OCTBeginCaption.h): no sides, no length and no poster. nil when
+ * it cannot be written, by the rules of that write, or past kOCTBeginTailMostBytes. */
++ (nullable NSData *)writeKind:(NSInteger)kind
+                         width:(NSInteger)width
+                        height:(NSInteger)height
+                    durationMs:(uint32_t)durationMs
+                        poster:(nullable NSData *)poster
+                        fields:(nullable NSData *)fields
+    NS_SWIFT_NAME(write(kind:width:height:durationMs:poster:fields:));
+
 /** What the tail of a group BEGIN says (read_tail), the name and the id not looked at; nil when nothing. */
 + (nullable OCTBeginTail *)readBegin:(NSData *)begin NS_SWIFT_NAME(read(begin:));
 
@@ -235,6 +247,10 @@ typedef NS_ENUM(NSInteger, OCTBeginTailKind) {
  * posterMaxBytes; nil when none is. */
 + (nullable NSData *)posterOfImage:(CGImageRef)image NS_SWIFT_NAME(poster(of:));
 
+/** KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Room): the poster of posterOfImage: within `maxBytes`, at the
+ * first quality that brings it within; nil when none does. */
++ (nullable NSData *)posterOfImage:(CGImageRef)image maxBytes:(NSUInteger)maxBytes NS_SWIFT_NAME(poster(of:maxBytes:));
+
 /** The tail of a file of ours at path named name: a photo from the photo itself, a video from its first frame and its
  * length; nil for a file. Reads the file: never on the main thread. */
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name NS_SWIFT_NAME(tail(path:name:));
@@ -244,6 +260,13 @@ typedef NS_ENUM(NSInteger, OCTBeginTailKind) {
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path
                                  name:(NSString *)name
                                fileId:(nullable NSData *)fileId NS_SWIFT_NAME(tail(path:name:fileId:));
+
+/** KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Room): the same with its poster within `posterMaxBytes`, as
+ * posterOfImage:maxBytes: makes it, and none when none is within. Reads the file: never on the main thread. */
++ (nullable NSData *)tailOfFileAtPath:(NSString *)path
+                                 name:(NSString *)name
+                               fileId:(nullable NSData *)fileId
+                       posterMaxBytes:(NSUInteger)posterMaxBytes NS_SWIFT_NAME(tail(path:name:fileId:posterMaxBytes:));
 
 /** The tails this run keeps, by file id in hex (theirs) and by path (ours, as their BEGINs carry them); the oldest go
  * past 512 of each. */

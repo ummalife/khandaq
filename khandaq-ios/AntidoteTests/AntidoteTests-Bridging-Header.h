@@ -2078,3 +2078,35 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
     NS_SWIFT_NAME(addBeginCaption(texts:ofFileRow:in:tailSha256:authorKeyHex:relayerKeyHex:));
 - (nonnull RLMResults *)pendingGroupMessagesForChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(pendingGroupMessages(for:));
 @end
+
+// 31.12.2026 (GRP-37, docs/LARGE-FILES.md 11.4): the caption of a group file of ours in the fields of its BEGIN, as
+// iOS writes it behind its switch (OCTGroupCaptionFields.h, Foundation only): the way of a caption and the bytes kept
+// for the BEGINs of its file as the profile keeps them, their sweep at a start, a row held for the offer of its file,
+// what rule 7 decided for the send of a file of ours as its offer keeps it, the way the groups submanager takes for a
+// BEGIN the transfer asks of it, and the transfer that asks it right before a BEGIN goes (GroupCaptionFieldsTests,
+// BeginCaptionFieldsWriteTests). objcTox is unchanged by these declarations.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupCaptionFields.h"
+@interface OCTRealmManager (CaptionFields)
+- (BOOL)applyNgcValues:(nonnull NSDictionary<NSString *, NSString *> *)values
+          removingKeys:(nonnull NSArray<NSString *> *)removedKeys;
+- (NSUInteger)sweepOwnCaptionKept;
+@end
+@interface OCTSubmanagerGroupsImpl (CaptionFields)
+- (BOOL)isGroupMessageHeld:(nonnull OCTMessageAbstract *)message;
+- (void)keepRule7Decision:(BOOL)decided ofOwnGroupFile:(nullable NSString *)msgIdHex
+    NS_SWIFT_NAME(keepRule7Decision(_:ofOwnGroupFile:));
+- (nullable NSData *)ownCaptionBeginOfGroupNumber:(uint32_t)groupNumber
+                                         msgIdHex:(nonnull NSString *)msgIdHex
+                                            begin:(nonnull NSData *)begin
+                                         filePath:(nonnull NSString *)filePath
+                                            alone:(BOOL)alone
+    NS_SWIFT_NAME(ownCaptionBegin(groupNumber:msgIdHex:begin:filePath:alone:));
+@end
+@interface OCTNgcGroupFileTransfer (CaptionFields)
+@property (atomic, assign) BOOL captionFieldsSendOn;
+@property (atomic, copy, nullable) NSData *_Nullable (^ownCaptionWayBlock)(uint32_t groupNumber,
+                                                                           NSString *_Nonnull msgIdHex,
+                                                                           NSData *_Nonnull begin,
+                                                                           NSString *_Nonnull filePath,
+                                                                           BOOL alone);
+@end

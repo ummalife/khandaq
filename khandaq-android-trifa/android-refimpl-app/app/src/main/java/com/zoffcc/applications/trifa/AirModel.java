@@ -759,6 +759,12 @@ final class AirModel
                              pinRank, reactionCount, reactionEmoji, mentionCount, muted, shown);
         }
 
+        /** KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark of our last message the row shows and says. */
+        Delivery shownDelivery()
+        {
+            return lastDelivery;
+        }
+
         /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
         java.util.List<ChatBadges.RowFlag> flags()
         {

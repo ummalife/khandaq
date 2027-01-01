@@ -79,6 +79,7 @@ final class AirRowCell: UITableViewCell {
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         deliveryIcon.contentMode = .scaleAspectFit
+        deliveryIcon.accessibilityIdentifier = "air.row.delivery"
         deliveryIcon.setContentHuggingPriority(.required, for: .horizontal)
         deliveryIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -97,9 +98,11 @@ final class AirRowCell: UITableViewCell {
         pinIcon.tintColor = KQColor.ink2
         pinIcon.contentMode = .scaleAspectFit
         pinIcon.isHidden = true
+        pinIcon.accessibilityIdentifier = "air.row.pin"
         pinIcon.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
         }
+        transitFlag.accessibilityIdentifier = "air.row.transit"
 
         // KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §3, D7): transit, new reaction, `@`, unread count, pin; the
         // pin moved from the start to the end, where it gives way to a mark or a count.

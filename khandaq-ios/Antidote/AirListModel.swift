@@ -614,6 +614,11 @@ struct AirEntry: Equatable {
         return kind == .group && isPinned
     }
 
+    /// KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark of our last message the row shows and says.
+    var shownDelivery: AirDelivery? {
+        return lastDelivery
+    }
+
     /// KHANDAQ (PRS-03, O5, the owner's task 36; docs/DESIGN-online-badge.md section 4): the section of the row,
     /// whatever anybody's presence and our own node: the pinned, Saved Messages once unpinned, and every other row in
     /// Chats, by its last activity. Until 22.12.2026 the rows stood in Online now and Offline while our node was online,

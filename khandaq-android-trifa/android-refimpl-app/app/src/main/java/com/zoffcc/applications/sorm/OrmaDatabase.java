@@ -14,8 +14,12 @@ import java.security.MessageDigest;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.Lock;
@@ -162,6 +166,11 @@ public class OrmaDatabase
      * Filetransfer.transfer_start_ts: a profile Khandaq made has that column.
      */
     static final int FIRST_KHANDAQ_SCHEMA = 10242;
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): while add_missing_columns asks the steps for their statements, the
+     * list run_multi_sql and run_update_with_args add them to on this thread instead of running them; else null.
+     */
+    private static final ThreadLocal<List<String>> step_gathering = new ThreadLocal<>();
 
     public static Connection getSqldb()
     {
@@ -1271,7 +1280,8 @@ public class OrmaDatabase
      * database is at then. Taken out of init, for the tests of the open. The version read is the higher of
      * orma_schema and the highest version written (highest_db_version). A step that does not go through stops it:
      * it throws (run_schema_steps), as init does then. A profile of Khandaq that says no version opens from
-     * FIRST_KHANDAQ_SCHEMA (khandaq_profile_without_version).
+     * FIRST_KHANDAQ_SCHEMA (khandaq_profile_without_version). Then the columns a step passed over are added
+     * (add_missing_columns).
      */
     public static int open_schema()
     {
@@ -1318,6 +1328,7 @@ public class OrmaDatabase
             current_db_schema_version = run_schema_steps(current_db_schema_version, THIS_DB_SCHEMA_VERSION);
         }
         current_db_schema_version = update_db(current_db_schema_version);
+        add_missing_columns(Math.min(current_db_schema_version, THIS_DB_SCHEMA_VERSION));
         Log.i(TAG, "trifa:new_db_version=" + current_db_schema_version);
         return current_db_schema_version;
     }
@@ -1496,6 +1507,13 @@ public class OrmaDatabase
      */
     public static void run_multi_sql(String sql_multi)
     {
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): gathered, not run (add_missing_columns)
+        final List<String> gathering = step_gathering.get();
+        if (gathering != null)
+        {
+            gathering.add(sql_multi);
+            return;
+        }
         orma_global_sqlfreehand_lock.lock();
         try
         {
@@ -1839,6 +1857,103 @@ public class OrmaDatabase
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the columns that the steps after FIRST_KHANDAQ_SCHEMA up to
+     * {@code version} add and the database lacks, each added as its step adds it. The builds before level C counted
+     * a step whose column did not go in (the old way, and every start before Q9), and the column stayed out for
+     * good: the rows the code wrote into it did not go in. The statements of the steps are gathered, none run
+     * (step_gathering); the columns of a table that is not there are left. Returns how many went in; throws when
+     * the steps did not give their statements or a column did not go in: the open fails, and the next start tries
+     * again.
+     */
+    static int add_missing_columns(final int version)
+    {
+        if ((schema_upgrade_callback_function == null) || (version <= FIRST_KHANDAQ_SCHEMA))
+        {
+            return 0;
+        }
+        orma_global_sqlfreehand_lock.lock();
+        try
+        {
+            // the callback logs each version it is asked for: here, none of them runs
+            Log.i(TAG, "trifa:the statements of the steps after " + FIRST_KHANDAQ_SCHEMA + " up to " + version
+                       + ", gathered for their columns, none run");
+            final List<String> gathered = new ArrayList<>();
+            step_gathering.set(gathered);
+            try
+            {
+                for (int next = FIRST_KHANDAQ_SCHEMA + 1; next <= version; next++)
+                {
+                    schema_upgrade_callback_function.upgrade(next - 1, next);
+                }
+            }
+            finally
+            {
+                step_gathering.remove();
+            }
+            // the columns of each table, in lower case; none: the table is not there
+            final Map<String, Set<String>> columns = new HashMap<>();
+            int added = 0;
+            for (final String sql : gathered)
+            {
+                for (final String query : sql.split(";"))
+                {
+                    final Matcher add = STEP_ADD_COLUMN.matcher(query);
+                    if (!add.find())
+                    {
+                        continue;
+                    }
+                    final String table = add.group(1).toLowerCase(Locale.ROOT);
+                    final String column = add.group(2).toLowerCase(Locale.ROOT);
+                    Set<String> there = columns.get(table);
+                    if (there == null)
+                    {
+                        there = table_columns(add.group(1));
+                        columns.put(table, there);
+                    }
+                    if (there.isEmpty() || there.contains(column))
+                    {
+                        continue;
+                    }
+                    try (Statement statement = sqldb.createStatement())
+                    {
+                        statement.executeUpdate(query.trim());
+                    }
+                    there.add(column);
+                    added++;
+                    Log.i(TAG, "STEP:a column a step passed over, added: " + add.group(1) + "." + add.group(2));
+                }
+            }
+            return added;
+        }
+        catch (Exception e)
+        {
+            throw new IllegalStateException("ERR:STEP:011:a column of the steps did not go in: " + e.getMessage(), e);
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /** The names of the columns of {@code table}, in lower case: none when it is not there. */
+    private static Set<String> table_columns(final String table) throws SQLException
+    {
+        final Set<String> names = new HashSet<>();
+        try (PreparedStatement statement = sqldb.prepareStatement("SELECT name FROM pragma_table_info(?)"))
+        {
+            statement.setString(1, table);
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    names.add(String.valueOf(rs.getString(1)).toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        return names;
+    }
+
     /** Whether the query finds a row, on sqldb: inside the transaction of the step. */
     private static boolean step_finds(final String sql, final Object... args) throws SQLException
     {
@@ -2015,6 +2130,13 @@ public class OrmaDatabase
      */
     public static int run_update_with_args(final String sql, final Object... args)
     {
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): gathered, not run (add_missing_columns)
+        final List<String> gathering = step_gathering.get();
+        if (gathering != null)
+        {
+            gathering.add(sql);
+            return 0;
+        }
         orma_global_sqlfreehand_lock.lock();
         // KHANDAQ (Q9, 22.12.2026): in a schema step (the triggers of 10258) as in run_multi_sql
         final boolean in_step = step_thread == Thread.currentThread();

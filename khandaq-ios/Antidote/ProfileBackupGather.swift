@@ -338,8 +338,7 @@ extension ProfileBackupExport {
             delivered = text.isDelivered
         } else if let file = message.messageFile {
             let name = (file.fileName?.isEmpty == false ? file.fileName : nil) ?? "file"
-            let id = file.fileIdHex.map { $0.uppercased() }.flatMap { ProfileBackup.isKey($0) ? $0 : nil }
-                ?? stableFileId(of: message, name: name)
+            let id = lineFileId(of: message, file: file)
             let reply = file.replyHeader.flatMap { $0.utf8.count <= ProfileBackup.textMaxBytes ? $0 : nil }
             content = .file(name: String(name.utf8.prefix(ProfileBackup.nameMaxBytes)) ?? "file",
                             size: max(0, Int64(file.fileSize)), id: id, sha256: nil, reply: reply)
@@ -407,6 +406,11 @@ extension ProfileBackupExport {
         if kind == .group, !ours, case .text = content, message.tssent > 0 {
             row.writtenMs = ProfileBackup.milliseconds(message.tssent)
         }
+        // KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): while the switch of the fields is on, the way of the
+        // caption of a file of ours and the file a row of such a caption names.
+        if kind == .group, ours, manager.groups.groupCaptionFieldsSend {
+            fillCaptionWay(of: message, into: &row)
+        }
         return row
     }
 
@@ -423,5 +427,30 @@ extension ProfileBackupExport {
     private static func stableFileId(of message: OCTMessageAbstract, name: String) -> String {
         let digest = SHA256.hash(data: Data((message.uniqueIdentifier + "|" + name).utf8))
         return ProfileBackup.hexUpper(Data(digest))
+    }
+
+    /// The id of the line of the file of `message`, `file` its file: its Tox id where it keeps one, else stableFileId.
+    private static func lineFileId(of message: OCTMessageAbstract, file: OCTMessageFile) -> String {
+        let name = (file.fileName?.isEmpty == false ? file.fileName : nil) ?? "file"
+        return file.fileIdHex.map { $0.uppercased() }.flatMap { ProfileBackup.isKey($0) ? $0 : nil }
+            ?? stableFileId(of: message, name: name)
+    }
+
+    /// KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): on `row`, the line of our `message` of a group, the way of
+    /// the caption of its file, "" or the hash its row keeps (never the bytes kept for the fields, which are in no
+    /// backup); or, on a row of such a caption that never went as a text and does not wait to go, the id of the line of
+    /// its file of ours (lineFileId). Nothing for a way of another length, a file gone or a member's.
+    private static func fillCaptionWay(of message: OCTMessageAbstract, into row: inout ProfileBackupRow) {
+        if let file = message.messageFile {
+            if let tail = file.beginCaptionTail, tail.isEmpty || tail.count == 32 {
+                row.captionWay = tail.isEmpty ? "" : ProfileBackup.hexUpper(tail)
+            }
+            return
+        }
+        guard message.messageText != nil, row.gid == nil, !message.groupPendingSend,
+              let fileRow = BeginCaptionRows.file(of: message), fileRow.isOutgoing(), let file = fileRow.messageFile else {
+            return
+        }
+        row.captionOf = lineFileId(of: fileRow, file: file)
     }
 }

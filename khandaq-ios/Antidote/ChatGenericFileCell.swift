@@ -268,6 +268,9 @@ class ChatGenericFileCell: ChatMovableDateCell {
         }
         // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a caption is formatted as a text is.
         bubbleView.showText(shownCaption ?? "", searched: fileModel.searchHighlight, formatted: true)
+        // KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): and "not sent" under a caption of ours that did
+        // not go with its file.
+        bubbleView.showsCaptionNotSent = shownCaption != nil && fileModel.captionNotSent
 
         canBeCopied = false
         // KHANDAQ (#192): files, photos and voice notes take reactions too.
@@ -803,6 +806,10 @@ private extension ChatGenericFileCell {
         }
         if let caption = shownCaption {
             value.append(caption)
+            // KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): as the line under it says.
+            if model.captionNotSent {
+                value.append(String(localized: "air_delivery_failed"))
+            }
         }
         if !reactionsView.isHidden {
             value.append(reactionsView.spokenText)

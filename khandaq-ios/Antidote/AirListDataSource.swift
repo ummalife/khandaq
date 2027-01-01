@@ -1174,6 +1174,11 @@ extension AirListDataSource {
             return .transit
         }
         if message.messageText != nil {
+            // KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): a row of a caption of ours that did not go
+            // with its file shows no mark here while the switch of the fields is on, as on Android.
+            if captionFieldsOn, BeginCaptionRows.didNotGo(message) {
+                return nil
+            }
             return AirGroupTranscript.status(ofOwnText: message) == .delivered ? .delivered : .sent
         }
         if let file = message.messageFile {

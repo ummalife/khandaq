@@ -96,6 +96,10 @@ extension ChatGroupController {
         }
         // KHANDAQ (task 24): an edited caption says so.
         model.captionEdited = album.caption?.edited ?? false
+        // KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): one of ours that did not go with its album says
+        // so under its words while the switch of the fields is on.
+        model.captionNotSent = submanagerGroups?.groupCaptionFieldsSend == true
+            && BeginCaptionRows.didNotGo(album.caption)
         // KHANDAQ (inbox #172): with the faces of up to three who chose a reaction (facedChips).
         let reactions = (album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON }
         model.reactionChips = facedChips(MediaAlbum.mergedChips(reactions, hiding: AirHiddenMembers.keys()))

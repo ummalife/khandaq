@@ -1080,8 +1080,14 @@ enum AirGroupTranscript {
     }
 
     /// The mark of our own text `message`, in the group's feed and in front of the group's row in the chat list.
+    /// KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): a row of a caption of ours that did not go with its
+    /// file (BeginCaptionRows.didNotGo) takes the mark of a message that failed while the switch of the fields
+    /// (`captionFieldsOn`) is on, as on Android.
     static func status(ofOwnText message: OCTMessageAbstract,
                        captionFieldsOn: Bool = LargeFileRules.groupCaptionFieldsSend) -> AirEntryStatus {
+        if captionFieldsOn, BeginCaptionRows.didNotGo(message) {
+            return .failed
+        }
         return status(pending: message.groupPendingSend, confirmations: message.messageText?.groupSyncConfirmations ?? 0)
     }
 

@@ -929,8 +929,8 @@ This section takes the second way.
    it, go in the fields of every BEGIN of the file, and never as a text of the group. They are bytes of its
    tail, so the author's signature covers them (rule 1) and its record carries them (rule 4). A member writes
    them, from a BEGIN or a record it takes, as the author's texts right after the file's row, with a mark: no
-   serve sends such a row as a text, and it has no Edit. Until the switch of Android for them is on, Android
-   sends a caption there as its paragraph of wakes above says.
+   serve sends such a row as a text, and it has no Edit. Until the switches of Android and of iOS for them are
+   on, each sends a caption there as its paragraph of wakes above says.
 8. **Old clients.**
    - Each drops `02 52`, `02 53` and `02 54` by version and id, as it drops `02 51` (section 11, rule 6). Android
      passes a packet of version `02` to its transfer of files only for the ids `12` to `14`, and to its signed history

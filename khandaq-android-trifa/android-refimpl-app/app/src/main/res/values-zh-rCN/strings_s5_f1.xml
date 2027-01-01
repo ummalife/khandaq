@@ -5,7 +5,5 @@
     <string name="share_choose_target">选择发送到哪里</string>
     <string name="share_turned_off">从其他应用分享已关闭。可以在“设置”的“高级设置”中打开。</string>
     <string name="share_no_targets">还没有可以发送到的聊天。</string>
-    <string name="air_signin_not_opened">这部手机上的档案文件无法用这个档案的密钥打开。要继续使用 Khandaq，请删除它们并新建一个档案。</string>
     <string name="air_signin_not_opened_title">无法打开档案</string>
-    <string name="air_signin_not_opened_message">新档案会有新的 ID，并取代这个档案：这个档案及其联系人和历史记录会从手机上删除。</string>
 </resources>

@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Ma illaawday erayga sirta ah?</string>
     <string name="air_signin_forgot_title">Erayga sirta ah dib looma soo celin karo</string>
-    <string name="air_signin_forgot_message">Server-yo ma jiraan, erayga sirta ahna adiga keliya ayaa garanaya. Profile cusub wuxuu helayaa ID cusub, wuxuuna qaadanayaa booska kan: profile-kan, xiriirradiisa iyo taariikhdiisa waa laga tirtirayaa taleefanka.</string>
-    <string name="air_signin_start_over">Tirtir oo samee mid cusub</string>
     <string name="air_signin_wrong_password">Eray sir ah oo khaldan. Hubi luqadda kiiboodhka iyo Caps Lock.</string>
     <string name="air_signin_damaged">Faylka profile-ku waa xumaaday. Haddii aad haysato nuqul la dhoofiyay, profile-ka ka soo wareeji.</string>
     <string name="air_signin_no_access">Faylka profile-ka lama geli karo. Dib u kici taleefanka oo mar kale isku day.</string>

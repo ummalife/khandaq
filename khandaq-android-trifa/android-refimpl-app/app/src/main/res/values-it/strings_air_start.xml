@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Password dimenticata?</string>
     <string name="air_signin_forgot_title">La password non si può recuperare</string>
-    <string name="air_signin_forgot_message">Non ci sono server e solo tu conosci la password. Un nuovo profilo riceve un nuovo ID e prende il posto di questo: questo profilo, i suoi contatti e la sua cronologia vengono eliminati dal telefono.</string>
-    <string name="air_signin_start_over">Elimina e crea nuovo</string>
     <string name="air_signin_wrong_password">Password errata. Controlla la lingua della tastiera e il blocco maiuscole.</string>
     <string name="air_signin_damaged">Il file del profilo è danneggiato. Se hai una copia esportata, trasferisci il profilo da quella.</string>
     <string name="air_signin_no_access">Nessun accesso al file del profilo. Riavvia il telefono e riprova.</string>

@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Mot de passe oublié ?</string>
     <string name="air_signin_forgot_title">Le mot de passe ne peut pas être récupéré</string>
-    <string name="air_signin_forgot_message">Il n’y a pas de serveurs, et personne d’autre que vous ne connaît le mot de passe. Un nouveau profil reçoit un nouvel ID et remplace celui-ci : ce profil, ses contacts et son historique sont supprimés du téléphone.</string>
-    <string name="air_signin_start_over">Supprimer et en créer un nouveau</string>
     <string name="air_signin_wrong_password">Mot de passe incorrect. Vérifiez la langue du clavier et la touche Verr. Maj.</string>
     <string name="air_signin_damaged">Le fichier du profil est endommagé. Si vous avez une copie exportée, transférez le profil depuis celle-ci.</string>
     <string name="air_signin_no_access">Pas d’accès au fichier du profil. Redémarrez le téléphone et réessayez.</string>

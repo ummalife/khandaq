@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">پارولنى ئۇنتۇپ قالدىڭىزمۇ؟</string>
     <string name="air_signin_forgot_title">پارولنى ئەسلىگە كەلتۈرگىلى بولمايدۇ</string>
-    <string name="air_signin_forgot_message">مۇلازىمېتىر يوق، پارولنى پەقەت سىزلا بىلىسىز. يېڭى ئارخىپ يېڭى ID غا ئېرىشىدۇ ۋە بۇنىڭ ئورنىنى ئالىدۇ: بۇ ئارخىپ، ئۇنىڭ ئالاقىداشلىرى ۋە خاتىرىسى تېلېفوندىن ئۆچۈرۈلىدۇ.</string>
-    <string name="air_signin_start_over">ئۆچۈرۈپ يېڭىسىنى قۇرۇش</string>
     <string name="air_signin_wrong_password">پارول خاتا. كۇنۇپكا تاختىسىنىڭ تىلى ۋە Caps Lock نى تەكشۈرۈڭ.</string>
     <string name="air_signin_damaged">ئارخىپ ھۆججىتى بۇزۇلغان. ئەگەر چىقىرىلغان نۇسخىسى بولسا، ئارخىپنى شۇنىڭدىن يۆتكەپ كىرگۈزۈڭ.</string>
     <string name="air_signin_no_access">ئارخىپ ھۆججىتىگە ھوقۇق يوق. تېلېفوننى قايتا قوزغىتىپ، قايتا سىناڭ.</string>

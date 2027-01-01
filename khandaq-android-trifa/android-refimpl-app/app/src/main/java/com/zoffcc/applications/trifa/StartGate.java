@@ -200,8 +200,11 @@ final class StartGate
         facts.why = why;
         facts.running = ((why != ToxStart.Why.UNDER_LOCK) && AppLockHelper.screenOpen()) || ToxStart.started();
         facts.secondSpace = Spaces.secondLive();
+        // KHANDAQ (docs/KEEP-HISTORY.md, level B): a profile set aside or opened at the next start is moved as a wipe
+        // is done, so nothing starts Tox by itself meanwhile either.
         facts.erasing = AppLockHelper.erasePending(context)
-                        || prefs.getBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, false);
+                        || prefs.getBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, false)
+                        || KeptProfiles.pending(context);
         facts.profile = DbSecretKeyStorage.hasExistingUserDatabase(context)
                         && MainActivity.has_identity_anchor(context);
         facts.notOpened = prefs.getBoolean(CheckPasswordActivity.PREF_PROFILE_NOT_OPENED, false)

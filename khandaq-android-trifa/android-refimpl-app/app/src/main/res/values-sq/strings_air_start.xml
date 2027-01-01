@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Keni harruar fjalëkalimin?</string>
     <string name="air_signin_forgot_title">Fjalëkalimi nuk mund të rikuperohet</string>
-    <string name="air_signin_forgot_message">Nuk ka serverë dhe fjalëkalimin e dini vetëm ju. Një profil i ri merr një ID të re dhe zë vendin e këtij: ky profil, kontaktet dhe historiku i tij fshihen nga telefoni.</string>
-    <string name="air_signin_start_over">Fshi dhe krijo të ri</string>
     <string name="air_signin_wrong_password">Fjalëkalim i gabuar. Kontrolloni gjuhën e tastierës dhe Caps Lock.</string>
     <string name="air_signin_damaged">Skedari i profilit është i dëmtuar. Nëse keni një kopje të eksportuar, transferojeni profilin prej saj.</string>
     <string name="air_signin_no_access">Nuk ka qasje në skedarin e profilit. Rinisni telefonin dhe provoni sërish.</string>

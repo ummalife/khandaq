@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Kun manta kalmar sirri?</string>
     <string name="air_signin_forgot_title">Ba za a iya dawo da kalmar sirri ba</string>
-    <string name="air_signin_forgot_message">Babu sabar, kuma ku kaɗai ne kuka san kalmar sirri. Sababbin bayanan martaba suna samun sabon ID kuma su maye gurbin waɗannan: za a goge waɗannan bayanan martaba, abokan hulɗarsu da tarihinsu daga wayar.</string>
-    <string name="air_signin_start_over">Goge kuma ƙirƙiri sababbi</string>
     <string name="air_signin_wrong_password">Kalmar sirri ba daidai ba ce. Ku duba harshen madannai da Caps Lock.</string>
     <string name="air_signin_damaged">Fayil ɗin bayanan martaba ya lalace. Idan kuna da kwafin da aka fitar, ku matsar da bayanan martaba daga gare shi.</string>
     <string name="air_signin_no_access">Babu izinin shiga fayil ɗin bayanan martaba. Ku sake kunna wayar sannan ku sake gwadawa.</string>

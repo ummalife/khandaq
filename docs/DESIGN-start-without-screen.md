@@ -154,7 +154,8 @@ row 0 holds only when the start was taken: a screen of ours, the PIN's, is open 
 brings this works at once:
 
 - the identity anchor `kq_own_tox_pubkey`: written each time the profile has loaded (`:3635`, since 0.2.40), removed by
-  Delete profile (`DbSecretKeyStorage.java:749`) and at the tenth start in a row without a profile (`:3443`);
+  Delete profile (`DbSecretKeyStorage.java:749`), and taken along by a profile set aside (`KeptProfiles`, level B of
+  docs/KEEP-HISTORY.md, 01.01.2027); before level B the tenth start in a row without a profile removed it too;
 - the session flag: off at Log out, on at the sign-in.
 
 Three marks are new. Commit 1 writes the day Tox ran last, at each of its starts and from the 15-minute worker, once a
@@ -188,6 +189,12 @@ with a backup sealed by `ANDROID_ID` for phones that lose such keys at a restart
 (`DbSecretKeyStorage.java:192-233`). All can be read with the screen locked, once the phone was unlocked after its
 restart. The start resolves the key as the sign-in page does (`ProfileStore.java:133`), on its own thread: after an
 update that waits up to 30 s for the repair of the copies (`DbSecretKeyStorage.java:587`), too long for a receiver.
+
+**Copies that open nothing** (docs/KEEP-HISTORY.md, 01.01.2027) stay while the profile's database is there
+(`DbSecretKeyStorage.recoverInconsistentUnlockStateIfNeeded`). After the preferences came back onto another phone, or
+while the Keystore does not give its key, they are the only way into that database, and a later start that reads one
+opens it. Before, the start cleared them all, and the database never opened again. Without a database they go as
+before, and the first launch comes back (`OrphanedKeyEntriesTest`).
 
 **When a person must type something** (level 2, Q7), or no copy opens the database, Khandaq does not start, and says:
 
@@ -294,6 +301,23 @@ outside the step's transaction (`orma_schema_failed_step`), the start that runs 
 counts nothing. The long work on old messages comes later, on the thread of Tox, in slices
 (`TrifaToxService.java:1160-1173`).
 
+**A version that does not read** (docs/KEEP-HISTORY.md, 01.01.2027) is no new database. `get_current_db_version`
+gives 0 only for a database with no `orma_schema`, a new one. Where the table is there and its read fails, or
+`sqlite_master` does not say whether it is there, the open fails at that start and writes nothing, and the next start
+reads the version again. Before, any failed read gave 0, and every step ran from nothing over the profile: the rebuilds
+of the tables before 10242 put the columns of every step since (edits, reactions, replies, mutes, the captions of
+groups, topics) back to what a new row holds, with nothing left to tell. The steps from 0 also refuse a database whose
+tables hold a row (`refuse_steps_over_rows`), before any step and with no failed step counted: such a database is a
+profile whose version went. A new profile's tables hold none, nor do those of a first start that was cut short. The
+failed open leads to the page of level B (docs/KEEP-HISTORY.md), the page of a profile that did not open
+(`OpenCutShortTest`).
+
+**The appearance of the profile**, read as it opens (`ProfileAppearance.open`): a read that fails is no profile
+without a document. Nothing is written over the document, and the sweep deletes none of the photos it names; the
+profile opens as in the system at that start, and the next start that reads the document opens it with its photos.
+Before, such a read came back as no row, and a document of defaults took the profile's place
+(`AppearanceReadFailsTest`).
+
 **One start.** Khandaq has one process (the manifest names no other), so one lock in `ToxStart` is enough. A receiver
 and a screen do meet: an update taken inside the app opens it again as the broadcast comes, and on Android 15 the first
 opening after a force stop brings `BOOT_COMPLETED`.
@@ -342,9 +366,11 @@ opening after a force stop brings `BOOT_COMPLETED`.
 
 **A start by itself never** makes a profile, a database or a file store (`:1661`), counts toward the starts in a row
 without a profile (`:3417-3447`), sets the save aside (`TrifaToxService.java:959-965`), logs the profile out, clears
-Keystore entries (`DbSecretKeyStorage.java:1491`), or finishes an erase, a restore or a password change. Of those starts
-in a row, the tenth takes the anchor away and lets the core make a key pair, but its own check holds that key against
-the anchor it read first and refuses it (MISMATCH); a new identity comes at the eleventh, as `IdentityRulesTest` holds.
+Keystore entries (`DbSecretKeyStorage.java:1491`), or finishes an erase, a restore or a password change. None of those
+starts in a row makes an identity either (level B of docs/KEEP-HISTORY.md, 01.01.2027): the anchor stays, and from the
+tenth on the next start stops on the sign-in page of a profile that does not open, which asks the person to update and
+try again, or to set the profile aside and create a new one, as `IdentityRulesTest` holds. Before level B the tenth
+took the anchor away and the eleventh kept a new key pair, and nobody was asked.
 When a start by itself fails, it stops the service, posts the notification and ends the process, so the person's start
 is a fresh one; a screen that already waits gets the failure.
 
@@ -515,9 +541,10 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   no failure.
 - `IdentityRulesTest` (Robolectric, commit 5), with a stand-in for the native library: the rules that guard the
   identity as the start runs them, the very same tests before commit 5 and after it. Only the anchor left: no Tox
-  at all, the session may write nothing, the start is counted; a save of fewer than 32 bytes counts as none. The
-  tenth start in a row without a profile forgets the anchor, but the key pair the core makes then is refused by
-  the check of that same start, which read the anchor before; the eleventh start keeps a new one. Only the save:
+  at all, the session may write nothing, the start is counted; a save of fewer than 32 bytes counts as none. No
+  start in a row without a profile forgets the anchor or asks the core for a key pair, twelve of them in the test;
+  from the tenth on the profile is noted as one that does not open, so the next start asks the person (level B,
+  01.01.2027; before it the tenth forgot the anchor and the eleventh kept a new key pair). Only the save:
   opened under the key of now, and its key becomes the anchor. A save of another identity than the anchor:
   refused, nothing written over it. A save under the key of before: opened with that key and written again under
   the key of now, after the check and never before it. A save that no key opens: kept as it is, and the next start

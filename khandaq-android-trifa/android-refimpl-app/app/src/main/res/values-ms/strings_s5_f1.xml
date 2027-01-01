@@ -5,7 +5,5 @@
     <string name="share_choose_target">Pilih destinasi untuk menghantarnya</string>
     <string name="share_turned_off">Perkongsian daripada aplikasi lain dimatikan. Anda boleh menghidupkannya dalam Tetapan, di bawah “Tetapan lanjutan”.</string>
     <string name="share_no_targets">Belum ada perbualan untuk menghantarnya.</string>
-    <string name="air_signin_not_opened">Fail profil pada telefon ini tidak dapat dibuka dengan kunci profil ini. Untuk menggunakan Khandaq semula, padamkannya dan cipta profil baharu.</string>
     <string name="air_signin_not_opened_title">Profil tidak dapat dibuka</string>
-    <string name="air_signin_not_opened_message">Profil baharu mendapat ID baharu dan menggantikan profil ini: profil ini, kenalan dan sejarahnya dipadam daripada telefon.</string>
 </resources>

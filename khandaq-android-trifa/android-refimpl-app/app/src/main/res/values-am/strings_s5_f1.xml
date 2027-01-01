@@ -5,7 +5,5 @@
     <string name="share_choose_target">የት እንደሚላክ ይምረጡ</string>
     <string name="share_turned_off">ከሌሎች መተግበሪያዎች ማጋራት ጠፍቷል። በ«ቅንብሮች» ውስጥ፣ በ«የላቁ ቅንብሮች» ስር ማብራት ይችላሉ።</string>
     <string name="share_no_targets">እስካሁን የሚላክበት ውይይት የለም።</string>
-    <string name="air_signin_not_opened">በዚህ ስልክ ላይ ያሉት የመገለጫ ፋይሎች በዚህ መገለጫ ቁልፍ አይከፈቱም። Khandaqን እንደገና ለመጠቀም ይሰርዟቸው እና አዲስ መገለጫ ይፍጠሩ።</string>
     <string name="air_signin_not_opened_title">መገለጫውን መክፈት አይቻልም</string>
-    <string name="air_signin_not_opened_message">አዲስ መገለጫ አዲስ ID ያገኛል፣ የዚህንም ቦታ ይወስዳል፦ ይህ መገለጫ፣ እውቂያዎቹ እና ታሪኩ ከስልኩ ይሰረዛሉ።</string>
 </resources>

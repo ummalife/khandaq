@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s。%2$s</string>
     <string name="air_signin_forgot">パスワードをお忘れですか？</string>
     <string name="air_signin_forgot_title">パスワードは復元できません</string>
-    <string name="air_signin_forgot_message">サーバーはなく、パスワードを知っているのはあなただけです。新しいプロファイルには新しいIDが割り当てられ、このプロファイルと置き換わります。このプロファイル、その連絡先と履歴は、スマートフォンから削除されます。</string>
-    <string name="air_signin_start_over">削除して新規作成</string>
     <string name="air_signin_wrong_password">パスワードが違います。キーボードの言語とCaps Lockを確認してください。</string>
     <string name="air_signin_damaged">プロファイルのファイルが破損しています。エクスポートしたコピーがある場合は、そこからプロファイルを移行してください。</string>
     <string name="air_signin_no_access">プロファイルのファイルにアクセスできません。スマートフォンを再起動して、もう一度お試しください。</string>

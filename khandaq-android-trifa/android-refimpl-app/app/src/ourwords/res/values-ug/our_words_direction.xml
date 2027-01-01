@@ -110,6 +110,7 @@
     <string name="air_autodelete_note_old">‏Khandaq نىڭ كونا نەشرلىرى ۋە باشقا Tox ئەپلىرى ئۇچۇرلارنى ساقلاپ قالىدۇ.</string>
     <string name="restore_made_on_android">‏Android</string>
     <string name="restore_made_on_iphone">‏iPhone</string>
+    <string name="air_signin_not_opened_update">‏Khandaq نى يېڭىلاپ قايتا سىناڭ. بۇ تېلېفوندىكى ئارخىپ ھۆججەتلىرى ئېچىلمىدى. ھازىرچە Khandaq نى ئىشلىتىش ئۈچۈن ئۇلارنى بىر چەتكە قويۇپ، يېڭى ئارخىپ قۇرۇڭ: ئۇلار تېلېفوندا قالىدۇ، كېيىن ئۇلارنى قايتا ئاچالايسىز.</string>
     <string name="link_card_hide_id">‏ID نى يوشۇرۇش</string>
     <string name="link_error_enter_id">‏ID نى ئۆزىڭىز كىرگۈزۈڭ</string>
     <string name="link_error_update_app">‏Khandaq نى يېڭىلاش</string>

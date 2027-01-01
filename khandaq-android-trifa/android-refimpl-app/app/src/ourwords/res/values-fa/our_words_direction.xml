@@ -71,6 +71,7 @@
     <string name="restore_made_on_android">‏Android</string>
     <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="circle_needs_access">‏Khandaq برای ضبط پیام ویدیویی به دوربین و میکروفون نیاز دارد.</string>
+    <string name="air_signin_not_opened_update">‏Khandaq را به‌روزرسانی کنید و دوباره امتحان کنید. فایل‌های پروفایل روی این گوشی باز نشدند. برای استفاده از Khandaq در این فاصله، آن‌ها را کنار بگذارید و یک پروفایل جدید بسازید: روی گوشی می‌مانند و بعداً می‌توانید دوباره بازشان کنید.</string>
     <string name="name_error_markup">‏HTML و کد در نام مجاز نیست. فقط از حروف و رقم‌ها استفاده کنید.</string>
     <string name="air_import_wait">‏Khandaq متوقف می‌شود، پروفایل داخل فایل را جای این پروفایل می‌گذارد و دوباره با آن باز می‌شود.</string>
 </resources>

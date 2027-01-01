@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s। %2$s</string>
     <string name="air_signin_forgot">পাসওয়ার্ড ভুলে গেছেন?</string>
     <string name="air_signin_forgot_title">পাসওয়ার্ড পুনরুদ্ধার করা যায় না</string>
-    <string name="air_signin_forgot_message">কোনো সার্ভার নেই, আর পাসওয়ার্ড শুধু আপনিই জানেন। নতুন প্রোফাইল নতুন ID পাবে এবং এটির জায়গা নেবে: এই প্রোফাইল, এর কন্টাক্ট ও ইতিহাস ফোন থেকে মুছে যাবে।</string>
-    <string name="air_signin_start_over">মুছে নতুন তৈরি করুন</string>
     <string name="air_signin_wrong_password">ভুল পাসওয়ার্ড। কিবোর্ডের ভাষা ও Caps Lock দেখে নিন।</string>
     <string name="air_signin_damaged">প্রোফাইল ফাইলটি ক্ষতিগ্রস্ত। এক্সপোর্ট করা কপি থাকলে সেখান থেকে প্রোফাইলটি আনুন।</string>
     <string name="air_signin_no_access">প্রোফাইল ফাইলে প্রবেশাধিকার নেই। ফোন রিস্টার্ট করে আবার চেষ্টা করুন।</string>

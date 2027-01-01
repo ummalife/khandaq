@@ -134,11 +134,15 @@
         </intent>
     </queries>
 
+    <!-- KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): hasFragileUserData makes Android 10 and later ask, as the
+         app is uninstalled, whether to keep its data, so that a person who takes the app off the phone to put it back
+         can keep the profile and its history. -->
     <application
         android:name="com.zoffcc.applications.trifa.MainApplication"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher4"
         android:roundIcon="@mipmap/ic_launcher4_round"
         android:label="@string/app_name"

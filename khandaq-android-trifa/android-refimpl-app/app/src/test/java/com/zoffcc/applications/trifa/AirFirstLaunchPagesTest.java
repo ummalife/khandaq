@@ -234,8 +234,8 @@ public class AirFirstLaunchPagesTest
         final int noPassword = read.indexOf("bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go),"
                                             + " mainGap(),\n                                         () -> "
                                             + "logInWithoutPassword(profileKey, reason));");
-        assertTrue("without a password, Log in stands over Delete and create new",
-                   noPassword > 0 && read.indexOf("addStartOverButton();") > noPassword);
+        assertTrue("without a password, Log in stands over Update, and Set aside and create new",
+                   noPassword > 0 && read.indexOf("addNotOpenedWays();") > noPassword);
         assertFalse("the bar above the keyboard is not used here", page.contains("new AirStepKit.MainBar(this,"));
         final String tile = page.substring(page.indexOf("private void addPortrait("));
         assertTrue("initials only: the photo is in the profile, not open yet",

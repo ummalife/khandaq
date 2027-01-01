@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Забули пароль?</string>
     <string name="air_signin_forgot_title">Пароль неможливо відновити</string>
-    <string name="air_signin_forgot_message">Серверів немає, і пароль знаєте лише ви. Новий профіль отримає новий ID і займе місце цього: цей профіль, його контакти й історію буде видалено з телефона.</string>
-    <string name="air_signin_start_over">Видалити й створити новий</string>
     <string name="air_signin_wrong_password">Неправильний пароль. Перевірте мову клавіатури й Caps Lock.</string>
     <string name="air_signin_damaged">Файл профілю пошкоджено. Якщо у вас є експортована копія, перенесіть профіль із неї.</string>
     <string name="air_signin_no_access">Немає доступу до файлу профілю. Перезавантажте телефон і спробуйте ще раз.</string>

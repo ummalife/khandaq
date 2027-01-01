@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Parolanızı mı unuttunuz?</string>
     <string name="air_signin_forgot_title">Parola kurtarılamaz</string>
-    <string name="air_signin_forgot_message">Sunucu yok ve parolayı yalnızca siz biliyorsunuz. Yeni profil yeni bir ID alır ve bu profilin yerini alır: bu profil, kişileri ve geçmişi telefondan silinir.</string>
-    <string name="air_signin_start_over">Sil ve yeni oluştur</string>
     <string name="air_signin_wrong_password">Yanlış parola. Klavye dilini ve Caps Lock’u kontrol edin.</string>
     <string name="air_signin_damaged">Profil dosyası bozuk. Dışa aktarılmış bir kopyanız varsa profili ondan taşıyın.</string>
     <string name="air_signin_no_access">Profil dosyasına erişim yok. Telefonu yeniden başlatıp tekrar deneyin.</string>

@@ -956,6 +956,7 @@ public class TrifaToxService extends Service
                 if (get_my_toxid() == null)
                 {
                     HelperGeneric.logI(TAG, "tox_thread_start_fg:tox init FAILED (NULL tox)");
+                    boolean parked_now = false;
                     try
                     {
                         // KHANDAQ (#244): park the profile ONLY when this device never had a working
@@ -969,7 +970,7 @@ public class TrifaToxService extends Service
                         final File current_savedata = new File(MainActivity.app_files_directory, "savedata.tox");
                         if (current_savedata.exists() && !MainActivity.has_identity_anchor(context_s))
                         {
-                            current_savedata.renameTo(new File(MainActivity.app_files_directory,
+                            parked_now = current_savedata.renameTo(new File(MainActivity.app_files_directory,
                                                                "savedata.tox.broken." + System.currentTimeMillis()));
                             HelperGeneric.logI(TAG, "tox_thread_start_fg:parked unloadable savedata (no prior identity)");
                         }
@@ -980,7 +981,8 @@ public class TrifaToxService extends Service
                             {
                                 // KHANDAQ (stage 5): no key on this phone opens the save, so every start
                                 // ended on this toast. The next start stops on the sign-in page, which
-                                // says why and offers Delete and create new; the save stays as it is.
+                                // says why and offers Update, and Set aside and create new (level B); the save
+                                // stays as it is.
                                 CheckPasswordActivity.noteProfileNotOpened(context_s);
                             }
                         }
@@ -993,8 +995,10 @@ public class TrifaToxService extends Service
                     // E21: this exit is fatal and comes before any screen can stand, so it stays a toast.
                     // Its words now say what happened to the file: set aside (no identity loaded here
                     // before), or kept as it is (the old words claimed a rename in both cases).
-                    final boolean savedata_parked =
-                            !new File(MainActivity.app_files_directory, "savedata.tox").exists();
+                    // KHANDAQ (docs/KEEP-HISTORY.md, level B): set aside only when this start set it aside. A start
+                    // that found no save to open (MainActivity.init_tox_with_heal) keeps what there is and never
+                    // starts with a new profile by itself, so it is not told it would.
+                    final boolean savedata_parked = parked_now;
                     if (main_handler_s != null)
                     {
                         main_handler_s.post(() ->

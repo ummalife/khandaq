@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Lupa kata sandi?</string>
     <string name="air_signin_forgot_title">Kata sandi tidak dapat dipulihkan</string>
-    <string name="air_signin_forgot_message">Tidak ada server, dan hanya Anda yang tahu kata sandinya. Profil baru mendapat ID baru dan menggantikan profil ini: profil ini beserta kontak dan riwayatnya akan dihapus dari ponsel.</string>
-    <string name="air_signin_start_over">Hapus dan buat baru</string>
     <string name="air_signin_wrong_password">Kata sandi salah. Periksa bahasa keyboard dan Caps Lock.</string>
     <string name="air_signin_damaged">File profil rusak. Jika Anda punya salinan hasil ekspor, pindahkan profil dari salinan itu.</string>
     <string name="air_signin_no_access">Tidak ada akses ke file profil. Mulai ulang ponsel dan coba lagi.</string>

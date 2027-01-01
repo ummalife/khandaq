@@ -423,12 +423,14 @@ public class AppLockHelper
 
     /**
      * The second step, in a fresh process before anything of the profile is read (StartMainActivityWrapper): the
-     * profile with its files, keys and chat wallpaper photos (wipeUserProfile, which takes the lock again in case the
-     * first step was cut short), then the default preferences cleared once more, the marker with them, last. A start
-     * that finds the marker runs it again, whatever stopped the last one.
+     * profiles set aside (KeptProfiles, docs/KEEP-HISTORY.md), then the profile with its files, keys and chat wallpaper
+     * photos (wipeUserProfile, which takes the lock again in case the first step was cut short, and the keys of the
+     * Keystore once none is set aside), then the default preferences cleared once more, the marker with them, last. A
+     * start that finds the marker runs it again, whatever stopped the last one.
      */
     static void finishErase(final Context c)
     {
+        KeptProfiles.deleteAll(c);
         DbSecretKeyStorage.wipeUserProfile(c);
         try
         {

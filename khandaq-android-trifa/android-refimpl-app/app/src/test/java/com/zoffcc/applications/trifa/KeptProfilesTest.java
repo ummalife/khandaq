@@ -1,0 +1,745 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.preference.PreferenceManager;
+import androidx.test.core.app.ApplicationProvider;
+
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+/**
+ * KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): a profile that does not open, and one whose password is
+ * forgotten, is set aside, never deleted. Its files move whole into a folder of app_kept named by the shared rule of
+ * kept copies (tools/keep-history), every copy of its key, the salt of its password, its anchor and its name in
+ * profile.json beside them; the start goes on to the first launch. Open brings one back as it was and sets the profile
+ * in use aside the same way. Delete takes one, Erase everything takes all, a delete of the profile in use takes none.
+ * A start cut short in the middle finishes the work at the next start, and nothing starts Tox by itself meanwhile.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class)
+public class KeptProfilesTest
+{
+    /** The folders of the app are those of the test (DeleteGuard). */
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    /** 2027-01-01 10:20:30 UTC, the moment of the shared vectors. */
+    private static final long MOMENT = 1_798_798_830L;
+    private static final String STAMP = "20270101T102030Z";
+    private static final String FIRST = "profile.kept-" + STAMP;
+    private static final String PHOTO = "0123456789abcdef0123456789abcdef.jpg";
+
+    private Context context;
+    private SharedPreferences prefs;
+    private KeptProfiles.Mover moverBefore;
+    private KeptProfiles.Clock clockBefore;
+    private String userHashBefore;
+
+    /** The process ends here, in the middle of the work: nothing after it runs, no catch of an exception either. */
+    private static final class ProcessEnds extends Error
+    {
+    }
+
+    /** A profile in its places, with bytes of its own in each file. */
+    private final class Profile
+    {
+        final String tag;
+        final File database;
+        final File journal;
+        final File store;
+        final File save;
+        final File parked;
+        final File firstPhoto;
+        final File wallpaper;
+        final File restore;
+
+        Profile(final String tag) throws IOException
+        {
+            this.tag = tag;
+            database = touch(new File(context.getDir("dbs", Context.MODE_PRIVATE), MainActivity.MAIN_DB_NAME),
+                             bytes(tag + " database", 2048));
+            journal = touch(new File(database.getPath() + "-wal"), bytes(tag + " journal", 64));
+            store = touch(new File(context.getDir("vfs", Context.MODE_PRIVATE), MainActivity.MAIN_VFS_NAME),
+                          bytes(tag + " store", 4096));
+            save = touch(new File(context.getFilesDir(), "savedata.tox"), bytes(tag + " save", 96));
+            parked = touch(new File(context.getFilesDir(), "savedata.tox.broken.1767225600000"),
+                           bytes(tag + " parked", 96));
+            firstPhoto = touch(AirFirstPhoto.file(context), bytes(tag + " first photo", 32));
+            wallpaper = touch(new File(new File(new File(context.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS),
+                                                KqPhotoFolder.MAIN), PHOTO), bytes(tag + " wallpaper", 128));
+            restore = touch(new File(context.getDir("restore", Context.MODE_PRIVATE), "state"),
+                            bytes(tag + " restore", 8));
+            prefs.edit()
+                 .putString("DB_secrect_key_enc", "enc-" + tag).putString("DB_secrect_key_iv", "iv-" + tag)
+                 .putString("DB_secrect_key_devbk_enc", "devbk-" + tag).putString("DB_secrect_key_devbk_iv", "dviv-" + tag)
+                 .putString("DB_last_working_key_enc", "last-" + tag).putString("DB_last_working_key_iv", "liv-" + tag)
+                 .putBoolean("DB_secrect_key_keystore_migrated", true)
+                 .putString("DB_secret_salt", "salt-" + tag)
+                 .putString(DbSecretKeyStorage.PREFS_PROFILE_NAME, "Name " + tag)
+                 .putString("kq_own_tox_pubkey", anchor(tag))
+                 .putBoolean("PW_SET_SCREEN_DONE", true)
+                 .putBoolean(DbSecretKeyStorage.PREFS_SESSION_LOGGED_IN, true)
+                 .putBoolean(CheckPasswordActivity.PREF_PROFILE_NOT_OPENED, true)
+                 .putInt("kq_identity_block_count", 3)
+                 .commit();
+        }
+
+        /** Each file of this profile, by its place in a kept folder, with its bytes. */
+        void keptWhole(final File folder) throws IOException
+        {
+            same(bytes(tag + " database", 2048), new File(folder, "dbs/" + MainActivity.MAIN_DB_NAME));
+            same(bytes(tag + " journal", 64), new File(folder, "dbs/" + MainActivity.MAIN_DB_NAME + "-wal"));
+            same(bytes(tag + " store", 4096), new File(folder, "vfs/" + MainActivity.MAIN_VFS_NAME));
+            same(bytes(tag + " save", 96), new File(folder, "files/savedata.tox"));
+            same(bytes(tag + " parked", 96), new File(folder, "files/" + parked.getName()));
+            same(bytes(tag + " first photo", 32), new File(folder, "files/" + firstPhoto.getName()));
+            same(bytes(tag + " wallpaper", 128), new File(folder, "wallpapers/" + KqPhotoFolder.MAIN + "/" + PHOTO));
+            same(bytes(tag + " restore", 8), new File(folder, "restore/state"));
+        }
+
+        /** Each file of this profile in its place, with its bytes. */
+        void inPlace() throws IOException
+        {
+            same(bytes(tag + " database", 2048), database);
+            same(bytes(tag + " journal", 64), journal);
+            same(bytes(tag + " store", 4096), store);
+            same(bytes(tag + " save", 96), save);
+            same(bytes(tag + " parked", 96), parked);
+            same(bytes(tag + " first photo", 32), firstPhoto);
+            same(bytes(tag + " wallpaper", 128), wallpaper);
+            same(bytes(tag + " restore", 8), restore);
+        }
+
+        /** None of its files in the places of a profile. */
+        void gone()
+        {
+            for (final File file : new File[]{database, journal, store, save, parked, firstPhoto, wallpaper, restore})
+            {
+                assertFalse(file.getName() + " left in its place", file.exists());
+            }
+        }
+
+        /** The preferences of its key and of what opens it, as they are on the phone. */
+        void prefsInPlace()
+        {
+            assertEquals("enc-" + tag, prefs.getString("DB_secrect_key_enc", ""));
+            assertEquals("iv-" + tag, prefs.getString("DB_secrect_key_iv", ""));
+            assertEquals("devbk-" + tag, prefs.getString("DB_secrect_key_devbk_enc", ""));
+            assertEquals("last-" + tag, prefs.getString("DB_last_working_key_enc", ""));
+            assertTrue(prefs.getBoolean("DB_secrect_key_keystore_migrated", false));
+            assertEquals("salt-" + tag, prefs.getString("DB_secret_salt", ""));
+            assertEquals("Name " + tag, DbSecretKeyStorage.loadProfileName(context));
+            assertEquals(anchor(tag), prefs.getString("kq_own_tox_pubkey", ""));
+            assertTrue(prefs.getBoolean("PW_SET_SCREEN_DONE", false));
+        }
+    }
+
+    @Before
+    public void setUp()
+    {
+        context = ApplicationProvider.getApplicationContext();
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        prefs.edit().clear().commit();
+        AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
+        moverBefore = KeptProfiles.mover;
+        clockBefore = KeptProfiles.clock;
+        KeptProfiles.clock = () -> MOMENT;
+        userHashBefore = TRIFAGlobals.PREF__DB_secrect_key__user_hash;
+    }
+
+    @After
+    public void tearDown()
+    {
+        KeptProfiles.mover = moverBefore;
+        KeptProfiles.clock = clockBefore;
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = userHashBefore;
+        AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
+        prefs.edit().clear().commit();
+    }
+
+    private static String anchor(final String tag)
+    {
+        final StringBuilder key = new StringBuilder();
+        while (key.length() < 64)
+        {
+            key.append(tag.toUpperCase(java.util.Locale.ROOT)).append('1');
+        }
+        return key.substring(0, 64);
+    }
+
+    private static byte[] bytes(final String text, final int length)
+    {
+        final byte[] out = new byte[length];
+        final byte[] words = text.getBytes(StandardCharsets.UTF_8);
+        for (int i = 0; i < length; i++)
+        {
+            out[i] = words[i % words.length];
+        }
+        return out;
+    }
+
+    private static File touch(final File file, final byte[] content) throws IOException
+    {
+        assertTrue(file.getParentFile().isDirectory() || file.getParentFile().mkdirs());
+        Files.write(file.toPath(), content);
+        return file;
+    }
+
+    private static void same(final byte[] expected, final File file) throws IOException
+    {
+        assertTrue(file.getPath() + " is there", file.isFile());
+        assertArrayEquals(file.getPath(), expected, Files.readAllBytes(file.toPath()));
+    }
+
+    private File kept(final String folder)
+    {
+        return new File(KeptProfiles.folder(context), folder);
+    }
+
+    private static JSONObject keptPrefs(final File folder) throws Exception
+    {
+        final String text = new String(Files.readAllBytes(new File(folder, KeptProfiles.INFO).toPath()),
+                                       StandardCharsets.UTF_8);
+        return new JSONObject(text).getJSONObject("prefs");
+    }
+
+    private StartGate.Row gate()
+    {
+        return StartGate.row(StartGate.read(context, ToxStart.Why.RESTART));
+    }
+
+    private List<String> folders()
+    {
+        final List<String> names = new ArrayList<>();
+        for (final KeptProfiles.Kept one : KeptProfiles.list(context))
+        {
+            names.add(one.folder);
+        }
+        return names;
+    }
+
+    private void setAside(final String reason)
+    {
+        assertTrue(KeptProfiles.askSetAside(context, reason));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+    }
+
+    private File[] lockFiles(final boolean levelTwo) throws IOException
+    {
+        final File lock = AppLockHelper.vaultFile(context).getParentFile();
+        final List<File> files = new ArrayList<>(Arrays.asList(touch(new File(lock, "vault.bin"), bytes("vault", 64)),
+                                                               touch(new File(lock, "bio.bin"), bytes("bio", 16)),
+                                                               touch(new File(lock, "state"), bytes("state", 16)),
+                                                               touch(new File(context.getNoBackupFilesDir(),
+                                                                              "lock-state-copy"), bytes("copy", 16))));
+        if (levelTwo)
+        {
+            files.add(touch(new File(lock, "key.bin"), bytes("key", 48)));
+        }
+        prefs.edit().putBoolean(AppLockHelper.PREF_ENABLED, true).putString(AppLockHelper.PREF_PIN_HASH, "hash")
+             .putString(AppLockHelper.PREF_PIN_SALT, "pin-salt").putBoolean(AppLockHelper.PREF_ERASE_AFTER_TEN, true)
+             .putString(LockKeystoreBinding.PREF_ALIAS, LockKeystoreBinding.ALIAS_B).commit();
+        return files.toArray(new File[0]);
+    }
+
+    @Test
+    public void the_names_are_those_of_the_shared_rule()
+    {
+        final List<String> none = Collections.emptyList();
+        assertEquals(FIRST, KeptProfiles.keptName("profile", "kept", MOMENT, none));
+        assertEquals("database.kept-" + STAMP, KeptProfiles.keptName("database", "kept", MOMENT, none));
+        assertEquals("database.restored-" + STAMP, KeptProfiles.keptName("database", "restored", MOMENT, none));
+        assertEquals("database.kept-" + STAMP + "-2", KeptProfiles.keptName(
+                "database", "kept", MOMENT, Arrays.asList("database", "database.kept-" + STAMP)));
+        assertEquals("database.kept-" + STAMP + "-3", KeptProfiles.keptName(
+                "database", "kept", MOMENT, Arrays.asList("database.kept-" + STAMP, "database.kept-" + STAMP + "-2")));
+        assertEquals("a name taken in another case is taken", "database.kept-" + STAMP + "-2",
+                     KeptProfiles.keptName("database", "kept", MOMENT, Collections.singletonList(
+                             "DATABASE.KEPT-" + STAMP)));
+        assertEquals("the last second of a year", "database.kept-20261231T235959Z",
+                     KeptProfiles.keptName("database", "kept", MOMENT - 37_230 - 1, none));
+
+        final List<String> entries = Arrays.asList("database", "database.lock", "database.corrupt",
+                                                   "database.kept-" + STAMP, "database.kept-" + STAMP + "-2",
+                                                   "database.kept-" + STAMP + ".attempts",
+                                                   "database.restored-" + STAMP, "database.kept-2027",
+                                                   "database.kept-" + STAMP + "X", "other.kept-" + STAMP);
+        final List<String> said = new ArrayList<>();
+        for (final String entry : entries)
+        {
+            if (KeptProfiles.isKeptName("database", entry))
+            {
+                said.add(entry);
+            }
+        }
+        assertEquals(Arrays.asList("database.kept-" + STAMP, "database.kept-" + STAMP + "-2"), said);
+    }
+
+    @Test
+    public void a_profile_set_aside_keeps_all_it_had_and_the_start_goes_on_to_the_first_launch() throws Exception
+    {
+        final Profile a = new Profile("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_NOT_OPENED));
+        assertTrue(KeptProfiles.pending(context));
+        assertEquals("nothing starts Tox by itself meanwhile", StartGate.Row.ERASING, gate());
+        a.inPlace();
+
+        KeptProfiles.finishPending(context);
+        assertFalse("the note goes last", KeptProfiles.pending(context));
+        final List<KeptProfiles.Kept> list = KeptProfiles.list(context);
+        assertEquals(1, list.size());
+        assertEquals(FIRST, list.get(0).folder);
+        assertEquals("Name a", list.get(0).name);
+        assertEquals(MOMENT, list.get(0).setAsideAt);
+        assertEquals(KeptProfiles.REASON_NOT_OPENED, list.get(0).reason);
+        a.keptWhole(kept(FIRST));
+        a.gone();
+
+        // Every copy of its key, the salt of its password, its anchor and its name went with it, none stays.
+        final JSONObject saved = keptPrefs(kept(FIRST));
+        assertEquals("enc-a", saved.getJSONObject("DB_secrect_key_enc").getString("string"));
+        assertEquals("devbk-a", saved.getJSONObject("DB_secrect_key_devbk_enc").getString("string"));
+        assertEquals("last-a", saved.getJSONObject("DB_last_working_key_enc").getString("string"));
+        assertTrue(saved.getJSONObject("DB_secrect_key_keystore_migrated").getBoolean("boolean"));
+        assertEquals("salt-a", saved.getJSONObject("DB_secret_salt").getString("string"));
+        assertEquals(anchor("a"), saved.getJSONObject("kq_own_tox_pubkey").getString("string"));
+        assertEquals("Name a", saved.getJSONObject(DbSecretKeyStorage.PREFS_PROFILE_NAME).getString("string"));
+        assertTrue(saved.getJSONObject("PW_SET_SCREEN_DONE").getBoolean("boolean"));
+        assertFalse("a session logged in is not kept", saved.has(DbSecretKeyStorage.PREFS_SESSION_LOGGED_IN));
+        for (final String key : new String[]{"DB_secrect_key_enc", "DB_secrect_key_iv", "DB_secrect_key_devbk_enc",
+                                             "DB_last_working_key_enc", "DB_secrect_key_keystore_migrated",
+                                             "DB_secret_salt", DbSecretKeyStorage.PREFS_PROFILE_NAME,
+                                             "kq_own_tox_pubkey", DbSecretKeyStorage.PREFS_SESSION_LOGGED_IN,
+                                             CheckPasswordActivity.PREF_PROFILE_NOT_OPENED, "kq_identity_block_count"})
+        {
+            assertFalse(key + " stays for the next profile", prefs.contains(key));
+        }
+
+        // The start goes on to the first launch (StartMainActivityWrapper.route), and Tox may start by itself again.
+        assertFalse(prefs.getBoolean("PW_SET_SCREEN_DONE", true));
+        assertFalse(DbSecretKeyStorage.hasExistingUserDatabase(context));
+        assertNotEquals(StartGate.Row.ERASING, gate());
+    }
+
+    @Test
+    public void a_set_aside_cut_short_is_finished_by_the_next_start() throws Exception
+    {
+        final Profile a = new Profile("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_FORGOT));
+        KeptProfiles.mover = (from, to) -> {
+            if (from.getName().equals(KqPhotoFolder.WALLPAPERS))
+            {
+                throw new ProcessEnds();
+            }
+            return from.renameTo(to);
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        assertTrue("the store is aside", new File(kept(FIRST), "vfs/" + MainActivity.MAIN_VFS_NAME).isFile());
+        assertTrue("and the save", new File(kept(FIRST), "files/savedata.tox").isFile());
+        assertTrue("the database waits in its place: it moves last", a.database.isFile());
+        assertTrue("so the start does not reach the first launch", DbSecretKeyStorage.hasExistingUserDatabase(context));
+        assertTrue("with the note", KeptProfiles.pending(context));
+        assertFalse("the keys left the preferences before the files moved", prefs.contains("DB_secrect_key_enc"));
+        assertEquals("into profile.json", "enc-a",
+                     keptPrefs(kept(FIRST)).getJSONObject("DB_secrect_key_enc").getString("string"));
+
+        // The next start comes a minute later: it names no second folder and writes profile.json no second time.
+        KeptProfiles.clock = () -> MOMENT + 60;
+        KeptProfiles.finishPending(context);
+        assertEquals(Collections.singletonList(FIRST), folders());
+        a.keptWhole(kept(FIRST));
+        a.gone();
+        assertEquals("enc-a", keptPrefs(kept(FIRST)).getJSONObject("DB_secrect_key_enc").getString("string"));
+        assertEquals(MOMENT, KeptProfiles.list(context).get(0).setAsideAt);
+        assertFalse(prefs.contains("DB_secrect_key_enc"));
+        assertFalse(KeptProfiles.pending(context));
+    }
+
+    @Test
+    public void a_profile_made_while_a_set_aside_waits_stays_in_its_places_with_its_keys() throws Exception
+    {
+        final Profile a = new Profile("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_NOT_OPENED));
+        // The work stops just after the database, the last part, moved: the note waits, the places are free.
+        KeptProfiles.mover = (from, to) -> {
+            final boolean moved = from.renameTo(to);
+            if (from.getName().equals("app_dbs"))
+            {
+                throw new ProcessEnds();
+            }
+            return moved;
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        a.keptWhole(kept(FIRST));
+        assertTrue(KeptProfiles.pending(context));
+
+        // However a profile came to be made in those places meanwhile, the work moves nothing of it and clears none
+        // of its preferences, and puts nothing of it in the folder of the other.
+        final Profile b = new Profile("b");
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        b.inPlace();
+        b.prefsInPlace();
+        assertEquals(Collections.singletonList(FIRST), folders());
+        assertFalse(new File(kept(FIRST), "dbs-2").exists());
+        a.keptWhole(kept(FIRST));
+        assertEquals("enc-a", keptPrefs(kept(FIRST)).getJSONObject("DB_secrect_key_enc").getString("string"));
+    }
+
+    @Test
+    public void an_open_never_puts_a_profile_over_one_made_while_it_waits() throws Exception
+    {
+        final Profile a = new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        // The database of the one opened does not come back (its move is the first), and a profile is made meanwhile.
+        KeptProfiles.mover = (from, to) -> !from.getParentFile().getName().equals(FIRST) && from.renameTo(to);
+        KeptProfiles.finishPending(context);
+        KeptProfiles.mover = moverBefore;
+        assertTrue(KeptProfiles.pending(context));
+        assertFalse(DbSecretKeyStorage.hasExistingUserDatabase(context));
+        final Profile b = new Profile("b");
+
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        b.inPlace();
+        b.prefsInPlace();
+        a.keptWhole(kept(FIRST));
+        assertEquals("the one set aside stays listed", Collections.singletonList(FIRST), folders());
+    }
+
+    @Test
+    public void a_restore_staged_while_a_set_aside_waits_is_left_for_its_start() throws Exception
+    {
+        final Profile a = new Profile("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_FORGOT));
+        KeptProfiles.mover = (from, to) -> {
+            final boolean moved = from.renameTo(to);
+            if (from.getName().equals("app_dbs"))
+            {
+                throw new ProcessEnds();
+            }
+            return moved;
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        // A backup read and staged meanwhile (PasswordBackupHelper), to be put in place at its start.
+        final File staged = touch(new File(context.getDir("restore", Context.MODE_PRIVATE), ProfileRestore.STATE),
+                                  bytes("staged", 8));
+        assertTrue(PasswordBackupHelper.restorePending(context));
+
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        same(bytes("staged", 8), staged);
+        assertFalse(new File(kept(FIRST), "restore-2").exists());
+        a.keptWhole(kept(FIRST));
+    }
+
+    @Test
+    public void on_the_way_back_a_place_that_holds_anything_is_not_written_over() throws Exception
+    {
+        final Profile a = new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        // A file in the place of its wallpapers, and no profile in the places.
+        final File other = touch(new File(new File(new File(context.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS),
+                                                   KqPhotoFolder.MAIN), "other.jpg"), bytes("other", 16));
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+
+        same(bytes("a database", 2048), a.database);
+        a.prefsInPlace();
+        same(bytes("other", 16), other);
+        assertFalse("its wallpaper does not go over that place", a.wallpaper.exists());
+        same(bytes("a wallpaper", 128), new File(kept(FIRST), "wallpapers/" + KqPhotoFolder.MAIN + "/" + PHOTO));
+        assertEquals("that part stays set aside, listed", Collections.singletonList(FIRST), folders());
+    }
+
+    @Test
+    public void an_open_from_the_first_launch_forgets_the_photo_picked_there_for_a_new_profile() throws Exception
+    {
+        final Profile a = new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        // The first launch: a photo picked for a new profile, then the profile set aside opened instead.
+        touch(AirFirstPhoto.file(context), bytes("picked", 40));
+        prefs.edit().putBoolean(AirFirstPhoto.PREF_PENDING, true).commit();
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+
+        a.inPlace();
+        a.prefsInPlace();
+        assertFalse("nothing waits to become its photo", prefs.getBoolean(AirFirstPhoto.PREF_PENDING, false));
+        assertTrue("nothing of it stays set aside", KeptProfiles.list(context).isEmpty());
+    }
+
+    @Test
+    public void open_brings_a_profile_back_as_it_was_and_sets_the_one_in_use_aside() throws Exception
+    {
+        final Profile a = new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        // The first launch made a new profile an hour later.
+        KeptProfiles.clock = () -> MOMENT + 3600;
+        final Profile b = new Profile("b");
+
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        assertEquals("nothing starts Tox by itself meanwhile", StartGate.Row.ERASING, gate());
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+
+        a.inPlace();
+        a.prefsInPlace();
+        assertFalse("the sign-in page asks", prefs.getBoolean(DbSecretKeyStorage.PREFS_SESSION_LOGGED_IN, false));
+        assertFalse(prefs.contains(CheckPasswordActivity.PREF_PROFILE_NOT_OPENED));
+        assertTrue(DbSecretKeyStorage.hasExistingUserDatabase(context));
+
+        final String second = "profile.kept-20270101T112030Z";
+        final List<KeptProfiles.Kept> list = KeptProfiles.list(context);
+        assertEquals(Collections.singletonList(second), folders());
+        assertEquals("Name b", list.get(0).name);
+        assertEquals(KeptProfiles.REASON_ANOTHER, list.get(0).reason);
+        b.keptWhole(kept(second));
+        assertEquals("enc-b", keptPrefs(kept(second)).getJSONObject("DB_secrect_key_enc").getString("string"));
+        assertFalse("the folder of the one opened goes, empty", kept(FIRST).exists());
+    }
+
+    @Test
+    public void an_open_cut_short_is_finished_by_the_next_start() throws Exception
+    {
+        final Profile a = new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        KeptProfiles.clock = () -> MOMENT + 3600;
+        final Profile b = new Profile("b");
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.mover = (from, to) -> {
+            if (from.getName().equals("vfs") && from.getParentFile().getName().equals(FIRST))
+            {
+                throw new ProcessEnds();
+            }
+            return from.renameTo(to);
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        final String second = "profile.kept-20270101T112030Z";
+        b.keptWhole(kept(second));
+        assertTrue("the database of the one opened is back", a.database.isFile());
+        assertTrue("its store waits", new File(kept(FIRST), "vfs/" + MainActivity.MAIN_VFS_NAME).isFile());
+        assertTrue(KeptProfiles.pending(context));
+
+        KeptProfiles.finishPending(context);
+        a.inPlace();
+        a.prefsInPlace();
+        b.keptWhole(kept(second));
+        assertEquals(Collections.singletonList(second), folders());
+        assertFalse(KeptProfiles.pending(context));
+    }
+
+    @Test
+    public void an_open_of_nothing_kept_touches_nothing() throws Exception
+    {
+        final Profile a = new Profile("a");
+        assertFalse("nothing kept under that name", KeptProfiles.askOpen(context, FIRST));
+        assertFalse("never the name of another folder", KeptProfiles.askOpen(context, "../app_dbs"));
+        assertFalse(KeptProfiles.pending(context));
+
+        // The note of a start before, for a folder deleted since.
+        prefs.edit().putString(KeptProfiles.PREF_PENDING, "open:" + FIRST).commit();
+        KeptProfiles.finishPending(context);
+        a.inPlace();
+        a.prefsInPlace();
+        assertTrue(KeptProfiles.list(context).isEmpty());
+        assertFalse(KeptProfiles.pending(context));
+    }
+
+    @Test
+    public void delete_takes_that_profile_only() throws Exception
+    {
+        final Profile a = new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        KeptProfiles.clock = () -> MOMENT + 60;
+        final Profile b = new Profile("b");
+        setAside(KeptProfiles.REASON_FORGOT);
+        final Profile c = new Profile("c");
+        final String second = "profile.kept-20270101T102130Z";
+        assertEquals("the newest first", Arrays.asList(second, FIRST), folders());
+
+        assertTrue(KeptProfiles.delete(context, FIRST));
+        assertFalse(kept(FIRST).exists());
+        assertEquals(Collections.singletonList(second), folders());
+        b.keptWhole(kept(second));
+        c.inPlace();
+        c.prefsInPlace();
+        assertFalse("never the name of another folder", KeptProfiles.delete(context, "../app_dbs"));
+        c.inPlace();
+    }
+
+    @Test
+    public void a_delete_of_the_profile_in_use_keeps_the_kept_ones_and_erase_everything_takes_them() throws Exception
+    {
+        final Profile a = new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        final Profile b = new Profile("b");
+
+        DbSecretKeyStorage.wipeUserProfile(context);
+        b.gone();
+        assertEquals(Collections.singletonList(FIRST), folders());
+        a.keptWhole(kept(FIRST));
+        // Their copies of the key are wrapped by the keys of the Keystore: none goes while one is kept.
+        final String storage = new String(Files.readAllBytes(Paths.get(JAVA + "DbSecretKeyStorage.java")),
+                                          StandardCharsets.UTF_8);
+        final int guard = storage.indexOf("if (!KeptProfiles.any(context))");
+        assertTrue("the keys of the Keystore wait for the last profile kept", guard > 0);
+        assertTrue(guard < storage.indexOf("ks.deleteEntry(KEYSTORE_ALIAS);"));
+
+        assertTrue(AppLockHelper.beginErase(context));
+        AppLockHelper.finishErase(context);
+        assertTrue("Erase everything takes them", KeptProfiles.list(context).isEmpty());
+        assertFalse(kept(FIRST).exists());
+    }
+
+    @Test
+    public void the_move_to_level_two_takes_no_key_of_the_keystore_while_a_profile_is_set_aside() throws Exception
+    {
+        // The Keystore of Android is not there in these tests: the order is held by the source.
+        final String storage = new String(Files.readAllBytes(Paths.get(JAVA + "DbSecretKeyStorage.java")),
+                                          StandardCharsets.UTF_8);
+        final int start = storage.indexOf("static void dropDeviceCopies(");
+        assertTrue(start > 0);
+        final String drop = storage.substring(start, storage.indexOf("\n    }\n", start));
+        final int guard = drop.indexOf("if (KeptProfiles.any(context))");
+        assertTrue("the keys of the Keystore wait for the last profile kept", guard > 0);
+        assertTrue(guard < drop.indexOf("store.deleteEntry(alias);"));
+        assertTrue("the copies of the profile in use go either way",
+                   drop.indexOf("clearAutoGeneratedKey(context);") < guard);
+    }
+
+    @Test
+    public void at_level_two_the_lock_goes_and_comes_back_with_its_profile() throws Exception
+    {
+        final Profile a = new Profile("a");
+        final File[] lock = lockFiles(true);
+        assertTrue(DbSecretKeyStorage.deviceCopiesForbidden(context));
+        setAside(KeptProfiles.REASON_FORGOT);
+
+        final File folder = kept(FIRST);
+        same(bytes("key", 48), new File(folder, "lock/key.bin"));
+        same(bytes("vault", 64), new File(folder, "lock/vault.bin"));
+        same(bytes("copy", 16), new File(folder, "lock-state-copy"));
+        for (final File file : lock)
+        {
+            assertFalse(file.getName() + " left in its place", file.exists());
+        }
+        assertFalse("the next profile is at no level 2", DbSecretKeyStorage.deviceCopiesForbidden(context));
+        assertFalse(prefs.contains(AppLockHelper.PREF_ENABLED));
+        assertFalse(prefs.contains(AppLockHelper.PREF_PIN_HASH));
+        final JSONObject saved = keptPrefs(folder);
+        assertTrue(saved.getJSONObject(AppLockHelper.PREF_ENABLED).getBoolean("boolean"));
+        assertEquals("hash", saved.getJSONObject(AppLockHelper.PREF_PIN_HASH).getString("string"));
+        assertEquals(LockKeystoreBinding.ALIAS_B, saved.getJSONObject(LockKeystoreBinding.PREF_ALIAS).getString("string"));
+
+        KeptProfiles.clock = () -> MOMENT + 60;
+        new Profile("b");
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        a.inPlace();
+        same(bytes("key", 48), lock[lock.length - 1]);
+        same(bytes("vault", 64), lock[0]);
+        same(bytes("copy", 16), lock[3]);
+        assertTrue(DbSecretKeyStorage.deviceCopiesForbidden(context));
+        assertTrue(prefs.getBoolean(AppLockHelper.PREF_ENABLED, false));
+        assertEquals("hash", prefs.getString(AppLockHelper.PREF_PIN_HASH, ""));
+        assertEquals(LockKeystoreBinding.ALIAS_B, prefs.getString(LockKeystoreBinding.PREF_ALIAS, ""));
+    }
+
+    @Test
+    public void at_level_one_the_lock_goes_as_with_a_delete() throws Exception
+    {
+        final Profile a = new Profile("a");
+        final File[] lock = lockFiles(false);
+        assertFalse(DbSecretKeyStorage.deviceCopiesForbidden(context));
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+
+        // The copies of the key open it; a PIN of a profile set aside would stand over the next one.
+        a.keptWhole(kept(FIRST));
+        for (final File file : lock)
+        {
+            assertFalse(file.getName() + " left in its place", file.exists());
+        }
+        assertFalse(new File(kept(FIRST), "lock").exists());
+        assertFalse(prefs.contains(AppLockHelper.PREF_ENABLED));
+        assertFalse(prefs.contains(AppLockHelper.PREF_PIN_HASH));
+        assertFalse(prefs.contains(AppLockHelper.PREF_ERASE_AFTER_TEN));
+        assertFalse(keptPrefs(kept(FIRST)).has(AppLockHelper.PREF_ENABLED));
+        assertEquals("enc-a", keptPrefs(kept(FIRST)).getJSONObject("DB_secrect_key_enc").getString("string"));
+    }
+}

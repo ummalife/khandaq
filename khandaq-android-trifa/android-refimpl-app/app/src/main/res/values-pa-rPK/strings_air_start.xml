@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s۔ %2$s</string>
     <string name="air_signin_forgot">پاس ورڈ بھل گیا؟</string>
     <string name="air_signin_forgot_title">پاس ورڈ بحال نہیں ہو سکدا</string>
-    <string name="air_signin_forgot_message">کوئی سرور نہیں، تے پاس ورڈ صرف تسیں جاݨدے او۔ نویں پروفائل نوں نویں ID ملدی اے تے ایہہ ایس دی تھاں لیندا اے: ایہہ پروفائل، ایہدے رابطے تے ہسٹری فون توں مٹ جاندے نیں۔</string>
-    <string name="air_signin_start_over">مٹاؤ تے نواں بݨاؤ</string>
     <string name="air_signin_wrong_password">غلط پاس ورڈ۔ کی بورڈ دی بولی تے Caps Lock جانچو۔</string>
     <string name="air_signin_damaged">پروفائل فائل خراب اے۔ جے تہاڈے کول ایکسپورٹ کیتی کاپی اے، تاں پروفائل اوہدے وچوں لے آؤ۔</string>
     <string name="air_signin_no_access">پروفائل فائل تک رسائی نہیں۔ فون ری سٹارٹ کرو تے فیر کوشش کرو۔</string>

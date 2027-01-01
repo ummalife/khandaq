@@ -61,11 +61,24 @@ public class CameraWrapper
     private static CameraWrapper mCameraWrapper;
     static int camera_video_rotate_angle = 0;
     private boolean mIsPreviewing = false;
+    // KHANDAQ (task 58): the system took the camera held away (another app, the camera service gone), as its
+    // ErrorCallback said: it shows nothing any more, so the screen coming back opens one again (isRunning).
+    private static volatile boolean camera_lost = false;
+    /** KHANDAQ (task 58): the system took the camera away (CAMERA_ERROR_EVICTED) or it failed; on the main thread. */
+    private static final Camera.ErrorCallback CAMERA_ERRORS = (error, camera) -> {
+        Log.i(TAG, "camera error " + error);
+        if (camera == mCamera)
+        {
+            camera_lost = true;
+        }
+    };
     static byte[] data_new = null;
     // KHANDAQ (task 55): a frame made smaller for the ladder of the call, and what makes it so (send_frame).
     static byte[] data_small = null;
     private static final YuvScale SCALE = new YuvScale();
-    private CameraPreviewCallback mCameraPreviewCallback;
+    // KHANDAQ (task 58): read by the frames' work as well: a frame of a callback that is not this one any more is of a
+    // camera let go (proccesImageOnBackground).
+    private volatile CameraPreviewCallback mCameraPreviewCallback;
     // private byte[] mImageCallbackBuffer = new byte[(CameraWrapper.IMAGE_WIDTH * CameraWrapper.IMAGE_HEIGHT) + ((CameraWrapper.IMAGE_WIDTH / 2) * (CameraWrapper.IMAGE_HEIGHT / 2)) + ((CameraWrapper.IMAGE_WIDTH / 2) * (CameraWrapper.IMAGE_HEIGHT / 2))];
     static Camera.Size camera_preview_size2 = null;
     int video_send_res = 0;
@@ -100,81 +113,119 @@ public class CameraWrapper
     public void doOpenCamera_wrapper(CamOpenOverCallback callback, boolean front_camera)
     {
         Log.i(TAG, "doOpenCamera_wrapper:Camera open....");
-        int numCameras = Camera.getNumberOfCameras();
-        int camera_type = Camera.CameraInfo.CAMERA_FACING_FRONT;
-
-        if (front_camera == false)
-        {
-            camera_type = Camera.CameraInfo.CAMERA_FACING_BACK;
-        }
-
-        cameraInfo = new Camera.CameraInfo();
-        Log.i(TAG, "doOpenCamera_wrapper:numCameras=" + numCameras);
-
-        for (int i = 0; i < numCameras; i++)
-        {
-            Log.i(TAG, "doOpenCamera_wrapper:check camera num " + i);
-            Camera.getCameraInfo(i, cameraInfo);
-
-            if (cameraInfo.facing == camera_type)
-            {
-                try
-                {
-                    Log.i(TAG, "doOpenCamera_wrapper:Camera.open " + i);
-                    mCamera = Camera.open(i);
-                    Log.i(TAG, "doOpenCamera_wrapper:Camera.open " + i + " done:" + mCamera);
-                }
-                catch (Exception e)
-                {
-                    Log.i(TAG, "doOpenCamera_wrapper:check camera num " + i + " EE1:" + e.getMessage());
-
-                    e.printStackTrace();
-
-                    try
-                    {
-                        Thread.sleep(200);
-                    }
-                    catch (InterruptedException e1)
-                    {
-                        // e1.printStackTrace();
-                    }
-
-                    try
-                    {
-                        mCamera = Camera.open(i);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                        mCamera = null;
-                    }
-                }
-
-                break;
-            }
-        }
-
-        if (mCamera == null)
-        {
-            try
-            {
-                Log.d(TAG, "doOpenCamera_wrapper:this_camera (" + front_camera + ") type found; opening default");
-                mCamera = Camera.open();    // opens first back-facing camera
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-                mCamera = null;
-            }
-        }
-
-        if (mCamera == null)
+        // KHANDAQ (task 58): one camera at a time. The camera held is let go first: opened over, it was taken from us
+        // or the new one refused, and the call lost its picture (the screen coming back and Flip both open one).
+        doStopCamera();
+        final int wanted = front_camera ? Camera.CameraInfo.CAMERA_FACING_FRONT : Camera.CameraInfo.CAMERA_FACING_BACK;
+        final int other = front_camera ? Camera.CameraInfo.CAMERA_FACING_BACK : Camera.CameraInfo.CAMERA_FACING_FRONT;
+        // The camera asked for; with none on that side, or where it does not open, the other one: a Flip that cannot
+        // turn gives the call back the camera it had, and a call whose front camera does not open starts on the back
+        // one. cameraInfo describes the camera that opened, whichever it is (it held the last one looked at).
+        if ((!openFirst(wanted)) && (!openFirst(other)))
         {
             throw new RuntimeException("doOpenCamera_wrapper:Unable to open camera");
         }
 
-        Log.i(TAG, "doOpenCamera_wrapper:Camera open finished");
+        Log.i(TAG, "doOpenCamera_wrapper:Camera open finished:front=" + frontOpen());
         callback.cameraHasOpened();
+    }
+
+    /**
+     * KHANDAQ (task 58): opens the first camera facing {@code facing}, once more after 200 ms where it refuses (the
+     * camera before may still be closing), and describes it in cameraInfo; false where there is none or it refuses.
+     */
+    private static boolean openFirst(final int facing)
+    {
+        final Camera.CameraInfo info = new Camera.CameraInfo();
+        final int id = firstCamera(facing, info);
+        if (id < 0)
+        {
+            return false;
+        }
+        for (int attempt = 0; attempt < 2; attempt++)
+        {
+            if (attempt > 0)
+            {
+                SystemClock.sleep(200);
+            }
+            try
+            {
+                Log.i(TAG, "doOpenCamera_wrapper:Camera.open " + id);
+                final Camera camera = Camera.open(id);
+                if (camera != null)
+                {
+                    camera.setErrorCallback(CAMERA_ERRORS);
+                    cameraInfo = info;
+                    camera_lost = false;
+                    mCamera = camera;
+                    return true;
+                }
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "doOpenCamera_wrapper:camera " + id + " EE" + attempt + ":" + e.getMessage());
+            }
+        }
+        return false;
+    }
+
+    /** KHANDAQ (task 58): the id of the first camera facing {@code facing}, described in {@code info}; -1 for none. */
+    private static int firstCamera(final int facing, final Camera.CameraInfo info)
+    {
+        int count = 0;
+        try
+        {
+            count = Camera.getNumberOfCameras();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "firstCamera:EE:" + e.getMessage());
+        }
+        for (int i = 0; i < count; i++)
+        {
+            try
+            {
+                Camera.getCameraInfo(i, info);
+                if (info.facing == facing)
+                {
+                    return i;
+                }
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "firstCamera:" + i + ":EE:" + e.getMessage());
+            }
+        }
+        return -1;
+    }
+
+    /** KHANDAQ (task 58): whether the device has a camera facing the front (true) or the back (false). */
+    static boolean hasCamera(final boolean front)
+    {
+        return firstCamera(front ? Camera.CameraInfo.CAMERA_FACING_FRONT : Camera.CameraInfo.CAMERA_FACING_BACK,
+                           new Camera.CameraInfo()) >= 0;
+    }
+
+    /** KHANDAQ (task 58): whether the device has a camera on each side, the one case where Flip has one to turn to. */
+    static boolean cameraEachSide()
+    {
+        return hasCamera(true) && hasCamera(false);
+    }
+
+    /** KHANDAQ (task 58): whether the camera open faces the front; false without one. */
+    static boolean frontOpen()
+    {
+        final Camera.CameraInfo info = cameraInfo;
+        return (mCamera != null) && (info != null) && (info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT);
+    }
+
+    /**
+     * KHANDAQ (task 58): whether the call's camera is open, its preview running, and the system has not taken it away
+     * since: the screen coming back (onStart, then onResume) keeps such a camera and opens one otherwise.
+     */
+    boolean isRunning()
+    {
+        return (mCamera != null) && mIsPreviewing && (!camera_lost);
     }
 
     public void doStartPreview(SurfaceHolder holder, float previewRate)
@@ -306,16 +357,43 @@ public class CameraWrapper
     {
         Log.i(TAG, "doStopCamera");
 
-        if (mCamera != null)
+        // KHANDAQ (task 58): the camera is let go whatever happens on the way (a camera opened but never shown has no
+        // callback), so the next open never finds it held; its frames still on their way go nowhere.
+        final Camera camera = mCamera;
+        final CameraPreviewCallback callback = mCameraPreviewCallback;
+        mCamera = null;
+        mCameraPreviewCallback = null;
+        camera_preview_size2 = null;
+        camera_lost = false;
+        this.mIsPreviewing = false;
+        if (camera == null)
         {
-            mCameraPreviewCallback.close();
-            mCamera.setPreviewCallback(null);
-            mCamera.stopPreview();
-            this.mIsPreviewing = false;
-            mCamera.setPreviewCallback(null);
-            mCamera.release();
-            mCameraPreviewCallback.reset();
-            mCamera = null;
+            return;
+        }
+        try
+        {
+            if (callback != null)
+            {
+                callback.close();
+            }
+            camera.setPreviewCallback(null);
+            camera.stopPreview();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "doStopCamera:EE1:" + e.getMessage());
+        }
+        try
+        {
+            camera.release();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "doStopCamera:EE2:" + e.getMessage());
+        }
+        if (callback != null)
+        {
+            callback.reset();
         }
     }
 
@@ -657,6 +735,14 @@ public class CameraWrapper
                                          !"YV12".equals(PREF__camera_get_preview_format));
                 out = data_small;
             }
+            // KHANDAQ (task 58): the buffer the native send reads (set_JNI_video_buffer2) is made here, on the thread
+            // that sends, and only grows: it was made anew on the main thread with the first frame of every camera, so
+            // a Flip could replace it under a frame on its way.
+            if ((MainActivity.video_buffer_2 == null) || (MainActivity.video_buffer_2.capacity() < bytes))
+            {
+                MainActivity.video_buffer_2 = ByteBuffer.allocateDirect((2 * bytes) + 1);
+                MainActivity.set_JNI_video_buffer2(MainActivity.video_buffer_2, size[0], size[1]);
+            }
             MainActivity.video_buffer_2.rewind();
             MainActivity.video_buffer_2.put(out, 0, bytes);
             final long friend = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
@@ -703,6 +789,15 @@ public class CameraWrapper
             // Log.i(TAG, "doInBackground:start:#" + num);
             try
             {
+                // KHANDAQ (task 58): a frame of a camera let go (Flip, the screen gone) goes nowhere; the others are
+                // turned and sent at their own camera's size, not at the size of whichever camera is open by then. The
+                // turned frame takes an array of exactly its size (the H.264 chip takes the array whole), not one left
+                // larger by a camera of larger frames before a Flip.
+                final Camera.Size frameSize = cb.frameSize;
+                if ((cb != mCameraPreviewCallback) || (frameSize == null))
+                {
+                    return null;
+                }
                 // Log.i(TAG, "Callstate.tox_call_state=" + Callstate.tox_call_state + " my_video_enabled=" + Callstate.my_video_enabled);
                 if (Callstate.my_video_enabled == 1)
                 {
@@ -725,12 +820,11 @@ public class CameraWrapper
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    else if (data_new.length < data.length)
+                                    else if (data_new.length != data.length)
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    data_new = YV12rotate90(data, data_new, camera_preview_size2.width,
-                                                            camera_preview_size2.height);
+                                    data_new = YV12rotate90(data, data_new, frameSize.width, frameSize.height);
                                 }
                                 else
                                 {
@@ -738,15 +832,14 @@ public class CameraWrapper
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    else if (data_new.length < data.length)
+                                    else if (data_new.length != data.length)
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    data_new = NV21rotate90(data, data_new, camera_preview_size2.width,
-                                                            camera_preview_size2.height);
+                                    data_new = NV21rotate90(data, data_new, frameSize.width, frameSize.height);
                                 }
 
-                                send_frame(data_new, camera_preview_size2.height, camera_preview_size2.width);
+                                send_frame(data_new, frameSize.height, frameSize.width);
 
                             }
                             else if (CameraWrapper.camera_video_rotate_angle == 270)
@@ -758,12 +851,11 @@ public class CameraWrapper
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    else if (data_new.length < data.length)
+                                    else if (data_new.length != data.length)
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    data_new = YV12rotate270(data, data_new, camera_preview_size2.width,
-                                                             camera_preview_size2.height);
+                                    data_new = YV12rotate270(data, data_new, frameSize.width, frameSize.height);
                                 }
                                 else
                                 {
@@ -771,15 +863,14 @@ public class CameraWrapper
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    else if (data_new.length < data.length)
+                                    else if (data_new.length != data.length)
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    data_new = NV21rotate270(data, data_new, camera_preview_size2.width,
-                                                             camera_preview_size2.height);
+                                    data_new = NV21rotate270(data, data_new, frameSize.width, frameSize.height);
                                 }
 
-                                send_frame(data_new, camera_preview_size2.height, camera_preview_size2.width);
+                                send_frame(data_new, frameSize.height, frameSize.width);
                             }
                             else if (CameraWrapper.camera_video_rotate_angle == 180)
                             {
@@ -789,12 +880,11 @@ public class CameraWrapper
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    else if (data_new.length < data.length)
+                                    else if (data_new.length != data.length)
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    data_new = YV12rotate180(data, data_new, camera_preview_size2.width,
-                                                             camera_preview_size2.height);
+                                    data_new = YV12rotate180(data, data_new, frameSize.width, frameSize.height);
                                 }
                                 else
                                 {
@@ -802,20 +892,19 @@ public class CameraWrapper
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    else if (data_new.length < data.length)
+                                    else if (data_new.length != data.length)
                                     {
                                         data_new = new byte[data.length];
                                     }
-                                    data_new = NV21rotate180(data, data_new, camera_preview_size2.width,
-                                                             camera_preview_size2.height);
+                                    data_new = NV21rotate180(data, data_new, frameSize.width, frameSize.height);
                                 }
 
 
-                                send_frame(data_new, camera_preview_size2.width, camera_preview_size2.height);
+                                send_frame(data_new, frameSize.width, frameSize.height);
                             }
                             else
                             {
-                                send_frame(data, camera_preview_size2.width, camera_preview_size2.height);
+                                send_frame(data, frameSize.width, frameSize.height);
                             }
 
                             if (last_video_frame_sent == -1)
@@ -877,7 +966,8 @@ public class CameraWrapper
                 // Log.i(TAG, "onPostExecute:--START--");
                 // long s_time_3 = System.currentTimeMillis();
 
-                if (mCamera != null)
+                // KHANDAQ (task 58): a buffer goes back to its own camera only, never to one a Flip opened since.
+                if ((mCamera != null) && (cb == mCameraPreviewCallback))
                 {
                     try
                     {
@@ -904,6 +994,8 @@ public class CameraWrapper
     {
         private static final String TAG = "CameraPreviewCallback";
         public proccesImageOnBackground myProccesImageOnBackground;
+        // KHANDAQ (task 58): the size of this camera's frames, from its first frame; read by the frames' work.
+        volatile Camera.Size frameSize = null;
 
         private CameraPreviewCallback()
         {
@@ -957,67 +1049,27 @@ public class CameraWrapper
                     camera_preview_call_back_start_ts = -1;
                 }
 
-                if (camera_preview_size2 == null)
+                // KHANDAQ (task 58): the first frame of this camera gives the size of its frames; the buffer the
+                // native send reads is made where frames are sent (send_frame), no longer here with every camera.
+                if (frameSize == null)
                 {
                     try
                     {
                         Camera.Parameters p = camera.getParameters();
-                        camera_preview_size2 = p.getPreviewSize();
-                        Log.i(TAG,
-                              "onPreviewFrame:w=" + camera_preview_size2.width + " h=" + camera_preview_size2.height +
-                              " camera_video_rotate_angle=" + CameraWrapper.camera_video_rotate_angle);
+                        frameSize = p.getPreviewSize();
+                        camera_preview_size2 = frameSize;
+                        Log.i(TAG, "onPreviewFrame:w=" + frameSize.width + " h=" + frameSize.height +
+                                   " camera_video_rotate_angle=" + CameraWrapper.camera_video_rotate_angle);
                         int actual_preview_format = p.getPreviewFormat();
                         Log.i(TAG, "onPreviewFrame:ImageFormat.YV12=" + ImageFormat.YV12);
                         Log.i(TAG, "onPreviewFrame:ImageFormat.NV21=" + ImageFormat.NV21);
                         Log.i(TAG, "onPreviewFrame:actual_preview_format=" + actual_preview_format);
                         Log.i(TAG, "onPreviewFrame:buffer size=" + data.length);
-                        int stride = (int) Math.ceil(camera_preview_size2.width / 16.0) * 16;
-                        int y_size = stride * camera_preview_size2.height;
-                        int c_stride = (int) Math.ceil((stride / 2) / 16.0) * 16;
-                        int c_size = c_stride * camera_preview_size2.height / 2;
-                        int size = y_size + c_size * 2;
-                        int cr_offset = y_size;
-                        int cb_offset = y_size + c_size;
-                        Log.i(TAG, "onPreviewFrame:stride=" + stride);
-                        Log.i(TAG, "onPreviewFrame:y_size=" + y_size);
-                        Log.i(TAG, "onPreviewFrame:c_stride=" + c_stride);
-                        Log.i(TAG, "onPreviewFrame:c_size=" + c_size);
-                        Log.i(TAG, "onPreviewFrame:size=" + size);
-                        Log.i(TAG, "onPreviewFrame:cr_offset=" + cr_offset);
-                        Log.i(TAG, "onPreviewFrame:cb_offset=" + cb_offset);
-
-                        if (MainActivity.video_buffer_2 != null)
-                        {
-                            // video_buffer_2.clear();
-                            MainActivity.video_buffer_2 = null;
-                        }
-
-                        /*
-                         * YUV420 frame with width * height
-                         *
-                         * @param y Luminosity plane. Size = MAX(width, abs(ystride)) * height.
-                         * @param u U chroma plane. Size = MAX(width/2, abs(ustride)) * (height/2).
-                         * @param v V chroma plane. Size = MAX(width/2, abs(vstride)) * (height/2).
-                         */
-                        int y_layer_size = y_size; // (int) camera_preview_size2.width * camera_preview_size2.height;
-                        int u_layer_size = c_size;// (int) (camera_preview_size2.width / 2) * (camera_preview_size2.height / 2);
-                        int v_layer_size = c_size;// (int) (camera_preview_size2.width / 2) * (camera_preview_size2.height / 2);
-                        int frame_width_px = (int) camera_preview_size2.width;
-                        int frame_height_px = (int) camera_preview_size2.height;
-                        int buffer_size_in_bytes2 = y_layer_size + v_layer_size + u_layer_size;
-                        Log.i(TAG, "onPreviewFrame:YUV420 frame w1=" + camera_preview_size2.width + " h1=" +
-                                   camera_preview_size2.height + " bytes=" + buffer_size_in_bytes2);
-                        Log.i(TAG,
-                              "onPreviewFrame:YUV420 frame w=" + frame_width_px + " h=" + frame_height_px + " bytes=" +
-                              buffer_size_in_bytes2);
-                        MainActivity.video_buffer_2 = ByteBuffer.allocateDirect((2 * buffer_size_in_bytes2) + 1);
-                        MainActivity.set_JNI_video_buffer2(MainActivity.video_buffer_2, camera_preview_size2.width,
-                                                           camera_preview_size2.height);
                     }
                     catch (Exception e2)
                     {
                         e2.printStackTrace();
-                        camera_preview_size2 = null;
+                        frameSize = null;
                         Log.i(TAG, "onPreviewFrame:EE1:" + e2.getMessage());
                     }
                 }

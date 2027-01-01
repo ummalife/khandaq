@@ -451,6 +451,8 @@ final class AirReactionWho
         if (row.person.you())
         {
             tile.bind(AirTileView.Kind.ME, row.tileName, 0);
+            // KHANDAQ (task 60): your photo over your tile where you set one.
+            ChatBubbleUiHelper.show_own_photo(tile);
         }
         else
         {

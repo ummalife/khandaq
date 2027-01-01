@@ -23,6 +23,9 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.zoffcc.applications.sorm.FriendList;
+
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -40,9 +43,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executor;
+import java.util.function.LongSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import androidx.annotation.Nullable;
 import androidx.test.core.app.ApplicationProvider;
 
 import static org.junit.Assert.assertEquals;
@@ -73,11 +79,99 @@ public class AirReactionFacesTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
     private Context context;
+    /** KHANDAQ (task 60): your photo as these tests give it; none unless a test says so. */
+    private YourPhoto yourPhoto;
 
     @Before
     public void setUp()
     {
         context = appContext();
+        yourPhoto = new YourPhoto();
+    }
+
+    @After
+    public void tearDown()
+    {
+        yourPhoto.close();
+    }
+
+    /**
+     * KHANDAQ (task 60): PeerPhotos as these tests want it: your photo is {@link #photo} (null: none), and there is no
+     * friend and no file; a lookup runs at once on the test's thread, and its answer goes over its view at once; the
+     * clock stands until {@link #later}. {@link #close} puts back what was there.
+     */
+    static final class YourPhoto implements PeerPhotos.Source
+    {
+        private final PeerPhotos.Source sourceBefore = PeerPhotos.SOURCE;
+        private final Executor readerBefore = PeerPhotos.READER;
+        private final Executor mainBefore = PeerPhotos.MAIN;
+        private final LongSupplier clockBefore = PeerPhotos.CLOCK;
+        @Nullable
+        volatile ProfileTabAvatarHelper.OwnPhoto photo;
+        /** How many times your photo was looked up. */
+        volatile int asked;
+        private volatile long now = 1_000_000L;
+
+        YourPhoto()
+        {
+            PeerPhotos.SOURCE = this;
+            PeerPhotos.READER = Runnable::run;
+            PeerPhotos.MAIN = Runnable::run;
+            PeerPhotos.CLOCK = () -> now;
+            PeerPhotos.forgetAll();
+        }
+
+        /** A minute later: no answer of before is fresh any more (PeerPhotos.Kind.freshMs). */
+        void later()
+        {
+            now += 60_000L;
+        }
+
+        /** A photo of yours in the store, signed as Air's own tile signs it. */
+        static ProfileTabAvatarHelper.OwnPhoto at(final String path)
+        {
+            return ProfileTabAvatarHelper.OwnPhoto.of(path, 10L, 1234L, new byte[]{1, 2, 3});
+        }
+
+        @Override
+        public String ownPhoto()
+        {
+            return null;
+        }
+
+        @Override
+        public FriendList friend(final String key)
+        {
+            return null;
+        }
+
+        @Override
+        public long size(final String path)
+        {
+            return 0L;
+        }
+
+        @Override
+        public long modified(final String path)
+        {
+            return 0L;
+        }
+
+        @Override
+        public ProfileTabAvatarHelper.OwnPhoto you()
+        {
+            asked++;
+            return photo;
+        }
+
+        void close()
+        {
+            PeerPhotos.SOURCE = sourceBefore;
+            PeerPhotos.READER = readerBefore;
+            PeerPhotos.MAIN = mainBefore;
+            PeerPhotos.CLOCK = clockBefore;
+            PeerPhotos.forgetAll();
+        }
     }
 
     /**
@@ -298,6 +392,37 @@ public class AirReactionFacesTest
         final AirReactionFaces none = faces();
         layOut(none);
         assertEquals(0, none.getMeasuredWidth());
+    }
+
+    /**
+     * KHANDAQ (task 60; design/DESIGN.md, Tiles): your face on a chip is your photo where you set one, found off the
+     * main thread (PeerPhotos) and over your tile at once the next time it is drawn; your initials once you have none.
+     * A scroll binds the same chips again and again: your photo is looked up once in 3 s at most. The members, none
+     * of them a contact of yours here, keep their initials.
+     */
+    @Test
+    public void your_face_is_your_photo_where_you_set_one_and_your_initials_without()
+    {
+        yourPhoto.photo = YourPhoto.at("/own/me.png");
+        final AirReactionFaces three = faces(OWN, A, B);
+        final AirTileView yours = (AirTileView) three.getChildAt(0);
+        assertEquals(AirTileView.Kind.ME, yours.kind());
+        assertEquals("your face shows your initials while you have a photo", View.VISIBLE,
+                     yours.photoView().getVisibility());
+        for (int i = 1; i < 3; i++)
+        {
+            assertEquals("a member who is no contact of yours shows a photo", View.GONE,
+                         ((AirTileView) three.getChildAt(i)).photoView().getVisibility());
+        }
+        assertEquals(View.VISIBLE, ((AirTileView) faces(OWN).getChildAt(0)).photoView().getVisibility());
+        assertEquals("your photo was looked up again within 3 s", 1, yourPhoto.asked);
+
+        yourPhoto.photo = null;
+        yourPhoto.later();
+        final AirTileView after = (AirTileView) faces(OWN).getChildAt(0);
+        assertEquals("your face shows a photo you have removed", View.GONE, after.photoView().getVisibility());
+        assertEquals(AirTileView.Kind.ME, after.kind());
+        assertEquals(2, yourPhoto.asked);
     }
 
     @Test

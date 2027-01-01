@@ -104,6 +104,8 @@ final class AirMemberPhotos {
     private(set) var byMember: [String: UIImage] = [:]
     /// Each contact's photo as decoded, with the data it came from, by the contact's key in upper case.
     private var decoded: [String: (data: Data, image: UIImage)] = [:]
+    /// KHANDAQ (task 60): your own photo as decoded, with the data it came from.
+    private var ownDecoded: (data: Data, image: UIImage)?
     private var contactsToken: RLMNotificationToken?
 
     deinit {
@@ -168,6 +170,25 @@ final class AirMemberPhotos {
             return nil
         }
         decoded[key] = (data, image)
+        return image
+    }
+
+    /// KHANDAQ (task 60; design/DESIGN.md, Tiles): your own photo for your tile among the members' (the faces of a
+    /// reaction, the list of who reacted, the line of the menu), from `data` as the profile keeps it (userAvatar):
+    /// decoded once while the data stays the same, so each face is the very same image; nil for your initials.
+    func ownPhoto(_ data: Data?) -> UIImage? {
+        guard let data = data, !data.isEmpty else {
+            ownDecoded = nil
+            return nil
+        }
+        if let known = ownDecoded, known.data == data {
+            return known.image
+        }
+        guard let image = UIImage(data: data) else {
+            ownDecoded = nil
+            return nil
+        }
+        ownDecoded = (data, image)
         return image
     }
 

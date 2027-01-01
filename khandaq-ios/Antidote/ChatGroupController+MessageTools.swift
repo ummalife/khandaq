@@ -1302,14 +1302,15 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         return actor.caseInsensitiveCompare(selfKey) == .orderedSame
     }
 
-    /// The face of `actor` of a reaction here, as the dossier's members list draws them: you by your own tile; a member
-    /// by their name, with the photo of their contact where you exchanged IDs, else their initials in their tone; one
-    /// the group lists no more by the label of their key.
+    /// The face of `actor` of a reaction here, as the dossier's members list draws them: you by your own tile, with your
+    /// photo where you set one (task 60); a member by their name, with the photo of their contact where you exchanged
+    /// IDs, else their initials in their tone; one the group lists no more by the label of their key.
     func reactionFace(for actor: String) -> AirReactionFace {
         if isYouInReactions(actor) {
             let name = groupMembers.first(where: { $0.isSelf })?.name ?? NameDisplay.own(submanagerUser?.userName())
             return AirReactionFace(actor: ChatReactionsFormat.ownActor, name: name, isYou: true,
-                                   style: .me(initials: AirInitials.from(name)), photo: nil)
+                                   style: .me(initials: AirInitials.from(name)),
+                                   photo: groupMemberPhotos.ownPhoto(submanagerUser?.userAvatar()))
         }
         let key = actor.uppercased()
         let member = groupMembers.first { !$0.publicKey.isEmpty && $0.publicKey.caseInsensitiveCompare(key) == .orderedSame }

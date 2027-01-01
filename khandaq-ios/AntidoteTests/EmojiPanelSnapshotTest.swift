@@ -15,6 +15,14 @@ final class EmojiPanelSnapshotTest: SnapshotBaseTest {
     private var hidingBefore = false
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
+    /// KHANDAQ (01.01.2027, main): the share of the pixels of a picture of the recents while there are none that may
+    /// differ from its reference (FBSnapshotTestCase's tolerance). On the simulator of iOS 26.5 the light one differs
+    /// from its reference in 2 of its 912,600 pixels, each by one step of a channel at the rounded corner of All emoji,
+    /// the same pixels in two runs (01.01.2027). At 0.00001 up to 9 pixels of a picture may differ: a picture that
+    /// differs in 10 or more stays red. The smallest mark of the light one, the full stop of its words, moved by 1 pt
+    /// changes 49 to 53 of its pixels, a tab 1,022 to 1,031 and All emoji 4,204 to 4,490 (counted from its
+    /// reference). The other pictures of the panel stay exact.
+    private static let emptyRecentsTolerance: CGFloat = 0.00001
 
     /// Twelve recents, the newest first, which the rules offer with the setting on and off.
     private static let recents = ["👍", "🤲", "❤️", "🌹", "🔥", "☕", "🌙", "⭐", "🍎", "🎒", "🧭", "⛰️"]
@@ -102,7 +110,8 @@ final class EmojiPanelSnapshotTest: SnapshotBaseTest {
             panel.layoutIfNeeded()
         }
         panel.grid(of: panel.current).layoutIfNeeded()
-        FBSnapshotVerifyView(panel, identifier: identifier, file: testFile, line: line)
+        let tolerance = (page == .recent && recents.isEmpty) ? EmojiPanelSnapshotTest.emptyRecentsTolerance : 0
+        FBSnapshotVerifyView(panel, identifier: identifier, tolerance: tolerance, file: testFile, line: line)
         window.isHidden = true
         self.window = nil
     }

@@ -84,14 +84,15 @@ class SnapshotBaseTest: FBSnapshotTestCase {
 
 /// KHANDAQ (20.12.2026, main): the pictures of the tests on iOS 27. iOS 26.5 is their gate: each picture there is the
 /// reference pixel for pixel, every test runs; only the six pictures of Photos and videos of ChatGallerySnapshotTest
-/// may differ there, in up to 26 pixels each (ChatGallerySnapshotTest.mediaTolerance, 30.12.2026). iOS 27 draws the
-/// same screens with their edges a step or two of a channel off (27.2, window ihpb: 415 of the 561 pictures that
-/// differed, at most 0.30 % of their pixels): there, and only there, a picture passes with up to 0.3 % of its pixels
-/// different (FBSnapshotTestCase's tolerance, the share of the pixels that differ, whatever by how much). The tests
-/// whose pictures differ in more than that are skipped there, each with its reason, all in the list below, so XCTest
-/// counts them; their pictures are checked on 26.5. Only the navigation bars have pictures of their own on iOS 27
-/// (perSystem: HeaderBarSnapshotTest and GroupHeaderSnapshotTest; and the dossier's question of Clear history, whose
-/// popover iOS 27 alone draws).
+/// may differ there, in up to 26 pixels each (ChatGallerySnapshotTest.mediaTolerance, 30.12.2026), and the three
+/// pictures of the recents while there are none of EmojiPanelSnapshotTest, in up to 9 pixels each (its
+/// emptyRecentsTolerance, 01.01.2027). iOS 27 draws the same screens with their edges a step or two of a channel off
+/// (27.2, window ihpb: 415 of the 561 pictures that differed, at most 0.30 % of their pixels): there, and only there, a
+/// picture passes with up to 0.3 % of its pixels different (FBSnapshotTestCase's tolerance, the share of the pixels
+/// that differ, whatever by how much). The tests whose pictures differ in more than that are skipped there, each with
+/// its reason, all in the list below, so XCTest counts them; their pictures are checked on 26.5. Only the navigation
+/// bars have pictures of their own on iOS 27 (perSystem: HeaderBarSnapshotTest and GroupHeaderSnapshotTest; and the
+/// dossier's question of Clear history, whose popover iOS 27 alone draws).
 enum IOS27Pictures {
     /// The share of a picture's pixels that may differ on this system.
     static var tolerance: CGFloat {

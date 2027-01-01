@@ -449,6 +449,26 @@ public class OrmaDatabase
                 e2.printStackTrace();
             }
 
+            // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): 0 is the version of a database with no orma_schema, a new one.
+            // A version that is there and did not read, or a database that does not say whether it is there, is no new
+            // database: a 0 for it ran every step from nothing over the profile, and the rebuilds of the tables before
+            // 10242 put the columns of every step since back to what a new row holds. The open fails instead, nothing
+            // written, and the next start reads the version again.
+            final boolean version_there;
+            try
+            {
+                version_there = step_finds(STEP_TABLE_SQL, "orma_schema");
+            }
+            catch (Exception e2)
+            {
+                throw new IllegalStateException("ERR:CDBV:004:the version did not read: " + e.getMessage(), e);
+            }
+            if (version_there)
+            {
+                throw new IllegalStateException("ERR:CDBV:005:orma_schema is there and did not read: " + e.getMessage(),
+                                                e);
+            }
+
             ret = 0;
 
             try
@@ -603,9 +623,16 @@ public class OrmaDatabase
      *
      * <p>A step that failed STEP_FAILED_STARTS starts in a row runs the old way at the next (STEP_FAILED_TABLE); the
      * steps after it run in transactions again.
+     *
+     * <p>KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): from 0 only over tables that hold no row: it throws otherwise,
+     * before any step (refuse_steps_over_rows).
      */
     public static int run_schema_steps(final int from_version, final int to_version)
     {
+        if (from_version == 0)
+        {
+            refuse_steps_over_rows();
+        }
         int done = from_version;
         // The connection the steps begin on, should another open take sqldb meanwhile.
         final Connection steps_db = sqldb;
@@ -1590,6 +1617,66 @@ public class OrmaDatabase
             Log.i(TAG, "STEP:a rebuild cut short, of " + table);
         }
         return copies.size();
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): before the steps from nothing, which make a new profile's tables.
+     * Over tables that hold rows they would rebuild each as the first steps made it, and the columns of every step
+     * since would lose what they hold: such a database is a profile whose version went or did not read. Throws then,
+     * and when its tables do not read, so that the open fails before any step and nothing is written. A new profile's
+     * tables hold no row, nor do those of a first start that was cut short.
+     */
+    private static void refuse_steps_over_rows()
+    {
+        orma_global_sqlfreehand_lock.lock();
+        try
+        {
+            final String held = table_with_rows();
+            if (held != null)
+            {
+                throw new IllegalStateException("ERR:STEP:008:no steps from 0 over the rows of " + held);
+            }
+        }
+        catch (SQLException e)
+        {
+            throw new IllegalStateException("ERR:STEP:009:no steps from 0 over tables that did not read: "
+                                            + e.getMessage(), e);
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /**
+     * The first table that holds a row, or null: not SQLite's own nor Android's, and neither orma_schema nor the count
+     * of failed starts (STEP_FAILED_TABLE).
+     */
+    private static String table_with_rows() throws SQLException
+    {
+        final List<String> tables = new ArrayList<>();
+        try (PreparedStatement statement = sqldb.prepareStatement(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"); ResultSet rs = statement.executeQuery())
+        {
+            while (rs.next())
+            {
+                final String name = rs.getString(1);
+                if (name != null && !name.regionMatches(true, 0, "sqlite_", 0, "sqlite_".length())
+                    && !name.equalsIgnoreCase("android_metadata") && !name.equalsIgnoreCase("orma_schema")
+                    && !name.equalsIgnoreCase(STEP_FAILED_TABLE))
+                {
+                    tables.add(name);
+                }
+            }
+        }
+        for (final String table : tables)
+        {
+            if (step_finds("SELECT 1 FROM `" + table.replace("`", "``") + "` LIMIT 1"))
+            {
+                return table;
+            }
+        }
+        return null;
     }
 
     /** Whether the query finds a row, on sqldb: inside the transaction of the step. */

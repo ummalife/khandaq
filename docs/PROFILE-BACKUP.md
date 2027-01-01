@@ -359,7 +359,8 @@ them is a kind of a newer version: it is skipped and counted. A line with two is
 | `sentAt` | group, theirs, file | since 15.12.2026 (GRP-24, docs/LARGE-FILES.md section 12): the time the file said it was sent, Unix ms, not after `t`, which is when it came and where it stands; written by a client that keeps the two apart (the desktop's `file_transfers.sent_at`, iOS `tssent`); Android keeps the time the file said in `sent_timestamp`, its `t`, and writes none |
 | `written` | group, theirs, text | since 16.12.2026 (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the time the member's text said it was written (its author's `02 69`), Unix ms, not after `t`, which is when it came and where it stands; written when the client dated the text by it (Android `written_timestamp`, the desktop's `text_messages.sent_at`, iOS `tssent`), on no text of ours (its own `t` is when it was written), none of a person and none in Saved Messages |
 | `captionWay` | group, ours, file | since 31.12.2026 (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): the way the caption of the file took as its first BEGIN went: the SHA-256 of the bytes it went in, in the fields of that BEGIN, 64 hexadecimal digits in upper case, or `""` when it went as texts, did not go, or there was none; none on a file that took no way. A restore applies it, `""` or the hash (4.7). Android writes it while the switch of the fields is on (off in its releases); iOS and the desktop write none |
-| `captionOf` | group, ours, text | since 31.12.2026 (GRP-37): on a row of such a caption, which never went as a text (no `gid`, not `"unsent"`), the `id` of the line of its file, in the same chat; written with `captionWay`; a restore applies it when that line is of a file of ours (4.7) |
+| `captionOf` | group, text | since 31.12.2026 (GRP-37): on a row of such a caption, which never went as a text (no `gid`, not `"unsent"`), the `id` of the line of its file, in the same chat; written with `captionWay`; a restore applies it when that line is of a file of ours (4.7). Since 01.01.2027 on a member's text with no `gid` too, a row of the caption of a file of that member (`captionTail`): the `id` of the line of that file; a restore applies it when that line is of a file of the same member |
+| `captionTail` | group, theirs, file | since 01.01.2027 (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): the SHA-256 of the bytes the caption of the member's file came in, in the fields of a BEGIN or the tail of a record, 64 hexadecimal digits in upper case; none on a file whose caption did not come in them. A restore keeps it on the row of the file (4.7). Android writes it while the switch of the fields is on (off in its releases); iOS and the desktop write none |
 
 Rules of a restore:
 
@@ -386,8 +387,9 @@ Rules of a restore:
   refusal. A reader older than it (0.2.111 and before on the desktop and Android, 1.4.41 and before on iOS) leaves it
   out as a key it does not know and dates the text by `t`, as before.
 - `captionWay` is kept when it reads (on a group's file of ours, `""` or 64 hexadecimal digits in upper case), and
-  `captionOf` when it reads (on a group's text of ours with no `gid` that is not `"unsent"`, 64 hexadecimal digits in
-  upper case); each is left out when it does not, on any other line too: never a refusal. A restore applies the way,
+  `captionOf` when it reads (on a group's text with no `gid` that is not `"unsent"`, of ours or, since 01.01.2027, of
+  another member, 64 hexadecimal digits in upper case); each is left out when it does not, on any other line too:
+  never a refusal. A restore applies the way,
   `""` or the hash, on every client that applies the keys. The device restored has none of the bytes a hash names
   (they are in no backup, docs/LARGE-FILES.md section 11.4): that file goes as a file from before the switch goes,
   each BEGIN with no fields (section 11.4, One way a file). `captionOf` is applied when the line of the file it names,
@@ -399,6 +401,18 @@ Rules of a restore:
   Edit. A row whose file's line is not in the chat or is a member's, and every row with the switch off, is restored
   as a text of ours, as before: on its clock, with no Retry or Send again. iOS and the desktop leave the keys out as
   keys they do not know (2.5) and restore such a row as a text of ours.
+- `captionTail` is kept when it reads (on a group's file of another member, 64 hexadecimal digits in upper case) and
+  left out when it does not, on any other line too: never a refusal. While the switch of the fields is on, Android
+  writes it and `captionOf` for the caption of a member's file that came in the fields of a BEGIN or the tail of a
+  record (docs/LARGE-FILES.md section 11.4, The mark), a row nothing proved too, with `"unconfirmed"` as before; its
+  restore keeps the hash on the row of the file, in small letters, and, at the end of the chat, gives each row of a
+  member whose `captionOf` names a file of that member in the chat, its line before or after it, the mark of that file's
+  row. Such a caption stands under its file as before: a reply to the file or to a row of it quotes the label of the
+  file's kind alone, a delete of the file takes the rows, no serve of the history sends them, and a later BEGIN or
+  record of the file with the same tail writes the caption no second time, the author's proving the rows the restore
+  wrote, those nothing proved too. A row nothing proved stays so, naming nobody. A row of a member whose line names a
+  file of ours, of another member or one not in the chat, and every row with the switch off, is restored as a text of
+  that member, as before. iOS and the desktop leave the keys out (2.5).
 - The keys of auto-delete (`autoDeleteDefault`, `autoDelete`, `autoDeleteOwn`, `expires`) are kept when their value
   reads and left out when it does not, as a reader that does not know them leaves them: never a refusal. A restore
   writes no message whose `expires` is past at the moment it runs (an end exactly then is past) and says how many had
@@ -814,20 +828,35 @@ labels, a Tox save made from a secret key here):
   after it came, 0, a string, a fraction; on a text of ours, on a member's file, on a text of a person, in Saved
   Messages. Android (`BackupGroupTextWrittenTest`), the desktop (`test_profilebackup`) and iOS
   (`ProfileBackupFormatTests`) read every line as the reference does.
-- `captionWay` (since 31.12.2026, GRP-37): `lines`, 16 message lines of a group with `captionWay` or `captionOf` and
+- `captionWay` (since 31.12.2026, GRP-37): `lines`, 15 message lines of a group with `captionWay` or `captionOf` and
   what a reader keeps of each: kept, the way of a caption that went in the fields and of one that did not go there
-  (`""`), each of which a restore applies, the file a row of such a caption names, sent and delivered;
-  left out, a hash in small letters or of 63 digits, `true`, the way on a text of ours, the file named on a file of
-  ours, the way on a member's file, the file named on a member's text, on a text of ours with a `gid` or not sent, in
-  small letters, in a chat with a person, in Saved Messages. `restore`, the 11 lines of a group's chat, what a reader
-  keeps of them (`reads`) and what a restore applies of them (`applies`, by the index of each line): the way of each
-  file of ours whose line has one, `""` or the hash, and `""` of a file of ours with no way that a row names; the
+  (`""`), each of which a restore applies, the file a row of such a caption names, sent and delivered; left out, a hash
+  in small letters or of 63 digits, `true`, the way on a text of ours, the file named on a file of ours, the way on a
+  member's file, on a text of ours with a `gid` or not sent, in small letters, in a chat with a person, in Saved
+  Messages (the file named on a member's text: `captionTail`, below). `restore`, the 11 lines of a group's chat, what a
+  reader keeps of them (`reads`) and what a restore applies of them (`applies`, by the index of each line): the way of
+  each file of ours whose line has one, `""` or the hash, and `""` of a file of ours with no way that a row names; the
   mark of each row of the caption of such a file, one before its file's line too; a row that names a file not in the
   chat and one that names a member's file, each as before. Android (`BackupCaptionWayTest`) reads every line as the
   reference does and restores the chat of `restore` as `applies` says. 9 mutants of the reference's part (the way left
   out; the way kept on a member's file; the file named kept with a `gid` or on a text not sent; a hash not applied, or
-  applied as `""`; no `""` for a file of ours with no way that a row names; the mark only of a file with the way
-  `""`; a member's file with no way taken for one of ours) each make `--check` fail.
+  applied as `""`; no `""` for a file of ours with no way that a row names; the mark only of a file with the way `""`; a
+  member's file with no way taken for one of ours) each make `--check` fail.
+- `captionTail` (since 01.01.2027, GRP-37): `lines`, 14 message lines of a group with `captionTail` or `captionOf` on a
+  member's line and what a reader keeps of each: kept, the tail of a member's caption on the line of its file, the file
+  a row of that caption names, one nothing proved (`unconfirmed`) and one that came through the history (`synced`); left
+  out, a tail in small letters, of 63 digits or `""`, the tail on a file of ours or on a member's text, the file named
+  on a member's text with a `gid`, on a member's file or in small letters, in a chat with a person, in Saved Messages.
+  `restore`, the 15 lines of a group's chat, what a reader keeps of them (`reads`) and what a restore applies of them
+  (`applies`, by the index of each line): `ways`, none; `tails`, the tail of each member's file whose line has one;
+  `marks`, the mark of each row of a member that names a file of that member in the chat, one before its file's line,
+  one nothing proved, one whose file has no tail (a write cut short before its mark) and one of another member of its
+  own file; a row of a member that names the file of another member, a file of ours or a file not in the chat, each as
+  before. Android (`BackupCaptionWayTest`) reads every line as the reference does and restores the chat of `restore` as
+  `applies` says. 10 mutants of the reference's part (the tail left out, kept on a file of ours or in small letters; the
+  file named kept on a member's text with a `gid`, or left out on a member's text; no tail applied; no mark of a
+  member's row; the mark by the file's id alone, whoever its author; a member's row taken for one of ours; the mark only
+  of a file with its tail) each make `--check` fail.
 - `topicDrafts` (since 27.12.2026, GRP-16): `lines`, 18 chat lines with `topicDrafts` and what a reader keeps of each:
   kept, two topics, a line feed and a word in Arabic, no draft of General beside it, 100 topics, one topic of 64 KiB;
   left out, 101 topics, 64 KiB and 1 byte together, no topic, an id in small letters, of 15 and 17 digits, of 16

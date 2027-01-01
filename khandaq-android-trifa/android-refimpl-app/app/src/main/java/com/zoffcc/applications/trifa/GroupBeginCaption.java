@@ -81,8 +81,9 @@ final class GroupBeginCaption
 
     /**
      * KHANDAQ (GRP-37, docs/PROFILE-BACKUP.md 4.7): whether a backup writes and restores the way the caption of a file
-     * of ours took (captionWay, captionOf): the switch of the fields (GroupCaptionFields.sendOn), asked here, so that
-     * no class of the backup names the class that keeps the bytes of a caption, which are in no backup.
+     * of ours took (captionWay, captionOf), and the tail the caption of a member's file came in and the file of that
+     * member a row of it names (captionTail, captionOf): the switch of the fields (GroupCaptionFields.sendOn), asked
+     * here, so that no class of the backup names the class that keeps the bytes of a caption, which are in no backup.
      */
     static boolean wayOn()
     {

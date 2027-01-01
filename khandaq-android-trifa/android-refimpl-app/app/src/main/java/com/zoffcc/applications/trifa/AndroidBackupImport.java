@@ -90,6 +90,13 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     private final Map<String, Long> ourFileRows = new LinkedHashMap<>();
     private final Map<String, Long> ourFilesNoWay = new LinkedHashMap<>();
     private final Map<Long, String> captionRows = new LinkedHashMap<>();
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark): likewise, the rows of the files of members by their
+     * author and the id of their line (theirs), and the rows of a caption of a member by the author and the id of the
+     * file they name, which each names at the end of the chat (chatEnd): the file of the same member.
+     */
+    private final Map<String, Long> theirFileRows = new LinkedHashMap<>();
+    private final Map<Long, String> theirCaptionRows = new LinkedHashMap<>();
     private String vfsRoot;
     private String outgoingRoot;
 
@@ -411,6 +418,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         ourFileRows.clear();
         ourFilesNoWay.clear();
         captionRows.clear();
+        theirFileRows.clear();
+        theirCaptionRows.clear();
         chatKind = (String) header.get("chat");
         chatKey = (String) header.get("key");
         final String draft = (String) header.get("draft");
@@ -760,6 +769,15 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             {
                 m.begin_caption = ((String) way).toLowerCase(Locale.ROOT);
             }
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark; 4.7): the switch on, the tail the caption of
+            // a member's file came in, as the row of such a file keeps it, in lower case: a later BEGIN or record of
+            // the file with the same tail writes its caption no second time.
+            final boolean tailOn = !ours && GroupBeginCaption.wayOn();
+            final Object tail = tailOn ? line.get("captionTail") : null;
+            if (BackupContent.isKey(tail))
+            {
+                m.begin_caption = ((String) tail).toLowerCase(Locale.ROOT);
+            }
             // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member dated by when it said it was sent,
             // standing at t, when it came; one without sentAt (a backup made before, or by Android) by t.
             if (!ours && line.containsKey("sentAt"))
@@ -780,6 +798,10 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
                 {
                     ourFilesNoWay.put(m.msg_id_hash, id);
                 }
+            }
+            if (tailOn && (id > 0) && (m.msg_id_hash != null))
+            {
+                theirFileRows.put(theirs(m.tox_group_peer_pubkey, m.msg_id_hash), id);
             }
             if (sha != null)
             {
@@ -812,6 +834,17 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         {
             captionRows.put(id, (String) captionOf);
         }
+        // KHANDAQ (GRP-37, section 11.4, The mark): and a row of a caption of a member names the file of that member.
+        if (!ours && GroupBeginCaption.wayOn() && BackupContent.isKey(captionOf) && (id > 0))
+        {
+            theirCaptionRows.put(id, theirs(m.tox_group_peer_pubkey, (String) captionOf));
+        }
+    }
+
+    /** The key of a member's file in the chat being read: its author and its id, as their lines give them. */
+    private static String theirs(final String author, final String id)
+    {
+        return author + "/" + id;
     }
 
     /**
@@ -821,7 +854,10 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
      * a backup made while its caption waited for the first BEGIN of the file, first takes the way "" of a caption that
      * did not go, read back, and then the rows that name it their marks: here it is from before the switch, and its
      * first BEGIN would send rows marked under a file with no way as texts. A row whose file is not in the chat, or is
-     * not ours, stays as it was written.
+     * not ours, stays as it was written. Each row of a caption of a member takes the mark of the row of the file of
+     * that member it names (docs/LARGE-FILES.md section 11.4, The mark), its line before or after it, so that a later
+     * BEGIN or record of the file with the tail of its caption writes it no second time; a row whose file is not in
+     * the chat, or is of another member or ours, stays as it was written.
      */
     @Override
     public void chatEnd(final int skippedLines)
@@ -847,9 +883,26 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
                 Log.w(TAG, "caption of a file: " + e.getClass().getSimpleName());
             }
         }
+        for (final Map.Entry<Long, String> row : theirCaptionRows.entrySet())
+        {
+            try
+            {
+                final Long file = theirFileRows.get(row.getValue());
+                if (file != null)
+                {
+                    orma.updateGroupMessage().idEq(row.getKey()).begin_caption(Long.toString(file)).execute();
+                }
+            }
+            catch (Exception e)
+            {
+                Log.w(TAG, "caption of a member's file: " + e.getClass().getSimpleName());
+            }
+        }
         captionRows.clear();
         ourFileRows.clear();
         ourFilesNoWay.clear();
+        theirCaptionRows.clear();
+        theirFileRows.clear();
     }
 
     /** The way "" of a caption that did not go on the row {@code file}: true when the row keeps it, read back. */

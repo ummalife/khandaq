@@ -660,10 +660,19 @@ final class AndroidBackupSource implements BackupExport.Source
                     }
                     putReactions(line, m.reactions, null);
                     // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent; docs/PROFILE-BACKUP.md 4.7): with
-                    // the switch on, the way the caption of a file of ours took, and the file a row of it names.
-                    if (ours && GroupBeginCaption.wayOn())
+                    // the switch on, the way the caption of a file of ours took, and the file a row of it names; and
+                    // (section 11.4, The mark) the tail the caption of a member's file came in, and the file of that
+                    // member a row of it names.
+                    if (GroupBeginCaption.wayOn())
                     {
-                        putCaptionWay(line, m);
+                        if (ours)
+                        {
+                            putCaptionWay(line, m);
+                        }
+                        else
+                        {
+                            putCaptionTail(line, m);
+                        }
                     }
                     last = t;
                     sink.line(new BackupExport.Line(line, bytes));
@@ -954,6 +963,35 @@ final class AndroidBackupSource implements BackupExport.Source
         }
         final GroupMessage file = GroupBeginCaption.fileOf(m);
         final String id = (file == null || file.direction != 1) ? null : upperKey(file.msg_id_hash);
+        if (id != null)
+        {
+            line.put("captionOf", id);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, The mark; docs/PROFILE-BACKUP.md 4.7): on the line of a
+     * member's file whose caption came in the fields of a BEGIN or record, captionTail: the SHA-256 of the bytes it
+     * came in, in upper case; on the line of a row of such a caption, captionOf: the id of the line of its file, the
+     * file of the same member, while that file is here with an id of its own. Nothing on any other line.
+     */
+    private static void putCaptionTail(final Map<String, Object> line, final GroupMessage m)
+    {
+        if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+        {
+            final String tail = upperKey(m.begin_caption);
+            if (tail != null)
+            {
+                line.put("captionTail", tail);
+            }
+            return;
+        }
+        if (!GroupBeginCaption.isCaptionRow(m) || line.containsKey("gid"))
+        {
+            return;
+        }
+        final GroupMessage file = GroupBeginCaption.fileOf(m);
+        final String id = (file == null || file.direction != 0) ? null : upperKey(file.msg_id_hash);
         if (id != null)
         {
             line.put("captionOf", id);

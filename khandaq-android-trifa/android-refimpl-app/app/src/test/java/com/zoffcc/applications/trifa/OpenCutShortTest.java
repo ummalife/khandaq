@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TreeMap;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -320,6 +321,68 @@ public class OpenCutShortTest
         assertEquals(last, OrmaDatabase.run_schema_steps(FIRST, last));
         assertEquals(1, AppSchemaForTest.number(db, "SELECT count(*) FROM orma_schema"));
         assertEquals(last, version(db));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): a version that is there and does not read is no new database. A 0
+     * read for it ran every step from nothing over the profile: the rebuilds of the tables before FIRST put the columns
+     * of every step since back to what they hold in a new row. The open fails instead, and nothing is written.
+     */
+    @Test
+    public void a_version_that_cannot_be_read_runs_no_step_and_keeps_every_row()
+    {
+        final SQLiteDatabase db = open(copy(base), NOTHING);
+        final List<String> before = dump(db);
+        // the reads of orma_schema fail, no other read
+        final Pattern version = Pattern.compile("\\bfrom\\s+orma_schema\\b", Pattern.CASE_INSENSITIVE);
+        OrmaDatabase.sqldb = SqliteJdbcForTest.forSteps(db, NOTHING, sql -> {
+            if (version.matcher(sql).find())
+            {
+                throw new IllegalStateException("disk I/O error");
+            }
+        });
+        try
+        {
+            // what init does with the version it reads (init, CREATE THE DATABASE)
+            int read = OrmaDatabase.get_current_db_version();
+            if (read == 0)
+            {
+                read = OrmaDatabase.get_current_db_legacy_version();
+            }
+            final int at = OrmaDatabase.run_schema_steps(read, last);
+            fail("the open went on from " + read + " to " + at);
+        }
+        catch (IllegalStateException expected)
+        {
+            // the profile does not open at this start
+        }
+        same("a version that did not read", before, dump(db));
+        assertEquals(FIRST, version(db));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the steps from nothing make a new profile's tables. A database that
+     * says 0 while its tables hold rows is a profile whose version went: they would rebuild its tables as the first
+     * steps made them. They refuse before any step, and count no failed step. A new profile's tables hold no row.
+     */
+    @Test
+    public void steps_from_nothing_refuse_a_database_whose_tables_hold_rows()
+    {
+        final SQLiteDatabase db = open(copy(base), NOTHING);
+        db.execSQL("update orma_schema set db_version='0'");
+        final List<String> before = dump(db);
+        try
+        {
+            final int at = OrmaDatabase.run_schema_steps(0, last);
+            fail("the steps from 0 ran over the rows, to " + at);
+        }
+        catch (IllegalStateException expected)
+        {
+            // the profile does not open at this start
+        }
+        same("steps from 0 over rows", before, dump(db));
+        assertEquals(0, version(db));
+        assertEquals("", failedStep(db));
     }
 
     /** A start that was not cut, every step after FIRST: what it leaves. */

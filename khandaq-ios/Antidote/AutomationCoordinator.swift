@@ -57,6 +57,9 @@ class AutomationCoordinator: NSObject {
         // KHANDAQ (task 14, part 2): a file of ours over 200 MiB goes as v2 behind its switch, with its notice for old
         // members, which goes once a file, also across a restart; our own copy that history sync brings is hidden too.
         submanagerGroups?.largeFileV2Send = LargeFileRules.groupV2Send
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): the caption of a file of ours in the fields of its BEGIN,
+        // behind its switch.
+        submanagerGroups?.groupCaptionFieldsSend = LargeFileRules.groupCaptionFieldsSend
         submanagerGroups?.largeFileNoticeText = { name, size in
             LargeFileNotices.noticeText(fileName: name, bytes: Int64(size))
         }

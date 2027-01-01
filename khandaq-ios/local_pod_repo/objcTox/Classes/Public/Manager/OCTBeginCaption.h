@@ -12,7 +12,9 @@ NS_ASSUME_NONNULL_BEGIN
  * kind 00, after the 355 bytes of a BEGIN of v2. The first field of type 01 is the caption of the file, or the line of
  * a forward of it: `count(1)`, 1 to 14, then for each message `length(2)`, 1 to 1,372, and its bytes. The reference is
  * tools/large-files/build_large_file_vectors.py (fields_at, read_fields, caption_messages, read_caption,
- * caption_rows_ms); BeginCaptionFieldsTests runs its vectors. A reader alone: iOS writes no field yet.
+ * caption_rows_ms); BeginCaptionFieldsTests runs its vectors. A writer (caption_field, poster_room, the BEGIN of v2
+ * with its fields) for a file of ours, behind its switch (OCTGroupCaptionFields); BeginCaptionFieldsWriteTests runs
+ * its vectors.
  */
 FOUNDATION_EXPORT const NSUInteger kOCTBeginFieldHeader;
 FOUNDATION_EXPORT const uint8_t kOCTBeginFieldCaption;
@@ -66,6 +68,19 @@ FOUNDATION_EXPORT const NSUInteger kOCTBeginV2MostBytes;
 /// author dates its own (docs/LONG-TEXTS.md 7.1).
 + (NSArray<NSNumber *> *)rowTimesMsOfFileRowMs:(int64_t)fileRowMs
                                          count:(NSUInteger)count NS_SWIFT_NAME(rowTimesMs(fileRowMs:count:));
+
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the field of a caption, type 01 (caption_field): its count, then each
+/// message of the group as it would go there as a text, with its length; nil when it is never written: no message or
+/// more than 14, a message empty or over 1,372 bytes.
++ (nullable NSData *)captionFieldOfMessages:(NSArray<NSData *> *)messages NS_SWIFT_NAME(captionField(messages:));
+
+/// The most bytes the poster of a tail of v1 may take beside `field` (poster_room), so that the tail stays within
+/// kOCTBeginTailMostBytes; -1 when there is no field, or the field alone passes that.
++ (NSInteger)posterRoomOfField:(nullable NSData *)field NS_SWIFT_NAME(posterRoom(field:));
+
+/// A BEGIN of v2, its 355 bytes, with `field` after them; nil when there is no field, when `beginV2` is not 355 bytes,
+/// and when it would pass kOCTBeginV2MostBytes, the most of a packet of a file.
++ (nullable NSData *)beginV2:(NSData *)beginV2 withField:(nullable NSData *)field NS_SWIFT_NAME(beginV2(_:withField:));
 
 @end
 

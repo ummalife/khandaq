@@ -324,6 +324,26 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                            authorKeyHex:(NSString *)authorKeyHex
                                           relayerKeyHex:(nullable NSString *)relayerKeyHex;
 
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, One way a file): the way the caption of our file `fileRow` takes as its
+ * first BEGIN goes, in ONE write (OCTGroupCaptionFields writeWayOfFileRow:captionRows:kept:realmManager:), and the
+ * rows of a caption that did not go written after it (writeWentWithoutOfFileRow:captionRows:realmManager:): `values`
+ * first (OCTNgcKeyValue), then each of `captionRows` with the mark of its file (beginCaptionOf, the uniqueIdentifier of
+ * `fileRow`), nothing to send and delivered (isDelivered), as a text of ours to the group is once it went, then `mark`
+ * on the file's row (beginCaptionTail) last. YES only when the write committed and each reads back so.
+ */
+- (BOOL)writeOwnCaptionWayOfFileRow:(OCTMessageAbstract *)fileRow
+                        captionRows:(NSArray<OCTMessageAbstract *> *)captionRows
+                               mark:(NSData *)mark
+                             values:(NSDictionary<NSString *, NSString *> *)values;
+
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): at a start of the profile, the bytes kept for the BEGINs of files of ours
+ * whose rows are gone, at most kOCTGroupCaptionFieldsSweptMost of them (OCTGroupCaptionFields sweepKeptInRealm:). The
+ * number that went.
+ */
+- (NSUInteger)sweepOwnCaptionKept;
+
 - (OCTMessageAbstract *)addGroupPendingMessageWithText:(NSString *)text
                                                   type:(OCTToxMessageType)type
                                                   chat:(OCTChat *)chat;

@@ -952,9 +952,21 @@ and in the tail of the record of a file, and Android reads them. Android writes 
 until the readers of iOS and the desktop are in the stores (29.12.2026): while it is off, Android sends a caption
 there as section 12 rule 7 there says. With it on, the preview of a send and an edit of a caption that waits keep the
 caption within its room (Too long, below), and a caption whose file sends no BEGIN stays with the file (One way a
-file, below). The levels after these:
+file, below). iOS writes them under a switch of its own that stays off as well (01.01.2027), by the same rules but
+for those of its preview and its edit, of a caption whose file sends no BEGIN, and of Not sent, below. It keeps the
+bytes a caption went in among the rows of keys of the profile, under `kqfcap:` and the id of the file's row, and the
+file's row keeps their hash: an empty mark for a caption that goes as texts, for a file with none and for one whose
+caption did not go, and no mark while no BEGIN of the file went with the switch on. The rows of a caption in the
+fields, and of one that did not go, keep the id of the file's row and wait for nothing, and each is marked delivered,
+as a text of ours to the group is once it went: no push wake waits for them. A caption written after the first BEGIN
+of its file went does not go: its rows take the mark of one that did not go. A caption whose file sends no BEGIN, as
+when the main thread does not answer the way within 3 s and the send ends as one that failed, waits with the file as
+section 12 rule 7 there makes it wait, its rows with no mark, and the first BEGIN of the file, by its Send again,
+takes the way. The levels after these:
 - On Android a level of one line turns the switch on.
-- iOS writes them once its own sends go by rule 7 there.
+- On iOS the preview of a send and an edit of a caption that waits keep the caption within its room, a row of a
+  caption that did not go says so, and a backup carries the way of a caption; then a level of one line turns its
+  switch on.
 - The desktop reads them. It writes none while its sends do not go by rule 7.
 
 **The fields** follow what a group BEGIN holds today: the poster of a tail of v1 (section 11.3), and the 355 bytes of a
@@ -1022,7 +1034,9 @@ of that first run once in the profile, in Unix seconds (`kqfcap_since`), and wei
 it by: a file is of that time when its time is before the time kept, not at it. A file of ours of that time whose
 row keeps the hash of the bytes its caption went in and none of those bytes, as a restore leaves each such file,
 sends each BEGIN with no fields, and the rows of its caption stay as they stand (Not sent, below). A file of a later
-time sends no BEGIN without its bytes, and no file sends one with bytes of another hash.
+time sends no BEGIN without its bytes, and no file sends one with bytes of another hash. iOS keeps that time too,
+under the same key, and weighs a file by it as Android does; a file of ours there sends no BEGIN without its bytes or
+with bytes of another hash, and no restore there leaves a file with a hash (Not sent, below).
 
 **Signed.** The fields of a tail of v1 are bytes of that tail: the author's signature covers them (`sha256(tail)`,
 section 12 rule 1 there), the record of the file carries them with the tail (rule 4), and no other member can change

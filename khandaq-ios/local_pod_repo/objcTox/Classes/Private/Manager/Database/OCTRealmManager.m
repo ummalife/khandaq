@@ -32,6 +32,7 @@
 #import "OCTPersonTextPlace.h"
 #import "OCTToxConstants.h"
 #import "OCTGroupPhoto.h"
+#import "OCTGroupCaptionFields.h"
 #import "OCTLogging.h"
 
 // KHANDAQ (#55): 34 adds OCTMessageAbstract.groupPrivatePeerPubkey (nullable string).
@@ -2207,6 +2208,98 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
     });
 }
 
+- (BOOL)writeOwnCaptionWayOfFileRow:(OCTMessageAbstract *)fileRow
+                        captionRows:(NSArray<OCTMessageAbstract *> *)captionRows
+                               mark:(NSData *)mark
+                             values:(NSDictionary<NSString *, NSString *> *)values
+{
+    if (! fileRow || fileRow.isInvalidated || ! fileRow.messageFile || fileRow.uniqueIdentifier.length == 0 || ! mark) {
+        return NO;
+    }
+    NSString *fileRowId = fileRow.uniqueIdentifier;
+
+    __block BOOL ok = NO;
+    dispatch_sync(self.queue, ^{
+        // As updateObject:withBlock: does: nothing is written of a row gone meanwhile, nor half of the way.
+        if (fileRow.isInvalidated || ! fileRow.messageFile) {
+            return;
+        }
+        for (OCTMessageAbstract *row in captionRows) {
+            if (row.isInvalidated) {
+                return;
+            }
+        }
+
+        [self.realm beginWriteTransaction];
+        for (NSString *key in values) {
+            OCTNgcKeyValue *stored = [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:key];
+            if (stored) {
+                if (! [stored.value isEqualToString:values[key]]) {
+                    stored.value = values[key];
+                }
+            }
+            else {
+                stored = [OCTNgcKeyValue new];
+                stored.uniqueIdentifier = key;
+                stored.value = values[key];
+                [self.realm addObject:stored];
+            }
+        }
+        for (OCTMessageAbstract *row in captionRows) {
+            row.beginCaptionOf = fileRowId;
+            row.groupPendingSend = NO;
+            // As a text of ours to the group is once it went: nothing waits for a receipt of it (PushWake).
+            row.messageText.isDelivered = YES;
+        }
+        fileRow.messageFile.beginCaptionTail = mark;
+
+        NSError *commitError = nil;
+        if (! [self.realm commitWriteTransaction:&commitError]) {
+            OCTLogWarn(@"the way of a caption not written: %@", commitError);
+            if (self.realm.inWriteTransaction) {
+                [self.realm cancelWriteTransaction];
+            }
+            return;
+        }
+
+        // Read back, as -applyNgcValues:removingKeys: does.
+        ok = ! fileRow.isInvalidated && [fileRow.messageFile.beginCaptionTail isEqualToData:mark];
+        for (NSString *key in values) {
+            OCTNgcKeyValue *check = [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:key];
+            ok = ok && check != nil && [check.value isEqualToString:values[key]];
+        }
+        for (OCTMessageAbstract *row in captionRows) {
+            ok = ok && ! row.isInvalidated && [row.beginCaptionOf isEqualToString:fileRowId] && ! row.groupPendingSend
+                && row.messageText.isDelivered;
+        }
+    });
+    return ok;
+}
+
+- (NSUInteger)sweepOwnCaptionKept
+{
+    __block NSUInteger swept = 0;
+    dispatch_sync(self.queue, ^{
+        RLMResults *kept = [OCTNgcKeyValue objectsInRealm:self.realm
+                                                    where:@"uniqueIdentifier BEGINSWITH %@",
+                                                          kOCTGroupCaptionFieldsKeptPrefix];
+        if (kept.count == 0) {
+            return;
+        }
+        [self.realm beginWriteTransaction];
+        swept = [OCTGroupCaptionFields sweepKeptInRealm:self.realm];
+        NSError *commitError = nil;
+        if (! [self.realm commitWriteTransaction:&commitError]) {
+            OCTLogWarn(@"the bytes kept of rows gone not swept: %@", commitError);
+            if (self.realm.inWriteTransaction) {
+                [self.realm cancelWriteTransaction];
+            }
+            swept = 0;
+        }
+    });
+    return swept;
+}
+
 /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): `messages` and, after them, the rows of the caption that came in the
 /// fields of a BEGIN of each file among them (OCTMessageAbstract beginCaptionOf), each row once. On the queue.
 - (NSArray<OCTMessageAbstract *> *)messagesWithTheirBeginCaptions:(NSArray<OCTMessageAbstract *> *)messages
@@ -2218,7 +2311,9 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
             continue;
         }
         [taken addObject:message.uniqueIdentifier];
-        if (message.messageFile.beginCaptionTail.length > 0) {
+        // KHANDAQ (GRP-37): a file of ours that kept the way of texts, an empty mark, takes the rows of its caption
+        // that did not go with it.
+        if (message.messageFile.beginCaptionTail != nil) {
             files = files ?: [NSMutableSet new];
             [files addObject:message.uniqueIdentifier];
         }
@@ -6117,6 +6212,8 @@ static NSTimeInterval OCTChatBadgeOrderOfMessage(OCTMessageAbstract *message)
         }
     }
 
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the bytes kept for the BEGINs of a file of ours go with its row.
+    [OCTGroupCaptionFields removeKeptOfMessages:messages realm:self.realm];
     // KHANDAQ (GRP-16): the times kept of the rows go with them.
     [OCTForumTopicPlaces removeTimesOfMessages:messages realm:self.realm];
     [self.realm deleteObjects:messages];

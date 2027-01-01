@@ -382,6 +382,18 @@ typedef void (^OCTNgcGroupFileTransferIncomingRowBlock)(uint32_t groupNumber,
 /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): whether a file of ours over 200 MiB goes, as v2. Off, as
 /// the app's LargeFileRules.groupV2Send, nothing over 200 MiB leaves, by a send, Send again or a member's request.
 @property (atomic, assign) BOOL v2SendOn;
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): whether the caption of a file of ours goes in the fields of its
+/// BEGIN where rule 7 decides for the file as its first BEGIN goes (ownCaptionWayBlock). Off, as the app's
+/// LargeFileRules.groupCaptionFieldsSend, every BEGIN of ours goes as before: made with its 02 52 before rule 7 is
+/// weighed and a member waited for, byte for byte as it was.
+@property (atomic, assign) BOOL captionFieldsSendOn;
+/// KHANDAQ (GRP-37, One way a file): with captionFieldsSendOn, the BEGIN of our file `msgIdHex` that goes now, `begin`
+/// as it was made (sentContextOfFileAtPath:...), as the way of its caption says, the way taken by the first BEGIN of
+/// the file to go: `begin`, `begin` with the bytes its caption goes in, or nil when no BEGIN goes, and the next one
+/// takes the way again. `alone`: it goes to members alone as rule 7 decides for it. Called on the queues that send,
+/// after a member is there and right before the BEGIN goes, its 02 52 made after it; never on the main thread.
+@property (atomic, copy, nullable) NSData *_Nullable (^ownCaptionWayBlock)
+    (uint32_t groupNumber, NSString *msgIdHex, NSData *begin, NSString *filePath, BOOL alone);
 /// KHANDAQ (task 14, part 2): the words of the notice for old members of a file of ours of v2, `fileName (size): update
 /// Khandaq to get this file.` in the language of the app; its BEGIN names their hash, and no BEGIN of v2 goes without
 /// them. Called on the queues that send, so it reads nothing of the Realm.

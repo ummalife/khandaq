@@ -155,6 +155,50 @@ static const NSUInteger kOCTBeginCaptionTailHeader = 15;
     return times;
 }
 
++ (nullable NSData *)captionFieldOfMessages:(NSArray<NSData *> *)messages
+{
+    if (messages.count < 1 || messages.count > kOCTBeginCaptionMostMessages) {
+        return nil;
+    }
+    NSUInteger length = 1;
+    for (NSData *message in messages) {
+        if (! [message isKindOfClass:[NSData class]] || message.length < 1
+            || message.length > kOCTBeginCaptionMessageMostBytes) {
+            return nil;
+        }
+        length += 2 + message.length;
+    }
+    NSMutableData *field = [NSMutableData dataWithCapacity:kOCTBeginFieldHeader + length];
+    const uint8_t head[] = {kOCTBeginFieldCaption, (uint8_t)(length >> 8), (uint8_t)length, (uint8_t)messages.count};
+    [field appendBytes:head length:sizeof(head)];
+    for (NSData *message in messages) {
+        const uint8_t size[] = {(uint8_t)(message.length >> 8), (uint8_t)message.length};
+        [field appendBytes:size length:sizeof(size)];
+        [field appendData:message];
+    }
+    return field;
+}
+
++ (NSInteger)posterRoomOfField:(nullable NSData *)field
+{
+    if (field == nil) {
+        return -1;
+    }
+    const NSInteger room = (NSInteger)[OCTBeginTail posterMaxBytes] - (NSInteger)field.length;
+    return room < 0 ? -1 : room;
+}
+
++ (nullable NSData *)beginV2:(NSData *)beginV2 withField:(nullable NSData *)field
+{
+    if (beginV2.length != kOCTLargeFileBeginV2Length || field == nil
+        || beginV2.length + field.length > kOCTBeginV2MostBytes) {
+        return nil;
+    }
+    NSMutableData *begin = [beginV2 mutableCopy];
+    [begin appendData:field];
+    return begin;
+}
+
 @end
 
 /// A caption that waits: when it came here.

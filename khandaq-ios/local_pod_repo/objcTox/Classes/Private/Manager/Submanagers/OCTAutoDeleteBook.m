@@ -498,9 +498,10 @@ static int64_t OCTADTimeOf(OCTMessageAbstract *message)
         theMessage.autoDeletePeriod = period;
     }];
     // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the rows of a caption that came in the fields of its file's BEGIN end
-    // with the file.
+    // with the file, and so do those of a file of ours that kept the way of texts (an empty mark) whose caption did
+    // not go.
     OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
-    NSString *fileRowId = file.beginCaptionTail.length > 0 ? message.uniqueIdentifier : nil;
+    NSString *fileRowId = file.beginCaptionTail != nil ? message.uniqueIdentifier : nil;
     if (fileRowId.length > 0) {
         NSPredicate *caption = [NSPredicate predicateWithFormat:@"beginCaptionOf == %@", fileRowId];
         [self.realmManager updateObjectsWithClass:[OCTMessageAbstract class] predicate:caption

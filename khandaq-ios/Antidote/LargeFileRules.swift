@@ -302,6 +302,12 @@ enum LargeFileRules {
     /// off until its own next release.
     static let groupV2Send = true
 
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): whether the caption of a group file of ours, and the line of
+    /// a forward of it, go in the fields of the file's BEGIN where rule 7 decides for the file as its first BEGIN goes
+    /// (DESIGN-ngc-signed-history-sync.md section 12 rule 7). Off until the readers of iOS and the desktop are in the
+    /// stores, as Android GroupCaptionFields.SEND; off, a caption goes there as before.
+    static let groupCaptionFieldsSend = false
+
     /// The cap of a group file this device sends: the one cap while v2 sending is on, the cap of v1 while it is off.
     static func groupSendCapBytes(v2Send: Bool = groupV2Send) -> Int64 {
         return v2Send ? capBytes : v1GroupCapBytes

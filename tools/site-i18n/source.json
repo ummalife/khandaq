@@ -447,7 +447,7 @@
    ]
   },
   {
-   "key": "That has two sides. A forgotten password cannot be reset by anyone. And moving to a new phone means exporting the profile as a file and importing it there: the ID and contacts come along, the chat history stays behind. A profile runs on one device at a time.",
+   "key": "That has two sides. A forgotten password cannot be reset by anyone. And moving to a new phone means taking the profile there as a file: an encrypted backup carries it whole, with its chats and files, under a password you choose. A profile runs on one device at a time.",
    "where": [
     "index.html: section#how > div.wrap > div.chapters > details.chapter > div.chapter-body > div.chapter-text > p"
    ]
@@ -963,7 +963,7 @@
    ]
   },
   {
-   "key": "Coming from an old sideloaded or debug build? Export your profile, uninstall the old app, install from Google Play and import the profile. The signing key is different, so the new app cannot update the old one in place.",
+   "key": "Coming from a test build or an old APK signed with another key? The new app cannot update it in place, and removing it deletes its data, so first make an encrypted backup in it, from its settings. Then remove it, install from Google Play and choose Move a profile from another device. Versions up to {0} are a separate app and need not be removed first.",
    "where": [
     "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
    ]
@@ -988,7 +988,7 @@
    ]
   },
   {
-   "key": "It is the app Google Play installs, signed with the same key: it installs over a copy from Google Play and keeps your profile, and Google Play can update it. Over a test build Android says the app is not installed: export your profile, remove the test build, install the APK and import the profile.",
+   "key": "It is the app Google Play installs, signed with the same key: it installs over a copy from Google Play and keeps your profile, and Google Play can update it. Over a test build or an old APK signed with another key Android says the app is not installed: make an encrypted backup in the old app first, then remove it, install the APK and choose Move a profile from another device.",
    "where": [
     "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
    ]
@@ -1290,7 +1290,7 @@
    ]
   },
   {
-   "key": "Export your profile on the old device and import it on the new one, so you keep the same ID and contacts. A profile is meant for one active device at a time: running the same one on two devices at once is not supported by the Tox protocol.",
+   "key": "On the old device, choose Export profile, then Make an encrypted backup: the file carries the whole profile with its chats and files, under a password you choose. On the new one, choose Move a profile from another device at the first start. The .tox file, the other choice there, carries only your ID and contacts. A profile is meant for one active device at a time: running the same one on two devices at once is not supported by the Tox protocol.",
    "where": [
     "index.html: div#faq > div.faq-cols > div > details.qa > div.qa-body > p"
    ]

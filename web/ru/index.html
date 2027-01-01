@@ -45,7 +45,7 @@
   <link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/">
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ru/#webpage","url":"https://khandaq.org/ru/","name":"Мессенджер Khandaq: переписка через Tox без номера телефона","inLanguage":"ru","dateModified":"2026-12-28","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ru/#webpage","url":"https://khandaq.org/ru/","name":"Мессенджер Khandaq: переписка через Tox без номера телефона","inLanguage":"ru","dateModified":"2027-01-01","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -362,7 +362,7 @@
             <div class="chapter-body">
               <div class="chapter-text">
                 <p>Профиль, контакты, история и&nbsp;полученные файлы хранятся в&nbsp;базе данных на&nbsp;вашем устройстве, и&nbsp;её можно закрыть паролем. Копии нигде больше нет.</p>
-                <p>У&nbsp;этого две стороны. Забытый пароль не&nbsp;может сбросить никто. А&nbsp;чтобы перейти на&nbsp;новый телефон, профиль экспортируют в&nbsp;файл и&nbsp;импортируют там: переедут ID и&nbsp;контакты, история чатов останется. Профиль работает на&nbsp;одном устройстве за&nbsp;раз.</p>
+                <p>У&nbsp;этого две стороны. Забытый пароль не&nbsp;может сбросить никто. А&nbsp;на&nbsp;новый телефон профиль переезжает файлом: зашифрованная резервная копия переносит его целиком, с&nbsp;чатами и&nbsp;файлами, под паролем, который вы задаёте. Профиль работает на&nbsp;одном устройстве за&nbsp;раз.</p>
               </div>
               <div class="exhibit">
                 <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-ru-400.webp?v=ee0e007092 400w, /assets/shots/profile-dark-ru-800.webp?v=787c124391 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg?v=e0be518a9f" width="400" height="867" loading="lazy" decoding="async" alt="Ваш профиль на&nbsp;Android в&nbsp;тёмной теме: имя, статус и&nbsp;QR-код, по&nbsp;которому вас добавляют другие."></picture>
@@ -589,7 +589,7 @@
                 <ol>
                   <li>Откройте <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq в&nbsp;Google Play</a>.</li>
                   <li>Нажмите «Установить». Обновления приходят через Google Play.</li>
-                  <li>Стоит старая сборка, поставленная вручную, или отладочная? Экспортируйте профиль, удалите старое приложение, установите его из&nbsp;Google Play и&nbsp;импортируйте профиль. Ключ подписи другой, поэтому новое приложение не&nbsp;может обновить старое поверх.</li>
+                  <li>Стоит тестовая сборка или старый APK, подписанный другим ключом? Новое приложение не&nbsp;может обновить его поверх, а&nbsp;при удалении стираются его данные, поэтому сначала сделайте в&nbsp;нём зашифрованную резервную копию, в&nbsp;его настройках. Затем удалите его, установите Khandaq из&nbsp;Google Play и&nbsp;выберите «Перенести профиль с&nbsp;другого устройства». Версии до&nbsp;0.2.11 включительно ставятся как отдельное приложение, и&nbsp;удалять их заранее не&nbsp;нужно.</li>
                 </ol>
               </div>
             </details>
@@ -599,7 +599,7 @@
                 <ol>
                   <li>Скачайте <code>khandaq-android.apk</code> и&nbsp;его подпись <code>khandaq-android.apk.sig</code> и&nbsp;проверьте их на&nbsp;компьютере, как показано выше.</li>
                   <li>Откройте файл на&nbsp;телефоне. В&nbsp;первый раз Android попросит разрешить установку из&nbsp;браузера или файлового менеджера, в&nbsp;котором вы его открыли.</li>
-                  <li>Это то&nbsp;же приложение, что ставит Google Play, подписанное тем&nbsp;же ключом: оно встаёт поверх копии из&nbsp;Google Play и&nbsp;сохраняет ваш профиль, а&nbsp;Google Play может его обновлять. Поверх тестовой сборки Android скажет, что приложение не&nbsp;установлено: экспортируйте профиль, удалите тестовую сборку, установите APK и&nbsp;импортируйте профиль.</li>
+                  <li>Это то&nbsp;же приложение, что ставит Google Play, подписанное тем&nbsp;же ключом: оно встаёт поверх копии из&nbsp;Google Play и&nbsp;сохраняет ваш профиль, а&nbsp;Google Play может его обновлять. Поверх тестовой сборки или старого APK, подписанного другим ключом, Android скажет, что приложение не&nbsp;установлено: сначала сделайте зашифрованную резервную копию в&nbsp;старом приложении, затем удалите его, установите APK и&nbsp;выберите «Перенести профиль с&nbsp;другого устройства».</li>
                   <li>Без сервисов Google push-уведомления не&nbsp;будят Khandaq: сообщения приходят, пока он продолжает работать в&nbsp;фоне. Приложение само сообщит о&nbsp;новой версии, а&nbsp;«Обновить» откроет эту страницу.</li>
                 </ol>
               </div>
@@ -737,7 +737,7 @@
             </details>
             <details class="qa">
               <summary>Как перенести профиль на&nbsp;новый телефон?</summary>
-              <div class="qa-body"><p>Экспортируйте профиль на&nbsp;старом устройстве и&nbsp;импортируйте на&nbsp;новом: ID и&nbsp;контакты останутся прежними. Профиль рассчитан на&nbsp;одно активное устройство за&nbsp;раз: протокол Tox не&nbsp;поддерживает один и&nbsp;тот&nbsp;же профиль на&nbsp;двух устройствах одновременно.</p></div>
+              <div class="qa-body"><p>На&nbsp;старом устройстве выберите «Экспорт профиля», затем «Сделать зашифрованный бэкап»: файл переносит весь профиль с&nbsp;чатами и&nbsp;файлами под паролем, который вы задаёте. На&nbsp;новом при первом запуске выберите «Перенести профиль с&nbsp;другого устройства». Файл .tox, второй вариант там&nbsp;же, переносит только ваш ID и&nbsp;контакты. Профиль рассчитан на&nbsp;одно активное устройство за&nbsp;раз: протокол Tox не&nbsp;поддерживает один и&nbsp;тот&nbsp;же профиль на&nbsp;двух устройствах одновременно.</p></div>
             </details>
             <details class="qa">
               <summary>Где скачать Khandaq?</summary>

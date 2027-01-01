@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/zh/changelog.html","level":{"critical":"严重","important":"重要","medium":"中等","low":"低"},"filter":{"critical":"严重","important":"重要","medium":"中等","low":"低","all":"全部"},"partLevel":{"critical":"严重","important":"重要","medium":"中等","low":"低"},"platform":{"desktop":"桌面版","web":"网站","network":"网络","infra":"基础设施"},"filterGroup":"按级别显示更改","commits":"提交","nothing":"没有版本包含此级别的更改。","failed":"暂时无法加载更新日志。","fallback":"GitHub 上的版本","count":"更改：{total}","countParts":"更改：{total}（{parts}）","part":"{level}：{n}","sep":"、","shown":"显示的版本数：{n}。","generated":"本页内容于 {date} 从仓库生成。"},"stats":{"label":"访问统计","before":"我们使用 Yandex Metrica 和 Google Analytics 统计本网站的访问量，但仅在你允许时才会这样做。这与应用无关。详情请见","link":"隐私政策","after":"。","brief":"允许本站使用 Yandex Metrica 和 Google Analytics 吗？","briefLink":"详情","accept":"接受","decline":"拒绝","href":"/zh/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/zh/#webpage","url":"https://khandaq.org/zh/","name":"Khandaq Messenger：基于 Tox 的私密聊天，无需手机号","inLanguage":"zh-Hans","dateModified":"2026-12-28","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/zh/#webpage","url":"https://khandaq.org/zh/","name":"Khandaq Messenger：基于 Tox 的私密聊天，无需手机号","inLanguage":"zh-Hans","dateModified":"2027-01-01","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -363,7 +363,7 @@
             <div class="chapter-body">
               <div class="chapter-text">
                 <p>你的档案、联系人、聊天记录和收到的文件都保存在你设备上的数据库中，你可以用密码将其锁定。其他任何地方都没有副本。</p>
-                <p>这有两面性。忘记的密码谁都无法重置。换新手机时，需要把档案导出为文件，再在新手机上导入：ID 和联系人会一起转过去，聊天记录则留在原处。同一个档案同一时间只能在一台设备上运行。</p>
+                <p>这有两面性。忘记的密码谁都无法重置。换新手机时，需要把档案作为文件带过去：加密备份会转移整个档案，包括聊天和文件，并由你设定的密码保护。同一个档案同一时间只能在一台设备上运行。</p>
               </div>
               <div class="exhibit">
                 <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-zh-400.webp?v=3523bdfa74 400w, /assets/shots/profile-dark-zh-800.webp?v=182613d177 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg?v=e0be518a9f" width="400" height="867" loading="lazy" decoding="async" alt="Android 上深色主题的个人资料：名字、状态，以及别人扫一扫就能添加你的二维码。"></picture>
@@ -590,7 +590,7 @@
                 <ol>
                   <li>打开 <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play 上的 Khandaq</a>。</li>
                   <li>点按“安装”。之后的更新由 Google Play 提供。</li>
-                  <li>之前用的是侧载的旧版或调试版？请先导出档案，卸载旧应用，从 Google Play 安装后再导入档案。由于签名密钥不同，新应用无法直接覆盖更新旧应用。</li>
+                  <li>之前用的是测试版或用另一把密钥签名的旧 APK？新应用无法直接覆盖更新它，而卸载又会删除其中的数据，所以请先在它的设置里创建加密备份。然后卸载它，从 Google Play 安装，再选择“从其他设备转移档案”。0.2.11 及更早的版本是一个单独的应用，不必先卸载。</li>
                 </ol>
               </div>
             </details>
@@ -600,7 +600,7 @@
                 <ol>
                   <li>下载 <code>khandaq-android.apk</code> 及其签名 <code>khandaq-android.apk.sig</code>，并按上文所示在电脑上验证。</li>
                   <li>在手机上打开该文件。第一次安装时，Android 会请你允许从打开它的浏览器或文件管理器安装应用。</li>
-                  <li>它就是 Google Play 安装的那个应用，用同一把密钥签名：可以直接覆盖从 Google Play 安装的版本并保留你的档案，Google Play 也可以更新它。如果装在测试版之上，Android 会提示应用未安装：请先导出档案，卸载测试版，安装 APK，再导入档案。</li>
+                  <li>它就是 Google Play 安装的那个应用，用同一把密钥签名：可以直接覆盖从 Google Play 安装的版本并保留你的档案，Google Play 也可以更新它。如果装在测试版或用另一把密钥签名的旧 APK 之上，Android 会提示应用未安装：请先在旧应用里创建加密备份，然后卸载它，安装 APK，再选择“从其他设备转移档案”。</li>
                   <li>没有 Google 服务时，不会有推送唤醒 Khandaq：只有在它于后台持续运行时，消息才会送达。有新版本时应用会告诉你，点“更新”会打开此页面。</li>
                 </ol>
               </div>
@@ -738,7 +738,7 @@
             </details>
             <details class="qa">
               <summary>如何把档案迁移到新手机？</summary>
-              <div class="qa-body"><p>在旧设备上导出档案，再在新设备上导入，就能保留同一个 ID 和联系人。一个档案同一时间只应在一台设备上使用：Tox 协议不支持在两台设备上同时运行同一个档案。</p></div>
+              <div class="qa-body"><p>在旧设备上选择“导出档案”，再选择“创建加密备份”：这个文件会转移整个档案，包括聊天和文件，并由你设定的密码保护。在新设备上首次启动应用时，选择“从其他设备转移档案”。.tox 文件是那里的另一个选项，只转移你的 ID 和联系人。一个档案同一时间只应在一台设备上使用：Tox 协议不支持在两台设备上同时运行同一个档案。</p></div>
             </details>
             <details class="qa">
               <summary>在哪里下载 Khandaq？</summary>

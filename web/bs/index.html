@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/bs/changelog.html","level":{"critical":"Kritično","important":"Važno","medium":"Srednje","low":"Nisko"},"filter":{"critical":"Kritično","important":"Važno","medium":"Srednje","low":"Nisko","all":"Sve"},"partLevel":{"critical":"kritično","important":"važno","medium":"srednje","low":"nisko"},"platform":{"desktop":"Računari","web":"Sajt","network":"Mreža","infra":"Infrastruktura"},"filterGroup":"Prikaži izmjene po nivou","commits":"Commitovi","nothing":"Nijedno izdanje nema izmjena ovog nivoa.","failed":"Dnevnik izmjena trenutno nije moguće učitati.","fallback":"Izdanja na GitHubu","count":"Izmjene: {total}","countParts":"Izmjene: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Prikazana izdanja: {n}.","generated":"Preuzeto iz repozitorija: {date}"},"stats":{"label":"Statistika posjeta","before":"Posjete ovom sajtu brojimo pomoću servisa Yandex Metrica i Google Analytics, ali samo ako to dozvolite. Ovo se ne odnosi na aplikaciju. Detalji su u ","link":"politici privatnosti","after":".","brief":"Dozvoliti Yandex Metrica i Google Analytics na ovom sajtu? ","briefLink":"Detalji","accept":"Prihvati","decline":"Odbij","href":"/bs/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/bs/#webpage","url":"https://khandaq.org/bs/","name":"Khandaq Messenger: privatni chat na Toxu, bez broja telefona","inLanguage":"bs","dateModified":"2026-12-28","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/bs/#webpage","url":"https://khandaq.org/bs/","name":"Khandaq Messenger: privatni chat na Toxu, bez broja telefona","inLanguage":"bs","dateModified":"2027-01-01","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -363,7 +363,7 @@
             <div class="chapter-body">
               <div class="chapter-text">
                 <p>Vaš profil, kontakti, historija i primljene datoteke čuvaju se u bazi podataka na vašem uređaju, koju možete zaključati lozinkom. Nigdje drugdje nema kopije.</p>
-                <p>To ima dvije strane. Zaboravljenu lozinku niko ne može resetovati. A prelazak na novi telefon znači da profil izvezete kao datoteku i tamo ga uvezete: ID i kontakti idu s vama, a historija razgovora ostaje. Profil u isto vrijeme radi samo na jednom uređaju.</p>
+                <p>To ima dvije strane. Zaboravljenu lozinku niko ne može resetovati. A prelazak na novi telefon znači da profil prenesete tamo kao datoteku: šifrovana rezervna kopija ga nosi u cijelosti, s njegovim chatovima i datotekama, pod lozinkom koju vi odaberete. Profil u isto vrijeme radi samo na jednom uređaju.</p>
               </div>
               <div class="exhibit">
                 <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-bs-400.webp?v=aef931839a 400w, /assets/shots/profile-dark-bs-800.webp?v=c595512c59 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg?v=e0be518a9f" width="400" height="867" loading="lazy" decoding="async" alt="Vaš profil na Androidu u tamnoj temi: ime, status i QR kod koji drugi skeniraju da vas dodaju."></picture>
@@ -590,7 +590,7 @@
                 <ol>
                   <li>Otvorite <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq na Google Play</a>.</li>
                   <li>Dodirnite „Instaliraj“. Ažuriranja stižu preko Google Play.</li>
-                  <li>Prelazite sa stare verzije instalirane ručno ili sa testne (debug) verzije? Izvezite profil, deinstalirajte staru aplikaciju, instalirajte Khandaq preko Google Play i uvezite profil. Ključ za potpisivanje je drugačiji, pa se nova aplikacija ne može instalirati preko stare kao ažuriranje.</li>
+                  <li>Prelazite sa testne verzije ili sa starog APK-a potpisanog drugim ključem? Nova aplikacija se ne može instalirati preko stare kao ažuriranje, a uklanjanje stare briše njene podatke, pa prvo u njoj napravite šifrovanu rezervnu kopiju, u njenim postavkama. Zatim je uklonite, instalirajte Khandaq preko Google Play i izaberite „Prenesi profil s drugog uređaja“. Verzije do 0.2.11 zaključno su zasebna aplikacija i nije ih potrebno prvo uklanjati.</li>
                 </ol>
               </div>
             </details>
@@ -600,7 +600,7 @@
                 <ol>
                   <li>Preuzmite <code>khandaq-android.apk</code> i njegov potpis, <code>khandaq-android.apk.sig</code>, i provjerite ih na računaru kako je opisano iznad.</li>
                   <li>Otvorite datoteku na telefonu. Prvi put Android traži da dozvolite instaliranje iz preglednika ili menadžera datoteka kojim ste je otvorili.</li>
-                  <li>To je aplikacija koju instalira Google Play, potpisana istim ključem: instalira se preko kopije iz Google Play i zadržava vaš profil, a Google Play je može ažurirati. Preko testne verzije Android javlja da aplikacija nije instalirana: izvezite profil, uklonite testnu verziju, instalirajte APK i uvezite profil.</li>
+                  <li>To je aplikacija koju instalira Google Play, potpisana istim ključem: instalira se preko kopije iz Google Play i zadržava vaš profil, a Google Play je može ažurirati. Preko testne verzije ili starog APK-a potpisanog drugim ključem Android javlja da aplikacija nije instalirana: prvo napravite šifrovanu rezervnu kopiju u staroj aplikaciji, zatim je uklonite, instalirajte APK i izaberite „Prenesi profil s drugog uređaja“.</li>
                   <li>Bez Google servisa nijedan push ne budi Khandaq: poruke stižu dok aplikacija i dalje radi u pozadini. Aplikacija javlja kad izađe nova verzija, a „Ažuriraj“ otvara ovu stranicu.</li>
                 </ol>
               </div>
@@ -738,7 +738,7 @@
             </details>
             <details class="qa">
               <summary>Kako da prenesem profil na novi telefon?</summary>
-              <div class="qa-body"><p>Izvezite profil na starom uređaju i uvezite ga na novom; tako zadržavate isti ID i kontakte. Profil je namijenjen jednom aktivnom uređaju u isto vrijeme: protokol Tox ne podržava istovremeni rad istog profila na dva uređaja.</p></div>
+              <div class="qa-body"><p>Na starom uređaju izaberite „Izvezi profil“, zatim „Napravi šifrovanu rezervnu kopiju“: datoteka nosi cijeli profil s njegovim chatovima i datotekama, pod lozinkom koju vi odaberete. Na novom pri prvom pokretanju aplikacije izaberite „Prenesi profil s drugog uređaja“. Datoteka .tox, druga opcija koja se tamo nudi, nosi samo vaš ID i kontakte. Profil je namijenjen jednom aktivnom uređaju u isto vrijeme: protokol Tox ne podržava istovremeni rad istog profila na dva uređaja.</p></div>
             </details>
             <details class="qa">
               <summary>Gdje mogu preuzeti Khandaq?</summary>

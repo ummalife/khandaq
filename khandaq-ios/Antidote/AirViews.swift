@@ -204,6 +204,22 @@ extension UIView {
     func airCGColor(_ color: UIColor) -> CGColor {
         return color.resolvedColor(with: traitCollection).cgColor
     }
+
+    /// KHANDAQ (task 59): the priority of the width of a view a stack shows and hides (a mark of a chat's row): below
+    /// required, so the stack lays it out at no width while it is hidden ('UISV-hiding') without breaking a constraint,
+    /// and above anything else around it, so the view keeps its width while it is shown.
+    static let airHideableWidth: Float = 999
+
+    /// KHANDAQ (task 59): shows or hides this view of a stack only when that changes. A view a stack hides again while
+    /// it is hidden, inside an animation block above all, may still be laid out as hidden after one show: a hypothesis,
+    /// not measured here. The chat list configures its rows inside animations (the band of the network, the move of a
+    /// pinned row, a screen's transition), and a screenshot of the list showed both clocks of a row in transit where
+    /// the view after each begins (01.01.2027).
+    func airShowInStack(_ shown: Bool) {
+        if isHidden == shown {
+            isHidden = !shown
+        }
+    }
 }
 
 // MARK: - Tile
@@ -654,8 +670,11 @@ final class AirTransitFlag: UIView {
         stack.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
+        // KHANDAQ (task 59): below required (airHideableWidth): the row's stack lays the flag out at no width while it
+        // is hidden.
         icon.snp.makeConstraints {
-            $0.size.equalTo(KQSize.iconSmall)
+            $0.width.equalTo(KQSize.iconSmall).priority(UIView.airHideableWidth)
+            $0.height.equalTo(KQSize.iconSmall)
         }
 
         setContentHuggingPriority(.required, for: .horizontal)
@@ -668,7 +687,7 @@ final class AirTransitFlag: UIView {
 
     func configure(count: Int) {
         label.text = AirCountBadge.countText(count)
-        isHidden = count <= 0
+        airShowInStack(count > 0)
     }
 }
 
@@ -701,7 +720,8 @@ final class AirCountBadge: UIView {
         }
         snp.makeConstraints {
             $0.height.equalTo(KQSize.badge)
-            $0.width.greaterThanOrEqualTo(KQSize.badge)
+            // KHANDAQ (task 59): below required, so a stack that hides the count lays it out at no width.
+            $0.width.greaterThanOrEqualTo(KQSize.badge).priority(UIView.airHideableWidth)
         }
         layer.cornerRadius = KQSize.badge / 2
         setContentHuggingPriority(.required, for: .horizontal)
@@ -748,7 +768,7 @@ final class AirCountBadge: UIView {
         let previous = AppDigits.integer(label.text) ?? 0
         // In the digits of the app's language (UX-1, CNT-10).
         label.setText(AirCountBadge.countText(count), animated: animated, upward: count > previous)
-        isHidden = count <= 0
+        airShowInStack(count > 0)
     }
 
     /// The words of a count: "99+" above 99 (`count_text()` of tools/chatlist-badges), in the digits of the language.
@@ -773,8 +793,10 @@ final class AirAtFlag: UIView {
         label.snp.makeConstraints {
             $0.center.equalToSuperview()
         }
+        // KHANDAQ (task 59): its width below required, so a stack that hides the flag lays it out at no width.
         snp.makeConstraints {
-            $0.size.equalTo(KQSize.badge)
+            $0.width.equalTo(KQSize.badge).priority(UIView.airHideableWidth)
+            $0.height.equalTo(KQSize.badge)
         }
         layer.cornerRadius = KQSize.badge / 2
         // Circular, not the continuous corners a view's layer has: layer.render(in:), which draws the snapshots,
@@ -818,8 +840,10 @@ final class AirReactionDisc: UIView {
             $0.center.equalToSuperview()
             $0.width.lessThanOrEqualToSuperview().offset(-KQSpace.x2)
         }
+        // KHANDAQ (task 59): its width below required, so a stack that hides the disc lays it out at no width.
         snp.makeConstraints {
-            $0.size.equalTo(KQSize.badge)
+            $0.width.equalTo(KQSize.badge).priority(UIView.airHideableWidth)
+            $0.height.equalTo(KQSize.badge)
         }
         layer.cornerRadius = KQSize.badge / 2
         setContentHuggingPriority(.required, for: .horizontal)

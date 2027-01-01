@@ -759,6 +759,16 @@ final class AirModel
                              pinRank, reactionCount, reactionEmoji, mentionCount, muted, shown);
         }
 
+        /**
+         * KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark of our last message the row shows and TalkBack
+         * says: before the words of a message only. A line that shows a draft or typing has none, as on the desktop:
+         * nothing of a draft went anywhere, and typing is theirs; a hint has no message. Null: no mark.
+         */
+        Delivery shownDelivery()
+        {
+            return previewStyle == PreviewStyle.MESSAGE ? lastDelivery : null;
+        }
+
         /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
         java.util.List<ChatBadges.RowFlag> flags()
         {

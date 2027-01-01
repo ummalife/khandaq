@@ -302,6 +302,107 @@ final class ChatBadgesTests: XCTestCase {
         XCTAssertNotEqual(String(localized: "air_row_muted"), "air_row_muted", "the word is not in the strings")
     }
 
+    /// KHANDAQ (task 59): a mark the row hides gives way to the stack it stands in, which lays a hidden view out at no
+    /// width: a row that shows every mark it has, hides them, shows its pin alone and does it all again breaks no
+    /// constraint. With the side of a mark required, a stack that hides it asks for a width of 0 against it
+    /// ('UISV-hiding'), and the layout stands on whichever of the two UIKit breaks.
+    func testARowShowsAndHidesItsMarksBreakingNoConstraint() throws {
+        try BrokenConstraintsLog.assertItSeesAConstraintBrokenOnPurpose()
+        let plain = ChatBadgesTests.entry(id: "g6", unread: 0)
+        var every = ChatBadgesTests.entry(id: "g6", unread: 3, delivery: .transit, transit: 2)
+        every.reactionCount = 1
+        every.reactionEmoji = "\u{1F44D}"
+        every.mentionCount = 1
+        every.isMuted = true
+        every.isClosedTopic = true
+        var pinned = ChatBadgesTests.entry(id: "g6", unread: 0, delivery: .sent)
+        pinned.pinOrder = 1
+        let cell = ChatBadgesTests.row(plain, rightToLeft: false, style: .light)
+        // What the first layout of a row breaks is not counted, as for the list (ChatPinsTests): the changes are.
+        let start = Date()
+        for entry in [every, plain, pinned, every, pinned, plain] {
+            cell.configure(with: entry, photo: nil)
+            cell.setNeedsLayout()
+            cell.layoutIfNeeded()
+        }
+        let words = try BrokenConstraintsLog.messages(since: start).prefix(3).joined(separator: "\n\n")
+        XCTAssertEqual(try BrokenConstraintsLog.count(since: start), 0,
+                       "the marks of the row broke constraints as they came and went: \(words.prefix(4000))")
+    }
+
+    /// KHANDAQ (task 59): the list configures its rows inside animations (the band of the network coming or going, a
+    /// pinned row's move, a screen's transition), so a row's marks are hidden and shown inside them, hidden again while
+    /// hidden already. Shown once more, our delivery mark stands 4 before the words of the line and the flag of messages
+    /// in transit 6 before the pin, the mark the side of a small icon and the flag with its count. A screenshot of the
+    /// list showed both clocks where the view after them begins: over the first letter of a draft and over the pin
+    /// (01.01.2027). A draft has no mark since (docs/CHATLIST-LINE.md rule 14); the line of a message keeps both.
+    func testAMarkShownAgainStandsBeforeTheWordsAndTheTransitFlagBeforeThePin() throws {
+        var plain = ChatBadgesTests.entry(id: "g7", unread: 0)
+        plain.pinOrder = 1
+        var waiting = ChatBadgesTests.entry(id: "g7", unread: 0, preview: "and the water", delivery: .transit, transit: 1)
+        waiting.pinOrder = 1
+        let cell = ChatBadgesTests.row(plain, rightToLeft: false, style: .light)
+        for entry in [plain, plain, waiting, plain, plain, waiting] {
+            UIView.animate(withDuration: 0.2) {
+                cell.configure(with: entry, photo: nil)
+                cell.layoutIfNeeded()
+            }
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+        cell.setNeedsLayout()
+        cell.layoutIfNeeded()
+
+        let mark = try XCTUnwrap(ChatBadgesTests.view(in: cell) { $0.accessibilityIdentifier == "air.row.delivery" })
+        let words = try XCTUnwrap(ChatBadgesTests.view(in: cell) { ($0 as? UILabel)?.text == waiting.preview })
+        let flag = try XCTUnwrap(ChatBadgesTests.view(in: cell) { $0.accessibilityIdentifier == "air.row.transit" })
+        let pin = try XCTUnwrap(ChatBadgesTests.view(in: cell) { $0.accessibilityIdentifier == "air.row.pin" })
+        for (view, name) in [(mark, "mark"), (words, "words"), (flag, "flag"), (pin, "pin")] {
+            XCTAssertFalse(view.isHidden, "the \(name) is hidden")
+        }
+        let frame = { (view: UIView) in view.convert(view.bounds, to: cell) }
+        XCTAssertEqual(frame(mark).width, KQSize.iconSmall, accuracy: 0.5, "the mark is not a small icon wide")
+        XCTAssertEqual(frame(words).minX - frame(mark).maxX, KQSpace.x4, accuracy: 0.5, "the mark is not 4 before the words")
+        XCTAssertGreaterThan(frame(flag).width, KQSize.iconSmall + KQSpace.x4, "the flag shows no count")
+        XCTAssertEqual(frame(pin).minX - frame(flag).maxX, KQSpace.x6, accuracy: 0.5, "the flag is not 6 before the pin")
+        XCTAssertEqual(frame(pin).width, KQSize.iconSmall, accuracy: 0.5, "the pin is not a small icon wide")
+    }
+
+    /// KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark of our last message stands before the words of a
+    /// message only. A row whose line shows a draft or typing has none, as on the desktop: nothing of a draft went
+    /// anywhere, and typing is theirs; a hint has no message. The entry keeps the delivery of its last message, and
+    /// VoiceOver hears the mark the row shows and no other.
+    func testNoMarkOfOursStandsBeforeADraftOrTyping() throws {
+        let deliveries: [AirDelivery] = [.transit, .sent, .delivered, .seen]
+        let others: [AirEntry.PreviewStyle] = [.draft, .typing, .hint]
+        for delivery in deliveries {
+            XCTAssertEqual(ChatBadgesTests.entry(id: "g8", unread: 0, delivery: delivery).shownDelivery, delivery)
+            for style in others {
+                let entry = ChatBadgesTests.entry(id: "g8", unread: 0, style: style, delivery: delivery)
+                XCTAssertNil(entry.shownDelivery, "the line \(style) shows the mark \(delivery)")
+                XCTAssertEqual(entry.lastDelivery, delivery)
+            }
+        }
+
+        let message = ChatBadgesTests.entry(id: "g8", unread: 0, delivery: .delivered)
+        let cell = ChatBadgesTests.row(message, rightToLeft: false, style: .light)
+        let mark = try XCTUnwrap(ChatBadgesTests.view(in: cell) { $0.accessibilityIdentifier == "air.row.delivery" })
+        let delivered = String(localized: "air_delivery_delivered")
+        XCTAssertFalse(mark.isHidden, "the line of a message shows no mark of ours")
+        XCTAssertTrue(AirRowCell.accessibilityText(for: message, reach: "").contains(delivered))
+        let lines: [(AirEntry.PreviewStyle, String)] = [(.draft, "Draft: and the water"), (.typing, "typing")]
+        for (style, words) in lines {
+            let entry = ChatBadgesTests.entry(id: "g8", unread: 0, preview: words, style: style, delivery: .delivered)
+            cell.configure(with: entry, photo: nil)
+            cell.layoutIfNeeded()
+            XCTAssertTrue(mark.isHidden, "the line \(style) shows the mark of our last message")
+            XCTAssertFalse(AirRowCell.accessibilityText(for: entry, reach: "").contains(delivered),
+                           "VoiceOver hears a mark the line \(style) does not show")
+        }
+        cell.configure(with: message, photo: nil)
+        cell.layoutIfNeeded()
+        XCTAssertFalse(mark.isHidden, "the mark of a message does not come back after a draft")
+    }
+
     /// The pictures of the row: a group with a new reaction, a mention and unread messages, and one with the mention
     /// alone, in the light and in the dark, left to right and in Arabic right to left.
     func testThePicturesOfTheRow() throws {
@@ -551,9 +652,10 @@ final class ChatBadgesTests: XCTestCase {
         return (profile, book, log)
     }
 
-    static func entry(id: String, unread: Int, title: String = "Book club", preview: String = "See you at six") -> AirEntry {
-        return AirEntry(id: id, kind: .group, title: title, reach: .group(online: 4), preview: preview, previewStyle: .message,
-                        lastDelivery: nil, timeText: "18:05", activity: 1, transitCount: 0, unreadCount: unread,
+    static func entry(id: String, unread: Int, title: String = "Book club", preview: String = "See you at six",
+                      style: AirEntry.PreviewStyle = .message, delivery: AirDelivery? = nil, transit: Int = 0) -> AirEntry {
+        return AirEntry(id: id, kind: .group, title: title, reach: .group(online: 4), preview: preview, previewStyle: style,
+                        lastDelivery: delivery, timeText: "18:05", activity: 1, transitCount: transit, unreadCount: unread,
                         isFavorite: false, avatarData: nil, tone: 2)
     }
 

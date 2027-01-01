@@ -79,8 +79,10 @@ final class AirRowCell: UITableViewCell {
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
         deliveryIcon.contentMode = .scaleAspectFit
+        deliveryIcon.accessibilityIdentifier = "air.row.delivery"
         deliveryIcon.setContentHuggingPriority(.required, for: .horizontal)
-        deliveryIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        // KHANDAQ (task 59): below its width (airHideableWidth), which its glyph of 24 points would overrule.
+        deliveryIcon.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
 
         previewLabel.font = KQFont.font(.label, weight: 400)
         previewLabel.adjustsFontForContentSizeCategory = true
@@ -97,9 +99,12 @@ final class AirRowCell: UITableViewCell {
         pinIcon.tintColor = KQColor.ink2
         pinIcon.contentMode = .scaleAspectFit
         pinIcon.isHidden = true
+        pinIcon.accessibilityIdentifier = "air.row.pin"
         pinIcon.snp.makeConstraints {
-            $0.size.equalTo(KQSize.iconSmall)
+            $0.width.equalTo(KQSize.iconSmall).priority(UIView.airHideableWidth)
+            $0.height.equalTo(KQSize.iconSmall)
         }
+        transitFlag.accessibilityIdentifier = "air.row.transit"
 
         // KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §3, D7): transit, new reaction, `@`, unread count, pin; the
         // pin moved from the start to the end, where it gives way to a mark or a count.
@@ -116,9 +121,10 @@ final class AirRowCell: UITableViewCell {
         mutedIcon.isAccessibilityElement = false
         mutedIcon.accessibilityIdentifier = "air.row.muted"
         mutedIcon.setContentHuggingPriority(.required, for: .horizontal)
-        mutedIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        mutedIcon.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         mutedIcon.snp.makeConstraints {
-            $0.size.equalTo(KQSize.iconSmall)
+            $0.width.equalTo(KQSize.iconSmall).priority(UIView.airHideableWidth)
+            $0.height.equalTo(KQSize.iconSmall)
         }
         lockIcon.tintColor = KQColor.ink2
         lockIcon.contentMode = .scaleAspectFit
@@ -126,9 +132,10 @@ final class AirRowCell: UITableViewCell {
         lockIcon.isAccessibilityElement = false
         lockIcon.accessibilityIdentifier = "air.row.topic.closed"
         lockIcon.setContentHuggingPriority(.required, for: .horizontal)
-        lockIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        lockIcon.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
         lockIcon.snp.makeConstraints {
-            $0.size.equalTo(KQSize.iconSmall)
+            $0.width.equalTo(KQSize.iconSmall).priority(UIView.airHideableWidth)
+            $0.height.equalTo(KQSize.iconSmall)
         }
 
         last.addArrangedSubview(deliveryIcon)
@@ -171,7 +178,8 @@ final class AirRowCell: UITableViewCell {
             $0.centerY.equalToSuperview()
         }
         deliveryIcon.snp.makeConstraints {
-            $0.size.equalTo(KQSize.iconSmall)
+            $0.width.equalTo(KQSize.iconSmall).priority(UIView.airHideableWidth)
+            $0.height.equalTo(KQSize.iconSmall)
         }
         minimumHeight = contentView.constrainMinimumRowHeight()
         show(density: ThemeAppearance.density)
@@ -227,13 +235,13 @@ final class AirRowCell: UITableViewCell {
         top.axis = stacked ? .vertical : .horizontal
         top.alignment = stacked ? .leading : .center
         top.spacing = stacked ? KQSpace.x2 : KQSpace.x6
-        topSpacer.isHidden = stacked
+        topSpacer.airShowInStack(!stacked)
         nameLabel.numberOfLines = stacked ? 0 : 1
         nameLabel.lineBreakMode = stacked ? .byWordWrapping : .byTruncatingTail
         bottom.axis = stacked ? .vertical : .horizontal
         bottom.alignment = stacked ? .leading : .center
         bottom.spacing = stacked ? KQSpace.x2 : KQSpace.x8
-        spacer.isHidden = stacked
+        spacer.airShowInStack(!stacked)
         last.alignment = stacked ? .firstBaseline : .center
         previewLabel.numberOfLines = stacked ? 2 : 1
     }
@@ -248,44 +256,47 @@ final class AirRowCell: UITableViewCell {
         // The kit's "fresh" row: the time in the action colour and the last message in ink while there is unread.
         let fresh = entry.unreadCount > 0
         timeLabel.text = entry.timeText
-        timeLabel.isHidden = entry.timeText.isEmpty
         timeLabel.textColor = fresh ? KQColor.accent : KQColor.ink2
 
-        switch entry.lastDelivery {
-            case .transit?:
-                // The kit's "on its way", as in the conversation and the flag of the row.
-                deliveryIcon.image = AirIcon.image("clock-3")
-                deliveryIcon.tintColor = KQColor.transit
-                deliveryIcon.isHidden = false
-            case .sent?:
-                deliveryIcon.image = AirIcon.image("check")
-                deliveryIcon.tintColor = KQColor.ink3
-                deliveryIcon.isHidden = false
-            case .delivered?:
-                deliveryIcon.image = AirIcon.image("check-double")
-                deliveryIcon.tintColor = AirRowCell.deliveredTint(for: entry.kind)
-                deliveryIcon.isHidden = false
-            case .seen?:
-                deliveryIcon.image = AirIcon.image("check-double")
-                deliveryIcon.tintColor = KQColor.markSeen
-                deliveryIcon.isHidden = false
-            case nil:
-                deliveryIcon.image = nil
-                deliveryIcon.isHidden = true
+        // KHANDAQ (task 59): what the row shows and hides, at once, whatever animation the list configures it in
+        // (airShowInStack).
+        UIView.performWithoutAnimation {
+            timeLabel.airShowInStack(!entry.timeText.isEmpty)
+            // KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark of our last message, before the words of a
+            // message only.
+            let mark = entry.shownDelivery
+            switch mark {
+                case .transit?:
+                    // The kit's "on its way", as in the conversation and the flag of the row.
+                    deliveryIcon.image = AirIcon.image("clock-3")
+                    deliveryIcon.tintColor = KQColor.transit
+                case .sent?:
+                    deliveryIcon.image = AirIcon.image("check")
+                    deliveryIcon.tintColor = KQColor.ink3
+                case .delivered?:
+                    deliveryIcon.image = AirIcon.image("check-double")
+                    deliveryIcon.tintColor = AirRowCell.deliveredTint(for: entry.kind)
+                case .seen?:
+                    deliveryIcon.image = AirIcon.image("check-double")
+                    deliveryIcon.tintColor = KQColor.markSeen
+                case nil:
+                    deliveryIcon.image = nil
+            }
+            deliveryIcon.airShowInStack(mark != nil)
+
+            self.entry = entry
+            showPreview(of: entry)
+
+            transitFlag.configure(count: entry.transitCount)
+            unreadBadge.setCount(entry.unreadCount, animated: false)
+            let shown = Set(AirRowCell.flags(of: entry))
+            reactionDisc.emoji = entry.reactionEmoji
+            reactionDisc.airShowInStack(shown.contains(.reaction))
+            atFlag.airShowInStack(shown.contains(.mention))
+            pinIcon.airShowInStack(shown.contains(.pin))
+            mutedIcon.airShowInStack(entry.isMuted)
+            lockIcon.airShowInStack(entry.isClosedTopic)
         }
-
-        self.entry = entry
-        showPreview(of: entry)
-
-        transitFlag.configure(count: entry.transitCount)
-        unreadBadge.setCount(entry.unreadCount, animated: false)
-        let shown = Set(AirRowCell.flags(of: entry))
-        reactionDisc.emoji = entry.reactionEmoji
-        reactionDisc.isHidden = !shown.contains(.reaction)
-        atFlag.isHidden = !shown.contains(.mention)
-        pinIcon.isHidden = !shown.contains(.pin)
-        mutedIcon.isHidden = !entry.isMuted
-        lockIcon.isHidden = !entry.isClosedTopic
 
         accessibilityLabel = AirRowCell.accessibilityText(for: entry, reach: AirRowCell.reachText(entry.reach))
         accessibilityIdentifier = AirRowCell.identifier(for: entry.kind)
@@ -295,7 +306,7 @@ final class AirRowCell: UITableViewCell {
         let font = KQFont.font(.label, weight: 400)
         previewLabel.attributedText = AirRowCell.previewText(for: entry, font: font, color: AirRowCell.previewColor(for: entry),
                                                              traits: traitCollection)
-        previewLabel.isHidden = entry.preview.isEmpty
+        previewLabel.airShowInStack(!entry.preview.isEmpty)
     }
 
     /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md O1): the dot on the tile of a person online, directly or through a
@@ -435,7 +446,8 @@ final class AirRowCell: UITableViewCell {
         if !reach.isEmpty {
             parts.append(reach)
         }
-        switch entry.lastDelivery {
+        // KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark the row shows, none before a draft or typing.
+        switch entry.shownDelivery {
             case .transit?:
                 parts.append(String(localized: "air_delivery_transit"))
             case .sent?:

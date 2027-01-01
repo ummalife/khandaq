@@ -847,7 +847,8 @@ final class AirUi
             append(text, context.getString(R.string.air_row_muted), join);
         }
         append(text, reachText(context, entry.reach), join);
-        append(text, deliveryWord(context, entry.lastDelivery), join);
+        // KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark the row shows, none before a draft or typing.
+        append(text, deliveryWord(context, entry.shownDelivery()), join);
         append(text, AirRowPreview.spoken(context, entry), join);
         if (entry.transitCount > 0)
         {

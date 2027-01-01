@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Paroly unutdyňyzmy?</string>
     <string name="air_signin_forgot_title">Paroly dikeldip bolmaýar</string>
-    <string name="air_signin_forgot_message">Serwerler ýok, paroly bolsa diňe siz bilýärsiňiz. Täze profil täze ID alýar we bu profiliň ornuny tutýar: bu profil, onuň kontaktlary we taryhy telefondan pozulýar.</string>
-    <string name="air_signin_start_over">Poz we täzesini döret</string>
     <string name="air_signin_wrong_password">Nädogry parol. Klawiaturanyň dilini we Caps Lock düwmesini barlaň.</string>
     <string name="air_signin_damaged">Profil faýly zaýalanan. Eksport edilen nusgaňyz bar bolsa, profili şondan geçiriň.</string>
     <string name="air_signin_no_access">Profil faýlyna girip bolmaýar. Telefony täzeden açyň we täzeden synanyşyň.</string>

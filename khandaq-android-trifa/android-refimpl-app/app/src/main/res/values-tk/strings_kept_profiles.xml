@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Bir gyra goý we täzesini döret</string>
+    <string name="air_signin_not_opened_update">Khandaq-y täzeläň we täzeden synanyşyň. Bu telefondaky profil faýllary açylmady. Şol wagta çenli Khandaq-y ulanmak üçin olary bir gyra goýuň we täze profil dörediň: olar telefonda galýar, soňra olary ýene açyp bilersiňiz.</string>
+    <string name="air_signin_set_aside_message">Täze profil täze ID alýar: bu profil kontaktlary we taryhy bilen bir gyra goýlan ýagdaýda telefonda galýar, soňra ony ýene açyp bilersiňiz.</string>
+    <string name="air_signin_forgot_set_aside">Serwerler ýok, paroly bolsa diňe siz bilýärsiňiz. Täze profil täze ID alýar: bu profil kontaktlary we taryhy bilen bir gyra goýlan ýagdaýda telefonda galýar we paroly ýadyňyza salsaňyz açylar.</string>
+    <string name="kept_profile_row">Bir gyra goýlan profil</string>
+    <string name="kept_profile_detail">%1$s, bir gyra goýuldy: %2$s</string>
+    <string name="kept_profile_words">Açmak bu profili kontaktlary we taryhy bilen yzyna getirýär; ulanylýan profil hem şeýle bir gyra goýulýar. Pozmak ony bu telefondan hemişelik aýyrýar.</string>
+    <string name="kept_profile_open">Aç</string>
+    <string name="kept_profile_open_failed">Bu profili häzir açyp bolmaýar. Ol bir gyra goýlan bolup galýar.</string>
+</resources>

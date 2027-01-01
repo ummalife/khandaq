@@ -89,6 +89,7 @@
     <string name="air_autodelete_note_old">‏Khandaq کے پرانے ورژن اور دوسری Tox ایپس پیغامات رکھتی ہیں۔</string>
     <string name="restore_made_on_android">‏Android</string>
     <string name="restore_made_on_iphone">‏iPhone</string>
+    <string name="air_signin_not_opened_update">‏Khandaq اپ ڈیٹ کریں اور دوبارہ کوشش کریں۔ اس فون پر پروفائل فائلیں نہیں کھلیں۔ تب تک Khandaq استعمال کرنے کے لیے انہیں الگ رکھیں اور نیا پروفائل بنائیں: وہ فون پر ہی رہیں گی، اور آپ انہیں بعد میں دوبارہ کھول سکتے ہیں۔</string>
     <string name="link_card_hide_id">‏ID چھپائیں</string>
     <string name="link_error_enter_id">‏ID خود درج کریں</string>
     <string name="link_error_update_app">‏Khandaq اپ ڈیٹ کریں</string>

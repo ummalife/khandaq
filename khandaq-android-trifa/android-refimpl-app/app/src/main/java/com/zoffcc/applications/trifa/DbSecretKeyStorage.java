@@ -89,6 +89,21 @@ public final class DbSecretKeyStorage
     }
 
     /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): the preferences that are the profile's own key records:
+     * every copy of its database key, the salt of its password, what level 2 keeps of it, the state of a change of its
+     * password under way, and its name. A profile set aside takes them with it (KeptProfiles) and gets them back when
+     * it is opened again; the next profile starts without them, as after a delete.
+     */
+    static String[] profilePrefs()
+    {
+        return new String[]{PREFS_AUTO_KEY, PREFS_MIGRATED, PREFS_ENC_BLOB, PREFS_ENC_IV, PREFS_AUTO_KEY_LEGACY_BACKUP,
+                            PREFS_LAST_WORKING_ENC, PREFS_LAST_WORKING_IV, PREFS_DEVICE_BACKUP_ENC,
+                            PREFS_DEVICE_BACKUP_IV, "DB_secret_salt", PREFS_PROFILE_NAME, PREFS_LEVEL2_AUTO_KEY,
+                            PREFS_REKEY_OLD_ENC, PREFS_REKEY_OLD_IV, PREFS_REKEY_NEW_ENC, PREFS_REKEY_NEW_IV,
+                            PREFS_REKEY_SALT, PREFS_REKEY_PREV_SALT, PREFS_REKEY_PENDING, PREFS_REKEY_ABORTED};
+    }
+
+    /**
      * KHANDAQ (task 18, A7; docs/DESIGN-spaces.md 5.1, 5.6): at level 2 no copy of the database key is kept on the
      * device so that the profile opens without the PIN: none is written, and those there go (dropDeviceCopies). The key
      * is then only in key.bin, under the main space's SK, and in memory while the profile is open.
@@ -125,6 +140,13 @@ public final class DbSecretKeyStorage
             edit.putBoolean(PREFS_LEVEL2_AUTO_KEY, true);
         }
         edit.commit();
+        // KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): the keys of the Keystore stay while a profile is set
+        // aside (KeptProfiles): its copies of the key are wrapped with them, and they are its way back in. This
+        // profile's copies are gone above either way.
+        if (KeptProfiles.any(context))
+        {
+            return;
+        }
         for (final String alias : new String[]{KEYSTORE_ALIAS, KEYSTORE_LAST_WORKING_ALIAS})
         {
             try
@@ -805,21 +827,27 @@ public final class DbSecretKeyStorage
         {
         }
         // 3) drop the Android Keystore aliases used to wrap the DB key
-        try
+        // KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): not while a profile is set aside (KeptProfiles): its
+        // copies of the key are wrapped with the same keys, and they are its way back in. Erase everything deletes
+        // the profiles set aside first (AppLockHelper.finishErase), so the keys go with the last of them.
+        if (!KeptProfiles.any(context))
         {
-            final KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-            ks.load(null);
-            if (ks.containsAlias(KEYSTORE_ALIAS))
+            try
             {
-                ks.deleteEntry(KEYSTORE_ALIAS);
+                final KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+                ks.load(null);
+                if (ks.containsAlias(KEYSTORE_ALIAS))
+                {
+                    ks.deleteEntry(KEYSTORE_ALIAS);
+                }
+                if (ks.containsAlias(KEYSTORE_LAST_WORKING_ALIAS))
+                {
+                    ks.deleteEntry(KEYSTORE_LAST_WORKING_ALIAS);
+                }
             }
-            if (ks.containsAlias(KEYSTORE_LAST_WORKING_ALIAS))
+            catch (Exception ignored)
             {
-                ks.deleteEntry(KEYSTORE_LAST_WORKING_ALIAS);
             }
-        }
-        catch (Exception ignored)
-        {
         }
         // 4) reset the in-memory password hash global
         try

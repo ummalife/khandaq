@@ -81,6 +81,7 @@
     <string name="restore_made_on_android">‏Android</string>
     <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="circle_needs_access">‏Khandaq د ویډیويي پیغام د ثبتولو لپاره کمرې او مایکروفون ته اړتیا لري.</string>
+    <string name="air_signin_not_opened_update">‏Khandaq تازه کړئ او بیا هڅه وکړئ. په دې تلیفون کې د پروفایل فایلونه پرانیستل نه شول. د دې لپاره چې تر هغه وخته Khandaq وکاروئ، هغه یوې خوا ته کېږدئ او نوی پروفایل جوړ کړئ: په تلیفون کې پاتې کېږي، او وروسته یې بیا پرانیستلی شئ.</string>
     <string name="link_card_hide_id">‏ID پټول</string>
     <string name="link_error_enter_id">‏ID پخپله ولیکئ</string>
     <string name="link_error_update_app">‏Khandaq تازه کړئ</string>

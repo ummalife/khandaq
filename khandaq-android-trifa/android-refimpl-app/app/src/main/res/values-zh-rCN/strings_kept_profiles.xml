@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">移到一旁并新建档案</string>
+    <string name="air_signin_not_opened_update">请更新 Khandaq 后重试。这部手机上的档案文件没有打开。要在此期间使用 Khandaq，请将它们移到一旁并新建一个档案：它们会留在手机上，之后可以再次打开。</string>
+    <string name="air_signin_set_aside_message">新档案会有新的 ID：这个档案会连同联系人和历史记录移到一旁，留在手机上，之后可以再次打开。</string>
+    <string name="air_signin_forgot_set_aside">没有服务器，只有你知道密码。新档案会有新的 ID：这个档案会连同联系人和历史记录移到一旁，留在手机上，想起密码后即可打开。</string>
+    <string name="kept_profile_row">移到一旁的档案</string>
+    <string name="kept_profile_detail">%1$s，移到一旁于 %2$s</string>
+    <string name="kept_profile_words">打开会恢复这个档案及其联系人和历史记录，正在使用的档案会以同样方式移到一旁。删除会将其从这部手机上永久清除。</string>
+    <string name="kept_profile_open">打开</string>
+    <string name="kept_profile_open_failed">现在无法打开这个档案。它仍在一旁保留。</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Fi sí ẹ̀gbẹ́ kan àti ṣẹ̀dá tuntun</string>
+    <string name="air_signin_not_opened_update">Ẹ ṣe ìmúdójúìwọ̀n Khandaq kí ẹ sì tún gbìyànjú. Àwọn fáìlì profáìlì lórí fóònù yìí kò ṣí. Láti lo Khandaq ní báyìí ná, ẹ fi wọ́n sí ẹ̀gbẹ́ kan, kí ẹ sì ṣẹ̀dá profáìlì tuntun: wọ́n yóò wà lórí fóònù, ẹ sì lè tún ṣí wọn nígbà míì.</string>
+    <string name="air_signin_set_aside_message">Profáìlì tuntun yóò gba ID tuntun: èyí yóò wà lórí fóònù ní ẹ̀gbẹ́ kan pẹ̀lú àwọn olùbásọ̀rọ̀ rẹ̀ àti ìtàn rẹ̀, ẹ sì lè tún ṣí i nígbà míì.</string>
+    <string name="air_signin_forgot_set_aside">Kò sí olùpín, ẹ̀yin nìkan ló sì mọ ọ̀rọ̀ aṣínà náà. Profáìlì tuntun yóò gba ID tuntun: èyí yóò wà lórí fóònù ní ẹ̀gbẹ́ kan pẹ̀lú àwọn olùbásọ̀rọ̀ rẹ̀ àti ìtàn rẹ̀, yóò sì ṣí tí ẹ bá rántí ọ̀rọ̀ aṣínà.</string>
+    <string name="kept_profile_row">Profáìlì tí a fi sí ẹ̀gbẹ́ kan</string>
+    <string name="kept_profile_detail">%1$s, a fi sí ẹ̀gbẹ́ kan ní %2$s</string>
+    <string name="kept_profile_words">Ṣíṣí ń dá profáìlì yìí padà pẹ̀lú àwọn olùbásọ̀rọ̀ rẹ̀ àti ìtàn rẹ̀; a máa ń fi profáìlì tí a ń lò sí ẹ̀gbẹ́ kan bákan náà. Píparẹ́ ń pa á rẹ́ lórí fóònù yìí títí láé.</string>
+    <string name="kept_profile_open">Ṣí i</string>
+    <string name="kept_profile_open_failed">A kò lè ṣí profáìlì yìí báyìí. Ó ṣì wà ní ẹ̀gbẹ́ kan.</string>
+</resources>

@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Ṣé ẹ gbàgbé ọ̀rọ̀ aṣínà?</string>
     <string name="air_signin_forgot_title">A kò lè gba ọ̀rọ̀ aṣínà náà padà</string>
-    <string name="air_signin_forgot_message">Kò sí olùpín, ẹ̀yin nìkan ló sì mọ ọ̀rọ̀ aṣínà náà. Profáìlì tuntun yóò gba ID tuntun, yóò sì gba ipò èyí: a ó pa profáìlì yìí, àwọn olùbásọ̀rọ̀ rẹ̀ àti ìtàn rẹ̀ rẹ́ lórí fóònù.</string>
-    <string name="air_signin_start_over">Pa rẹ́ àti ṣẹ̀dá tuntun</string>
     <string name="air_signin_wrong_password">Ọ̀rọ̀ aṣínà kò tọ̀nà. Ẹ ṣàyẹ̀wò èdè kíbọ́ọ̀dù àti Caps Lock.</string>
     <string name="air_signin_damaged">Fáìlì profáìlì ti bàjẹ́. Tí ẹ bá ní ẹ̀dà tí ẹ kó jáde, ẹ gbé profáìlì wọlé láti inú rẹ̀.</string>
     <string name="air_signin_no_access">Kò sí àǹfààní sí fáìlì profáìlì. Ẹ tún fóònù bẹ̀rẹ̀, kí ẹ sì tún gbìyànjú.</string>

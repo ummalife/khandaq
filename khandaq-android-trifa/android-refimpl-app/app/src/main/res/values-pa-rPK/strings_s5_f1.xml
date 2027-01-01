@@ -5,7 +5,5 @@
     <string name="share_choose_target">چݨو کتھے گھلݨا اے</string>
     <string name="share_turned_off">دوجیاں ایپاں توں سانجھا کرنا بند اے۔ تسیں ایہنوں “سیٹنگاں” وچ “ودھیک سیٹنگاں” ہیٹھ چالو کر سکدے او۔</string>
     <string name="share_no_targets">اجے گھلݨ لئی کوئی گل بات نہیں۔</string>
-    <string name="air_signin_not_opened">ایس فون اُتے پروفائل فائلاں ایس پروفائل دی کنجی نال نہیں کھلدیاں۔ Khandaq فیر ورتݨ لئی، ایہناں نوں مٹاؤ تے نواں پروفائل بݨاؤ۔</string>
     <string name="air_signin_not_opened_title">پروفائل نہیں کھل سکدا</string>
-    <string name="air_signin_not_opened_message">نویں پروفائل نوں نویں ID ملدی اے تے ایہہ ایس دی تھاں لیندا اے: ایہہ پروفائل، ایہدے رابطے تے ہسٹری فون توں مٹ جاندے نیں۔</string>
 </resources>

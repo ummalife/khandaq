@@ -42,8 +42,6 @@
     <string name="air_signin_window_title" formatted="true">%1$s. %2$s</string>
     <string name="air_signin_forgot">نسيت كلمة المرور؟</string>
     <string name="air_signin_forgot_title">لا يمكن استعادة كلمة المرور</string>
-    <string name="air_signin_forgot_message">لا توجد خوادم، ولا يعرف كلمة المرور سواك. يحصل الملف الشخصي الجديد على معرّف جديد ويحلّ محلّ هذا الملف: يُحذف هذا الملف الشخصي وجهات اتصاله وسجلّه من الهاتف.</string>
-    <string name="air_signin_start_over">حذف وإنشاء ملف جديد</string>
     <string name="air_signin_wrong_password">كلمة المرور غير صحيحة. تحقّق من لغة لوحة المفاتيح والأحرف الكبيرة.</string>
     <string name="air_signin_damaged">ملف الملف الشخصي تالف. إن كانت لديك نسخة مُصدَّرة، فانقل الملف الشخصي منها.</string>
     <string name="air_signin_no_access">لا يمكن الوصول إلى ملف الملف الشخصي. أعد تشغيل الهاتف وحاول مرة أخرى.</string>

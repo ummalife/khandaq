@@ -135,7 +135,10 @@ public class StartMainActivityWrapper extends KqActivity
         LaunchTheme.forLock(this, AppLockHelper.isEnabled(this) && AppLockHelper.hasPin(this));
     }
 
-    /** The pending wipe, then a staged restore, then the staged rekey, then the way to the profile (continueStartup). */
+    /**
+     * The pending wipe and the move of a profile set aside, then a staged restore, then the staged rekey, then the way
+     * to the profile (continueStartup).
+     */
     private void openProfile()
     {
         if (Spaces.secondLive())
@@ -155,6 +158,9 @@ public class StartMainActivityWrapper extends KqActivity
         // KHANDAQ (Профиль → Детали → Удалить профиль): a pending wipe deletes the encrypted DB here,
         // in this fresh process (no open file handles), before any DB/VFS resolution → onboarding.
         ProfileDetailsActivity.finishPendingWipe(this);
+        // KHANDAQ (docs/KEEP-HISTORY.md, level B): a profile set aside, or one set aside opened again, moves here the
+        // same way, by renames, before anything of the profile opens; a start cut short finishes it again.
+        KeptProfiles.finishPending(this);
 
         // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 6.4): a backup read, checked and staged in the last run is put in place
         // of the profile here, in this fresh process (no open file handles, no toxcore), before anything of the profile

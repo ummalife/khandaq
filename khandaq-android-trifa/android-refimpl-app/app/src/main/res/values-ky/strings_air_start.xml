@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Сырсөздү унутуп калдыңызбы?</string>
     <string name="air_signin_forgot_title">Сырсөздү калыбына келтирүү мүмкүн эмес</string>
-    <string name="air_signin_forgot_message">Серверлер жок, сырсөздү сиз гана билесиз. Жаңы профиль жаңы ID алат жана бул профилдин ордун ээлейт: бул профиль, анын контакттары жана тарыхы телефондон өчүрүлөт.</string>
-    <string name="air_signin_start_over">Өчүрүп, жаңысын түзүү</string>
     <string name="air_signin_wrong_password">Сырсөз туура эмес. Баскычтоптун тилин жана Caps Lock’ту текшериңиз.</string>
     <string name="air_signin_damaged">Профиль файлы бузулган. Экспорттолгон көчүрмөңүз болсо, профилди андан көчүрүңүз.</string>
     <string name="air_signin_no_access">Профиль файлына кирүү мүмкүн эмес. Телефонду өчүрүп-күйгүзүп, кайра аракет кылыңыз.</string>

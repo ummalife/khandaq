@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Kənara qoy və yenisini yarat</string>
+    <string name="air_signin_not_opened_update">Khandaq-ı yeniləyin və yenidən cəhd edin. Bu telefondakı profil faylları açılmadı. Hələlik Khandaq-dan istifadə etmək üçün onları kənara qoyun və yeni profil yaradın: onlar telefonda qalır və sonra yenidən aça bilərsiniz.</string>
+    <string name="air_signin_set_aside_message">Yeni profil yeni ID alır: bu profil kontaktları və tarixçəsi ilə birlikdə kənara qoyulmuş halda telefonda qalır və sonra onu yenidən aça bilərsiniz.</string>
+    <string name="air_signin_forgot_set_aside">Serverlər yoxdur və parolu yalnız siz bilirsiniz. Yeni profil yeni ID alır: bu profil kontaktları və tarixçəsi ilə birlikdə kənara qoyulmuş halda telefonda qalır və parolu xatırlasanız, açılacaq.</string>
+    <string name="kept_profile_row">Kənara qoyulmuş profil</string>
+    <string name="kept_profile_detail">%1$s, kənara qoyulub: %2$s</string>
+    <string name="kept_profile_words">Açmaq bu profili kontaktları və tarixçəsi ilə geri qaytarır; istifadədə olan profil də eyni qaydada kənara qoyulur. Silmək onu bu telefondan həmişəlik silir.</string>
+    <string name="kept_profile_open">Aç</string>
+    <string name="kept_profile_open_failed">Bu profili indi açmaq mümkün deyil. O, kənara qoyulmuş qalır.</string>
+</resources>

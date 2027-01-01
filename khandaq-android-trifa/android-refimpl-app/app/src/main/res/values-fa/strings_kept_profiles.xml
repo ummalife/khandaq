@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">کنار گذاشتن و ساخت پروفایل جدید</string>
+    <string name="air_signin_not_opened_update">Khandaq را به‌روزرسانی کنید و دوباره امتحان کنید. فایل‌های پروفایل روی این گوشی باز نشدند. برای استفاده از Khandaq در این فاصله، آن‌ها را کنار بگذارید و یک پروفایل جدید بسازید: روی گوشی می‌مانند و بعداً می‌توانید دوباره بازشان کنید.</string>
+    <string name="air_signin_set_aside_message">پروفایل جدید ID جدیدی می‌گیرد: این پروفایل با مخاطبان و تاریخچه‌اش کنار گذاشته روی گوشی می‌ماند و بعداً می‌توانید دوباره بازش کنید.</string>
+    <string name="air_signin_forgot_set_aside">هیچ سروری وجود ندارد و فقط شما رمز عبور را می‌دانید. پروفایل جدید ID جدیدی می‌گیرد: این پروفایل با مخاطبان و تاریخچه‌اش کنار گذاشته روی گوشی می‌ماند و اگر رمز عبور یادتان بیاید باز می‌شود.</string>
+    <string name="kept_profile_row">پروفایل کنار گذاشته</string>
+    <string name="kept_profile_detail">%1$s، کنار گذاشته در %2$s</string>
+    <string name="kept_profile_words">باز کردن این پروفایل را با مخاطبان و تاریخچه‌اش برمی‌گرداند؛ پروفایل در حال استفاده به همین شکل کنار گذاشته می‌شود. حذف آن را برای همیشه از این گوشی پاک می‌کند.</string>
+    <string name="kept_profile_open">باز کردن</string>
+    <string name="kept_profile_open_failed">این پروفایل اکنون باز نمی‌شود. کنار گذاشته می‌ماند.</string>
+</resources>

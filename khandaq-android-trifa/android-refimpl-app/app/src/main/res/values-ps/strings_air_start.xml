@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">پاسورډ مو هېر شوی؟</string>
     <string name="air_signin_forgot_title">پاسورډ بېرته نشي ترلاسه کېدای</string>
-    <string name="air_signin_forgot_message">سرورونه نشته، او یوازې تاسو پاسورډ پېژنئ. نوی پروفایل نوی ID ترلاسه کوي او د دې ځای نیسي: دا پروفایل، د هغه اړیکې او تاریخچه له تلیفون څخه ړنګېږي.</string>
-    <string name="air_signin_start_over">ړنګ یې کړئ او نوی جوړ کړئ</string>
     <string name="air_signin_wrong_password">پاسورډ ناسم دی. د کیبورډ ژبه او Caps Lock وګورئ.</string>
     <string name="air_signin_damaged">د پروفایل فایل خراب شوی. که صادر شوې کاپي لرئ، پروفایل له هغې څخه راولېږدوئ.</string>
     <string name="air_signin_no_access">د پروفایل فایل ته لاسرسی نشته. تلیفون بیا پیل کړئ او بیا هڅه وکړئ.</string>

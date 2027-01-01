@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Beiseitelegen und neu erstellen</string>
+    <string name="air_signin_not_opened_update">Aktualisieren Sie Khandaq und versuchen Sie es erneut. Die Profildateien auf diesem Smartphone haben sich nicht geöffnet. Um Khandaq in der Zwischenzeit zu nutzen, legen Sie sie beiseite und erstellen Sie ein neues Profil: Sie bleiben auf dem Smartphone, und Sie können sie später wieder öffnen.</string>
+    <string name="air_signin_set_aside_message">Ein neues Profil erhält eine neue ID: Dieses bleibt mit seinen Kontakten und seinem Verlauf beiseitegelegt auf dem Smartphone, und Sie können es später wieder öffnen.</string>
+    <string name="air_signin_forgot_set_aside">Es gibt keine Server, und nur Sie kennen das Passwort. Ein neues Profil erhält eine neue ID: Dieses bleibt mit seinen Kontakten und seinem Verlauf beiseitegelegt auf dem Smartphone und öffnet sich, wenn Ihnen das Passwort wieder einfällt.</string>
+    <string name="kept_profile_row">Beiseitegelegtes Profil</string>
+    <string name="kept_profile_detail">%1$s, beiseitegelegt am %2$s</string>
+    <string name="kept_profile_words">Öffnen holt dieses Profil mit seinen Kontakten und seinem Verlauf zurück; ein Profil in Gebrauch wird auf dieselbe Weise beiseitegelegt. Löschen entfernt es endgültig von diesem Smartphone.</string>
+    <string name="kept_profile_open">Öffnen</string>
+    <string name="kept_profile_open_failed">Dieses Profil lässt sich jetzt nicht öffnen. Es bleibt beiseitegelegt.</string>
+</resources>

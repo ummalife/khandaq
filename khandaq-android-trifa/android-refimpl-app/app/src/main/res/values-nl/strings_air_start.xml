@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Wachtwoord vergeten?</string>
     <string name="air_signin_forgot_title">Het wachtwoord kan niet worden hersteld</string>
-    <string name="air_signin_forgot_message">Er zijn geen servers, en alleen jij kent het wachtwoord. Een nieuw profiel krijgt een nieuwe ID en neemt de plaats van dit profiel in: dit profiel, de contacten en de geschiedenis worden van de telefoon verwijderd.</string>
-    <string name="air_signin_start_over">Verwijderen en nieuw maken</string>
     <string name="air_signin_wrong_password">Onjuist wachtwoord. Controleer de toetsenbordtaal en Caps Lock.</string>
     <string name="air_signin_damaged">Het profielbestand is beschadigd. Heb je een geëxporteerde kopie, zet het profiel daaruit over.</string>
     <string name="air_signin_no_access">Geen toegang tot het profielbestand. Start de telefoon opnieuw op en probeer het nog eens.</string>

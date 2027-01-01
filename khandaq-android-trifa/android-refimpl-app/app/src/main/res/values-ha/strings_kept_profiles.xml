@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Ajiye gefe kuma ƙirƙiri sababbi</string>
+    <string name="air_signin_not_opened_update">Ku sabunta Khandaq kuma ku sake gwadawa. Fayilolin bayanan martaba a wannan waya ba su buɗe ba. Don amfani da Khandaq a halin yanzu, ku ajiye su gefe sannan ku ƙirƙiri sababbin bayanan martaba: za su zauna a wayar, kuma za ku iya sake buɗe su daga baya.</string>
+    <string name="air_signin_set_aside_message">Sababbin bayanan martaba suna samun sabon ID: waɗannan za su zauna a wayar a ajiye gefe tare da abokan hulɗarsu da tarihinsu, kuma za ku iya sake buɗe su daga baya.</string>
+    <string name="air_signin_forgot_set_aside">Babu sabar, kuma ku kaɗai ne kuka san kalmar sirri. Sababbin bayanan martaba suna samun sabon ID: waɗannan za su zauna a wayar a ajiye gefe tare da abokan hulɗarsu da tarihinsu, kuma su buɗe idan kun tuna kalmar sirri.</string>
+    <string name="kept_profile_row">Bayanan martaba da aka ajiye gefe</string>
+    <string name="kept_profile_detail">%1$s, an ajiye gefe %2$s</string>
+    <string name="kept_profile_words">Buɗewa tana dawo da waɗannan bayanan martaba tare da abokan hulɗarsu da tarihinsu; bayanan martaba da ake amfani da su ana ajiye su gefe haka nan. Gogewa tana share su daga wannan waya har abada.</string>
+    <string name="kept_profile_open">Buɗe</string>
+    <string name="kept_profile_open_failed">Ba za a iya buɗe waɗannan bayanan martaba yanzu ba. Suna nan a ajiye gefe.</string>
+</resources>

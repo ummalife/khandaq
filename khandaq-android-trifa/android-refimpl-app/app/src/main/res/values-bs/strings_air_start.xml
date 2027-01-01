@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Zaboravili ste lozinku?</string>
     <string name="air_signin_forgot_title">Lozinka se ne može vratiti</string>
-    <string name="air_signin_forgot_message">Nema servera, a lozinku znate samo vi. Novi profil dobija novi ID i zauzima mjesto ovog: ovaj profil, njegovi kontakti i historija brišu se s telefona.</string>
-    <string name="air_signin_start_over">Izbriši i napravi novi</string>
     <string name="air_signin_wrong_password">Pogrešna lozinka. Provjerite jezik tastature i Caps Lock.</string>
     <string name="air_signin_damaged">Datoteka profila je oštećena. Ako imate izvezenu kopiju, prenesite profil iz nje.</string>
     <string name="air_signin_no_access">Nema pristupa datoteci profila. Ponovo pokrenite telefon i pokušajte ponovo.</string>

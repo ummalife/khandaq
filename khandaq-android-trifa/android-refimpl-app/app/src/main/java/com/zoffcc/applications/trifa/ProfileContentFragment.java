@@ -716,7 +716,8 @@ public class ProfileContentFragment extends Fragment
     private void buildYouScreen(final View root)
     {
         final android.widget.LinearLayout column = root.findViewById(R.id.profile_you_column);
-        if (column == null)
+        // Not once the fragment has gone: a delete of a profile set aside asks to make the screen again from its sheet.
+        if (column == null || !isAdded())
         {
             return;
         }
@@ -725,6 +726,14 @@ public class ProfileContentFragment extends Fragment
         youLockFormat = AppLockHelper.lockFormat(requireContext());
         you = new AirYouScreen(column, youActions, youPasswordSet, youLockFormat);
         you.bindProfile(global_my_name, global_my_status_message);
+        // KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): the profiles set aside at the foot, each with Open and
+        // Delete, the screen made again after a delete (none in the second space: KeptProfiles.list).
+        final View[] kept = KeptProfileRows.rows(requireActivity(), KeptProfiles.list(requireContext()),
+                                                 () -> buildYouScreen(root));
+        if (kept.length > 0)
+        {
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(requireContext(), kept));
+        }
         refreshYouPhoto();
     }
 

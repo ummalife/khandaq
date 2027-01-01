@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">पासवर्ड भूल गए?</string>
     <string name="air_signin_forgot_title">पासवर्ड वापस नहीं पाया जा सकता</string>
-    <string name="air_signin_forgot_message">कोई सर्वर नहीं है, और पासवर्ड सिर्फ़ आप जानते हैं। नई प्रोफ़ाइल को नया ID मिलता है और वह इसकी जगह ले लेती है: यह प्रोफ़ाइल, इसके संपर्क और हिस्ट्री फ़ोन से डिलीट हो जाते हैं।</string>
-    <string name="air_signin_start_over">डिलीट करें और नई बनाएँ</string>
     <string name="air_signin_wrong_password">ग़लत पासवर्ड। कीबोर्ड की भाषा और Caps Lock जाँचें।</string>
     <string name="air_signin_damaged">प्रोफ़ाइल फ़ाइल ख़राब है। अगर आपके पास एक्सपोर्ट की गई कॉपी है, तो प्रोफ़ाइल उससे ट्रांसफ़र करें।</string>
     <string name="air_signin_no_access">प्रोफ़ाइल फ़ाइल तक पहुँच नहीं है। फ़ोन रीस्टार्ट करें और फिर से कोशिश करें।</string>

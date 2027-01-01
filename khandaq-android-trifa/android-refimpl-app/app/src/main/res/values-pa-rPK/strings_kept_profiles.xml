@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">اک پاسے رکھو تے نواں بݨاؤ</string>
+    <string name="air_signin_not_opened_update">Khandaq اپ ڈیٹ کرو تے فیر کوشش کرو۔ ایس فون اُتے پروفائل فائلاں نہیں کھلیاں۔ اوس ویلے تیکر Khandaq ورتݨ لئی، ایہناں نوں اک پاسے رکھو تے نواں پروفائل بݨاؤ: ایہہ فون اُتے ای رہݨ گیاں، تے تسیں ایہناں نوں بعد وچ فیر کھول سکدے او۔</string>
+    <string name="air_signin_set_aside_message">نویں پروفائل نوں نویں ID ملدی اے: ایہہ پروفائل اپݨے رابطیاں تے ہسٹری سمیت اک پاسے رکھیا فون اُتے رہے گا، تے تسیں ایہنوں بعد وچ فیر کھول سکدے او۔</string>
+    <string name="air_signin_forgot_set_aside">کوئی سرور نہیں، تے پاس ورڈ صرف تسیں جاݨدے او۔ نویں پروفائل نوں نویں ID ملدی اے: ایہہ پروفائل اپݨے رابطیاں تے ہسٹری سمیت اک پاسے رکھیا فون اُتے رہے گا، تے جے پاس ورڈ یاد آ جاوے تاں کھل جاوے گا۔</string>
+    <string name="kept_profile_row">اک پاسے رکھیا پروفائل</string>
+    <string name="kept_profile_detail">%1$s، اک پاسے رکھیا %2$s</string>
+    <string name="kept_profile_words">کھولݨ نال ایہہ پروفائل اپݨے رابطیاں تے ہسٹری سمیت واپس آ جاندا اے؛ ورتوں وچ پروفائل ایسے طرح اک پاسے رکھ دتا جاندا اے۔ مٹاوݨ نال ایہہ ایس فون توں ہمیشہ لئی مٹ جاندا اے۔</string>
+    <string name="kept_profile_open">کھولو</string>
+    <string name="kept_profile_open_failed">ایہہ پروفائل ہݨ نہیں کھل سکدا۔ ایہہ اک پاسے رکھیا رہے گا۔</string>
+</resources>

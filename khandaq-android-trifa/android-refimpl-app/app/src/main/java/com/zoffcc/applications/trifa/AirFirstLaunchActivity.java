@@ -106,6 +106,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private AirTileView photoTile;
     private TextView photoNote;
     private AirSettingRow moveButton;
+    /** KHANDAQ (docs/KEEP-HISTORY.md, level B): the rows of the profiles set aside, over Move a profile. */
+    private LinearLayout keptRows;
     /** "Have an invitation link?" under Move a profile (the kit's start). */
     private TextView inviteLink;
     /** Its Paste and the line under it, which its tap brings (as iOS's AirInvitePasteView collapsed). */
@@ -356,6 +358,12 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         final View rest = new View(this);
         final int least = getResources().getDimensionPixelSize(R.dimen.kq_space_24);
         page.addView(rest, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, least, 1f));
+        // KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): the profiles set aside, each with Open and Delete,
+        // over Move a profile: the new profile takes the place of none of them.
+        keptRows = new LinearLayout(this);
+        keptRows.setOrientation(LinearLayout.VERTICAL);
+        page.addView(keptRows, AirScreenKit.matchWidth());
+        showKept();
         moveButton = new AirSettingRow(this, getString(R.string.air_first_move_profile), true);
         moveButton.icon(R.drawable.kq_ic_arrow_left_right);
         moveButton.setOnClickListener(v -> pickFile());
@@ -386,6 +394,20 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         inviteNote.setVisibility(View.GONE);
         page.addView(inviteNote, spaced(R.dimen.kq_space_6));
         return page;
+    }
+
+    /** The rows of the profiles set aside on their card, a space under it; none when none is set aside. */
+    private void showKept()
+    {
+        keptRows.removeAllViews();
+        final View[] rows = KeptProfileRows.rows(this, KeptProfiles.list(this), this::showKept);
+        if (rows.length == 0)
+        {
+            return;
+        }
+        keptRows.addView(AirScreenKit.cardOf(this, rows), AirScreenKit.matchWidth());
+        keptRows.addView(new View(this), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, getResources().getDimensionPixelSize(R.dimen.kq_space_12)));
     }
 
     /**

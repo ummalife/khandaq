@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Passwort vergessen?</string>
     <string name="air_signin_forgot_title">Das Passwort lässt sich nicht wiederherstellen</string>
-    <string name="air_signin_forgot_message">Es gibt keine Server, und nur Sie kennen das Passwort. Ein neues Profil erhält eine neue ID und tritt an die Stelle dieses Profils: Dieses Profil, seine Kontakte und sein Verlauf werden vom Smartphone gelöscht.</string>
-    <string name="air_signin_start_over">Löschen und neu erstellen</string>
     <string name="air_signin_wrong_password">Falsches Passwort. Prüfen Sie die Tastatursprache und die Feststelltaste.</string>
     <string name="air_signin_damaged">Die Profildatei ist beschädigt. Wenn Sie eine exportierte Kopie haben, übertragen Sie das Profil daraus.</string>
     <string name="air_signin_no_access">Kein Zugriff auf die Profildatei. Starten Sie das Smartphone neu und versuchen Sie es erneut.</string>

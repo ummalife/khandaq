@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">¿Has olvidado la contraseña?</string>
     <string name="air_signin_forgot_title">La contraseña no se puede recuperar</string>
-    <string name="air_signin_forgot_message">No hay servidores y solo tú conoces la contraseña. Un perfil nuevo recibe un ID nuevo y ocupa el lugar de este: este perfil, sus contactos y su historial se eliminan del teléfono.</string>
-    <string name="air_signin_start_over">Eliminar y crear uno nuevo</string>
     <string name="air_signin_wrong_password">Contraseña incorrecta. Comprueba el idioma del teclado y Bloq Mayús.</string>
     <string name="air_signin_damaged">El archivo del perfil está dañado. Si tienes una copia exportada, transfiere el perfil desde ella.</string>
     <string name="air_signin_no_access">No hay acceso al archivo del perfil. Reinicia el teléfono e inténtalo de nuevo.</string>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Weka kando na uunde mpya</string>
+    <string name="air_signin_not_opened_update">Sasisha Khandaq kisha ujaribu tena. Faili za wasifu kwenye simu hii hazikufunguka. Ili kutumia Khandaq kwa sasa, ziweke kando kisha uunde wasifu mpya: zitabaki kwenye simu, na unaweza kuzifungua tena baadaye.</string>
+    <string name="air_signin_set_aside_message">Wasifu mpya hupata ID mpya: huu utabaki kwenye simu ukiwa umewekwa kando pamoja na waasiliani wake na historia yake, na unaweza kuufungua tena baadaye.</string>
+    <string name="air_signin_forgot_set_aside">Hakuna seva, na ni wewe pekee unayejua nenosiri. Wasifu mpya hupata ID mpya: huu utabaki kwenye simu ukiwa umewekwa kando pamoja na waasiliani wake na historia yake, na utafunguka ukikumbuka nenosiri.</string>
+    <string name="kept_profile_row">Wasifu uliowekwa kando</string>
+    <string name="kept_profile_detail">%1$s, uliwekwa kando %2$s</string>
+    <string name="kept_profile_words">Kufungua kunarudisha wasifu huu pamoja na waasiliani wake na historia yake; wasifu unaotumika huwekwa kando vivyo hivyo. Kufuta kunauondoa kwenye simu hii kabisa.</string>
+    <string name="kept_profile_open">Fungua</string>
+    <string name="kept_profile_open_failed">Wasifu huu hauwezi kufunguliwa sasa. Unabaki umewekwa kando.</string>
+</resources>

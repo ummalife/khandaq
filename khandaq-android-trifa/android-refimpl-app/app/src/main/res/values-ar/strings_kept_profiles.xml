@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">وضعه جانبًا وإنشاء ملف جديد</string>
+    <string name="air_signin_not_opened_update">حدّث Khandaq وحاول مجددًا. لم تُفتح ملفات الملف الشخصي على هذا الهاتف. لتستخدم Khandaq في الأثناء، ضعها جانبًا وأنشئ ملفًا شخصيًا جديدًا: تبقى على الهاتف، ويمكنك فتحها لاحقًا.</string>
+    <string name="air_signin_set_aside_message">يحصل الملف الشخصي الجديد على معرّف جديد: يبقى هذا الملف على الهاتف موضوعًا جانبًا مع جهات اتصاله وسجلّه، ويمكنك فتحه لاحقًا.</string>
+    <string name="air_signin_forgot_set_aside">لا توجد خوادم، ولا يعرف كلمة المرور سواك. يحصل الملف الشخصي الجديد على معرّف جديد: يبقى هذا الملف على الهاتف موضوعًا جانبًا مع جهات اتصاله وسجلّه، ويُفتح إن تذكرت كلمة المرور.</string>
+    <string name="kept_profile_row">ملف شخصي موضوع جانبًا</string>
+    <string name="kept_profile_detail">%1$s، وُضع جانبًا %2$s</string>
+    <string name="kept_profile_words">الفتح يعيد هذا الملف الشخصي مع جهات اتصاله وسجلّه، ويوضع الملف المستخدم جانبًا بالطريقة نفسها. الحذف يمحوه من هذا الهاتف نهائيًا.</string>
+    <string name="kept_profile_open">فتح</string>
+    <string name="kept_profile_open_failed">لا يمكن فتح هذا الملف الشخصي الآن. يبقى موضوعًا جانبًا.</string>
+</resources>

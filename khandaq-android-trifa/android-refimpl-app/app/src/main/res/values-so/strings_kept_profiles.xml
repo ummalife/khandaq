@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Dhinac dhig oo samee mid cusub</string>
+    <string name="air_signin_not_opened_update">Cusboonaysii Khandaq oo isku day mar kale. Faylasha profile-ka ee taleefankan ma furmin. Si aad inta la sugayo u isticmaasho Khandaq, dhinac dhig oo samee profile cusub: waxay ku jirayaan taleefanka, waadna dib u furi kartaa goor dambe.</string>
+    <string name="air_signin_set_aside_message">Profile cusub wuxuu helayaa ID cusub: kani wuxuu ku jirayaa taleefanka isagoo dhinac la dhigay, xiriirradiisa iyo taariikhdiisa la socdaan, waadna dib u furi kartaa goor dambe.</string>
+    <string name="air_signin_forgot_set_aside">Server-yo ma jiraan, erayga sirta ahna adiga keliya ayaa garanaya. Profile cusub wuxuu helayaa ID cusub: kani wuxuu ku jirayaa taleefanka isagoo dhinac la dhigay, xiriirradiisa iyo taariikhdiisa la socdaan, wuuna furmayaa haddii aad xusuusato erayga sirta ah.</string>
+    <string name="kept_profile_row">Profile dhinac la dhigay</string>
+    <string name="kept_profile_detail">%1$s, dhinac la dhigay %2$s</string>
+    <string name="kept_profile_words">Furiddu waxay soo celinaysaa profile-kan iyo xiriirradiisa iyo taariikhdiisa; profile-ka la isticmaalayo sidoo kale dhinac ayaa la dhigayaa. Tirtiriddu waxay gebi ahaanba ka saaraysaa taleefankan.</string>
+    <string name="kept_profile_open">Fur</string>
+    <string name="kept_profile_open_failed">Profile-kan hadda lama furi karo. Wuxuu ahaanayaa mid dhinac la dhigay.</string>
+</resources>

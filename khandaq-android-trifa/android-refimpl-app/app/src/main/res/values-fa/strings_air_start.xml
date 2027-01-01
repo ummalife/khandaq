@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">رمز عبور را فراموش کرده‌اید؟</string>
     <string name="air_signin_forgot_title">رمز عبور قابل بازیابی نیست</string>
-    <string name="air_signin_forgot_message">هیچ سروری وجود ندارد و فقط شما رمز عبور را می‌دانید. پروفایل جدید ID جدیدی می‌گیرد و جای این پروفایل را می‌گیرد: این پروفایل، مخاطبان و تاریخچهٔ آن از گوشی حذف می‌شوند.</string>
-    <string name="air_signin_start_over">حذف و ساخت پروفایل جدید</string>
     <string name="air_signin_wrong_password">رمز عبور اشتباه است. زبان صفحه‌کلید و Caps Lock را بررسی کنید.</string>
     <string name="air_signin_damaged">فایل پروفایل خراب است. اگر نسخهٔ خروجی‌گرفته دارید، پروفایل را از آن منتقل کنید.</string>
     <string name="air_signin_no_access">دسترسی به فایل پروفایل نیست. گوشی را دوباره راه‌اندازی کنید و دوباره تلاش کنید.</string>

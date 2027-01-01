@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Set aside and create new</string>
+    <string name="air_signin_not_opened_update">Update Khandaq and try again. The profile files on this phone did not open. To use Khandaq meanwhile, set them aside and create a new profile: they stay on this phone, and you can open them again later.</string>
+    <string name="air_signin_set_aside_message">A new profile gets a new ID: this one stays on this phone, set aside with its contacts and history, and you can open it again later.</string>
+    <string name="air_signin_forgot_set_aside">There are no servers, and only you know the password. A new profile gets a new ID: this one stays on this phone, set aside with its contacts and history, and opens if you remember the password.</string>
+    <string name="kept_profile_row">Set-aside profile</string>
+    <string name="kept_profile_detail">%1$s, set aside %2$s</string>
+    <string name="kept_profile_words">Open brings this profile back with its contacts and history; a profile in use is set aside the same way. Delete erases it from this phone for good.</string>
+    <string name="kept_profile_open">Open</string>
+    <string name="kept_profile_open_failed">This profile cannot be opened now. It stays set aside.</string>
+</resources>

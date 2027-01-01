@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Отложить и создать новый</string>
+    <string name="air_signin_not_opened_update">Обновите Khandaq и попробуйте снова. Файлы профиля на этом телефоне не открылись. Чтобы пока пользоваться Khandaq, отложите их и создайте новый профиль: они останутся на телефоне, и их можно будет открыть позже.</string>
+    <string name="air_signin_set_aside_message">Новый профиль получит новый ID, а этот останется на телефоне отложенным, с контактами и историей, и его можно будет открыть позже.</string>
+    <string name="air_signin_forgot_set_aside">Серверов нет, пароль знаете только вы. Новый профиль получит новый ID, а этот останется на телефоне отложенным, с контактами и историей, и откроется, если вы вспомните пароль.</string>
+    <string name="kept_profile_row">Отложенный профиль</string>
+    <string name="kept_profile_detail">%1$s, отложен %2$s</string>
+    <string name="kept_profile_words">Открыв этот профиль, вы вернёте его с контактами и историей, а профиль, которым пользуетесь, будет так же отложен. Удалив его, вы сотрёте его с телефона навсегда.</string>
+    <string name="kept_profile_open">Открыть</string>
+    <string name="kept_profile_open_failed">Этот профиль сейчас не открывается. Он остаётся отложенным.</string>
+</resources>

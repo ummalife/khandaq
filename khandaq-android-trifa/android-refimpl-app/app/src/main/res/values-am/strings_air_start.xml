@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s። %2$s</string>
     <string name="air_signin_forgot">የይለፍ ቃሉን ረሱት?</string>
     <string name="air_signin_forgot_title">የይለፍ ቃሉን መልሶ ማግኘት አይቻልም</string>
-    <string name="air_signin_forgot_message">ሰርቨሮች የሉም፣ የይለፍ ቃሉን የሚያውቁት እርስዎ ብቻ ነዎት። አዲስ መገለጫ አዲስ ID ያገኛል፣ የዚህንም ቦታ ይወስዳል፦ ይህ መገለጫ፣ እውቂያዎቹ እና ታሪኩ ከስልኩ ይሰረዛሉ።</string>
-    <string name="air_signin_start_over">ሰርዝ እና አዲስ ፍጠር</string>
     <string name="air_signin_wrong_password">የተሳሳተ የይለፍ ቃል። የቁልፍ ሰሌዳውን ቋንቋ እና Caps Lockን ያረጋግጡ።</string>
     <string name="air_signin_damaged">የመገለጫ ፋይሉ ተበላሽቷል። ወደ ውጭ የተላከ ቅጂ ካለዎት መገለጫውን ከእሱ ያዛውሩ።</string>
     <string name="air_signin_no_access">የመገለጫ ፋይሉን ማግኘት አልተቻለም። ስልኩን ዳግም ያስነሱ እና እንደገና ይሞክሩ።</string>

@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">Umesahau nenosiri?</string>
     <string name="air_signin_forgot_title">Nenosiri haliwezi kurejeshwa</string>
-    <string name="air_signin_forgot_message">Hakuna seva, na ni wewe pekee unayejua nenosiri. Wasifu mpya hupata ID mpya na kuchukua nafasi ya huu: wasifu huu, waasiliani wake na historia yake vitafutwa kwenye simu.</string>
-    <string name="air_signin_start_over">Futa na uunde mpya</string>
     <string name="air_signin_wrong_password">Nenosiri si sahihi. Kagua lugha ya kibodi na Caps Lock.</string>
     <string name="air_signin_damaged">Faili ya wasifu imeharibika. Ikiwa una nakala uliyohamisha, hamishia wasifu kutoka kwayo.</string>
     <string name="air_signin_no_access">Hakuna ufikiaji wa faili ya wasifu. Washa simu upya kisha ujaribu tena.</string>

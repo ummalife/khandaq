@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Profiles set aside instead of deleted (docs/KEEP-HISTORY.md, level B): the page of a profile that does not open, Forgot the password?, and the rows with Open and Delete on the first launch and the You screen -->
+    <string name="air_signin_set_aside">Mettre de côté et en créer un nouveau</string>
+    <string name="air_signin_not_opened_update">Mettez à jour Khandaq et réessayez. Les fichiers de profil de ce téléphone ne se sont pas ouverts. Pour utiliser Khandaq en attendant, mettez-les de côté et créez un nouveau profil : ils restent sur le téléphone, et vous pourrez les rouvrir plus tard.</string>
+    <string name="air_signin_set_aside_message">Un nouveau profil reçoit un nouvel ID : celui-ci reste sur le téléphone, mis de côté avec ses contacts et son historique, et vous pourrez le rouvrir plus tard.</string>
+    <string name="air_signin_forgot_set_aside">Il n’y a pas de serveurs, et personne d’autre que vous ne connaît le mot de passe. Un nouveau profil reçoit un nouvel ID : celui-ci reste sur le téléphone, mis de côté avec ses contacts et son historique, et s’ouvrira si vous retrouvez le mot de passe.</string>
+    <string name="kept_profile_row">Profil mis de côté</string>
+    <string name="kept_profile_detail">%1$s, mis de côté le %2$s</string>
+    <string name="kept_profile_words">Ouvrir rétablit ce profil avec ses contacts et son historique ; un profil en cours d’utilisation est mis de côté de la même façon. Supprimer l’efface définitivement de ce téléphone.</string>
+    <string name="kept_profile_open">Ouvrir</string>
+    <string name="kept_profile_open_failed">Ce profil ne peut pas être ouvert pour le moment. Il reste mis de côté.</string>
+</resources>

@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s۔ %2$s</string>
     <string name="air_signin_forgot">پاس ورڈ بھول گئے؟</string>
     <string name="air_signin_forgot_title">پاس ورڈ بحال نہیں کیا جا سکتا</string>
-    <string name="air_signin_forgot_message">کوئی سرور نہیں ہیں، اور پاس ورڈ صرف آپ جانتے ہیں۔ نئے پروفائل کو نئی ID ملتی ہے اور وہ اس کی جگہ لیتا ہے: یہ پروفائل، اس کے رابطے اور ہسٹری فون سے حذف ہو جاتے ہیں۔</string>
-    <string name="air_signin_start_over">حذف کریں اور نیا بنائیں</string>
     <string name="air_signin_wrong_password">غلط پاس ورڈ۔ کی بورڈ کی زبان اور Caps Lock چیک کریں۔</string>
     <string name="air_signin_damaged">پروفائل فائل خراب ہے۔ اگر آپ کے پاس ایکسپورٹ کی گئی کاپی ہے تو اس سے پروفائل منتقل کریں۔</string>
     <string name="air_signin_no_access">پروفائل فائل تک رسائی نہیں۔ فون ری اسٹارٹ کر کے دوبارہ کوشش کریں۔</string>

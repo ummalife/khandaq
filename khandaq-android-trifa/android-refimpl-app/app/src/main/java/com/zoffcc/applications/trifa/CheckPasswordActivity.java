@@ -64,18 +64,19 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF__DB_secrect_key__u
  * file, or no access to it. A profile without a password shows its name and Log in only.
  *
  * What opens a profile is unchanged: a session still logged in opens by itself with the key kept for it,
- * a typed password is checked by DbSecretKeyStorage against the database, and "Forgot the password?"
- * deletes the profile only after a sheet has said so and the verb on its button was tapped. Android
- * keeps one profile, so the new profile takes the place of this one.
+ * and a typed password is checked by DbSecretKeyStorage against the database. "Forgot the password?" sets the
+ * profile aside (KeptProfiles, docs/KEEP-HISTORY.md) only after a sheet has said so and the verb on its button was
+ * tapped: nothing of it is deleted, it opens again from the first launch or the You screen, and a new profile is made
+ * in its place.
  */
 public class CheckPasswordActivity extends AirScreenActivity
 {
     private static final String TAG = "trifa.CheckPasswordActy";
     /**
      * KHANDAQ (stage 5): set when the database, the file store or the Tox save of this profile would not
-     * open with its key (noteProfileNotOpened), and cleared when the profile is opened again or deleted.
-     * While it is set, this page says so and offers Delete and create new instead of opening by itself
-     * into the same failure.
+     * open with its key (noteProfileNotOpened), and cleared when the profile is opened again, set aside or
+     * deleted. While it is set, this page says so, offers Update, and Set aside and create new, instead of
+     * opening by itself into the same failure.
      */
     static final String PREF_PROFILE_NOT_OPENED = "kq_profile_not_opened";
     /** The Tox save next to the database; read only to tell a damaged profile from a wrong password. */
@@ -91,7 +92,7 @@ public class CheckPasswordActivity extends AirScreenActivity
     private TextView note;
     @Nullable
     private TextView forgotButton;
-    /** Delete and create new, shown only while this profile's files do not open (PREF_PROFILE_NOT_OPENED). */
+    /** Set aside and create new, shown only while this profile's files do not open (PREF_PROFILE_NOT_OPENED). */
     @Nullable
     private TextView startOverButton;
     private boolean busy = false;
@@ -404,9 +405,10 @@ public class CheckPasswordActivity extends AirScreenActivity
                                          () -> logInWithoutPassword(profileKey, reason));
             if (notOpened)
             {
-                // No password to forget, so the way out stands here: the reason, then Delete and create new.
-                AirUi.sayOnLine(why, getString(R.string.air_signin_not_opened), true);
-                addStartOverButton();
+                // No password to forget, so the ways out stand here: the reason, then Update, then Set aside and
+                // create new.
+                AirUi.sayOnLine(why, getString(R.string.air_signin_not_opened_update), true);
+                addNotOpenedWays();
             }
             else if (noAccess != null)
             {
@@ -472,9 +474,10 @@ public class CheckPasswordActivity extends AirScreenActivity
         if (notOpened)
         {
             // The right password opens the database but not the files left with it: the reason stands under
-            // the field, and Delete and create new under Forgot the password?, which leads to the same.
-            AirUi.sayOnLine(note, getString(R.string.air_signin_not_opened), true);
-            addStartOverButton();
+            // the field, and Update, and Set aside and create new under Forgot the password?, which leads to the
+            // same.
+            AirUi.sayOnLine(note, getString(R.string.air_signin_not_opened_update), true);
+            addNotOpenedWays();
         }
         else if (noAccess != null)
         {
@@ -658,7 +661,9 @@ public class CheckPasswordActivity extends AirScreenActivity
     // ---- forgot the password ----
 
     // KHANDAQ (#5a): a lost password cannot be recovered (the data is encrypted with it). The sheet says what
-    // starting over does to this profile before anything is deleted; the verb on its button does it.
+    // starting over does to this profile before anything moves; the verb on its button does it.
+    // KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): the profile is set aside, never deleted (KeptProfiles): it
+    // opens again with the password remembered, so the verb is not in the danger colour.
     private void forgotTapped()
     {
         if (busy || opening)
@@ -666,14 +671,32 @@ public class CheckPasswordActivity extends AirScreenActivity
             return;
         }
         AirStepKit.hideKeyboard(this, column);
-        AirQuestion.ask(this, getString(R.string.air_signin_forgot_title), getString(R.string.air_signin_forgot_message),
-                        getString(R.string.air_signin_start_over), true, this::performRecoveryWipe);
+        AirQuestion.ask(this, getString(R.string.air_signin_forgot_title),
+                        getString(R.string.air_signin_forgot_set_aside),
+                        getString(R.string.air_signin_set_aside), false, () -> {
+                    forgetPassword();
+                    KeptProfileRows.setAsideAndRestart(this, KeptProfiles.REASON_FORGOT);
+                });
     }
 
-    /** KHANDAQ (stage 5): Delete and create new for a profile whose files do not open, under the reason. */
-    private void addStartOverButton()
+    /**
+     * KHANDAQ (stage 5): the ways out for a profile whose files do not open, under the reason, which begins with
+     * "Update Khandaq and try again" (docs/KEEP-HISTORY.md, level B): Update, to the page this copy updates from,
+     * then Set aside and create new.
+     */
+    private void addNotOpenedWays()
     {
-        startOverButton = AirScreenKit.linkButton(this, getString(R.string.air_signin_start_over), 0);
+        final TextView update = AirScreenKit.linkButton(this, getString(R.string.air_update_update), 0);
+        update.setOnClickListener(v -> {
+            final String failed = StorePage.openForUpdate(this);
+            if (failed != null)
+            {
+                AirSheet.tell(this, getString(R.string.air_update_update),
+                              getString(R.string.air_update_store_failed, failed));
+            }
+        });
+        column.addView(update, spaced(R.dimen.kq_space_2));
+        startOverButton = AirScreenKit.linkButton(this, getString(R.string.air_signin_set_aside), 0);
         startOverButton.setOnClickListener(v -> startOverTapped());
         column.addView(startOverButton, spaced(R.dimen.kq_space_2));
     }
@@ -710,7 +733,7 @@ public class CheckPasswordActivity extends AirScreenActivity
         return getResources().getDimensionPixelSize(R.dimen.kq_space_16);
     }
 
-    // The same consequence as Forgot the password?, asked from below before anything is deleted.
+    // The same consequence as Forgot the password?, asked from below before anything moves.
     private void startOverTapped()
     {
         if (busy || opening)
@@ -718,8 +741,12 @@ public class CheckPasswordActivity extends AirScreenActivity
             return;
         }
         AirStepKit.hideKeyboard(this, column);
-        AirQuestion.ask(this, getString(R.string.air_signin_not_opened_title), getString(R.string.air_signin_not_opened_message),
-                        getString(R.string.air_signin_start_over), true, this::performRecoveryWipe);
+        AirQuestion.ask(this, getString(R.string.air_signin_not_opened_title),
+                        getString(R.string.air_signin_set_aside_message),
+                        getString(R.string.air_signin_set_aside), false, () -> {
+                    forgetPassword();
+                    KeptProfileRows.setAsideAndRestart(this, KeptProfiles.REASON_NOT_OPENED);
+                });
     }
 
     /**
@@ -757,51 +784,6 @@ public class CheckPasswordActivity extends AirScreenActivity
         catch (Exception ignored)
         {
         }
-    }
-
-    // KHANDAQ (#5a): as ProfileDetailsActivity.wipeProfile, flag a pending wipe and end the process, so
-    // StartMainActivityWrapper deletes the profile in a fresh process (no open file handles). The wrapper is
-    // started first, so the app comes back by itself on the first step of first launch.
-    private void performRecoveryWipe()
-    {
-        forgetPassword();
-        try
-        {
-            MainActivity.manually_log_out();
-        }
-        catch (Exception ignored)
-        {
-        }
-        try
-        {
-            PreferenceManager.getDefaultSharedPreferences(this).edit()
-                    .putBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, true)
-                    .putBoolean("PW_SET_SCREEN_DONE", false)
-                    .remove(PREF_PROFILE_NOT_OPENED)
-                    .commit();
-            PREF__DB_secrect_key__user_hash = "";
-        }
-        catch (Exception ignored)
-        {
-        }
-        try
-        {
-            final Intent restart = new Intent(getApplicationContext(), StartMainActivityWrapper.class);
-            restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(restart);
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "recovery: restart:EE:" + e.getMessage());
-            try
-            {
-                finishAffinity();
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
-        System.exit(0);
     }
 
     // ---- into the profile ----

@@ -42,8 +42,6 @@
     <string name="air_signin_window_title" formatted="true">%1$s。%2$s</string>
     <string name="air_signin_forgot">忘记密码？</string>
     <string name="air_signin_forgot_title">密码无法找回</string>
-    <string name="air_signin_forgot_message">没有服务器，只有你知道密码。新档案会有新的 ID，并取代这个档案：这个档案及其联系人和历史记录会从手机上删除。</string>
-    <string name="air_signin_start_over">删除并新建档案</string>
     <string name="air_signin_wrong_password">密码不正确。请检查键盘语言和大小写。</string>
     <string name="air_signin_damaged">档案文件已损坏。如果有导出的副本，请从副本转移档案。</string>
     <string name="air_signin_no_access">无法访问档案文件。请重启手机后再试一次。</string>

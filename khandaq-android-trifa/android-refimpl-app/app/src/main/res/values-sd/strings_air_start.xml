@@ -42,8 +42,6 @@
     <string name="air_signin_window_title">%1$s. %2$s</string>
     <string name="air_signin_forgot">پاسورڊ وسري ويو؟</string>
     <string name="air_signin_forgot_title">پاسورڊ واپس نٿو ملي سگھي</string>
-    <string name="air_signin_forgot_message">ڪي سرور ناهن، ۽ پاسورڊ صرف اوهان کي معلوم آهي. نئين پروفائل کي نئين ID ملي ٿي ۽ اهو هن جي جاءِ وٺي ٿو: هي پروفائل، ان جا رابطا ۽ رڪارڊ فون تان ميٽجي وڃن ٿا.</string>
-    <string name="air_signin_start_over">ميٽيو ۽ نئون ٺاهيو</string>
     <string name="air_signin_wrong_password">غلط پاسورڊ. ڪي بورڊ جي ٻولي ۽ Caps Lock جانچيو.</string>
     <string name="air_signin_damaged">پروفائل فائل خراب آهي. جيڪڏهن اوهان وٽ ايڪسپورٽ ڪيل ڪاپي آهي، ته پروفائل ان مان منتقل ڪريو.</string>
     <string name="air_signin_no_access">پروفائل فائل تائين رسائي ناهي. فون ٻيهر شروع ڪري ٻيهر ڪوشش ڪريو.</string>

@@ -1168,7 +1168,8 @@ private extension AirListDataSource {
 extension AirListDataSource {
     /// The mark of our own `message` of a group, as the row of the group shows it; a row of the list of its topics shows
     /// the last message of its place so (GRP-16 stage 3).
-    static func groupDelivery(of message: OCTMessageAbstract) -> AirDelivery? {
+    static func groupDelivery(of message: OCTMessageAbstract,
+                              captionFieldsOn: Bool = LargeFileRules.groupCaptionFieldsSend) -> AirDelivery? {
         if message.groupPendingSend {
             return .transit
         }

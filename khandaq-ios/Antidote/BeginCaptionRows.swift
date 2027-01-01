@@ -22,6 +22,12 @@ enum BeginCaptionRows {
         return !(message.beginCaptionOf ?? "").isEmpty
     }
 
+    /// KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): whether `message` is a row of a caption of ours that
+    /// did not go with its file.
+    static func didNotGo(_ message: OCTMessageAbstract?) -> Bool {
+        return false
+    }
+
     /// Whether `message` is a file that took such a caption; false for nil and a message gone.
     static func tookCaption(_ message: OCTMessageAbstract?) -> Bool {
         guard let message = message, !message.isInvalidated, let tail = message.messageFile?.beginCaptionTail else {

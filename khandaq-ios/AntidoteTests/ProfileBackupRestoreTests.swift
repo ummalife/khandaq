@@ -508,3 +508,496 @@ final class ProfileBackupRestoreTests: XCTestCase {
                        "khandaq-backup-2025-12-12.kbk")
     }
 }
+
+/// KHANDAQ (GRP-37 level 2): what the tests of the way of a caption in a backup share: the vectors, and a profile of the
+/// test's own with a group's chat whose captions took every way, read through the manager Export profile reads.
+private enum CaptionWayValues {
+    static let groupKey = String(repeating: "E7", count: 32)
+    static let memberKey = String(repeating: "A17A", count: 16)
+    /// The SHA-256 of the bytes of the fields of the vectors' caption.
+    static let fieldsHash = "00E6A4D782ED27D5CAB6186AA2EF76015A1881A973356309BA2AE42DEADA103A"
+    /// The id of a file that keeps its Tox id, as a restored one does.
+    static let keptId = "8D4885989AF143488F6B3DB852455F4E9C5A78DFD1EC29B5F836EA2363E69AD9"
+
+    /// The lines of `profile` as Export profile wrote them before the way of a caption went in a backup.
+    static let linesBefore = [
+        "{\"t\":1765505820000,\"from\":\"me\",\"file\":{\"name\":\"IMG_4100.jpg\",\"size\":48213,"
+            + "\"id\":\"70635634AC589808848CD12AC3A360F84ADAB354329A8CF3B0D0F48FF640A34F\"},\"state\":\"delivered\"}",
+        "{\"t\":1765505820001,\"from\":\"me\",\"text\":\"Waiting for its file\",\"state\":\"unsent\"}",
+        "{\"t\":1765505880000,\"from\":\"me\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,"
+            + "\"id\":\"DFF8276558F98BD0C338D4C3115EDBE20BDB5945178F1E001DC7451161424CE1\"},\"state\":\"delivered\"}",
+        "{\"t\":1765505880001,\"from\":\"me\",\"text\":\"At the river\",\"state\":\"delivered\"}",
+        "{\"t\":1765505940000,\"from\":\"me\",\"file\":{\"name\":\"IMG_4102.jpg\",\"size\":48213,"
+            + "\"id\":\"8D4885989AF143488F6B3DB852455F4E9C5A78DFD1EC29B5F836EA2363E69AD9\"},\"state\":\"delivered\"}",
+        "{\"t\":1765505940001,\"from\":\"me\",\"text\":\"In the fields\",\"state\":\"delivered\"}",
+        "{\"t\":1765506000000,\"from\":\"me\",\"file\":{\"name\":\"IMG_4103.jpg\",\"size\":48213,"
+            + "\"id\":\"0B821FA9F5BB3DBC33672D3F8C05E591BA9DA50869F2C8D57CCE1E9210013E83\"},\"state\":\"delivered\"}",
+        "{\"t\":1765506000001,\"from\":\"me\",\"text\":\"As a text\",\"state\":\"delivered\",\"gid\":\"00000033\"}",
+        "{\"t\":1765506060000,\"from\":\"A17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17A\","
+            + "\"file\":{\"name\":\"IMG_7001.jpg\",\"size\":48213,"
+            + "\"id\":\"303319185AFB0EE32C7CF5AB536CEEC45FA26B1CFDF713CDDB9535C8369A544F\"}}",
+        "{\"t\":1765506060001,\"from\":\"A17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17AA17A\","
+            + "\"text\":\"Theirs\"}",
+        "{\"t\":1765506120001,\"from\":\"me\",\"text\":\"Of a file gone\",\"state\":\"delivered\"}",
+    ]
+
+    static func vectors() throws -> [String: Any] {
+        return try AppearanceCascadeTests.json("tools/profile-backup/profile_backup_vectors.json")
+    }
+
+    static func hex(_ value: Any?) -> Data {
+        let text = value as? String ?? ""
+        var out = Data()
+        var index = text.startIndex
+        while index < text.endIndex, let next = text.index(index, offsetBy: 2, limitedBy: text.endIndex) {
+            out.append(UInt8(text[index..<next], radix: 16) ?? 0)
+            index = next
+        }
+        return out
+    }
+
+    static func chat(_ name: Any?) -> ProfileBackup.ChatKind {
+        switch name as? String {
+            case "group"?:
+                return .group
+            case "saved"?:
+                return .saved
+            default:
+                return .person
+        }
+    }
+
+    /// The line of a backup of `row` of a group, as Export profile writes it.
+    static func bytes(_ row: ProfileBackupRow) -> String {
+        return String(decoding: ProfileBackup.jsonBytes(.object(ProfileBackup.line(of: row, chat: .group))), as: UTF8.self)
+    }
+
+    /// The objects of a class of the database, the app's classes taken as they are (ProfileBackupRestoreTests).
+    static func objects<T: RLMObject>(_ type: T.Type, _ name: String, in realm: RLMRealm,
+                                      _ predicate: NSPredicate? = nil) -> [T] {
+        var results: RLMResults<AnyObject> = predicate.map { type.objects(in: realm, with: $0) } ?? type.allObjects(in: realm)
+        if name == "OCTMessageAbstract" {
+            results = results.sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
+        }
+        return (0..<results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: T.self) }
+    }
+
+    /// The snapshot Export profile gathers of a profile in `folder` with a group's chat: our file whose caption waits
+    /// for its first BEGIN, ours whose caption did not go, ours whose caption went in the fields (its Tox id kept, as a
+    /// restored one keeps it), ours whose caption went as texts, a member's file with the rows of its caption in the
+    /// fields, and a row of our caption whose file is gone; the switch of the fields as given. What it reads through is
+    /// kept in `kept`, for the test to let go before the folder.
+    static func gathered(in folder: URL, keeping kept: inout [AnyObject],
+                         captionFieldsSend: Bool) throws -> ProfileBackupExport.Snapshot? {
+        let directory = folder.appendingPathComponent("profile-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let realmManager = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        kept.append(realmManager)
+        let chat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 3, chatIdHex: groupKey,
+                                                                   groupName: "Lake walks", privacyState: .private))
+        let rows = [
+            try file("IMG_4100.jpg", row: "caption-way-a", at: 1_765_505_820, tail: nil, in: chat),
+            try text("Waiting for its file", at: 1_765_505_820.001, pending: true, in: chat),
+            try file("IMG_4101.jpg", row: "caption-way-b", at: 1_765_505_880, tail: Data(), in: chat),
+            try text("At the river", at: 1_765_505_880.001, captionOf: "caption-way-b", in: chat),
+            try file("IMG_4102.jpg", row: "caption-way-c", at: 1_765_505_940, tail: hex(fieldsHash), id: keptId, in: chat),
+            try text("In the fields", at: 1_765_505_940.001, captionOf: "caption-way-c", in: chat),
+            try file("IMG_4103.jpg", row: "caption-way-d", at: 1_765_506_000, tail: Data(), in: chat),
+            try text("As a text", at: 1_765_506_000.001, messageId: 51, in: chat),
+            try file("IMG_7001.jpg", row: "caption-way-e", at: 1_765_506_060, tail: Data(repeating: 0x5A, count: 32),
+                     member: true, in: chat),
+            try text("Theirs", at: 1_765_506_060.001, captionOf: "caption-way-e", member: true, in: chat),
+            try text("Of a file gone", at: 1_765_506_120.001, captionOf: "caption-way-gone", in: chat),
+        ]
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        rows.forEach { realm.add($0) }
+        try realm.commitWriteTransaction()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let manager = CaptionWayManager(objects: objects, captionFieldsSend: captionFieldsSend)
+        kept += [objects, manager]
+        return ProfileBackupExport.gather(manager: manager, choice: ProfileBackupExport.Choice(includeFiles: false))
+    }
+
+    private static func file(_ name: String, row: String, at seconds: TimeInterval, tail: Data?, id: String? = nil,
+                             member: Bool = false, in chat: OCTChat) throws -> OCTMessageAbstract {
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.fileSize = 48_213
+        file.fileType = .ready
+        file.fileIdHex = id
+        file.beginCaptionTail = tail
+        file.groupSenderPubkey = member ? memberKey : nil
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.uniqueIdentifier = row
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = seconds
+        message.sortTimestamp = seconds
+        message.groupSenderPeerId = member ? 9 : 0
+        message.messageFile = file
+        return message
+    }
+
+    private static func text(_ words: String, at seconds: TimeInterval, captionOf: String? = nil, pending: Bool = false,
+                             messageId: OCTToxMessageId = 0, member: Bool = false,
+                             in chat: OCTChat) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = words
+        text.isDelivered = !pending
+        text.messageId = messageId
+        text.groupSenderPubkey = member ? memberKey : nil
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = seconds
+        message.sortTimestamp = seconds
+        message.groupSenderPeerId = member ? 9 : 0
+        message.groupPendingSend = pending
+        message.beginCaptionOf = captionOf
+        message.messageText = text
+        return message
+    }
+}
+
+/// The manager of a profile of the test's own as Export profile reads one (GroupHistoryArrivalTests): its rows through
+/// the managers of the tests, the switch of the fields on its groups, and a save that is one by its header.
+private final class CaptionWayManager: NSObject, OCTManager {
+    var bootstrap: OCTSubmanagerBootstrap = OCTSubmanagerBootstrapMock()
+    var calls: OCTSubmanagerCalls = OCTSubmanagerCallsMock()
+    var chats: OCTSubmanagerChats = OCTSubmanagerChatsMock()
+    var files: OCTSubmanagerFiles = OCTSubmanagerFilesMock()
+    var friends: OCTSubmanagerFriends = OCTSubmanagerFriendsMock()
+    var groups: OCTSubmanagerGroups
+    var objects: OCTSubmanagerObjects
+    var user: OCTSubmanagerUser = OCTSubmanagerUserMock()
+
+    init(objects: OCTSubmanagerObjects, captionFieldsSend: Bool) {
+        self.objects = objects
+        let groups = OCTSubmanagerGroupsMock()
+        groups.groupCaptionFieldsSend = captionFieldsSend
+        self.groups = groups
+        super.init()
+    }
+
+    func plainToxSaveData() -> Data {
+        return ProfileBackup.saveHeader + Data(repeating: 0, count: 8)
+    }
+
+    func configuration() -> OCTManagerConfiguration {
+        return OCTManagerConfiguration()
+    }
+
+    func exportToxSaveFile() throws -> String {
+        return ""
+    }
+
+    func changeEncryptPassword(_ newPassword: String, oldPassword: String) -> Bool {
+        return false
+    }
+
+    func isManagerEncrypted(withPassword password: String) -> Bool {
+        return false
+    }
+
+    func setIdleIteration(allowed: Bool) {}
+    func holdToxcorePace() {}
+}
+
+/**
+ KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): the way of the caption of a group's file of ours (`captionWay`)
+ and the file a row of such a caption names (`captionOf`) in the lines of a backup: each kept when it reads and left out
+ else, never a refusal; this client leaves out the tail of a member's caption and the file a member's row names, as it
+ applies neither (docs/LARGE-FILES.md 11.4, The mark). A line writes them on the same terms and a row read back has
+ them. Export profile writes them while the switch of the fields is on; off, the lines of the same profile are those it
+ wrote before, byte for byte.
+ */
+final class BackupCaptionWayTests: XCTestCase {
+    private var folder: URL!
+    private var kept: [AnyObject] = []
+
+    override func setUp() {
+        super.setUp()
+        folder = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("kq-caption-way-" + UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        // The profiles go before their files.
+        autoreleasepool {
+            kept = []
+        }
+        try? FileManager.default.removeItem(at: folder)
+        super.tearDown()
+    }
+
+    func testTheWayOfACaptionReadsAsTheVectorsSay() throws {
+        let section = try CaptionWayValues.vectors()["captionWay"] as? [String: Any]
+        let lines = try XCTUnwrap(section?["lines"] as? [[String: Any]])
+        XCTAssertEqual(lines.count, 15)
+        var taken = 0
+        for one in lines {
+            let name = one["case"] as? String ?? ""
+            let bytes = Data((one["line"] as? String ?? "").utf8)
+            let made = try ProfileBackup.readMessage(bytes, chat: CaptionWayValues.chat(one["chat"]))
+            let got = made.map { KQJSON.object($0).foundation } ?? NSNull()
+            XCTAssertTrue((got as AnyObject).isEqual(one["reads"]), "\(name)\n got \(got)\n want \(one["reads"] ?? "")")
+            taken += (made?["captionWay"] == nil ? 0 : 1) + (made?["captionOf"] == nil ? 0 : 1)
+        }
+        XCTAssertEqual(taken, 4)
+    }
+
+    /// The vectors of the tail of a member's caption read here as they say, without the tail and the file a member's
+    /// row names.
+    func testTheTailOfAMembersCaptionAndTheFileAMembersRowNamesAreLeftOut() throws {
+        let section = try CaptionWayValues.vectors()["captionTail"] as? [String: Any]
+        let lines = try XCTUnwrap(section?["lines"] as? [[String: Any]])
+        XCTAssertEqual(lines.count, 14)
+        for one in lines {
+            let name = one["case"] as? String ?? ""
+            let bytes = Data((one["line"] as? String ?? "").utf8)
+            let made = try ProfileBackup.readMessage(bytes, chat: CaptionWayValues.chat(one["chat"]))
+            var want = try XCTUnwrap(one["reads"] as? [String: Any], name)
+            want["captionTail"] = nil
+            want["captionOf"] = nil
+            let got = made.map { KQJSON.object($0).foundation } ?? NSNull()
+            XCTAssertTrue((got as AnyObject).isEqual(want), "\(name)\n got \(got)\n want \(want)")
+        }
+    }
+
+    func testALineWritesTheWayOnTheSameTermsAndARowReadsItBack() throws {
+        var file = ProfileBackupRow(content: .file(name: "IMG_4101.jpg", size: 48_213, id: CaptionWayValues.keptId, sha256: nil,
+                                                   reply: nil),
+                                    timeMs: 1_765_505_820_000, ours: true)
+        file.state = "delivered"
+        file.captionWay = CaptionWayValues.fieldsHash
+        let line = ProfileBackup.line(of: file, chat: .group)
+        XCTAssertEqual(line["captionWay"], .string(CaptionWayValues.fieldsHash))
+        XCTAssertEqual(ProfileBackup.row(of: line)?.captionWay, CaptionWayValues.fieldsHash)
+        var none = file
+        none.captionWay = ""
+        XCTAssertEqual(ProfileBackup.line(of: none, chat: .group)["captionWay"], .string(""))
+        XCTAssertEqual(ProfileBackup.row(of: ProfileBackup.line(of: none, chat: .group))?.captionWay, "")
+        XCTAssertNil(ProfileBackup.line(of: file, chat: .person)["captionWay"], "a file of a person")
+        var theirs = file
+        theirs.ours = false
+        theirs.author = CaptionWayValues.memberKey
+        XCTAssertNil(ProfileBackup.line(of: theirs, chat: .group)["captionWay"], "a member's file")
+        var lower = file
+        lower.captionWay = CaptionWayValues.fieldsHash.lowercased()
+        XCTAssertNil(ProfileBackup.line(of: lower, chat: .group)["captionWay"], "a hash in lower case")
+
+        var caption = ProfileBackupRow(content: .text("At the river", action: false), timeMs: 1_765_505_820_001, ours: true)
+        caption.state = "delivered"
+        caption.captionOf = CaptionWayValues.keptId
+        let captionLine = ProfileBackup.line(of: caption, chat: .group)
+        XCTAssertEqual(captionLine["captionOf"], .string(CaptionWayValues.keptId))
+        XCTAssertEqual(ProfileBackup.row(of: captionLine)?.captionOf, CaptionWayValues.keptId)
+        var went = caption
+        went.gid = "0A0B0C0D"
+        XCTAssertNil(ProfileBackup.line(of: went, chat: .group)["captionOf"], "a row that went as a text")
+        var waits = caption
+        waits.state = "unsent"
+        XCTAssertNil(ProfileBackup.line(of: waits, chat: .group)["captionOf"], "a row not sent")
+        XCTAssertNil(ProfileBackup.line(of: caption, chat: .saved)["captionOf"], "Saved Messages")
+        var member = caption
+        member.ours = false
+        member.author = CaptionWayValues.memberKey
+        member.state = nil
+        XCTAssertNil(ProfileBackup.line(of: member, chat: .group)["captionOf"], "a member's row")
+        var onFile = file
+        onFile.captionOf = CaptionWayValues.keptId
+        XCTAssertNil(ProfileBackup.line(of: onFile, chat: .group)["captionOf"], "a file")
+    }
+
+    /// With the switch of the fields off, Export profile writes the lines of a profile whose captions took every way
+    /// as it wrote them before: byte for byte, no way and no file named.
+    func testWithTheSwitchOffExportWritesTheLinesOfTheSameProfileAsBefore() throws {
+        let gathered = try CaptionWayValues.gathered(in: folder, keeping: &kept, captionFieldsSend: false)
+        let made = try XCTUnwrap(gathered)
+        let rows = try XCTUnwrap(made.chats.first { $0.kind == .group }, "no group in the backup").rows
+        XCTAssertEqual(rows.map(CaptionWayValues.bytes), CaptionWayValues.linesBefore)
+    }
+
+    /// With the switch on, Export profile writes the way of each file of ours that took one, and on each row of our
+    /// caption in the fields or that did not go the id of its file's line; nothing on a row that waits, one that went
+    /// as a text, one whose file is gone, or any row of a member.
+    func testWithTheSwitchOnExportWritesTheWaysAndTheFilesTheRowsName() throws {
+        let gathered = try CaptionWayValues.gathered(in: folder, keeping: &kept, captionFieldsSend: true)
+        let made = try XCTUnwrap(gathered)
+        let rows = try XCTUnwrap(made.chats.first { $0.kind == .group }, "no group in the backup").rows
+        var want = CaptionWayValues.linesBefore
+        func with(_ index: Int, _ key: String, _ value: String) {
+            want[index] = String(want[index].dropLast()) + ",\"\(key)\":\"\(value)\"}"
+        }
+        with(2, "captionWay", "")
+        with(3, "captionOf", "DFF8276558F98BD0C338D4C3115EDBE20BDB5945178F1E001DC7451161424CE1")
+        with(4, "captionWay", CaptionWayValues.fieldsHash)
+        with(5, "captionOf", CaptionWayValues.keptId)
+        with(6, "captionWay", "")
+        XCTAssertEqual(rows.map(CaptionWayValues.bytes), want)
+    }
+}
+
+/**
+ KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7, docs/LARGE-FILES.md 11.4, The mark): while the switch of the fields
+ is on, a restore gives each file of ours its way ("" or the hash; none of the bytes, which are in no backup) and, at
+ the end of the chat, each row of our caption whose line names a file of ours in the chat, before or after it, the mark
+ of that file's row; such a file with no way first takes "". A row that names a member's file or none stays a text of
+ ours. A caption that went in the fields then stands as sent, one that did not go as not sent. With the switch off, a
+ restore writes every row as before: no way, no mark, each a text of ours.
+ */
+final class BackupCaptionWayRestoreTests: XCTestCase {
+    private var folder: URL!
+    private var kept: [AnyObject] = []
+
+    override func setUp() {
+        super.setUp()
+        folder = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("kq-caption-way-restore-" + UUID().uuidString, isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        autoreleasepool {
+            kept = []
+        }
+        try? FileManager.default.removeItem(at: folder)
+        super.tearDown()
+    }
+
+    func testARestoreAppliesTheWaysAndTheMarksAsTheVectorsSay() throws {
+        let section = try CaptionWayValues.vectors()["captionWay"] as? [String: Any]
+        let restore = try XCTUnwrap(section?["restore"] as? [String: Any])
+        let applies = try XCTUnwrap(restore["applies"] as? [String: Any])
+        let (stager, rows) = try restored(vectorsOf: restore, captionWayOn: true)
+        let realm = try XCTUnwrap(stager.realm)
+        defer {
+            realm.invalidate()
+        }
+        XCTAssertEqual(rows.count, 11)
+        var ways: [Int: Data] = [:]
+        for way in try XCTUnwrap(applies["ways"] as? [[Any]]) {
+            let index = try XCTUnwrap(way.first as? Int)
+            ways[index] = CaptionWayValues.hex(way.last)
+        }
+        var marks: [Int: Int] = [:]
+        for mark in try XCTUnwrap(applies["marks"] as? [[Int]]) {
+            marks[mark[0]] = mark[1]
+        }
+        XCTAssertEqual(ways.count, 4)
+        XCTAssertEqual(marks.count, 4)
+        for (index, row) in rows.enumerated() {
+            if row.messageFile != nil {
+                XCTAssertEqual(row.messageFile?.beginCaptionTail, ways[index], "the way of the file at \(index)")
+            } else {
+                let mark = marks[index].flatMap { rows[$0].uniqueIdentifier }
+                XCTAssertEqual(row.beginCaptionOf, mark, "the mark of the row at \(index)")
+            }
+        }
+        // A caption that went in the fields stands as sent, one that did not go as not sent; the others as texts of ours.
+        let shown = rows.filter { $0.messageText != nil }
+            .map { AirGroupTranscript.status(ofOwnText: $0, captionFieldsOn: true) }
+        XCTAssertEqual(shown, [.failed, .failed, .sent, .sent, .sent, .failed])
+    }
+
+    func testWithTheSwitchOffARestoreWritesEveryRowAsBefore() throws {
+        let section = try CaptionWayValues.vectors()["captionWay"] as? [String: Any]
+        let restore = try XCTUnwrap(section?["restore"] as? [String: Any])
+        let (stager, rows) = try restored(vectorsOf: restore, captionWayOn: false)
+        let realm = try XCTUnwrap(stager.realm)
+        defer {
+            realm.invalidate()
+        }
+        XCTAssertEqual(rows.count, 11)
+        XCTAssertEqual(rows.compactMap { $0.messageFile?.beginCaptionTail }, [], "a way was written")
+        XCTAssertEqual(rows.compactMap { $0.beginCaptionOf }, [], "a mark was written")
+        for row in rows where row.messageText != nil {
+            XCTAssertTrue(row.messageText?.isDelivered == true && !row.groupPendingSend, "not a text of ours as before")
+            XCTAssertEqual(AirGroupTranscript.status(ofOwnText: row, captionFieldsOn: false), .sent)
+            XCTAssertEqual(AirGroupTranscript.status(ofOwnText: row, captionFieldsOn: true), .sent)
+        }
+    }
+
+    /// A backup made here with the switch on restores here as it was: the ways of our files and the marks of the rows of
+    /// our captions, a member's rows as they were; the row that waited goes with Send again, as before.
+    func testABackupMadeHereWithTheWaysRestoresThemHere() throws {
+        let gathered = try CaptionWayValues.gathered(in: folder, keeping: &kept, captionFieldsSend: true)
+        let made = try XCTUnwrap(gathered)
+        let file = folder.appendingPathComponent("made.kbk")
+        let sink = ProfileBackup.DataSink()
+        _ = try ProfileBackupExport.write(made, choice: ProfileBackupExport.Choice(includeFiles: false), to: sink,
+                                          password: "Backup 2026 here", passes: 1, memoryKib: 8)
+        try sink.data.write(to: file)
+        let stager = try stage(file, password: "Backup 2026 here", captionWayOn: true)
+        let realm = try XCTUnwrap(stager.realm)
+        defer {
+            realm.invalidate()
+        }
+        let rows = try groupRows(in: realm)
+        XCTAssertEqual(rows.map { $0.messageText?.text ?? $0.messageFile?.fileName ?? "" },
+                       ["IMG_4100.jpg", "IMG_4101.jpg", "At the river", "IMG_4102.jpg", "In the fields", "IMG_4103.jpg",
+                        "As a text", "IMG_7001.jpg", "Theirs", "Of a file gone"])
+        XCTAssertEqual(rows.map { $0.messageFile?.beginCaptionTail },
+                       [nil, Data(), nil, CaptionWayValues.hex(CaptionWayValues.fieldsHash), nil, Data(), nil, nil, nil, nil])
+        XCTAssertEqual(rows.map { $0.beginCaptionOf },
+                       [nil, nil, rows[1].uniqueIdentifier, nil, rows[3].uniqueIdentifier, nil, nil, nil, nil, nil])
+        XCTAssertEqual(AirGroupTranscript.status(ofOwnText: rows[2], captionFieldsOn: true), .failed)
+        XCTAssertEqual(AirGroupTranscript.status(ofOwnText: rows[4], captionFieldsOn: true), .sent)
+    }
+
+    // MARK: - Helpers
+
+    /// The message lines of `restore` in a group's chat of a backup made here, staged with the switch as given; the rows
+    /// of the chat in its order.
+    private func restored(vectorsOf restore: [String: Any], captionWayOn: Bool) throws
+        -> (ProfileBackupRestore.Stager, [OCTMessageAbstract]) {
+        let lines = try XCTUnwrap(restore["lines"] as? [String])
+        let rows = try lines.map { line -> ProfileBackupRow in
+            let read = try XCTUnwrap(try ProfileBackup.readMessage(Data(line.utf8), chat: .group), line)
+            return try XCTUnwrap(ProfileBackup.row(of: read), line)
+        }
+        let people = try XCTUnwrap(try CaptionWayValues.vectors()["people"] as? [String: Any])
+        var snapshot = ProfileBackupExport.Snapshot()
+        snapshot.name = "Lake walks"
+        snapshot.app = "1.4.46"
+        snapshot.madeMs = 1_765_506_000_000
+        snapshot.save = CaptionWayValues.hex((people["me"] as? [String: Any])?["save"])
+        snapshot.chats = [ProfileBackupExport.Chat(header: KQJSONObject([("chat", .string("group")),
+                                                                         ("key", .string(CaptionWayValues.groupKey)),
+                                                                         ("name", .string("Lake walks"))]),
+                                                   kind: .group, rows: rows)]
+        let sink = ProfileBackup.DataSink()
+        _ = try ProfileBackupExport.write(snapshot, choice: ProfileBackupExport.Choice(includeFiles: false), to: sink,
+                                          password: "Backup 2026 here", passes: 1, memoryKib: 8)
+        let file = folder.appendingPathComponent("vectors-\(captionWayOn).kbk")
+        try sink.data.write(to: file)
+        let stager = try stage(file, password: "Backup 2026 here", captionWayOn: captionWayOn)
+        return (stager, try groupRows(in: try XCTUnwrap(stager.realm)))
+    }
+
+    private func stage(_ file: URL, password: String, captionWayOn: Bool) throws -> ProfileBackupRestore.Stager {
+        let staging = folder.appendingPathComponent("staging-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        let target = folder.appendingPathComponent("Profile", isDirectory: true)
+        let stager = ProfileBackupRestore.Stager(staging: staging, target: target, secret: "Restored 2026 here",
+                                                 screenLongest: 1000, total: 1,
+                                                 sealing: AirSpaceSealing(key: Data(repeating: 7, count: 32)),
+                                                 captionWayOn: captionWayOn, progress: { _ in true })
+        let reader = ProfileBackup.FileReader(ProfileBackup.DataSource(try Data(contentsOf: file)))
+        try reader.readHeader()
+        try reader.unlock(password: password)
+        try ProfileBackup.readContent(reader, stager)
+        try stager.finish(closing: false)
+        return stager
+    }
+
+    /// The rows of the group's chat of the backup, in its order.
+    private func groupRows(in realm: RLMRealm) throws -> [OCTMessageAbstract] {
+        let chat = try XCTUnwrap(CaptionWayValues.objects(OCTChat.self, "OCTChat", in: realm,
+                                                          NSPredicate(format: "groupChatIdHex ==[c] %@", CaptionWayValues.groupKey))
+            .first, "the group is not restored")
+        return CaptionWayValues.objects(OCTMessageAbstract.self, "OCTMessageAbstract", in: realm,
+                                        NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+    }
+}

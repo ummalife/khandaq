@@ -48,6 +48,12 @@ struct ProfileBackupRow: Equatable {
     /// KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a text of a member of a group, when its author's 02 69 said it was
     /// written, Unix ms, from 1 up to timeMs; nil for none.
     var writtenMs: Int64?
+    /// KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): a group's file of ours, the way of its caption: "" or the
+    /// SHA-256 of the bytes of its fields, in upper case; nil for none.
+    var captionWay: String?
+    /// KHANDAQ (GRP-37 level 2): a group's text of ours, a row of such a caption: the id of the line of its file; nil for
+    /// none.
+    var captionOf: String?
 
     init(content: Content, timeMs: Int64, ours: Bool, author: String? = nil) {
         self.content = content

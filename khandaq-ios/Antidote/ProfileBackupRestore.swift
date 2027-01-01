@@ -421,15 +421,19 @@ enum ProfileBackupRestore {
         /// has it; nil when it left it out.
         private var onlineSeenBy: OnlineSeenBy?
         private let nowMs: () -> Int64
+        /// KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): the switch of the fields.
+        private let captionWayOn: Bool
         private(set) var marks = Marks()
         private(set) var outcome = Outcome()
 
         init(staging: URL, target: URL, secret: String, screenLongest: Int, total: Int64,
              sealing: AirSealing = AirKeychainSealing(),
              nowMs: @escaping () -> Int64 = { Int64((Date().timeIntervalSince1970 * 1000).rounded(.down)) },
+             captionWayOn: Bool = LargeFileRules.groupCaptionFieldsSend,
              progress: @escaping (Double) -> Bool) {
             self.local = AirLocalStore(sealing: sealing)
             self.nowMs = nowMs
+            self.captionWayOn = captionWayOn
             self.staging = staging
             self.target = target
             self.secret = secret

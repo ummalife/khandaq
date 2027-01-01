@@ -1080,7 +1080,8 @@ enum AirGroupTranscript {
     }
 
     /// The mark of our own text `message`, in the group's feed and in front of the group's row in the chat list.
-    static func status(ofOwnText message: OCTMessageAbstract) -> AirEntryStatus {
+    static func status(ofOwnText message: OCTMessageAbstract,
+                       captionFieldsOn: Bool = LargeFileRules.groupCaptionFieldsSend) -> AirEntryStatus {
         return status(pending: message.groupPendingSend, confirmations: message.messageText?.groupSyncConfirmations ?? 0)
     }
 

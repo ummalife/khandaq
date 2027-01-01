@@ -1894,6 +1894,24 @@ public class OrmaDatabase
     public static java.util.List<Object[]> run_query_rows_with_args(final String sql, final int columns,
                                                                   final Object... args)
     {
+        try
+        {
+            return query_rows_with_args(sql, columns, args);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "ERR:QRA:001:" + e.getMessage());
+            return new java.util.ArrayList<>();
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): as {@link #run_query_rows_with_args}, a read that failed thrown, for
+     * whoever must tell no rows from rows that did not read.
+     */
+    public static java.util.List<Object[]> query_rows_with_args(final String sql, final int columns,
+                                                              final Object... args) throws SQLException
+    {
         final java.util.List<Object[]> rows = new java.util.ArrayList<>();
         orma_global_sqlfreehand_lock.lock();
         try (PreparedStatement statement = sqldb.prepareStatement(sql))
@@ -1912,11 +1930,6 @@ public class OrmaDatabase
                     rows.add(row);
                 }
             }
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "ERR:QRA:001:" + e.getMessage());
-            rows.clear();
         }
         finally
         {

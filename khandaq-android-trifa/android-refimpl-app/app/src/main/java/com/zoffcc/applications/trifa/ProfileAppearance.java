@@ -8,11 +8,15 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 
+import com.zoffcc.applications.sorm.OrmaDatabase;
+
 import java.io.File;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.json.JSONObject;
@@ -1128,11 +1132,27 @@ final class ProfileAppearance
     {
         return new Store()
         {
+            /**
+             * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): null only for a profile with no row of the document; a read
+             * that failed throws, where get_g_opts says null for both. Taken for no row, it made open() write a
+             * document of defaults over the profile's, and the sweep delete every photo the profile's named.
+             */
             @Nullable
             @Override
             public String read()
             {
-                return HelperGeneric.get_g_opts(PROFILE_KEY);
+                final List<Object[]> rows;
+                try
+                {
+                    rows = OrmaDatabase.query_rows_with_args(
+                            "SELECT value FROM TRIFADatabaseGlobalsNew WHERE key = ?", 1, PROFILE_KEY);
+                }
+                catch (SQLException e)
+                {
+                    throw new IllegalStateException("the appearance did not read: " + e.getMessage(), e);
+                }
+                final Object value = rows.isEmpty() ? null : rows.get(0)[0];
+                return value == null ? null : value.toString();
             }
 
             @Override

@@ -25,6 +25,7 @@ import org.robolectric.annotation.Config;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -63,8 +65,9 @@ import static org.junit.Assert.assertTrue;
  * them; what they notify and mark; that no serve sends them; what a delete, a reply and a reaction do with them; what
  * proves a caption, what names its rows and what takes its place, in one write (GroupFileRecordClient,
  * NgcGroupFileTransfer.handleIncomingBegin); the topic its rows stand in; the column of schema step 10266 that keeps
- * them. The paths that read the fields are held to their places in the source. The BEGINs are those of the vectors
- * every client runs (tools/large-files/large_file_vectors.json).
+ * them; what the rows of a member's caption are after a restore of a backup (AndroidBackupImport). The paths that read
+ * the fields are held to their places in the source. The BEGINs are those of the vectors every client runs
+ * (tools/large-files/large_file_vectors.json).
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupHistoryPrivacyTest.Tox.class})
@@ -1163,6 +1166,97 @@ public class GroupBeginCaptionTest
         assertEquals(file.id, GroupBeginCaption.fileOf(row).id);
     }
 
+    /**
+     * Since 01.01.2027 (docs/PROFILE-BACKUP.md 4.7): after a restore, the switch on, a BEGIN of the author of a
+     * member's file whose caption came in a tail of the same hash writes that caption no second time: the rows of the
+     * backup are its rows, kept as they are and not written again, and the author proves them, those nothing proved
+     * too, from the author.
+     */
+    @Test
+    public void after_a_restore_the_authors_begin_with_the_same_tail_writes_nothing_again_and_proves_its_rows()
+            throws Exception
+    {
+        final byte[] begin = captioned(0x95, "At the river", "Seen from the hill");
+        final List<GroupMessage> restored = restoredWithItsTail(begin, true, true, "At the river",
+                                                                "Seen from the hill");
+        final GroupMessage file = bytesHere(restored.get(0));
+        beginFrom(MEMBER, begin);
+        final List<GroupMessage> rows = groupRows();
+        assertEquals("written once", Arrays.asList("notes.pdf", "At the river", "Seen from the hill"), textsOf(rows));
+        assertEquals("the rows of the backup, not written again", idsOf(restored), idsOf(rows));
+        for (final GroupMessage row : rows.subList(1, rows.size()))
+        {
+            assertEquals(row.text, Long.toString(file.id), row.begin_caption);
+            assertEquals(row.text, TRIFA_SYNC_TYPE_NGC_PEERS.value, row.TRIFA_SYNC_TYPE);
+            assertEquals(row.text, MEMBER_KEY, row.tox_group_peer_pubkey_syncer_01);
+        }
+        assertTrue(markOf(begin).equalsIgnoreCase(rowById(file.id).begin_caption));
+    }
+
+    /**
+     * After a restore, the switch on, a reply to a member's photo whose caption came in the fields quotes the label of
+     * its kind alone, as before the restore, and a reply to a row of that caption is one to its photo: no row of such
+     * a caption goes to the group as a quote.
+     */
+    @Test
+    public void after_a_restore_a_reply_to_a_members_photo_or_a_row_of_its_caption_quotes_its_label_alone()
+            throws Exception
+    {
+        final List<GroupMessage> rows = restoredWithItsTail(withId(photo(), 0x96), true, false,
+                                                            "Lesson 4: the verbs of motion.", "Море сегодня",
+                                                            "البحر اليوم");
+        final GroupMessageListFragment shown = MainActivity.group_message_list_fragment;
+        final GroupMessageListFragment log = new GroupMessageListFragment();
+        log.adapter = new GroupMessagelistAdapter(appStrings(), new ArrayList<>(rows));
+        MainActivity.group_message_list_fragment = log;
+        ChatReplyPreviewController.clear();
+        try
+        {
+            assertEquals("the label of its kind alone", "Photo", replyTo(rows.get(0)).previewText);
+            final MessageReplyHelper.ReplyMeta toRow = replyTo(rows.get(1));
+            assertEquals("a reply to a row of its caption is one to its photo", "Photo", toRow.previewText);
+        }
+        finally
+        {
+            ChatReplyPreviewController.clear();
+            MainActivity.group_message_list_fragment = shown;
+        }
+    }
+
+    /** After a restore, the switch on, a delete of a member's file here takes the rows of its caption with it. */
+    @Test
+    public void after_a_restore_a_delete_of_a_members_file_takes_the_rows_of_its_caption() throws Exception
+    {
+        final List<GroupMessage> rows = restoredWithItsTail(captioned(0x97, "At the river", "Seen from the hill"), true,
+                                                            false, "At the river", "Seen from the hill");
+        HelperMessageDelete.deleteGroupMessageHere(rowById(rows.get(0).id));
+        assertEquals("the delete of its file takes the rows of its caption", Collections.emptyList(),
+                     textsOf(groupRows()));
+    }
+
+    /**
+     * The rows of a member's caption a restore writes, the switch on or off, are rows no serve of the history sends,
+     * as every restored row: not to a member that joins, nor in a catch-up, nor with a record.
+     */
+    @Test
+    public void a_restored_caption_of_a_member_is_never_served_as_texts() throws Exception
+    {
+        int n = 0x98;
+        for (final boolean on : new boolean[]{true, false})
+        {
+            final List<GroupMessage> rows = restoredWithItsTail(captioned(n++, "At the river", "Seen from the hill"),
+                                                                on, false, "At the river", "Seen from the hill");
+            for (final GroupMessage row : rows.subList(1, rows.size()))
+            {
+                final String what = row.text + (on ? ", the switch on" : ", the switch off");
+                assertFalse(what, NgcHistoryServePolicy.isServable(row));
+                assertFalse(what, NewMemberHistoryServer.asRows(Collections.singletonList(row)).get(0).firstHand);
+                assertFalse(what, NgcHistoryCatchUp.APP.serves(row));
+                assertFalse(what, GroupFileRecordServer.APP.serves(row));
+            }
+        }
+    }
+
     /** Step 10266: the column, null on every row of before, its index, and sorm writing, reading and setting it. */
     @Test
     public void the_step_10266_adds_the_column_and_its_index_and_sorm_keeps_it()
@@ -1567,6 +1661,96 @@ public class GroupBeginCaptionTest
             out.add(row.text);
         }
         return out;
+    }
+
+    private static List<Long> idsOf(final List<GroupMessage> rows)
+    {
+        final List<Long> out = new ArrayList<>();
+        for (final GroupMessage row : rows)
+        {
+            out.add(row.id);
+        }
+        return out;
+    }
+
+    // ---- a restore of a backup ----
+
+    /**
+     * The group restored from a backup made a day ago (AndroidBackupImport), in place of the row of the group this test
+     * has, the switch of the fields on ({@code on}) or off while it runs: the line of the member's file of this BEGIN
+     * with the tail its caption came in (captionTail), then the line of each row of that caption, {@code words}, which
+     * names the file (captionOf), unconfirmed when {@code unconfirmed}. The rows it wrote, the file's first. The row of
+     * the file names no file, as fileRowOf: the library of the encrypted store the files are kept in is not in these
+     * tests.
+     */
+    private List<GroupMessage> restoredWithItsTail(final byte[] begin, final boolean on, final boolean unconfirmed,
+                                                   final String... words) throws IOException
+    {
+        long before = 0L;
+        for (final GroupMessage row : groupRows())
+        {
+            before = Math.max(before, row.id);
+        }
+        final boolean sendWas = GroupCaptionFields.sendOn;
+        GroupCaptionFields.sendOn = on;
+        try
+        {
+            TrifaToxService.orma.deleteFromGroupDB().group_identifierEq(group).execute();
+            final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
+            final Map<String, Object> header = new LinkedHashMap<>();
+            header.put("chat", "group");
+            header.put("key", group.toUpperCase(Locale.ROOT));
+            restore.chat(header);
+            final long t = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+            final Map<String, Object> file = new LinkedHashMap<>();
+            file.put("name", nameOf(begin));
+            file.put("size", ByteBuffer.wrap(begin, 299, 8).getLong());
+            file.put("id", idOf(begin));
+            final Map<String, Object> line = new LinkedHashMap<>();
+            line.put("t", t);
+            line.put("from", MEMBER_KEY);
+            line.put("name", "Member");
+            line.put("file", file);
+            line.put("captionTail", markOf(begin).toUpperCase(Locale.ROOT));
+            restore.message(line);
+            for (int j = 0; j < words.length; j++)
+            {
+                final Map<String, Object> row = new LinkedHashMap<>();
+                row.put("t", t + 1L + j);
+                row.put("from", MEMBER_KEY);
+                row.put("name", "Member");
+                row.put("text", words[j]);
+                if (unconfirmed)
+                {
+                    row.put("unconfirmed", true);
+                }
+                row.put("captionOf", idOf(begin));
+                restore.message(row);
+            }
+            restore.chatEnd(0);
+        }
+        finally
+        {
+            GroupCaptionFields.sendOn = sendWas;
+        }
+        final List<GroupMessage> rows = new ArrayList<>();
+        for (final GroupMessage row : groupRows())
+        {
+            if (row.id > before)
+            {
+                rows.add(row);
+            }
+        }
+        assertEquals(1 + words.length, rows.size());
+        db.execSQL("UPDATE GroupMessage SET path_name = NULL WHERE id = ?", new Object[]{rows.get(0).id});
+        rows.set(0, rowById(rows.get(0).id));
+        return rows;
+    }
+
+    /** The rows of the group, in the order they were written. */
+    private List<GroupMessage> groupRows()
+    {
+        return TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(group).orderByIdAsc().toList();
     }
 
     // ---- what names a row of the history ----

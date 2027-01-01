@@ -11,7 +11,8 @@
   "autoDelete (docs/AUTO-DELETE.md 8.3): lines: a line of the profile section, a chat line or a message line (of the chat named) and what a reader keeps of it ('reads'): a value of auto-delete that does not read is left out, never refused. backup: a whole file read as in backups, and what a restore at 'now' writes: 'written', the t of the messages of each chat in order, and 'autoDeleted', how many had ended.",
   "communityHint (docs/COMMUNITY-HINT.md rule 9): lines: a line of the profile section with communityHintSeen and what a reader keeps of it ('reads'): only the JSON value true; any other value is left out.",
   "onlineSeenBy (docs/DESIGN-online-badge.md 12.9): lines: a line of the profile section with onlineSeenBy and what a reader keeps of it ('reads'): everyone, contacts or nobody; any other value is left out.",
-  "captionWay (GRP-37, docs/PROFILE-BACKUP.md 4.7): lines: a group's message line with captionWay or captionOf and what a reader keeps of it ('reads'): each kept when it reads, else left out. restore: the message lines of a group's chat, what a reader keeps of each ('reads') and what a restore applies of them ('applies'): 'ways', [the index of a file of ours, the way its row takes]: its line's, \"\" or the hash, or \"\" for one with none that the captionOf of a row of ours names; and 'marks', [the index of a row, the index of the file whose row it names].",
+  "captionWay (GRP-37, docs/PROFILE-BACKUP.md 4.7): lines: a group's message line with captionWay or captionOf and what a reader keeps of it ('reads'): each kept when it reads, else left out. restore: the message lines of a group's chat, what a reader keeps of each ('reads') and what a restore applies of them ('applies'): 'ways', [the index of a file of ours, the way its row takes]: its line's, \"\" or the hash, or \"\" for one with none that the captionOf of a row of ours names; 'tails', [the index of a member's file, the hash its row takes] (captionTail); and 'marks', [the index of a row, the index of the file whose row it names].",
+  "captionTail (GRP-37, docs/PROFILE-BACKUP.md 4.7): lines: a group's message line with captionTail, or captionOf on a member's text, and what a reader keeps of it ('reads'): each kept when it reads, else left out. restore: the message lines of a group's chat, what a reader keeps of each ('reads') and what a restore applies of them ('applies', as in captionWay): 'tails', [the index of a member's file, the hash its row takes]; and 'marks', [the index of a member's row, the index of the file of that member whose row it names].",
   "topicDrafts (GRP-16, docs/PROFILE-BACKUP.md 4.7): lines: a group's chat line with the drafts of its topics and what a reader keeps of it ('reads'): the key whole when it reads, else none of it."
  ],
  "sealedWith": {
@@ -3107,18 +3108,6 @@
     }
    },
    {
-    "case": "the file named on a member's text: left out",
-    "section": "message",
-    "chat": "group",
-    "line": "{\"t\":1765505820001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"captionOf\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"}",
-    "reads": {
-     "t": 1765505820001,
-     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
-     "text": "At the river",
-     "name": "A member"
-    }
-   },
-   {
     "case": "the file named on a text of ours that went as a text (gid): left out",
     "section": "message",
     "chat": "group",
@@ -3314,6 +3303,7 @@
       ""
      ]
     ],
+    "tails": [],
     "marks": [
      [
       1,
@@ -3326,6 +3316,413 @@
      [
       5,
       4
+     ],
+     [
+      10,
+      9
+     ]
+    ]
+   }
+  }
+ },
+ "captionTail": {
+  "lines": [
+   {
+    "case": "the tail of a member's caption on the line of its file: kept, and a restore applies it",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"captionTail\":\"91C00903DB5F36E62D2CA4822D1CFAB79D4FDEC324F701F10F6A5BF30C1A2CC0\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "A member",
+     "captionTail": "91C00903DB5F36E62D2CA4822D1CFAB79D4FDEC324F701F10F6A5BF30C1A2CC0"
+    }
+   },
+   {
+    "case": "a row of that caption names its file: kept",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"captionOf\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"}",
+    "reads": {
+     "t": 1765505940001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "At the river",
+     "name": "A member",
+     "captionOf": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+    }
+   },
+   {
+    "case": "a row of it nothing proved (unconfirmed), named: kept",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"unconfirmed\":true,\"captionOf\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"}",
+    "reads": {
+     "t": 1765505940001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "At the river",
+     "name": "A member",
+     "unconfirmed": true,
+     "captionOf": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+    }
+   },
+   {
+    "case": "a row of it that came through the history (synced), named: kept",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"synced\":true,\"captionOf\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"}",
+    "reads": {
+     "t": 1765505940001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "At the river",
+     "name": "A member",
+     "synced": true,
+     "captionOf": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+    }
+   },
+   {
+    "case": "a tail in lower case: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"captionTail\":\"91c00903db5f36e62d2ca4822d1cfab79d4fdec324f701f10f6a5bf30c1a2cc0\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "A member"
+    }
+   },
+   {
+    "case": "a tail of 63 digits: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"captionTail\":\"91C00903DB5F36E62D2CA4822D1CFAB79D4FDEC324F701F10F6A5BF30C1A2CC\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "A member"
+    }
+   },
+   {
+    "case": "a tail of \"\": left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"captionTail\":\"\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "A member"
+    }
+   },
+   {
+    "case": "the tail on a file of ours: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940000,\"from\":\"me\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"8D4885989AF143488F6B3DB852455F4E9C5A78DFD1EC29B5F836EA2363E69AD9\"},\"state\":\"sent\",\"captionTail\":\"91C00903DB5F36E62D2CA4822D1CFAB79D4FDEC324F701F10F6A5BF30C1A2CC0\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "me",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "8D4885989AF143488F6B3DB852455F4E9C5A78DFD1EC29B5F836EA2363E69AD9"
+     },
+     "state": "sent"
+    }
+   },
+   {
+    "case": "the tail on a member's text: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"captionTail\":\"91C00903DB5F36E62D2CA4822D1CFAB79D4FDEC324F701F10F6A5BF30C1A2CC0\"}",
+    "reads": {
+     "t": 1765505940001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "At the river",
+     "name": "A member"
+    }
+   },
+   {
+    "case": "the file named on a member's text that went as a text (gid): left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"gid\":\"0A0B0C0E\",\"captionOf\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"}",
+    "reads": {
+     "t": 1765505940001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "At the river",
+     "name": "A member",
+     "gid": "0A0B0C0E"
+    }
+   },
+   {
+    "case": "the file named on a member's file: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"captionOf\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "A member"
+    }
+   },
+   {
+    "case": "the file named in lower case on a member's text: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505940001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"captionOf\":\"8ba90a382471a55fb88e12e2603393f5fbf2395b693004442d3efdd4430a54b0\"}",
+    "reads": {
+     "t": 1765505940001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "At the river",
+     "name": "A member"
+    }
+   },
+   {
+    "case": "in a chat with a person: left out",
+    "section": "message",
+    "chat": "person",
+    "line": "{\"t\":1765505940000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"7281D40EA642199C3FA271D62F4FAF01691346B86513E139591D658F63A5AD9B\"},\"captionTail\":\"91C00903DB5F36E62D2CA4822D1CFAB79D4FDEC324F701F10F6A5BF30C1A2CC0\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "7281D40EA642199C3FA271D62F4FAF01691346B86513E139591D658F63A5AD9B"
+     }
+    }
+   },
+   {
+    "case": "in Saved Messages: left out",
+    "section": "message",
+    "chat": "saved",
+    "line": "{\"t\":1765505940000,\"from\":\"me\",\"file\":{\"name\":\"IMG_4101.jpg\",\"size\":48213,\"id\":\"7281D40EA642199C3FA271D62F4FAF01691346B86513E139591D658F63A5AD9B\"},\"captionTail\":\"91C00903DB5F36E62D2CA4822D1CFAB79D4FDEC324F701F10F6A5BF30C1A2CC0\"}",
+    "reads": {
+     "t": 1765505940000,
+     "from": "me",
+     "file": {
+      "name": "IMG_4101.jpg",
+      "size": 48213,
+      "id": "7281D40EA642199C3FA271D62F4FAF01691346B86513E139591D658F63A5AD9B"
+     }
+    }
+   }
+  ],
+  "restore": {
+   "chat": "group",
+   "lines": [
+    "{\"t\":1765506000000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4301.jpg\",\"size\":48213,\"id\":\"386D55CA8CD26DA053E4C05B76FFEC29DA30346E8F9D1EECF70A2FABF1E6D223\"},\"captionTail\":\"8409D72D15BD50CBDD69C276CFDE2638637464DE2F4B3EF9C05E394B55C1233D\"}",
+    "{\"t\":1765506000001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"At the river\",\"captionOf\":\"386D55CA8CD26DA053E4C05B76FFEC29DA30346E8F9D1EECF70A2FABF1E6D223\"}",
+    "{\"t\":1765506000002,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"Seen from the hill\",\"captionOf\":\"386D55CA8CD26DA053E4C05B76FFEC29DA30346E8F9D1EECF70A2FABF1E6D223\"}",
+    "{\"t\":1765506005000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"Before its file\",\"captionOf\":\"B5A7697A010E039B0960EB252D869D2A7356E7D0DB30C554AA2BC5285EC0D306\"}",
+    "{\"t\":1765506010000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4302.jpg\",\"size\":48213,\"id\":\"B5A7697A010E039B0960EB252D869D2A7356E7D0DB30C554AA2BC5285EC0D306\"},\"captionTail\":\"AD31D9A053419D334774447CB78D1A8FAF10623E58B652733AB977F322514C38\"}",
+    "{\"t\":1765506020000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4303.jpg\",\"size\":48213,\"id\":\"0A5E7977B10EDE6ADABB1173010AEAFBFF11D8B57076E363C1817FB81C462E4C\"},\"unconfirmed\":true,\"captionTail\":\"4B8EB039D71EEB3A9994595E6DF22ED11F8490DE16C524268922D65AF4CF37F7\"}",
+    "{\"t\":1765506020001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"Nothing proved it\",\"unconfirmed\":true,\"captionOf\":\"0A5E7977B10EDE6ADABB1173010AEAFBFF11D8B57076E363C1817FB81C462E4C\"}",
+    "{\"t\":1765506030000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"file\":{\"name\":\"IMG_4304.jpg\",\"size\":48213,\"id\":\"ECB9406AFD653848066489431ACBCE96BC6DF86D7B9B350364B8689B810D0573\"}}",
+    "{\"t\":1765506030001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"Written before its tail\",\"captionOf\":\"ECB9406AFD653848066489431ACBCE96BC6DF86D7B9B350364B8689B810D0573\"}",
+    "{\"t\":1765506040000,\"from\":\"769529DA74B42D45ECEA2BDC5CC09A9208BBF8BCA05CA5FA69C326183C8E749C\",\"name\":\"Another member\",\"file\":{\"name\":\"IMG_4305.jpg\",\"size\":48213,\"id\":\"A6FAB404551D217BDDDA3029376142D6C06841237A54FE8BCEB55BADCC85DD74\"},\"captionTail\":\"7B2C983EF6DEA83450B9832F56A10F40D64A7331DEE43E3A2AA9A27C4DE83BEC\"}",
+    "{\"t\":1765506040001,\"from\":\"769529DA74B42D45ECEA2BDC5CC09A9208BBF8BCA05CA5FA69C326183C8E749C\",\"name\":\"Another member\",\"text\":\"Of their own file\",\"captionOf\":\"A6FAB404551D217BDDDA3029376142D6C06841237A54FE8BCEB55BADCC85DD74\"}",
+    "{\"t\":1765506040002,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"Of another member's file\",\"captionOf\":\"A6FAB404551D217BDDDA3029376142D6C06841237A54FE8BCEB55BADCC85DD74\"}",
+    "{\"t\":1765506050000,\"from\":\"me\",\"file\":{\"name\":\"IMG_4306.jpg\",\"size\":48213,\"id\":\"663848692FFFD513E1BA2CF95610D2E9CE875684D9DDE90FAA18853A1966913C\"},\"state\":\"sent\"}",
+    "{\"t\":1765506050001,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"Of a file of ours\",\"captionOf\":\"663848692FFFD513E1BA2CF95610D2E9CE875684D9DDE90FAA18853A1966913C\"}",
+    "{\"t\":1765506060000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"A member\",\"text\":\"Of no file here\",\"captionOf\":\"0C50B1EC040A39AB6D6A8092C1CF1BC5523573F2C5609A1C15BA203F0859AC46\"}"
+   ],
+   "reads": [
+    {
+     "t": 1765506000000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4301.jpg",
+      "size": 48213,
+      "id": "386D55CA8CD26DA053E4C05B76FFEC29DA30346E8F9D1EECF70A2FABF1E6D223"
+     },
+     "name": "A member",
+     "captionTail": "8409D72D15BD50CBDD69C276CFDE2638637464DE2F4B3EF9C05E394B55C1233D"
+    },
+    {
+     "t": 1765506000001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "At the river",
+     "name": "A member",
+     "captionOf": "386D55CA8CD26DA053E4C05B76FFEC29DA30346E8F9D1EECF70A2FABF1E6D223"
+    },
+    {
+     "t": 1765506000002,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Seen from the hill",
+     "name": "A member",
+     "captionOf": "386D55CA8CD26DA053E4C05B76FFEC29DA30346E8F9D1EECF70A2FABF1E6D223"
+    },
+    {
+     "t": 1765506005000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Before its file",
+     "name": "A member",
+     "captionOf": "B5A7697A010E039B0960EB252D869D2A7356E7D0DB30C554AA2BC5285EC0D306"
+    },
+    {
+     "t": 1765506010000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4302.jpg",
+      "size": 48213,
+      "id": "B5A7697A010E039B0960EB252D869D2A7356E7D0DB30C554AA2BC5285EC0D306"
+     },
+     "name": "A member",
+     "captionTail": "AD31D9A053419D334774447CB78D1A8FAF10623E58B652733AB977F322514C38"
+    },
+    {
+     "t": 1765506020000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4303.jpg",
+      "size": 48213,
+      "id": "0A5E7977B10EDE6ADABB1173010AEAFBFF11D8B57076E363C1817FB81C462E4C"
+     },
+     "name": "A member",
+     "unconfirmed": true,
+     "captionTail": "4B8EB039D71EEB3A9994595E6DF22ED11F8490DE16C524268922D65AF4CF37F7"
+    },
+    {
+     "t": 1765506020001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Nothing proved it",
+     "name": "A member",
+     "unconfirmed": true,
+     "captionOf": "0A5E7977B10EDE6ADABB1173010AEAFBFF11D8B57076E363C1817FB81C462E4C"
+    },
+    {
+     "t": 1765506030000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "IMG_4304.jpg",
+      "size": 48213,
+      "id": "ECB9406AFD653848066489431ACBCE96BC6DF86D7B9B350364B8689B810D0573"
+     },
+     "name": "A member"
+    },
+    {
+     "t": 1765506030001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Written before its tail",
+     "name": "A member",
+     "captionOf": "ECB9406AFD653848066489431ACBCE96BC6DF86D7B9B350364B8689B810D0573"
+    },
+    {
+     "t": 1765506040000,
+     "from": "769529DA74B42D45ECEA2BDC5CC09A9208BBF8BCA05CA5FA69C326183C8E749C",
+     "file": {
+      "name": "IMG_4305.jpg",
+      "size": 48213,
+      "id": "A6FAB404551D217BDDDA3029376142D6C06841237A54FE8BCEB55BADCC85DD74"
+     },
+     "name": "Another member",
+     "captionTail": "7B2C983EF6DEA83450B9832F56A10F40D64A7331DEE43E3A2AA9A27C4DE83BEC"
+    },
+    {
+     "t": 1765506040001,
+     "from": "769529DA74B42D45ECEA2BDC5CC09A9208BBF8BCA05CA5FA69C326183C8E749C",
+     "text": "Of their own file",
+     "name": "Another member",
+     "captionOf": "A6FAB404551D217BDDDA3029376142D6C06841237A54FE8BCEB55BADCC85DD74"
+    },
+    {
+     "t": 1765506040002,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Of another member's file",
+     "name": "A member",
+     "captionOf": "A6FAB404551D217BDDDA3029376142D6C06841237A54FE8BCEB55BADCC85DD74"
+    },
+    {
+     "t": 1765506050000,
+     "from": "me",
+     "file": {
+      "name": "IMG_4306.jpg",
+      "size": 48213,
+      "id": "663848692FFFD513E1BA2CF95610D2E9CE875684D9DDE90FAA18853A1966913C"
+     },
+     "state": "sent"
+    },
+    {
+     "t": 1765506050001,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Of a file of ours",
+     "name": "A member",
+     "captionOf": "663848692FFFD513E1BA2CF95610D2E9CE875684D9DDE90FAA18853A1966913C"
+    },
+    {
+     "t": 1765506060000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Of no file here",
+     "name": "A member",
+     "captionOf": "0C50B1EC040A39AB6D6A8092C1CF1BC5523573F2C5609A1C15BA203F0859AC46"
+    }
+   ],
+   "applies": {
+    "ways": [],
+    "tails": [
+     [
+      0,
+      "8409D72D15BD50CBDD69C276CFDE2638637464DE2F4B3EF9C05E394B55C1233D"
+     ],
+     [
+      4,
+      "AD31D9A053419D334774447CB78D1A8FAF10623E58B652733AB977F322514C38"
+     ],
+     [
+      5,
+      "4B8EB039D71EEB3A9994595E6DF22ED11F8490DE16C524268922D65AF4CF37F7"
+     ],
+     [
+      9,
+      "7B2C983EF6DEA83450B9832F56A10F40D64A7331DEE43E3A2AA9A27C4DE83BEC"
+     ]
+    ],
+    "marks": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      3,
+      4
+     ],
+     [
+      6,
+      5
+     ],
+     [
+      8,
+      7
      ],
      [
       10,

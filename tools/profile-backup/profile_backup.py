@@ -645,10 +645,15 @@ def read_message(line: bytes, chat: str) -> Optional[dict]:
     # Since 31.12.2026 (GRP-37, docs/LARGE-FILES.md section 11.4, Not sent): on a group's file of ours, the way its
     # caption took as its first BEGIN went, the SHA-256 of the bytes it went in, in the fields of that BEGIN, or "" for
     # none that went there; on a group's text of ours that never went as a text (no gid, not unsent), the id of the
-    # file whose caption it is a row of. Each kept when it reads, else left out.
+    # file whose caption it is a row of. Since 01.01.2027 (GRP-37, section 11.4, The mark): on a group's file of
+    # another member, the SHA-256 of the bytes its caption came in, in the fields of a BEGIN or the tail of a record;
+    # and captionOf on a group's text of another member with no gid too, the id of the file of that member whose
+    # caption it is a row of. Each kept when it reads, else left out.
     if chat == "group" and ours and kind == "file" and (obj.get("captionWay") == "" or _key(obj.get("captionWay"))):
         out["captionWay"] = obj["captionWay"]
-    if chat == "group" and ours and kind == "text" and _key(obj.get("captionOf")) and "gid" not in obj \
+    if chat == "group" and not ours and kind == "file" and _key(obj.get("captionTail")):
+        out["captionTail"] = obj["captionTail"]
+    if chat == "group" and kind == "text" and _key(obj.get("captionOf")) and "gid" not in obj \
             and obj.get("state") != "unsent":
         out["captionOf"] = obj["captionOf"]
     return out
@@ -661,18 +666,28 @@ def caption_marks(messages: list) -> dict:
     (one that waited for the first BEGIN of its file); and on each row of ours whose captionOf names such a file of
     the chat, before or after it, the mark of that file's row. The device restored keeps none of the bytes a hash
     names, as no backup carries them: every BEGIN of such a file goes with no fields (docs/LARGE-FILES.md section 11.4,
-    Not sent). Returns {"ways": [[the index of a file, its way], ...], "marks": [[the index of a row, the index of its
-    file], ...]}, indexes into messages, the ways by their index."""
+    Not sent). Since 01.01.2027 (section 11.4, The mark): on the row of each file of another member whose line keeps
+    captionTail, that hash; and on each row of a member whose captionOf names a file of that member in the chat,
+    before or after it, with its tail or without (a write cut short before the mark), the mark of that file's row. A
+    row of a member that names a file of ours or of another member, and a row of ours that names a member's file, take
+    nothing. Returns {"ways": [[the index of a file of ours, its way], ...], "tails": [[the index of a member's file,
+    its tail], ...], "marks": [[the index of a row, the index of its file], ...]}, indexes into messages, each list by
+    its first index."""
     ours = [i for i, m in enumerate(messages) if m.get("from") == "me" and "file" in m]
-    named = {m["captionOf"] for m in messages if "captionOf" in m}
+    rows_of_ours = [i for i, m in enumerate(messages) if m.get("from") == "me" and "captionOf" in m]
+    named = {messages[i]["captionOf"] for i in rows_of_ours}
     files = {messages[i]["file"]["id"]: i for i in ours if "captionWay" in messages[i]}
     waited = {messages[i]["file"]["id"]: i for i in ours if "captionWay" not in messages[i]}
     waited = {file_id: i for file_id, i in waited.items() if file_id in named and file_id not in files}
     ways = sorted([[i, messages[i]["captionWay"]] for i in ours if "captionWay" in messages[i]]
                   + [[i, ""] for i in waited.values()])
     files.update(waited)
-    marks = [[i, files[m["captionOf"]]] for i, m in enumerate(messages) if m.get("captionOf") in files]
-    return {"ways": ways, "marks": marks}
+    marks = [[i, files[messages[i]["captionOf"]]] for i in rows_of_ours if messages[i]["captionOf"] in files]
+    theirs = {(m["from"], m["file"]["id"]): i for i, m in enumerate(messages) if m.get("from") != "me" and "file" in m}
+    tails = [[i, m["captionTail"]] for i, m in enumerate(messages) if "captionTail" in m]
+    marks += [[i, theirs[(m["from"], m["captionOf"])]] for i, m in enumerate(messages)
+              if m.get("from") != "me" and (m["from"], m.get("captionOf")) in theirs]
+    return {"ways": ways, "tails": tails, "marks": sorted(marks)}
 
 
 def read_chat(body: bytes) -> dict:

@@ -475,7 +475,7 @@ def caption_way_lines() -> list:
     such a caption names (captionOf), and what a reader keeps: captionWay on a file of ours, the SHA-256 of the bytes
     the caption went in (64 hexadecimal digits in upper case) or ""; captionOf on a text of ours with no gid that is not
     unsent, the id of its file. Any other value, and either key on any other line, is left out and the line read
-    without it."""
+    without it, but captionOf on a member's text (caption_tail_lines)."""
     came = T0 + 97 * 60_000
     ours_id = det("a group file of ours with a caption", 32).hex().upper()
     went_in = det("the bytes a caption went in", 32).hex().upper()
@@ -497,8 +497,6 @@ def caption_way_lines() -> list:
         ("group", "the way on a member's file: left out",
          {"t": came, "from": MEMBER, "name": "A member", "file": {"name": "IMG_4101.jpg", "size": 48_213,
                                                               "id": GROUP_FILE_ID}, "captionWay": went_in}),
-        ("group", "the file named on a member's text: left out",
-         {"t": came + 1, "from": MEMBER, "name": "A member", "text": "At the river", "captionOf": GROUP_FILE_ID}),
         ("group", "the file named on a text of ours that went as a text (gid): left out",
          dict(our_row, gid="0A0B0C0D", captionOf=ours_id)),
         ("group", "the file named on a text of ours not sent: left out",
@@ -552,6 +550,105 @@ def caption_way_restore() -> dict:
         row_of_ours(came + 40_001, "Of a member's file", GROUP_FILE_ID),
         file_of_ours(came + 50_000, "IMG_4205.jpg", no_way),
         row_of_ours(came + 50_001, "Of a file with no way", no_way),
+    ]
+    dumped = [ref.dump(obj) for obj in lines]
+    reads = [ref.read_message(line, "group") for line in dumped]
+    return {"chat": "group", "lines": [line.decode("utf-8") for line in dumped], "reads": reads,
+            "applies": ref.caption_marks(reads)}
+
+
+def caption_tail_lines() -> list:
+    """Message lines of a group with the tail of the caption of a member's file (GRP-37, captionTail) or the file of
+    that member a row of such a caption names (captionOf on a member's text), and what a reader keeps: captionTail on a
+    file of another member, the SHA-256 of the bytes its caption came in (64 hexadecimal digits in upper case);
+    captionOf on a text of another member with no gid, the id of its file. Any other value, and captionTail on any
+    other line, is left out and the line read without it."""
+    came = T0 + 99 * 60_000
+    tail = det("the bytes a member's caption came in", 32).hex().upper()
+    ours_id = det("a group file of ours with a caption", 32).hex().upper()
+    their_file = {"t": came, "from": MEMBER, "name": "A member",
+                  "file": {"name": "IMG_4101.jpg", "size": 48_213, "id": GROUP_FILE_ID}}
+    their_row = {"t": came + 1, "from": MEMBER, "name": "A member", "text": "At the river"}
+    cases = [
+        ("group", "the tail of a member's caption on the line of its file: kept, and a restore applies it",
+         dict(their_file, captionTail=tail)),
+        ("group", "a row of that caption names its file: kept", dict(their_row, captionOf=GROUP_FILE_ID)),
+        ("group", "a row of it nothing proved (unconfirmed), named: kept",
+         dict(their_row, unconfirmed=True, captionOf=GROUP_FILE_ID)),
+        ("group", "a row of it that came through the history (synced), named: kept",
+         dict(their_row, synced=True, captionOf=GROUP_FILE_ID)),
+        ("group", "a tail in lower case: left out", dict(their_file, captionTail=tail.lower())),
+        ("group", "a tail of 63 digits: left out", dict(their_file, captionTail=tail[:63])),
+        ("group", "a tail of \"\": left out", dict(their_file, captionTail="")),
+        ("group", "the tail on a file of ours: left out",
+         {"t": came, "from": "me", "file": {"name": "IMG_4101.jpg", "size": 48_213, "id": ours_id}, "state": "sent",
+          "captionTail": tail}),
+        ("group", "the tail on a member's text: left out", dict(their_row, captionTail=tail)),
+        ("group", "the file named on a member's text that went as a text (gid): left out",
+         dict(their_row, gid="0A0B0C0E", captionOf=GROUP_FILE_ID)),
+        ("group", "the file named on a member's file: left out", dict(their_file, captionOf=GROUP_FILE_ID)),
+        ("group", "the file named in lower case on a member's text: left out",
+         dict(their_row, captionOf=GROUP_FILE_ID.lower())),
+        ("person", "in a chat with a person: left out",
+         {"t": came, "from": MEMBER, "file": {"name": "IMG_4101.jpg", "size": 48_213, "id": FILE_ID},
+          "captionTail": tail}),
+        ("saved", "in Saved Messages: left out",
+         {"t": came, "from": "me", "file": {"name": "IMG_4101.jpg", "size": 48_213, "id": FILE_ID},
+          "captionTail": tail}),
+    ]
+    out = []
+    for chat, case, obj in cases:
+        line = ref.dump(obj)
+        out.append({"case": case, "section": "message", "chat": chat, "line": line.decode("utf-8"),
+                    "reads": ref.read_message(line, chat)})
+    return out
+
+
+def caption_tail_restore() -> dict:
+    """A group's chat of a backup with the tails of the captions of members' files, in the order of its lines, and
+    what a restore applies of them (caption_marks): a member's file with its tail and the marks of the rows of its
+    caption; a row before its file's line; a caption nothing proved, its rows unconfirmed; a file with no tail whose
+    row names it, as a write cut short before its mark leaves it; a row of another member that names that member's
+    own file; a row that names the file of another member, one that names a file of ours and one that names a file
+    not in the chat, each as before."""
+    came = T0 + 100 * 60_000
+    proved = det("a member's file whose caption came in the fields", 32).hex().upper()
+    later = det("a member's file after a row of its caption", 32).hex().upper()
+    unproved = det("a member's file whose caption nothing proved", 32).hex().upper()
+    cut_short = det("a member's file whose caption was written before its tail", 32).hex().upper()
+    others = det("a file of another member with a caption", 32).hex().upper()
+    ours_id = det("a group file of ours a member's row names", 32).hex().upper()
+    elsewhere = det("a member's file in no line of the chat", 32).hex().upper()
+    names = {MEMBER: "A member", OTHER: "Another member"}
+
+    def tail_of(what: str) -> str:
+        return det("the bytes the caption of " + what + " came in", 32).hex().upper()
+
+    def file_of(sender: str, t: int, name: str, file_id: str, **keys) -> dict:
+        return dict({"t": t, "from": sender, "name": names[sender],
+                     "file": {"name": name, "size": 48_213, "id": file_id}}, **keys)
+
+    def row_of(sender: str, t: int, words: str, file_id: str, **keys) -> dict:
+        return dict({"t": t, "from": sender, "name": names[sender], "text": words}, **keys, captionOf=file_id)
+
+    lines = [
+        file_of(MEMBER, came, "IMG_4301.jpg", proved, captionTail=tail_of("a proved file")),
+        row_of(MEMBER, came + 1, "At the river", proved),
+        row_of(MEMBER, came + 2, "Seen from the hill", proved),
+        row_of(MEMBER, came + 5_000, "Before its file", later),
+        file_of(MEMBER, came + 10_000, "IMG_4302.jpg", later, captionTail=tail_of("a later file")),
+        file_of(MEMBER, came + 20_000, "IMG_4303.jpg", unproved, unconfirmed=True,
+                captionTail=tail_of("a file nothing proved")),
+        row_of(MEMBER, came + 20_001, "Nothing proved it", unproved, unconfirmed=True),
+        file_of(MEMBER, came + 30_000, "IMG_4304.jpg", cut_short),
+        row_of(MEMBER, came + 30_001, "Written before its tail", cut_short),
+        file_of(OTHER, came + 40_000, "IMG_4305.jpg", others, captionTail=tail_of("a file of another member")),
+        row_of(OTHER, came + 40_001, "Of their own file", others),
+        row_of(MEMBER, came + 40_002, "Of another member's file", others),
+        {"t": came + 50_000, "from": "me", "file": {"name": "IMG_4306.jpg", "size": 48_213, "id": ours_id},
+         "state": "sent"},
+        row_of(MEMBER, came + 50_001, "Of a file of ours", ours_id),
+        row_of(MEMBER, came + 60_000, "Of no file here", elsewhere),
     ]
     dumped = [ref.dump(obj) for obj in lines]
     reads = [ref.read_message(line, "group") for line in dumped]
@@ -890,8 +987,15 @@ def build(slow: bool) -> dict:
             "captionOf and what a reader keeps of it ('reads'): each kept when it reads, else left out. restore: the "
             "message lines of a group's chat, what a reader keeps of each ('reads') and what a restore applies of them "
             "('applies'): 'ways', [the index of a file of ours, the way its row takes]: its line's, \"\" or the hash, "
-            "or \"\" for one with none that the captionOf of a row of ours names; and 'marks', [the index of a row, "
-            "the index of the file whose row it names].",
+            "or \"\" for one with none that the captionOf of a row of ours names; 'tails', [the index of a member's "
+            "file, the hash its row takes] (captionTail); and 'marks', [the index of a row, the index of the file "
+            "whose row it names].",
+            "captionTail (GRP-37, docs/PROFILE-BACKUP.md 4.7): lines: a group's message line with captionTail, or "
+            "captionOf on a member's text, and what a reader keeps of it ('reads'): each kept when it reads, else left "
+            "out. restore: the message lines of a group's chat, what a reader keeps of each ('reads') and what a "
+            "restore applies of them ('applies', as in captionWay): 'tails', [the index of a member's file, the hash "
+            "its row takes]; and 'marks', [the index of a member's row, the index of the file of that member whose "
+            "row it names].",
             "topicDrafts (GRP-16, docs/PROFILE-BACKUP.md 4.7): lines: a group's chat line with the drafts of its "
             "topics and what a reader keeps of it ('reads'): the key whole when it reads, else none of it.",
         ],
@@ -931,6 +1035,7 @@ def build(slow: bool) -> dict:
         "fileSent": {"lines": file_sent_lines()},
         "textWritten": {"lines": text_written_lines()},
         "captionWay": {"lines": caption_way_lines(), "restore": caption_way_restore()},
+        "captionTail": {"lines": caption_tail_lines(), "restore": caption_tail_restore()},
         "onlineSeenBy": {"lines": online_seen_by_lines()},
         "topicDrafts": {"lines": topic_drafts_lines()},
     }
@@ -980,12 +1085,13 @@ def main(argv: list) -> int:
     sodium = sodium_checks(vectors)
     target = Path(files[0])
     summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line, %d community "
-               "hint line, %d file sent line, %d text written line, %d caption way line, %d online seen by line, "
-               "%d topic drafts line cases; %d checked against libsodium") % (
+               "hint line, %d file sent line, %d text written line, %d caption way line, %d caption tail line, "
+               "%d online seen by line, %d topic drafts line cases; %d checked against libsodium") % (
         len(vectors["kdf"]), len(vectors["chunks"]), len(vectors["backups"]), len(vectors["refusals"]),
         len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]),
         len(vectors["communityHint"]["lines"]), len(vectors["fileSent"]["lines"]),
         len(vectors["textWritten"]["lines"]), len(vectors["captionWay"]["lines"]),
+        len(vectors["captionTail"]["lines"]),
         len(vectors["onlineSeenBy"]["lines"]),
         len(vectors["topicDrafts"]["lines"]), sodium)
     if check:

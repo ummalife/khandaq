@@ -39,6 +39,13 @@ import static org.junit.Assert.assertTrue;
  * the way "", and gives the rows of such a caption their marks again, as the reference does (captionWay, restore): a
  * caption that went in the fields stands as sent, and one that did not go with its file as not sent, neither with
  * Retry or Send again. With the switch off the lines and the rows are those of today.
+ * <p>
+ * Since 01.01.2027 (docs/LARGE-FILES.md section 11.4, The mark): the caption of a member's file that came in the
+ * fields of a BEGIN or record goes through a backup too. Android's reader keeps captionTail and captionOf on a member's
+ * line as the reference does (the captionTail vectors). With the switch on its writer puts captionTail, the hash of the
+ * bytes the caption came in, on the line of such a file, and captionOf, the id of that file's line, on the line of each
+ * row of its caption; its restore keeps the hash on the row of the file and gives each row the mark of its file's row,
+ * the file of the same member, as the reference does (captionTail, restore). With the switch off, as today.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -54,6 +61,13 @@ public class BackupCaptionWayTest
     private static final String BEFORE_FILE = "43".repeat(32);
     private static final String MEMBER_FILE = "44".repeat(32);
     private static final String WAITED_FILE = "45".repeat(32);
+    /** Another member of the group, the author of a file of its own. */
+    private static final String OTHER = "6F04F3F4DBC26C268BA396D5F62BE9789B29B20AE9627F8D472F9EF78CEDB975";
+    /** The SHA-256 of the bytes the caption of a member's file came in, as the row of its file keeps it. */
+    private static final String CAME_IN = "5c".repeat(32);
+    private static final String LATER_IN = "5d".repeat(32);
+    private static final String LATER_FILE = "46".repeat(32);
+    private static final String OTHER_FILE = "47".repeat(32);
     private InMemoryOrma db;
     private boolean sendWas;
 
@@ -75,7 +89,7 @@ public class BackupCaptionWayTest
     /**
      * Each line of the vectors with captionWay or captionOf reads as the reference reads it: captionWay on a file of
      * ours, a hash in upper case or "", and captionOf on a text of ours with no gid that is not unsent; any other is
-     * left out, never refused.
+     * left out, never refused. (captionOf on a member's text: the captionTail vectors.)
      */
     @Test
     public void every_line_with_the_way_of_a_caption_reads_as_the_reference_reads_it() throws IOException
@@ -95,15 +109,42 @@ public class BackupCaptionWayTest
             kept += (reads.has("captionWay") || reads.has("captionOf")) ? 1 : 0;
             cases++;
         }
-        assertEquals(16, cases);
+        assertEquals(15, cases);
+        assertEquals("kept where it reads", 4, kept);
+    }
+
+    /**
+     * Each line of the vectors with captionTail, or captionOf on a member's text, reads as the reference reads it:
+     * captionTail on a file of another member, a hash in upper case, and captionOf on a text of another member with
+     * no gid; any other is left out, never refused.
+     */
+    @Test
+    public void every_line_with_the_tail_of_a_members_caption_reads_as_the_reference_reads_it() throws IOException
+    {
+        final Gson gson = new Gson();
+        int cases = 0;
+        int kept = 0;
+        for (final JsonElement element : ProfileRestoreTest.vectors().getAsJsonObject("captionTail")
+                                                           .getAsJsonArray("lines"))
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String name = c.get("case").getAsString();
+            final byte[] line = c.get("line").getAsString().getBytes(StandardCharsets.UTF_8);
+            final JsonObject reads = c.getAsJsonObject("reads");
+            assertEquals(name, reads,
+                         gson.toJsonTree(BackupContent.checkMessage(line, c.get("chat").getAsString())));
+            kept += (reads.has("captionTail") || reads.has("captionOf")) ? 1 : 0;
+            cases++;
+        }
+        assertEquals(14, cases);
         assertEquals("kept where it reads", 4, kept);
     }
 
     /**
      * The writer, the switch on: the line of a file of ours whose caption went in the fields of its BEGIN carries the
      * hash of those bytes, in upper case, and the line of the file whose caption did not go with it "", each row of
-     * their captions the id of its file's line; a file of ours from before the way, a caption of ours that went as a
-     * text, and a member's file and its caption carry neither.
+     * their captions the id of its file's line; a file of ours from before the way and a caption of ours that went as
+     * a text carry neither. (A member's file and its caption: the test below.)
      */
     @Test
     public void a_file_of_ours_is_written_with_the_way_its_caption_took_and_each_row_with_its_file() throws IOException
@@ -120,7 +161,7 @@ public class BackupCaptionWayTest
         assertEquals("sent", lines.get(1).get("state"));
         assertEquals("did not go with it", "", lines.get(2).get("captionWay"));
         assertEquals(NOT_GONE_FILE.toUpperCase(Locale.ROOT), lines.get(3).get("captionOf"));
-        for (final int plain : new int[]{4, 5, 6, 7})
+        for (final int plain : new int[]{4, 5})
         {
             assertFalse(String.valueOf(lines.get(plain)), lines.get(plain).containsKey("captionWay"));
             assertFalse(String.valueOf(lines.get(plain)), lines.get(plain).containsKey("captionOf"));
@@ -129,6 +170,119 @@ public class BackupCaptionWayTest
         {
             final Map<String, Object> read = BackupContent.checkMessage(BackupContent.json(line), "group");
             assertEquals("each line reads whole", line, read);
+        }
+    }
+
+    /**
+     * The writer, the switch on: the line of a member's file whose caption came in the fields of a BEGIN or record
+     * carries the hash of those bytes, in upper case, and the line of each row of that caption the id of its file's
+     * line, a row nothing proved as well, with "unconfirmed" as before; a member's file with no caption in its fields,
+     * a row of that member that names the file of another member or a file of ours, and a member's plain text carry
+     * neither.
+     */
+    @Test
+    public void a_members_file_is_written_with_the_tail_its_caption_came_in_and_each_row_with_its_file()
+            throws IOException
+    {
+        GroupCaptionFields.sendOn = true;
+        memberRows();
+        final List<Map<String, Object>> lines = groupLines();
+        assertEquals(8, lines.size());
+        assertEquals("the tail its caption came in", CAME_IN.toUpperCase(Locale.ROOT),
+                     lines.get(1).get("captionTail"));
+        assertEquals("its row names it", MEMBER_FILE.toUpperCase(Locale.ROOT), lines.get(2).get("captionOf"));
+        assertEquals("by the id of its line", ((Map<?, ?>) lines.get(1).get("file")).get("id"),
+                     lines.get(2).get("captionOf"));
+        assertFalse(lines.get(2).containsKey("unconfirmed"));
+        assertEquals("a row nothing proved names it too", MEMBER_FILE.toUpperCase(Locale.ROOT),
+                     lines.get(3).get("captionOf"));
+        assertEquals("unconfirmed as before", Boolean.TRUE, lines.get(3).get("unconfirmed"));
+        for (final int plain : new int[]{0, 4, 5, 6, 7})
+        {
+            assertFalse(String.valueOf(lines.get(plain)), lines.get(plain).containsKey("captionTail"));
+        }
+        for (final int plain : new int[]{4, 5, 6, 7})
+        {
+            assertFalse(String.valueOf(lines.get(plain)), lines.get(plain).containsKey("captionOf"));
+        }
+        for (final Map<String, Object> line : lines)
+        {
+            final Map<String, Object> read = BackupContent.checkMessage(BackupContent.json(line), "group");
+            assertEquals("each line reads whole", line, read);
+        }
+    }
+
+    /**
+     * The restore, the switch on: a member's file keeps the tail its caption came in, in lower case as the row of a
+     * member's file keeps it, and a member's text with captionOf names the row of the file of the same member, its
+     * line before or after it, with no message id of its own, a row nothing proved as well, which stays unconfirmed. A
+     * row of the member that names the file of another member, a file of ours or a file not in the chat stays as it
+     * was written, and the file of ours takes no way. Written again, the lines say what the rows keep.
+     */
+    @Test
+    public void a_restore_gives_a_members_file_its_tail_and_each_row_of_its_caption_its_mark() throws IOException
+    {
+        GroupCaptionFields.sendOn = true;
+        final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
+        restore.chat(header());
+        restore.message(withKey(theirFileLine(MEMBER, "IMG_4401.jpg", CAME, MEMBER_FILE), "captionTail",
+                                CAME_IN.toUpperCase(Locale.ROOT)));
+        restore.message(withKey(theirTextLine(MEMBER, "Their words", CAME + 1L), "captionOf",
+                                MEMBER_FILE.toUpperCase(Locale.ROOT)));
+        restore.message(withKey(withKey(theirTextLine(MEMBER, "More of their words", CAME + 2L), "unconfirmed", true),
+                                "captionOf", MEMBER_FILE.toUpperCase(Locale.ROOT)));
+        restore.message(withKey(theirTextLine(MEMBER, "Before its file", CAME + 10_000L), "captionOf",
+                                LATER_FILE.toUpperCase(Locale.ROOT)));
+        restore.message(withKey(theirFileLine(MEMBER, "IMG_4402.jpg", CAME + 10_001L, LATER_FILE), "captionTail",
+                                LATER_IN.toUpperCase(Locale.ROOT)));
+        restore.message(theirFileLine(OTHER, "IMG_4403.jpg", CAME + 20_000L, OTHER_FILE));
+        restore.message(withKey(theirTextLine(MEMBER, "Of another member's file", CAME + 20_001L), "captionOf",
+                                OTHER_FILE.toUpperCase(Locale.ROOT)));
+        restore.message(ourFileLine("IMG_4101.jpg", CAME + 30_000L, FIELDS_FILE));
+        restore.message(withKey(theirTextLine(MEMBER, "Of a file of ours", CAME + 30_001L), "captionOf",
+                                FIELDS_FILE.toUpperCase(Locale.ROOT)));
+        restore.message(withKey(theirTextLine(MEMBER, "Of no file here", CAME + 40_000L), "captionOf",
+                                BEFORE_FILE.toUpperCase(Locale.ROOT)));
+        restore.chatEnd(0);
+
+        final List<GroupMessage> rows = db.selectFromGroupMessage().orderByIdAsc().toList();
+        assertEquals(10, rows.size());
+        final GroupMessage theirs = rows.get(0);
+        final GroupMessage later = rows.get(4);
+        assertEquals("the tail on the row of its file", CAME_IN, theirs.begin_caption);
+        assertEquals("the tail of the file after its row", LATER_IN, later.begin_caption);
+        assertEquals("the row of its caption names its file", Long.toString(theirs.id), rows.get(1).begin_caption);
+        assertEquals("a row nothing proved names it too", Long.toString(theirs.id), rows.get(2).begin_caption);
+        assertEquals("names its file, which came after it", Long.toString(later.id), rows.get(3).begin_caption);
+        assertEquals(TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value, rows.get(1).TRIFA_SYNC_TYPE);
+        assertEquals("unconfirmed as before",
+                     TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value,
+                     rows.get(2).TRIFA_SYNC_TYPE);
+        for (final GroupMessage row : Arrays.asList(rows.get(1), rows.get(2), rows.get(3)))
+        {
+            assertEquals("no message id of its own", "", row.message_id_tox);
+            assertTrue(GroupBeginCaption.isCaptionRow(row));
+        }
+        assertNull("the file of another member as before", rows.get(5).begin_caption);
+        assertNull("a row that names the file of another member as before", rows.get(6).begin_caption);
+        assertNull("the file of ours takes no way", rows.get(7).begin_caption);
+        assertNull("a row that names a file of ours as before", rows.get(8).begin_caption);
+        assertNull("a row of no file here as before", rows.get(9).begin_caption);
+
+        final List<Map<String, Object>> again = groupLines();
+        assertEquals(10, again.size());
+        assertEquals("the tail written again", CAME_IN.toUpperCase(Locale.ROOT), again.get(0).get("captionTail"));
+        for (final int named : new int[]{1, 2})
+        {
+            assertEquals(MEMBER_FILE.toUpperCase(Locale.ROOT), again.get(named).get("captionOf"));
+        }
+        assertEquals(LATER_FILE.toUpperCase(Locale.ROOT), again.get(3).get("captionOf"));
+        assertEquals(LATER_IN.toUpperCase(Locale.ROOT), again.get(4).get("captionTail"));
+        for (final int plain : new int[]{5, 6, 7, 8, 9})
+        {
+            assertFalse(String.valueOf(again.get(plain)), again.get(plain).containsKey("captionTail"));
+            assertFalse(String.valueOf(again.get(plain)), again.get(plain).containsKey("captionOf"));
+            assertFalse(String.valueOf(again.get(plain)), again.get(plain).containsKey("captionWay"));
         }
     }
 
@@ -247,9 +401,57 @@ public class BackupCaptionWayTest
     }
 
     /**
+     * The restore, the switch on, of the chat of the vectors with the tails of members' captions (captionTail,
+     * restore), each line read as a backup reads it: the rows take what the reference applies, the tail of each
+     * member's file it lists, in lower case as the row of a member's file keeps it, and the mark of each row it lists;
+     * every other row keeps no tail and no mark.
+     */
+    @Test
+    public void a_restore_of_the_chat_of_the_tail_vectors_applies_what_the_reference_applies() throws IOException
+    {
+        GroupCaptionFields.sendOn = true;
+        final JsonObject vector = ProfileRestoreTest.vectors().getAsJsonObject("captionTail")
+                                                  .getAsJsonObject("restore");
+        final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
+        restore.chat(header());
+        int lines = 0;
+        for (final JsonElement line : vector.getAsJsonArray("lines"))
+        {
+            restore.message(BackupContent.checkMessage(line.getAsString().getBytes(StandardCharsets.UTF_8), "group"));
+            lines++;
+        }
+        restore.chatEnd(0);
+        final List<GroupMessage> rows = db.selectFromGroupMessage().orderByIdAsc().toList();
+        assertEquals(lines, rows.size());
+        final JsonObject applies = vector.getAsJsonObject("applies");
+        final String[] expected = new String[rows.size()];
+        for (final String list : new String[]{"ways", "tails"})
+        {
+            for (final JsonElement way : applies.getAsJsonArray(list))
+            {
+                final JsonArray pair = way.getAsJsonArray();
+                expected[pair.get(0).getAsInt()] = pair.get(1).getAsString().toLowerCase(Locale.ROOT);
+            }
+        }
+        for (final JsonElement mark : applies.getAsJsonArray("marks"))
+        {
+            final JsonArray pair = mark.getAsJsonArray();
+            expected[pair.get(0).getAsInt()] = Long.toString(rows.get(pair.get(1).getAsInt()).id);
+        }
+        for (int i = 0; i < rows.size(); i++)
+        {
+            assertEquals("row " + i + ", " + rows.get(i).text, expected[i], rows.get(i).begin_caption);
+        }
+        assertEquals("no way, four tails and six marks", 10, applies.getAsJsonArray("ways").size()
+                                                              + applies.getAsJsonArray("tails").size()
+                                                              + applies.getAsJsonArray("marks").size());
+    }
+
+    /**
      * The switch off: the lines of the same rows are those of today, byte for byte, and a backup with the keys is
      * restored into the rows of today: the caption of ours on its clock, as today; the helper canRetryGroup, of the
-     * old bind, says yes to it, and the bind of a group text offers no Retry.
+     * old bind, says yes to it, and the bind of a group text offers no Retry; a member's file with no tail and the row
+     * of its caption with no mark.
      */
     @Test
     public void with_the_switch_off_the_lines_and_the_rows_are_those_of_today() throws IOException
@@ -286,15 +488,21 @@ public class BackupCaptionWayTest
         restore.message(withKey(ourFileLine("IMG_4102.jpg", CAME, NOT_GONE_FILE), "captionWay", ""));
         restore.message(withKey(ourTextLine("Words that did not go", CAME + 1L), "captionOf",
                                 NOT_GONE_FILE.toUpperCase(Locale.ROOT)));
+        restore.message(withKey(theirFileLine(MEMBER, "IMG_4104.jpg", CAME + 2L, MEMBER_FILE), "captionTail",
+                                CAME_IN.toUpperCase(Locale.ROOT)));
+        restore.message(withKey(theirTextLine(MEMBER, "Their words", CAME + 3L), "captionOf",
+                                MEMBER_FILE.toUpperCase(Locale.ROOT)));
         restore.chatEnd(0);
         final List<GroupMessage> rows = db.selectFromGroupMessage().orderByIdAsc().toList();
-        assertEquals(2, rows.size());
+        assertEquals(4, rows.size());
         assertNull("the file as today", rows.get(0).begin_caption);
         assertNull("its caption as today", rows.get(1).begin_caption);
         assertEquals("", rows.get(1).message_id_tox);
         assertEquals("on its clock", MessageStatusHelper.OutgoingStatus.SENDING,
                      MessageStatusHelper.resolveGroupOutgoing(rows.get(1)));
         assertTrue("the helper canRetryGroup, as today", MessageDeliveryRetryHelper.canRetryGroup(rows.get(1)));
+        assertNull("a member's file as today", rows.get(2).begin_caption);
+        assertNull("the row of its caption as today", rows.get(3).begin_caption);
     }
 
     // ---- the rows ----
@@ -332,6 +540,50 @@ public class BackupCaptionWayTest
         m.msg_id_hash = id;
         m.message_id_tox = "";
         m.begin_caption = way;
+        m.id = db.insertIntoGroupMessage(m);
+        return m;
+    }
+
+    /**
+     * The rows of the group for the caption of a member's file: a file of ours whose caption went in the fields of its
+     * BEGIN; a member's file whose caption came in the fields of a BEGIN, and the two rows of that caption, the second
+     * nothing proved; a file of another member with no caption in its fields; a row of the member that names that
+     * file and one that names the file of ours, as no write marks them; a plain text of the member.
+     */
+    private void memberRows()
+    {
+        final GroupDB group = new GroupDB();
+        group.group_identifier = GROUP;
+        group.name = "Hiking club";
+        db.insertIntoGroupDB(group);
+        final GroupMessage ours = file("IMG_4101.jpg", 1, CAME, FIELDS_FILE, WENT_IN);
+        final GroupMessage theirs = theirFile(MEMBER, "IMG_4104.jpg", CAME + 30_000L, MEMBER_FILE, CAME_IN);
+        db.insertIntoGroupMessage(captionRow("Their words", theirs, CAME + 30_001L));
+        final GroupMessage unproved = captionRow("More of their words", theirs, CAME + 30_002L);
+        unproved.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        db.insertIntoGroupMessage(unproved);
+        final GroupMessage another = theirFile(OTHER, "IMG_4106.jpg", CAME + 40_000L, OTHER_FILE, null);
+        final GroupMessage namesAnother = text("Of another member's file", 0, CAME + 40_001L);
+        namesAnother.begin_caption = Long.toString(another.id);
+        db.insertIntoGroupMessage(namesAnother);
+        final GroupMessage namesOurs = text("Of a file of ours", 0, CAME + 40_002L);
+        namesOurs.begin_caption = Long.toString(ours.id);
+        db.insertIntoGroupMessage(namesOurs);
+        db.insertIntoGroupMessage(text("Plain words", 0, CAME + 40_003L));
+    }
+
+    /** The file {@code name} of the member {@code author}, its row keeping {@code tail}, stored. */
+    private GroupMessage theirFile(final String author, final String name, final long t, final String id,
+                                   final String tail)
+    {
+        final GroupMessage m = text(name, 0, t);
+        m.tox_group_peer_pubkey = author;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.file_name = name;
+        m.filesize = 1000L;
+        m.msg_id_hash = id;
+        m.message_id_tox = "";
+        m.begin_caption = tail;
         m.id = db.insertIntoGroupMessage(m);
         return m;
     }
@@ -391,6 +643,31 @@ public class BackupCaptionWayTest
         line.put("from", "me");
         line.put("text", words);
         line.put("state", "sent");
+        return line;
+    }
+
+    private static Map<String, Object> theirFileLine(final String author, final String name, final long t,
+                                                     final String id)
+    {
+        final Map<String, Object> file = new LinkedHashMap<>();
+        file.put("name", name);
+        file.put("size", 48_213L);
+        file.put("id", id.toUpperCase(Locale.ROOT));
+        final Map<String, Object> line = new LinkedHashMap<>();
+        line.put("t", t);
+        line.put("from", author);
+        line.put("name", "A member");
+        line.put("file", file);
+        return line;
+    }
+
+    private static Map<String, Object> theirTextLine(final String author, final String words, final long t)
+    {
+        final Map<String, Object> line = new LinkedHashMap<>();
+        line.put("t", t);
+        line.put("from", author);
+        line.put("name", "A member");
+        line.put("text", words);
         return line;
     }
 

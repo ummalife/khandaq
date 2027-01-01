@@ -321,7 +321,8 @@ public class OneStartTest
     /**
      * The init that brings no Tox ends the process (TrifaToxService.tox_thread_start_fg, with its rules for the save),
      * so the person's next start is a fresh one. A start that comes meanwhile must not run the rules a second time: it
-     * would count one more start without the profile, and the tenth takes the anchor away.
+     * would count one more start without the profile, and from the tenth on the next start stops on the page of a
+     * profile that does not open.
      */
     @Test
     public void a_start_after_an_init_that_failed_asks_the_core_nothing_and_counts_nothing() throws Exception

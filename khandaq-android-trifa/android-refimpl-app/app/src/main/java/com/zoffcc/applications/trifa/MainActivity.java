@@ -3168,28 +3168,21 @@ public class MainActivity extends KqActivity
         {
             // A transient cause (a kill mid-write, the DB key not ready yet, a racing writer) is by far
             // the likeliest reason, and every one of those heals itself on a later start — so refuse now
-            // and let the user try again. Only after the profile has been provably absent across many
-            // consecutive launches is there nothing left to protect; then fall through and let a new
-            // profile be created rather than leaving the app permanently unusable.
+            // and let the user try again.
+            // KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): however many starts in a row find no profile, none
+            // makes a new identity by itself. The tenth forgot the anchor and let the core make a key pair, which the
+            // next start kept: every contact went with the old ID, and nobody was asked. From the tenth on, the next
+            // start stops on the sign-in page of a profile that does not open (noteProfileNotOpened), which asks the
+            // person: update and try again, or set the profile aside and create a new one (KeptProfiles).
             final int fails = bump_identity_block_count(prefs);
-            if (fails < IDENTITY_BLOCK_GIVEUP_LAUNCHES)
+            identity_load_blocked = true;
+            HelperGeneric.logI(TAG, "init_tox_with_heal: REFUSING to mint a new identity — no usable"
+                                    + " savedata but anchor exists (attempt " + fails + ")");
+            if (fails >= IDENTITY_BLOCK_ASK_LAUNCHES)
             {
-                identity_load_blocked = true;
-                HelperGeneric.logI(TAG, "init_tox_with_heal: REFUSING to mint a new identity — no usable"
-                                        + " savedata but anchor exists (attempt " + fails + "/"
-                                        + IDENTITY_BLOCK_GIVEUP_LAUNCHES + ")");
-                return false;
+                CheckPasswordActivity.noteProfileNotOpened(context);
             }
-            HelperGeneric.logI(TAG, "init_tox_with_heal: profile absent for " + fails
-                                    + " launches — giving up on recovery, creating a new identity");
-            try
-            {
-                if (prefs != null)
-                {
-                    prefs.edit().remove("kq_own_tox_pubkey").putInt("kq_identity_block_count", 0).apply();
-                }
-            }
-            catch (Exception ignored) {}
+            return false;
         }
 
         final boolean sd_existed = sd_usable;
@@ -3242,8 +3235,8 @@ public class MainActivity extends KqActivity
     // treating it as one is what started the identity-loss chain.
     private static final int MIN_USABLE_SAVEDATA_BYTES = 32;
 
-    /** How many launches in a row may find no profile at all before we accept it is really gone. */
-    private static final int IDENTITY_BLOCK_GIVEUP_LAUNCHES = 10;
+    /** How many launches in a row find no profile at all before the next start asks the person (level B). */
+    private static final int IDENTITY_BLOCK_ASK_LAUNCHES = 10;
 
     private static int bump_identity_block_count(final android.content.SharedPreferences prefs)
     {

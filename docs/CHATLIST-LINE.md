@@ -1,4 +1,4 @@
-# The line under a chat's name (v3)
+# The line under a chat's name (v4)
 
 Task 54 (the owner, 28.12.2026): a row of the list of chats showed an empty line under the name, beside its time and
 an unread count of 1. The line under the name shows the last message, short and on one line, as each new message
@@ -11,11 +11,16 @@ and that of a picture with its caption says both (section 5).
 Inbox #285 (30.12.2026): since version 3 the line of a chat shows the message its conversation shows last, in the
 order of the conversation, and the row keeps its place in the list by when the chat last had something (rule 8).
 
-**Status:** contract, version 3 (30.12.2026): version 1 (28.12.2026), section 5 (version 2, 29.12.2026) and rule 8
-(version 3), the decisions of each approved by the coordinator. iOS follows versions 1 and 2 first, then Android,
-then the desktop; version 3 goes on Android first, then on iOS (section 6). **PARITY:** MSG-48 (versions 1 and 3)
-and MSG-49 (section 5), beside MSG-12 (drafts), MSG-20 (a photo and its caption as one message) and MSG-26 (a file in
-the list of chats). Nothing new travels: the line is read from what each client keeps.
+Task 59 (the owner, 01.01.2027): on iOS the mark of our last message stood over the first letter of a draft. Since
+version 4 that mark stands before the words of a message only, on the phones as on the desktop: a line that shows a
+draft or typing has none (rule 14).
+
+**Status:** contract, version 4 (01.01.2027): version 1 (28.12.2026), section 5 (version 2, 29.12.2026), rule 8
+(version 3, 30.12.2026) and rule 14 (version 4), the decisions of each approved by the coordinator. iOS follows
+versions 1 and 2 first, then Android, then the desktop; version 3 goes on Android first, then on iOS; version 4 on
+both phones at once, the desktop having it already (section 6). **PARITY:** MSG-48 (versions 1 and 3) and MSG-49
+(section 5), beside MSG-12 (drafts, and rule 14), MSG-20 (a photo and its caption as one message) and MSG-26 (a file
+in the list of chats). Nothing new travels: the line is read from what each client keeps.
 
 | File | What it is |
 |---|---|
@@ -55,9 +60,18 @@ showed nothing for a message it could not name, and for a chat whose messages ha
    no words (rule 3).
 5. **Inside.** Between two words everything stays as it is. The row cuts the line to its width as before.
 
-## 2. Drafts
+## 2. Drafts and typing
 
 6. A draft with no words is no draft: the line shows the last message, as with an empty draft or a draft of spaces.
+
+Version 4 (task 59, 01.01.2027) takes the mark of our last message off a line that shows no message. It has no
+vectors: the tests of each phone's row hold it (section 6).
+
+14. **No mark before a draft or typing.** The mark of our last message (in transit, sent, delivered, seen) stands
+    before the words of a message only. A line that shows a draft or typing has none, whatever our last message is:
+    nothing of a draft went anywhere, and typing is the other side's. A hint of rule 7 has no message to mark. The
+    row keeps what it knows of our last message, and the mark comes back once the line shows the message again. A
+    screen reader hears the mark the row shows and no other. The desktop's row has none there already.
 
 ## 3. A chat with nothing to show
 
@@ -158,6 +172,14 @@ A delete in a chat with a person and the cut of a whole text of ours that waited
 left it (`OCTRealmManager`, `OCTSubmanagerChatsImpl`): a file of ours sent right after a long text, whose rows are
 written after the file's ([LONG-TEXTS.md](LONG-TEXTS.md) 4.5), stays its last, and the chat keeps its place by the
 row written last. **The desktop** keeps a person's text by when it came, in the row and the conversation alike.
+
+Version 4 (rule 14) goes on both phones at once. The mark a row draws and says is its entry's `shownDelivery`: the
+delivery of the last message while the line shows a message, and none before a draft, typing or a hint; the entry
+keeps the delivery of its last message (`lastDelivery`). **iOS**: `AirEntry.shownDelivery`, drawn and said by
+`AirRowCell` in the list of chats and in the list of topics (`ChatBadgesTests`). **Android**:
+`AirModel.Entry.shownDelivery`, drawn by `AirAdapter` in the list of chats and in the list of topics and said by
+`AirUi.rowDescription` (`ChatListLineMarkTest`). **The desktop** draws the mark before a message only
+(`AirListView`); its draft has none (`AirSource`) and says none (`AirStrings::spokenRow`).
 
 ## 7. Not in this version
 

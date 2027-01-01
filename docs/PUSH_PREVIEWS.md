@@ -257,11 +257,11 @@ its `khq_pid`; at most 128, the one that came first goes first.
 
 A preview leaves where it waited once it went into its chat or was dropped; one of a contact since removed or blocked
 does not open and is dropped. All go when the profile is deleted, and on iOS with Erase everything; on Android a deleted
-contact's go at once. iOS drops what waited more than 49 hours as a session starts, and everything at the first start
-after the app is installed, as a Keychain item outlives the app. None goes to another phone: Android keeps it out of
-every backup and transfer of the device, and on iOS it is a Keychain item of this device only, which no other device
-restores from a backup and no transfer takes. None is logged, and the words of a text are never written in the clear
-outside the profile.
+contact's go at once. iOS drops what waited more than 49 hours as a session starts, and at the first start after the app
+is installed what waited from before the install, as a Keychain item outlives the app; an update keeps what waited. None
+goes to another phone: Android keeps it out of every backup and transfer of the device, and on iOS it is a Keychain item
+of this device only, which no other device restores from a backup and no transfer takes. None is logged, and the words
+of a text are never written in the clear outside the profile.
 
 **The row.**
 

@@ -617,34 +617,120 @@ final class PushRowsTests: XCTestCase {
         XCTAssertEqual(PushRowStore.items().map { $0.pid }, [pids[3]])
     }
 
-    func testAtTheStartOfASessionOldPreviewsGoAndAllOnTheFirstLaunchAfterInstall() throws {
+    // A Keychain item outlives the app, and the mark of an install in the app's defaults goes with it: at the first
+    // start without the mark, the kept previews that came before the app was installed (the date its Documents were
+    // made, which an update keeps) are of an install before and go, and those the extension kept since stay, as after
+    // the update that brings the mark. Without that date all go. What waited 49 hours goes at every start.
+
+    func testTheFirstStartAfterAnUpdateKeepsWhatTheExtensionKeptSinceTheInstall() throws {
         guard KeychainTestHost.isUsable() else {
             return
         }
         PushRowStore.removeAll()
         defer { PushRowStore.removeAll() }
+        try withDefaults { defaults in
+            try keepTwo()
+            PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 7300),
+                                       installedAt: Date(timeIntervalSince1970: sentAt))
+            XCTAssertEqual(PushRowStore.items().map { $0.pid }, [pidA, pidB])
+            XCTAssertTrue(defaults.bool(forKey: PushRowImport.installedKey))
+        }
+    }
+
+    func testTheFirstStartAfterAnInstallDropsWhatWaitedFromBeforeIt() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        PushRowStore.removeAll()
+        defer { PushRowStore.removeAll() }
+        try withDefaults { defaults in
+            try keepTwo()
+            // One kept in the very ms of the install is of this install.
+            let installedAt = Date(timeIntervalSince1970: sentAt + 3600)
+            let preview = try sealedText("Salam", ts: Int64(sentAt), eventKey: nil)
+            XCTAssertTrue(PushRowStore.keep(userInfo: userInfo(preview, pid: pidC), masterKey: masterKey,
+                                            allowedSenders: bytes(publicKey), now: installedAt))
+            PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 7300),
+                                       installedAt: installedAt)
+            XCTAssertEqual(PushRowStore.items().map { $0.pid }, [pidC, pidB])
+            XCTAssertTrue(defaults.bool(forKey: PushRowImport.installedKey))
+        }
+    }
+
+    func testWithoutTheDateOfTheInstallEveryKeptPreviewGoesAtTheFirstStart() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        PushRowStore.removeAll()
+        defer { PushRowStore.removeAll() }
+        try withDefaults { defaults in
+            try keepTwo()
+            PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 7300),
+                                       installedAt: nil)
+            XCTAssertEqual(PushRowStore.items().count, 0)
+            XCTAssertTrue(defaults.bool(forKey: PushRowImport.installedKey))
+        }
+    }
+
+    func testWithTheMarkOnlyWhatWaited49HoursGoes() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        PushRowStore.removeAll()
+        defer { PushRowStore.removeAll() }
+        try withDefaults { defaults in
+            defaults.set(true, forKey: PushRowImport.installedKey)
+            try keepTwo()
+            // A date of the install after both changes nothing once the mark is there.
+            let later = Date(timeIntervalSince1970: sentAt + 10_000_000)
+            PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 7300),
+                                       installedAt: later)
+            XCTAssertEqual(PushRowStore.items().map { $0.pid }, [pidA, pidB])
+            PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 60 + 49 * 3600),
+                                       installedAt: later)
+            XCTAssertEqual(PushRowStore.items().map { $0.pid }, [pidB])
+        }
+    }
+
+    func testTheFirstStartLongAfterTheInstallDropsWhatWaited49Hours() throws {
+        guard KeychainTestHost.isUsable() else {
+            return
+        }
+        PushRowStore.removeAll()
+        defer { PushRowStore.removeAll() }
+        try withDefaults { defaults in
+            try keepTwo()
+            PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 60 + 49 * 3600),
+                                       installedAt: Date(timeIntervalSince1970: sentAt))
+            XCTAssertEqual(PushRowStore.items().map { $0.pid }, [pidB])
+            XCTAssertTrue(defaults.bool(forKey: PushRowImport.installedKey))
+        }
+    }
+
+    func testTheDateOfTheInstallIsThatOfTheAppsDocuments() throws {
+        let installedAt = try XCTUnwrap(PushRowImport.installedAt())
+        XCTAssertLessThanOrEqual(installedAt, Date())
+        let documents = try XCTUnwrap(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first)
+        let attributes = try FileManager.default.attributesOfItem(atPath: documents.path)
+        XCTAssertEqual(attributes[.creationDate] as? Date, installedAt)
+    }
+
+    /// Defaults of the test's own, gone after it.
+    private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
         let suite = "push-rows-tests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let preview = try sealedText("Salam", ts: Int64(sentAt), eventKey: nil)
-        let keepBoth = {
-            PushRowStore.keep(userInfo: self.userInfo(preview, pid: self.pidA), masterKey: self.masterKey,
-                              allowedSenders: bytes(self.publicKey),
-                              now: Date(timeIntervalSince1970: self.sentAt + 60))
-            PushRowStore.keep(userInfo: self.userInfo(preview, pid: self.pidB), masterKey: self.masterKey,
-                              allowedSenders: bytes(self.publicKey),
-                              now: Date(timeIntervalSince1970: self.sentAt + 7200))
-        }
-        keepBoth()
-        XCTAssertEqual(PushRowStore.items().count, 2)
-        // The first launch after an install: what the Keychain kept is of an earlier install.
-        PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 7300))
-        XCTAssertEqual(PushRowStore.items().count, 0)
-        XCTAssertTrue(defaults.bool(forKey: PushRowImport.installedKey))
+        try body(defaults)
+    }
 
-        keepBoth()
-        PushRowImport.purgeAtStart(defaults: defaults, now: Date(timeIntervalSince1970: sentAt + 60 + 49 * 3600))
-        XCTAssertEqual(PushRowStore.items().map { $0.pid }, [pidB])
+    /// The previews of pidA and pidB, kept as if they came 60 s and two hours after they were sent.
+    private func keepTwo() throws {
+        let preview = try sealedText("Salam", ts: Int64(sentAt), eventKey: nil)
+        for (pid, after) in [(pidA, 60.0), (pidB, 7200.0)] {
+            let came = Date(timeIntervalSince1970: sentAt + after)
+            XCTAssertTrue(PushRowStore.keep(userInfo: userInfo(preview, pid: pid), masterKey: masterKey,
+                                            allowedSenders: bytes(publicKey), now: came))
+        }
     }
 
     func testADeletedProfileTakesEveryKeptPreview() throws {

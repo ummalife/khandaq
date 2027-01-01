@@ -1460,13 +1460,13 @@ extension GroupScreenTesting {
     /// laid out. UIKit says viewDidAppear once such a window is up, but not always in a whole run, after the
     /// windows other tests leave behind, so the tests say it themselves.
     func open(_ chat: OCTChat, _ realmManager: OCTRealmManager,
-              groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock()) throws -> ChatGroupController {
+              groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock(),
+              user: OCTSubmanagerUserMock = OCTSubmanagerUserMock()) throws -> ChatGroupController {
         let realm: RLMRealm = realmManager.realm
         groups.realm = realm
         let objects = OCTSubmanagerObjectsMock(realm: realm)
         let friends = OCTSubmanagerFriendsMock()
         let chats = OCTSubmanagerChatsMock(realm: realm)
-        let user = OCTSubmanagerUserMock()
         let delegate = QuietGroupScreenDelegate()
         kept += [groups, objects, friends, chats, user, delegate]
         let screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(),
@@ -2349,11 +2349,69 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(list.rows.map { $0.given }, [moment, authorMoment, moment])
     }
 
+    /// KHANDAQ (task 60; design/DESIGN.md, Tiles): your face is your photo where you set one, on the chips and in the
+    /// list of who reacted (the line of the menu draws the same faces), the same photo each time it is asked for, not
+    /// decoded again; the members, none of them a contact of yours, keep their initials.
+    func testYourFaceIsYourPhotoWhereYouSetOne() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8), format: format).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let theirs = try openGroup(ownPhoto: try XCTUnwrap(UIImagePNGRepresentation(picture)))
+        let screen = try XCTUnwrap(self.screen)
+        let chips = try shownChips(of: theirs, in: screen)
+        let faces = try XCTUnwrap(chips.chips.first).faces
+        XCTAssertEqual(faces.map { $0.isYou }, [true, false, false])
+        let photo = try XCTUnwrap(faces.first?.photo, "your face on the chip is your initials while you have a photo")
+        XCTAssertEqual(photo.size.width * photo.scale, 8, accuracy: 0.1)
+        XCTAssertEqual(faces.first?.style, .me(initials: AirInitials.from(try XCTUnwrap(faces.first).name)))
+        XCTAssertTrue(faces.dropFirst().allSatisfy { $0.photo == nil }, "a member who is no contact of yours shows a photo")
+        let tile = try XCTUnwrap(chips.shownFaces.first?.first)
+        XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: tile) === photo, "the chip draws your initials")
+        XCTAssertTrue(screen.reactionFace(for: ChatReactionsFormat.ownActor).photo === photo, "your photo was decoded again")
+
+        let table = try XCTUnwrap(screen.tableView)
+        let plate = try XCTUnwrap(chips.shownPlates.first)
+        screen.longPressOnGroupTable(HeldPress(at: plate.convert(CGPoint(x: plate.bounds.midX, y: plate.bounds.midY), to: table)))
+        let list = try presentedList()
+        XCTAssertTrue(list.rows.first?.face.photo === photo, "your row of the list is your initials")
+        list.loadViewIfNeeded()
+        let row = try XCTUnwrap(list.rowViews.first)
+        let rowTile = try XCTUnwrap(views(under: row).compactMap { $0 as? AirTileView }.first)
+        XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: rowTile) === photo, "your row of the list draws your initials")
+    }
+
+    /// KHANDAQ (task 60): without a photo of yours, your face is your own tile with your initials.
+    func testYourFaceIsYourInitialsWithoutAPhoto() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let chips = try shownChips(of: theirs, in: screen)
+        let you = try XCTUnwrap(chips.chips.first?.faces.first)
+        XCTAssertTrue(you.isYou)
+        XCTAssertNil(you.photo, "your face shows a photo you have not set")
+        XCTAssertEqual(you.style, .me(initials: AirInitials.from(you.name)))
+        let tile = try XCTUnwrap(chips.shownFaces.first?.first)
+        XCTAssertNil(GroupPhotoScreensTests.shownPhoto(in: tile))
+        XCTAssertEqual(GroupPhotoScreensTests.initials(in: tile), AirInitials.from(you.name))
+    }
+
     // MARK: - Helpers
+
+    /// You with the photo the test gives, as objcTox keeps it in the profile.
+    private final class PhotoUser: OCTSubmanagerUserMock {
+        var avatar: Data?
+
+        override func userAvatar() -> Data? {
+            return avatar
+        }
+    }
 
     /// A group with Amina and Bilal, a text of ours without reactions, and a text of Bilal's: Amina, you and Bilal chose
     /// 👍, four who left ❤️. KHANDAQ (MSG-46): with `times`, the entry of the times its row keeps after them.
-    private func openGroup(times: [String: Any]? = nil) throws -> OCTMessageAbstract {
+    /// KHANDAQ (task 60): with `ownPhoto`, your photo in the profile.
+    private func openGroup(times: [String: Any]? = nil, ownPhoto: Data? = nil) throws -> OCTMessageAbstract {
         let (chat, realmManager) = try group()
         for (peerId, name, key) in [(Int32(3), "Amina", aminaKey), (Int32(7), "Bilal", bilalKey)] {
             let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
@@ -2377,7 +2435,9 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
         try inOneWrite(realmManager) {
             theirs.reactionsJSON = String(data: json, encoding: .utf8)
         }
-        _ = try open(chat, realmManager, groups: OCTSubmanagerGroupsMock())
+        let user = PhotoUser()
+        user.avatar = ownPhoto
+        _ = try open(chat, realmManager, groups: OCTSubmanagerGroupsMock(), user: user)
         settle(for: 0.6)
         return theirs
     }

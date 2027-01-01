@@ -56,7 +56,14 @@ final class PeerPhotos
          * Your own avatar of the older chats and the profile: your photo, signed by its name, size and time, so a new
          * photo under the same name shows. Looked up at every bind, as before: a photo you set shows at once.
          */
-        OWN(null, 0L);
+        OWN(null, 0L),
+        /**
+         * KHANDAQ (task 60): your own tile among the members' (the faces of a reaction, the list of who reacted): your
+         * photo as Air's own tile signs it (ProfileTabAvatarHelper.OwnPhoto, by its content), so a read of the file,
+         * which moves its time, is no new photo. A scroll binds the same chips again and again: looked up once in 3 s
+         * at most, as a person is; a photo you set or removed shows at a bind after that.
+         */
+        YOU(null, 3_000L);
 
         /** The signature's start of a friend's photo; null for your own. */
         @Nullable
@@ -130,6 +137,13 @@ final class PeerPhotos
 
         /** The time this file in the encrypted store was written last. */
         long modified(String path);
+
+        /** KHANDAQ (task 60): your photo as Air's own tile shows it; null without one. */
+        @Nullable
+        default ProfileTabAvatarHelper.OwnPhoto you()
+        {
+            return ProfileTabAvatarHelper.ownPhoto();
+        }
     }
 
     static volatile Source SOURCE = new Source()
@@ -267,6 +281,11 @@ final class PeerPhotos
         try
         {
             final Source source = SOURCE;
+            if (kind == Kind.YOU)
+            {
+                final ProfileTabAvatarHelper.OwnPhoto you = source.you();
+                return you == null ? null : new Photo(you.path, you.signature);
+            }
             if (kind.own())
             {
                 final String path = source.ownPhoto();

@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -56,10 +57,20 @@ public class AirReactionWhoTest
         return key.toString();
     }
 
+    /** KHANDAQ (task 60): your photo as these tests give it; none unless a test says so. */
+    private AirReactionFacesTest.YourPhoto yourPhoto;
+
     @Before
     public void setUp()
     {
         context = AirReactionFacesTest.appContext();
+        yourPhoto = new AirReactionFacesTest.YourPhoto();
+    }
+
+    @After
+    public void tearDown()
+    {
+        yourPhoto.close();
     }
 
     private static List<String> listed(final String json)
@@ -182,6 +193,31 @@ public class AirReactionWhoTest
                                                                 new AirReactionWho.Row(personB, "Omen", "Omen", null));
         assertEquals(AirTileView.Kind.PERSON, ((AirTileView) theirs.getChildAt(0)).kind());
         assertEquals(AirTranscript.spokenName("Omen") + ", " + HEART, theirs.getContentDescription().toString());
+    }
+
+    /**
+     * KHANDAQ (task 60; design/DESIGN.md, Tiles): your row of the list of who reacted is your photo where you set one,
+     * and your initials without one; a member's row keeps their initials without the photo of a contact.
+     */
+    @Test
+    public void your_row_shows_your_photo_where_you_set_one()
+    {
+        final AirReactionWho.Person you = new AirReactionWho.Person(OWN, THUMB);
+        yourPhoto.photo = AirReactionFacesTest.YourPhoto.at("/own/me.png");
+        final ViewGroup yours = (ViewGroup) AirReactionWho.row(context, new AirReactionWho.Row(you, "You", "Y", null));
+        final AirTileView tile = (AirTileView) yours.getChildAt(0);
+        assertEquals(AirTileView.Kind.ME, tile.kind());
+        assertEquals("your row shows your initials while you have a photo", View.VISIBLE,
+                     tile.photoView().getVisibility());
+        final ViewGroup theirs = (ViewGroup) AirReactionWho.row(context, new AirReactionWho.Row(
+                new AirReactionWho.Person(A, HEART), "Omen", "Omen", null));
+        assertEquals(View.GONE, ((AirTileView) theirs.getChildAt(0)).photoView().getVisibility());
+
+        yourPhoto.photo = null;
+        yourPhoto.later();
+        final ViewGroup without = (ViewGroup) AirReactionWho.row(context, new AirReactionWho.Row(you, "You", "Y", null));
+        assertEquals("your row shows a photo you have removed", View.GONE,
+                     ((AirTileView) without.getChildAt(0)).photoView().getVisibility());
     }
 
     @Test

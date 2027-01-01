@@ -1091,6 +1091,45 @@ final class ChatBubbleUiHelper
         tile.showPhoto(shown);
     }
 
+    /**
+     * KHANDAQ (task 60; design/DESIGN.md, Tiles): your own tile among the members' (the faces of a reaction, the list
+     * of who reacted), already bound with your initials: your photo over it, at once when it was found before, and as
+     * PeerPhotos finds it off the main thread; your initials while you have none. A tile bound again since keeps what
+     * it shows (PeerPhotos.send).
+     */
+    static void show_own_photo(@Nullable final AirTileView tile)
+    {
+        if (tile == null)
+        {
+            return;
+        }
+        final PeerPhotos.Photo known = PeerPhotos.known(PeerPhotos.Kind.YOU, "");
+        show_own_tile_photo(tile, known);
+        PeerPhotos.send(tile.photoView(), PeerPhotos.Kind.YOU, "", known, photo -> show_own_tile_photo(tile, photo));
+    }
+
+    /** Your photo over your tile, cropped to it as Air's own tile is; null: your initials. */
+    private static void show_own_tile_photo(final AirTileView tile, @Nullable final PeerPhotos.Photo photo)
+    {
+        final ImageView view = tile.photoView();
+        if (photo == null)
+        {
+            try
+            {
+                GlideApp.with(view.getContext()).clear(view);
+            }
+            catch (Exception ignored)
+            {
+                // Glide refuses a screen that is going away.
+            }
+            view.setImageDrawable(null);
+            tile.showPhoto(false);
+            return;
+        }
+        show_peer_photo(view, photo, true);
+        tile.showPhoto(true);
+    }
+
     private static void fill_peer_avatar(final Context context, final String peerPubkey, final String peerName,
                                         final CircleImageView avatar, final int sizePx, final int fontSp,
                                         final boolean resizeLayout)

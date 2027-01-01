@@ -1482,6 +1482,8 @@ public final class DbSecretKeyStorage
     /**
      * After reinstall Samsung/Google may restore prefs with a Keystore blob that cannot be
      * decrypted on this device. Skip-mode users then see a password screen they never had.
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the copies are cleared and the first launch comes back only where
+     * no database is there; with one, nothing changes.
      */
     static boolean recoverInconsistentUnlockStateIfNeeded(final Context context)
     {
@@ -1518,16 +1520,19 @@ public final class DbSecretKeyStorage
             return false;
         }
 
-        Log.w(TAG, "recoverInconsistentUnlockState: orphaned keystore prefs after reinstall/restore");
-        clearOrphanedKeystoreEntries(context, prefs);
-
-        // Never send existing users back to first-run SetPassword — that can overwrite keys.
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): with the profile's database there, these copies are the only way
+        // into it: a later start whose Keystore gives its key again, or that reads the device copy on the phone that
+        // wrote it, opens it with them. Cleared, the database never opened again. They stay, and the start goes on
+        // to the sign-in page as it did after the clearing: never a first launch over an existing profile, which can
+        // overwrite keys.
         if (hasExistingUserDatabase(context))
         {
-            Log.w(TAG, "recoverInconsistentUnlockState: existing DB present, keeping PW_SET_SCREEN_DONE");
-            return true;
+            Log.w(TAG, "recoverInconsistentUnlockState: no copy opens the existing DB now, all kept");
+            return false;
         }
 
+        Log.w(TAG, "recoverInconsistentUnlockState: orphaned keystore prefs after reinstall/restore");
+        clearOrphanedKeystoreEntries(context, prefs);
         prefs.edit().putBoolean("PW_SET_SCREEN_DONE", false).commit();
         return true;
     }

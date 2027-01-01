@@ -67,6 +67,7 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.etiennelawlor.discreteslider.library.ui.DiscreteSlider;
 import com.google.speech.levelmeter.BarLevelDrawable;
@@ -1622,7 +1623,9 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         show_control(R.id.air_call_speaker_column, audio_speaker_button, !ringing);
         show_control(R.id.air_call_camera_switch_column, camera_switch_button, AirCallStage.cameraSwitchShown(ringing));
         show_camera_switch();
-        show_control(R.id.air_call_camera_column, camera_toggle_button, !ringing && !Callstate.audio_call);
+        // Flip (task 58): only where the device has a camera on each side; with one side there is none to turn to.
+        final boolean flip = !ringing && !Callstate.audio_call && CameraWrapper.cameraEachSide();
+        show_control(R.id.air_call_camera_column, camera_toggle_button, flip);
         // The expert button keeps its own visibility (PREF__X_misc_button_enabled); never while it rings.
         final View misc = findViewById(R.id.air_call_misc_column);
         if (misc != null)
@@ -2402,6 +2405,15 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
                     return;
                 }
 
+                // KHANDAQ (task 58): the screen coming back asks twice (onStart, onResume), picture in picture
+                // ending asks too: a camera that shows stays. Opened over, the camera held was taken away or the new
+                // one refused, and the new one never got its preview (doStartPreview).
+                if (CameraWrapper.getInstance().isRunning())
+                {
+                    pendingCameraOpen = false;
+                    return;
+                }
+
                 if (cameraSurfacePreview == null)
                 {
                     return;
@@ -2423,9 +2435,12 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
 
                 try
                 {
-                    active_camera_type = FRONT_CAMERA_USED;
+                    // KHANDAQ (task 58): the camera of the call as Flip left it, the front one as a call starts
+                    // (onCreate); the one that opened says which it is, since the camera asked for may not open.
                     CameraWrapper.camera_preview_size2 = null;
-                    CameraWrapper.getInstance().doOpenCamera(CallingActivity.this, true);
+                    CameraWrapper.getInstance().doOpenCamera(CallingActivity.this,
+                                                             active_camera_type != BACK_CAMERA_USED);
+                    active_camera_type = CameraWrapper.frontOpen() ? FRONT_CAMERA_USED : BACK_CAMERA_USED;
                     pendingCameraOpen = false;
                 }
                 catch (Exception e)
@@ -2898,31 +2913,48 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             @Override
             public void run()
             {
+                // KHANDAQ (task 58): the other camera, either way, the call going on. With no camera on that side the
+                // one there is stays; one that does not open (doOpenCamera) or shows nothing gives the call back the
+                // camera it had. Which camera is open says what the next Flip turns to. A Flip that could not turn
+                // says so briefly.
+                final boolean front = (active_camera_type != FRONT_CAMERA_USED);
+                if (!CameraWrapper.hasCamera(front))
+                {
+                    HelperGeneric.logI(TAG, "toggle_camera:no camera on that side:front=" + front);
+                    say_no_camera();
+                    return;
+                }
                 try
                 {
-                    CameraWrapper.getInstance().doStopCamera();
-
-                    if (active_camera_type == FRONT_CAMERA_USED)
+                    CameraWrapper.camera_preview_size2 = null;
+                    CameraWrapper.getInstance().doOpenCamera(CallingActivity.this, front);
+                    if ((!CameraWrapper.getInstance().isRunning()) && (CameraWrapper.frontOpen() == front))
                     {
-                        CameraWrapper.camera_preview_size2 = null;
-                        active_camera_type = BACK_CAMERA_USED;
-                        HelperGeneric.logI(TAG, "active_camera_type(8a)=" + active_camera_type);
-                        CameraWrapper.getInstance().doOpenCamera(CallingActivity.this, false);
-                    }
-                    else
-                    {
-                        CameraWrapper.camera_preview_size2 = null;
-                        active_camera_type = FRONT_CAMERA_USED;
-                        HelperGeneric.logI(TAG, "active_camera_type(8b)=" + active_camera_type);
-                        CameraWrapper.getInstance().doOpenCamera(CallingActivity.this, true);
+                        HelperGeneric.logI(TAG, "toggle_camera:the camera shows nothing:front=" + front);
+                        CameraWrapper.getInstance().doOpenCamera(CallingActivity.this, !front);
                     }
                 }
                 catch (Exception e)
                 {
                     HelperGeneric.logI(TAG, "toggle_camera:EE:" + e.getMessage());
                 }
+                if (CameraWrapper.mCamera != null)
+                {
+                    active_camera_type = CameraWrapper.frontOpen() ? FRONT_CAMERA_USED : BACK_CAMERA_USED;
+                }
+                HelperGeneric.logI(TAG, "toggle_camera:active_camera_type=" + active_camera_type);
+                if ((!CameraWrapper.getInstance().isRunning()) || (CameraWrapper.frontOpen() != front))
+                {
+                    say_no_camera();
+                }
             }
         });
+    }
+
+    /** KHANDAQ (task 58): a Flip that could not turn, said briefly in the words the chat has for no camera. */
+    private void say_no_camera()
+    {
+        ToastGate.show(this, getText(R.string.attach_no_camera), Toast.LENGTH_SHORT, ToastGate.Keep.LIFE);
     }
 
     // -------------------------------------------------------

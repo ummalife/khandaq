@@ -2353,7 +2353,12 @@ particular to Android, is listed here.
   never asked, the system asks and the call is answered after Allow; denied, the call is declined and
   one note says how to allow the microphone, with Open settings. A call never connects without sound,
   and Answer on a video call answers with sound only: their video still shows, and Camera is there for
-  ours.
+  ours. Since task 58 (01.01.2027) Flip, at the end of the top bar, turns to the other camera and back as
+  often as it is pressed while the call goes on: one camera at a time, the one asked for, else the one
+  before, so a Flip that cannot turn leaves the call with its picture and says so briefly in the words
+  the chat has for it ("No camera available"); Flip stands only where the phone has a camera on each
+  side; the camera chosen stays for the whole call, as the screen comes back and with Camera off and on,
+  and a new call starts on the front one; each camera's frames go at its own size (`CallCameraFlipTest`).
 - **You** opens from the "you" block as the profile tab, titled You as on iOS (it said Profile before
   build s3-19), without the flight of the tile into the QR card. Name and status are fields in place
   with the 128 and 1007 UTF-8 byte limits of toxcore (`AirUtf8Limit`); a line break typed or pasted

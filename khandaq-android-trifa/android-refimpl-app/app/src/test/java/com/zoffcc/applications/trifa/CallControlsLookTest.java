@@ -174,8 +174,10 @@ public class CallControlsLookTest
                                    + "                android:layout_gravity=\"end|center_vertical\">"));
         final String activity = read(JAVA + "CallingActivity.java");
         assertTrue(activity.contains("R.id.air_call_title_line, R.id.air_call_link_row, R.id.air_call_top_bar"));
-        assertTrue(activity.contains("show_control(R.id.air_call_camera_column, camera_toggle_button, "
-                                     + "!ringing && !Callstate.audio_call);"));
+        // Task 58: Flip only where the device has a camera on each side.
+        assertTrue(activity.contains("final boolean flip = !ringing && !Callstate.audio_call && "
+                                     + "CameraWrapper.cameraEachSide();"));
+        assertTrue(activity.contains("show_control(R.id.air_call_camera_column, camera_toggle_button, flip);"));
         assertTrue(activity.contains("camera_toggle_button.setOnClickListener(v -> {"));
         assertTrue(read(JAVA + "AirCallStageController.java").contains("if (shown(topBar))"));
         assertTrue(view(layout, "air_call_top_bar").contains("android:minHeight=\"@dimen/kq_size_call_top\""));

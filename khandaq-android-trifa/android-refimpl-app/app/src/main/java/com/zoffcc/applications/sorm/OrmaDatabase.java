@@ -568,12 +568,24 @@ public class OrmaDatabase
         return ret;
     }
 
+    /**
+     * Writes {@code new_version} as the version of the schema. KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): never
+     * lower than the version there, in orma_schema as in the highest version written (highest_db_version), which
+     * goes first: in a step, a failure after it takes it back with the rest of the step. Before, a released build
+     * wrote its own version over a newer one at every open (update_db), and the newer build, back, ran every step
+     * after it again. In a step, a version that was not written fails the step, as a statement of it would.
+     */
     public static void set_new_db_version(int new_version)
     {
         orma_global_sqlfreehand_lock.lock();
         try
         {
-            final String update_001 = "update orma_schema set db_version='" + new_version + "';";
+            if (new_version > highest_db_version())
+            {
+                run_multi_sql("PRAGMA user_version = " + new_version + ";");
+            }
+            final String update_001 = "update orma_schema set db_version='" + new_version
+                                      + "' where CAST(db_version AS INTEGER) < " + new_version + ";";
             run_multi_sql(update_001);
             // KHANDAQ (Q9, 22.12.2026): an orma_schema with no row, as a kill between the two statements that make it
             // leaves it (get_current_db_version), gets one; an update alone would keep no version there, ever.
@@ -585,6 +597,30 @@ public class OrmaDatabase
         {
             Log.i(TAG, "ERR:SNDBV:001:" + e2.getMessage());
             e2.printStackTrace();
+            if ((step_thread == Thread.currentThread()) && (step_failure == null))
+            {
+                step_failure = e2;
+            }
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the highest version of the schema written in this database, kept
+     * as PRAGMA user_version by set_new_db_version. The released builds before level C never write it (they read
+     * it only when orma_schema says 0, get_current_db_legacy_version), so it stays when one of them writes its
+     * own, lower version into orma_schema. Throws when it does not read.
+     */
+    static int highest_db_version() throws SQLException
+    {
+        orma_global_sqlfreehand_lock.lock();
+        try (PreparedStatement statement = sqldb.prepareStatement("PRAGMA user_version");
+             ResultSet rs = statement.executeQuery())
+        {
+            return rs.next() ? rs.getInt(1) : 0;
         }
         finally
         {
@@ -597,6 +633,12 @@ public class OrmaDatabase
         if (current_db_version < THIS_DB_SCHEMA_VERSION)
         {
             // KHANDAQ (Q9, 22.12.2026): a step failed; the version stays at the last step that went through
+            return current_db_version;
+        }
+        if (current_db_version > THIS_DB_SCHEMA_VERSION)
+        {
+            // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the database of a newer build keeps its version, and
+            // nothing is written: that build, back, runs none of its steps again
             return current_db_version;
         }
         set_new_db_version(THIS_DB_SCHEMA_VERSION);
@@ -1200,7 +1242,8 @@ public class OrmaDatabase
     /**
      * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): what init does with the schema of the database it opened, on sqldb:
      * the version read, the steps after it up to THIS_DB_SCHEMA_VERSION, the version written. Returns the version the
-     * database is at then. Taken out of init as it was, for the tests of the open.
+     * database is at then. Taken out of init, for the tests of the open. The version read is the higher of
+     * orma_schema and the highest version written (highest_db_version).
      */
     public static int open_schema()
     {
@@ -1209,6 +1252,23 @@ public class OrmaDatabase
         {
             // HINT: try to read "PRAGMA user_version" and see if there is some legacy value there
             current_db_schema_version = get_current_db_legacy_version();
+        }
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the higher of orma_schema and the highest version written: a
+        // released build before level C writes its own, lower version into orma_schema, and the steps after it
+        // would run again. One that does not read fails the open, nothing written, as orma_schema's does.
+        final int highest;
+        try
+        {
+            highest = highest_db_version();
+        }
+        catch (Exception e)
+        {
+            throw new IllegalStateException("ERR:CDBV:006:the highest version did not read: " + e.getMessage(), e);
+        }
+        if (highest > current_db_schema_version)
+        {
+            Log.i(TAG, "trifa:orma_schema says " + current_db_schema_version + ", the highest version " + highest);
+            current_db_schema_version = highest;
         }
         Log.i(TAG, "trifa:current_db_version=" + current_db_schema_version);
         if ((current_db_schema_version < 0) || (THIS_DB_SCHEMA_VERSION < 0))

@@ -165,11 +165,14 @@ jobs:
       # deploy may stage only Google Play's own APK of the release: one signer with the Play App Signing
       # certificate, no debug key, no automatic protection, the release's version. The guard is tried on
       # real APKs made and signed for the run where the runner has the Android SDK, and says so where not.
+      # KHANDAQ (01.01.2027): scripts/published_apks.py reads the signers of the APKs published on the site and on
+      # GitHub Releases, by ranges, after a release (docs/UPDATES.md 12.5); its tests serve APKs from this machine.
       - name: The site publishes no APK but the release's own, signed by Google Play
         run: |
           set -euo pipefail
           python3 scripts/site_apk.py --self-test
           python3 scripts/check-site-apk-guard.py
+          python3 scripts/published_apks.py --self-test
       # KHANDAQ (24.12.2026): a test profile of a release build joins Khandaq Community at its first start, and QA
       # scripts here installed one on emulators by default. Each install of a QA script now runs right after
       # scripts/qa-require-debug-apk.sh on the same APK, which takes a debug build only.

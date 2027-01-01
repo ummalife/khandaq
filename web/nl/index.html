@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/nl/changelog.html","level":{"critical":"Kritiek","important":"Belangrijk","medium":"Gemiddeld","low":"Laag"},"filter":{"critical":"Kritiek","important":"Belangrijk","medium":"Gemiddeld","low":"Laag","all":"Alle"},"partLevel":{"critical":"kritiek","important":"belangrijk","medium":"gemiddeld","low":"laag"},"platform":{"desktop":"Desktop","web":"Website","network":"Netwerk","infra":"Infrastructuur"},"filterGroup":"Wijzigingen per niveau tonen","commits":"Commits","nothing":"Geen enkele versie heeft wijzigingen op dit niveau.","failed":"Het overzicht van wijzigingen kan nu niet worden geladen.","fallback":"Releases op GitHub","count":"Wijzigingen: {total}","countParts":"Wijzigingen: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Getoonde versies: {n}.","generated":"Opgehaald uit de repository op {date}."},"stats":{"label":"Bezoekstatistieken","before":"We tellen bezoeken aan deze website met Yandex Metrica en Google Analytics, maar alleen als je dat toestaat. Dit heeft niets met de app te maken. Meer hierover lees je in het ","link":"privacybeleid","after":".","brief":"Yandex Metrica en Google Analytics toestaan op deze site? ","briefLink":"Meer info","accept":"Accepteren","decline":"Weigeren","href":"/nl/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/nl/#webpage","url":"https://khandaq.org/nl/","name":"Khandaq Messenger: privéchat via Tox, zonder telefoonnummer","inLanguage":"nl","dateModified":"2026-12-28","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/nl/#webpage","url":"https://khandaq.org/nl/","name":"Khandaq Messenger: privéchat via Tox, zonder telefoonnummer","inLanguage":"nl","dateModified":"2027-01-01","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -363,7 +363,7 @@
             <div class="chapter-body">
               <div class="chapter-text">
                 <p>Je profiel, contacten, geschiedenis en ontvangen bestanden staan in een database op je apparaat, en die kun je met een wachtwoord vergrendelen. Nergens anders bestaat een kopie.</p>
-                <p>Dat heeft twee kanten. Een vergeten wachtwoord kan door niemand worden gereset. En overstappen naar een nieuwe telefoon betekent: het profiel als bestand exporteren en het daar importeren. De ID en de contacten gaan mee, de chatgeschiedenis blijft achter. Een profiel draait op één apparaat tegelijk.</p>
+                <p>Dat heeft twee kanten. Een vergeten wachtwoord kan door niemand worden gereset. En overstappen naar een nieuwe telefoon betekent: het profiel als bestand daarheen meenemen. Een versleutelde back-up bevat het hele profiel, met de chats en bestanden, onder een wachtwoord dat je zelf kiest. Een profiel draait op één apparaat tegelijk.</p>
               </div>
               <div class="exhibit">
                 <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-nl-400.webp?v=9de7b92c27 400w, /assets/shots/profile-dark-nl-800.webp?v=afbadc6cda 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg?v=e0be518a9f" width="400" height="867" loading="lazy" decoding="async" alt="Je profiel op Android in het donkere thema: de naam, de status en de QR-code die anderen scannen om je toe te voegen."></picture>
@@ -590,7 +590,7 @@
                 <ol>
                   <li>Open <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq in Google Play</a>.</li>
                   <li>Tik op Installeren. Updates komen via Google Play.</li>
-                  <li>Heb je nog een oude build die buiten Google Play om is geïnstalleerd, of een debug-build? Exporteer je profiel, verwijder de oude app, installeer via Google Play en importeer het profiel. De ondertekeningssleutel is anders, dus de nieuwe app kan de oude niet ter plekke bijwerken.</li>
+                  <li>Heb je nog een testbuild of een oude, met een andere sleutel ondertekende APK? De nieuwe app kan de oude niet ter plekke bijwerken, en als je die verwijdert, worden de gegevens ervan gewist, dus maak eerst een versleutelde back-up in de oude app, via de instellingen ervan. Verwijder die daarna, installeer via Google Play en kies “Profiel van een ander apparaat overzetten”. Versies tot en met 0.2.11 zijn een aparte app en hoeven niet eerst te worden verwijderd.</li>
                 </ol>
               </div>
             </details>
@@ -600,7 +600,7 @@
                 <ol>
                   <li>Download <code>khandaq-android.apk</code> en de handtekening ervan, <code>khandaq-android.apk.sig</code>, en controleer ze op een computer zoals hierboven.</li>
                   <li>Open het bestand op de telefoon. De eerste keer vraagt Android je om installaties toe te staan vanuit de browser of het bestandsbeheer waarmee je het hebt geopend.</li>
-                  <li>Het is de app die via Google Play wordt geïnstalleerd, ondertekend met dezelfde sleutel: je kunt hem over een exemplaar uit Google Play heen installeren, je profiel blijft behouden en Google Play kan hem bijwerken. Over een testbuild heen meldt Android dat de app niet is geïnstalleerd: exporteer je profiel, verwijder de testbuild, installeer de APK en importeer het profiel.</li>
+                  <li>Het is de app die via Google Play wordt geïnstalleerd, ondertekend met dezelfde sleutel: je kunt hem over een exemplaar uit Google Play heen installeren, je profiel blijft behouden en Google Play kan hem bijwerken. Over een testbuild of een oude, met een andere sleutel ondertekende APK heen meldt Android dat de app niet is geïnstalleerd: maak eerst een versleutelde back-up in de oude app, verwijder die daarna, installeer de APK en kies “Profiel van een ander apparaat overzetten”.</li>
                   <li>Zonder Google-diensten wordt Khandaq niet via push gewekt: berichten komen binnen zolang de app op de achtergrond actief blijft. De app laat weten wanneer er een nieuwe versie is verschenen, en Bijwerken opent deze pagina.</li>
                 </ol>
               </div>
@@ -738,7 +738,7 @@
             </details>
             <details class="qa">
               <summary>Hoe zet ik mijn profiel over naar een nieuwe telefoon?</summary>
-              <div class="qa-body"><p>Exporteer je profiel op het oude apparaat en importeer het op het nieuwe; zo houd je dezelfde ID en contacten. Een profiel is bedoeld voor één actief apparaat tegelijk: hetzelfde profiel tegelijk op twee apparaten gebruiken wordt door het Tox-protocol niet ondersteund.</p></div>
+              <div class="qa-body"><p>Kies op het oude apparaat “Profiel exporteren” en daarna “Een versleutelde back-up maken”: het bestand bevat het hele profiel met de chats en bestanden, onder een wachtwoord dat je zelf kiest. Kies op het nieuwe bij het eerste opstarten “Profiel van een ander apparaat overzetten”. Het .tox-bestand, de andere optie daar, bevat alleen je ID en contacten. Een profiel is bedoeld voor één actief apparaat tegelijk: hetzelfde profiel tegelijk op twee apparaten gebruiken wordt door het Tox-protocol niet ondersteund.</p></div>
             </details>
             <details class="qa">
               <summary>Waar download ik Khandaq?</summary>

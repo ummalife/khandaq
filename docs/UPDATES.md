@@ -764,6 +764,9 @@ under the deploy lock. `/2` must be live before the first client release that re
 5. `KHANDAQ_STORE_STATE=/tmp/store-state.json scripts/deploy-site.sh`.
 6. The manifest and its signature are committed with the other `.sig` files (`khandaq-android.apk.sig` among them) in
    the post-release site pull request.
+7. Once the deploy is done and the release's files are on GitHub: `python3 scripts/published_apks.py` (section 12.6).
+   It exits 1 when the APK on khandaq.org, or an APK of any release on GitHub, is signed otherwise than by the Play
+   App Signing key alone, or cannot be read.
 
 ### 12.6 The APK on khandaq.org (SYS-07, 14.12.2026)
 
@@ -808,9 +811,20 @@ and the deploy published whatever stood in `dist/android`.
   ("App not installed"), and the person keeps the copy they have. Google Play offers its updates to a copy from
   khandaq.org as to its own. The first install from a browser asks once to allow installs from that browser. Without
   Google services no push wakes the app: messages arrive while its connection runs in the background (SYS-04).
+- **What is published** (01.01.2027). The guard decides before a deploy; `scripts/published_apks.py` reads, after a
+  release, the signers of the APK on khandaq.org and of every APK of every release on GitHub (the API's list, a
+  hundred releases a page). Of each it reads the APK Signing Block as the guard reads a file on disk
+  (`site_apk.signing_block_of`), by range requests from one byte to another: a few dozen kilobytes of each file,
+  never the whole of it, and never a range counted from the end, which GitHub's host of release files refuses. It
+  holds the signers to the guard's rule (`site_apk.signer_refusals`: v2 or v3, one signer in each block, the Play App
+  Signing certificate alone) and exits 1 when an APK is signed otherwise or cannot be read, or when the list of
+  releases does not come; it writes nothing. On 01.01.2027 it read the APK on khandaq.org and the 17 on GitHub, of
+  0.2.100 to 0.2.119: each signed v2 and v3 by the Play App Signing certificate alone.
 - **Tests.** `scripts/check-site-apk-guard.py` (real APKs made and signed for the run, the deploy's step in a scratch
   checkout, build-android-trifa.sh with a stand-in gradle), `site_apk.py --self-test`, the generator's self-test
-  (section 12.2), `check-deploy-checksums.py` with the APK among the downloads.
+  (section 12.2), `check-deploy-checksums.py` with the APK among the downloads, and `published_apks.py --self-test`
+  (APKs served from the machine that runs it as khandaq.org and GitHub serve them, and real ones signed for the run
+  where the Android SDK is).
 
 ## 13. Android in-app updates (Play Core)
 

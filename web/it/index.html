@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/it/changelog.html","level":{"critical":"Critico","important":"Importante","medium":"Medio","low":"Basso"},"filter":{"critical":"Critico","important":"Importante","medium":"Medio","low":"Basso","all":"Tutti"},"partLevel":{"critical":"critico","important":"importante","medium":"medio","low":"basso"},"platform":{"desktop":"Desktop","web":"Sito web","network":"Rete","infra":"Infrastruttura"},"filterGroup":"Mostra le modifiche per livello","commits":"Commit","nothing":"Nessuna versione ha modifiche di questo livello.","failed":"Al momento non è stato possibile caricare la cronologia delle versioni.","fallback":"Versioni su GitHub","count":"Modifiche: {total}","countParts":"Modifiche: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Versioni mostrate: {n}.","generated":"Ricavato dal repository in data {date}."},"stats":{"label":"Statistiche delle visite","before":"Contiamo le visite a questo sito con Yandex Metrica e Google Analytics, ma solo se lo consenti. Questo non riguarda l’app. Per i dettagli, consulta ","link":"l’informativa sulla privacy","after":".","brief":"Consenti Yandex Metrica e Google Analytics su questo sito? ","briefLink":"Dettagli","accept":"Accetta","decline":"Rifiuta","href":"/it/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/it/#webpage","url":"https://khandaq.org/it/","name":"Khandaq Messenger: chat privata su Tox, senza n. di telefono","inLanguage":"it","dateModified":"2026-12-28","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/it/#webpage","url":"https://khandaq.org/it/","name":"Khandaq Messenger: chat privata su Tox, senza n. di telefono","inLanguage":"it","dateModified":"2027-01-01","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -363,7 +363,7 @@
             <div class="chapter-body">
               <div class="chapter-text">
                 <p>Profilo, contatti, cronologia e file ricevuti sono conservati in un database sul tuo dispositivo, che puoi proteggere con una password. Non ne esiste una copia altrove.</p>
-                <p>Questo ha due facce. Una password dimenticata non può essere reimpostata da nessuno. E passare a un nuovo telefono significa esportare il profilo come file e importarlo lì: ID e contatti ti seguono, la cronologia delle chat no. Un profilo funziona su un solo dispositivo alla volta.</p>
+                <p>Questo ha due facce. Una password dimenticata non può essere reimpostata da nessuno. E passare a un nuovo telefono significa portare il profilo lì come file: un backup crittografato lo contiene tutto, con le sue chat e i suoi file, protetto da una password che scegli tu. Un profilo funziona su un solo dispositivo alla volta.</p>
               </div>
               <div class="exhibit">
                 <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-it-400.webp?v=4d3a100ea4 400w, /assets/shots/profile-dark-it-800.webp?v=1e1034665a 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg?v=e0be518a9f" width="400" height="867" loading="lazy" decoding="async" alt="Il tuo profilo su Android, nel tema scuro: il nome, lo stato e il codice QR che gli altri scansionano per aggiungerti."></picture>
@@ -590,7 +590,7 @@
                 <ol>
                   <li>Apri <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq su Google Play</a>.</li>
                   <li>Tocca Installa. Gli aggiornamenti arrivano tramite Google Play.</li>
-                  <li>Vieni da una vecchia build installata manualmente o di debug? Esporta il profilo, disinstalla la vecchia app, installa da Google Play e importa il profilo. La chiave di firma è diversa, quindi la nuova app non può aggiornare direttamente quella vecchia.</li>
+                  <li>Vieni da una build di test o da un vecchio APK firmato con un’altra chiave? La nuova app non può aggiornare direttamente quella vecchia, e rimuoverla ne cancella i dati, quindi prima crea un backup crittografato nella vecchia app, dalle sue impostazioni. Poi rimuovila, installa da Google Play e scegli “Trasferisci un profilo da un altro dispositivo”. Le versioni fino alla 0.2.11 sono un’app separata e non occorre rimuoverle prima.</li>
                 </ol>
               </div>
             </details>
@@ -600,7 +600,7 @@
                 <ol>
                   <li>Scarica <code>khandaq-android.apk</code> e la sua firma, <code>khandaq-android.apk.sig</code>, e verificali su un computer come mostrato sopra.</li>
                   <li>Apri il file sul telefono. La prima volta, Android ti chiede di consentire le installazioni dal browser o dal file manager con cui l’hai aperto.</li>
-                  <li>È l’app che Google Play installa, firmata con la stessa chiave: si installa sopra una copia da Google Play e mantiene il tuo profilo, e Google Play può aggiornarla. Sopra una build di test, Android segnala che l’app non è stata installata: esporta il profilo, rimuovi la build di test, installa l’APK e importa il profilo.</li>
+                  <li>È l’app che Google Play installa, firmata con la stessa chiave: si installa sopra una copia da Google Play e mantiene il tuo profilo, e Google Play può aggiornarla. Sopra una build di test o un vecchio APK firmato con un’altra chiave, Android segnala che l’app non è stata installata: crea prima un backup crittografato nella vecchia app, poi rimuovila, installa l’APK e scegli “Trasferisci un profilo da un altro dispositivo”.</li>
                   <li>Senza i servizi Google, nessun push risveglia Khandaq: i messaggi arrivano finché l’app resta in esecuzione in background. L’app ti avvisa quando esce una nuova versione, e Aggiorna apre questa pagina.</li>
                 </ol>
               </div>
@@ -738,7 +738,7 @@
             </details>
             <details class="qa">
               <summary>Come trasferisco il mio profilo su un nuovo telefono?</summary>
-              <div class="qa-body"><p>Esporta il profilo sul vecchio dispositivo e importalo su quello nuovo: così mantieni lo stesso ID e gli stessi contatti. Un profilo è pensato per un solo dispositivo attivo alla volta: usare lo stesso profilo su due dispositivi contemporaneamente non è supportato dal protocollo Tox.</p></div>
+              <div class="qa-body"><p>Sul vecchio dispositivo, scegli “Esporta profilo”, poi “Crea un backup crittografato”: il file contiene tutto il profilo con le sue chat e i suoi file, protetto da una password che scegli tu. Su quello nuovo, al primo avvio, scegli “Trasferisci un profilo da un altro dispositivo”. Il file .tox, l’altra opzione disponibile lì, contiene solo il tuo ID e i tuoi contatti. Un profilo è pensato per un solo dispositivo attivo alla volta: usare lo stesso profilo su due dispositivi contemporaneamente non è supportato dal protocollo Tox.</p></div>
             </details>
             <details class="qa">
               <summary>Dove scarico Khandaq?</summary>

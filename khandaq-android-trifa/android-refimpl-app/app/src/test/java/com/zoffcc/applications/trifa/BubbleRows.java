@@ -6,6 +6,7 @@ import android.graphics.Rect;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AnimationUtils;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
@@ -113,10 +114,17 @@ final class BubbleRows
      * The screen draws a frame every 16 ms of the clock that {@link #frames} moves, as a phone does, so that a test
      * sees an animation on its way. Left as it is, Robolectric's choreographer moves the clock by itself for each
      * frame asked for, and an animation runs to its end within one frame. Robolectric puts it back after each test.
+     * KHANDAQ (01.01.2027, APP-13): it does not put back the clock of animations (AnimationUtils), which a thread keeps
+     * for itself and never turns back: within a frame it gives the later of the frame's time and the last time it gave
+     * outside a frame. As Robolectric's clock starts at 100 ms again for each test, a test before that read that clock
+     * late left it ahead of this one's, and each frame here read that same time until this test's clock passed it: a
+     * glide of a list stood still (ReplyCaptionLightTest after LinkCardSpokenTest and NewContactVerdictSpokenTest in
+     * one JVM, the clock left at 6501 ms). A test on the clock of frames starts with that clock new.
      */
     static void framesOnTheClock()
     {
         ShadowChoreographer.setPaused(true);
         ShadowChoreographer.setFrameDelay(FRAME);
+        ReflectionHelpers.<ThreadLocal<?>>getStaticField(AnimationUtils.class, "sAnimationState").remove();
     }
 }

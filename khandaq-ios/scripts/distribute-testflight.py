@@ -6,16 +6,19 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 import jwt
 
 BUNDLE_ID = "org.khandaq.messenger"
 CONFIG_PATH = os.path.expanduser("~/.appstoreconnect/config")
+STORE_SCHEMA = Path(__file__).resolve().parents[2] / "tools" / "keep-history" / "check_store_schema.py"
 POLL_INTERVAL_SEC = 30
 POLL_TIMEOUT_SEC = 30 * 60
 TARGETED_GROUP_NAME = "Khandaq Alpha"
@@ -149,6 +152,51 @@ def wait_until_valid(config: dict[str, str], build_id: str) -> dict:
             raise SystemExit(f"Build processing failed: {state}")
         time.sleep(POLL_INTERVAL_SEC)
     raise SystemExit("Timed out waiting for build processing")
+
+
+def app_store_build(config: dict[str, str], app_id: str) -> int | None:
+    """The build the App Store sells: the highest build of the versions App Store Connect says are for sale."""
+    response = api(
+        config,
+        "GET",
+        f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=IOS&filter[appStoreState]=READY_FOR_SALE"
+        "&limit=200&include=build&fields[builds]=version",
+    )
+    numbers = [
+        int(item["attributes"]["version"])
+        for item in response.get("included", [])
+        if item.get("type") == "builds" and str(item.get("attributes", {}).get("version", "")).isdigit()
+    ]
+    return max(numbers) if numbers else None
+
+
+def refuse_unless_testers_may_have(config: dict[str, str], app_id: str, build_number: str) -> None:
+    """KHANDAQ (docs/KEEP-HISTORY.md, "Releases"): testers get no build whose schema is above that of the build the App
+    Store sells while that build moves a newer database aside: installed over the TestFlight build, it would start with an
+    empty database. check_store_schema.py --testers decides by the records and the build App Store Connect names."""
+    command = [sys.executable, "-I", str(STORE_SCHEMA), "--testers", str(build_number)]
+    store = app_store_build(config, app_id)
+    if store is not None:
+        command += ["--store-build", str(store)]
+    if subprocess.run(command).returncode != 0:
+        raise SystemExit(f"build {build_number} is not given to testers, and nothing was changed: see the line above")
+
+
+def refuse_internal_group_with_every_build(config: dict[str, str], app_id: str) -> None:
+    """KHANDAQ (docs/KEEP-HISTORY.md, "Releases"): a build uploaded for the App Store alone (APP_STORE_FIRST=1 of
+    upload-testflight.sh) reaches no tester only while no internal group gets every build by itself."""
+    groups = api(config, "GET", f"/v1/apps/{app_id}/betaGroups?limit=50").get("data", [])
+    every = [
+        group["attributes"].get("name") or group["id"]
+        for group in groups
+        if group["attributes"].get("isInternalGroup") and group["attributes"].get("hasAccessToAllBuilds")
+    ]
+    if every:
+        raise SystemExit(
+            f"internal group {', '.join(every)} gets every build by itself: a build for the App Store alone would reach "
+            "its testers, so nothing is uploaded"
+        )
+    print("internal groups: none gets every build by itself")
 
 
 def assign_to_groups(config: dict[str, str], app_id: str, build_id: str, group_ids: list[str] | None = None) -> None:
@@ -389,6 +437,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Distribute Khandaq TestFlight build")
     parser.add_argument("delivery_uuid", nargs="?", help="Delivery UUID from altool upload")
     parser.add_argument("--testers", help="Comma-separated tester emails")
+    parser.add_argument("--check-internal-groups", action="store_true",
+                        help="Only check that no internal group gets every build by itself (APP_STORE_FIRST=1)")
     return parser.parse_args()
 
 
@@ -402,11 +452,15 @@ def main() -> None:
     ]
     config = load_config()
     app_id = resolve_app_id(config)
+    if args.check_internal_groups:
+        refuse_internal_group_with_every_build(config, app_id)
+        return
 
     build = find_build(config, app_id, delivery_uuid)
     build_id = build["id"]
     build_number = build["attributes"]["version"]
     print(f"Target build: {build_number} ({build_id})")
+    refuse_unless_testers_may_have(config, app_id, build_number)
 
     if build["attributes"].get("processingState") != "VALID":
         build = wait_until_valid(config, build_id)

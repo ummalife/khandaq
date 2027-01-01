@@ -157,6 +157,11 @@ public class OrmaDatabase
      * transaction. A kill counts nothing: it leaves no failure seen, and SQLite rolls the step back.
      */
     private static final String STEP_FAILED_TABLE = "orma_schema_failed_step";
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the first schema of Khandaq, of 0.2.0-beta.1, whose step added
+     * Filetransfer.transfer_start_ts: a profile Khandaq made has that column.
+     */
+    static final int FIRST_KHANDAQ_SCHEMA = 10242;
 
     public static Connection getSqldb()
     {
@@ -1265,7 +1270,8 @@ public class OrmaDatabase
      * the version read, the steps after it up to THIS_DB_SCHEMA_VERSION, the version written. Returns the version the
      * database is at then. Taken out of init, for the tests of the open. The version read is the higher of
      * orma_schema and the highest version written (highest_db_version). A step that does not go through stops it:
-     * it throws (run_schema_steps), as init does then.
+     * it throws (run_schema_steps), as init does then. A profile of Khandaq that says no version opens from
+     * FIRST_KHANDAQ_SCHEMA (khandaq_profile_without_version).
      */
     public static int open_schema()
     {
@@ -1291,6 +1297,11 @@ public class OrmaDatabase
         {
             Log.i(TAG, "trifa:orma_schema says " + current_db_schema_version + ", the highest version " + highest);
             current_db_schema_version = highest;
+        }
+        if ((current_db_schema_version == 0) && khandaq_profile_without_version())
+        {
+            Log.i(TAG, "trifa:no version over the rows of a profile of Khandaq: from " + FIRST_KHANDAQ_SCHEMA);
+            current_db_schema_version = FIRST_KHANDAQ_SCHEMA;
         }
         Log.i(TAG, "trifa:current_db_version=" + current_db_schema_version);
         if ((current_db_schema_version < 0) || (THIS_DB_SCHEMA_VERSION < 0))
@@ -1801,6 +1812,31 @@ public class OrmaDatabase
             }
         }
         return null;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): whether a database that says no version is a profile of Khandaq:
+     * its tables hold rows, and Filetransfer has the column of FIRST_KHANDAQ_SCHEMA. It opens from that version, the
+     * steps after it being repeatable (repeatable_step_sql), and keeps its rows. Before, the steps from 0 refused it
+     * and the profile did not open. Rows without that column are no profile of Khandaq: the steps from 0 refuse them
+     * (refuse_steps_over_rows). Throws when the tables do not read.
+     */
+    private static boolean khandaq_profile_without_version()
+    {
+        orma_global_sqlfreehand_lock.lock();
+        try
+        {
+            return (table_with_rows() != null) && step_finds(STEP_COLUMN_SQL, "Filetransfer", "transfer_start_ts");
+        }
+        catch (SQLException e)
+        {
+            throw new IllegalStateException("ERR:CDBV:007:no version, and the tables did not read: " + e.getMessage(),
+                                            e);
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
     }
 
     /** Whether the query finds a row, on sqldb: inside the transaction of the step. */

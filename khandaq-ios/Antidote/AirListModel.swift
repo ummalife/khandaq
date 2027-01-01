@@ -614,9 +614,11 @@ struct AirEntry: Equatable {
         return kind == .group && isPinned
     }
 
-    /// KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark of our last message the row shows and says.
+    /// KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): the mark of our last message the row shows and VoiceOver says:
+    /// before the words of a message only. A line that shows a draft or typing has none, as on the desktop: nothing of
+    /// a draft went anywhere, and typing is theirs; a hint has no message.
     var shownDelivery: AirDelivery? {
-        return lastDelivery
+        return previewStyle == .message ? lastDelivery : nil
     }
 
     /// KHANDAQ (PRS-03, O5, the owner's task 36; docs/DESIGN-online-badge.md section 4): the section of the row,

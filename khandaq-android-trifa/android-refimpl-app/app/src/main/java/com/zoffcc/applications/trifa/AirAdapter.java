@@ -806,13 +806,15 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             time.setVisibility(hasTime ? View.VISIBLE : View.GONE);
             time.setTextColor(AirUi.color(context, fresh ? R.color.kq_accent : R.color.kq_ink_2));
 
-            final boolean hasDelivery = next.lastDelivery != null;
+            // KHANDAQ (task 59, docs/CHATLIST-LINE.md rule 14): before the words of a message only.
+            final AirModel.Delivery mark = next.shownDelivery();
+            final boolean hasDelivery = mark != null;
             if (hasDelivery)
             {
                 delivery.setVisibility(View.VISIBLE);
                 final int icon;
                 final int tint;
-                switch (next.lastDelivery)
+                switch (mark)
                 {
                     case TRANSIT:
                         // The kit's "on its way" (COORDINATION icons): clock-3, as the flag of the row.

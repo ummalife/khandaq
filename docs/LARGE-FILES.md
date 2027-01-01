@@ -1053,6 +1053,9 @@ rule 5 there), by the rules above.
   section 2).
 - They end with the file's row, by its auto-delete end.
 - A record that withholds its tail brings no caption: a BEGIN of the file that brings that tail does.
+- A restore of a backup that carries the caption of a member's file with its marks (The mark, below) writes its rows
+  once, as they were: a later BEGIN or record of the file with the same tail writes nothing again, and the author's
+  proves the rows the restore wrote, those nothing proved too.
 
 **Replies, reactions, deletes.** The rows of such a caption have no message id of their own (0): they never went as
 messages.
@@ -1082,6 +1085,15 @@ BEGIN went: the SHA-256 of the bytes it went in, or "" when it went as texts, di
 keeps those bytes in `g_opts`, under `kqfcap:` and the id of the file's row, and every BEGIN of the file carries
 them, but for a file a restore left with the hash and none of them (One way a file, above). The rows of a caption
 that did not go keep the id of their file's row as well.
+
+A backup carries the mark of the caption of a member's file too (01.01.2027): on the line of the file the hash of the
+bytes its caption came in (`captionTail`), and on the line of each row of that caption the line of its file
+(`captionOf`, docs/PROFILE-BACKUP.md 4.7); each row keeps the author it names, a row nothing proved with
+`"unconfirmed"`. A restore keeps the hash on the file's row and gives each row the mark of its file's row, the file of
+the same member: the rows stand under the file as before, a reply to the file quotes its label alone, a delete of the
+file takes them, no serve sends them, and a later BEGIN or record with the same tail writes nothing again (Taking it,
+above). Android writes and restores these keys while the switch of the fields is on; with it off, a backup and the rows
+are as before. iOS and the desktop leave them out of a restore.
 
 **Not sent.** Under the words of a caption of ours that did not go with its file, in the bubble of its file or of its
 album, stand the mark of a message that did not go and its word, "not sent"; the file keeps its own mark. A screen

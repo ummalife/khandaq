@@ -94,6 +94,152 @@ class AirProfileAccessTests: XCTestCase {
         XCTAssertEqual(details, "org.example.Other 7")
     }
 
+    // MARK: A database this version does not open (docs/KEEP-HISTORY.md)
+
+    func testADatabaseANewerVersionWroteIsToldInItsOwnWords() {
+        let newer = failure(.databaseNewerThanApp)
+        let details = "\(kOCTManagerErrorDomain) \(OCTManagerInitError.databaseNewerThanApp.rawValue)"
+        XCTAssertEqual(newer, .newerThanApp(details: details))
+        XCTAssertEqual(newer.text, String(localized: "keep_newer_body"))
+        XCTAssertNotEqual(newer.text, "keep_newer_body", "the words are not in the app")
+        XCTAssertNotNil(newer.details)
+        XCTAssertNotEqual(newer, .wrongPassword)
+    }
+
+    func testADatabaseThatCannotBeReachedNowAsksToTryAgain() {
+        let unavailable = failure(.databaseUnavailable)
+        guard case .other(let title, let message, let details) = unavailable else {
+            return XCTFail("a database that cannot be reached now is \(unavailable)")
+        }
+        XCTAssertEqual(title, String(localized: "air_signin_failed_title"))
+        XCTAssertEqual(message, String(localized: "error_try_again_message"))
+        XCTAssertEqual(details, "\(kOCTManagerErrorDomain) \(OCTManagerInitError.databaseUnavailable.rawValue)")
+        XCTAssertEqual(OCTManagerInitError.databaseUnavailable.strings().message,
+                       String(localized: "error_try_again_message"))
+        XCTAssertEqual(OCTManagerInitError.databaseNewerThanApp.strings().message, String(localized: "keep_newer_body"))
+    }
+
+    /// A history key goes with no history beside it only: while a copy of the history lies beside the database, kept
+    /// aside or taken back, the key that opens it stays.
+    func testTheKeyOfAHistoryStaysWhileACopyOfItIsBesideIt() throws {
+        let folder = try makeFolder()
+        let configuration = try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path))
+        let storage = configuration.fileStorage
+        let copy = storage.pathForDatabase + ".kept-20270101T102030Z"
+        try Data([1, 2, 3]).write(to: URL(fileURLWithPath: storage.pathForDatabaseEncryptionKey))
+        try Data([4, 5, 6]).write(to: URL(fileURLWithPath: copy))
+
+        ProfileOpening.removeKeyWithoutHistory(configuration)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: storage.pathForDatabaseEncryptionKey),
+                      "the key of a history kept aside went")
+
+        try FileManager.default.removeItem(atPath: copy)
+        ProfileOpening.removeKeyWithoutHistory(configuration)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: storage.pathForDatabaseEncryptionKey),
+                       "a key with no history at all stayed")
+    }
+
+    /// The tries of taking a copy of the history back stop before the app forgets the profile it signs in to
+    /// (LaunchRecovery): a copy whose taking back ended the app at every start is left at the third start, with two
+    /// failed starts before it, and every start after that ends.
+    func testTakingHistoryBackStopsTryingBeforeTheAppForgetsTheProfile() throws {
+        let folder = try makeFolder()
+        let copy = folder.appendingPathComponent("database.kept-20270101T102030Z").path
+        XCTAssertLessThan(kOCTKeepHistoryMaxUnfinishedAttempts, LaunchRecovery.maxConsecutiveFailedLaunches)
+
+        var failedStarts = 0
+        var lastStartEnded = true
+        var left = 0
+        for start in 1 ... 6 {
+            // LaunchRecovery.prepareForLaunch: a start before that did not end is one more failed start.
+            if !lastStartEnded {
+                failedStarts += 1
+            }
+            XCTAssertLessThan(failedStarts, LaunchRecovery.maxConsecutiveFailedLaunches,
+                              "start \(start): the profile is forgotten")
+            if OCTKeepHistory.beginAttempt(forCopyAtPath: copy, build: "143060") {
+                // The taking back ends the app, its try not ended.
+                lastStartEnded = false
+            }
+            else {
+                // The copy is left; the start ends (LaunchRecovery.markLaunchCompleted).
+                left += 1
+                lastStartEnded = true
+                failedStarts = 0
+            }
+        }
+        XCTAssertEqual(left, 4)
+        XCTAssertTrue(OCTKeepHistory.beginAttempt(forCopyAtPath: copy, build: "143061"), "the next build does not try")
+        OCTKeepHistory.endAttempt(forCopyAtPath: copy)
+    }
+
+    /// The screen of a profile a newer version wrote: what happened and what to do, the version of this app, Update on
+    /// the ink button, and Close. As it shows, the start is marked as ended, as the sign-in page marks it.
+    func testTheScreenOfANewerDatabaseSaysSoOffersTheUpdateAndEndsTheStart() throws {
+        let defaults = UserDefaults.standard
+        let inProgressKey = "org.khandaq.messenger.launch-in-progress"
+        let failCountKey = "org.khandaq.messenger.launch-fail-count"
+        let before = (defaults.object(forKey: inProgressKey), defaults.object(forKey: failCountKey))
+        defer {
+            defaults.set(before.0, forKey: inProgressKey)
+            defaults.set(before.1, forKey: failCountKey)
+        }
+        defaults.set(true, forKey: inProgressKey)
+        defaults.set(1, forKey: failCountKey)
+
+        let screen = AirKeepNewerController(shortVersion: "1.4.46")
+        var updates = 0
+        var closes = 0
+        screen.onUpdate = { failed in
+            updates += 1
+            failed("TestFlight")
+        }
+        screen.onClose = {
+            closes += 1
+        }
+        screen.loadViewIfNeeded()
+        screen.viewDidAppear(false)
+        XCTAssertFalse(defaults.bool(forKey: inProgressKey), "the start is not marked as ended")
+        XCTAssertEqual(defaults.integer(forKey: failCountKey), 0)
+
+        let words = labels(in: screen.view)
+        XCTAssertTrue(words.contains(String(localized: "update_title_required")), "\(words)")
+        XCTAssertTrue(words.contains(String(localized: "keep_newer_body")), "\(words)")
+        XCTAssertTrue(words.contains { $0.contains("1.4.46") }, "\(words)")
+
+        screen.updateButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(updates, 1)
+        XCTAssertEqual(screen.note.text, String(localized: "update_store_failed", "TestFlight"))
+        XCTAssertFalse(screen.note.isHidden)
+        screen.closeButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(closes, 1)
+    }
+
+    /// What the chat list says once of the history of the profile: kept aside, or back in the chats; nothing else.
+    func testTheChatListSaysWhatBecameOfTheHistoryInItsOwnWords() {
+        XCTAssertEqual(KeepNotice.text(for: kOCTKeepHistoryNoticeKept), String(localized: "keep_kept_notice"))
+        XCTAssertEqual(KeepNotice.text(for: kOCTKeepHistoryNoticeRestored), String(localized: "keep_restored_notice"))
+        XCTAssertNotEqual(KeepNotice.text(for: kOCTKeepHistoryNoticeKept), "keep_kept_notice",
+                          "the words are not in the app")
+        XCTAssertNil(KeepNotice.text(for: nil))
+        XCTAssertNil(KeepNotice.text(for: "other"))
+    }
+
+    /// The chat list takes the notice of the profile as it appears, once, and shows it in the app, never as a
+    /// notification of the system.
+    func testTheChatListTakesTheNoticeAsItAppears() throws {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Antidote")
+        let list = try String(contentsOf: app.appendingPathComponent("ChatListController.swift"), encoding: .utf8)
+        let appeared = try XCTUnwrap(list.range(of: "override func viewDidAppear("))
+        let next = try XCTUnwrap(list.range(of: "override func viewWillDisappear(",
+                                            range: appeared.upperBound..<list.endIndex))
+        XCTAssertTrue(list[appeared.upperBound..<next.lowerBound].contains("KeepNotice.show("))
+        let notice = try String(contentsOf: app.appendingPathComponent("AirUpdateWindow.swift"), encoding: .utf8)
+        XCTAssertTrue(notice.contains("takeKeepNotice()"))
+        XCTAssertFalse(notice.contains("UNUserNotificationCenter"))
+    }
+
     // MARK: A profile file before it is moved in
 
     func testAPlainSaveShowsItsNameAndId() throws {
@@ -409,6 +555,18 @@ class AirProfileAccessTests: XCTestCase {
         let tox = try OCTTox(options: options, savedData: nil)
         try tox.setNickname(name)
         return (tox.save(), tox.userAddress)
+    }
+
+    /// The words of every label under `view`.
+    private func labels(in view: UIView) -> [String] {
+        var words: [String] = []
+        if let label = view as? UILabel, let text = label.text {
+            words.append(text)
+        }
+        for subview in view.subviews {
+            words += labels(in: subview)
+        }
+        return words
     }
 
     private func makeFolder() throws -> URL {

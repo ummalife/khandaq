@@ -138,4 +138,11 @@
  */
 - (void)setReplyHeader:(NSString *)replyHeader onSavedFileMessage:(OCTMessageAbstract *)message;
 
+/**
+ * KHANDAQ (docs/KEEP-HISTORY.md): what the chat list says once about the history of the profile, then forgets: the
+ * history did not open and was kept aside (kOCTKeepHistoryNoticeKept), or a copy kept aside is back in the chats
+ * (kOCTKeepHistoryNoticeRestored); nil when there is nothing to say.
+ */
+- (nullable NSString *)takeKeepNotice;
+
 @end

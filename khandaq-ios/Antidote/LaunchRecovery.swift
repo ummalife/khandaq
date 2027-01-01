@@ -10,7 +10,9 @@ enum LaunchRecovery {
     private static let failCountKey = "org.khandaq.messenger.launch-fail-count"
     // KHANDAQ (#5): only wipe the saved session after several consecutive incomplete launches (a real
     // crash LOOP). A single transient crash during launch must NOT log the user out / drop the profile.
-    private static let maxConsecutiveFailedLaunches = 3
+    // KHANDAQ (docs/KEEP-HISTORY.md): a start that takes a copy of the history back stops trying it after two that did
+    // not end (kOCTKeepHistoryMaxUnfinishedAttempts), before this count is reached (AirProfileAccessTests).
+    static let maxConsecutiveFailedLaunches = 3
 
     static func prepareForLaunch() {
         recoverFromPreviousCrashIfNeeded()

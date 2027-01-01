@@ -1031,7 +1031,10 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertTrue(try source("UpdateFlow.swift").contains("systemQuestion: systemQuestionThisVisit)"))
     }
 
-    func testUpdateOnTestFlightFallsBackToTheAppStorePageAndSaysWhenNeitherOpens() {
+    /// KHANDAQ (docs/KEEP-HISTORY.md, D10): on the TestFlight channel Update opens the TestFlight app only: the App
+    /// Store may have an older version, which does not open a profile a build of TestFlight wrote. When TestFlight
+    /// does not open, the words say to open it.
+    func testUpdateOnTestFlightNeverOpensTheAppStoreAndSaysWhenTestFlightDoesNotOpen() {
         let flow = UpdateFlow(check: check())
         flow.busy = {
             return false
@@ -1045,9 +1048,47 @@ final class UpdateCheckTests: XCTestCase {
         flow.update(channel: UpdatePolicy.testFlight) { store in
             failedStore = store
         }
-        XCTAssertEqual(opened, [UpdateCheck.testFlightURL, UpdateCheck.appStoreURL],
-                       "the TestFlight app, then the App Store page, never the public TestFlight invitation")
+        XCTAssertEqual(opened, [UpdateCheck.testFlightURL],
+                       "the TestFlight app only: never the App Store page, never the public TestFlight invitation")
+        XCTAssertEqual(failedStore, UpdateFlow.testFlightName)
+        XCTAssertEqual(UpdateFlow.testFlightName, "TestFlight")
+
+        // The App Store channel opens the App Store page, and says when it does not open.
+        opened = []
+        failedStore = nil
+        flow.update(channel: UpdatePolicy.appStore) { store in
+            failedStore = store
+        }
+        XCTAssertEqual(opened, [UpdateCheck.appStoreURL])
         XCTAssertEqual(failedStore, UpdateFlow.appStoreName)
+    }
+
+    /// KHANDAQ (docs/KEEP-HISTORY.md, D1): Update on the screen of a database a newer version wrote opens the
+    /// TestFlight app although no profile is open, which holds Update everywhere else (UpdateBusy: the sign-in pages),
+    /// and says so when TestFlight does not open.
+    func testUpdateOnTheScreenOfANewerDatabaseOpensTestFlightWithNoProfileOpen() {
+        let flow = UpdateFlow(check: check())
+        flow.busy = {
+            return true
+        }
+        var opened: [URL] = []
+        flow.opener = { url, done in
+            opened.append(url)
+            done(false)
+        }
+        var closes = 0
+        let screen = AirKeepNewerController.make(flow: flow) {
+            closes += 1
+        }
+        screen.loadViewIfNeeded()
+        screen.updateButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(opened, [UpdateCheck.testFlightURL], "the TestFlight app only, at once")
+        XCTAssertEqual(screen.note.text, String(localized: "update_store_failed", UpdateFlow.testFlightName))
+        XCTAssertFalse(screen.note.isHidden)
+        flow.update(channel: UpdatePolicy.testFlight, failed: nil)
+        XCTAssertEqual(opened.count, 1, "Update of the window still waits while something holds it")
+        screen.closeButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(closes, 1)
     }
 
     func testTheWindowsTurnUpdateOffWhileBusyAndTheRequiredScreenOffersContinueAfterAFailure() throws {

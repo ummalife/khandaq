@@ -322,6 +322,43 @@ final class AirUpdateRequiredController: AirScrollController {
 }
 
 /**
+ KHANDAQ (docs/KEEP-HISTORY.md, D1): the screen of a profile whose database a newer version of the app wrote.
+ */
+final class AirKeepNewerController: AirScrollController {
+    /// Update was pressed; failed(store) tells that the store did not open.
+    var onUpdate: ((_ failed: @escaping (String) -> Void) -> Void)?
+    /// Close was pressed.
+    var onClose: (() -> Void)?
+
+    let shortVersion: String
+    let updateButton = AirButton(style: .ink, title: String(localized: "update_update"))
+    let note = AirKit.note("")
+    let closeButton = AirButton(style: .normal, title: String(localized: "qr_close_button"))
+
+    init(shortVersion: String) {
+        self.shortVersion = shortVersion
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The screen, its Update opening the store through `flow`, its Close calling `closed`.
+    static func make(flow: UpdateFlow = .shared, closed: (() -> Void)? = nil) -> AirKeepNewerController {
+        return AirKeepNewerController(shortVersion: UpdateFlow.shortVersion)
+    }
+}
+
+/// KHANDAQ (docs/KEEP-HISTORY.md, D3 and D5): what the chat list says once of the history of the profile.
+enum KeepNotice {
+    /// The words of the notice the profile kept, nil for none.
+    static func text(for notice: String?) -> String? {
+        return nil
+    }
+}
+
+/**
  KHANDAQ (accessibility, task 38): where the buttons of the window and of the required screen stand, so that they stay
  in sight at any size of the text, on a small phone, in the card at half height and on a phone on its side
  (docs/UPDATES.md section 8). While the column fits the room the screen shows, up to the end of its buttons, they end

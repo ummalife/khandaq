@@ -166,6 +166,11 @@ class OCTSubmanagerObjectsMock: NSObject, OCTSubmanagerObjects {
     func setReplyHeader(_ replyHeader: String!, onSavedFileMessage message: OCTMessageAbstract!) {
         // nop: the demo world keeps no files of Saved Messages (addSavedFileMessage).
     }
+
+    /// KHANDAQ (docs/KEEP-HISTORY.md): the demo world keeps no history aside, so the chat list has nothing to say.
+    func takeKeepNotice() -> String? {
+        return nil
+    }
 }
 
 extension OCTSubmanagerObjectsMock {

@@ -183,6 +183,8 @@ enum ProfileOpenFailure: Equatable {
     case wrongPassword
     case damaged(details: String)
     case noAccess(details: String)
+    /// KHANDAQ (docs/KEEP-HISTORY.md): a newer version of the app wrote the profile's database, which stays as it is.
+    case newerThanApp(details: String)
     case other(title: String, message: String?, details: String)
 
     /// The extra length tox_pass_encrypt adds: magic, salt, nonce and MAC. A shorter "encrypted" file
@@ -258,6 +260,8 @@ enum ProfileOpenFailure: Equatable {
                 return String(localized: "air_signin_damaged")
             case .noAccess:
                 return String(localized: "air_signin_no_access")
+            case .newerThanApp:
+                return String(localized: "keep_newer_body")
             case .other(let title, let message, _):
                 return ErrorAlert.line(title, message)
         }
@@ -278,7 +282,7 @@ enum ProfileOpenFailure: Equatable {
         switch self {
             case .wrongPassword:
                 return nil
-            case .damaged(let details), .noAccess(let details):
+            case .damaged(let details), .noAccess(let details), .newerThanApp(let details):
                 return details
             case .other(_, _, let details):
                 return details

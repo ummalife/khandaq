@@ -368,6 +368,12 @@ static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPr
         case OCTManagerInitErrorCreateToxBadFormat:
             failureReason = @"Cannot create tox. Data has bad format.";
             break;
+        case OCTManagerInitErrorDatabaseNewerThanApp:
+            failureReason = @"The database was written by a newer version of the app. Nothing was changed.";
+            break;
+        case OCTManagerInitErrorDatabaseUnavailable:
+            failureReason = @"The database cannot be reached now. Nothing was changed.";
+            break;
     }
 
     *error = [NSError errorWithDomain:kOCTManagerErrorDomain code:code userInfo:@{

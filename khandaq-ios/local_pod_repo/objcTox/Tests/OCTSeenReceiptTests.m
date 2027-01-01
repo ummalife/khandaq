@@ -632,6 +632,11 @@ static NSString *const kSeenTestsFileVector = @"BD 4B 51 01 02 FF FF FF FF FF FF
         // Straight to the current schema, over every version between.
         XCTAssertEqual([RLMRealm schemaVersionAtURL:url encryptionKey:nil error:nil], currentSchema);
         XCTAssertFalse([[NSFileManager defaultManager] fileExistsAtPath:[url.path stringByAppendingPathExtension:@"corrupt"]]);
+        // KHANDAQ (docs/KEEP-HISTORY.md): nor kept aside under a name of its own.
+        NSArray<NSString *> *entries = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:self.root error:nil];
+        NSString *kept = [url.lastPathComponent stringByAppendingString:@".kept-"];
+        NSPredicate *isKept = [NSPredicate predicateWithFormat:@"SELF BEGINSWITH %@", kept];
+        XCTAssertEqual([entries filteredArrayUsingPredicate:isKept].count, 0u);
 
         OCTFriend *friend = [manager friendWithPublicKey:self.friendKey];
         XCTAssertNotNil(friend, @"the profile was emptied instead of migrated");

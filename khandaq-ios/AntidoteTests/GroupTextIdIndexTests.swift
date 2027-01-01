@@ -233,7 +233,7 @@ final class GroupTextIdIndexTests: XCTestCase {
             manager.realm.invalidate()
             return seconds
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + ".corrupt"), "the profile was moved aside")
+        XCTAssertEqual(historyMovedAside(beside: url), [], "the profile was moved aside")
         XCTAssertEqual(try fileIndexesTextIds(at: url, as: today), true,
                        "the profile the app opened has no index of the id in its file")
         started = CACurrentMediaTime()

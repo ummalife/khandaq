@@ -513,6 +513,46 @@ final class ProfileMemoryTests: XCTestCase {
     }
 
     /**
+     KHANDAQ (docs/KEEP-HISTORY.md): the start of a profile whose database a newer version wrote (OCTManagerFactory,
+     through ToxFactory as the app starts one) stops with its own error before the compaction and the open; the
+     database and the files beside it stay as they were.
+     */
+    func testTheStartOfAProfileANewerVersionWroteStopsAndLeavesItsDatabase() throws {
+        let configuration = try makeConfiguration("newer")
+        let key = randomKey()
+        let sealed = try OCTToxEncryptSave.encryptData(key, withPassphrase: password)
+        try sealed.write(to: URL(fileURLWithPath: configuration.fileStorage.pathForDatabaseEncryptionKey))
+        let url = URL(fileURLWithPath: configuration.fileStorage.pathForDatabase)
+        let profile = try T48Profile(fileURL: url, key: key)
+        profiles.append(profile)
+        try profile.open()
+        profile.close()
+        try raiseSchema(of: url, key: key)
+        let bytes = try Data(contentsOf: url)
+        let name = url.lastPathComponent
+        let beside = { () -> [String] in
+            ((try? FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)) ?? [])
+                .filter { $0.hasPrefix(name) }.sorted()
+        }
+        let entries = beside()
+
+        let ended = expectation(description: "the start ended")
+        var failure: NSError?
+        ToxFactory.createToxWithConfiguration(configuration, encryptPassword: password, successBlock: { _ in
+            XCTFail("the profile a newer version wrote opened")
+            ended.fulfill()
+        }, failureBlock: { error in
+            failure = error as NSError
+            ended.fulfill()
+        })
+        wait(for: [ended], timeout: 120)
+        XCTAssertEqual(failure?.domain, kOCTManagerErrorDomain)
+        XCTAssertEqual(failure?.code, OCTManagerInitError.databaseNewerThanApp.rawValue)
+        XCTAssertEqual(try Data(contentsOf: url), bytes, "the database a newer version wrote was changed")
+        XCTAssertEqual(beside(), entries)
+    }
+
+    /**
      The start of a profile (OCTManagerFactory, through ToxFactory as the app starts one) compacts its file before the
      main thread opens it: the file of 150 MB, a tenth of it in use, is smaller when the manager comes, with its texts.
      */
@@ -1721,6 +1761,31 @@ final class ProfileMemoryTests: XCTestCase {
         wait(for: [done], timeout: 900)
         let seconds = CACurrentMediaTime() - started
         return (compacted, seconds, peak.stop())
+    }
+
+    /// The database at `url`, closed, as a newer build leaves it: the next version of the schema, its rows as they
+    /// were, through the configuration of the realm manager (+configurationWithFileURL:encryptionKey:) of the app's
+    /// copy.
+    private func raiseSchema(of url: URL, key: Data) throws {
+        let managerClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTRealmManager"))
+        let configurationSelector = NSSelectorFromString("configurationWithFileURL:encryptionKey:")
+        let made = try XCTUnwrap((managerClass as AnyObject).perform(configurationSelector, with: url as NSURL,
+                                                                     with: key as NSData))
+        let configuration = unsafeBitCast(made.takeUnretainedValue(), to: RLMRealmConfiguration.self)
+        configuration.schemaVersion += 1
+        configuration.migrationBlock = nil
+        let realmClass: AnyClass = try XCTUnwrap(NSClassFromString("RLMRealm"))
+        let selector = NSSelectorFromString("realmWithConfiguration:error:")
+        let method = try XCTUnwrap(class_getClassMethod(realmClass, selector), "RLMRealm opens no configuration")
+        typealias Open = @convention(c) (AnyClass, Selector, RLMRealmConfiguration,
+                                         AutoreleasingUnsafeMutablePointer<NSError?>?) -> Unmanaged<RLMRealm>?
+        let openRealm = unsafeBitCast(method_getImplementation(method), to: Open.self)
+        try autoreleasepool {
+            var error: NSError?
+            let opened = openRealm(realmClass, selector, configuration, &error)
+            let realm = try XCTUnwrap(opened?.takeUnretainedValue(), "the database did not open: \(String(describing: error))")
+            realm.invalidate()
+        }
     }
 
     private func makeConfiguration(_ name: String) throws -> OCTManagerConfiguration {

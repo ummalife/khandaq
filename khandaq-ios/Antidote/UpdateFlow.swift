@@ -30,6 +30,8 @@ final class UpdateFlow {
     static let didChange = Notification.Name("KhandaqUpdateDidChange")
 
     static let appStoreName = "App Store"
+    /// KHANDAQ (docs/KEEP-HISTORY.md, D10): the store the TestFlight channel names when it does not open.
+    static let testFlightName = "TestFlight"
 
     let check: UpdateCheck
     /// What holds the window and Update (UpdateBusy); the tests put their own.

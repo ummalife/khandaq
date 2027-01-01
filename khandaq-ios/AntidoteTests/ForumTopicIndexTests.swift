@@ -111,7 +111,7 @@ final class ForumTopicIndexTests: XCTestCase {
             XCTAssertEqual(words(NSPredicate(format: "forumTopic == %@", Self.news)), ["Of News"])
             manager.realm.invalidate()
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + ".corrupt"), "the profile was moved aside")
+        XCTAssertEqual(historyMovedAside(beside: url), [], "the profile was moved aside")
         XCTAssertEqual(try fileIndexesTopics(at: url, version: current), true,
                        "the profile the app opened has no index of the topic in its file")
     }

@@ -207,4 +207,11 @@
     }];
 }
 
+#pragma mark -  Keeping the history (docs/KEEP-HISTORY.md)
+
+- (NSString *)takeKeepNotice
+{
+    return nil;
+}
+
 @end

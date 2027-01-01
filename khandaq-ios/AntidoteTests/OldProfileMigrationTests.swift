@@ -313,7 +313,7 @@ final class OldProfileMigrationTests: XCTestCase {
         }
         XCTAssertFalse(migrated, "a build without the index migrated the profile")
         XCTAssertEqual(try chatIndexed(at: url), false, "a build without the index kept it")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + ".corrupt"), "the profile was moved aside")
+        XCTAssertEqual(historyMovedAside(beside: url), [], "the profile was moved aside")
 
         try autoreleasepool {
             let manager = try XCTUnwrap(try openAsTheApp(url, version: Self.today))
@@ -322,7 +322,7 @@ final class OldProfileMigrationTests: XCTestCase {
             manager.realm.invalidate()
         }
         XCTAssertEqual(try chatIndexed(at: url), true, "the app did not give the index back")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + ".corrupt"), "the profile was moved aside")
+        XCTAssertEqual(historyMovedAside(beside: url), [], "the profile was moved aside")
     }
 
     /// The first open of a large profile without the index builds it, on the thread that opens the profile (the main
@@ -768,6 +768,104 @@ final class OldProfileMigrationTests: XCTestCase {
         return "\(value)"
     }
 
+    // MARK: - The history kept across versions (docs/KEEP-HISTORY.md)
+
+    /// A profile a newer version wrote (a build of TestFlight, then the older build of the App Store over it): the
+    /// start stops with its own error before anything opens or moves it, and the file and its folder stay as they
+    /// were. The version of the schema this build counts as its own is the code's (+currentSchemaVersion), not a
+    /// number of the test.
+    func testAProfileANewerVersionWroteIsLeftAsItIs() throws {
+        let directory = try makeDirectory("newer")
+        let url = directory.appendingPathComponent("profile.realm")
+        let managerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        try writeProfile(ofVersion: managerClass.currentSchemaVersion() + 1, at: url)
+        let bytes = try Data(contentsOf: url)
+        let entries = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+
+        let keep = try GroupTestBed.appClass("OCTKeepHistory", as: OCTKeepHistory.Type.self)
+        XCTAssertThrowsError(try keep.prepareDatabase(at: url, encryptionKey: key)) { error in
+            XCTAssertEqual((error as NSError).domain, kOCTManagerErrorDomain)
+            XCTAssertEqual((error as NSError).code, OCTManagerInitError.databaseNewerThanApp.rawValue)
+        }
+        XCTAssertThrowsError(try autoreleasepool { () -> Void in
+            let manager = try managerClass.init(openingDatabaseAt: url, encryptionKey: key)
+            manager.realm.invalidate()
+        }) { error in
+            XCTAssertEqual((error as NSError).domain, kOCTManagerErrorDomain)
+            XCTAssertEqual((error as NSError).code, OCTManagerInitError.databaseNewerThanApp.rawValue)
+        }
+        XCTAssertEqual(try Data(contentsOf: url), bytes, "the profile a newer version wrote was changed")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(), entries)
+        XCTAssertEqual(historyMovedAside(beside: url), [])
+    }
+
+    /// The report of 01.01: a build of TestFlight wrote the profile (schema 59), the App Store's 1.4.45 (schema 56) did
+    /// not open it and moved it aside (.corrupt), with an empty profile in its place, where the person wrote since. The
+    /// next start of this version takes the history back in place of the empty profile, with what was written since, to
+    /// the contact and the chat it had; the copy stays beside it as it was.
+    func testTheHistoryAnOlderBuildMovedAsideComesBackAtTheNextStart() throws {
+        let directory = try makeDirectory("moved-aside")
+        let url = directory.appendingPathComponent("profile.realm")
+        let aside = URL(fileURLWithPath: url.path + ".corrupt")
+        try writeProfile(ofVersion: 59, at: aside)
+        let asideBytes = try Data(contentsOf: aside)
+        // The empty profile of 1.4.45: the contact again from the save, with a key of another case, and a text since.
+        try autoreleasepool {
+            let realm = try open(try configuration(ofVersion: 56, at: url))
+            realm.beginWriteTransaction()
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.uniqueIdentifier = "friend-again"
+            friend.publicKey = Self.hexKey("f1").lowercased()
+            friend.nickname = "sailor"
+            realm.add(friend)
+            let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+            chat.uniqueIdentifier = "chat-again"
+            chat.friends.add(friend)
+            realm.add(chat)
+            let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.uniqueIdentifier = "text-since"
+            text.text = "Are you there?"
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.uniqueIdentifier = "since"
+            message.chatUniqueIdentifier = "chat-again"
+            message.senderUniqueIdentifier = "friend-again"
+            message.dateInterval = Self.written + 1_000
+            message.sortTimestamp = message.dateInterval
+            message.messageText = text
+            realm.add(message)
+            chat.lastMessage = message
+            try realm.commitWriteTransaction()
+            realm.invalidate()
+        }
+
+        let keep = try GroupTestBed.appClass("OCTKeepHistory", as: OCTKeepHistory.Type.self)
+        XCTAssertNoThrow(try keep.prepareDatabase(at: url, encryptionKey: key))
+        let current = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self).currentSchemaVersion()
+        try autoreleasepool {
+            let manager = try XCTUnwrap(try openAsTheApp(url))
+            XCTAssertEqual(manager.realm.configuration.schemaVersion, current)
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "chat-1"), ["m1", "m2", "m3", "m4", "m5", "since"])
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "group-1"), ["g1", "g2"])
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "chat-again"), [])
+            XCTAssertEqual(try rows("OCTFriend", in: manager).count, 1)
+            XCTAssertEqual(try row("OCTMessageAbstract", "since", in: manager).value(forKey: "senderUniqueIdentifier")
+                as? String, "friend-1")
+            XCTAssertEqual(try row("OCTChat", "chat-1", in: manager).value(forKey: "enteredText") as? String, "Draft")
+            manager.realm.invalidate()
+        }
+        XCTAssertEqual(historyMovedAside(beside: url), [])
+        let entries = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        let restoredName = "^profile\\.realm\\.restored-[0-9]{8}T[0-9]{6}Z(-[0-9]+)?$"
+        let restored = entries.filter { $0.range(of: restoredName, options: .regularExpression) != nil }
+        XCTAssertEqual(restored.count, 1, "\(entries.sorted())")
+        if let copy = restored.first {
+            XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(copy)), asideBytes,
+                           "the copy taken back was changed")
+        }
+        XCTAssertEqual(entries.filter { $0.hasPrefix("profile.realm.fallback-") && !$0.contains(".lock") }.count, 1,
+                       "\(entries.sorted())")
+    }
+
     // MARK: - Helpers
 
     private static func hexKey(_ pair: String) -> String {
@@ -794,4 +892,16 @@ final class OldProfileMigrationTests: XCTestCase {
         unsafeBitCast(method_getImplementation(method), to: TryCatch.self)(handling, selector, body, { caught = $0 })
         return caught
     }
+}
+
+/// KHANDAQ (docs/KEEP-HISTORY.md): what lies beside the database at `url` of its history moved or kept aside: the copy
+/// an earlier build moved aside (.corrupt) and the copies kept aside since (.kept-<time>), none of their side files.
+func historyMovedAside(beside url: URL) -> [String] {
+    let name = url.lastPathComponent
+    let entries = (try? FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)) ?? []
+    let sideFile = "\\.(lock|note|management|attempts)$"
+    return entries.filter {
+        $0 == name + ".corrupt"
+            || ($0.hasPrefix(name + ".kept-") && $0.range(of: sideFile, options: .regularExpression) == nil)
+    }.sorted()
 }

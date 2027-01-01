@@ -214,7 +214,27 @@ static NSTimeInterval OCTArrivalOfRow(OCTMessageAbstract *row)
     return YES;
 }
 
++ (uint64_t)currentSchemaVersion
+{
+    return kCurrentSchemeVersion;
+}
+
++ (BOOL)keepsNewerDatabase
+{
+    return NO;
+}
+
++ (NSString *)putBackUnfinishedCompactionAtURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
+{
+    return nil;
+}
+
 #pragma mark -  Lifecycle
+
+- (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey error:(NSError **)error
+{
+    return [self initWithDatabaseFileURL:fileURL encryptionKey:encryptionKey];
+}
 
 - (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
 {

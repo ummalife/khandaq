@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTLargeFileRules.h"
+#import "OCTBeginCaption.h"
 
 #import <CommonCrypto/CommonDigest.h>
 #import <AVFoundation/AVFoundation.h>
@@ -496,7 +497,29 @@ static NSInteger OCTTailKindOfName(NSString *name)
                         poster:(nullable NSData *)poster
                         fields:(nullable NSData *)fields
 {
-    return nil;
+    const BOOL picture = kind == OCTBeginTailKindPhoto || kind == OCTBeginTailKindVideo;
+    if (fields == nil) {
+        return picture ? [self writeKind:(OCTBeginTailKind)kind width:width height:height durationMs:durationMs
+                                  poster:poster]
+                       : nil;
+    }
+    NSData *head = nil;
+    if (kind == kOCTBeginTailKindNone) {
+        if (width != 0 || height != 0 || durationMs != 0 || poster.length > 0) {
+            return nil;
+        }
+        const uint8_t none[] = {0x4B, 0x51, 0x4D, 0x01, kOCTBeginTailKindNone, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        head = [NSData dataWithBytes:none length:sizeof(none)];
+    }
+    else if (picture) {
+        head = [self writeKind:(OCTBeginTailKind)kind width:width height:height durationMs:durationMs poster:poster];
+    }
+    if (head == nil || head.length + fields.length > kOCTBeginTailMostBytes) {
+        return nil;
+    }
+    NSMutableData *tail = [head mutableCopy];
+    [tail appendData:fields];
+    return tail;
 }
 
 + (nullable OCTBeginTail *)readBegin:(NSData *)begin
@@ -704,7 +727,12 @@ static NSData *OCTTailCleanJpeg(NSData *data)
 
 + (nullable NSData *)posterOfImage:(CGImageRef)image
 {
-    if (image == NULL || CGImageGetWidth(image) < 1 || CGImageGetHeight(image) < 1) {
+    return [self posterOfImage:image maxBytes:kOCTPosterMaxBytes];
+}
+
++ (nullable NSData *)posterOfImage:(CGImageRef)image maxBytes:(NSUInteger)maxBytes
+{
+    if (image == NULL || CGImageGetWidth(image) < 1 || CGImageGetHeight(image) < 1 || maxBytes < 1) {
         return nil;
     }
     const size_t width = CGImageGetWidth(image);
@@ -739,18 +767,13 @@ static NSData *OCTTailCleanJpeg(NSData *data)
         const BOOL written = CGImageDestinationFinalize(destination);
         CFRelease(destination);
         NSData *clean = written ? OCTTailCleanJpeg(bytes) : nil;
-        if (clean.length > 0 && clean.length <= kOCTPosterMaxBytes && [self posterDrawn:clean]) {
+        if (clean.length > 0 && clean.length <= MIN(maxBytes, kOCTPosterMaxBytes) && [self posterDrawn:clean]) {
             result = clean;
             break;
         }
     }
     CGImageRelease(small);
     return result;
-}
-
-+ (nullable NSData *)posterOfImage:(CGImageRef)image maxBytes:(NSUInteger)maxBytes
-{
-    return nil;
 }
 
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name
@@ -761,12 +784,14 @@ static NSData *OCTTailCleanJpeg(NSData *data)
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path
                                  name:(NSString *)name
                                fileId:(nullable NSData *)fileId
-                       posterMaxBytes:(NSUInteger)posterMaxBytes
 {
-    return nil;
+    return [self tailOfFileAtPath:path name:name fileId:fileId posterMaxBytes:kOCTPosterMaxBytes];
 }
 
-+ (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name fileId:(nullable NSData *)fileId
++ (nullable NSData *)tailOfFileAtPath:(NSString *)path
+                                 name:(NSString *)name
+                               fileId:(nullable NSData *)fileId
+                       posterMaxBytes:(NSUInteger)posterMaxBytes
 {
     const NSInteger kind = OCTTailKindOfName(name);
     NSURL *url = [NSURL fileURLWithPath:path];
@@ -789,7 +814,7 @@ static NSData *OCTTailCleanJpeg(NSData *data)
                                   (id)kCGImageSourceThumbnailMaxPixelSize: @(kOCTPosterMaxSide)};
         CGImageRef thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
         CFRelease(source);
-        NSData *poster = thumb ? [self posterOfImage:thumb] : nil;
+        NSData *poster = thumb ? [self posterOfImage:thumb maxBytes:posterMaxBytes] : nil;
         if (thumb) {
             CGImageRelease(thumb);
         }
@@ -828,7 +853,7 @@ static NSData *OCTTailCleanJpeg(NSData *data)
         const BOOL circle = fileId.length == 32 && OCTTailCircle(name, fileId.bytes, &circleMs, &circleSide);
         CGImageRef frame = circle ? OCTTailCoverCopy(generator, durationMs)
                                   : [generator copyCGImageAtTime:kCMTimeZero actualTime:NULL error:NULL];
-        NSData *poster = frame ? [self posterOfImage:frame] : nil;
+        NSData *poster = frame ? [self posterOfImage:frame maxBytes:posterMaxBytes] : nil;
         if (frame) {
             CGImageRelease(frame);
         }

@@ -330,8 +330,10 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (MED-16, docs/GROUP-SETTINGS.md section 8 rule 2): a send of the file in this run handed its last packet to
 // toxcore: it went whole, its send ending or ended (ownSendWentWholeForMsgIdHex:). Guarded by the object.
 @property (nonatomic, assign) BOOL wentWhole;
-// KHANDAQ (0.2.57): the BEGIN the file went with: it goes first to a member that asks for the whole file.
-@property (nonatomic, copy) NSData *beginPacket;
+// KHANDAQ (0.2.57): the BEGIN the file went with: it goes first to a member that asks for the whole file. KHANDAQ
+// (GRP-37, docs/LARGE-FILES.md 11.4): atomic, as the way of its caption may give it its fields on a queue that sends
+// while another reads it (takeCaptionWayOfContext:msgIdHex:alone:), under the object with captionWayTaken.
+@property (atomic, copy) NSData *beginPacket;
 // KHANDAQ (0.2.57): the member the whole file goes to now, alone, for its request (wholeFileQueue), and the chunks still
 // to go to it: all of them at first, and those its requests for chunks add meanwhile. Guarded by the object.
 @property (nonatomic, assign) BOOL wholeFileUnderWay;
@@ -352,6 +354,11 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 that goes right after each BEGIN of
 // it, made once (ownFileSignatureBlock); none for a file of v2. Guarded by the object.
 @property (nonatomic, copy, nullable) NSData *signaturePacket;
+// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, One way a file): with captionFieldsSendOn, a BEGIN of it took the way of
+// its caption, beginPacket as the way says, and every BEGIN of it goes so; and a BEGIN of the round of its send to
+// members alone found no way (sendOwnPacket:targets:context:signature:msgIdHex:error:). Guarded by the object.
+@property (nonatomic, assign) BOOL captionWayTaken;
+@property (nonatomic, assign) BOOL captionWayRefused;
 @end
 
 @implementation OCTNgcSentChunkedFile
@@ -1532,7 +1539,9 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of a BEGIN of v1, made before the
     // BEGIN goes (the file is read for its hash), goes right after it to the group; the file goes whether it goes or not.
-    NSData *signature = [self signatureOfSentContext:sentContext msgIdHex:msgIdHex];
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): with the switch on, made of the BEGIN that goes once the way of its
+    // caption is taken: below for the group, and in sendOwnBeginOfContext:... for a member alone.
+    NSData *signature = self.captionFieldsSendOn ? nil : [self signatureOfSentContext:sentContext msgIdHex:msgIdHex];
     // KHANDAQ (GRP-28, section 12 rule 7, docs/LARGE-FILES.md section 5): whether its packets go to members alone,
     // weighed before each of them, and again as the pace lets one go to the group
     // (ownSendGoesAlone:groupNumber:msgIdHex:): once rule 7 decides for it then, that packet goes to members alone too.
@@ -1553,6 +1562,17 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         OCTLogInfo(@"NGC group file %@: each member it goes to stopped it: nothing of it goes",
                    OCTNgcShortMsgId(msgIdHex));
         return endUpload(YES);
+    }
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, One way a file): with the switch on, the BEGIN to the group goes as
+    // the way of its caption says, taken once a member is there and right before it goes, and its 02 52 is made of
+    // it; with no way neither goes, and the send ends as one that failed, as Android's does: Send again takes it again.
+    if (! beginsAlone && self.captionFieldsSendOn) {
+        if (! [self takeCaptionWayOfContext:sentContext msgIdHex:msgIdHex alone:NO]) {
+            [self fillError:error code:OCTNgcGroupFileTransferErrorSendFailed reason:@"No way of its caption"];
+            return endUpload(NO);
+        }
+        beginPacket = sentContext.beginPacket;
+        signature = [self signatureOfSentContext:sentContext msgIdHex:msgIdHex];
     }
     // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): its group no longer at its number, it ends as a send with no
     // member, from where it stands (sendPacedPacket:groupNumber:chatIdHex:msgIdHex:error:).
@@ -1867,6 +1887,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     const uint32_t groupNumber = context.groupNumber;
     NSString *chatIdHex = context.chatIdHex;
     const uint64_t since = self.nowMsBlock();
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): whether a BEGIN of this round finds no way of its caption.
+    if (! packet) {
+        @synchronized (context) {
+            context.captionWayRefused = NO;
+        }
+    }
 
     while (YES) {
         if ([self isSendCancelledForMsgIdHex:msgIdHex]) {
@@ -1932,6 +1958,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         }
         const uint64_t now = self.nowMsBlock();
         if (now >= since && now - since >= kOCTNgcNoMemberGraceMs) {
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): its BEGIN went to none for want of the way of its caption:
+            // the send ends as one that failed, as to the group, not as one with no member.
+            BOOL noWay = NO;
+            @synchronized (context) {
+                noWay = context.captionWayRefused && ! context.captionWayTaken;
+            }
+            if (noWay) {
+                [self fillError:error code:OCTNgcGroupFileTransferErrorSendFailed reason:@"No way of its caption"];
+                return OCTNgcAloneSendNoMember;
+            }
             [self fillError:error code:OCTNgcGroupFileTransferErrorNoMember reason:@"No member to send to"];
             return OCTNgcAloneSendNoMember;
         }
@@ -1952,6 +1988,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                      msgIdHex:(NSString *)msgIdHex
                          goes:(BOOL (^)(void))goes
 {
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, One way a file): with the switch on, the BEGIN goes as the way of its
+    // caption says, taken right before the first BEGIN of the file goes, and its 02 52 is made of it; with no way
+    // neither goes to the member, and the next BEGIN takes the way again.
+    if (self.captionFieldsSendOn) {
+        if (! [self takeCaptionWayOfContext:context msgIdHex:msgIdHex alone:YES]) {
+            return NO;
+        }
+        signature = [self signatureOfSentContext:context msgIdHex:msgIdHex];
+    }
     if (! [self sendPacedPacket:context.beginPacket
                     groupNumber:context.groupNumber
                       chatIdHex:context.chatIdHex
@@ -4758,6 +4803,51 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     return signature;
 }
 
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, One way a file): with captionFieldsSendOn, the way of the caption of the
+/// file of ours of `context`, taken by its first BEGIN to go (ownCaptionWayBlock), `alone` where rule 7 decides for it
+/// as it goes: its BEGIN, as the way says, kept as beginPacket, and its 02 52 made of it again. YES once taken, by this
+/// BEGIN or one before it; and with the switch off or without the block, as before. NO when no BEGIN goes: the next
+/// takes the way again. On the queues that send, never on the main thread.
+- (BOOL)takeCaptionWayOfContext:(OCTNgcSentChunkedFile *)context msgIdHex:(NSString *)msgIdHex alone:(BOOL)alone
+{
+    if (! self.captionFieldsSendOn) {
+        return YES;
+    }
+    NSData *begin = nil;
+    @synchronized (context) {
+        if (context.captionWayTaken) {
+            return YES;
+        }
+        begin = context.beginPacket;
+    }
+    NSData *_Nullable (^way)(uint32_t, NSString *, NSData *, NSString *, BOOL) = self.ownCaptionWayBlock;
+    if (! way || begin.length == 0) {
+        return YES;
+    }
+
+    NSData *taken = way(context.groupNumber, msgIdHex, begin, context.filePath ?: @"", alone);
+    @synchronized (context) {
+        if (context.captionWayTaken) {
+            return YES;
+        }
+        if (taken.length == 0) {
+            context.captionWayRefused = YES;
+        }
+        else {
+            context.captionWayTaken = YES;
+            if (! [taken isEqualToData:begin]) {
+                context.beginPacket = taken;
+                context.signaturePacket = nil;
+            }
+        }
+    }
+    if (taken.length == 0) {
+        OCTLogInfo(@"NGC group file %@: no way of its caption: its BEGIN does not go", OCTNgcShortMsgId(msgIdHex));
+        return NO;
+    }
+    return YES;
+}
+
 /// A request of `peerId` for `msgIdHex`, a file this transfer does not hold: whether to ask the app (Ask), to wait for
 /// the answer it is asked for already (Wait: the request waits with it), or to drop it (a file not ours, lately). It
 /// waits with `peerKeyHex`, the key of the member that asked (MED-16).
@@ -5342,9 +5432,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     NSUInteger chunksSent = 0;
     NSFileHandle *handle = nil;
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 2): the 02 52 of its BEGIN, made once, right
-    // after the BEGIN to that member alone too.
-    NSData *signature = context.beginPacket.length > 0 ? [self signatureOfSentContext:context msgIdHex:msgIdHex] : nil;
-    BOOL stopped = (context.beginPacket.length == 0) ||
+    // after the BEGIN to that member alone too. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): with the switch on, its
+    // BEGIN as the way of its caption says, taken right before it goes when no BEGIN of the file took it, alone where
+    // rule 7 decides for the file now; with no way nothing goes, and the member asks again.
+    const BOOL decides = self.captionFieldsSendOn && rule != nil
+                         && [rule decidesInPrivateGroup:[self groupReadsPrivateOfGroupNumber:context.groupNumber]];
+    const BOOL taken = context.beginPacket.length > 0
+                       && [self takeCaptionWayOfContext:context msgIdHex:msgIdHex alone:decides];
+    NSData *signature = taken ? [self signatureOfSentContext:context msgIdHex:msgIdHex] : nil;
+    BOOL stopped = ! taken ||
                    ! [self sendPacedPacket:context.beginPacket
                                groupNumber:context.groupNumber
                                  chatIdHex:chatIdHex

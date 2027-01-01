@@ -57,6 +57,7 @@
 #import "OCTGroupFileRecordServer.h"
 #import "OCTGroupFileSignature.h"
 #import "OCTBeginCaption.h"
+#import "OCTGroupCaptionFields.h"
 #import "OCTGroupFileSources.h"
 #import "OCTNgcHistSig.h"
 #import "OCTGroupPhoto.h"
@@ -891,6 +892,10 @@ static NSArray<NSString *> *OCTGroupPartsByCharacters(NSString *text)
     // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 7): the time this device first ran with the
     // condition of rule 7 in a private group, kept at the first start that has it.
     [self privateGroupFileRuleSince];
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): the bytes kept for the BEGINs of files of ours whose rows went
+    // without them, swept at each start; with the switch on, the time this device first ran with it, kept once.
+    [[self.dataSource managerGetRealmManager] sweepOwnCaptionKept];
+    [self keepGroupCaptionFieldsSinceIfOn];
     [self startGroupsMaintenanceTimer];
 }
 
@@ -3324,6 +3329,13 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     if (identifiers.count == 0) {
         OCTLogInfo(@"NGC group file %@: rule 7 decides for it and the rows of its caption could not be written under "
                    @"it: the caption does not go", fileTag);
+        return YES;
+    }
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): written after the first BEGIN of its file took the way of
+    // its caption, they did not go, and go nowhere.
+    if ([self captionRowsWithIdentifiers:identifiers wentWithoutFile:file]) {
+        OCTLogInfo(@"NGC group file %@: rule 7 decides for it and its first BEGIN went without its caption: the "
+                   @"caption does not go", fileTag);
         return YES;
     }
     [self releaseHeldGroupMessagesWithIdentifiers:identifiers inChat:chat wakeAway:wakeAway];
@@ -11030,6 +11042,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4): and the caption of a file of ours in the fields of its BEGIN,
     // behind its switch.
     self.fileTransfer.captionFieldsSendOn = self.groupCaptionFieldsSend;
+    // KHANDAQ (GRP-37, One way a file): its BEGIN as the way of its caption says, asked on the queue that sends and
+    // taken on the main thread (ownCaptionBeginOfGroupNumber:msgIdHex:begin:filePath:alone:).
+    self.fileTransfer.ownCaptionWayBlock = ^NSData *(uint32_t groupNumber, NSString *msgIdHex, NSData *begin,
+                                                     NSString *filePath, BOOL alone) {
+        __strong typeof(weakSelf) self = weakSelf;
+        return [self ownCaptionBeginOfGroupNumber:groupNumber msgIdHex:msgIdHex begin:begin filePath:filePath
+                                            alone:alone];
+    };
     self.fileTransfer.largeFileNoticeTextBlock = ^NSString *(NSString *fileName, uint64_t fileSize) {
         __strong typeof(weakSelf) self = weakSelf;
         NSString *(^words)(NSString *, uint64_t) = self.largeFileNoticeText;
@@ -13653,6 +13673,18 @@ static BOOL OCTGroupFileRowStoppedHere(OCTMessageAbstract *_Nullable row)
 {
     _groupCaptionFieldsSend = groupCaptionFieldsSend;
     self.fileTransfer.captionFieldsSendOn = groupCaptionFieldsSend;
+    [self keepGroupCaptionFieldsSinceIfOn];
+}
+
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): with the switch on, the time this device first ran with it, kept once in
+/// the profile (kOCTGroupCaptionFieldsSinceKey): a file of ours of an earlier time goes as before. On the main thread.
+- (void)keepGroupCaptionFieldsSinceIfOn
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    if (self.groupCaptionFieldsSend && realmManager) {
+        [OCTGroupCaptionFields sinceOfRealmManager:realmManager
+                                        nowSeconds:(int64_t)[[NSDate date] timeIntervalSince1970]];
+    }
 }
 
 - (BOOL)fetchGroupFileForMessage:(OCTMessageAbstract *)message error:(NSError **)error
@@ -21026,9 +21058,67 @@ static const int64_t kOCTGroupCaptionFileBeforeMs = 512;
 
 #pragma mark - KHANDAQ (GRP-37) the caption of a file of ours in the fields of its BEGIN (docs/LARGE-FILES.md 11.4)
 
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4): runs `step` on the main thread, where the way of a caption is read and
+/// written, and waits for it on the queue that sends, kOCTGroupCaptionFieldsWayTries times
+/// kOCTGroupCaptionFieldsWayPauseMs apart at most, never with dispatch_sync: NO when it did not run in that time, and
+/// then it never runs. Never on the main thread.
+static BOOL OCTGroupCaptionWayRanOnMain(void (^step)(void))
+{
+    NSObject *lock = [NSObject new];
+    __block BOOL ran = NO;
+    __block BOOL givenUp = NO;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        @synchronized (lock) {
+            if (givenUp) {
+                return;
+            }
+            step();
+            ran = YES;
+        }
+    });
+    for (NSUInteger tries = 0; tries < kOCTGroupCaptionFieldsWayTries; tries++) {
+        usleep((useconds_t)(kOCTGroupCaptionFieldsWayPauseMs * 1000));
+        @synchronized (lock) {
+            if (ran) {
+                return YES;
+            }
+        }
+    }
+    @synchronized (lock) {
+        givenUp = ! ran;
+        return ran;
+    }
+}
+
+/// KHANDAQ (GRP-37): the ids of `rows` and their texts as they go, each as UTF-8.
+static NSArray<NSString *> *OCTGroupCaptionRowIds(NSArray<OCTMessageAbstract *> *rows)
+{
+    NSMutableArray<NSString *> *ids = [NSMutableArray arrayWithCapacity:rows.count];
+    for (OCTMessageAbstract *row in rows) {
+        [ids addObject:row.uniqueIdentifier ?: @""];
+    }
+    return ids;
+}
+
+static NSArray<NSData *> *OCTGroupCaptionRowTexts(NSArray<OCTMessageAbstract *> *rows)
+{
+    NSMutableArray<NSData *> *texts = [NSMutableArray arrayWithCapacity:rows.count];
+    for (OCTMessageAbstract *row in rows) {
+        [texts addObject:[row.messageText.text dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data]];
+    }
+    return texts;
+}
+
 /**
  * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, One way a file): the BEGIN of our file `msgIdHex` that goes now
  * (ownCaptionWayBlock), `begin` as the transfer made it, as the way of its caption says, on the queue that sends it.
+ * The way is taken once, by the first BEGIN of the file to go, as Android takes it (GroupCaptionFields): read and
+ * written on the main thread, the bytes of the fields made on this queue between, with the rows the same at both ends.
+ * The caption goes in the fields where rule 7 decides for the file as it goes (`alone`), each of its rows waiting to
+ * go and the file not from before the switch (kOCTGroupCaptionFieldsSinceKey); its rows then wait for nothing and
+ * their hold for the offer goes. Else it goes as texts, as before; a caption with no room in the fields never goes.
+ * nil when no BEGIN goes: asked on the main thread, when the main thread does not answer in time, when the rows
+ * changed meanwhile, and when the way cannot be read or written; the next BEGIN takes the way again.
  */
 - (nullable NSData *)ownCaptionBeginOfGroupNumber:(uint32_t)groupNumber
                                          msgIdHex:(NSString *)msgIdHex
@@ -21036,7 +21126,156 @@ static const int64_t kOCTGroupCaptionFileBeforeMs = 512;
                                          filePath:(NSString *)filePath
                                             alone:(BOOL)alone
 {
-    return begin;
+    if (! self.groupCaptionFieldsSend) {
+        return begin;
+    }
+    if ([NSThread isMainThread] || begin.length <= 7 || msgIdHex.length == 0) {
+        return nil;
+    }
+    const uint8_t version = ((const uint8_t *)begin.bytes)[6];
+    NSString *shortId = msgIdHex.length > 8 ? [msgIdHex substringToIndex:8] : msgIdHex;
+    __weak typeof(self) weakSelf = self;
+
+    // The way the row of the file keeps, or the rows of a caption that may take the fields.
+    __block NSData *decided = nil;
+    __block BOOL isDecided = NO;
+    __block NSString *fileRowId = nil;
+    __block NSString *fileName = nil;
+    __block NSArray<NSString *> *rowIds = nil;
+    __block NSArray<NSData *> *messages = nil;
+    const BOOL asked = OCTGroupCaptionWayRanOnMain(^{
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        isDecided = YES;
+        if (! self || ! realmManager) {
+            return;
+        }
+        OCTMessageAbstract *fileRow = [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex];
+        if (! fileRow.messageFile) {
+            // No row of ours names it: no caption goes with it.
+            decided = begin;
+            return;
+        }
+        if ([OCTGroupCaptionFields wayOfFileRow:fileRow] != OCTGroupCaptionWayNotTaken) {
+            decided = [self beginOfTakenCaptionWayOfFileRow:fileRow begin:begin version:version];
+            return;
+        }
+        const int64_t now = (int64_t)[[NSDate date] timeIntervalSince1970];
+        const int64_t since = [OCTGroupCaptionFields sinceOfRealmManager:realmManager nowSeconds:now];
+        NSArray<OCTMessageAbstract *> *rows = [OCTGroupCaptionFields captionRowsOfOwnFileRow:fileRow
+                                                                                realmManager:realmManager];
+        if (since <= 0 || OCTGroupFileOwnTime(fileRow) < since || ! alone
+            || [OCTGroupCaptionFields captionOfRows:rows goesAsTextsForFileRow:fileRow]) {
+            // As texts, as before: the way of texts on the row of the file, its rows as they are.
+            decided = [OCTGroupCaptionFields writeWayOfFileRow:fileRow captionRows:@[] kept:nil
+                                                  realmManager:realmManager] ? begin : nil;
+            return;
+        }
+        isDecided = NO;
+        fileRowId = fileRow.uniqueIdentifier;
+        fileName = fileRow.messageFile.fileName ?: @"";
+        rowIds = OCTGroupCaptionRowIds(rows);
+        messages = OCTGroupCaptionRowTexts(rows);
+    });
+    if (! asked) {
+        OCTLogInfo(@"NGC group file %@: the main thread did not answer the way of its caption in time", shortId);
+        return nil;
+    }
+    if (isDecided) {
+        return decided;
+    }
+
+    // The bytes of the fields, here: the file is read for the tail of its picture. nil: a caption with no room in
+    // them, which never goes.
+    NSData *kept = [OCTGroupCaptionFields keptOfMessages:messages
+                                                 version:version
+                                                filePath:filePath ?: @""
+                                                fileName:fileName
+                                                  fileId:[OCTNgcHskStore dataFromHex:msgIdHex] ?: [NSData data]];
+
+    // The way written with the rows as they were read, or none; taken meanwhile by another BEGIN, that way.
+    __block NSData *taken = nil;
+    const BOOL wrote = OCTGroupCaptionWayRanOnMain(^{
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        OCTMessageAbstract *fileRow = [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex];
+        if (! self || ! realmManager || ! fileRow.messageFile
+            || ! [fileRow.uniqueIdentifier isEqualToString:fileRowId]) {
+            return;
+        }
+        if ([OCTGroupCaptionFields wayOfFileRow:fileRow] != OCTGroupCaptionWayNotTaken) {
+            taken = [self beginOfTakenCaptionWayOfFileRow:fileRow begin:begin version:version];
+            return;
+        }
+        NSArray<OCTMessageAbstract *> *rows = [OCTGroupCaptionFields captionRowsOfOwnFileRow:fileRow
+                                                                                realmManager:realmManager];
+        // The same rows, each still waiting to go, or none: the next BEGIN takes the way again.
+        if (! [OCTGroupCaptionRowIds(rows) isEqualToArray:rowIds]
+            || ! [OCTGroupCaptionRowTexts(rows) isEqualToArray:messages]
+            || [OCTGroupCaptionFields captionOfRows:rows goesAsTextsForFileRow:fileRow]
+            || ! [OCTGroupCaptionFields writeWayOfFileRow:fileRow captionRows:rows kept:kept
+                                             realmManager:realmManager]) {
+            return;
+        }
+        // Its rows wait for nothing now: their hold for the offer goes, so that the offer wakes nobody for them.
+        @synchronized (self.heldGroupMessageIds) {
+            [self.heldGroupMessageIds minusSet:[NSSet setWithArray:rowIds]];
+        }
+        taken = kept ? [OCTGroupCaptionFields beginOfBegin:begin version:version kept:kept] : begin;
+    });
+    if (! wrote) {
+        OCTLogInfo(@"NGC group file %@: the main thread did not answer the way of its caption in time", shortId);
+        return nil;
+    }
+    return taken;
+}
+
+/// KHANDAQ (GRP-37): the BEGIN `begin` of our file of the row `fileRow`, whose caption took its way: as it is for the
+/// way of texts; with the bytes kept for the fields, nil when they are not there or not those the row keeps the hash
+/// of. On the main thread.
+- (nullable NSData *)beginOfTakenCaptionWayOfFileRow:(OCTMessageAbstract *)fileRow
+                                               begin:(NSData *)begin
+                                             version:(uint8_t)version
+{
+    if ([OCTGroupCaptionFields wayOfFileRow:fileRow] == OCTGroupCaptionWayTexts) {
+        return begin;
+    }
+    NSData *kept = [OCTGroupCaptionFields keptOfFileRow:fileRow realmManager:[self.dataSource managerGetRealmManager]];
+    return kept ? [OCTGroupCaptionFields beginOfBegin:begin version:version kept:kept] : nil;
+}
+
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): the rows `identifiers` of the caption of our file `file`,
+/// written now while rule 7 decides for it, after its first BEGIN took the way of its caption with the switch on, as
+/// Android's GroupCaptionFields.wentWithout has them: they take the marks of a caption that did not go, the way of the
+/// file as it is, and their hold for the offer goes, so that no flush, offer or wake sends them. YES when so; NO with
+/// the switch off, before the first BEGIN of the file, for a file from before this device first ran with the switch
+/// on (since), and when the marks are not written: they go as before. Main thread.
+- (BOOL)captionRowsWithIdentifiers:(NSArray<NSString *> *)identifiers wentWithoutFile:(OCTMessageAbstract *)file
+{
+    if (! self.groupCaptionFieldsSend || [OCTGroupCaptionFields wayOfFileRow:file] == OCTGroupCaptionWayNotTaken) {
+        return NO;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    const int64_t now = (int64_t)[[NSDate date] timeIntervalSince1970];
+    const int64_t since = [OCTGroupCaptionFields sinceOfRealmManager:realmManager nowSeconds:now];
+    if (since <= 0 || OCTGroupFileOwnTime(file) < since) {
+        return NO;
+    }
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray arrayWithCapacity:identifiers.count];
+    for (NSString *identifier in identifiers) {
+        OCTMessageAbstract *row = [realmManager objectWithUniqueIdentifier:identifier class:[OCTMessageAbstract class]];
+        if (row == nil || row.isInvalidated) {
+            return NO;
+        }
+        [rows addObject:row];
+    }
+    if (! [OCTGroupCaptionFields writeWentWithoutOfFileRow:file captionRows:rows realmManager:realmManager]) {
+        return NO;
+    }
+    @synchronized (self.heldGroupMessageIds) {
+        [self.heldGroupMessageIds minusSet:[NSSet setWithArray:identifiers]];
+    }
+    return YES;
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

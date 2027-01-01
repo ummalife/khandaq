@@ -1395,7 +1395,8 @@ final class GroupLiveSignatureTests: XCTestCase {
         // of a group keeps the whole it is a part of (GroupWholeLiveTests), 60 since a row of a caption that came in
         // the fields of a BEGIN keeps the row of its file and the file the hash of the tail it came in
         // (GroupBeginCaptionTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 60)
+        // KHANDAQ (task 57): 61 since a text of a person keeps whether it stands as a row from a push (PushRowsTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 61)
         let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
         let found = try XCTUnwrap(manager.objects(with: messageClass,
                                                   predicate: NSPredicate(format: "uniqueIdentifier == %@", "row-54")))

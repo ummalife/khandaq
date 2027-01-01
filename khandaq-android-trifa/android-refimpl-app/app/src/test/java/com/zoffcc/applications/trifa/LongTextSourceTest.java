@@ -184,13 +184,15 @@ public class LongTextSourceTest
                                        + " MessageSplitter.partSentTimestamp(m.sent_timestamp, parts.size() - 1));")));
 
         // A text that waits or goes again carries the stamp of its row, as when it was new, never the clock (but the
-        // caption that waited for the offer of its file, DirectCaptionHoldTest).
+        // caption that waited for the offer of its file, DirectCaptionHoldTest). KHANDAQ (task 57): and the id it waits
+        // under (PushRowsWaitingIdTest).
         final String service = read("TrifaToxService.java");
         assertTrue(bare(method(service, "static void resend_unsent_text_messages()")).contains(
                 bare("send_waiting_row(m_unsent, m_unsent.sent_timestamp / 1000)")));
         assertTrue(bare(method(service, "static boolean send_waiting_row(final Message m_unsent, final long stamp_sec)"))
                            .contains(bare("tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text,"
-                                          + " stamp_sec, true, null, m_unsent.id);")));
+                                          + " stamp_sec, true, PushPreviewSender.waitingTextId(m_unsent),"
+                                          + " m_unsent.id);")));
         assertTrue(bare(method(service, "static void resend_v2_messages(boolean at_relay)")).contains(
                 bare("tox_friend_send_message_wrapper( m_resend_v2.tox_friendpubkey, 0, m_resend_v2.text,"
                      + " (m_resend_v2.sent_timestamp / 1000), true, null, m_resend_v2.id);")));

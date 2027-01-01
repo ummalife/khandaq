@@ -404,15 +404,19 @@ public class ForumTopicPushTest
 
     // ---- helpers ----
 
-    /** What the receiver makes of the preview, sealed for this device as the member's contact seals it. */
+    /**
+     * What the receiver makes of the preview, sealed for this device as the member's contact seals it. KHANDAQ (task
+     * 57): with no push id, which only a text's preview to a person uses (PushRows.keep).
+     */
     private PushPreviewReceiver.Outcome wake(final PushPreviewPayload p)
     {
         final byte[] key = PushPreviewCrypto.friendKey(PushPreviewStore.existingMasterKey(context),
                                                        PushPreviewCrypto.unhex(SENDER,
                                                                                PushPreviewCrypto.PUBLIC_KEY_BYTES));
         return (PushPreviewReceiver.Outcome) call(PushPreviewReceiver.class, "present",
-                                                  new Class<?>[]{Context.class, String.class, String.class}, context,
-                                                  SENDER, PushPreviewCrypto.seal(key, p.toJson()));
+                                                  new Class<?>[]{Context.class, String.class, String.class,
+                                                                 String.class}, context, SENDER,
+                                                  PushPreviewCrypto.seal(key, p.toJson()), null);
     }
 
     /** A text of the member in our group, in the topic {@code topic} titled {@code carried}; General's for null. */

@@ -88,6 +88,7 @@ final class OldProfileMigrationTests: XCTestCase {
         59: ["OCTMessageAbstract": ["groupWholeFirst", "groupWholeIndex"],
              "OCTMessageText": ["groupWholeWords", "groupWholeMap"]],
         60: ["OCTMessageAbstract": ["beginCaptionOf"], "OCTMessageFile": ["beginCaptionTail"]],
+        61: ["OCTMessageText": ["pushRow"]],
     ]
 
     /// The indexes of today's classes that came with no version of the schema (an index needs none: Realm adds and
@@ -101,7 +102,7 @@ final class OldProfileMigrationTests: XCTestCase {
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
     /// before, which no class of today has.
     private static let oldest: UInt64 = 5
-    private static let today: UInt64 = 60
+    private static let today: UInt64 = 61
 
     /// When the messages of the profiles were written and sent.
     private static let written: TimeInterval = 1_700_000_000
@@ -180,7 +181,8 @@ final class OldProfileMigrationTests: XCTestCase {
     /// online for the first time (57), a member the profile kept or one 46 made of a peer, and every message in no
     /// topic, a time of none of them kept (58): a row of before stands in General (docs/DESIGN-group-topics.md 12.8
     /// rule 34). No row of before is of a caption that came in the fields of a BEGIN, and no file took one (60,
-    /// docs/LARGE-FILES.md 11.4).
+    /// docs/LARGE-FILES.md 11.4). No text of before is a row from a push (61, docs/PUSH_PREVIEWS.md "A text's preview
+    /// in its chat").
     func testAProfileOfEveryOlderSchemaOpensAtTodays() throws {
         let directory = try makeDirectory("every-schema")
         for version in Self.oldest ..< Self.today {
@@ -235,6 +237,9 @@ final class OldProfileMigrationTests: XCTestCase {
                 }
                 for file in try rows("OCTMessageFile", in: manager) {
                     XCTAssertNil(file.value(forKey: "beginCaptionTail") as? Data, "\(at): the tail of a caption")
+                }
+                for text in try rows("OCTMessageText", in: manager) {
+                    XCTAssertEqual(text.value(forKey: "pushRow") as? Int, 0, "\(at): a row from a push")
                 }
                 XCTAssertEqual(try rows("OCTForumTopicDated", in: manager).count, 0, "\(at): the times kept")
                 if version >= 46 {

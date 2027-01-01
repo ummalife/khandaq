@@ -40,6 +40,7 @@
 #import <objcTox/OCTToxConstants.h>
 #import <objcTox/OCTView.h>
 #import <objcTox/OCTPushPreview.h>
+#import <objcTox/OCTPushRows.h>
 #import <objcTox/OCTPushRoutes.h>
 // KHANDAQ (task 18, I8): the second space's files under its key, and its store for what objcTox keeps.
 #import <objcTox/OCTSpaceFiles.h>
@@ -1119,6 +1120,20 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 // (EditHistoryTests).
 - (void)tox:(nullable OCTTox *)tox friendMessageEditWithMsgv3Hash:(nonnull NSString *)msgv3HashHex newText:(nonnull NSString *)newText editTs:(uint32_t)editTs friendNumber:(OCTToxFriendNumber)friendNumber;
 - (void)tox:(nullable OCTTox *)tox friendMessageDeleteWithMsgv3Hash:(nonnull NSString *)msgv3HashHex friendNumber:(OCTToxFriendNumber)friendNumber;
+// KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): a kept preview put in as a row from a push,
+// the sweep of the rows whose text will not come at a moment of the test's own, the read receipt of a chat, and the
+// fields of a preview with the second of the text it tells of (PushRowsTests).
+- (nonnull NSString *)putPushRowFromFriendWithPublicKey:(nonnull NSString *)friendPublicKey
+                                                    pid:(nonnull NSString *)pid
+                                               eventKey:(nullable NSString *)eventKey
+                                                   body:(nonnull NSString *)body
+                                                     ts:(int64_t)ts
+                                         plaintextBytes:(NSUInteger)plaintextBytes
+                                                 cameMs:(int64_t)cameMs
+    NS_SWIFT_NAME(putPushRow(friendPublicKey:pid:eventKey:body:ts:plaintextBytes:cameMs:));
+- (void)sweepPushRowsAtMs:(int64_t)nowMs;
+- (void)reportSeenInChat:(nonnull OCTChat *)chat;
+- (nonnull NSMutableDictionary<NSString *, id> *)pushPreviewFieldsWithKind:(nonnull NSString *)kind second:(int64_t)second;
 // KHANDAQ (task 50): what a friend's keepalive said, as toxcore's wrapper hands it on (LongTextReceiveTests).
 - (void)tox:(nullable OCTTox *)tox friendKeepaliveSaysReassembles:(BOOL)reassembles friendNumber:(OCTToxFriendNumber)friendNumber;
 // KHANDAQ (task 50): a friend's link up for 10 s with no keepalive, as the loop of toxcore tells it (LongTextSendTests).

@@ -57,6 +57,11 @@ final class PersonTextOneWriteTests: XCTestCase {
 
         try received("Salam", hash: hash(1))
         XCTAssertEqual(writes.count, 1, "a text of the person and its chat did not go in in one write")
+        // KHANDAQ (task 57, docs/PUSH_PREVIEWS.md "A text's preview in its chat"): the keys it takes, so that a preview
+        // of it that comes later puts nothing, went in with it.
+        let realmManager = try XCTUnwrap(self.realmManager)
+        XCTAssertNotNil(realmManager.ngcValue(forKey: kOCTPushRowMarkKeyPrefix + OCTPushRows.key(hash: hash(1))),
+                        "the key of the text did not go in with it")
         let first = try XCTUnwrap(try text("Salam"), "the text of the person is not in the chat")
         XCTAssertEqual(first.senderUniqueIdentifier, try XCTUnwrap(friend).uniqueIdentifier)
         XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, first.uniqueIdentifier,

@@ -116,6 +116,9 @@ public class ReplyTargetDeletedWiringTest
         // KHANDAQ (task 31): and the row of a group message whose auto-delete end came (deleteGroupMessageHere).
         expected.put("HelperMessageDelete.java", 3);
         expected.put("MainActivity.java", 2);
+        // KHANDAQ (task 57, NOT-06): a row from a push, which offers no reply: the text that takes it stands in its
+        // place and keeps the replies to it; one whose text does not come was never quoted.
+        expected.put("PushRows.java", 1);
         expected.put("TrifaToxService.java", 1);
         assertEquals(expected, found);
     }

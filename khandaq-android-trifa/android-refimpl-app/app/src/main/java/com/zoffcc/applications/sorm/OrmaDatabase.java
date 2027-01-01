@@ -14,8 +14,12 @@ import java.security.MessageDigest;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.Lock;
@@ -137,13 +141,18 @@ public class OrmaDatabase
     private static int step_runs = 0;
     /** The version of the step under way, for the log. */
     private static int step_version = 0;
-    /** Whether the step under way runs the old way, a statement that fails passed over (STEP_FAILED_STARTS). */
+    /**
+     * Whether the step under way runs the old way, a statement that fails passed over as passed_over_the_old_way
+     * says (STEP_FAILED_STARTS).
+     */
     private static boolean step_old_way = false;
     /**
      * After this many starts in a row that failed the same step, the next start runs it the old way: each statement
      * by itself, one that fails logged (ERR:STEP:005) and passed over, and the step counted. A step that fails at every
      * start, through a mistake in it or rows it did not expect, would otherwise hold the steps after it for good, and
-     * the code of the new version would read tables and columns that are not there.
+     * the code of the new version would read tables and columns that are not there. KHANDAQ (docs/KEEP-HISTORY.md,
+     * 01.01.2027): only what passed_over_the_old_way says is passed over; any other failure stops the open, as at
+     * the starts before.
      */
     private static final int STEP_FAILED_STARTS = 2;
     /**
@@ -152,6 +161,16 @@ public class OrmaDatabase
      * transaction. A kill counts nothing: it leaves no failure seen, and SQLite rolls the step back.
      */
     private static final String STEP_FAILED_TABLE = "orma_schema_failed_step";
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the first schema of Khandaq, of 0.2.0-beta.1, whose step added
+     * Filetransfer.transfer_start_ts: a profile Khandaq made has that column.
+     */
+    static final int FIRST_KHANDAQ_SCHEMA = 10242;
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): while add_missing_columns asks the steps for their statements, the
+     * list run_multi_sql and run_update_with_args add them to on this thread instead of running them; else null.
+     */
+    private static final ThreadLocal<List<String>> step_gathering = new ThreadLocal<>();
 
     public static Connection getSqldb()
     {
@@ -568,12 +587,24 @@ public class OrmaDatabase
         return ret;
     }
 
+    /**
+     * Writes {@code new_version} as the version of the schema. KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): never
+     * lower than the version there, in orma_schema as in the highest version written (highest_db_version), which
+     * goes first: in a step, a failure after it takes it back with the rest of the step. Before, a released build
+     * wrote its own version over a newer one at every open (update_db), and the newer build, back, ran every step
+     * after it again. In a step, a version that was not written fails the step, as a statement of it would.
+     */
     public static void set_new_db_version(int new_version)
     {
         orma_global_sqlfreehand_lock.lock();
         try
         {
-            final String update_001 = "update orma_schema set db_version='" + new_version + "';";
+            if (new_version > highest_db_version())
+            {
+                run_multi_sql("PRAGMA user_version = " + new_version + ";");
+            }
+            final String update_001 = "update orma_schema set db_version='" + new_version
+                                      + "' where CAST(db_version AS INTEGER) < " + new_version + ";";
             run_multi_sql(update_001);
             // KHANDAQ (Q9, 22.12.2026): an orma_schema with no row, as a kill between the two statements that make it
             // leaves it (get_current_db_version), gets one; an update alone would keep no version there, ever.
@@ -585,6 +616,30 @@ public class OrmaDatabase
         {
             Log.i(TAG, "ERR:SNDBV:001:" + e2.getMessage());
             e2.printStackTrace();
+            if ((step_thread == Thread.currentThread()) && (step_failure == null))
+            {
+                step_failure = e2;
+            }
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the highest version of the schema written in this database, kept
+     * as PRAGMA user_version by set_new_db_version. The released builds before level C never write it (they read
+     * it only when orma_schema says 0, get_current_db_legacy_version), so it stays when one of them writes its
+     * own, lower version into orma_schema. Throws when it does not read.
+     */
+    static int highest_db_version() throws SQLException
+    {
+        orma_global_sqlfreehand_lock.lock();
+        try (PreparedStatement statement = sqldb.prepareStatement("PRAGMA user_version");
+             ResultSet rs = statement.executeQuery())
+        {
+            return rs.next() ? rs.getInt(1) : 0;
         }
         finally
         {
@@ -599,6 +654,12 @@ public class OrmaDatabase
             // KHANDAQ (Q9, 22.12.2026): a step failed; the version stays at the last step that went through
             return current_db_version;
         }
+        if (current_db_version > THIS_DB_SCHEMA_VERSION)
+        {
+            // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the database of a newer build keeps its version, and
+            // nothing is written: that build, back, runs none of its steps again
+            return current_db_version;
+        }
         set_new_db_version(THIS_DB_SCHEMA_VERSION);
         // return the updated DB VERSION
         return THIS_DB_SCHEMA_VERSION;
@@ -606,13 +667,17 @@ public class OrmaDatabase
 
     /**
      * KHANDAQ (Q9, 22.12.2026): the schema steps after {@code from_version} up to {@code to_version}, each in a
-     * transaction of its own that writes its version too. Returns the version the database is at then: {@code
-     * to_version}, or the last one before a step that failed.
+     * transaction of its own that writes its version too. Returns {@code to_version}.
      *
-     * <p>A step that fails is rolled back and not counted: its version is not written, the steps after it wait, the
-     * open goes on, and the next start runs that step again. Before, each statement went by itself and the version was
-     * written once, at the end: a step that failed was only logged and never run again, and a kill in the middle ran
-     * every step again at the next start. A version with no step writes nothing; update_db writes the last one.
+     * <p>A step that fails is rolled back and not counted: its version is not written, the steps after it wait, and
+     * the next start runs that step again. Before, each statement went by itself and the version was written once,
+     * at the end: a step that failed was only logged and never run again, and a kill in the middle ran every step
+     * again at the next start. A version with no step writes nothing; update_db writes the last one.
+     *
+     * <p>KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the open stops there: once the failure is counted, this throws
+     * (ERR:STEP:010), init with it, and the start goes to the page of a profile that does not open. Before, the open
+     * went on at the version before, and the code of the new version wrote into columns and tables that were not
+     * there: the rows it stored then did not go in.
      *
      * <p>Nothing of a step has to run outside a transaction: the steps make, copy and drop tables, add columns, make
      * indexes and triggers and update rows, and SQLite does all of it inside one. What cannot, the PRAGMAs of the
@@ -622,7 +687,7 @@ public class OrmaDatabase
      * (repeatable_step_sql).
      *
      * <p>A step that failed STEP_FAILED_STARTS starts in a row runs the old way at the next (STEP_FAILED_TABLE); the
-     * steps after it run in transactions again.
+     * steps after it run in transactions again. A failure the old way does not pass over stops the open there too.
      *
      * <p>KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): from 0 only over tables that hold no row: it throws otherwise,
      * before any step (refuse_steps_over_rows).
@@ -634,6 +699,8 @@ public class OrmaDatabase
             refuse_steps_over_rows();
         }
         int done = from_version;
+        // What stopped the steps: the failure of a step, or of the driver.
+        Exception stopped = null;
         // The connection the steps begin on, should another open take sqldb meanwhile.
         final Connection steps_db = sqldb;
         orma_global_sqlfreehand_lock.lock();
@@ -684,6 +751,7 @@ public class OrmaDatabase
                 }
                 if (step_failure != null)
                 {
+                    stopped = step_failure;
                     Log.i(TAG, "ERR:STEP:001:" + next + ":" + step_failure.getMessage());
                     steps_db.rollback();
                     count_failed_step(next, next == failed[0] ? failed[1] + 1 : 1);
@@ -701,6 +769,10 @@ public class OrmaDatabase
         {
             // A step that threw, or a transaction the driver could not begin or end: that step is not counted.
             Log.i(TAG, "ERR:STEP:002:" + e.getMessage());
+            if (stopped == null)
+            {
+                stopped = e;
+            }
         }
         finally
         {
@@ -725,6 +797,11 @@ public class OrmaDatabase
                 Log.i(TAG, "ERR:STEP:004:" + e.getMessage());
             }
             orma_global_sqlfreehand_lock.unlock();
+        }
+        if (stopped != null)
+        {
+            throw new IllegalStateException("ERR:STEP:010:the step after " + done + " did not go through: "
+                                            + stopped.getMessage(), stopped);
         }
         return done;
     }
@@ -1187,11 +1264,54 @@ public class OrmaDatabase
         // --------------- CREATE THE DATABASE ---------------
         // --------------- CREATE THE DATABASE ---------------
         // --------------- CREATE THE DATABASE ---------------
+        open_schema();
+        // --------------- CREATE THE DATABASE ---------------
+        // --------------- CREATE THE DATABASE ---------------
+        // --------------- CREATE THE DATABASE ---------------
+        // --------------- CREATE THE DATABASE ---------------
+        // KHANDAQ (ANR, 16.12.2026): the schema is final here; the main thread's reader opens on a thread of its own.
+        open_reader_later();
+        Log.i(TAG, "INIT:finished");
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): what init does with the schema of the database it opened, on sqldb:
+     * the version read, the steps after it up to THIS_DB_SCHEMA_VERSION, the version written. Returns the version the
+     * database is at then. Taken out of init, for the tests of the open. The version read is the higher of
+     * orma_schema and the highest version written (highest_db_version). A step that does not go through stops it:
+     * it throws (run_schema_steps), as init does then. A profile of Khandaq that says no version opens from
+     * FIRST_KHANDAQ_SCHEMA (khandaq_profile_without_version). Then the columns a step passed over are added
+     * (add_missing_columns).
+     */
+    public static int open_schema()
+    {
         current_db_schema_version = get_current_db_version();
         if (current_db_schema_version == 0)
         {
             // HINT: try to read "PRAGMA user_version" and see if there is some legacy value there
             current_db_schema_version = get_current_db_legacy_version();
+        }
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the higher of orma_schema and the highest version written: a
+        // released build before level C writes its own, lower version into orma_schema, and the steps after it
+        // would run again. One that does not read fails the open, nothing written, as orma_schema's does.
+        final int highest;
+        try
+        {
+            highest = highest_db_version();
+        }
+        catch (Exception e)
+        {
+            throw new IllegalStateException("ERR:CDBV:006:the highest version did not read: " + e.getMessage(), e);
+        }
+        if (highest > current_db_schema_version)
+        {
+            Log.i(TAG, "trifa:orma_schema says " + current_db_schema_version + ", the highest version " + highest);
+            current_db_schema_version = highest;
+        }
+        if ((current_db_schema_version == 0) && khandaq_profile_without_version())
+        {
+            Log.i(TAG, "trifa:no version over the rows of a profile of Khandaq: from " + FIRST_KHANDAQ_SCHEMA);
+            current_db_schema_version = FIRST_KHANDAQ_SCHEMA;
         }
         Log.i(TAG, "trifa:current_db_version=" + current_db_schema_version);
         if ((current_db_schema_version < 0) || (THIS_DB_SCHEMA_VERSION < 0))
@@ -1208,14 +1328,9 @@ public class OrmaDatabase
             current_db_schema_version = run_schema_steps(current_db_schema_version, THIS_DB_SCHEMA_VERSION);
         }
         current_db_schema_version = update_db(current_db_schema_version);
+        add_missing_columns(Math.min(current_db_schema_version, THIS_DB_SCHEMA_VERSION));
         Log.i(TAG, "trifa:new_db_version=" + current_db_schema_version);
-        // --------------- CREATE THE DATABASE ---------------
-        // --------------- CREATE THE DATABASE ---------------
-        // --------------- CREATE THE DATABASE ---------------
-        // --------------- CREATE THE DATABASE ---------------
-        // KHANDAQ (ANR, 16.12.2026): the schema is final here; the main thread's reader opens on a thread of its own.
-        open_reader_later();
-        Log.i(TAG, "INIT:finished");
+        return current_db_schema_version;
     }
 
     /**
@@ -1392,6 +1507,13 @@ public class OrmaDatabase
      */
     public static void run_multi_sql(String sql_multi)
     {
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): gathered, not run (add_missing_columns)
+        final List<String> gathering = step_gathering.get();
+        if (gathering != null)
+        {
+            gathering.add(sql_multi);
+            return;
+        }
         orma_global_sqlfreehand_lock.lock();
         try
         {
@@ -1504,11 +1626,12 @@ public class OrmaDatabase
 
     /**
      * A statement of the step under way failed. In the step's transaction it fails the step: nothing of the step runs
-     * after it, and the step is rolled back. Run the old way, it is passed over, and the log says which.
+     * after it, and the step is rolled back. Run the old way, it is passed over when passed_over_the_old_way says so,
+     * and the log says which; otherwise it fails the step as at the starts before.
      */
     private static void step_failed(final String query, final Exception e)
     {
-        if (step_old_way)
+        if (step_old_way && passed_over_the_old_way(query, e))
         {
             Log.i(TAG, "ERR:STEP:005:" + step_version + ":" + query.trim());
         }
@@ -1516,6 +1639,36 @@ public class OrmaDatabase
         {
             step_failure = e;
         }
+    }
+
+    /** A statement that makes a column or a table: what the old way may find there already. */
+    private static final Pattern STEP_COLUMN_OR_TABLE = Pattern.compile(
+            "^\\s*(?:ALTER\\s+TABLE|CREATE\\s+(?:TEMP(?:ORARY)?\\s+)?TABLE)\\b", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): whether the old way passes over a statement that failed. An ALTER
+     * TABLE or a CREATE TABLE only when SQLite said that what it makes is there already ("duplicate column",
+     * "already exists"); an update, an index, a trigger or any other statement whatever the failure, as before.
+     * Before, the old way counted the step without a column or a table that did not go in, for good, and the rows
+     * the code wrote there did not go in.
+     */
+    private static boolean passed_over_the_old_way(final String query, final Throwable e)
+    {
+        if (!STEP_COLUMN_OR_TABLE.matcher(query).find())
+        {
+            return true;
+        }
+        Throwable cause = e;
+        for (int depth = 0; (cause != null) && (depth < 8); depth++)
+        {
+            final String message = String.valueOf(cause.getMessage()).toLowerCase(Locale.ROOT);
+            if (message.contains("duplicate column") || message.contains("already exists"))
+            {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     /** {version, starts}: the step the last starts failed and how many in a row, or {0, 0} (STEP_FAILED_TABLE). */
@@ -1677,6 +1830,128 @@ public class OrmaDatabase
             }
         }
         return null;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): whether a database that says no version is a profile of Khandaq:
+     * its tables hold rows, and Filetransfer has the column of FIRST_KHANDAQ_SCHEMA. It opens from that version, the
+     * steps after it being repeatable (repeatable_step_sql), and keeps its rows. Before, the steps from 0 refused it
+     * and the profile did not open. Rows without that column are no profile of Khandaq: the steps from 0 refuse them
+     * (refuse_steps_over_rows). Throws when the tables do not read.
+     */
+    private static boolean khandaq_profile_without_version()
+    {
+        orma_global_sqlfreehand_lock.lock();
+        try
+        {
+            return (table_with_rows() != null) && step_finds(STEP_COLUMN_SQL, "Filetransfer", "transfer_start_ts");
+        }
+        catch (SQLException e)
+        {
+            throw new IllegalStateException("ERR:CDBV:007:no version, and the tables did not read: " + e.getMessage(),
+                                            e);
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): the columns that the steps after FIRST_KHANDAQ_SCHEMA up to
+     * {@code version} add and the database lacks, each added as its step adds it. The builds before level C counted
+     * a step whose column did not go in (the old way, and every start before Q9), and the column stayed out for
+     * good: the rows the code wrote into it did not go in. The statements of the steps are gathered, none run
+     * (step_gathering); the columns of a table that is not there are left. Returns how many went in; throws when
+     * the steps did not give their statements or a column did not go in: the open fails, and the next start tries
+     * again.
+     */
+    static int add_missing_columns(final int version)
+    {
+        if ((schema_upgrade_callback_function == null) || (version <= FIRST_KHANDAQ_SCHEMA))
+        {
+            return 0;
+        }
+        orma_global_sqlfreehand_lock.lock();
+        try
+        {
+            // the callback logs each version it is asked for: here, none of them runs
+            Log.i(TAG, "trifa:the statements of the steps after " + FIRST_KHANDAQ_SCHEMA + " up to " + version
+                       + ", gathered for their columns, none run");
+            final List<String> gathered = new ArrayList<>();
+            step_gathering.set(gathered);
+            try
+            {
+                for (int next = FIRST_KHANDAQ_SCHEMA + 1; next <= version; next++)
+                {
+                    schema_upgrade_callback_function.upgrade(next - 1, next);
+                }
+            }
+            finally
+            {
+                step_gathering.remove();
+            }
+            // the columns of each table, in lower case; none: the table is not there
+            final Map<String, Set<String>> columns = new HashMap<>();
+            int added = 0;
+            for (final String sql : gathered)
+            {
+                for (final String query : sql.split(";"))
+                {
+                    final Matcher add = STEP_ADD_COLUMN.matcher(query);
+                    if (!add.find())
+                    {
+                        continue;
+                    }
+                    final String table = add.group(1).toLowerCase(Locale.ROOT);
+                    final String column = add.group(2).toLowerCase(Locale.ROOT);
+                    Set<String> there = columns.get(table);
+                    if (there == null)
+                    {
+                        there = table_columns(add.group(1));
+                        columns.put(table, there);
+                    }
+                    if (there.isEmpty() || there.contains(column))
+                    {
+                        continue;
+                    }
+                    try (Statement statement = sqldb.createStatement())
+                    {
+                        statement.executeUpdate(query.trim());
+                    }
+                    there.add(column);
+                    added++;
+                    Log.i(TAG, "STEP:a column a step passed over, added: " + add.group(1) + "." + add.group(2));
+                }
+            }
+            return added;
+        }
+        catch (Exception e)
+        {
+            throw new IllegalStateException("ERR:STEP:011:a column of the steps did not go in: " + e.getMessage(), e);
+        }
+        finally
+        {
+            orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /** The names of the columns of {@code table}, in lower case: none when it is not there. */
+    private static Set<String> table_columns(final String table) throws SQLException
+    {
+        final Set<String> names = new HashSet<>();
+        try (PreparedStatement statement = sqldb.prepareStatement("SELECT name FROM pragma_table_info(?)"))
+        {
+            statement.setString(1, table);
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    names.add(String.valueOf(rs.getString(1)).toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        return names;
     }
 
     /** Whether the query finds a row, on sqldb: inside the transaction of the step. */
@@ -1855,6 +2130,13 @@ public class OrmaDatabase
      */
     public static int run_update_with_args(final String sql, final Object... args)
     {
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): gathered, not run (add_missing_columns)
+        final List<String> gathering = step_gathering.get();
+        if (gathering != null)
+        {
+            gathering.add(sql);
+            return 0;
+        }
         orma_global_sqlfreehand_lock.lock();
         // KHANDAQ (Q9, 22.12.2026): in a schema step (the triggers of 10258) as in run_multi_sql
         final boolean in_step = step_thread == Thread.currentThread();

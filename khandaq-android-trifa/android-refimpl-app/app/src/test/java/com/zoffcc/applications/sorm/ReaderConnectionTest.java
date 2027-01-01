@@ -401,10 +401,14 @@ public class ReaderConnectionTest
         final String orma = source("sorm/OrmaDatabase.java");
         final int init = orma.indexOf("public static void init(final int db_schema_version)");
         final int end = orma.indexOf("\n    }\n", init);
-        final int migrated = orma.indexOf("current_db_schema_version = update_db(current_db_schema_version);", init);
+        // KHANDAQ (docs/KEEP-HISTORY.md, 01.01.2027): in open_schema, taken out of init as it was
+        final int migrated = orma.indexOf("open_schema();", init);
         final int opened = orma.indexOf("open_reader_later();", init);
         assertTrue(init > 0 && migrated > init && migrated < end);
         assertTrue("the reader opens before the migrations end", opened > migrated && opened < end);
+        final int open = orma.indexOf("public static int open_schema()");
+        final int written = orma.indexOf("current_db_schema_version = update_db(current_db_schema_version);", open);
+        assertTrue(open > 0 && written > open && written < orma.indexOf("\n    }\n", open));
     }
 
     private static String source(final String name) throws IOException

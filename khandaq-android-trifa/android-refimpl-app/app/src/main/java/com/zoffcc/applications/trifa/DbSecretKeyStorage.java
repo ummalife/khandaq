@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.BuildConfig;
 
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
@@ -792,6 +793,9 @@ public final class DbSecretKeyStorage
                     .remove(AppLockHelper.PREF_ERASE_AFTER_TEN)
                     // The note that the deleted profile's files did not open (stage 5).
                     .remove(CheckPasswordActivity.PREF_PROFILE_NOT_OPENED)
+                    // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the mark of an import over the deleted profile whose chats
+                    // no start loaded yet (ImportHold): it holds no chat of the next profile.
+                    .remove(ImportHold.PREF)
                     .putBoolean("PW_SET_SCREEN_DONE", false)
                     .commit();
         }
@@ -828,6 +832,25 @@ public final class DbSecretKeyStorage
         try
         {
             PushPreviewStore.wipeAll(context);
+        }
+        catch (Exception ignored)
+        {
+        }
+        // 2c) KHANDAQ (docs/KEEP-HISTORY.md, H1b): what the deleted profile left of its chats outside the database, all
+        // a set aside takes with a profile (KeptProfiles): the pins of its chats and of its messages, and the state of
+        // its chats (the stars, the places, the circles played, what its groups show a new member, their hidden lists
+        // and their moderation); a profile set aside keeps its own in its profile.json. And the notification channels
+        // of the chats with a sound of their own, which carry the names of the chats (SoundChannels).
+        try
+        {
+            KeptProfiles.forgetChats(context);
+        }
+        catch (Exception ignored)
+        {
+        }
+        try
+        {
+            SoundChannels.chatsGone(context.getSystemService(NotificationManager.class));
         }
         catch (Exception ignored)
         {

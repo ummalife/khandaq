@@ -1,12 +1,15 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Application;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.preference.PreferenceManager;
 import androidx.test.core.app.ApplicationProvider;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -24,14 +27,19 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -169,8 +177,7 @@ public class KeptProfilesTest
         context = ApplicationProvider.getApplicationContext();
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefs.edit().clear().commit();
-        ChatPins.prefs(context).edit().clear().commit();
-        MessagePins.prefs(context).edit().clear().commit();
+        clearStores();
         AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
         moverBefore = KeptProfiles.mover;
         clockBefore = KeptProfiles.clock;
@@ -186,8 +193,16 @@ public class KeptProfilesTest
         TRIFAGlobals.PREF__DB_secrect_key__user_hash = userHashBefore;
         AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
         prefs.edit().clear().commit();
-        ChatPins.prefs(context).edit().clear().commit();
-        MessagePins.prefs(context).edit().clear().commit();
+        clearStores();
+    }
+
+    /** The stores of the pins and of the state of the chats emptied (ChatPins and MessagePins among them). */
+    private void clearStores()
+    {
+        for (final String file : STATE_FILES)
+        {
+            store(file).edit().clear().commit();
+        }
     }
 
     private static String anchor(final String tag)
@@ -367,6 +382,231 @@ public class KeptProfilesTest
                             .put(MessagePins.listKey(chat), new JSONObject().put("string", "41,57"))
                             .put(group, new JSONObject().put("long", 7L))
                             .put(MessagePins.listKey(group), new JSONObject().put("string", "7"))));
+        }
+        Files.write(new File(folder, KeptProfiles.INFO).toPath(), info.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    // ---- KHANDAQ (docs/KEEP-HISTORY.md, H1b): the state of the chats of a profile, by its tag ----
+
+    /** The files of the pins and of the state of the chats, as their stores name them. */
+    private static final String[] STATE_FILES = {ChatPins.PREFS_NAME, MessagePins.PREFS_NAME, "khandaq_circles_seen",
+                                                 NewMemberHistoryStore.PREFS_NAME, GroupHiddenList.PREFS_NAME,
+                                                 GroupModeration.PREFS_NAME};
+
+    private SharedPreferences store(final String file)
+    {
+        return context.getSharedPreferences(file, Context.MODE_PRIVATE);
+    }
+
+    /** Whether a key of a file is of the state of the chats, as their stores write it; the pins are not. */
+    private static boolean stateKey(final String file, final String key)
+    {
+        switch (file)
+        {
+            case ChatPins.PREFS_NAME:
+                return "favorite_keys".equals(key);
+            case MessagePins.PREFS_NAME:
+                return key.startsWith("resume:") || key.startsWith("forum_feed:");
+            case "khandaq_circles_seen":
+                return key.matches("[pg][0-9]+");
+            case NewMemberHistoryStore.PREFS_NAME:
+                return "serves".equals(key) || key.matches("(held|own|joined|attempt|served|preview):.+");
+            case GroupHiddenList.PREFS_NAME:
+                return key.startsWith("at:") || key.startsWith("hidden:");
+            case GroupModeration.PREFS_NAME:
+                return key.startsWith("entries:") || key.startsWith("line:");
+            default:
+                throw new AssertionError(file);
+        }
+    }
+
+    /** A time of the profile, its own. */
+    private static long at(final String tag)
+    {
+        return 1_765_500_000_000L + 1000L * tag.charAt(0);
+    }
+
+    /** A row of a circle of the profile, its own. */
+    private static long row(final String tag)
+    {
+        return 40L + tag.charAt(0);
+    }
+
+    /**
+     * What the person of the profile left of its chats outside the database, in each store of that state: both chats
+     * starred, the places they were left, the topics of its group shown as messages, a circle of each played, what its
+     * group shows a new member, the group's hidden list and its moderation. Left already (its star), it stays as it is.
+     */
+    private void chatState(final String tag)
+    {
+        if (ChatFavoritesHelper.isFavorite(context, person(tag)))
+        {
+            return;
+        }
+        assertTrue(ChatFavoritesHelper.toggleFavoriteKey(context, person(tag)));
+        assertTrue(ChatFavoritesHelper.toggleFavoriteKey(context, circle(tag)));
+        final String group = circleId(tag);
+        MessagePins.prefs(context).edit()
+                   .putString(ChatResumeStore.placeKey(MessagePins.directKey(anchor(tag))), "41," + at(tag) + ",12")
+                   .putString(ChatResumeStore.placeKey(MessagePins.groupKey(group)), "7," + at(tag) + ",0")
+                   .commit();
+        ForumTopicScreens.setShowsAsMessages(context, group, true);
+        CircleRows.markPlayed(context, false, row(tag));
+        CircleRows.markPlayed(context, true, row(tag) + 1);
+        final SharedPreferences history = NewMemberHistoryStore.prefs(context);
+        NewMemberHistoryStore.choose(history, group, true);
+        NewMemberHistoryStore.joined(history, group, at(tag), true);
+        NewMemberHistoryStore.served(history, group, anchor(tag + "m"), at(tag));
+        NewMemberHistoryStore.markPreview(history, group, "5e1f" + tag, true);
+        store(GroupHiddenList.PREFS_NAME).edit().putLong("at:" + group, at(tag)).putBoolean("hidden:" + group, true)
+                                         .commit();
+        store(GroupModeration.PREFS_NAME).edit().putString("entries:" + group, "AAEC" + tag)
+                                         .putString("line:" + group, "line of " + tag).commit();
+    }
+
+    /** The state of the chats in the stores of the app, file by file, each key with its value. */
+    private Map<String, Map<String, Object>> stateInPlace()
+    {
+        final Map<String, Map<String, Object>> all = new TreeMap<>();
+        for (final String file : STATE_FILES)
+        {
+            final Map<String, Object> keys = new TreeMap<>();
+            for (final Map.Entry<String, ?> entry : store(file).getAll().entrySet())
+            {
+                if (stateKey(file, entry.getKey()))
+                {
+                    keys.put(entry.getKey(), entry.getValue());
+                }
+            }
+            all.put(file, keys);
+        }
+        return all;
+    }
+
+    /** No state of any chat in the stores of the app. */
+    private static Map<String, Map<String, Object>> noState()
+    {
+        final Map<String, Map<String, Object>> none = new TreeMap<>();
+        for (final String file : STATE_FILES)
+        {
+            none.put(file, new TreeMap<>());
+        }
+        return none;
+    }
+
+    /** The state of the chats taken out of the stores of the app, as a set aside of this version leaves them. */
+    private void clearState()
+    {
+        for (final String file : STATE_FILES)
+        {
+            final SharedPreferences.Editor editor = store(file).edit();
+            for (final String key : store(file).getAll().keySet())
+            {
+                if (stateKey(file, key))
+                {
+                    editor.remove(key);
+                }
+            }
+            editor.commit();
+        }
+    }
+
+    /** The member chatState of profile.json read back into values of the preferences, file by file. */
+    private static Map<String, Map<String, Object>> stateOf(final JSONObject chatState) throws Exception
+    {
+        final Map<String, Map<String, Object>> all = new TreeMap<>();
+        for (final Iterator<String> files = chatState.keys(); files.hasNext(); )
+        {
+            final String file = files.next();
+            final JSONObject saved = chatState.getJSONObject(file);
+            final Map<String, Object> keys = new TreeMap<>();
+            for (final Iterator<String> names = saved.keys(); names.hasNext(); )
+            {
+                final String key = names.next();
+                final JSONObject typed = saved.getJSONObject(key);
+                assertEquals(key + ": one value, with its type", 1, typed.length());
+                if (typed.has("string"))
+                {
+                    keys.put(key, typed.getString("string"));
+                }
+                else if (typed.has("boolean"))
+                {
+                    keys.put(key, typed.getBoolean("boolean"));
+                }
+                else if (typed.has("int"))
+                {
+                    keys.put(key, typed.getInt("int"));
+                }
+                else if (typed.has("long"))
+                {
+                    keys.put(key, typed.getLong("long"));
+                }
+                else if (typed.has("stringSet"))
+                {
+                    final JSONArray items = typed.getJSONArray("stringSet");
+                    final Set<String> set = new HashSet<>();
+                    for (int i = 0; i < items.length(); i++)
+                    {
+                        set.add(items.getString(i));
+                    }
+                    keys.put(key, set);
+                }
+                else
+                {
+                    fail(key + ": a type these stores do not write: " + typed);
+                }
+            }
+            all.put(file, keys);
+        }
+        return all;
+    }
+
+    /** The state of the chats as profile.json holds it: file by file, each value with its type. */
+    private static JSONObject typed(final Map<String, Map<String, Object>> state) throws Exception
+    {
+        final JSONObject out = new JSONObject();
+        for (final Map.Entry<String, Map<String, Object>> file : state.entrySet())
+        {
+            final JSONObject keys = new JSONObject();
+            for (final Map.Entry<String, Object> key : file.getValue().entrySet())
+            {
+                final Object value = key.getValue();
+                if (value instanceof Set)
+                {
+                    keys.put(key.getKey(), new JSONObject().put("stringSet", new JSONArray((Set<?>) value)));
+                    continue;
+                }
+                final String type = (value instanceof String) ? "string" : (value instanceof Boolean) ? "boolean"
+                                    : (value instanceof Integer) ? "int" : "long";
+                keys.put(key.getKey(), new JSONObject().put(type, value));
+            }
+            out.put(file.getKey(), keys);
+        }
+        return out;
+    }
+
+    /** No key of the state of the chats among {@code keys}. */
+    private static void noStateAmong(final Iterator<String> keys)
+    {
+        while (keys.hasNext())
+        {
+            final String key = keys.next();
+            assertFalse("the state of the chats there: " + key, "chatState".equals(key));
+            for (final String file : STATE_FILES)
+            {
+                assertFalse(file + " " + key, stateKey(file, key));
+            }
+        }
+    }
+
+    /** profile.json in {@code folder} with {@code chatState} as its member, without it for null. */
+    private static void rewriteState(final File folder, final JSONObject chatState) throws Exception
+    {
+        final JSONObject info = keptInfo(folder);
+        info.remove("chatState");
+        if (chatState != null)
+        {
+            info.put("chatState", chatState);
         }
         Files.write(new File(folder, KeptProfiles.INFO).toPath(), info.toString().getBytes(StandardCharsets.UTF_8));
     }
@@ -915,7 +1155,7 @@ public class KeptProfilesTest
     {
         final Profile a = new Profile("a");
         pin("a");
-        // A star and a place a chat was left: the app's, not the profile's; they stay where they are.
+        // A star and a place a chat was left: no pins. They go with the state of its chats (H1b), never among the pins.
         final String star = ChatFavoritesHelper.friendKey(anchor("s"));
         assertTrue(ChatFavoritesHelper.toggleFavoriteKey(context, star));
         final SharedPreferences messages = MessagePins.prefs(context);
@@ -941,10 +1181,10 @@ public class KeptProfilesTest
         assertEquals(7L, pinned.getJSONObject(group).getLong("long"));
         assertEquals("the pins of its messages, no place and no star", 4, pinned.length());
         noPinAmong(info.getJSONObject("prefs").keys());
-        // None stays for the next profile.
+        // None stays for the next profile, nor its star and its place.
         noPins();
-        assertTrue(ChatFavoritesHelper.isFavorite(context, star));
-        assertEquals("41,1765500000000,12", messages.getString(place, ""));
+        assertFalse(ChatFavoritesHelper.isFavorite(context, star));
+        assertFalse(messages.contains(place));
 
         // The next profile pins its own; Open sets it aside with them and brings the first back with its own.
         KeptProfiles.clock = () -> MOMENT + 3600;
@@ -1146,5 +1386,355 @@ public class KeptProfilesTest
         pinsInPlace("b");
         a.keptWhole(kept(FIRST));
         assertEquals("the one set aside stays listed", Collections.singletonList(FIRST), folders());
+    }
+
+    // ---- KHANDAQ (docs/KEEP-HISTORY.md, H1b): the state of the chats goes with its profile ----
+
+    @Test
+    public void the_state_of_the_chats_of_a_profile_set_aside_goes_with_it_and_comes_back_with_it() throws Exception
+    {
+        final Profile a = new Profile("a");
+        pin("a");
+        chatState("a");
+        final Map<String, Map<String, Object>> own = stateInPlace();
+        for (final String file : STATE_FILES)
+        {
+            assertFalse(file + " holds some of it", own.get(file).isEmpty());
+        }
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+
+        // In profile.json in a member of its own, file by file, typed as its preferences are: never among them, which
+        // an earlier version puts back into those of the app, nor among the pins.
+        final JSONObject info = keptInfo(kept(FIRST));
+        assertEquals(1, info.getInt("version"));
+        assertTrue("the member chatState", info.has("chatState"));
+        assertEquals(own, stateOf(info.getJSONObject("chatState")));
+        noStateAmong(info.getJSONObject("prefs").keys());
+        noStateAmong(info.getJSONObject("pins").getJSONObject("chats").keys());
+        noStateAmong(info.getJSONObject("pins").getJSONObject("messages").keys());
+        // None of it stays for the next profile.
+        assertEquals(noState(), stateInPlace());
+        noPins();
+
+        // The next profile leaves its own; Open sets it aside with it and brings the first back with its own, exactly.
+        KeptProfiles.clock = () -> MOMENT + 3600;
+        new Profile("b");
+        pin("b");
+        chatState("b");
+        final Map<String, Map<String, Object>> other = stateInPlace();
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        a.prefsInPlace();
+        pinsInPlace("a");
+        assertEquals(own, stateInPlace());
+        noStateAmong(prefs.getAll().keySet().iterator());
+        final String second = "profile.kept-20270101T112030Z";
+        assertEquals(other, stateOf(keptInfo(kept(second)).getJSONObject("chatState")));
+        assertFalse("the folder of the one opened goes, empty", kept(FIRST).exists());
+    }
+
+    @Test
+    public void a_set_aside_cut_short_keeps_the_state_of_the_chats_in_profile_json_for_the_next_start() throws Exception
+    {
+        final Profile a = new Profile("a");
+        chatState("a");
+        final Map<String, Map<String, Object>> own = stateInPlace();
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_FORGOT));
+        KeptProfiles.mover = (from, to) -> {
+            if (from.getName().equals(KqPhotoFolder.WALLPAPERS))
+            {
+                throw new ProcessEnds();
+            }
+            return from.renameTo(to);
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        // It went with the preferences, before the files, into profile.json.
+        assertEquals(noState(), stateInPlace());
+        assertEquals(own, stateOf(keptInfo(kept(FIRST)).getJSONObject("chatState")));
+
+        // The next start finishes the set aside and writes profile.json no second time: the state stays in it.
+        KeptProfiles.clock = () -> MOMENT + 60;
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.keptWhole(kept(FIRST));
+        assertEquals(noState(), stateInPlace());
+
+        // Opened from the first launch, the profile comes back with it.
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        assertEquals(own, stateInPlace());
+    }
+
+    @Test
+    public void a_profile_json_of_an_earlier_version_leaves_the_state_of_the_chats_as_it_is() throws Exception
+    {
+        // KHANDAQ (H1b, the one way): an earlier version began the set aside; profile.json holds no state of the chats,
+        // and that version left it in the stores of the app. This one finishes it and opens it: the profile comes back
+        // whole, and the state stays as that version left it.
+        final Profile a = new Profile("a");
+        chatState("a");
+        final Map<String, Map<String, Object>> own = stateInPlace();
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_FORGOT));
+        KeptProfiles.mover = (from, to) -> {
+            throw new ProcessEnds();
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        rewriteState(kept(FIRST), null);
+        chatState("a");
+        assertEquals(own, stateInPlace());
+        assertTrue(KeptProfiles.pending(context));
+
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.keptWhole(kept(FIRST));
+        a.gone();
+        assertEquals(own, stateInPlace());
+
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        a.prefsInPlace();
+        assertEquals(own, stateInPlace());
+        assertTrue("nothing of it stays set aside", KeptProfiles.list(context).isEmpty());
+    }
+
+    @Test
+    public void a_profile_json_with_the_state_of_the_chats_is_read_whole_by_a_version_that_does_not_know_it()
+            throws Exception
+    {
+        // KHANDAQ (H1b, the other way): profile.json as this version writes it, with the state of the chats (by hand
+        // where the version under test writes none), read by a version that reads no such member: listed, and brought
+        // back whole, none of that state among the preferences of the app.
+        final Profile a = new Profile("a");
+        chatState("a");
+        final JSONObject state = typed(stateInPlace());
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        rewriteState(kept(FIRST), state);
+        clearState();
+        final List<KeptProfiles.Kept> list = KeptProfiles.list(context);
+        assertEquals(1, list.size());
+        assertEquals("Name a", list.get(0).name);
+        assertEquals(KeptProfiles.REASON_NOT_OPENED, list.get(0).reason);
+        assertEquals(MOMENT, list.get(0).setAsideAt);
+
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        a.prefsInPlace();
+        noStateAmong(prefs.getAll().keySet().iterator());
+        assertTrue("nothing of it stays set aside", KeptProfiles.list(context).isEmpty());
+    }
+
+    @Test
+    public void a_profile_made_while_a_set_aside_waits_keeps_the_state_of_its_chats() throws Exception
+    {
+        final Profile a = new Profile("a");
+        chatState("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_NOT_OPENED));
+        // The work stops just after the database, the last part, moved: the note waits, the places are free.
+        KeptProfiles.mover = (from, to) -> {
+            final boolean moved = from.renameTo(to);
+            if (from.getName().equals("app_dbs"))
+            {
+                throw new ProcessEnds();
+            }
+            return moved;
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        a.keptWhole(kept(FIRST));
+
+        // A profile made in those places meanwhile leaves its own: the rest of the work takes none of it.
+        final Profile b = new Profile("b");
+        clearState();
+        chatState("b");
+        final Map<String, Map<String, Object>> own = stateInPlace();
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        b.inPlace();
+        assertEquals(own, stateInPlace());
+    }
+
+    @Test
+    public void an_open_never_puts_the_state_of_the_chats_over_that_of_a_profile_made_while_it_waits() throws Exception
+    {
+        final Profile a = new Profile("a");
+        chatState("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        clearState();
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        // The database of the one opened does not come back (its move is the first), and a profile is made meanwhile.
+        KeptProfiles.mover = (from, to) -> !from.getParentFile().getName().equals(FIRST) && from.renameTo(to);
+        KeptProfiles.finishPending(context);
+        KeptProfiles.mover = moverBefore;
+        assertTrue(KeptProfiles.pending(context));
+        final Profile b = new Profile("b");
+        chatState("b");
+        final Map<String, Map<String, Object>> own = stateInPlace();
+
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        b.inPlace();
+        assertEquals(own, stateInPlace());
+        a.keptWhole(kept(FIRST));
+        assertEquals("the one set aside stays listed", Collections.singletonList(FIRST), folders());
+    }
+
+    @Test
+    public void an_open_puts_back_only_the_keys_of_the_state_of_the_chats_each_in_its_own_file() throws Exception
+    {
+        // KHANDAQ (H1b): profile.json names the files and the keys; the app puts back only the keys a store of that
+        // state writes, each into its own file. A pin, a key of another store, a value of a type the preferences do not
+        // have, a file of no such store (the default preferences, a file of the device): none of them is put.
+        final Profile a = new Profile("a");
+        chatState("a");
+        final Map<String, Map<String, Object>> own = stateInPlace();
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        final String group = circleId("a");
+        final JSONObject state = typed(own);
+        state.getJSONObject(ChatPins.PREFS_NAME)
+             .put(ChatPins.PINNED, new JSONObject().put("string", person("x")))
+             .put("resume:" + person("x"), new JSONObject().put("string", "1,2,3"));
+        state.getJSONObject(MessagePins.PREFS_NAME)
+             .put(MessagePins.directKey(anchor("x")), new JSONObject().put("long", 57L))
+             .put(MessagePins.listKey(MessagePins.directKey(anchor("x"))), new JSONObject().put("string", "57"))
+             .put("favorite_keys", new JSONObject().put("stringSet", new JSONArray().put(person("x"))));
+        state.getJSONObject("khandaq_circles_seen")
+             .put("x41", new JSONObject().put("boolean", true))
+             .put("p41x", new JSONObject().put("boolean", true));
+        state.getJSONObject(NewMemberHistoryStore.PREFS_NAME)
+             .put("line:" + group, new JSONObject().put("string", "line of x"))
+             .put("kept", new JSONObject().put("string", "x"));
+        state.getJSONObject(GroupHiddenList.PREFS_NAME)
+             .put("entries:" + group, new JSONObject().put("string", "AAEx"))
+             .put("held:" + group, new JSONObject().put("int", 2));
+        state.getJSONObject(GroupModeration.PREFS_NAME)
+             .put("hidden:" + group, new JSONObject().put("boolean", true))
+             .put("line:" + circleId("x"), new JSONObject().put("bytes", "AAE="));
+        state.put(context.getPackageName() + "_preferences", new JSONObject()
+                .put("DB_secret_salt", new JSONObject().put("string", "salt-x"))
+                .put(ImportHold.PREF, new JSONObject().put("boolean", true)));
+        state.put("lingver_preference", new JSONObject().put("kept", new JSONObject().put("string", "x")));
+        rewriteState(kept(FIRST), state);
+        clearState();
+
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        a.prefsInPlace();
+        assertEquals(own, stateInPlace());
+        for (final String file : STATE_FILES)
+        {
+            assertEquals(file + ": its own keys, no other", own.get(file).keySet(), store(file).getAll().keySet());
+        }
+        assertFalse(ImportHold.holds(context));
+        assertFalse(store("lingver_preference").contains("kept"));
+    }
+
+    @Test
+    public void a_delete_of_the_profile_in_use_takes_the_state_of_its_chats_and_leaves_that_of_one_set_aside()
+            throws Exception
+    {
+        final Profile a = new Profile("a");
+        pin("a");
+        chatState("a");
+        final Map<String, Map<String, Object>> first = stateInPlace();
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        KeptProfiles.clock = () -> MOMENT + 3600;
+        new Profile("b");
+        clearPins();
+        clearState();
+        pin("b");
+        chatState("b");
+
+        DbSecretKeyStorage.wipeUserProfile(context);
+        noPins();
+        assertEquals("nothing of its chats is left for the next profile", noState(), stateInPlace());
+        assertEquals("the one set aside keeps its own", first,
+                     stateOf(keptInfo(kept(FIRST)).getJSONObject("chatState")));
+
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        pinsInPlace("a");
+        assertEquals(first, stateInPlace());
+    }
+
+    @Test
+    public void a_set_aside_leaves_the_channels_of_its_chats() throws Exception
+    {
+        // KHANDAQ (H1b): the profile may come back, and a channel keeps what the person set on it in the settings of
+        // the phone. Its name, the chat's, stays there meanwhile (docs/KEEP-HISTORY.md, Not handled).
+        new Profile("a");
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        final String id = SoundChannels.chatId(SoundChannels.chatPart(anchor("a")), SoundSet.WOOD,
+                                               SoundPolicy.Variant.VIBRATE, 7L);
+        nm.createNotificationChannel(new NotificationChannel(id, "Name a", NotificationManager.IMPORTANCE_HIGH));
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        assertNotNull(nm.getNotificationChannel(id));
+    }
+
+    @Test
+    public void the_mark_of_an_import_goes_aside_with_its_profile_and_comes_back_with_it() throws Exception
+    {
+        // KHANDAQ (H1b): an import over profile "a" wiped the tables of its chats, and no start loaded them yet
+        // (ImportHold). The mark is the profile's: it goes with its preferences and comes back with them, and the next
+        // profile starts without it.
+        final Profile a = new Profile("a");
+        assertTrue(ImportHold.begin(context));
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        final JSONObject saved = keptPrefs(kept(FIRST));
+        assertTrue("with the preferences of the profile", saved.has(ImportHold.PREF));
+        assertTrue(saved.getJSONObject(ImportHold.PREF).getBoolean("boolean"));
+        assertFalse("the next profile starts without it", ImportHold.holds(context));
+
+        KeptProfiles.clock = () -> MOMENT + 3600;
+        new Profile("b");
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        assertTrue("back with its profile, whose chats no start loaded yet", ImportHold.holds(context));
+        assertFalse("the other had none", keptPrefs(kept("profile.kept-20270101T112030Z")).has(ImportHold.PREF));
     }
 }

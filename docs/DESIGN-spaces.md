@@ -1157,8 +1157,15 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   Saved Messages unpinned and the pinned messages of its chats go into its profile.json as the member `pins`, beside
   its preferences and never among them (the version stays 1), leave the stores of the app with its preferences, and
   are put back, exactly those, when it opens. A profile.json of an earlier version holds no pins, and the pins stay
-  as that version left them; an earlier version opens a profile.json with pins whole, without its pins. The stars
-  of the chats and the places the chats were left stay the app's.
+  as that version left them; an earlier version opens a profile.json with pins whole, without its pins. The state
+  of its chats goes with it as well (level H1b of docs/KEEP-HISTORY.md, 02.01.2027): the stars of the chats, the
+  places the chats were left, the topics of a group shown as messages, the circles played, what its groups show a
+  new member, their hidden lists and their moderation go into its profile.json as the member `chatState`, file by
+  file, each with the keys its store writes, and come back when it opens, only those keys, each into its own file;
+  the mark of an import whose chats no start loaded yet goes with its preferences. profile.json is no copy: while
+  the profile is set aside, what it holds is in no store of the app. Delete profile and Erase everything take the
+  pins and the state of the chats of the profile in use, that mark, and the notification channels of the chats
+  with a sound of their own, every chat's; a profile set aside keeps its pins and its state in its profile.json.
   The flag of Delete profile
   goes last, so a start cut short in the middle deletes the rest at the next start; a wipe that an exception stops,
   or a file the system refuses to delete, takes the flag all the same, since a flag kept there would delete the

@@ -18,7 +18,7 @@ import java.util.Set;
  */
 final class ChatResumeStore
 {
-    private static final String PREFIX = "resume:";
+    static final String PREFIX = "resume:";
     /** The chats gone in this run, whose log may still close after them. Guarded by itself. */
     private static final Set<String> GONE = new HashSet<>();
 

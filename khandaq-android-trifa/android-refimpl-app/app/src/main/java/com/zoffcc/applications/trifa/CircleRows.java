@@ -22,7 +22,7 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  */
 final class CircleRows
 {
-    private static final String SEEN = "khandaq_circles_seen";
+    static final String SEEN = "khandaq_circles_seen";
 
     private CircleRows()
     {
@@ -194,6 +194,12 @@ final class CircleRows
     private static String key(final boolean group, final long rowId)
     {
         return (group ? "g" : "p") + rowId;
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1b): whether a key of SEEN is the mark of a circle played (key). */
+    static boolean isSeenKey(final String key)
+    {
+        return key.matches("[gp]-?[0-9]+");
     }
 
     /** Every chat went (a profile restored or imported over this one): the marks by row id go with them. */

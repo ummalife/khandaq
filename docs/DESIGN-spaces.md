@@ -855,7 +855,8 @@ second space's profile.
   space's address carries the token, which no revocation at the relay can take back, so at off the phone gives no
   address and deletes its push token (SEC-05, both phones since 16 December 2026): the address contacts hold then
   wakes nothing, and leaving off takes a new token, given to the contacts online as a new token always is. Android
-  also drops a notification message that still comes at off before the FCM SDK draws it. Apple's
+  also drops a notification message that still comes at off before the FCM SDK draws it, and deletes the token the
+  same way at Delete profile and Erase everything, before any is given out again (13.3). Apple's
   `com.apple.developer.usernotifications.filtering` entitlement, granted on request, would let the extension drop a
   push at off; it is not requested, which is the owner's call.
 - Group wakes (packets 190/02, 190/03) are per space as the push address is.
@@ -1174,7 +1175,16 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   copies in the same folder; Erase everything takes them whatever its delete of the profiles set aside left, with the
   link that waits for sign-in, but not the mark that Play was asked for the link of the install, so that link does
   not come a second time. A profile set aside takes the notifications of the main space away too, and the temporary
-  plain copies of its files (`tmpdir`), which before stayed until a profile started.
+  plain copies of its files (`tmpdir`), which before stayed until a profile started. Delete profile and Erase
+  everything delete the device's push token as well (Android, 02.01.2027), as Off does (10): the addresses the
+  contacts of the profile hold carry it, and before, the next profile took the same one. The first step puts a mark
+  in the device's preferences, in the commit of its own marker; each start of the main space deletes the token
+  before it asks for one, and while the mark stands no token is kept or given out, the one a profile stored
+  included, and no route id is asked for. A deletion that did not go is tried again at the next start; once one
+  went, the mark goes and a new token is given out as a new token always is. A wake to an old address then answers
+  410, and its sender marks it dead (WAKE.md W7). A Delete while a profile is set aside takes that profile's
+  addresses too: its contacts wake nothing until it is opened again and its new token reaches them, each as it
+  comes online. The second space reads no mark.
   The flag of Delete profile
   goes last, so a start cut short in the middle deletes the rest at the next start; a wipe that an exception stops,
   or a file the system refuses to delete, takes the flag all the same, since a flag kept there would delete the

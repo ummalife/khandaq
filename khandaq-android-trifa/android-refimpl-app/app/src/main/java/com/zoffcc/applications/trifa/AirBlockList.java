@@ -147,6 +147,40 @@ final class AirBlockList
     }
 
     /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): whether a request or an offer that came waits, unseen, for the list to
+     * read, {@code judgeAgain} judging it then. False while nothing waits: the caller judges it now with isBlocked.
+     */
+    static boolean holdsUntilRead(final Runnable judgeAgain)
+    {
+        return false;
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what Unblock pressed by the person came to. */
+    enum Unblocked
+    {
+        TAKEN_OFF, NOT_LISTED, NOT_READ
+    }
+
+    /** KHANDAQ (SYS-08): Unblock pressed by the person, on the Blocked screen or on a link's card. */
+    static Unblocked unblockByThePerson(final String publicKey)
+    {
+        return unblock(publicKey) ? Unblocked.TAKEN_OFF : Unblocked.NOT_LISTED;
+    }
+
+    /** KHANDAQ (SYS-08): every blocked key for a backup, oldest first; a list that does not read throws. */
+    static List<Entry> snapshotOrFail() throws HelperGeneric.GOptsUnread
+    {
+        return snapshot();
+    }
+
+    /** For a unit test: returns once what the writer thread was given until now has run. */
+    static void awaitWritesForTest() throws Exception
+    {
+        writer().submit(() -> {
+        }).get(20, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /**
      * Puts the key on the list; a key already there keeps its place and date. Returns false when the text
      * is not a 64-hex public key (a whole 76-character ID is not taken either).
      */

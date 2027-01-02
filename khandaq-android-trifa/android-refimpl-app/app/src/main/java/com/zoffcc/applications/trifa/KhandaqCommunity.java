@@ -58,6 +58,18 @@ final class KhandaqCommunity
     /** A profile is told apart by the start of its public key, as the logs name it: never the whole key. */
     private static final int PROFILE_TAG_LENGTH = 8;
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a mark of the store that did not read (its database failed the read). It
+     * is never a mark that is not set.
+     */
+    static final class MarkUnread extends RuntimeException
+    {
+        MarkUnread(final String why)
+        {
+            super(why);
+        }
+    }
+
     /** The profile's marks, and the group's own notification switch. */
     interface Store
     {
@@ -221,6 +233,12 @@ final class KhandaqCommunity
                                   final boolean alreadyInGroup)
     {
         return connected && !autoJoinDone && !left && !alreadyInGroup;
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): whether the person left it, a mark that does not read counting so. */
+    static boolean leftOrUnread(final Store store)
+    {
+        return store.left();
     }
 
     /**

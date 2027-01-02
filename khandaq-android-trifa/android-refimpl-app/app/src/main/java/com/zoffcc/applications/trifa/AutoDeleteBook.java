@@ -110,6 +110,11 @@ final class AutoDeleteBook
     static final class Held
     {
         static final Held NONE = new Held(AutoDelete.Timer.NONE, null, new ArrayList<>());
+        /**
+         * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the timer of a chat that did not read. It applies no timer, and
+         * nothing is kept over it: told apart from NONE by what it is, never by what it holds.
+         */
+        static final Held UNREAD = new Held(AutoDelete.Timer.NONE, null, new ArrayList<>());
 
         final AutoDelete.Timer timer;
         /** Whether the contact holds our change; null when nothing was said yet. */
@@ -377,6 +382,18 @@ final class AutoDeleteBook
             this.chat = chat;
             this.messageId = messageId;
             this.expiresMs = expiresMs;
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the timer of a chat that did not read (its database failed the read). It
+     * is never a chat without a timer.
+     */
+    static final class NotRead extends RuntimeException
+    {
+        NotRead(final String why)
+        {
+            super(why);
         }
     }
 

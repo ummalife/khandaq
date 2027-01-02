@@ -549,6 +549,12 @@ final class CommunityAutoJoin
         return false;
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): hintSeen for a backup; a mark that does not read throws. */
+    static boolean hintSeenOrFail() throws HelperGeneric.GOptsUnread
+    {
+        return hintSeen();
+    }
+
     /** Got it: the card never shows again in the profile now running. False when its Tox ID is not known yet. */
     static boolean dismissHint()
     {

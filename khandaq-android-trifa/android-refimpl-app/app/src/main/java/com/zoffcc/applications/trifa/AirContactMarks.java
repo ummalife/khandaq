@@ -39,7 +39,8 @@ final class AirContactMarks
     private static final String TAG = "trifa.AirMarks";
 
     static final String OPTS_KEY = "air_contact_marks";
-    private static final long WRITE_DELAY_MS = 2_000L;
+    /** Not final only so that a unit test need not wait for the write. */
+    static volatile long writeDelayMs = 2_000L;
 
     private static final String FIELD_VERIFIED_MS = "verified_ms";
 
@@ -92,25 +93,32 @@ final class AirContactMarks
         }
     }
 
-    /** {@code whenMs} 0 takes the mark back. */
-    static void setVerified(final String publicKey, final long whenMs)
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): verifiedMs for a backup; marks that do not read throw. */
+    static long verifiedMsOrFail(final String publicKey) throws HelperGeneric.GOptsUnread
+    {
+        return verifiedMs(publicKey);
+    }
+
+    /** {@code whenMs} 0 takes the mark back. False when nothing was changed: no key, or no profile open. */
+    static boolean setVerified(final String publicKey, final long whenMs)
     {
         final String key = hashedKey(publicKey);
         if (key.isEmpty())
         {
-            return;
+            return false;
         }
         synchronized (LOCK)
         {
             final Map<String, Contact> current = loadedLocked();
             if (current == null)
             {
-                return;
+                return false;
             }
             cache = withVerified(current, key, whenMs);
         }
         scheduleWrite();
         notifyListeners();
+        return true;
     }
 
     /** Forgets everything about a contact, when the contact itself is removed. */
@@ -197,6 +205,15 @@ final class AirContactMarks
                 return;
             }
             writePending = true;
+            executor = writer();
+        }
+        executor.schedule(AirContactMarks::writeNow, writeDelayMs, TimeUnit.MILLISECONDS);
+    }
+
+    private static ScheduledExecutorService writer()
+    {
+        synchronized (LOCK)
+        {
             if (writer == null)
             {
                 writer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -205,9 +222,15 @@ final class AirContactMarks
                     return thread;
                 });
             }
-            executor = writer;
+            return writer;
         }
-        executor.schedule(AirContactMarks::writeNow, WRITE_DELAY_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /** For a unit test: returns once what the writer thread was given until now has run (writeDelayMs 0). */
+    static void awaitWritesForTest() throws Exception
+    {
+        writer().schedule(() -> {
+        }, 0L, TimeUnit.MILLISECONDS).get(20, TimeUnit.SECONDS);
     }
 
     private static void writeNow()

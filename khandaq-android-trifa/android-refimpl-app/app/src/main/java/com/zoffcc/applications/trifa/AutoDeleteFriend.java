@@ -73,6 +73,13 @@ final class AutoDeleteFriend
         }
     }
 
+    /** For a unit test: returns once what the sweeper was given to run now has run (not what it plans later). */
+    static void awaitSweeperForTest() throws Exception
+    {
+        sweeper.submit(() -> {
+        }).get(20, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
     // =============================================================================================
     // The timer of the chat
     // =============================================================================================
@@ -83,6 +90,12 @@ final class AutoDeleteFriend
         {
             return AutoDeleteBook.decode(store.timer(AutoDeleteBook.personChat(pubkey)));
         }
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): held for a backup; a timer that does not read throws. */
+    static AutoDeleteBook.Held heldOrFail(final String pubkey)
+    {
+        return held(pubkey);
     }
 
     private static void save(final String pubkey, final AutoDeleteBook.Held held)
@@ -254,6 +267,12 @@ final class AutoDeleteFriend
         {
             return 0L;
         }
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): defaultPeriod for a backup; a default that does not read throws. */
+    static long defaultPeriodOrFail()
+    {
+        return defaultPeriod();
     }
 
     static void setDefaultPeriod(final long seconds)

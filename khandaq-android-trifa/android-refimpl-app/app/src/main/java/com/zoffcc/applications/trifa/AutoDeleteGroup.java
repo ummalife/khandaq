@@ -315,6 +315,12 @@ final class AutoDeleteGroup
         }
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): ownPeriod for a backup; a timer that does not read throws. */
+    static long ownPeriodOrFail(@Nullable final String groupId)
+    {
+        return ownPeriod(groupId);
+    }
+
     /**
      * Whether the group's settings offer our own timer: a member who may write (no observer), of a group we did not
      * leave, never Khandaq Community. role: ours as toxcore gives it, -1 while it does not say.

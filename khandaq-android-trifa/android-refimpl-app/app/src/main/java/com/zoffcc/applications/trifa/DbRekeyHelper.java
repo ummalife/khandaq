@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import androidx.annotation.VisibleForTesting;
 import androidx.preference.PreferenceManager;
 
 import com.zoffcc.applications.sorm.OrmaDatabase;
@@ -42,6 +43,94 @@ public final class DbRekeyHelper
 
     /** libsqlfs (IOCipher) hardcodes this page size for the VFS container. */
     static final int IOCIPHER_PAGE_SIZE = 8192;
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, level G, 02.01.2027): what a change of the password asks of the Android Keystore
+     * and of SQLCipher, neither of which a unit test has: the staged keys, a look into a database with a key, a copy
+     * put on the new key, the staged save opened, the copy of the key that worked written. The app makes each call as
+     * before ({@link OnDevice}); a test puts a stand-in here, whose keys read or not and whose save opens or not.
+     */
+    @VisibleForTesting
+    interface Crypto
+    {
+        String[] loadPendingRekey(Context context);
+
+        boolean probeEncryptedDatabase(String path, String key);
+
+        boolean probeEncryptedDatabaseWithPageSize(String path, String key, int pageSize);
+
+        boolean rekeyEncryptedDatabase(String path, String oldKey, String newKey);
+
+        boolean rekeyEncryptedDatabaseWithPageSize(String path, String oldKey, String newKey, int pageSize);
+
+        boolean decryptFileWithRekeyStagingKey(Context context, File in, File out);
+
+        void persistLastWorkingDbSecretKey(Context context, String key);
+    }
+
+    /** The calls of the app, each the one it made here before. */
+    private static final class OnDevice implements Crypto
+    {
+        @Override
+        public String[] loadPendingRekey(final Context context)
+        {
+            return DbSecretKeyStorage.loadPendingRekey(context);
+        }
+
+        @Override
+        public boolean probeEncryptedDatabase(final String path, final String key)
+        {
+            return OrmaDatabase.probeEncryptedDatabase(path, key);
+        }
+
+        @Override
+        public boolean probeEncryptedDatabaseWithPageSize(final String path, final String key, final int pageSize)
+        {
+            return OrmaDatabase.probeEncryptedDatabaseWithPageSize(path, key, pageSize);
+        }
+
+        @Override
+        public boolean rekeyEncryptedDatabase(final String path, final String oldKey, final String newKey)
+        {
+            return OrmaDatabase.rekeyEncryptedDatabase(path, oldKey, newKey);
+        }
+
+        @Override
+        public boolean rekeyEncryptedDatabaseWithPageSize(final String path, final String oldKey, final String newKey,
+                                                          final int pageSize)
+        {
+            return OrmaDatabase.rekeyEncryptedDatabaseWithPageSize(path, oldKey, newKey, pageSize);
+        }
+
+        @Override
+        public boolean decryptFileWithRekeyStagingKey(final Context context, final File in, final File out)
+        {
+            return DbSecretKeyStorage.decryptFileWithRekeyStagingKey(context, in, out);
+        }
+
+        @Override
+        public void persistLastWorkingDbSecretKey(final Context context, final String key)
+        {
+            DbSecretKeyStorage.persistLastWorkingDbSecretKey(context, key);
+        }
+    }
+
+    @VisibleForTesting
+    static Crypto crypto = new OnDevice();
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, level G, 02.01.2027): moves a file to another name, as rename(2) does on the
+     * phone, where the file takes the place of one already there (restoreOriginals counts on it). A unit test on a
+     * computer whose renames do not do that (Windows) puts one here that does.
+     */
+    @VisibleForTesting
+    interface Mover
+    {
+        boolean move(File from, File to);
+    }
+
+    @VisibleForTesting
+    static Mover mover = File::renameTo;
 
     private DbRekeyHelper()
     {
@@ -180,10 +269,10 @@ public final class DbRekeyHelper
         {
             Log.w(TAG, "savedata.tox missing with .oldk present — restoring the original first");
             //noinspection ResultOfMethodCallIgnored
-            savedataRecOldk.renameTo(savedataRec);
+            mover.move(savedataRecOldk, savedataRec);
         }
 
-        final String[] staged = DbSecretKeyStorage.loadPendingRekey(context);
+        final String[] staged = crypto.loadPendingRekey(context);
         if (staged == null)
         {
             // staging unreadable (e.g. Keystore invalidated by a reboot/upgrade). The keys are gone,
@@ -212,9 +301,9 @@ public final class DbRekeyHelper
         try
         {
             // ---- figure out the current state of each file --------------------------------------
-            final boolean mainOnNew = OrmaDatabase.probeEncryptedDatabase(mainDb.getAbsolutePath(), newKey);
+            final boolean mainOnNew = crypto.probeEncryptedDatabase(mainDb.getAbsolutePath(), newKey);
             final boolean mainOnOld = !mainOnNew
-                    && OrmaDatabase.probeEncryptedDatabase(mainDb.getAbsolutePath(), oldKey);
+                    && crypto.probeEncryptedDatabase(mainDb.getAbsolutePath(), oldKey);
             if (!mainOnNew && !mainOnOld)
             {
                 Log.w(TAG, "main.db opens with neither key — aborting, restoring originals if any");
@@ -226,9 +315,9 @@ public final class DbRekeyHelper
             boolean filesOnOld = false;
             if (haveFilesDb)
             {
-                filesOnNew = OrmaDatabase.probeEncryptedDatabaseWithPageSize(
+                filesOnNew = crypto.probeEncryptedDatabaseWithPageSize(
                         filesDb.getAbsolutePath(), newKey, IOCIPHER_PAGE_SIZE);
-                filesOnOld = !filesOnNew && OrmaDatabase.probeEncryptedDatabaseWithPageSize(
+                filesOnOld = !filesOnNew && crypto.probeEncryptedDatabaseWithPageSize(
                         filesDb.getAbsolutePath(), oldKey, IOCIPHER_PAGE_SIZE);
                 if (!filesOnNew && !filesOnOld)
                 {
@@ -267,9 +356,9 @@ public final class DbRekeyHelper
             }
 
             // ---- verify ---------------------------------------------------------------------------
-            final boolean mainOk = OrmaDatabase.probeEncryptedDatabase(mainDb.getAbsolutePath(), newKey);
+            final boolean mainOk = crypto.probeEncryptedDatabase(mainDb.getAbsolutePath(), newKey);
             final boolean filesOk = !haveFilesDb
-                    || OrmaDatabase.probeEncryptedDatabaseWithPageSize(
+                    || crypto.probeEncryptedDatabaseWithPageSize(
                             filesDb.getAbsolutePath(), newKey, IOCIPHER_PAGE_SIZE);
             if (!mainOk || !filesOk)
             {
@@ -291,7 +380,7 @@ public final class DbRekeyHelper
                 final File sdNew = sibling(savedata, ".new");
                 //noinspection ResultOfMethodCallIgnored
                 sdNew.delete();
-                if (!DbSecretKeyStorage.decryptFileWithRekeyStagingKey(context, stagedSd, sdNew))
+                if (!crypto.decryptFileWithRekeyStagingKey(context, stagedSd, sdNew))
                 {
                     Log.w(TAG, "staged savedata unreadable — aborting rekey");
                     abortAndRestore(context, mainDb, filesDb);
@@ -299,15 +388,15 @@ public final class DbRekeyHelper
                 }
                 //noinspection ResultOfMethodCallIgnored
                 sdOldk.delete();
-                if (savedata.isFile() && !savedata.renameTo(sdOldk))
+                if (savedata.isFile() && !mover.move(savedata, sdOldk))
                 {
                     abortAndRestore(context, mainDb, filesDb);
                     return;
                 }
-                if (!sdNew.renameTo(savedata))
+                if (!mover.move(sdNew, savedata))
                 {
                     //noinspection ResultOfMethodCallIgnored
-                    sdOldk.renameTo(savedata);
+                    mover.move(sdOldk, savedata);
                     abortAndRestore(context, mainDb, filesDb);
                     return;
                 }
@@ -327,7 +416,7 @@ public final class DbRekeyHelper
                     .putBoolean("PW_SET_SCREEN_DONE", true)
                     .commit();
             DbSecretKeyStorage.clearAutoGeneratedKey(context);
-            DbSecretKeyStorage.persistLastWorkingDbSecretKey(context, newKey);
+            crypto.persistLastWorkingDbSecretKey(context, newKey);
             TRIFAGlobals.PREF__DB_secrect_key__user_hash = "";
             deleteWithSidecars(sibling(mainDb, ".oldk"));
             deleteWithSidecars(sibling(filesDb, ".oldk"));
@@ -369,7 +458,7 @@ public final class DbRekeyHelper
             if (!savedata.isFile() && sdOldk.isFile())
             {
                 //noinspection ResultOfMethodCallIgnored
-                sdOldk.renameTo(savedata);
+                mover.move(sdOldk, savedata);
             }
             //noinspection ResultOfMethodCallIgnored
             sibling(savedata, ".rk").delete();
@@ -436,9 +525,9 @@ public final class DbRekeyHelper
         }
 
         final boolean rekeyed = iocipherContainer
-                ? OrmaDatabase.rekeyEncryptedDatabaseWithPageSize(copy.getAbsolutePath(), oldKey, newKey,
-                                                                  IOCIPHER_PAGE_SIZE)
-                : OrmaDatabase.rekeyEncryptedDatabase(copy.getAbsolutePath(), oldKey, newKey);
+                ? crypto.rekeyEncryptedDatabaseWithPageSize(copy.getAbsolutePath(), oldKey, newKey,
+                                                            IOCIPHER_PAGE_SIZE)
+                : crypto.rekeyEncryptedDatabase(copy.getAbsolutePath(), oldKey, newKey);
         if (!rekeyed)
         {
             deleteWithSidecars(copy);
@@ -450,8 +539,8 @@ public final class DbRekeyHelper
     private static boolean probeFor(final File f, final String key, final boolean iocipherContainer)
     {
         return iocipherContainer
-                ? OrmaDatabase.probeEncryptedDatabaseWithPageSize(f.getAbsolutePath(), key, IOCIPHER_PAGE_SIZE)
-                : OrmaDatabase.probeEncryptedDatabase(f.getAbsolutePath(), key);
+                ? crypto.probeEncryptedDatabaseWithPageSize(f.getAbsolutePath(), key, IOCIPHER_PAGE_SIZE)
+                : crypto.probeEncryptedDatabase(f.getAbsolutePath(), key);
     }
 
     /** original -> original.oldk (with sidecars), original.rk -> original. */
@@ -491,19 +580,19 @@ public final class DbRekeyHelper
                 sibling(base, "-wal").delete();
                 //noinspection ResultOfMethodCallIgnored
                 sibling(base, "-shm").delete();
-                if (backup.renameTo(base))
+                if (mover.move(backup, base))
                 {
                     final File bwal = sibling(backup, "-wal");
                     final File bshm = sibling(backup, "-shm");
                     if (bwal.isFile())
                     {
                         //noinspection ResultOfMethodCallIgnored
-                        bwal.renameTo(sibling(base, "-wal"));
+                        mover.move(bwal, sibling(base, "-wal"));
                     }
                     if (bshm.isFile())
                     {
                         //noinspection ResultOfMethodCallIgnored
-                        bshm.renameTo(sibling(base, "-shm"));
+                        mover.move(bshm, sibling(base, "-shm"));
                     }
                 }
             }
@@ -550,7 +639,7 @@ public final class DbRekeyHelper
 
     private static boolean renameWithSidecars(final File from, final File to)
     {
-        if (!from.renameTo(to))
+        if (!mover.move(from, to))
         {
             return false;
         }
@@ -559,12 +648,12 @@ public final class DbRekeyHelper
         if (fromWal.isFile())
         {
             //noinspection ResultOfMethodCallIgnored
-            fromWal.renameTo(sibling(to, "-wal"));
+            mover.move(fromWal, sibling(to, "-wal"));
         }
         if (fromShm.isFile())
         {
             //noinspection ResultOfMethodCallIgnored
-            fromShm.renameTo(sibling(to, "-shm"));
+            mover.move(fromShm, sibling(to, "-shm"));
         }
         return true;
     }

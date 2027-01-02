@@ -40,6 +40,8 @@ final class SettingRead
     private final BooleanSupplier readsNow;
     /** Whether this version reads a stored value of {@link #key}. */
     private final Predicate<String> readsValue;
+    /** The database open now, as the store knows it: a read that ends with another open is one that failed. */
+    private final Supplier<Object> openNow;
 
     /** The database whose last read of the value failed, or null; when it failed. */
     @Nullable
@@ -88,12 +90,20 @@ final class SettingRead
     SettingRead(final String key, final String tag, final Object lock, final Supplier<ScheduledExecutorService> writer,
                 final BooleanSupplier readsNow, final Predicate<String> readsValue)
     {
+        this(key, tag, lock, writer, readsNow, readsValue, () -> TrifaToxService.orma);
+    }
+
+    /** As above, for a store that knows the database open itself ({@code openNow}), as OnlineAsks does. */
+    SettingRead(final String key, final String tag, final Object lock, final Supplier<ScheduledExecutorService> writer,
+                final BooleanSupplier readsNow, final Predicate<String> readsValue, final Supplier<Object> openNow)
+    {
         this.key = key;
         this.tag = tag;
         this.lock = lock;
         this.writer = writer;
         this.readsNow = readsNow;
         this.readsValue = readsValue;
+        this.openNow = openNow;
     }
 
     /** Whether this version reads a stored value of a list: none, or a JSON array. */
@@ -142,7 +152,10 @@ final class SettingRead
         try
         {
             rows = read.read();
-            HelperGeneric.read_g_opts_still_open(source);
+            if (openNow.get() != source)
+            {
+                throw new HelperGeneric.GOptsUnread("another database opened during the read");
+            }
         }
         catch (HelperGeneric.GOptsUnread e)
         {

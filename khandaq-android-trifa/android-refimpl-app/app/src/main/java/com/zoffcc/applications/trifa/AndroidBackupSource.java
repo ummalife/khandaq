@@ -133,11 +133,22 @@ final class AndroidBackupSource implements BackupExport.Source
         }
     }
 
-    /** KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9): who sees that the person is online, once it was changed. */
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9): who sees that the person is online, once it was changed.
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): read again now; no backup says it was never changed while it does not
+     * read.
+     */
     @Override
     public OnlineSeenBy onlineSeenBy()
     {
-        return OnlineAsks.told();
+        try
+        {
+            return OnlineAsks.toldOrFail();
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            throw new IllegalStateException("who sees the person online did not read", e);
+        }
     }
 
     @Override
@@ -262,7 +273,7 @@ final class AndroidBackupSource implements BackupExport.Source
             chats.add(new Group(group, key, pinned));
         }
         if (orma.selectFromMessage().tox_friendpubkeyEq(SAVED).count() > 0
-            || !TextUtils.isEmpty(ChatDraftHelper.load_friend_draft(SAVED)))
+            || !TextUtils.isEmpty(draftOf(SAVED)))
         {
             chats.add(new Saved(ChatPins.savedPinned(pins)));
         }
@@ -313,8 +324,7 @@ final class AndroidBackupSource implements BackupExport.Source
             {
                 h.put("favourite", true);
             }
-            putText(h, "draft", ChatDraftHelper.load_friend_draft(friend.tox_public_key_string),
-                    BackupContent.TEXT_MAX);
+            putText(h, "draft", draftOf(friend.tox_public_key_string), BackupContent.TEXT_MAX);
             // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timer of the chat, with the changes kept for it.
             final List<Object> autoDelete = AutoDeleteBook.toBackup(AutoDeleteFriend.heldOrFail(key), key);
             if (autoDelete != null)
@@ -349,7 +359,7 @@ final class AndroidBackupSource implements BackupExport.Source
             {
                 h.put("pinned", true);
             }
-            putText(h, "draft", ChatDraftHelper.load_friend_draft(SAVED), BackupContent.TEXT_MAX);
+            putText(h, "draft", draftOf(SAVED), BackupContent.TEXT_MAX);
             return h;
         }
 
@@ -529,8 +539,19 @@ final class AndroidBackupSource implements BackupExport.Source
             {
                 h.put("left", true);
             }
+            final Set<String> hiddenKeys;
+            try
+            {
+                // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): read again now; no backup says that nobody is hidden while
+                // the list does not read.
+                hiddenKeys = GroupHiddenMembers.keysInOrFail(gid);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                throw new IllegalStateException("the hidden members did not read", e);
+            }
             final List<Object> hidden = new ArrayList<>();
-            for (final String member : GroupHiddenMembers.keysIn(gid))
+            for (final String member : hiddenKeys)
             {
                 final String upper = upperKey(member);
                 if (upper != null && !hidden.contains(upper))
@@ -563,9 +584,21 @@ final class AndroidBackupSource implements BackupExport.Source
             {
                 h.put("favourite", true);
             }
-            putText(h, "draft", ChatDraftHelper.load_group_draft(gid), BackupContent.TEXT_MAX);
+            final String draft;
+            final SortedMap<String, String> topicDrafts;
+            try
+            {
+                // KHANDAQ (SYS-08): read again now; no backup goes without drafts that do not read.
+                draft = ChatDraftHelper.load_group_draft_or_fail(gid);
+                topicDrafts = ChatDraftHelper.topic_drafts_of_or_fail(gid);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                throw new IllegalStateException("the drafts did not read", e);
+            }
+            putText(h, "draft", draft, BackupContent.TEXT_MAX);
             // KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of its topics; General's is "draft".
-            putTopicDrafts(h, ChatDraftHelper.topic_drafts_of(gid));
+            putTopicDrafts(h, topicDrafts);
             // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): our own auto-delete timer in the group.
             final long own = AutoDeleteGroup.ownPeriodOrFail(gid);
             if (own > 0)
@@ -899,6 +932,22 @@ final class AndroidBackupSource implements BackupExport.Source
         else if (mutedUntil * 1000L > now)
         {
             h.put("muted", mutedUntil * 1000L);
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the draft of a one-to-one chat for the backup, read again now: no backup
+     * goes without a draft that does not read.
+     */
+    private static String draftOf(final String key)
+    {
+        try
+        {
+            return ChatDraftHelper.load_friend_draft_or_fail(key);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            throw new IllegalStateException("the drafts did not read", e);
         }
     }
 

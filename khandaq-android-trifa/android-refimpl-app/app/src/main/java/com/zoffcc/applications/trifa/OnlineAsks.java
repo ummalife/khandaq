@@ -2,8 +2,10 @@ package com.zoffcc.applications.trifa;
 
 import android.util.Log;
 
+import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
+
+import java.util.AbstractMap;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -14,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import androidx.annotation.Nullable;
@@ -32,6 +35,12 @@ import androidx.annotation.Nullable;
  *
  * <p>Read whole once for a profile, then from memory: any thread asks, the main thread for every row it draws. Changes
  * are taken into memory at once and written on one background thread, in order.
+ *
+ * <p>KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a read of the rows that fails is never taken for "everyone, and nobody
+ * asks": nothing is kept for it, and it is read again as SettingRead tells. Meanwhile everybody counts as asking, so
+ * nobody is shown online, and nothing is told, so no packet goes; the choice in Settings is refused, and what a contact
+ * or a member says, and a profile that came from a file, wait for the read. Once it reads, everybody is told the
+ * setting again. A setting this version cannot read counts as Nobody and is set aside before a choice goes over it.
  */
 final class OnlineAsks
 {
@@ -67,7 +76,7 @@ final class OnlineAsks
     }
 
     static volatile GroupMessageTombstones.Rows ROWS = HelperMessageDelete.G_OPTS_ROWS;
-    static volatile Scan SCAN = GroupContactExchange::scanDatabase;
+    static volatile Scan SCAN = OnlineAsks::scanRows;
     static volatile Members MEMBERS = (groupId, memberKey) ->
             HelperGroup.lookup_group_peer_by_pubkey(groupId, memberKey) != null;
     /** The profile whose rows are read and written: its database. */
@@ -96,16 +105,37 @@ final class OnlineAsks
         final Set<String> written = new HashSet<>();
         /** The members whose request waits for their row, the oldest first. The writer's thread alone. */
         final Set<String> waiting = new LinkedHashSet<>();
+        /** KHANDAQ (SYS-08): the rows did not read: everybody counts as asking, nothing is told; never kept. */
+        final boolean unread;
+        /** KHANDAQ (SYS-08): a setting this version cannot read, until a choice sets it aside. */
+        @Nullable
+        volatile String unreadable = null;
 
         Kept(final Object profile)
         {
+            this(profile, false);
+        }
+
+        Kept(final Object profile, final boolean unread)
+        {
             this.profile = profile;
+            this.unread = unread;
         }
     }
 
     private static final Object LOCK = new Object();
     @Nullable
     private static volatile Kept kept = null;
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): where the rows are read again by themselves after a read that failed. */
+    private static final ScheduledExecutorService RETRIES = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "kq-online-asks-reads");
+        thread.setDaemon(true);
+        return thread;
+    });
+    /** KHANDAQ (SYS-08): the read of the rows, which may fail. */
+    private static final SettingRead READ = new SettingRead(ROWS_LIKE, TAG, LOCK, () -> RETRIES,
+                                                            () -> !kept(true).unread, SettingRead::readable,
+                                                            () -> PROFILE.get());
 
     private OnlineAsks()
     {
@@ -129,29 +159,39 @@ final class OnlineAsks
         return kept().told;
     }
 
-    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what the others are told, for a backup; as told, for now. */
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what the others are told, for a backup, read again now; throws while it
+     * does not read, so that no backup says the setting was never changed.
+     */
     @Nullable
     static OnlineSeenBy toldOrFail() throws HelperGeneric.GOptsUnread
     {
-        return told();
+        final Kept k = kept(true);
+        if (k.unread)
+        {
+            throw new HelperGeneric.GOptsUnread("who sees the person online did not read");
+        }
+        return k.told;
     }
 
-    /**
-     * KHANDAQ (SYS-08): whether what this profile keeps reads, read again now, for the choice of the person in
-     * Settings; always, for now.
-     */
+    /** KHANDAQ (SYS-08): whether what this profile keeps reads, read again now, for the choice of the person. */
     static boolean readsNow()
     {
-        return true;
+        return !kept(true).unread;
     }
 
     /**
      * The person chose who sees that they are online. The same choice again does nothing. KHANDAQ (SYS-08): whether
-     * the choice is kept; always, for now.
+     * the choice is kept: what the profile keeps is read again now, and the choice is refused while it does not read.
      */
     static boolean choose(final OnlineSeenBy now)
     {
-        final Kept k = kept();
+        final Kept k = kept(true);
+        if (k.unread)
+        {
+            Log.i(TAG, "choose: what the profile keeps does not read, nothing changed");
+            return false;
+        }
         synchronized (k)
         {
             if (k.setting == now)
@@ -163,6 +203,13 @@ final class OnlineAsks
         write(k, () -> {
             final OnlineSeenBy before = k.told == null ? OnlineSeenBy.EVERYONE : k.told;
             final OnlineSeenBy chosen = k.setting;
+            final String unreadable = k.unreadable;
+            if (unreadable != null)
+            {
+                // KHANDAQ (SYS-08): a setting this version could not read, set aside before the choice goes over it.
+                HelperGeneric.set_g_opts_aside(SETTING_ROW, unreadable);
+                k.unreadable = null;
+            }
             ROWS.put(SETTING_ROW, chosen.value);
             k.told = chosen;
             OnlineAskSender.settingChosen(before, chosen);
@@ -178,7 +225,14 @@ final class OnlineAsks
      */
     static void profileImported()
     {
-        final Kept k = kept();
+        final Kept k = kept(true);
+        if (k.unread)
+        {
+            // KHANDAQ (SYS-08): nothing is written over rows that do not read; the import takes place once they read.
+            Log.i(TAG, "profileImported: waits for the rows to read");
+            holdUntilRead(OnlineAsks::profileImported);
+            return;
+        }
         k.contacts.clear();
         k.members.clear();
         final FutureTask<Void> all = new FutureTask<>(() -> {
@@ -188,7 +242,8 @@ final class OnlineAsks
                 k.waiting.clear();
                 for (final Map.Entry<String, String> row : SCAN.rows(ROWS_LIKE, ROWS_START))
                 {
-                    if (!SETTING_ROW.equals(row.getKey()))
+                    // KHANDAQ (SYS-08): a setting set aside stays, as the setting does.
+                    if (!SETTING_ROW.equals(row.getKey()) && !row.getKey().startsWith(SETTING_ROW + "~kept-"))
                     {
                         ROWS.remove(row.getKey());
                     }
@@ -211,10 +266,15 @@ final class OnlineAsks
 
     // ---- a contact ----
 
-    /** Whether this contact asked not to be shown online. */
+    /** Whether this contact asked not to be shown online; KHANDAQ (SYS-08): anybody, while the rows do not read. */
     static boolean contactAsks(@Nullable final String contactKey)
     {
-        final Set<String> contacts = kept().contacts;
+        final Kept k = kept();
+        if (k.unread)
+        {
+            return true;
+        }
+        final Set<String> contacts = k.contacts;
         // Nobody asks, as a rule: no key is looked at then.
         final String key = contacts.isEmpty() ? null : ContactIds.cleanKey(contactKey);
         return key != null && contacts.contains(key);
@@ -241,6 +301,13 @@ final class OnlineAsks
     static void contactSaid(@Nullable final String contactKey, final boolean asks)
     {
         final Kept k = kept();
+        if (k.unread)
+        {
+            // KHANDAQ (SYS-08): kept once the rows read.
+            HelperGeneric.logI(TAG, "contactSaid: waits for the rows to read");
+            holdUntilRead(() -> contactSaid(contactKey, asks));
+            return;
+        }
         final String key = ContactIds.cleanKey(contactKey);
         final boolean changed = key != null && (asks ? k.contacts.add(key) : k.contacts.remove(key));
         // KHANDAQ (PRS-03, the owner's task 36): with the list's log (trifa.AirPresence), the first seconds after a
@@ -258,6 +325,11 @@ final class OnlineAsks
     static void contactGone(@Nullable final String contactKey)
     {
         final Kept k = kept();
+        if (k.unread)
+        {
+            holdUntilRead(() -> contactGone(contactKey));
+            return;
+        }
         final String key = ContactIds.cleanKey(contactKey);
         if (key != null && k.contacts.remove(key))
         {
@@ -286,13 +358,18 @@ final class OnlineAsks
     static boolean anybodyAsks()
     {
         final Kept k = kept();
-        return !k.contacts.isEmpty() || !k.members.isEmpty();
+        return k.unread || !k.contacts.isEmpty() || !k.members.isEmpty();
     }
 
     /** Whether this member of this group asked not to be shown online, in memory or on disk. */
     static boolean memberAsks(@Nullable final String groupId, @Nullable final String memberKey)
     {
-        final Set<String> members = kept().members;
+        final Kept k = kept();
+        if (k.unread)
+        {
+            return true;
+        }
+        final Set<String> members = k.members;
         final String id = members.isEmpty() ? null : memberId(groupId, memberKey);
         return id != null && members.contains(id);
     }
@@ -326,6 +403,11 @@ final class OnlineAsks
     static void memberSaid(@Nullable final String groupId, @Nullable final String memberKey, final boolean asks)
     {
         final Kept k = kept();
+        if (k.unread)
+        {
+            holdUntilRead(() -> memberSaid(groupId, memberKey, asks));
+            return;
+        }
         final String id = memberId(groupId, memberKey);
         if (id == null || !(asks ? k.members.add(id) : k.members.remove(id)))
         {
@@ -339,6 +421,11 @@ final class OnlineAsks
     static void memberRowWritten(@Nullable final String groupId, @Nullable final String memberKey)
     {
         final Kept k = kept();
+        if (k.unread)
+        {
+            holdUntilRead(() -> memberRowWritten(groupId, memberKey));
+            return;
+        }
         final String id = k.members.isEmpty() ? null : memberId(groupId, memberKey);
         if (id != null && k.members.contains(id))
         {
@@ -350,6 +437,11 @@ final class OnlineAsks
     static void memberGone(@Nullable final String groupId, @Nullable final String memberKey)
     {
         final Kept k = kept();
+        if (k.unread)
+        {
+            holdUntilRead(() -> memberGone(groupId, memberKey));
+            return;
+        }
         final String id = k.members.isEmpty() ? null : memberId(groupId, memberKey);
         if (id != null && k.members.remove(id))
         {
@@ -361,6 +453,11 @@ final class OnlineAsks
     static void groupGone(@Nullable final String groupId)
     {
         final Kept k = kept();
+        if (k.unread)
+        {
+            holdUntilRead(() -> groupGone(groupId));
+            return;
+        }
         final String gid = GroupInviteMembers.cleanGroupId(groupId);
         if (gid == null)
         {
@@ -427,17 +524,29 @@ final class OnlineAsks
 
     private static Kept kept()
     {
+        return kept(false);
+    }
+
+    /**
+     * What the open profile keeps, read when it is not in memory. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while a read
+     * of it fails, one that is unread and never kept; a read not asked for by the person ({@code now} false) waits out
+     * the pause after the read that failed, giving that one without a read then.
+     */
+    private static Kept kept(final boolean now)
+    {
         final Object profile = PROFILE.get();
-        final Kept now = kept;
-        if (now != null && (now.profile == profile || profile == null))
+        final Kept known = kept;
+        if (known != null && (known.profile == profile || profile == null))
         {
-            return now;
+            return known;
         }
         if (profile == null)
         {
             // No database is open yet: nothing is kept of anybody.
             return new Kept(null);
         }
+        final Kept read;
+        final boolean wasUnread;
         synchronized (LOCK)
         {
             final Kept again = kept;
@@ -445,30 +554,84 @@ final class OnlineAsks
             {
                 return again;
             }
-            final Kept read = read(profile);
+            wasUnread = READ.unread(profile);
+            try
+            {
+                read = read(profile, now);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                return new Kept(profile, true);
+            }
             kept = read;
-            return read;
+            READ.settled(profile);
+        }
+        if (wasUnread)
+        {
+            afterRead(read);
+        }
+        return read;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the rows of {@code k} read after reads of them failed. Meanwhile nobody
+     * was told anything: everybody is told the setting now, as after a choice of it, and what shows presence draws it.
+     */
+    private static void afterRead(final Kept k)
+    {
+        Log.i(TAG, "the rows read after reads of them failed: everybody is told the setting again");
+        SHOWN.everybody();
+        write(k, () -> {
+            final OnlineSeenBy told = k.told;
+            if (told != null && told != OnlineSeenBy.EVERYONE)
+            {
+                OnlineAskSender.settingChosen(OnlineSeenBy.EVERYONE, told);
+            }
+        });
+    }
+
+    /** KHANDAQ (SYS-08): {@code again} runs once the rows read, on their reader, in the same profile only. */
+    private static void holdUntilRead(final Runnable again)
+    {
+        synchronized (LOCK)
+        {
+            READ.hold(again);
         }
     }
 
-    private static Kept read(final Object profile)
+    /** The rows of the profile's globals whose keys start with {@code prefix}; a read that fails throws. */
+    static List<Map.Entry<String, String>> scanRows(final String like, final String prefix)
+            throws HelperGeneric.GOptsUnread
+    {
+        final List<Map.Entry<String, String>> found = new ArrayList<>();
+        for (final TRIFADatabaseGlobalsNew row : HelperGeneric.read_g_opts_like(like))
+        {
+            if (row != null && row.key != null && row.key.startsWith(prefix))
+            {
+                found.add(new AbstractMap.SimpleImmutableEntry<>(row.key, row.value));
+            }
+        }
+        return found;
+    }
+
+    private static Kept read(final Object profile, final boolean now) throws HelperGeneric.GOptsUnread
     {
         final Kept k = new Kept(profile);
-        List<Map.Entry<String, String>> rows;
-        try
-        {
-            rows = SCAN.rows(ROWS_LIKE, ROWS_START);
-        }
-        catch (HelperGeneric.GOptsUnread e)
-        {
-            rows = Collections.emptyList();
-        }
+        final List<Map.Entry<String, String>> rows = READ.readRows(profile, now,
+                                                                   () -> SCAN.rows(ROWS_LIKE, ROWS_START));
         for (final Map.Entry<String, String> row : rows)
         {
             final String key = row.getKey();
             if (SETTING_ROW.equals(key))
             {
                 k.setting = OnlineSeenBy.of(row.getValue());
+                if (row.getValue() != null && !k.setting.value.equals(row.getValue()))
+                {
+                    // KHANDAQ (SYS-08): a setting of a later version asks more than Everyone: it counts as Nobody.
+                    Log.i(TAG, "load: the setting does not read, counted as Nobody and kept as it is");
+                    k.setting = OnlineSeenBy.NOBODY;
+                    k.unreadable = row.getValue();
+                }
                 k.told = k.setting;
             }
             else if (key.startsWith(CONTACT_ROW))

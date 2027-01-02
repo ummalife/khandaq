@@ -154,7 +154,14 @@ public final class AirHiddenMembersActivity extends AirScreenActivity implements
         plate.addView(AirScreenKit.keyText(this, shown.entry.memberKey), keyParams);
         final TextView show = AirScreenKit.button(this, getString(R.string.air_group_member_show), false);
         show.setOnClickListener(v -> {
-            if (GroupHiddenMembers.setHidden(shown.entry.groupId, shown.entry.memberKey, false))
+            // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the list read again now; refused while it does not read.
+            final GroupHiddenMembers.Changed changed = GroupHiddenMembers.setHiddenByThePerson(
+                    shown.entry.groupId, shown.entry.memberKey, false);
+            if (changed == GroupHiddenMembers.Changed.NOT_READ)
+            {
+                toast(R.string.add_friend_failed_not_ready);
+            }
+            else if (changed == GroupHiddenMembers.Changed.CHANGED)
             {
                 GroupHiddenMembers.afterChange(shown.entry.groupId, shown.entry.memberKey, false);
                 toast(R.string.air_hidden_shown);

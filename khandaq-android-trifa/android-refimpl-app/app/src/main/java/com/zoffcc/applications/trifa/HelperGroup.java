@@ -7436,7 +7436,7 @@ public class HelperGroup
             PowerSignals.wake(IteratePacer.Wake.GROUP_MESSAGE);
         }
 
-        String groupname = null;
+        String group_title = null;
         try
         {
             if (ChatMute.isMutedNow(group_temp.muted_until))
@@ -7454,13 +7454,14 @@ public class HelperGroup
             {
                 do_notification = true;
             }
-            groupname = group_display_text(group_temp.name); // docs/NAMES.md §8
+            group_title = group_display_text(group_temp.name); // docs/NAMES.md §8
         }
         catch (Exception e)
         {
             // e.printStackTrace();
             do_notification = false;
         }
+        final String groupname = group_title;
 
 
 
@@ -7681,11 +7682,10 @@ public class HelperGroup
 
         if (do_notification && notifies_now)
         {
-            String notificationText = GroupMentionHelper.notificationPreviewText(m.text);
-            if (GroupMentionHelper.isSelfMentioned(m.text, group_id))
-            {
-                notificationText = context_s.getString(R.string.group_mention_notification_prefix) + notificationText;
-            }
+            final String preview = GroupMentionHelper.notificationPreviewText(m.text);
+            final String notificationText = GroupMentionHelper.isSelfMentioned(m.text, group_id)
+                                            ? context_s.getString(R.string.group_mention_notification_prefix) + preview
+                                            : preview;
             // KHANDAQ (0.2.69, group message wakes): the event key a wake for this text carried, or what it says for
             // a text that had to wait, so that the alert a push preview already gave is not given again. A private
             // message wakes nobody.
@@ -7694,9 +7694,12 @@ public class HelperGroup
                                                                                PushPreviewSender.previewText(m.text),
                                                                                m.text);
             // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.15, rule 61): in the notification of its place; a private
-            // message in General's, the group's.
-            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
-                                    notificationText, m.sent_timestamp, peer_pubkey, event);
+            // message in General's, the group's. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while the hidden members do
+            // not read it waits for them, and goes once they read unless its author is hidden then.
+            GroupHiddenMembers.notifyUnlessHidden(group_id, peer_pubkey, () -> {
+                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
+                                        notificationText, m.sent_timestamp, peer_pubkey, event);
+            });
         }
     }
 
@@ -8276,7 +8279,7 @@ public class HelperGroup
             return false;
         }
 
-        String groupname = null;
+        String group_title = null;
         try
         {
             if (ChatMute.isMutedNow(group_temp.muted_until))
@@ -8287,11 +8290,12 @@ public class HelperGroup
             {
                 do_notification = false;
             }
-            groupname = group_display_text(group_temp.name); // docs/NAMES.md §8
+            group_title = group_display_text(group_temp.name); // docs/NAMES.md §8
         }
         catch (Exception e)
         {
         }
+        final String groupname = group_title;
 
         if (group_message_list_activity != null)
         {
@@ -8486,11 +8490,14 @@ public class HelperGroup
         {
             // KHANDAQ (0.2.69, group message wakes): a contact a wake brought online often gets the text by history
             // sync while it is still fresh enough to notify (above): the push preview already alerted for it.
-            // KHANDAQ (GRP-16, rule 61): in the notification of its place.
-            change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
-                                    m.text, m.sent_timestamp, m.tox_group_peer_pubkey,
-                                    PushPreviewSeen.forGroupText(m.message_id_tox, m.tox_group_peer_pubkey,
-                                                                 PushPreviewSender.previewText(m.text), m.text));
+            // KHANDAQ (GRP-16, rule 61): in the notification of its place. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): as
+            // the live one, it waits for the hidden members while they do not read.
+            GroupHiddenMembers.notifyUnlessHidden(group_identifier, peer_pubkey, () -> {
+                change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, ForumTopicPlace.chatIdOfRow(m), groupname,
+                                        m.text, m.sent_timestamp, m.tox_group_peer_pubkey,
+                                        PushPreviewSeen.forGroupText(m.message_id_tox, m.tox_group_peer_pubkey,
+                                                                     PushPreviewSender.previewText(m.text), m.text));
+            });
         }
         return new_msg_id != -1;
     }

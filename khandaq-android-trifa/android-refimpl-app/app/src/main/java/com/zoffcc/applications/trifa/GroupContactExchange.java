@@ -516,6 +516,18 @@ final class GroupContactExchange
             Log.i(TAG, "offer: waits for the requests to read");
             return;
         }
+        // KHANDAQ (SYS-08): so while the hidden members do not read. An offer of a member hidden here is not taken
+        // (GroupHiddenMembers.takesContactPacket), which its packet could not be told while the list did not read.
+        if (GroupHiddenMembers.holdsUntilRead(() -> WORK.execute(() -> onOffer(gid, member, packet))))
+        {
+            Log.i(TAG, "offer: waits for the hidden members to read");
+            return;
+        }
+        if (GroupHiddenMembers.isHidden(gid, member))
+        {
+            Log.i(TAG, "offer: dropped, the member is hidden on this device");
+            return;
+        }
         final long now = System.currentTimeMillis();
         final String from = gid + ":" + member;
         final Long last = LAST_OFFER_FROM.get(from);
@@ -1930,6 +1942,14 @@ final class GroupContactExchange
                                                                   invitedMsAgo + (System.currentTimeMillis() - now))))
         {
             Log.i(TAG, "offer to a contact: waits for the list of blocked keys to read");
+            return false;
+        }
+        // KHANDAQ (SYS-08): so while the hidden members do not read: a member hidden here gets no offer.
+        if (GroupHiddenMembers.holdsUntilRead(() -> offerToContactLater(groupId, memberKey, contactKey,
+                                                                        invitedMsAgo + (System.currentTimeMillis()
+                                                                                        - now))))
+        {
+            Log.i(TAG, "offer to a contact: waits for the hidden members to read");
             return false;
         }
         final boolean blocked = AirBlockList.isBlocked(contact);

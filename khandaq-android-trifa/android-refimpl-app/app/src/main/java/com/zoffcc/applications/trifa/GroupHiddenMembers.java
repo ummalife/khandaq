@@ -12,8 +12,10 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
@@ -36,6 +38,11 @@ import androidx.annotation.Nullable;
  *
  * <p>Calls come from any thread: the toxcore callbacks read it for every message, the dossier and Settings change it.
  * Writes reach the database on one background thread, in order; listeners hear on the main thread.
+ *
+ * <p>KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a read of the list that fails is never taken for a list of nobody: nothing
+ * is kept for it, and it is read again as SettingRead tells. Meanwhile nobody counts as hidden, Hide and Show of the
+ * person are refused, and what asks the list (an offer, the notification of a text) waits for it. Once it reads, the
+ * texts of a member hidden that came meanwhile are kept read, as a hide keeps them, and what shows the list hears.
  */
 final class GroupHiddenMembers
 {
@@ -93,6 +100,10 @@ final class GroupHiddenMembers
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static ScheduledExecutorService writer = null;
     private static Handler mainHandler = null;
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the read of the list, which may fail. */
+    private static final SettingRead READ = new SettingRead(OPTS_KEY, TAG, LOCK, GroupHiddenMembers::writer,
+                                                            () -> loadedLocked(true) != null,
+                                                            GroupHiddenMembers::readable);
 
     private GroupHiddenMembers()
     {
@@ -111,8 +122,8 @@ final class GroupHiddenMembers
         }
         synchronized (LOCK)
         {
-            loadedLocked();
-            return cacheIds.contains(group + ":" + key);
+            // KHANDAQ (SYS-08): nobody counts as hidden while the list does not read.
+            return (loadedLocked(false) != null) && cacheIds.contains(group + ":" + key);
         }
     }
 
@@ -129,8 +140,7 @@ final class GroupHiddenMembers
         }
         synchronized (LOCK)
         {
-            loadedLocked();
-            return cacheKeys.contains(key);
+            return (loadedLocked(false) != null) && cacheKeys.contains(key);
         }
     }
 
@@ -148,26 +158,55 @@ final class GroupHiddenMembers
 
     /**
      * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): whether what asks the list (an offer that came, one we make) waits for it
-     * to read, {@code again} asking it then; never, for now.
+     * to read: true while it does not, {@code again} asking it then, on the writer, in the same profile only.
      */
     static boolean holdsUntilRead(final Runnable again)
     {
-        return false;
+        synchronized (LOCK)
+        {
+            if (loadedLocked(false) != null)
+            {
+                return false;
+            }
+            READ.hold(again);
+            return true;
+        }
     }
 
-    /** KHANDAQ (SYS-08): the notification of a member's text, {@code post}: posted now, for now. */
+    /**
+     * KHANDAQ (SYS-08): the notification of a member's text, {@code post}: posted unless the member is hidden. While
+     * the list does not read it waits for it, and goes once it reads, unless the member is hidden then.
+     */
     static void notifyUnlessHidden(@Nullable final String groupId, @Nullable final String memberKey,
                                    final Runnable post)
     {
-        post.run();
+        synchronized (LOCK)
+        {
+            if (loadedLocked(false) == null)
+            {
+                Log.i(TAG, "notification: waits for the list to read");
+                READ.hold(() -> {
+                    if (!isHidden(groupId, memberKey))
+                    {
+                        post.run();
+                    }
+                });
+                return;
+            }
+        }
+        if (!isHidden(groupId, memberKey))
+        {
+            post.run();
+        }
     }
 
-    /** Every hidden member, oldest first. */
+    /** Every hidden member, oldest first; KHANDAQ (SYS-08): nobody while the list does not read. */
     static List<Entry> snapshot()
     {
         synchronized (LOCK)
         {
-            return loadedLocked();
+            final List<Entry> list = loadedLocked(false);
+            return (list == null) ? Collections.<Entry>emptyList() : list;
         }
     }
 
@@ -175,12 +214,36 @@ final class GroupHiddenMembers
     static Set<String> keysIn(@Nullable final String groupId)
     {
         final String group = normalizedGroup(groupId);
-        final Set<String> keys = new HashSet<>();
+        return (group == null) ? new HashSet<>() : keysOf(snapshot(), group);
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the keys hidden in one group for a backup, the list read again now;
+     * throws while it does not read, so that no backup says that nobody is hidden.
+     */
+    static Set<String> keysInOrFail(@Nullable final String groupId) throws HelperGeneric.GOptsUnread
+    {
+        final String group = normalizedGroup(groupId);
         if (group == null)
         {
-            return keys;
+            return new HashSet<>();
         }
-        for (final Entry entry : snapshot())
+        final List<Entry> list;
+        synchronized (LOCK)
+        {
+            list = loadedLocked(true);
+        }
+        if (list == null)
+        {
+            throw new HelperGeneric.GOptsUnread("the hidden members did not read");
+        }
+        return keysOf(list, group);
+    }
+
+    private static Set<String> keysOf(final List<Entry> list, final String group)
+    {
+        final Set<String> keys = new HashSet<>();
+        for (final Entry entry : list)
         {
             if (entry.groupId.equals(group))
             {
@@ -190,40 +253,13 @@ final class GroupHiddenMembers
         return keys;
     }
 
-    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the keys hidden in one group for a backup; as keysIn, for now. */
-    static Set<String> keysInOrFail(@Nullable final String groupId) throws HelperGeneric.GOptsUnread
-    {
-        return keysIn(groupId);
-    }
-
     /**
      * Hides or shows again the messages of a member. Returns whether the list changed; false for a group id or a key
      * that is not one, and for a change already made. The listeners hear of a change on the main thread.
      */
     static boolean setHidden(@Nullable final String groupId, @Nullable final String memberKey, final boolean hidden)
     {
-        final String group = normalizedGroup(groupId);
-        final String key = normalizedKey(memberKey);
-        if ((group == null) || (key == null))
-        {
-            Log.i(TAG, "setHidden: not a group or not a member key");
-            return false;
-        }
-        final String value;
-        synchronized (LOCK)
-        {
-            final List<Entry> current = loadedLocked();
-            final List<Entry> next = hidden ? with(current, group, key) : without(current, group, key);
-            if (next == current)
-            {
-                return false;
-            }
-            keep(next);
-            value = next.isEmpty() ? null : encode(next);
-        }
-        persist(value);
-        notifyListeners(group, key, hidden);
-        return true;
+        return change(groupId, memberKey, hidden, false) == Changed.CHANGED;
     }
 
     /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what Hide or Show pressed by the person came to. */
@@ -232,11 +268,50 @@ final class GroupHiddenMembers
         CHANGED, UNCHANGED, NOT_READ
     }
 
-    /** KHANDAQ (SYS-08): Hide or Show pressed by the person, in the dossier or the list of a member; as setHidden. */
+    /**
+     * KHANDAQ (SYS-08): Hide or Show pressed by the person, in the dossier or the list of a member, as setHidden; the
+     * list is read again now, and the change is refused (NOT_READ) while it still does not read.
+     */
     static Changed setHiddenByThePerson(@Nullable final String groupId, @Nullable final String memberKey,
                                         final boolean hidden)
     {
-        return setHidden(groupId, memberKey, hidden) ? Changed.CHANGED : Changed.UNCHANGED;
+        return change(groupId, memberKey, hidden, true);
+    }
+
+    private static Changed change(@Nullable final String groupId, @Nullable final String memberKey,
+                                  final boolean hidden, final boolean now)
+    {
+        final String group = normalizedGroup(groupId);
+        final String key = normalizedKey(memberKey);
+        if ((group == null) || (key == null))
+        {
+            Log.i(TAG, "setHidden: not a group or not a member key");
+            return Changed.UNCHANGED;
+        }
+        final String value;
+        final String aside;
+        final Object source;
+        synchronized (LOCK)
+        {
+            final List<Entry> current = loadedLocked(now);
+            if (current == null)
+            {
+                Log.i(TAG, "setHidden: the list does not read, nothing changed");
+                return Changed.NOT_READ;
+            }
+            final List<Entry> next = hidden ? with(current, group, key) : without(current, group, key);
+            if (next == current)
+            {
+                return Changed.UNCHANGED;
+            }
+            keep(next);
+            value = next.isEmpty() ? null : encode(next);
+            source = cacheSource;
+            aside = READ.takeAside(source);
+        }
+        persist(value, aside, source);
+        notifyListeners(group, key, hidden);
+        return Changed.CHANGED;
     }
 
     /**
@@ -252,36 +327,82 @@ final class GroupHiddenMembers
         {
             return;
         }
-        final Thread thread = new Thread(() -> {
-            try
+        final Thread thread = new Thread(() -> drawnAgain(group, hidden ? Collections.singletonList(key)
+                                                                        : Collections.<String>emptyList()),
+                                         "group-hidden-change");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /**
+     * Of the group {@code group}, as the list shows it now: the unread messages of {@code hiddenKeys}, members hidden
+     * in it, are marked read and the marks they made go (section 3.3 rule 2); the 190/03 sets go again (rule 8), and
+     * the group's row and its log, when on screen, are drawn again. Off the caller's thread.
+     */
+    private static void drawnAgain(final String group, final List<String> hiddenKeys)
+    {
+        try
+        {
+            if (!hiddenKeys.isEmpty() && (TrifaToxService.orma != null))
             {
-                if (hidden && (TrifaToxService.orma != null))
+                // KHANDAQ (task 48, PWR-03): by index_unread_on_GroupMessage, the unread rows of the group, not
+                // those of every chat (GroupMessage.is_newUnread).
+                final List<GroupMessage> unread = TrifaToxService.orma.selectFromGroupMessage().
+                        group_identifierEq(group).is_newUnread().directionEq(0).toList();
+                for (final String key : hiddenKeys)
                 {
-                    // KHANDAQ (task 48, PWR-03): by index_unread_on_GroupMessage, the unread rows of the group, not
-                    // those of every chat (GroupMessage.is_newUnread).
-                    final List<GroupMessage> unread = TrifaToxService.orma.selectFromGroupMessage().
-                            group_identifierEq(group).is_newUnread().directionEq(0).toList();
                     for (final GroupMessage m : readOnHide(unread, key))
                     {
                         TrifaToxService.orma.updateGroupMessage().idEq(m.id).is_new(false).execute();
                     }
-                    ChatBadgeBook.keysBlocked(Collections.singletonList(key));
                 }
-                PushPreviewPeers.wakeSetsChanged();
-                ChatListUiHelper.invalidate_unread_count_group(group);
-                ChatListUiHelper.invalidate_group_last_message(group);
-                HelperFriend.refresh_chat_list_group_row_wrapper(group);
-                final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
-                if ((log != null) && group.equalsIgnoreCase(log.current_group_id))
-                {
-                    log.update_all_messages_async();
-                }
+                ChatBadgeBook.keysBlocked(hiddenKeys);
             }
-            catch (Throwable e)
+            PushPreviewPeers.wakeSetsChanged();
+            ChatListUiHelper.invalidate_unread_count_group(group);
+            ChatListUiHelper.invalidate_group_last_message(group);
+            HelperFriend.refresh_chat_list_group_row_wrapper(group);
+            final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+            if ((log != null) && group.equalsIgnoreCase(log.current_group_id))
             {
-                Log.i(TAG, "afterChange:EE:" + e.getClass().getSimpleName());
+                log.update_all_messages_async();
             }
-        }, "group-hidden-change");
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "afterChange:EE:" + e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the list of {@code source} read after reads of it that failed. Meanwhile
+     * nobody counted as hidden: the texts of its members hidden that came then are kept read now, as a hide keeps them,
+     * each group is drawn again, and what shows the list hears, once for each group.
+     */
+    private static void afterRead(final Object source, final List<Entry> list)
+    {
+        final Map<String, List<String>> byGroup = new LinkedHashMap<>();
+        for (final Entry entry : list)
+        {
+            byGroup.computeIfAbsent(entry.groupId, group -> new ArrayList<>()).add(entry.memberKey);
+        }
+        Log.i(TAG, "the list read after reads of it failed: " + byGroup.size() + " groups with members hidden");
+        if (byGroup.isEmpty())
+        {
+            return;
+        }
+        final Thread thread = new Thread(() -> {
+            for (final Map.Entry<String, List<String>> group : byGroup.entrySet())
+            {
+                if (TrifaToxService.orma != source)
+                {
+                    // Another profile opened since: these are not its groups.
+                    return;
+                }
+                drawnAgain(group.getKey(), group.getValue());
+                notifyListeners(group.getKey(), group.getValue().get(0), true);
+            }
+        }, "group-hidden-read");
         thread.setDaemon(true);
         thread.start();
     }
@@ -334,7 +455,13 @@ final class GroupHiddenMembers
         }).get(20, TimeUnit.SECONDS);
     }
 
-    private static List<Entry> loadedLocked()
+    /**
+     * The list of the open profile, read when it is not in memory. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): null while
+     * a read of it fails, nothing kept for it; a read not asked for by the person ({@code now} false) waits out the
+     * pause after the read that failed, giving null without a read then.
+     */
+    @Nullable
+    private static List<Entry> loadedLocked(final boolean now)
     {
         final Object source = (testStore != null) ? testStore : TrifaToxService.orma;
         if (source == null)
@@ -342,10 +469,32 @@ final class GroupHiddenMembers
             // The database is not open yet (or any more): nothing can be read, and nobody is hidden.
             return (cache == null) ? Collections.<Entry>emptyList() : cache;
         }
-        if ((cache == null) || (cacheSource != source))
+        if ((cache != null) && (cacheSource == source))
         {
-            keep(decode((testStore != null) ? testStore.read() : HelperGeneric.get_g_opts(OPTS_KEY)));
+            return cache;
+        }
+        if (testStore != null)
+        {
+            keep(decode(testStore.read()));
             cacheSource = source;
+            return cache;
+        }
+        final boolean wasUnread = READ.unread(source);
+        final String stored;
+        try
+        {
+            stored = READ.read(source, now);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            return null;
+        }
+        keep(decode(stored));
+        cacheSource = source;
+        READ.settled(source);
+        if (wasUnread)
+        {
+            afterRead(source, cache);
         }
         return cache;
     }
@@ -364,7 +513,7 @@ final class GroupHiddenMembers
         cacheKeys = keys;
     }
 
-    private static void persist(@Nullable final String value)
+    private static void persist(@Nullable final String value, @Nullable final String aside, final Object source)
     {
         final Store store;
         synchronized (LOCK)
@@ -377,9 +526,15 @@ final class GroupHiddenMembers
             return;
         }
         writer().execute(() -> {
-            if (TrifaToxService.orma == null)
+            // None is open, or another profile opened since: the change was made in this one.
+            if ((TrifaToxService.orma == null) || (TrifaToxService.orma != source))
             {
                 return;
+            }
+            if (aside != null)
+            {
+                // KHANDAQ (SYS-08): a list this version could not read, set aside before the change goes over it.
+                HelperGeneric.set_g_opts_aside(OPTS_KEY, aside);
             }
             if (value == null)
             {
@@ -632,6 +787,32 @@ final class GroupHiddenMembers
             out.append(entry.id());
         }
         return out.toString();
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): whether this version reads a stored list whole: none, or lines of a chat
+     * id and a key each. One with any other line is read as far as it goes, and set aside before a change goes over it.
+     */
+    static boolean readable(@Nullable final String value)
+    {
+        if ((value == null) || value.trim().isEmpty())
+        {
+            return true;
+        }
+        for (final String line : value.split("\n"))
+        {
+            if (line.trim().isEmpty())
+            {
+                continue;
+            }
+            final int colon = line.indexOf(':');
+            if ((colon < 0) || (normalizedGroup(line.substring(0, colon)) == null)
+                || (normalizedKey(line.substring(colon + 1)) == null))
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** The stored value read back: a line that is not a chat id and a key is skipped, a member listed twice once. */

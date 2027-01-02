@@ -691,7 +691,7 @@ public class ImportLeftoversTest
     {
         HelperGeneric.set_g_opts("draft_f_" + GONE, "see you at five");
         HelperGeneric.set_g_opts("kqngcstop_" + GONE_GROUP + "|" + HASH, "1");
-        ChatDraftHelper.read_all();
+        ChatDraftHelper.read_all(true);
         assertEquals("see you at five", ChatDraftHelper.load_friend_draft(GONE));
         assertTrue(HelperGroup.is_ngc_incoming_stopped(GONE_GROUP, HASH));
         markImport(BEFORE);

@@ -334,12 +334,21 @@ else:
 # load_*), and its leave wrote both there (save_* in onPause, an INSERT or a DELETE each); the database's one connection
 # made each wait for any long write. The drafts are kept in memory now and written on ChatDraftHelper.WRITER; the open
 # takes them through open_friend/open_group, which wait FIRST_DRAFT_WAIT_MS at most for a read on WRITER.
+# KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a change of a draft whose stored value is not known yet waits for the read of
+# the drafts, and write_held writes it then, on WRITER alone: each call of it is a task of WRITER or read_and_write's,
+# which WRITER alone runs (a task of it, or read_on_writer, which FirstRead runs on WRITER).
 drafts = strip_comments((TRIFA / "ChatDraftHelper.java").read_text(encoding="utf-8", errors="replace"))
 draft_open = body(drafts, r"private static Draft open\(")
 draft_write = body(drafts, r"private static void write\(")
 draft_restore = body(drafts, r"private static void restore_draft\(")
+draft_held = body(drafts, r"private static void write_held\(")
+draft_read_and_write = body(drafts, r"private static boolean read_and_write\(")
+draft_on_writer = body(drafts, r"private static Draft read_on_writer\(")
 if not draft_open or not draft_write or not draft_restore:
     failures.append("ChatDraftHelper.java: open(), write() or restore_draft() not found - re-aim check 10")
+elif not draft_held or not draft_read_and_write or not draft_on_writer:
+    failures.append("ChatDraftHelper.java: write_held(), read_and_write() or read_on_writer() not found - re-aim "
+                    "check 10")
 else:
     if re.search(r"get_g_opts\(|set_g_opts\(|del_g_opts\(|(?<![\w.])value_of\(|(?<![\w.])read_all\(|load_draft\(|"
                  r"load_reply\(", draft_open):
@@ -348,10 +357,21 @@ else:
         failures.append("ChatDraftHelper.java: open() no longer reads on WRITER through FirstRead - re-aim check 10")
     if "WRITER.execute(" not in draft_write:
         failures.append("ChatDraftHelper.java: write() no longer writes on WRITER")
-    rest = drafts.replace(draft_write, "").replace(draft_restore, "")
+    rest = drafts.replace(draft_write, "").replace(draft_restore, "").replace(draft_held, "")
     if re.search(r"set_g_opts\(|del_g_opts\(", rest):
-        failures.append("ChatDraftHelper.java: a draft is written outside write() (and the backup's restore_draft), "
-                        "on the caller's thread: the main thread at a chat's leave")
+        failures.append("ChatDraftHelper.java: a draft is written outside write() (and the backup's restore_draft, "
+                        "and write_held on WRITER), on the caller's thread: the main thread at a chat's leave")
+    for name, allowed in (("write_held", [r"WRITER\.execute\(\(\)\s*->\s*write_held\("]),
+                          ("read_and_write", [r"WRITER\.execute\(\(\)\s*->\s*read_and_write\("]),
+                          ("read_on_writer", [r"FirstRead\.start\(WRITER,\s*\(\)\s*->\s*read_on_writer\("])):
+        calls = len(re.findall(r"(?<![\w.])" + name + r"\(", drafts)) - 1
+        on_writer = sum(len(re.findall(pattern, drafts)) for pattern in allowed)
+        inside = {"write_held": draft_read_and_write, "read_and_write": draft_on_writer}.get(name, "")
+        on_writer += len(re.findall(r"(?<![\w.])" + name + r"\(", inside))
+        if calls != on_writer:
+            failures.append(f"ChatDraftHelper.java: {name}() is called elsewhere than on WRITER ({calls} calls, "
+                            f"{on_writer} on WRITER): what waited for the read of the drafts is written on the "
+                            f"caller's thread")
     wait = re.search(r"FIRST_DRAFT_WAIT_MS\s*=\s*(\d+)L?;", drafts)
     if not wait or int(wait.group(1)) > 200:
         failures.append("ChatDraftHelper.java: FIRST_DRAFT_WAIT_MS is gone or above 200 ms; the main thread waits "

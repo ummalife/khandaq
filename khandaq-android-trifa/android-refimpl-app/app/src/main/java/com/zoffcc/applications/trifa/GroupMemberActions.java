@@ -329,7 +329,12 @@ final class GroupMemberActions
                 {
                     // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): on this device only.
                     final boolean hide = choice == AirGroupMemberChoices.Choice.HIDE;
-                    setMemberHidden(group_id, peer_pubkey, hide);
+                    // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): refused while the list of hidden members does not read.
+                    if (!setMemberHidden(group_id, peer_pubkey, hide))
+                    {
+                        toast(context, context.getString(R.string.add_friend_failed_not_ready), null);
+                        break;
+                    }
                     toast(context, context.getString(hide ? R.string.air_group_member_hidden_format
                                                           : R.string.air_group_member_shown_format,
                                                      NameRules.isolate(display_name)), null);
@@ -399,14 +404,22 @@ final class GroupMemberActions
     /**
      * KHANDAQ (parity GRP-09): the member's messages in this group are shown, or kept and not shown, on this device;
      * GroupHiddenMembers.afterChange does the rest (their unread read, their marks, the wake sets, the row and the log).
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): false, nothing changed, while the list does not read, read again now.
      */
-    static void setMemberHidden(final String group_id, final String peer_pubkey, final boolean hidden)
+    static boolean setMemberHidden(final String group_id, final String peer_pubkey, final boolean hidden)
     {
-        if (GroupHiddenMembers.setHidden(group_id, peer_pubkey, hidden))
+        final GroupHiddenMembers.Changed changed = GroupHiddenMembers.setHiddenByThePerson(group_id, peer_pubkey,
+                                                                                            hidden);
+        if (changed == GroupHiddenMembers.Changed.NOT_READ)
+        {
+            return false;
+        }
+        if (changed == GroupHiddenMembers.Changed.CHANGED)
         {
             GroupHiddenMembers.afterChange(group_id, peer_pubkey, hidden);
         }
         update_group_in_groupmessagelist(group_id);
+        return true;
     }
 
     /**

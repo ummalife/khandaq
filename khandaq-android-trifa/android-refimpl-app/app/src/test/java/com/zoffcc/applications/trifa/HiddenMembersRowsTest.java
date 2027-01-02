@@ -27,7 +27,8 @@ public class HiddenMembersRowsTest
         assertTrue(s.contains("res.getDimensionPixelSize(R.dimen.kq_size_tile_row);"));
         assertTrue(s.contains("AirModel.Tone.index(shown.entry.memberKey)"));
         assertTrue(s.contains("AirScreenKit.keyText(this,shown.entry.memberKey)"));
-        assertTrue(s.contains("GroupHiddenMembers.setHidden(shown.entry.groupId,shown.entry.memberKey,false)"));
+        assertTrue(s.contains("GroupHiddenMembers.setHiddenByThePerson(shown.entry.groupId,shown.entry.memberKey,"
+                               + "false)"));
         assertFalse(s.contains("privateLinearLayoutcard("));
     }
 }

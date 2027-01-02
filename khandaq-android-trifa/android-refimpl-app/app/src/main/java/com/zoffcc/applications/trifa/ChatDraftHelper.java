@@ -14,18 +14,21 @@ import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 
 import androidx.annotation.Nullable;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.del_g_opts;
-import static com.zoffcc.applications.trifa.HelperGeneric.get_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.normalize_chat_input_text;
 import static com.zoffcc.applications.trifa.HelperGeneric.set_g_opts;
 
@@ -52,6 +55,12 @@ final class ChatDraftHelper
      * each, also for a field left empty); the database's one connection made each of them wait for any long write.
      * They are read once on WRITER now (read_all, from the profile's start), a change is kept here at once and written
      * on WRITER, in the order made.
+     *
+     * <p>KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a read of them that fails is never taken for no draft: nothing is kept
+     * for it, and they are read again as SettingRead tells, a chat opened meanwhile getting its draft once they read
+     * (after_read). A change of a key whose stored value is not known yet waits for the read and is written then, a
+     * stored value it goes over set aside first, for nobody saw it (HelperGeneric.set_g_opts_aside); an empty leave or
+     * a clear leaves a draft that does not read as it is.
      */
     private static final Object LOCK = new Object();
     /** A draft's key to its value, "" for a key known to have none; of the database in {@link #source}. */
@@ -64,18 +73,52 @@ final class ChatDraftHelper
      * The chats that opened before their draft was read, each with the open that waits (the last one, the screen made
      * again): a leave with nothing of their own keeps what is stored.
      */
-    private static final HashMap<String, Object> waiting = new HashMap<>();
+    private static final HashMap<String, Waiting> waiting = new HashMap<>();
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the changes of keys whose stored value is not known yet, the last one of
+     * each with its value ("" to remove it); written once the drafts read (write_held), a stored value they go over set
+     * aside first.
+     */
+    private static final LinkedHashMap<String, String> held = new LinkedHashMap<>();
+    /** KHANDAQ (SYS-08): keys cleared before their stored value was known; none once a read of the drafts failed. */
+    private static final HashSet<String> clearing = new HashSet<>();
+    /** KHANDAQ (SYS-08): what the read of the drafts found under a key of held or clearing, "" for none. */
+    private static final HashMap<String, String> over = new HashMap<>();
+    /** KHANDAQ (SYS-08): the chats whose words went over a draft they never showed: their reply goes aside too. */
+    private static final HashSet<String> unseen_words = new HashSet<>();
+    /** KHANDAQ (SYS-08): a read of the drafts of {@link #source} failed, and they have not all read since. */
+    private static boolean read_failed = false;
     /** One writer: the changes land in the order they were made, and a read on it comes after those made before. */
-    static final Executor WRITER = Executors.newSingleThreadExecutor(runnable -> {
+    static final ScheduledExecutorService WRITER = Executors.newSingleThreadScheduledExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "kq-drafts");
         thread.setDaemon(true);
         return thread;
     });
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the lock of the reads of the drafts (READ), which may fail. Taken before
+     * LOCK and never in it: no read is made under LOCK.
+     */
+    private static final Object READS = new Object();
+    private static final SettingRead READ = new SettingRead(DRAFT_KEYS_LIKE, TAG, READS, () -> WRITER,
+                                                            ChatDraftHelper::read_again);
     /** Made at the first open that waits: a unit test without Android loads this class too. */
     private static Handler main = null;
 
     private ChatDraftHelper()
     {
+    }
+
+    /** A chat's open that waits for its draft: the key of its reply, and what takes the draft once it is read. */
+    private static final class Waiting
+    {
+        final String replyKey;
+        final Consumer<Draft> late;
+
+        Waiting(final String replyKey, final Consumer<Draft> late)
+        {
+            this.replyKey = replyKey;
+            this.late = late;
+        }
     }
 
     /** A chat's draft as its screen takes it back: the words and the reply they answer, each null for none. */
@@ -100,6 +143,7 @@ final class ChatDraftHelper
      * nothing for it. Kept in memory, it is given at once; else it is read on WRITER, and the main thread waits
      * FIRST_DRAFT_WAIT_MS for it at most. Null when the read ends later: {@code late} gets the draft on the main thread
      * once it is read, unless the chat was left with words or a reply of its own, or its draft cleared, before.
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): so too while the drafts do not read, until they read.
      */
     @Nullable
     static Draft open_friend(final String friend_pubkey, final Consumer<Draft> late)
@@ -116,7 +160,7 @@ final class ChatDraftHelper
     /** KHANDAQ (ANR, 16.12.2026): reads the open profile's drafts into memory on WRITER, before a chat opens. */
     static void read_all_later()
     {
-        WRITER.execute(ChatDraftHelper::read_all);
+        WRITER.execute(() -> read_and_write(false));
     }
 
     /**
@@ -241,12 +285,31 @@ final class ChatDraftHelper
     }
 
     /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a chat's draft for a backup, read now when it is not in memory; throws
+     * while it does not read, so that no backup goes without it.
+     */
+    static String load_friend_draft_or_fail(final String friend_pubkey) throws HelperGeneric.GOptsUnread
+    {
+        final String key = draft_key_for_friend(friend_pubkey);
+        return (key == null) ? null : value_read(key, true);
+    }
+
+    /** KHANDAQ (SYS-08): a group's draft for a backup, as load_friend_draft_or_fail. */
+    static String load_group_draft_or_fail(final String group_identifier) throws HelperGeneric.GOptsUnread
+    {
+        final String key = draft_key_for_group(group_identifier);
+        return (key == null) ? null : value_read(key, true);
+    }
+
+    /**
      * KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of the topics of a group for a backup, each by its
      * topic's id (16 small hex digits), the smallest id first: their words alone, the reply begun with them is not one
      * of them. Every draft is read into memory first (read_all, which keeps a change made meanwhile over the row it
-     * reads), so one typed a moment ago and not written yet is among them. None when the drafts cannot be read.
+     * reads), so one typed a moment ago and not written yet is among them. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): read
+     * now when they are not in memory; throws while they do not read, so that no backup goes without them.
      */
-    static TreeMap<String, String> topic_drafts_of(final String group_identifier)
+    static TreeMap<String, String> topic_drafts_of_or_fail(final String group_identifier)
+            throws HelperGeneric.GOptsUnread
     {
         final TreeMap<String, String> drafts = new TreeMap<>();
         final String general = draft_key_for_group(group_identifier);
@@ -254,13 +317,18 @@ final class ChatDraftHelper
         {
             return drafts;
         }
-        read_all();
+        final OrmaDatabase db = TrifaToxService.orma;
+        if (!read_all(true))
+        {
+            throw new HelperGeneric.GOptsUnread("the drafts did not read");
+        }
         final String prefix = general + ForumTopicPlace.SEPARATOR;
+        final boolean writes;
         synchronized (LOCK)
         {
-            if (!all_read || (source != TrifaToxService.orma))
+            if (!all_read || (source != db) || (TrifaToxService.orma != db))
             {
-                return drafts;
+                throw new HelperGeneric.GOptsUnread("the drafts did not read");
             }
             for (final Map.Entry<String, String> draft : kept.entrySet())
             {
@@ -275,6 +343,12 @@ final class ChatDraftHelper
                     }
                 }
             }
+            writes = !held.isEmpty() || !clearing.isEmpty();
+        }
+        if (writes)
+        {
+            // What waited for the read just made goes to the database after what WRITER has now.
+            WRITER.execute(() -> write_held(db));
         }
         return drafts;
     }
@@ -338,13 +412,26 @@ final class ChatDraftHelper
             {
                 return;
             }
-            write(key, null);
+            unseen_reply(key);
+            write(key, null, false);
         }
         else
         {
-            // Words of the chat's own: the draft read late does not come in over them.
-            stop_waiting(key);
-            write(key, normalized);
+            // Words of the chat's own: the draft read late does not come in over them. KHANDAQ (SYS-08): one the chat
+            // never showed goes aside before they are written, and so does the reply left with them.
+            final boolean unseen = stop_waiting(key);
+            synchronized (LOCK)
+            {
+                if (unseen)
+                {
+                    unseen_words.add(key);
+                }
+                else
+                {
+                    unseen_words.remove(key);
+                }
+            }
+            write(key, normalized, unseen);
         }
     }
 
@@ -396,7 +483,7 @@ final class ChatDraftHelper
         }
         // Cleared (sent, the contact removed): the draft read late does not come back either.
         stop_waiting(key);
-        write(key, null);
+        write(key, null, false);
     }
 
     private static String load_draft(final String key)
@@ -445,12 +532,12 @@ final class ChatDraftHelper
             {
                 return;
             }
-            write(key, null);
+            write(key, null, unseen_reply(textKey));
         }
         else
         {
-            stop_waiting(textKey);
-            write(key, encoded);
+            final boolean waited = stop_waiting(textKey);
+            write(key, encoded, unseen_reply(textKey) || waited);
         }
     }
 
@@ -477,22 +564,28 @@ final class ChatDraftHelper
         {
             return known;
         }
-        final Object opened = new Object();
+        final Waiting opened = new Waiting(replyKey, late);
         synchronized (LOCK)
         {
             waiting.put(textKey, opened);
         }
         final FirstRead<Draft> first = FirstRead.start(WRITER, () -> read_on_writer(textKey, replyKey));
         if (first.awaitInTime(FIRST_DRAFT_WAIT_MS, main_thread(), read -> {
-            if (took(textKey, opened))
+            // KHANDAQ (SYS-08): a draft that did not read comes once the drafts read (after_read).
+            if ((read != null) && took(textKey, opened))
             {
-                late.accept((read == null) ? Draft.NONE : read);
+                late.accept(read);
             }
         }))
         {
-            took(textKey, opened);
             final Draft read = first.value();
-            return (read == null) ? Draft.NONE : read;
+            if (read == null)
+            {
+                // KHANDAQ (SYS-08): the drafts did not read: the chat waits for its draft, which after_read brings.
+                return null;
+            }
+            took(textKey, opened);
+            return read;
         }
         return null;
     }
@@ -522,72 +615,262 @@ final class ChatDraftHelper
         return new Draft(real(text), decode_reply(real(reply)));
     }
 
-    /** On WRITER: the draft and its reply, all of the profile's drafts read first when they were not yet. */
+    /**
+     * On WRITER: the draft and its reply, all of the profile's drafts read first when they were not yet. KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): null while they do not read.
+     */
+    @Nullable
     private static Draft read_on_writer(final String textKey, final String replyKey)
     {
-        read_all();
-        final Draft known = known(textKey, replyKey);
-        if (known != null)
+        if (read_and_write(true))
         {
-            return known;
+            final Draft known = known(textKey, replyKey);
+            if (known != null)
+            {
+                return known;
+            }
         }
         // read_all could not read them: the two keys alone.
-        return new Draft(value_of(textKey), decode_reply(value_of(replyKey)));
+        try
+        {
+            return new Draft(value_read(textKey, true), decode_reply(value_read(replyKey, true)));
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            return null;
+        }
     }
 
     /**
      * Reads every draft of the open profile into memory, once. On WRITER: the changes made before it have landed, and
-     * the ones made since are newer than what it reads.
+     * the ones made since are newer than what it reads. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): whether they are all
+     * in memory; a read that fails keeps nothing, and one not asked for by the person ({@code now} false) waits out the
+     * pause after it, with no read then. Drafts read after reads of them failed reach the chats that wait (after_read).
      */
-    static void read_all()
+    static boolean read_all(final boolean now)
     {
         final OrmaDatabase db = TrifaToxService.orma;
         if (db == null)
         {
-            return;
+            return false;
         }
         synchronized (LOCK)
         {
             follow(db);
             if (all_read)
             {
-                return;
+                return true;
             }
         }
         final List<TRIFADatabaseGlobalsNew> rows;
-        try
+        synchronized (READS)
         {
-            rows = db.selectFromTRIFADatabaseGlobalsNew().keyLike(DRAFT_KEYS_LIKE).toList();
+            try
+            {
+                rows = READ.readRows(db, now, () -> HelperGeneric.read_g_opts_like(DRAFT_KEYS_LIKE));
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                synchronized (LOCK)
+                {
+                    if (source == db)
+                    {
+                        unread_now();
+                    }
+                }
+                return false;
+            }
         }
-        catch (Exception e)
-        {
-            Log.i(TAG, "read_all:EE:" + e.getMessage());
-            return;
-        }
+        final boolean failed_before;
         synchronized (LOCK)
         {
-            if ((rows == null) || (source != db))
+            if (source != db)
             {
-                return;
+                return false;
             }
+            if (all_read)
+            {
+                return true;
+            }
+            final HashMap<String, String> stored = new HashMap<>();
             for (final TRIFADatabaseGlobalsNew row : rows)
             {
                 if ((row != null) && is_draft_key(row.key))
                 {
+                    final String value = (row.value == null) ? "" : row.value;
+                    stored.put(row.key, value);
                     // A change kept since the read began is newer than the row.
-                    kept.putIfAbsent(row.key, (row.value == null) ? "" : row.value);
+                    kept.putIfAbsent(row.key, value);
                 }
             }
+            for (final String key : held.keySet())
+            {
+                over.put(key, stored.containsKey(key) ? stored.get(key) : "");
+            }
+            for (final String key : clearing)
+            {
+                over.put(key, stored.containsKey(key) ? stored.get(key) : "");
+            }
             all_read = true;
+            failed_before = read_failed;
+            read_failed = false;
+        }
+        if (failed_before)
+        {
+            after_read(db);
+        }
+        return true;
+    }
+
+    /** On WRITER: every draft read (read_all), then what waited for it written (write_held); whether they read. */
+    private static boolean read_and_write(final boolean now)
+    {
+        final OrmaDatabase db = TrifaToxService.orma;
+        final boolean read = read_all(now);
+        if (read)
+        {
+            write_held(db);
+        }
+        return read;
+    }
+
+    /**
+     * KHANDAQ (SYS-08): the read SettingRead makes again by itself, on WRITER under READS: what waited for it is
+     * written by a task of its own right after, with no lock held.
+     */
+    private static boolean read_again()
+    {
+        final OrmaDatabase db = TrifaToxService.orma;
+        final boolean read = read_all(true);
+        if (read)
+        {
+            WRITER.execute(() -> write_held(db));
+        }
+        return read;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08), on WRITER once the drafts of {@code db} read: the changes that waited for
+     * it, in the order made, a stored value they go over set aside first (HelperGeneric.set_g_opts_aside), for nobody
+     * saw it; and the clears made before it, of the keys that have a value.
+     */
+    private static void write_held(final OrmaDatabase db)
+    {
+        final LinkedHashMap<String, String> changes;
+        final List<String> clears;
+        final HashMap<String, String> found = new HashMap<>();
+        synchronized (LOCK)
+        {
+            if ((source != db) || !all_read || (held.isEmpty() && clearing.isEmpty()))
+            {
+                return;
+            }
+            changes = new LinkedHashMap<>(held);
+            clears = new ArrayList<>(clearing);
+            for (final String key : changes.keySet())
+            {
+                found.put(key, over.remove(key));
+            }
+            for (final String key : clears)
+            {
+                found.put(key, over.remove(key));
+            }
+            held.clear();
+            clearing.clear();
+        }
+        if (TrifaToxService.orma != db)
+        {
+            // Another profile opened since: its database is not the one these changes were made in.
+            return;
+        }
+        for (final Map.Entry<String, String> change : changes.entrySet())
+        {
+            final String key = change.getKey();
+            final String value = real(change.getValue());
+            final String stored = real(found.get(key));
+            if (TextUtils.equals(value, stored))
+            {
+                continue;
+            }
+            if (stored != null)
+            {
+                HelperGeneric.set_g_opts_aside(key, stored);
+            }
+            if (value == null)
+            {
+                del_g_opts(key);
+            }
+            else
+            {
+                set_g_opts(key, value);
+            }
+        }
+        for (final String key : clears)
+        {
+            if (real(found.get(key)) != null)
+            {
+                // Cleared before the drafts read: the draft read late does not come back either.
+                del_g_opts(key);
+            }
         }
     }
 
     /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the drafts of {@code db} read after reads of them failed: each chat that
+     * opened meanwhile gets its draft on the main thread, unless it was left with words or a reply of its own, or its
+     * draft cleared, before; what shows a draft (the list of chats) draws it again.
+     */
+    private static void after_read(final OrmaDatabase db)
+    {
+        final HashMap<String, Waiting> parked;
+        synchronized (LOCK)
+        {
+            if (source != db)
+            {
+                return;
+            }
+            parked = new HashMap<>(waiting);
+        }
+        Log.i(TAG, "the drafts read after reads of them failed; chats that wait for theirs: " + parked.size());
+        for (final Map.Entry<String, Waiting> chat : parked.entrySet())
+        {
+            final String textKey = chat.getKey();
+            final Waiting opened = chat.getValue();
+            main_thread().execute(() -> {
+                final Draft read = known(textKey, opened.replyKey);
+                if ((read != null) && took(textKey, opened))
+                {
+                    opened.late.accept(read);
+                }
+            });
+        }
+        AirRepository.requestRefresh();
+    }
+
+    /**
      * A draft key's value: from memory once known. Before all drafts are read, a key not known yet is read on the
-     * caller's thread, once: a chat list's row may ask before read_all has run.
+     * caller's thread, once: a chat list's row may ask before read_all has run. KHANDAQ (SYS-08): null while it does
+     * not read, never kept as none: the next ask reads again, past the pause after the read that failed.
      */
     @Nullable
     private static String value_of(final String key)
+    {
+        try
+        {
+            return value_read(key, false);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            return null;
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): as value_of, throwing while the value does not read; a read not asked for
+     * by the person ({@code now} false) waits out the pause after a read that failed, with no read then.
+     */
+    @Nullable
+    private static String value_read(final String key, final boolean now) throws HelperGeneric.GOptsUnread
     {
         final OrmaDatabase db = TrifaToxService.orma;
         if (db == null)
@@ -602,7 +885,27 @@ final class ChatDraftHelper
                 return real(kept.get(key));
             }
         }
-        final String read = get_g_opts(key);
+        final String read;
+        synchronized (READS)
+        {
+            try
+            {
+                read = READ.readRows(db, now, () -> HelperGeneric.read_g_opts(key));
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                synchronized (LOCK)
+                {
+                    if (source == db)
+                    {
+                        unread_now();
+                    }
+                }
+                throw e;
+            }
+        }
+        final String value;
+        final boolean failed_before;
         synchronized (LOCK)
         {
             if ((source != db) || (TrifaToxService.orma != db))
@@ -614,15 +917,26 @@ final class ChatDraftHelper
                 // A change kept since the read began is newer than it.
                 kept.putIfAbsent(key, (read == null) ? "" : read);
             }
-            return real(kept.get(key));
+            value = real(kept.get(key));
+            failed_before = read_failed;
         }
+        if (failed_before)
+        {
+            // One key read: the chats that wait get theirs once all the drafts read.
+            read_all_later();
+        }
+        return value;
     }
 
     /**
      * Keeps a draft key's value in memory at once and writes it on WRITER, in the order kept; null removes it. Nothing
-     * is written when the value is the one stored: each leave of a chat with an empty field wrote a DELETE.
+     * is written when the value is the one stored: each leave of a chat with an empty field wrote a DELETE. KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): a key whose stored value is not known yet waits for the read of the drafts, which
+     * it asks for: a change with a value, or one over a draft the chat never showed ({@code unseen}), is written then
+     * (write_held), and a clear made then; while the drafts do not read, a clear leaves the draft as it is. A value the
+     * chat never showed, or a reply this version cannot read, is set aside before a change goes over it.
      */
-    private static void write(final String key, @Nullable final String value)
+    private static void write(final String key, @Nullable final String value, final boolean unseen)
     {
         final OrmaDatabase db = TrifaToxService.orma;
         if (db == null)
@@ -634,11 +948,44 @@ final class ChatDraftHelper
         synchronized (LOCK)
         {
             follow(db);
+            if (held.containsKey(key) || ((value != null) && clearing.remove(key)))
+            {
+                // Its stored value is still not known: the last change waits for it.
+                held.put(key, now);
+                kept.put(key, now);
+                return;
+            }
+            if (clearing.contains(key))
+            {
+                // Cleared again: the clear waits for the read as it is.
+                return;
+            }
             final String before = kept.get(key);
-            if (((before != null) || all_read) && now.equals((before == null) ? "" : before))
+            if (!all_read && (before == null))
+            {
+                if ((value == null) && !unseen)
+                {
+                    if (read_failed)
+                    {
+                        // An empty leave or a clear leaves a draft that does not read as it is.
+                        return;
+                    }
+                    clearing.add(key);
+                }
+                else
+                {
+                    held.put(key, now);
+                }
+                kept.put(key, now);
+                WRITER.execute(() -> read_and_write(true));
+                return;
+            }
+            if (now.equals((before == null) ? "" : before))
             {
                 return;
             }
+            final String aside = ((before != null) && !before.isEmpty()
+                                  && (unseen || (is_reply_key(key) && (decode_reply(before) == null)))) ? before : null;
             kept.put(key, now);
             // In the lock: changes made on two threads reach WRITER in the order they were kept.
             WRITER.execute(() -> {
@@ -646,6 +993,10 @@ final class ChatDraftHelper
                 {
                     // Another profile opened since: its database is not the one this change was made in.
                     return;
+                }
+                if (aside != null)
+                {
+                    HelperGeneric.set_g_opts_aside(key, aside);
                 }
                 if (value == null)
                 {
@@ -681,8 +1032,37 @@ final class ChatDraftHelper
         {
             kept.clear();
             waiting.clear();
+            held.clear();
+            clearing.clear();
+            over.clear();
+            unseen_words.clear();
+            read_failed = false;
             all_read = false;
             source = db;
+        }
+    }
+
+    /** KHANDAQ (SYS-08), under LOCK: a read of the drafts failed; a clear of a key not known waits no more. */
+    private static void unread_now()
+    {
+        read_failed = true;
+        for (final String key : clearing)
+        {
+            kept.remove(key);
+            over.remove(key);
+        }
+        clearing.clear();
+    }
+
+    /**
+     * KHANDAQ (SYS-08): whether the reply the chat of {@code textKey} leaves goes over one it never showed: its words
+     * went over a draft it never showed, or wait for the drafts to read. The mark of the words goes.
+     */
+    private static boolean unseen_reply(@Nullable final String textKey)
+    {
+        synchronized (LOCK)
+        {
+            return (textKey != null) && (unseen_words.remove(textKey) | held.containsKey(textKey));
         }
     }
 
@@ -695,20 +1075,20 @@ final class ChatDraftHelper
         }
     }
 
-    /** The chat does not wait for its draft any more: what it has of its own, or nothing, is its draft now. */
-    private static void stop_waiting(@Nullable final String textKey)
+    /**
+     * The chat does not wait for its draft any more: what it has of its own, or nothing, is its draft now. Whether it
+     * waited: the draft it never showed is set aside before its own goes over it (KHANDAQ SYS-08).
+     */
+    private static boolean stop_waiting(@Nullable final String textKey)
     {
         synchronized (LOCK)
         {
-            if (textKey != null)
-            {
-                waiting.remove(textKey);
-            }
+            return (textKey != null) && (waiting.remove(textKey) != null);
         }
     }
 
     /** The open {@code opened} of the chat still waited for its draft: it does not any more. */
-    private static boolean took(final String textKey, final Object opened)
+    private static boolean took(final String textKey, final Waiting opened)
     {
         synchronized (LOCK)
         {
@@ -736,9 +1116,15 @@ final class ChatDraftHelper
 
     private static boolean is_draft_key(@Nullable final String key)
     {
-        return (key != null) && (key.startsWith(DRAFT_KEY_FRIEND_PREFIX) || key.startsWith(DRAFT_KEY_GROUP_PREFIX)
-                                 || key.startsWith(DRAFT_REPLY_KEY_FRIEND_PREFIX)
-                                 || key.startsWith(DRAFT_REPLY_KEY_GROUP_PREFIX));
+        // KHANDAQ (SYS-08): never a value set aside (HelperGeneric.set_g_opts_aside), which nothing reads back.
+        return (key != null) && !key.contains("~kept-")
+               && (key.startsWith(DRAFT_KEY_FRIEND_PREFIX) || key.startsWith(DRAFT_KEY_GROUP_PREFIX)
+                   || is_reply_key(key));
+    }
+
+    private static boolean is_reply_key(final String key)
+    {
+        return key.startsWith(DRAFT_REPLY_KEY_FRIEND_PREFIX) || key.startsWith(DRAFT_REPLY_KEY_GROUP_PREFIX);
     }
 
     private static String reply_key_for_friend(final String friend_pubkey)

@@ -94,7 +94,7 @@ public class OnlineSeenVectorsTest
     private List<Long> connectedGroups = Collections.singletonList(GROUP_NUMBER);
 
     private GroupMessageTombstones.Rows rowsBefore;
-    private GroupContactExchange.Scan scanBefore;
+    private OnlineAsks.Scan scanBefore;
     private OnlineAsks.Members membersBefore;
     private Supplier<Object> profileBefore;
     private Executor writerBefore;

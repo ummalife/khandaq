@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -24,7 +25,7 @@ import java.util.function.Supplier;
  * A value this version cannot read stays as it is until a write goes over it, which sets it aside under a key of its
  * own first (HelperGeneric.set_g_opts_aside).
  *
- * <p>Every call but the constructor and {@link #readable} is made under the store's lock.
+ * <p>Every call but the constructors and {@link #readable} is made under the store's lock.
  */
 final class SettingRead
 {
@@ -37,6 +38,10 @@ final class SettingRead
     private final Object lock;
     private final Supplier<ScheduledExecutorService> writer;
     private final BooleanSupplier readsNow;
+    /** Whether this version reads a stored value of {@link #key}. */
+    private final Predicate<String> readsValue;
+    /** The database open now, as the store knows it: a read that ends with another open is one that failed. */
+    private final Supplier<Object> openNow;
 
     /** The database whose last read of the value failed, or null; when it failed. */
     @Nullable
@@ -65,6 +70,12 @@ final class SettingRead
         }
     }
 
+    /** A read of the profile's settings that may fail, as HelperGeneric.read_g_opts and read_g_opts_like read. */
+    interface Read<T>
+    {
+        T read() throws HelperGeneric.GOptsUnread;
+    }
+
     /**
      * {@code readsNow}, under {@code lock}, makes the store read the value of the open database now, keeping it as any
      * read it asks for, and says whether it read.
@@ -72,11 +83,27 @@ final class SettingRead
     SettingRead(final String key, final String tag, final Object lock, final Supplier<ScheduledExecutorService> writer,
                 final BooleanSupplier readsNow)
     {
+        this(key, tag, lock, writer, readsNow, SettingRead::readable);
+    }
+
+    /** As above, for a value that is no list in JSON: {@code readsValue} says whether this version reads one. */
+    SettingRead(final String key, final String tag, final Object lock, final Supplier<ScheduledExecutorService> writer,
+                final BooleanSupplier readsNow, final Predicate<String> readsValue)
+    {
+        this(key, tag, lock, writer, readsNow, readsValue, () -> TrifaToxService.orma);
+    }
+
+    /** As above, for a store that knows the database open itself ({@code openNow}), as OnlineAsks does. */
+    SettingRead(final String key, final String tag, final Object lock, final Supplier<ScheduledExecutorService> writer,
+                final BooleanSupplier readsNow, final Predicate<String> readsValue, final Supplier<Object> openNow)
+    {
         this.key = key;
         this.tag = tag;
         this.lock = lock;
         this.writer = writer;
         this.readsNow = readsNow;
+        this.readsValue = readsValue;
+        this.openNow = openNow;
     }
 
     /** Whether this version reads a stored value of a list: none, or a JSON array. */
@@ -104,31 +131,56 @@ final class SettingRead
     @Nullable
     String read(final Object source, final boolean now) throws HelperGeneric.GOptsUnread
     {
-        if (!now && unreadSource == source
-            && System.nanoTime() - unreadAtNs < TimeUnit.MILLISECONDS.toNanos(HelperGeneric.g_opts_unread_pause_ms))
+        final String stored = readRows(source, now, () -> HelperGeneric.read_g_opts(key));
+        final boolean canRead = readsValue.test(stored);
+        unreadable = canRead ? null : stored;
+        unreadableSource = canRead ? null : source;
+        return stored;
+    }
+
+    /**
+     * As {@link #read}, for what {@code read} reads in {@code source}, the open database: the rows of several keys, as
+     * read_g_opts_like reads them, which the store tells readable or not itself.
+     */
+    <T> T readRows(final Object source, final boolean now, final Read<T> read) throws HelperGeneric.GOptsUnread
+    {
+        if (!now && waits(source))
         {
             throw new HelperGeneric.GOptsUnread("within the pause after a read of " + key + " that failed");
         }
-        final String stored;
+        final T rows;
         try
         {
-            stored = HelperGeneric.read_g_opts(key);
-            HelperGeneric.read_g_opts_still_open(source);
+            rows = read.read();
+            if (openNow.get() != source)
+            {
+                throw new HelperGeneric.GOptsUnread("another database opened during the read");
+            }
         }
         catch (HelperGeneric.GOptsUnread e)
         {
-            Log.i(tag, "load: " + key + " does not read, kept as it is");
-            unreadSource = source;
-            unreadAtNs = System.nanoTime();
-            retry(source);
+            failed(source);
             throw e;
         }
         unreadSource = null;
         retrySource = null;
-        final boolean canRead = readable(stored);
-        unreadable = canRead ? null : stored;
-        unreadableSource = canRead ? null : source;
-        return stored;
+        return rows;
+    }
+
+    /** Whether a read not asked for by the person waits: the last read in {@code source} failed within the pause. */
+    boolean waits(final Object source)
+    {
+        return unreadSource == source
+               && System.nanoTime() - unreadAtNs < TimeUnit.MILLISECONDS.toNanos(HelperGeneric.g_opts_unread_pause_ms);
+    }
+
+    /** A read of the store's values in {@code source} failed: nothing is kept for it, and the writer reads again. */
+    void failed(final Object source)
+    {
+        Log.i(tag, "load: " + key + " does not read, kept as it is");
+        unreadSource = source;
+        unreadAtNs = System.nanoTime();
+        retry(source);
     }
 
     /** Whether the last read in {@code source} failed: what showed none then hears once it reads. */

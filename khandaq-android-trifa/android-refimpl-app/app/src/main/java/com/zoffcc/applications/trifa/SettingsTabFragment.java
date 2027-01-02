@@ -979,7 +979,11 @@ public class SettingsTabFragment extends Fragment
                                 AirScreenKit.plateOf(context, hiddenMembersRow));
     }
 
-    /** KHANDAQ (PRS-02): Who sees that I'm online: Everyone, My contacts or Nobody (OnlineSeenBy), of the profile. */
+    /**
+     * KHANDAQ (PRS-02): Who sees that I'm online: Everyone, My contacts or Nobody (OnlineSeenBy), of the profile.
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a tap reads it again now; while it does not read the choice is refused
+     * with the words of a profile not ready, and nothing changes.
+     */
     private AirSettingRow onlineSeenByRow(final Context context)
     {
         final String[] choices = {getString(R.string.air_privacy_online_seen_everyone),
@@ -988,11 +992,25 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_privacy_online_seen), true)
                 .icon(R.drawable.kq_ic_circle_dot);
         row.setValue(choices[OnlineAsks.setting().ordinal()]);
-        row.setOnClickListener(v -> AirOptionChoice.show(context, R.string.air_privacy_online_seen, choices,
-                                                         OnlineAsks.setting().ordinal(), which -> {
-                    OnlineAsks.choose(OnlineSeenBy.values()[which]);
-                    row.setValue(choices[which]);
-                }));
+        row.setOnClickListener(v -> {
+            if (!OnlineAsks.readsNow())
+            {
+                HelperGeneric.display_toast_with_context(context, getString(R.string.add_friend_failed_not_ready),
+                                                         false, 0);
+                return;
+            }
+            row.setValue(choices[OnlineAsks.setting().ordinal()]);
+            AirOptionChoice.show(context, R.string.air_privacy_online_seen, choices, OnlineAsks.setting().ordinal(),
+                                 which -> {
+                if (!OnlineAsks.choose(OnlineSeenBy.values()[which]))
+                {
+                    HelperGeneric.display_toast_with_context(context, getString(R.string.add_friend_failed_not_ready),
+                                                             false, 0);
+                    return;
+                }
+                row.setValue(choices[which]);
+            });
+        });
         return row;
     }
 

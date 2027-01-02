@@ -2350,6 +2350,19 @@ public class HelperGeneric
         set_g_opts(key + "~kept-" + System.currentTimeMillis(), value);
     }
 
+    /** A run of eight hex characters or more in the name of a row: a contact's key, a group's id, a message's hash. */
+    private static final Pattern G_OPTS_NAME_ID = Pattern.compile("[0-9A-Fa-f]{8,}");
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the name of a row of g_opts as the log shows it, each run of eight hex
+     * characters or more in it as "*": the kind of the row stays readable (draft_f_*), the contact or group it is of
+     * does not. The log goes into the crash files and out with a crash report, and a release build keeps it.
+     */
+    static String g_opts_key_for_log(@Nullable final String key)
+    {
+        return (key == null) ? "null" : G_OPTS_NAME_ID.matcher(key).replaceAll("*");
+    }
+
     static void set_g_opts(String key, String value)
     {
         try
@@ -2361,7 +2374,7 @@ public class HelperGeneric
             try
             {
                 orma.insertIntoTRIFADatabaseGlobalsNew(g_opts);
-                Log.i(TAG, "set_g_opts:(INSERT):key=" + key + " value=" + "xxxxxxxxxxxxx");
+                Log.i(TAG, "set_g_opts:(INSERT):key=" + g_opts_key_for_log(key) + " value=" + "xxxxxxxxxxxxx");
             }
             catch (Exception e)
             {
@@ -2369,7 +2382,7 @@ public class HelperGeneric
                 try
                 {
                     orma.updateTRIFADatabaseGlobalsNew().keyEq(key).value(value).execute();
-                    Log.i(TAG, "set_g_opts:(UPDATE):key=" + key + " value=" + "xxxxxxxxxxxxxxx");
+                    Log.i(TAG, "set_g_opts:(UPDATE):key=" + g_opts_key_for_log(key) + " value=" + "xxxxxxxxxxxxxxx");
                 }
                 catch (Exception e2)
                 {
@@ -2390,7 +2403,7 @@ public class HelperGeneric
         try
         {
             orma.deleteFromTRIFADatabaseGlobalsNew().keyEq(key).execute();
-            Log.i(TAG, "del_g_opts:(DELETE):key=" + key);
+            Log.i(TAG, "del_g_opts:(DELETE):key=" + g_opts_key_for_log(key));
         }
         catch (Exception e)
         {
@@ -4912,7 +4925,7 @@ public class HelperGeneric
             MainActivity.tox_messagev2_get_message_id(raw_message_buf, msg_id_buffer);
             long ts_sec = MainActivity.tox_messagev2_get_ts_sec(raw_message_buf);
             long ts_ms = MainActivity.tox_messagev2_get_ts_ms(raw_message_buf);
-            Log.i(TAG, "receive_incoming_message:TOX_FILE_KIND_MESSAGEV2_SEND:raw_msg=" + bytes_to_hex(raw_message));
+            Log.i(TAG, "receive_incoming_message:TOX_FILE_KIND_MESSAGEV2_SEND:raw_msg_len=" + raw_message_length);
             String msg_id_as_hex_string = bytesToHex(msg_id_buffer.array(), msg_id_buffer.arrayOffset(),
                                                      msg_id_buffer.limit());
             Log.i(TAG, "receive_incoming_message:TOX_FILE_KIND_MESSAGEV2_SEND:MSGv2HASH:2=" + msg_id_as_hex_string);

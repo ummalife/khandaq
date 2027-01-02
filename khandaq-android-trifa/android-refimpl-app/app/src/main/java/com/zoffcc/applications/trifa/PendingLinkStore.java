@@ -38,6 +38,18 @@ final class PendingLinkStore
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the slot emptied, whatever waits in it (Erase everything). The mark of
+     * InstallReferrerOnce in the same file stays.
+     */
+    static void drop(final Context context)
+    {
+        synchronized (LOCK)
+        {
+            prefs(context).edit().remove(KEY_LINK).remove(KEY_STORED_AT).commit();
+        }
+    }
+
     static boolean has(final Context context)
     {
         synchronized (LOCK)

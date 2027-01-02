@@ -2207,7 +2207,7 @@ public class HelperFiletransfer
         if (length == 0)
         {
             incoming_already_here.remove(key);
-            Log.i(TAG, "incoming_chunk_of_file_already_here:done " + key);
+            Log.i(TAG, "incoming_chunk_of_file_already_here:done fn=" + friend_number + " filenum=" + file_number);
         }
         return true;
     }

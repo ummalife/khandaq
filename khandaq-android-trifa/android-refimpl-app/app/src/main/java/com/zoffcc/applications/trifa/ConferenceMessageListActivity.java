@@ -996,7 +996,7 @@ public class ConferenceMessageListActivity extends KqActivity
 
     synchronized void remove_group_user(String peer_pubkey)
     {
-        Log.i(TAG, "remove_group_user:peer_pubkey=" + peer_pubkey);
+        Log.i(TAG, "remove_group_user");
 
         try
         {
@@ -1220,7 +1220,7 @@ public class ConferenceMessageListActivity extends KqActivity
                     {
                         if (result_friend_pubkey.length() == TOX_PUBLIC_KEY_SIZE * 2)
                         {
-                            Log.i(TAG, "onActivityResult:result_friend_pubkey:" + result_friend_pubkey);
+                            Log.i(TAG, "onActivityResult:a friend chosen");
 
                             long friend_num_temp_safety2 = tox_friend_by_public_key__wrapper(result_friend_pubkey);
                             if (friend_num_temp_safety2 >= 0)

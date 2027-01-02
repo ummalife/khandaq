@@ -855,6 +855,27 @@ public final class DbSecretKeyStorage
         catch (Exception ignored)
         {
         }
+        // 2d) KHANDAQ (docs/KEEP-HISTORY.md, H1c): the notifications of the main space it showed, the names of its
+        // chats and the words of their messages in them (the second space's stay); the crash files, whose log of the
+        // app's process named its contacts and which are marked with no profile; and the plain copies of the files it
+        // sent (outgoing), which its messages point to, unless a profile is set aside: the copies of what that one
+        // sent are in the same folder. Erase everything deletes those profiles first, and the copies whatever is left
+        // of them (AppLockHelper.finishErase).
+        SpaceNotifications.removeMainSpace(context);
+        try
+        {
+            for (final File crashes : CrashReportFiles.dirs(context))
+            {
+                deleteRecursive(context, crashes);
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        if (!KeptProfiles.any(context))
+        {
+            deleteOutgoingCopies(context);
+        }
         // 3) drop the Android Keystore aliases used to wrap the DB key
         // KHANDAQ (docs/KEEP-HISTORY.md, level B, 01.01.2027): not while a profile is set aside (KeptProfiles): its
         // copies of the key are wrapped with the same keys, and they are its way back in. Erase everything deletes
@@ -915,6 +936,25 @@ public final class DbSecretKeyStorage
     private static void deleteRecursive(final Context context, final File f)
     {
         DeleteGuard.deleteTree(context, f);
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the plain copies of the files sent, each in a folder of its own under
+     * outgoing in the external files (HelperFiletransfer.claim_outgoing_copy), with that folder.
+     */
+    static void deleteOutgoingCopies(final Context context)
+    {
+        try
+        {
+            final File external = context.getExternalFilesDir(null);
+            if (external != null)
+            {
+                deleteRecursive(context, new File(external, "outgoing"));
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
     }
 
     static void persistLastWorkingDbSecretKey(final Context context, final String dbSecretKey)

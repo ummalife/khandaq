@@ -240,6 +240,34 @@ public final class SpaceNotifications
     }
 
     /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): every notification of the main space taken away, those of the second space
+     * left (their tags start with TAG_PREFIX): the profile whose chats, messages and requests they show is deleted
+     * (Delete profile, Erase everything) or set aside, and the names and words in them go with it.
+     */
+    static void removeMainSpace(@NonNull final Context context)
+    {
+        try
+        {
+            final NotificationManager nm = context.getSystemService(NotificationManager.class);
+            if (nm == null)
+            {
+                return;
+            }
+            for (final StatusBarNotification shown : nm.getActiveNotifications())
+            {
+                final String tag = shown.getTag();
+                if (tag == null || !tag.startsWith(TAG_PREFIX))
+                {
+                    nm.cancel(tag, shown.getId());
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+    }
+
+    /**
      * KHANDAQ (SEC-05, R2 A6; docs/WAKE.md 2.1 P9): a wake the second space's M did not open, while the second space
      * runs, by the levels of both spaces (WakePlacing): the main space's generic notification (mainWake), the second
      * space's as a wake without a preview goes (WakePush.secondWake), or nothing.

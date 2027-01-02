@@ -291,6 +291,16 @@ final class DeleteGuard
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): in the encrypted store, a delete inside the folder of the files of
+     * the chats (TRIFAGlobals.VFS_FILE_DIR), never that folder itself, for what an import left there
+     * (ImportLeftovers). Refuses everything yet, and nothing asks it.
+     */
+    static boolean allowsInChatFiles(@Nullable final String path)
+    {
+        return false;
+    }
+
     // ---- the deletes ----
 
     /** Whether a delete may go into {@code target}, where it really leads; a refusal is written to the log. */

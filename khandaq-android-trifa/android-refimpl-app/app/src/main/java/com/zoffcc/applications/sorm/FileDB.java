@@ -9,6 +9,7 @@ import com.zoffcc.applications.sorm.Log;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -157,6 +158,46 @@ public class FileDB
             }
         }
 
+        return list;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the rows as {@link #toList} reads them, on the same connection
+     * (prepare_read), with a read that fails thrown: toList() gives what it had by then, none or some.
+     */
+    public List<FileDB> toListOrFail() throws SQLException
+    {
+        final List<FileDB> list = new ArrayList<>();
+        final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
+        log_bindvars_where(sql, bind_where_count, bind_where_vars);
+        try (PreparedStatement statement = prepare_read(sql))
+        {
+            if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
+            {
+                throw new SQLException("the values of the read were not bound");
+            }
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    final FileDB out = new FileDB();
+                    out.id = rs.getLong("id");
+                    out.kind = rs.getInt("kind");
+                    out.direction = rs.getInt("direction");
+                    out.tox_public_key_string = rs.getString("tox_public_key_string");
+                    out.path_name = rs.getString("path_name");
+                    out.file_name = rs.getString("file_name");
+                    out.filesize = rs.getLong("filesize");
+                    out.is_in_VFS = rs.getBoolean("is_in_VFS");
+                    list.add(out);
+                }
+            }
+        }
+        catch (RuntimeException e)
+        {
+            // No connection (sqldb null) or a driver that fails unchecked: a read that did not go through.
+            throw new SQLException(e);
+        }
         return list;
     }
 

@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -666,6 +667,15 @@ final class SoundChannels
                 }
             }
         }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile with the same own key: the channels of the
+     * chats whose keys are not in {@code keep} go, those of the chats in it and the channels of the app stay.
+     * Nothing yet, and nothing calls it.
+     */
+    static void chatsGone(@Nullable final NotificationManager nm, @Nullable final Collection<String> keep)
+    {
     }
 
     // ---- a sound set in the phone's settings ----

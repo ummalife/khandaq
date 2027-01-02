@@ -21,6 +21,13 @@ final class ImportHold
 
     /** The mark: true while an import over the profile holds its database. */
     static final String PREF = "kq_import_holds_chats";
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): beside the mark, the own key of the profile before the import (its
+     * identity anchor), for the rule of the own key (ImportLeftovers). Nothing writes or reads it yet.
+     */
+    static final String KEY_BEFORE = "kq_import_key_before";
+    /** And that the start took away what the import left (ImportLeftovers). Nothing writes or reads it yet. */
+    static final String SWEPT = "kq_import_leftovers_gone";
 
     private ImportHold()
     {

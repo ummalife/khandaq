@@ -118,8 +118,9 @@ A profile on Android is its database (`main.db`, SQLCipher), which holds its his
 (`g_opts`), its file store (`files.db`, IOCipher), its Tox save, and the preferences of the app that are its own: the
 copies of the key of its database, the salt of its password, its identity anchor and its name. Android takes no copy
 back by itself and merges none (rules 4 and 5): a profile that does not open is set aside whole, and comes back whole
-when the person opens it. The levels below carry the names the code gives them. In [PARITY.md](PARITY.md) the Android
-cell of SYS-08 is part: reads of the profile's settings
+when the person opens it. The one save it puts back by itself is the save from before an import whose new save did not
+open, over tables that still hold its chats (level W8b). The levels below carry the names the code gives them. In
+[PARITY.md](PARITY.md) the Android cell of SYS-08 is part: reads of the profile's settings
 that still take a read that failed for a value that is not there come with later levels.
 
 ### A profile that does not open (levels A and B)
@@ -238,9 +239,10 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
 - Only a build of the chat list whose lists of chats all read takes a pin away (`AirRepository.ListReads`, sorm's
   `toListOrFail` beside `toList`). A pinned message whose read does not go through keeps its pin
   (`MessagePins.NotRead`); the plate and its count leave it out until it reads.
-- A mark among the preferences of the profile (`ImportHold`) says that an import emptied the tables of the chats and
-  no start has loaded them yet: written before the first table is emptied, read from its file after the process
-  ended, and taken away by the start that loaded the friends, the conferences and the groups. While it holds, no build
+- A mark among the preferences of the profile (`ImportHold`) says that an import came over the profile and no start
+  has loaded its chats yet: written before the new save takes the place of the live one, and so before the start
+  after it empties the tables of the chats (level W8b), read from its file after the process ended, and taken away by
+  the start that loaded the friends, the conferences and the groups. While it holds, no build
   takes a pin away.
 - A profile set aside takes into its `profile.json`, beside `prefs`, its pins (`pins`: the pinned chats and Saved
   Messages unpinned, the slots and lists of the pinned messages) and the state of its chats (`chatState`: the stars of
@@ -274,6 +276,37 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
 - The log names a row of `g_opts` with each run of eight hex characters or more as `*`, and the eight other calls of
   the log that named contacts no longer log a key, a part of one, a name or the bytes of a message (level H1c).
 
+### An import over a profile (level W8b)
+
+- The import of a `.tox` file over the profile in use (`ImportSwap`) runs only once toxcore is down; before, it went on
+  after 10 s with toxcore still running, and only the restart waited for it. It writes the new save beside the live one
+  (`savedata.tox.import`), synced to the disk and read back against the file chosen, byte for byte. One commit then
+  writes the mark of the import (`ImportHold`) with the key before it, the one-time permission of the new identity and
+  the state of the import (`kq_import_swap`). The live save is copied beside it (`savedata.tox.pre-import`) and read
+  back, and one rename puts the new save in its place. The import wipes no table and writes nothing over the live save
+  itself: a write, a read back, a copy or a rename that fails leaves the live save, the files and the marks as they
+  were, and the import says it did not go through.
+- A second import before a start loaded the chats of the first keeps the copy and the key from before the first.
+- Before the core reads the save, the start takes back an import the process left before its rename, or whose rename
+  did not reach the disk (the live save is still the copy, byte for byte), and finishes one whose state did not follow
+  its rename. A new save no import goes on with is deleted: it was never loaded.
+- A new save that does not open gives its place back to the save from before the import, whose chats the tables still
+  hold, and every mark of the import goes; the toast says the import did not go through. The profile is not set aside,
+  and no note of a profile not opened is written. This is not a copy taken back by rule 4: the save goes back only in
+  the place of the save of an import, over tables that never lost its chats.
+- A new save that opened, with its identity let in, wipes the tables of the chats in one transaction
+  (`OrmaDatabase.delete_all_rows_in_one_transaction`), then what the import took beside them before
+  (`ImportSwap.storesGone`: the marks of the chat list, the photos, member lists and moderation of the groups, the
+  pins and the played marks, and the rest), then the state. A wipe that fails deletes no row. The start then ends as
+  one whose profile did not open, without the note of one, and the next start tries again; so does a start whose
+  identity was refused.
+- The copy goes once a start loaded the chats of the new save, just before the mark of the import. A copy no import
+  holds any more, left by a process that ended halfway or other than the live save when an import was taken back, is
+  parked as `savedata.tox.pre-import.<time in ms>`. No start loads it (only `savedata.tox.broken` copies are taken
+  back), and nothing but Delete profile and Erase everything deletes it.
+- Delete profile and Erase everything take the new save, the copies and the state with the profile; a set aside moves
+  them, the state in its `profile.json` beside `prefs`, and Open puts them back.
+
 ### What an import over a profile leaves (level H1c)
 
 - An import over the profile in use writes the own key of the profile before it (its identity anchor) beside its
@@ -281,7 +314,8 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
   first; a mark written by a build before this level keeps it not known. The load of the chats takes the key with the
   mark; Delete profile takes it and a set aside carries it, with the mark that the rule below ran.
 - The start of toxcore that loads the save the import brought takes, once for the import and before anything reads
-  those rows again, what the import left outside the tables it wiped (`ImportLeftovers`), by the rule of the own key:
+  those rows again, what is left outside the tables of the chats, which the same start wiped just before (level W8b),
+  by the rule of the own key (`ImportLeftovers`):
   - With another own key, every row of `g_opts` kept by the key of a contact or of a group goes, with the records of
     contacts and groups kept under one key each, the stars and the pins of the chats, what the groups show a new
     member, the push previews with their master key, and the notification channel of every chat. The blocks stay,
@@ -306,7 +340,8 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
 
 - The log of the app leaves logcat through one reader (`ReportLog`): a crash file and a crash report read it from the
   opening of the profile in use only (`logcat -T`, at a mark in the preferences of the device). The opening of a
-  profile writes the mark before its database opens, and an import over the profile writes it before it wipes.
+  profile writes the mark before its database opens, and an import over the profile writes it before its new save
+  takes the place of the live one (level W8b: the start after it wipes the tables).
   Delete profile takes the mark with the flag of the wipe, a set aside with the preferences of the profile, and Erase
   everything with the preferences of the device.
 - With no mark, a mark that does not read or one later than now (the clock went back), a crash file and a report
@@ -348,6 +383,8 @@ Level H1d: `ReportLogTest`, `ProfileStoreTest`, `DeleteProfileTest`, `KeptProfil
 Level H2b2: `HiddenUnreadTest`, `DraftsUnreadTest`, `OnlineUnreadTest`, `HiddenDraftsOnlineWiringTest`,
 `HiddenMembersRowsTest`. A read that fails is made in the tests by a switch of the database in memory (`InMemoryOrma`)
 or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
+Level W8b: `ImportSwapTest` (on files and a SQLite file of the JVM), `IdentityRulesTest`, `KeptProfilesTest`, and the
+wiring tests of what the start now takes beside the tables.
 
 ### Not checked
 
@@ -359,6 +396,8 @@ or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
 - The way back: the version that does not know the pins or the state of the chats is `KeptProfiles` as it was before
   them, run in the tests; no earlier release was installed over a later one.
 - The translations of the words of the site in 35 languages were checked by script, not read by a speaker of each.
+- After an import, whether the screen shows the chats from before for a moment, until the start in the same process
+  wiped the tables, was not looked at.
 - The tests of Android do not read the cases of `keep_vectors.json`; the names of the copies follow section 3 in
   `KeptProfilesTest`.
 - The reads of logcat ran against a reader of the tests: `logcat -T` with the seconds and milliseconds of the epoch
@@ -427,6 +466,18 @@ or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
   own key changed or not.
 - The rows of a group the save has and the start lets go of later, after the rule ran, stay.
 - A part of the rule whose read does not go through leaves its rows, and the rule does not run again for that import.
+- The import at the first start writes its save straight in place (`ToxProfileImportHelper`, first launch): there is no
+  live save there, and no history to lose.
+- A copy parked as `savedata.tox.pre-import.<time in ms>` cannot be opened from the app (level W9).
+- A password change between an import and the start that loads its chats moves the live save to the new key, not the
+  copy. By the code, not reproduced.
+- A second import over one whose tables a start wiped and whose chats no start loaded yet, whose new save then does not
+  open, brings back the save from before the first import; the identity anchor, moved to the key of the first, then
+  refuses it, and the rules of a profile that does not open apply. By the code, not reproduced.
+- A process that ends between the marks of an import and its rename leaves the one-time permission of the new identity
+  until the next start takes the import back. The open of the profile before that reads the live save as one that
+  came from a file: the contacts are told the online setting again, and the times they were last seen are forgotten.
+  By the code, not reproduced.
 
 ## iOS
 

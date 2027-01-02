@@ -953,7 +953,8 @@ until the readers of iOS and the desktop are in the stores (29.12.2026): while i
 there as section 12 rule 7 there says. With it on, the preview of a send and an edit of a caption that waits keep the
 caption within its room (Too long, below), and a caption whose file sends no BEGIN stays with the file (One way a
 file, below). iOS writes them under a switch of its own that stays off as well (01.01.2027), by the same rules but
-for those of its preview and its edit, of a caption whose file sends no BEGIN, and of Not sent, below. It keeps the
+for those of its preview and its edit and of a caption whose file sends no BEGIN; under that switch a caption of ours
+that did not go says so, and a backup carries the way of a caption, as on Android (Not sent, below). It keeps the
 bytes a caption went in among the rows of keys of the profile, under `kqfcap:` and the id of the file's row, and the
 file's row keeps their hash: an empty mark for a caption that goes as texts, for a file with none and for one whose
 caption did not go, and no mark while no BEGIN of the file went with the switch on. The rows of a caption in the
@@ -964,9 +965,8 @@ when the main thread does not answer the way within 3 s and the send ends as one
 section 12 rule 7 there makes it wait, its rows with no mark, and the first BEGIN of the file, by its Send again,
 takes the way. The levels after these:
 - On Android a level of one line turns the switch on.
-- On iOS the preview of a send and an edit of a caption that waits keep the caption within its room, a row of a
-  caption that did not go says so, and a backup carries the way of a caption; then a level of one line turns its
-  switch on.
+- On iOS the preview of a send and an edit of a caption that waits keep the caption within its room; then a level of
+  one line turns its switch on.
 - The desktop reads them. It writes none while its sends do not go by rule 7.
 
 **The fields** follow what a group BEGIN holds today: the poster of a tail of v1 (section 11.3), and the 355 bytes of a
@@ -1036,7 +1036,16 @@ row keeps the hash of the bytes its caption went in and none of those bytes, as 
 sends each BEGIN with no fields, and the rows of its caption stay as they stand (Not sent, below). A file of a later
 time sends no BEGIN without its bytes, and no file sends one with bytes of another hash. iOS keeps that time too,
 under the same key, and weighs a file by it as Android does; a file of ours there sends no BEGIN without its bytes or
-with bytes of another hash, and no restore there leaves a file with a hash (Not sent, below).
+with bytes of another hash. Its restore, while its switch is on, leaves a file of ours with the hash and none of the
+bytes too (Not sent, below), and such a file, as every file of ours a restore wrote there, sends no BEGIN at all,
+whatever its way, as before: the restore writes no group id of the file (`groupMsgIdHashHex`,
+`ProfileBackupRestore.messageObject`), and the way of a BEGIN of ours finds the row of its file by that id alone
+(`ownGroupFileRowForGroupNumber:msgIdHex:` in OCTSubmanagerGroupsImpl.m); rule 7 offers and serves a file of ours
+by that id of 64 digits alone (`holderFileOfRow:`), the record of a file passes over a row a restore wrote
+(`recordFileOfMessage:`), and the Send again of such a file sends nothing, as it needs that id
+(`sendGroupFileAgainForMessage:`). So no BEGIN of a file of ours with a hash and none of its bytes goes there. A
+BEGIN by the id of a file of ours a restore wrote, were one asked, goes as the transfer made it, with the switch on
+and off, and writes no `kqfcap_since`.
 
 **Signed.** The fields of a tail of v1 are bytes of that tail: the author's signature covers them (`sha256(tail)`,
 section 12 rule 1 there), the record of the file carries them with the tail (rule 4), and no other member can change
@@ -1111,19 +1120,22 @@ are as before. iOS and the desktop leave them out of a restore.
 
 **Not sent.** Under the words of a caption of ours that did not go with its file, in the bubble of its file or of its
 album, stand the mark of a message that did not go and its word, "not sent"; the file keeps its own mark. A screen
-reader says the caption and that word as one, "At the river, not sent", before the state of the file. Nothing offers
-Retry, Send again or Edit for such a caption (The mark, above). A caption in the fields of its file's BEGIN, one that
-went as texts and a member's show neither. A backup carries the way the caption of a file of ours took and, on each
-row of that caption, the line of its file (`captionWay` and `captionOf`, docs/PROFILE-BACKUP.md 4.7), never the bytes
-under `kqfcap:`. A restore applies the way of each caption. The rows of a caption that did not go (`""`) stand as not
-sent again. The rows of a caption that went in the fields (the hash of those bytes) stand as sent, with no Retry,
-Send again or Edit, and nothing sends them; the device restored has none of those bytes, and the file goes again as a
-file of ours from before the switch goes (One way a file, above), its BEGIN with no fields and then its chunks, to a
-member that asks for it and by its Send again once its send failed or was cancelled. A file of ours with no way that
-a row of a caption names, as in a backup made while that caption waited for the first BEGIN of the file, takes the
-way `""`: its rows stand as not sent, and a reply to the file quotes none of their words (Replies, reactions,
-deletes, above). Android shows the mark, and writes and restores the keys, while the switch is on (31.12.2026); with
-it off, a backup and the bubbles are as before. iOS and the desktop leave the keys out of a restore.
+reader says the caption and that word as one, "At the river, not sent", before the state of the file. A row of such a
+caption that stands on its own, outside the bubble of its file, takes that mark as a message that did not go does,
+and the row of the chat in the list shows no mark for it. Nothing offers Retry, Send again or Edit for such a caption
+(The mark, above). A caption in the fields of its file's BEGIN, one that went as texts and a member's show neither. A
+backup carries the way the caption of a file of ours took and, on each row of that caption, the line of its file
+(`captionWay` and `captionOf`, docs/PROFILE-BACKUP.md 4.7), never the bytes under `kqfcap:`. A restore applies the
+way of each caption. The rows of a caption that did not go (`""`) stand as not sent again. The rows of a caption that
+went in the fields (the hash of those bytes) stand as sent, with no Retry, Send again or Edit, and nothing sends
+them; the device restored has none of those bytes. On Android the file goes again as a file of ours from before the
+switch goes (One way a file, above), its BEGIN with no fields and then its chunks, to a member that asks for it and
+by its Send again once its send failed or was cancelled; on iOS a file of ours a restore wrote goes to no one again,
+as before (One way a file, above). A file of ours with no way that a row of a caption names, as in a backup made
+while that caption waited for the first BEGIN of the file, takes the way `""`: its rows stand as not sent, and a
+reply to the file quotes none of their words (Replies, reactions, deletes, above). Android (31.12.2026) and iOS
+(01.01.2027) show the mark, and write and restore the keys, while the switch is on; with it off, a backup, the
+bubbles and the marks are as before. The desktop leaves the keys out of a restore.
 
 **Wakes.** A caption in the fields wakes nobody of its own. The wake of its file goes only to the contacts of the
 members it goes to (docs/PUSH_PREVIEWS.md, "Who is woken", condition 5) and carries `ac` and `fc` as before, and `m`

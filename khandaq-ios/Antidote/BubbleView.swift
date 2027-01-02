@@ -272,6 +272,16 @@ class BubbleView: UIView {
     /// KHANDAQ (X-6): the words carry their links already: they were found on the words as typed, before Hide the marks
     /// took marks out of them (docs/TEXT-FORMATTING.md section 3.6), and moved with the words.
     private var wordsCarryLinks = false
+    /// KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): the line "not sent" under the words of a caption of
+    /// ours that did not go with its file (captionNotSentLine). It is no word of the caption: `text` and
+    /// `attributedText` leave it out.
+    var showsCaptionNotSent = false {
+        didSet {
+            if showsCaptionNotSent != oldValue {
+                setNeedsText()
+            }
+        }
+    }
 
     var text: String? {
         get {
@@ -901,6 +911,9 @@ class BubbleView: UIView {
                 text.addAttribute(.link, value: link.url, range: link.range)
             }
         }
+        if showsCaptionNotSent, text.length > 0 {
+            text.append(BubbleView.captionNotSentLine())
+        }
         let rightToLeft = interfaceRunsRightToLeft
         trailingMetaRightToLeft = rightToLeft
         BubbleView.alignParagraphs(of: text, rightToLeftInterface: rightToLeft)
@@ -1023,6 +1036,33 @@ class BubbleView: UIView {
         format.opaque = false
         return UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in }
     }()
+
+    /// KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): the line "not sent" of a caption
+    /// (showsCaptionNotSent), as Android's air_caption_not_sent: a paragraph of its own under the words, a little apart
+    /// from them, the alert mark, a gap and the words, in the danger ink and the type of a caption. Each paragraph takes
+    /// its side after it (alignParagraphs), and the room of the meta comes after it (appendRoom).
+    private static func captionNotSentLine() -> NSAttributedString {
+        let font = KQFont.font(.caption)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.paragraphSpacingBefore = KQSpace.x2
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: KQColor.danger,
+                                                         .paragraphStyle: paragraph]
+        let line = NSMutableAttributedString(string: "\n")
+        if let icon = AirIcon.image("alert")?.withTintColor(KQColor.danger, renderingMode: .alwaysOriginal) {
+            let mark = NSTextAttachment()
+            mark.image = icon
+            let side = KQSize.iconSmall
+            mark.bounds = CGRect(x: 0, y: (font.capHeight - side) / 2, width: side, height: side)
+            line.append(NSAttributedString(attachment: mark))
+            let gap = NSTextAttachment()
+            gap.image = emptyImage
+            gap.bounds = CGRect(x: 0, y: 0, width: KQSpace.x4, height: 1)
+            line.append(NSAttributedString(attachment: gap))
+        }
+        line.append(NSAttributedString(string: String(localized: "air_delivery_failed")))
+        line.addAttributes(attributes, range: NSRange(location: 0, length: line.length))
+        return line
+    }
 
     /// A row turned the other way after its text was set (the in-app language, a test that mirrors it) keeps the room
     /// for its meta where the new direction needs it.

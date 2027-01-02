@@ -634,7 +634,8 @@ final class GroupCaptionFieldsTests: XCTestCase {
     }
 
     /// The bytes kept are in no backup of a profile (PROFILE-BACKUP.md): it reads the chats and the messages of the
-    /// objects, never the rows of keys of the profile, the bytes kept, the marks or the way.
+    /// objects, never the rows of keys of the profile or the bytes kept. KHANDAQ (GRP-37 level 2): the way of a caption
+    /// and the mark of its rows, which the rows keep, go in it as captionWay and captionOf (4.7).
     func testTheKeptBytesAreInNoBackup() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let app = root.appendingPathComponent("Antidote")
@@ -643,8 +644,7 @@ final class GroupCaptionFieldsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(names.count, 7)
         for name in names {
             let text = try String(contentsOf: app.appendingPathComponent(name), encoding: .utf8)
-            for word in ["OCTNgcKeyValue", "ngcValue", "kqfcap", "OCTGroupCaptionFields", "beginCaptionTail",
-                         "beginCaptionOf"] {
+            for word in ["OCTNgcKeyValue", "ngcValue", "kqfcap", "OCTGroupCaptionFields"] {
                 XCTAssertFalse(text.contains(word), "\(name) names \(word)")
             }
         }
@@ -653,7 +653,103 @@ final class GroupCaptionFieldsTests: XCTestCase {
         XCTAssertTrue(gather.contains("manager.objects.messages(predicate: predicate)"))
     }
 
+    // MARK: - With the switch off, and a file a restore wrote
+
+    /// KHANDAQ (GRP-37 level 2): with the switch off, every BEGIN of our file goes as the transfer made it, whatever way
+    /// its row keeps: the way of texts, the fields with their bytes, the fields of a file from before the switch or of a
+    /// later one without their bytes, the fields with other bytes, no way taken. Nothing of the profile changes, and the
+    /// time this device first ran with the switch on is not written.
+    func testWithTheSwitchOffEveryBeginGoesAsItCameWhateverWayItsFileKeeps() throws {
+        let bed = try start()
+        let hash = Data(repeating: 0x3C, count: 32)
+        var files: [(what: String, file: OCTMessageAbstract, path: String, hex: String)] = []
+        func ownFile(_ what: String, date: TimeInterval = CaptionValues.fileDate()) throws -> OCTMessageAbstract {
+            let index = files.count
+            let path = try written(named: "notes-\(index).m4a", count: CaptionValues.onePacket)
+            let hex = String(format: "%02x", 0x70 + index) + String(repeating: "6e", count: 31)
+            let file = try bed.ownFile(path: path, hex: hex, date: date)
+            files.append((what, file, path, hex))
+            return file
+        }
+        let texts = try ownFile("the way of texts")
+        try bed.markDidNotGo(try bed.caption(CaptionValues.caption, of: texts), of: texts)
+        try bed.keep(Data(repeating: 0x41, count: 40), for: try ownFile("the fields with their bytes"))
+        try way(hash, of: try ownFile("the fields of a file from before, no bytes", date: CaptionValues.fileDate() - 86_400),
+                in: bed)
+        try way(hash, of: try ownFile("the fields of a later file, no bytes"), in: bed)
+        let other = try ownFile("the fields with other bytes")
+        try bed.keep(Data(repeating: 0x42, count: 40), for: other)
+        XCTAssertTrue(bed.realmManager.setNgcValue(Data(repeating: 0x5A, count: 40).base64EncodedString(),
+                                                   forKey: "kqfcap:" + other.uniqueIdentifier))
+        let waiting = try bed.caption(CaptionValues.caption, of: try ownFile("no way taken"))
+
+        bed.api.groupCaptionFieldsSend = false
+        bed.realmManager.removeNgcValue(forKey: "kqfcap_since")
+        let ways = files.map { $0.file.messageFile?.beginCaptionTail }
+        let keys = bed.keptKeys()
+        for one in files {
+            let plain = try CaptionValues.plainBegin(path: one.path, hex: one.hex)
+            XCTAssertEqual(bed.begin(plain, hex: one.hex, path: one.path), plain, "\(one.what): the BEGIN changed")
+        }
+        XCTAssertEqual(files.map { $0.file.messageFile?.beginCaptionTail }, ways, "a way changed")
+        XCTAssertEqual(bed.keptKeys(), keys, "the bytes kept changed")
+        XCTAssertNil(bed.realmManager.ngcValue(forKey: "kqfcap_since"), "the time of the switch was written")
+        XCTAssertEqual(waiting.map { $0.groupPendingSend }, [true, true], "a row of the caption no longer waits")
+        XCTAssertEqual(waiting.map { $0.beginCaptionOf }, [nil, nil], "a row of the caption took a mark")
+    }
+
+    /// KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, One way a file): a file of ours a restore wrote, with the hash
+    /// of the way of its caption and none of its bytes (they are in no backup), keeps no id of the group's file: no BEGIN
+    /// of ours is of its row. A BEGIN asked by its id goes as the transfer made it, with the switch on or off, and the
+    /// time this device first ran with the switch on is not written by it: the switch keeps that time as it goes on.
+    func testABeginByTheIdOfARestoredFileOfOursGoesAsItCameWithTheSwitchOnOrOff() throws {
+        let bed = try start()
+        let hex = String(repeating: "7a", count: 32)
+        let hash = Data(repeating: 0x3C, count: 32)
+        let path = try written(named: "restored.m4a", count: CaptionValues.onePacket)
+        var fileLine = ProfileBackupRow(content: .file(name: "restored.m4a", size: Int64(CaptionValues.onePacket),
+                                                       id: hex.uppercased(), sha256: nil, reply: nil),
+                                        timeMs: Int64(CaptionValues.fileDate()) * 1000, ours: true)
+        fileLine.state = "delivered"
+        var captionLine = ProfileBackupRow(content: .text("At the river", action: false), timeMs: fileLine.timeMs + 1, ours: true)
+        captionLine.state = "delivered"
+        let file = ProfileBackupRestore.messageObject(of: fileLine, chat: bed.chat, kind: .group, friend: nil,
+                                                      keyOfHash: { _ in nil })
+        let caption = ProfileBackupRestore.messageObject(of: captionLine, chat: bed.chat, kind: .group, friend: nil,
+                                                         keyOfHash: { _ in nil })
+        let realm: RLMRealm = bed.realmManager.realm
+        realm.beginWriteTransaction()
+        realm.add(file)
+        realm.add(caption)
+        file.messageFile?.beginCaptionTail = hash
+        caption.beginCaptionOf = file.uniqueIdentifier
+        try realm.commitWriteTransaction()
+        XCTAssertNil(file.messageFile?.groupMsgIdHashHex, "a restore wrote the id of the group's file")
+
+        let plain = try CaptionValues.plainBegin(path: path, hex: hex)
+        for on in [true, false] {
+            bed.api.groupCaptionFieldsSend = on
+            bed.realmManager.removeNgcValue(forKey: "kqfcap_since")
+            XCTAssertEqual(bed.begin(plain, hex: hex, path: path), plain, "switch on \(on): the BEGIN changed")
+            XCTAssertEqual(bed.begin(plain, hex: hex.uppercased(), path: path), plain,
+                           "switch on \(on): the BEGIN by the id in upper case changed")
+            XCTAssertNil(bed.realmManager.ngcValue(forKey: "kqfcap_since"),
+                         "switch on \(on): the time of the switch was written")
+        }
+        XCTAssertEqual(file.messageFile?.beginCaptionTail, hash, "the way changed")
+        XCTAssertEqual(caption.beginCaptionOf, file.uniqueIdentifier)
+        XCTAssertTrue(bed.keptKeys().isEmpty, "bytes were kept")
+    }
+
     // MARK: - Helpers
+
+    /// The way `tail` on the row of our file `file`, with no bytes kept for it.
+    private func way(_ tail: Data, of file: OCTMessageAbstract, in bed: CaptionFieldsBed) throws {
+        let realm: RLMRealm = bed.realmManager.realm
+        realm.beginWriteTransaction()
+        file.messageFile?.beginCaptionTail = tail
+        try realm.commitWriteTransaction()
+    }
 
     private func start() throws -> CaptionFieldsBed {
         let bed = try CaptionFieldsBed(file: folder.appendingPathComponent("profile-\(UUID().uuidString).realm"))

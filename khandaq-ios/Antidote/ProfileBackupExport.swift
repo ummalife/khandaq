@@ -273,7 +273,8 @@ enum ProfileBackupExport {
         return ProfileBackup.hexUpper(Data(hash.finalize()))
     }
 
-    private static func hexBytes(_ text: String) -> Data? {
+    /// The bytes of hexadecimal digits; nil for a character that is no digit and for an odd count.
+    static func hexBytes(_ text: String) -> Data? {
         var out = Data()
         var index = text.startIndex
         while index < text.endIndex {

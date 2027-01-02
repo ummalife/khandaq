@@ -1937,7 +1937,10 @@ extension ChatGroupController: UITableViewDataSource {
             // sending, and not a private message to one member (ChatMessageEditRules).
             model.canEdit = ChatMessageEditRules.canEditGroupMessage(message)
                 && ForumTopicScreens.topicOfRow(message) == nil
-            model.status = AirGroupTranscript.status(ofOwnText: message)
+            // KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): a row of a caption of ours that did not go
+            // with its file takes the mark of a message that failed while the switch of the fields is on.
+            model.status = AirGroupTranscript.status(ofOwnText: message,
+                                                     captionFieldsOn: submanagerGroups?.groupCaptionFieldsSend == true)
             if let id = message.uniqueIdentifier {
                 model.previousStatus = groupStatusMemory[id]
                 groupStatusMemory[id] = model.status
@@ -2882,6 +2885,10 @@ private extension ChatGroupController {
                 lineLog.hides(caption) ? shownLine(caption, of: message).words : GroupWholeShown.plainBody(of: caption)
             }
             model.captionEdited = captionMsg?.edited ?? false
+            // KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): a caption of ours that did not go with its
+            // file says so under its words while the switch of the fields is on.
+            model.captionNotSent = submanagerGroups?.groupCaptionFieldsSend == true
+                && BeginCaptionRows.didNotGo(captionMsg)
             model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         }
 

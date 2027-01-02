@@ -41,6 +41,9 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var searchHighlight: String?
     /// KHANDAQ (task 24): the caption was edited: the time says "edited", as a text's does.
     var captionEdited = false
+    /// KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): the caption is ours and did not go with its file:
+    /// "not sent" under its words, and VoiceOver says so after them.
+    var captionNotSent = false
     /// KHANDAQ (inbox #137): "Preview only: ..." for a picture a new member got as a preview (rule 31); nil otherwise.
     var previewOnlyNote: String?
     /// KHANDAQ (28.11.2026): the message a file sent as a reply answers, quoted over the attachment (ChatReplyQuoting).

@@ -421,15 +421,25 @@ enum ProfileBackupRestore {
         /// has it; nil when it left it out.
         private var onlineSeenBy: OnlineSeenBy?
         private let nowMs: () -> Int64
+        /// KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): the switch of the fields: while it is on, the way of the
+        /// caption of each group's file of ours and the mark of the rows of such a caption are written as the lines say.
+        private let captionWayOn: Bool
+        /// KHANDAQ (GRP-37 level 2): in the group's chat read now, the first file of ours of each id of a line, and the
+        /// rows of our caption with the id of the line each names; marked at its end (chatEnd), as a row may come before
+        /// its file.
+        private var captionFiles: [String: OCTMessageAbstract] = [:]
+        private var captionRows: [(row: OCTMessageAbstract, file: String)] = []
         private(set) var marks = Marks()
         private(set) var outcome = Outcome()
 
         init(staging: URL, target: URL, secret: String, screenLongest: Int, total: Int64,
              sealing: AirSealing = AirKeychainSealing(),
              nowMs: @escaping () -> Int64 = { Int64((Date().timeIntervalSince1970 * 1000).rounded(.down)) },
+             captionWayOn: Bool = LargeFileRules.groupCaptionFieldsSend,
              progress: @escaping (Double) -> Bool) {
             self.local = AirLocalStore(sealing: sealing)
             self.nowMs = nowMs
+            self.captionWayOn = captionWayOn
             self.staging = staging
             self.target = target
             self.secret = secret
@@ -575,6 +585,8 @@ enum ProfileBackupRestore {
             let realm = try begin()
             let made = OCTChat()
             pinnedRows = []
+            captionFiles = [:]
+            captionRows = []
             friend = nil
             switch header["chat"]?.string {
                 case "saved"?:
@@ -670,6 +682,9 @@ enum ProfileBackupRestore {
             // KHANDAQ (GRP-16): a row of a group stands where it stands as it is written, as every add of one does.
             OCTForumTopicPlaces.place(made, in: chat, realm: realm)
             realm.add(made)
+            if captionWayOn, chatKind == .group, row.ours {
+                noteCaptionWay(of: row, made: made)
+            }
             chat.lastMessage = made
             chat.lastActivityDateInterval = made.dateInterval
             if row.pinned {
@@ -695,6 +710,7 @@ enum ProfileBackupRestore {
             if let chat = chat, let realm = realm, realm.inWriteTransaction {
                 chat.lastReadDateInterval = max(chat.lastActivityDateInterval, Date().timeIntervalSince1970)
             }
+            markCaptionRows()
             try commit()
             inWrite = 0
             if let chat = chat, !pinnedRows.isEmpty {
@@ -702,6 +718,53 @@ enum ProfileBackupRestore {
             }
             chat = nil
             friend = nil
+        }
+
+        /// KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): on the row `made` of the line `row` of ours in a group,
+        /// the way of the caption of a file, "" or the hash as the line has it (none of the bytes, which are in no
+        /// backup), and what the end of the chat marks (captionFiles, captionRows).
+        private func noteCaptionWay(of row: ProfileBackupRow, made: OCTMessageAbstract) {
+            switch row.content {
+                case .file(_, _, let id, _, _):
+                    if let way = row.captionWay {
+                        made.messageFile?.beginCaptionTail = way.isEmpty ? Data() : ProfileBackupExport.hexBytes(way)
+                    }
+                    if captionFiles[id] == nil {
+                        captionFiles[id] = made
+                    }
+                case .text:
+                    if let file = row.captionOf {
+                        captionRows.append((made, file))
+                    }
+                case .call:
+                    break
+            }
+        }
+
+        /// KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, The mark): at the end of a group's chat, each row of our
+        /// caption whose line names a file of ours of the chat takes the mark of that file's row, as the way writes it;
+        /// such a file with no way takes "" first. A row that names no file of ours stays a text of ours.
+        private func markCaptionRows() {
+            defer {
+                captionFiles = [:]
+                captionRows = []
+            }
+            guard !captionRows.isEmpty, let realm = realm else {
+                return
+            }
+            if !realm.inWriteTransaction {
+                realm.beginWriteTransaction()
+            }
+            for (row, id) in captionRows {
+                guard let fileRow = captionFiles[id], !fileRow.isInvalidated, !row.isInvalidated,
+                      let file = fileRow.messageFile else {
+                    continue
+                }
+                if file.beginCaptionTail == nil {
+                    file.beginCaptionTail = Data()
+                }
+                row.beginCaptionOf = fileRow.uniqueIdentifier
+            }
         }
 
         func fileStart(sha256: String, size: Int64) throws {

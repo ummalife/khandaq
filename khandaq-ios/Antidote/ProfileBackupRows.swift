@@ -48,6 +48,12 @@ struct ProfileBackupRow: Equatable {
     /// KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a text of a member of a group, when its author's 02 69 said it was
     /// written, Unix ms, from 1 up to timeMs; nil for none.
     var writtenMs: Int64?
+    /// KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): a group's file of ours, the way of its caption: "" or the
+    /// SHA-256 of the bytes of its fields, in upper case; nil for none.
+    var captionWay: String?
+    /// KHANDAQ (GRP-37 level 2): a group's text of ours, a row of such a caption: the id of the line of its file; nil for
+    /// none.
+    var captionOf: String?
 
     init(content: Content, timeMs: Int64, ours: Bool, author: String? = nil) {
         self.content = content
@@ -137,6 +143,15 @@ extension ProfileBackup {
         if group, !row.ours, case .text = row.content, let written = row.writtenMs, written >= 1, written < row.timeMs {
             line["written"] = integer(written)
         }
+        // KHANDAQ (GRP-37 level 2, docs/PROFILE-BACKUP.md 4.7): the way of the caption of a group's file of ours, and on a
+        // group's text of ours that never went as a text the id of the line of the file whose caption it is, on the terms
+        // readMessage keeps them.
+        if group, row.ours, case .file = row.content, let way = row.captionWay, way.isEmpty || isKey(way) {
+            line["captionWay"] = .string(way)
+        }
+        if group, row.ours, isText, row.gid == nil, row.state != "unsent", let file = row.captionOf, isKey(file) {
+            line["captionOf"] = .string(file)
+        }
         return line
     }
 
@@ -170,6 +185,8 @@ extension ProfileBackup {
         row.expiresMs = autoDeleteExpires(from: line["expires"])
         row.sentAtMs = numberOf(line["sentAt"]).map { Int64($0) }
         row.writtenMs = numberOf(line["written"]).map { Int64($0) }
+        row.captionWay = line["captionWay"]?.string
+        row.captionOf = line["captionOf"]?.string
         if case .array(let items)? = line["reactions"] {
             row.reactions = items.compactMap { item in
                 guard let object = item.object, let emoji = object["e"]?.string, case .array(let by)? = object["by"] else {

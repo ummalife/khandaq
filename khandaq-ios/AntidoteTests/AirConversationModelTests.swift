@@ -15042,3 +15042,234 @@ private extension GroupWhoReactedTests {
     var authorKey: String { return bilalKey }
     var memberKey: String { return aminaKey }
 }
+
+/**
+ KHANDAQ (GRP-37 level 2, docs/LARGE-FILES.md 11.4, Not sent): the caption of a file of ours in a group that did not go
+ with its file (one with no room in the fields, or one written after the first BEGIN of its file went) says "not sent"
+ under its words, with the alert mark, in the danger ink, and VoiceOver says so right after its words; a row of it that
+ stands on its own takes the mark of a message that failed, and the row of the group in the list of chats shows no
+ mark for it. A caption that went in the fields, or as texts, says nothing more. With the switch of the fields off,
+ every bubble, every word VoiceOver says and every mark is as before.
+ */
+final class GroupCaptionNotSentMarkTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    private var notSent: String {
+        return String(localized: "air_delivery_failed")
+    }
+
+    override func tearDown() {
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testOurCaptionThatDidNotGoSaysNotSentUnderItsPhotoAndItsNextRowTakesTheFailedMark() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let first = try store("At the lake", at: lastRead - 39, in: chat, realmManager)
+        let second = try store("And the boats", at: lastRead - 38, in: chat, realmManager)
+        try mark([first, second], of: photo, tail: Data(), in: realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.groupCaptionFieldsSend = true
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        try assertCaption(first, of: photo, in: screen, "a caption that did not go")
+        let cell = try entryCell(of: photo, in: screen)
+        let drawn = try drawnWords(in: cell, holding: "At the lake")
+        try assertNotSentLine(in: drawn, after: "At the lake")
+        XCTAssertTrue(spokenValue(of: cell).contains("At the lake" + SpokenJoin.current.parts + notSent),
+                      "VoiceOver does not say it after its words: \(spokenValue(of: cell))")
+        XCTAssertEqual(try markStatus(of: second, in: screen), .failed, "the next row of the caption")
+        XCTAssertNotEqual(try markStatus(of: photo, in: screen), .failed, "the photo went")
+    }
+
+    func testACaptionThatWentInTheFieldsOrAsTextsSaysNothingMore() throws {
+        let (chat, realmManager) = try group()
+        let fields = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let inFields = try store("In the fields", at: lastRead - 39, in: chat, realmManager)
+        try mark([inFields], of: fields, tail: Data(repeating: 0x3C, count: 32), in: realmManager)
+        let texts = try storePicture(of: nil, at: lastRead - 20, in: chat, realmManager, peer: 0)
+        let asTexts = try store("As texts", at: lastRead - 19, in: chat, realmManager, messageId: 51)
+        try way(Data(), of: texts, in: realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.groupCaptionFieldsSend = true
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        for (photo, caption, words) in [(fields, inFields, "In the fields"), (texts, asTexts, "As texts")] {
+            try assertCaption(caption, of: photo, in: screen, words)
+            let cell = try entryCell(of: photo, in: screen)
+            XCTAssertFalse(try drawnWords(in: cell, holding: words).string.contains(notSent), "\(words): not sent is drawn")
+            XCTAssertFalse(spokenValue(of: cell).contains(notSent), "\(words): not sent is said")
+        }
+    }
+
+    func testWithTheSwitchOffACaptionThatDidNotGoIsDrawnSpokenAndMarkedAsBefore() throws {
+        let (chat, realmManager) = try group()
+        // A text of ours first: neither photo begins the day, whose mark VoiceOver says with its first row.
+        _ = try store("Good morning", at: lastRead - 41, in: chat, realmManager)
+        let marked = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let markedFirst = try store("At the lake", at: lastRead - 39, in: chat, realmManager)
+        let markedSecond = try store("And the boats", at: lastRead - 38, in: chat, realmManager)
+        try mark([markedFirst, markedSecond], of: marked, tail: Data(), in: realmManager)
+        let plain = try storePicture(of: nil, at: lastRead - 20, in: chat, realmManager, peer: 0)
+        _ = try store("At the lake", at: lastRead - 19, in: chat, realmManager)
+        let plainSecond = try store("And the boats", at: lastRead - 18, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        let markedCell = try entryCell(of: marked, in: screen)
+        let plainCell = try entryCell(of: plain, in: screen)
+        let markedWords = try drawnWords(in: markedCell, holding: "At the lake").string
+        XCTAssertFalse(markedWords.contains(notSent), "not sent is drawn with the switch off")
+        XCTAssertEqual(markedWords, try drawnWords(in: plainCell, holding: "At the lake").string)
+        XCTAssertEqual(spokenValue(of: markedCell), spokenValue(of: plainCell))
+        XCTAssertEqual(try markStatus(of: markedSecond, in: screen), try markStatus(of: plainSecond, in: screen))
+        XCTAssertEqual(try markStatus(of: markedSecond, in: screen), .sent)
+    }
+
+    func testOurAlbumWhoseCaptionDidNotGoSaysNotSentUnderIt() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        var items: [OCTMessageAbstract] = []
+        for (index, id) in plan.itemIds.enumerated() {
+            items.append(try storePicture(of: nil, at: lastRead - 40 + TimeInterval(index), in: chat, realmManager, id: id,
+                                          peer: 0))
+        }
+        let caption = try store("The garden", at: lastRead - 38, in: chat, realmManager)
+        try mark([caption], of: try XCTUnwrap(items.last), tail: Data(), in: realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.groupCaptionFieldsSend = true
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+
+        let table = try XCTUnwrap(screen.tableView)
+        let cell = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).lazy.compactMap {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) as? ChatAlbumCell
+        }.first, "the feed has no album")
+        try assertNotSentLine(in: try drawnWords(in: cell, holding: "The garden"), after: "The garden")
+        XCTAssertTrue(spokenValue(of: cell).contains("The garden" + SpokenJoin.current.parts + notSent),
+                      "VoiceOver does not say it after its words: \(spokenValue(of: cell))")
+    }
+
+    func testTheMarkOfARowOfSuchACaptionIsFailedOnlyWhileTheSwitchIsOnAndTheListShowsNone() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        let row = try store("At the lake", at: lastRead - 39, in: chat, realmManager)
+        try mark([row], of: photo, tail: Data(), in: realmManager)
+        let fields = try storePicture(of: nil, at: lastRead - 30, in: chat, realmManager, peer: 0)
+        let inFields = try store("In the fields", at: lastRead - 29, in: chat, realmManager)
+        try mark([inFields], of: fields, tail: Data(repeating: 0x3C, count: 32), in: realmManager)
+        let text = try store("A text", at: lastRead - 20, in: chat, realmManager, messageId: 52)
+        let member = String(repeating: "A1", count: 32)
+        let theirs = try storePicture(of: member, at: lastRead - 10, in: chat, realmManager)
+        let theirRow = try storeWords("Theirs", of: member, at: lastRead - 9, in: chat, realmManager)
+        try mark([theirRow], of: theirs, tail: Data(repeating: 0x5A, count: 32), in: realmManager)
+
+        XCTAssertTrue(BeginCaptionRows.didNotGo(row))
+        XCTAssertFalse(BeginCaptionRows.didNotGo(inFields), "a caption in the fields")
+        XCTAssertFalse(BeginCaptionRows.didNotGo(text), "a text")
+        XCTAssertFalse(BeginCaptionRows.didNotGo(theirRow), "a member's caption")
+        XCTAssertFalse(BeginCaptionRows.didNotGo(photo), "the file")
+        XCTAssertFalse(BeginCaptionRows.didNotGo(nil))
+        XCTAssertEqual(AirGroupTranscript.status(ofOwnText: row, captionFieldsOn: true), .failed)
+        XCTAssertEqual(AirGroupTranscript.status(ofOwnText: row, captionFieldsOn: false), .sent, "with the switch off")
+        XCTAssertEqual(AirGroupTranscript.status(ofOwnText: inFields, captionFieldsOn: true), .sent)
+        XCTAssertEqual(AirGroupTranscript.status(ofOwnText: text, captionFieldsOn: true), .sent)
+        XCTAssertNil(AirListDataSource.groupDelivery(of: row, captionFieldsOn: true), "the list marks it")
+        XCTAssertEqual(AirListDataSource.groupDelivery(of: row, captionFieldsOn: false), .sent, "with the switch off")
+        XCTAssertEqual(AirListDataSource.groupDelivery(of: inFields, captionFieldsOn: true), .sent)
+
+        // Its file gone, it is a text of ours as before.
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        realm.delete(photo)
+        try realm.commitWriteTransaction()
+        XCTAssertFalse(BeginCaptionRows.didNotGo(row), "its file is gone")
+        XCTAssertEqual(AirGroupTranscript.status(ofOwnText: row, captionFieldsOn: true), .sent)
+    }
+
+    // MARK: - Helpers
+
+    /// `rows` of the caption of `file` with the marks a way writes (OCTRealmManager writeOwnCaptionWayOfFileRow): each
+    /// with the mark of its file, nothing to send, delivered; `tail` on the file's row: empty for a caption that did
+    /// not go, 32 bytes for the fields.
+    private func mark(_ rows: [OCTMessageAbstract], of file: OCTMessageAbstract, tail: Data,
+                      in realmManager: OCTRealmManager) throws {
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        for row in rows {
+            row.beginCaptionOf = file.uniqueIdentifier
+            row.groupPendingSend = false
+            row.messageText?.isDelivered = true
+        }
+        file.messageFile?.beginCaptionTail = tail
+        try realm.commitWriteTransaction()
+    }
+
+    /// The way `tail` on the row of `file` alone, as the way of texts writes it.
+    private func way(_ tail: Data, of file: OCTMessageAbstract, in realmManager: OCTRealmManager) throws {
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        file.messageFile?.beginCaptionTail = tail
+        try realm.commitWriteTransaction()
+    }
+
+    /// The cell of the entry of `message`, as the feed makes it.
+    private func entryCell(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> UITableViewCell {
+        let table = try XCTUnwrap(screen.tableView)
+        return screen.tableView(table, cellForRowAt: IndexPath(row: try row(of: message, in: screen).display, section: 0))
+    }
+
+    /// The words a text view of `cell` draws, the one that holds `words`, with their inks and marks.
+    private func drawnWords(in cell: UIView, holding words: String) throws -> NSAttributedString {
+        func texts(_ view: UIView) -> [NSAttributedString] {
+            return [(view as? UITextView)?.attributedText].compactMap { $0 } + view.subviews.flatMap(texts)
+        }
+        return try XCTUnwrap(texts(cell).first { $0.string.contains(words) }, "no text view draws \(words)")
+    }
+
+    /// What VoiceOver says of the entry of `cell` after who and when.
+    private func spokenValue(of cell: UITableViewCell) -> String {
+        return (cell.accessibilityElements?.first as? UIAccessibilityElement)?.accessibilityValue ?? ""
+    }
+
+    /// The mark of the entry of `message`.
+    private func markStatus(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> AirEntryStatus {
+        let cell = try XCTUnwrap(try entryCell(of: message, in: screen) as? ChatMovableDateCell, "no entry of the message")
+        return try XCTUnwrap(cell.bubbleEntry, "the entry has no bubble").mark.status
+    }
+
+    /// "not sent" on a line of its own after `words`, in the danger ink and the type of a caption, the alert mark before
+    /// it.
+    private func assertNotSentLine(in drawn: NSAttributedString, after words: String,
+                                   file: StaticString = #filePath, line: UInt = #line) throws {
+        let text = drawn.string as NSString
+        let wordsAt = text.range(of: words)
+        let notSentAt = text.range(of: notSent, options: .backwards)
+        guard wordsAt.location != NSNotFound, notSentAt.location != NSNotFound, notSentAt.location > NSMaxRange(wordsAt) else {
+            XCTFail("not sent is not drawn after \(words): \(drawn.string)", file: file, line: line)
+            return
+        }
+        let gap = NSRange(location: NSMaxRange(wordsAt), length: notSentAt.location - NSMaxRange(wordsAt))
+        XCTAssertTrue(text.substring(with: gap).hasPrefix("\n"), "not sent is not on a line of its own", file: file, line: line)
+        let ink = drawn.attribute(.foregroundColor, at: notSentAt.location, effectiveRange: nil) as? UIColor
+        XCTAssertTrue(ink === KQColor.danger, "not sent is not in the danger ink", file: file, line: line)
+        let font = try XCTUnwrap(drawn.attribute(.font, at: notSentAt.location, effectiveRange: nil) as? UIFont,
+                                 file: file, line: line)
+        XCTAssertEqual(font.pointSize, KQFont.font(.caption).pointSize, "not sent is not in the type of a caption",
+                       file: file, line: line)
+        var marks = 0
+        drawn.enumerateAttribute(.attachment, in: gap, options: []) { value, _, _ in
+            if let mark = value as? NSTextAttachment, let image = mark.image, image.size.width > 1 {
+                marks += 1
+            }
+        }
+        XCTAssertEqual(marks, 1, "no alert mark before not sent", file: file, line: line)
+    }
+}

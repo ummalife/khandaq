@@ -438,6 +438,17 @@ extension ProfileBackup {
         if group, !ours, kind == .text, case .number(let t, _)? = root["t"], json.integer(root["written"], 1, Int64(t)) {
             made["written"] = root["written"]
         }
+        // KHANDAQ (GRP-37 level 2, 4.7): the way of the caption of a group's file of ours ("" or the SHA-256 of the bytes
+        // of its fields), and on a group's text of ours with no gid that is not "unsent" the id of the line of the file
+        // whose caption it is; left out else, never a refusal. This client leaves out captionTail and the file a member's
+        // row names, as it applies neither (docs/LARGE-FILES.md 11.4, The mark).
+        if group, ours, kind == .file, let way = root["captionWay"], json.string(way, "") || json.key(way) {
+            made["captionWay"] = way
+        }
+        if group, ours, kind == .text, made["gid"] == nil, !json.string(made["state"], "unsent"),
+           json.key(root["captionOf"]) {
+            made["captionOf"] = root["captionOf"]
+        }
         return made
     }
 

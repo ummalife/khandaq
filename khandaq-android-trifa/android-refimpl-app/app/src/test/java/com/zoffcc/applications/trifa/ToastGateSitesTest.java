@@ -70,6 +70,7 @@ public class ToastGateSitesTest
             {"AirForwardPicker.java", "3", "a chat the forward cannot go to, to its tap in the picker"},
             {"AirMessagePopup.java", "1", "Copy, to its tap in a message's menu"},
             {"AirRowActions.java", "1", "the group's key copied, to its tap"},
+            {"AppLockHelper.java", "1", "Erase everything, on its page, as the process ends"},
             {"ChangePasswordActivity.java", "1", "the password changed, on its page, as the process ends"},
             {"ChatMuteMenu.java", "1", "a time already past, to its pick in the picker"},
             {"FriendListFragment.java", "1", "the ID copied, to its tap"},

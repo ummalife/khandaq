@@ -6,6 +6,7 @@ import org.json.JSONArray;
 import org.khandaq.messenger.KhandaqPush;
 import org.khandaq.messenger.WakeAddress;
 
+import java.net.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -1087,6 +1089,41 @@ final class PushRoutes
         onKeeper(kept -> kept.off(false));
     }
 
+    // ---------------------------------------------------------------------------------- a profile that goes
+
+    // The calls PushRoutesLeavingTest uses, with nothing behind them yet: the end comes at once, as before.
+
+    static final long LEAVING_WAIT_MS = 3_000L;
+
+    interface LeavingRelay
+    {
+        int revoke(String capability, Proxy proxy);
+    }
+
+    static LeavingRelay leavingRelay = (capability, proxy) -> -1;
+
+    static Consumer<Runnable> leavingThread = Runnable::run;
+
+    interface MainLater
+    {
+        void post(Runnable task, long delayMs);
+    }
+
+    static MainLater mainLater = (task, delayMs) -> task.run();
+
+    static final class Leaving
+    {
+        void thenEnd(final Runnable end)
+        {
+            end.run();
+        }
+    }
+
+    static Leaving leaving()
+    {
+        return new Leaving();
+    }
+
     /** What packet 181 carries to this friend now (HelperFriend.send_pushurl_to_friend). */
     static Give choiceFor(final String friend)
     {
@@ -1104,6 +1141,11 @@ final class PushRoutes
     {
         final String route = heldRoute;
         return (route == null) ? null : WakeAddress.ROUTE_PREFIX + "r=" + route;
+    }
+
+    /** For tests: no end of a profile that goes waits any more. */
+    static void resetLeavingForTests()
+    {
     }
 
     /** For tests: what was queued is dropped, and the next use reads the profile's database again. */

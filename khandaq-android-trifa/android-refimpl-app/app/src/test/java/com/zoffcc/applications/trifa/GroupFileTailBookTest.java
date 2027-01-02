@@ -187,8 +187,8 @@ public class GroupFileTailBookTest
         assertTrue(bare(read(JAVA + "TrifaToxService.java")).contains(
                 "load_and_add_all_friends();GroupFileTailBook.start();GroupCaptionFields.start();"
                 + "EditHistoryBook.start();"));
-        assertInOrder(bare(body(read(JAVA + "HelperGeneric.java"), "static void import_toxsave_file_unsecure(")),
-                      "orma.deleteFromGroupMessage().execute();", "GroupFileTailBook.everythingGone();");
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): at the start after the import, the tables first (ImportSwap).
+        assertInOrder(bare(read(JAVA + "ImportSwap.java")), "\"GroupMessage\",", "GroupFileTailBook.everythingGone();");
         // Never in a backup, which carries no signature.
         for (final String file : new String[]{"AndroidBackupSource.java", "AndroidBackupImport.java"})
         {

@@ -40,6 +40,7 @@ import java.util.Set;
  * pins and the push previews; with the same key, or when the key before is not known, only that of the chats the save
  * does not have. The marks of Khandaq Community stay either way: each is under the start of its own key already
  * (KhandaqCommunity.markKey), and a person who left the Community is not in it again after an import there and back.
+ * Since W8b the start wipes those tables, just before this (ImportSwap.atStart).
  * <p>
  * The rows of messages and files (Kind.MESSAGE) go either way, the import took every row they name; so do the
  * notifications of the main space, the copies of the files sent (unless a profile is set aside) and the files of the

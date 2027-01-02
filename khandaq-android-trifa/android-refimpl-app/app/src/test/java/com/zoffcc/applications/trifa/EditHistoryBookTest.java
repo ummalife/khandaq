@@ -336,11 +336,9 @@ public class EditHistoryBookTest
     @Test
     public void the_ways_that_delete_no_row_take_the_table_whole()
     {
-        final String imported = ChatPinsTest.bare(ChatPinsTest.body(
-                ChatPinsTest.read(JAVA + "HelperGeneric.java"),
-                "static void import_toxsave_file_unsecure(final Context context, @NonNull final File f_src)"));
-        ChatPinsTest.assertInOrder(imported, "orma.deleteFromMessage().execute();",
-                                   "orma.deleteFromGroupMessage().execute();", "EditHistoryBook.everythingGone();");
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): at the start after the import, the tables first (ImportSwap).
+        final String imported = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "ImportSwap.java"));
+        ChatPinsTest.assertInOrder(imported, "\"Message\",", "\"GroupMessage\",", "EditHistoryBook.everythingGone();");
 
         final String book = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "EditHistoryBook.java"));
         for (final String elsewhere : new String[]{"SharedPreferences", "getDir(", "getFilesDir", "getCacheDir",

@@ -270,6 +270,68 @@ public class IdentityRulesTest
         assertTrue(MainActivity.identity_load_blocked);
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, W8b): the copy of the save an import kept, parked under a name of its own
+     * (ImportSwap.park), is never brought back by a start, as a copy set aside after a save that did not open is: it is
+     * a copy of the same profile, and only the person opens it.
+     */
+    @Test
+    public void a_copy_an_import_parked_is_never_brought_back_by_a_start() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        final File parked = new File(folder.getRoot(), ImportSwap.BEFORE + ".1700000000000");
+        write(parked, KEY_NOW, OURS);
+
+        assertFalse(start());
+        assertEquals("no Tox at all", 0, FakeCore.tries.size());
+        assertFalse("nothing brought back", save.exists());
+        assertEquals(OURS, read(parked)[1]);
+        assertTrue(MainActivity.identity_load_blocked);
+    }
+
+    /** W8b: a start that ended while the save before an import went back puts it back before the core reads a save. */
+    @Test
+    public void a_start_puts_the_save_before_an_import_back_before_the_core_reads_it() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, true)
+             .putString(ImportSwap.PREF, ImportSwap.BACK).commit();
+        write(save, KEY_NOW, THEIRS);
+        final File before = new File(folder.getRoot(), ImportSwap.BEFORE);
+        write(before, KEY_NOW, OURS);
+
+        assertTrue(start());
+        assertEquals(OURS, read(save)[1]);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertFalse(before.exists());
+        assertFalse(prefs.contains(ImportSwap.PREF));
+        assertFalse(prefs.contains(MainActivity.PREF_IDENTITY_REANCHOR_ONCE));
+    }
+
+    /** W8b: and it takes back an import that a process left before its rename, before the core reads a save. */
+    @Test
+    public void a_start_takes_back_an_import_the_process_left_before_its_rename() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, true)
+             .putString(ImportSwap.PREF, ImportSwap.READY).putBoolean(ImportHold.PREF, true)
+             .putString(ImportHold.KEY_BEFORE, OURS).commit();
+        write(save, KEY_NOW, OURS);
+        final File staged = new File(folder.getRoot(), ImportSwap.STAGED);
+        write(staged, KEY_NOW, THEIRS);
+        final File before = new File(folder.getRoot(), ImportSwap.BEFORE);
+        Files.copy(save.toPath(), before.toPath());
+
+        assertTrue(start());
+        assertEquals(OURS, read(save)[1]);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertFalse(staged.exists());
+        assertFalse(before.exists());
+        for (final String key : new String[]{ImportSwap.PREF, ImportHold.PREF, ImportHold.KEY_BEFORE,
+                                             MainActivity.PREF_IDENTITY_REANCHOR_ONCE})
+        {
+            assertFalse(key, prefs.contains(key));
+        }
+    }
+
     // ---- the start by itself (commit 8) ----
 
     @Test

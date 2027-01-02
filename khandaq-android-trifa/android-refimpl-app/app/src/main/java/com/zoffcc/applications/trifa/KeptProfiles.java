@@ -628,6 +628,9 @@ final class KeptProfiles
         // (ImportLeftovers).
         keys.add(ImportHold.KEY_BEFORE);
         keys.add(ImportHold.SWEPT);
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): and the state of its swap (ImportSwap), beside the copy of the save from
+        // before it, a savedata.tox file that goes with the profile (saves).
+        keys.add(ImportSwap.PREF);
         if (levelTwo)
         {
             // Level 1: the lock goes as with a delete, its record and the names of its keys with it (setAside).

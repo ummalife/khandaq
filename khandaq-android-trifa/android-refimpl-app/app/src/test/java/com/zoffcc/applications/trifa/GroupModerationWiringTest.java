@@ -126,7 +126,7 @@ public class GroupModerationWiringTest
         // Leave and keep the history keeps them (rule 74).
         assertFalse(method("GroupListHolder.java", "static void leave_group(final String group_identifier)")
                             .contains("GroupModeration.groupGone"));
-        assertInOrder(bare(read(JAVA + "HelperGeneric.java")), "GroupHiddenList.everythingGone();",
+        assertInOrder(bare(read(JAVA + "ImportSwap.java")), "GroupHiddenList.everythingGone();",
                       "GroupModeration.everythingGone();");
         final List<String> backup = Arrays.asList("AndroidBackupSource.java", "AndroidBackupImport.java",
                                                   "BackupContent.java", "BackupExport.java", "BackupV2.java",

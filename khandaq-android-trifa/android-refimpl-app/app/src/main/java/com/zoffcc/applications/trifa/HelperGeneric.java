@@ -5507,69 +5507,19 @@ public class HelperGeneric
             // instance is really gone and that a fresh one may be brought up in this same process.
             final boolean tox_is_down = !is_tox_started;
 
-            // KHANDAQ (docs/KEEP-HISTORY.md, H1b): from the first table wiped until a start has loaded the chats of the
-            // imported profile from toxcore (TrifaToxService), they are not in the database. The mark says so, and it
-            // outlives this process: a start after a System.exit below reads it too. H1d: and from here the lines
-            // of the log are of the profile it brings, so its opening is now (ReportLog).
-            ImportHold.begin(context);
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1d): from here the lines of the log are of the profile the import brings,
+            // so its opening is now (ReportLog). W8b: before its save takes the place of the live one.
             ReportLog.opened(context);
 
-            // KHANDAQ #24: every table must be wiped on a profile REPLACE. Previously these deletes
-            // were built but never .execute()'d, so old messages / files / filetransfers / relays /
-            // peer caches survived the import and bled into the freshly imported profile.
-            try
-            {
-                orma.deleteFromFriendList().execute();
-                orma.deleteFromConferenceDB().execute();
-                orma.deleteFromGroupDB().execute();
-                orma.deleteFromMessage().execute();
-                orma.deleteFromConferenceMessage().execute();
-                orma.deleteFromGroupMessage().execute();
-                ChatBadgeBook.everythingGone(); // task 19 B: and the marks of the chat list
-                GroupPhotos.everythingGone(); // GROUP-PHOTO.md: and the photos of the groups
-                GroupHiddenList.everythingGone(); // GRP-31: and the states of their member lists
-                GroupModeration.everythingGone(); // GRP-33: and the entries of their moderation and their lines
-                ChatResumeStore.everythingGone(); // inbox #123: and the places the chats were left at
-                EditHistoryBook.everythingGone(); // inbox #185: and the versions of edited messages
-                GroupFileTailBook.everythingGone(); // GRP-28: and the tails of members' file rows
-                ForumTopics.everythingGone(); // GRP-16: and the topics held of every group
-                GroupWholeBook.everythingGone(); // task 50: and the words and the maps of the wholes of groups
-                // PRF-02: and the pins and the played marks kept by row ids, which new rows take again
-                MessagePins.everythingGone(MessagePins.prefs(context));
-                CircleRows.everythingGone(context);
-                orma.deleteFromGroupPeerDB().execute(); // KHANDAQ #202: stale peer rows survived import
-                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): and the snapshot of them
-                orma.deleteFromConferencePeerCacheDB().execute();
-                orma.deleteFromFileDB().execute();
-                orma.deleteFromFiletransfer().execute();
-                orma.deleteFromRelayListDB().execute();
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
-            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 2): what the others asked was said to the profile
-            // that went, and what the one that comes told them before nobody here knows: they are told the setting
-            // again.
-            OnlineAsks.profileImported();
-
-            File f_dst = new File(MainActivity.app_files_directory + "/" + "savedata.tox");
-            // KHANDAQ (#249): read the source size BEFORE the finally below deletes the staging file.
-            final long src_len = f_src.length();
+            // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the new save goes in beside the live one and takes its place in one
+            // rename, after the marks of the import in one commit and a copy of the live save; no table goes here, the
+            // start wipes them once the new save opened (ImportSwap). Only with toxcore down: one still running could
+            // write the save it holds over the new one. Before, the tables went here one by one, a failure of one left
+            // the others, and the copy cut the live save to nothing before it wrote the new one.
             boolean copied = false;
             try
             {
-                ls_file(f_src);
-                ls_file(f_dst);
-
-                // write toxsave data
-                io_file_copy(f_src, f_dst);
-                // KHANDAQ (#249): the copy result was never checked. A short/failed write must not be
-                // followed by a restart that then finds a truncated savedata.tox where the old profile
-                // used to be — in that case keep the old "exit and let the user retry" behaviour.
-                copied = f_dst.exists() && (f_dst.length() == src_len);
-
-                ls_file(f_dst);
+                copied = tox_is_down && ImportSwap.swapIn(context, new File(MainActivity.app_files_directory), f_src);
             }
             catch (Exception e)
             {
@@ -5607,26 +5557,9 @@ public class HelperGeneric
 
             if (restart_in_process)
             {
-                // KHANDAQ (#249): the identity we just imported is a DIFFERENT one on purpose, so let
-                // the next load re-point the #244 anchor at it exactly once. Without this the load is
-                // refused as a mismatch, and a refused session never writes savedata and never
-                // registers the 1:1 custom packet ids — the imported profile would connect and then
-                // quietly fail to persist or to receive edits, deletes and reactions.
-                try
-                {
-                    final android.content.SharedPreferences p_id =
-                            android.preference.PreferenceManager.getDefaultSharedPreferences(
-                                    MainActivity.main_activity_s);
-                    if (p_id != null)
-                    {
-                        p_id.edit().putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, true).apply();
-                    }
-                }
-                catch (Exception e)
-                {
-                    logI(TAG, "import: could not arm re-anchor:" + e.getMessage());
-                }
-
+                // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the one-time permission of the new identity (#249,
+                // MainActivity.accept_loaded_identity) went in with the marks of the import, before the rename
+                // (ImportSwap.swapIn): a process that ends after the rename leaves it to the next start too.
                 ToxStart.stopped();
             }
 

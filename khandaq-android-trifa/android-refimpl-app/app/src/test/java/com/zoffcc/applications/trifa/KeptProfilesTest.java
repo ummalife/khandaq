@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Application;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -16,6 +17,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -1736,5 +1738,87 @@ public class KeptProfilesTest
         a.inPlace();
         assertTrue("back with its profile, whose chats no start loaded yet", ImportHold.holds(context));
         assertFalse("the other had none", keptPrefs(kept("profile.kept-20270101T112030Z")).has(ImportHold.PREF));
+    }
+
+    /** A copy of a file sent, in a folder of its own under outgoing (HelperFiletransfer.claim_outgoing_copy). */
+    private File outgoing(final String folder, final String name)
+    {
+        return new File(new File(new File(context.getExternalFilesDir(null), "outgoing"), folder), name);
+    }
+
+    private Notification note(final String title, final String text)
+    {
+        return new Notification.Builder(context, "khandaq_chat_x").setSmallIcon(R.drawable.ic_stat_khandaq)
+                .setContentTitle(title).setContentText(text).build();
+    }
+
+    @Test
+    public void a_set_aside_takes_the_notifications_of_the_main_space_and_the_temporary_copies() throws Exception
+    {
+        // KHANDAQ (H1c): the notifications name its chats and show the words of their messages, the temporary copies
+        // are plain copies of its files (shared, forwarded, copied, recorded), which only a start of the next profile
+        // took. The notifications of the second space stay.
+        final Profile a = new Profile("a");
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        nm.notify(null, 7001, note("Night Shift", "See you at five"));
+        nm.notify("khandaq_wake_waiting", 1, note("Khandaq", "New message"));
+        nm.notify(SpaceNotifications.TAG_PREFIX + "khandaq_msg:AB", 20100, note("Khandaq", "New message"));
+        final File temporary = new File(context.getExternalFilesDir(null), "tmpdir");
+        final File photo = touch(new File(new File(temporary, AirPhotoCopy.CLIPBOARD_DIR), "photo.jpg"),
+                                 bytes("a photo", 16));
+        final File voice = touch(new File(temporary, "voice.m4a"), bytes("a voice", 16));
+
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        a.keptWhole(kept(FIRST));
+        assertFalse(photo.exists());
+        assertFalse(voice.exists());
+        assertEquals(1, nm.getActiveNotifications().length);
+        assertEquals(SpaceNotifications.TAG_PREFIX + "khandaq_msg:AB", nm.getActiveNotifications()[0].getTag());
+    }
+
+    @Test
+    public void a_delete_of_the_profile_in_use_leaves_the_copies_of_the_files_sent_while_one_is_set_aside()
+            throws Exception
+    {
+        // KHANDAQ (H1c): the messages of the profile set aside may point to them, in the same folder as the copies of
+        // the one deleted (docs/KEEP-HISTORY.md, Not handled). The crash files go all the same.
+        new Profile("a");
+        final File sentByA = touch(outgoing("kqf_1", "photo.jpg"), bytes("a photo", 16));
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        final Profile b = new Profile("b");
+        final File sentByB = touch(outgoing("kqf_2", "notes.pdf"), bytes("b notes", 16));
+        final File crash = touch(new File(CrashReportFiles.dir(context), "crash_2027-01-02_10_20_30.txt"),
+                                 bytes("a log", 16));
+
+        DbSecretKeyStorage.wipeUserProfile(context);
+        b.gone();
+        assertEquals(Collections.singletonList(FIRST), folders());
+        assertTrue(sentByA.isFile());
+        assertTrue(sentByB.isFile());
+        assertFalse(crash.exists());
+    }
+
+    @Test
+    public void erase_everything_takes_the_copies_of_the_files_sent_even_when_a_profile_set_aside_stays()
+            throws Exception
+    {
+        // KHANDAQ (H1c): plain copies go with Erase everything whatever its delete of the profiles set aside left.
+        new Profile("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        new Profile("b");
+        final File sent = touch(outgoing("kqf_1", "photo.jpg"), bytes("a photo", 16));
+        // The delete of the profile set aside fails on its profile.json: it stays, listed.
+        DeleteGuard.remover = entry -> {
+            if (KeptProfiles.INFO.equals(String.valueOf(entry.getFileName())))
+            {
+                throw new IOException("held");
+            }
+            own.removeInside(entry);
+        };
+
+        assertTrue(AppLockHelper.beginErase(context));
+        AppLockHelper.finishErase(context);
+        assertEquals("the profile set aside stayed", Collections.singletonList(FIRST), folders());
+        assertFalse(sent.exists());
     }
 }

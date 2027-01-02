@@ -913,14 +913,38 @@ public class SettingsTabFragment extends Fragment
                 .icon(R.drawable.kq_ic_timer);
         autoDelete.detail(getString(R.string.air_autodelete_default_note));
         autoDelete.setValue(AutoDeleteWords.name(context, AutoDeleteFriend.defaultPeriod()));
-        // Under the choices, always, the note of older apps (section 11, rule 3; the audit of MSG-34, 2e).
-        autoDelete.setOnClickListener(v -> AutoDeleteWords.choose(
-                context, getString(R.string.air_autodelete_title),
-                getString(R.string.air_autodelete_default_note) + "\n" + getString(R.string.air_autodelete_note_old),
-                AutoDeleteFriend.defaultPeriod(), period -> {
-                    AutoDeleteFriend.setDefaultPeriod(period);
-                    autoDelete.setValue(AutoDeleteWords.name(context, period));
-                }));
+        // Under the choices, always, the note of older apps (section 11, rule 3; the audit of MSG-34, 2e). KHANDAQ
+        // (docs/KEEP-HISTORY.md, SYS-08): the choices open on the default read again now, never on one that did not
+        // read, and a pick does not go over one; the row shows what was read.
+        autoDelete.setOnClickListener(v -> {
+            final long held;
+            try
+            {
+                held = AutoDeleteFriend.defaultPeriodOrFail();
+            }
+            catch (AutoDeleteBook.NotRead e)
+            {
+                AutoDeleteWords.notReady(context);
+                return;
+            }
+            autoDelete.setValue(AutoDeleteWords.name(context, held));
+            AutoDeleteWords.choose(
+                    context, getString(R.string.air_autodelete_title),
+                    getString(R.string.air_autodelete_default_note) + "\n"
+                    + getString(R.string.air_autodelete_note_old),
+                    held, period -> {
+                        try
+                        {
+                            AutoDeleteFriend.setDefaultPeriod(period);
+                        }
+                        catch (AutoDeleteBook.NotRead e)
+                        {
+                            AutoDeleteWords.notReady(context);
+                            return;
+                        }
+                        autoDelete.setValue(AutoDeleteWords.name(context, period));
+                    });
+        });
         // KHANDAQ (task 31, section 10 rule 3): Apply to chats, under it: the default made the timer of the chats chosen.
         final AirSettingRow applyToChats = new AirSettingRow(context, getString(R.string.air_autodelete_apply), true);
         applyToChats.setId(R.id.air_autodelete_apply_row);

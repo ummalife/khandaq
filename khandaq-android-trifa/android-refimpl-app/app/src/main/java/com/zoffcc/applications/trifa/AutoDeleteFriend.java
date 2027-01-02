@@ -476,10 +476,46 @@ final class AutoDeleteFriend
         }
     }
 
+    /**
+     * The default timer of new chats, as the person picks it in Settings. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the
+     * default is read again first; one that does not read throws AutoDeleteBook.NotRead and nothing is written, and one
+     * this version cannot read goes under a key of its own before the pick is written over it.
+     */
     static void setDefaultPeriod(final long seconds)
     {
+        final String before;
+        try
+        {
+            before = HelperGeneric.read_g_opts(DEFAULT_KEY);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            throw new AutoDeleteBook.NotRead(String.valueOf(e.getMessage()));
+        }
+        if (!readableDefault(before))
+        {
+            HelperGeneric.set_g_opts_aside(DEFAULT_KEY, before);
+        }
         HelperGeneric.set_g_opts(DEFAULT_KEY, Long.toString(seconds == 0 || AutoDelete.validPeriod(seconds) ? seconds
                                                                                                          : 0L));
+    }
+
+    /** KHANDAQ (SYS-08): whether this version reads a stored default: none, Off, or a period it has. */
+    static boolean readableDefault(@Nullable final String stored)
+    {
+        if (stored == null || stored.isEmpty())
+        {
+            return true;
+        }
+        try
+        {
+            final long p = Long.parseLong(stored);
+            return p == 0L || AutoDelete.validPeriod(p);
+        }
+        catch (NumberFormatException e)
+        {
+            return false;
+        }
     }
 
     /**

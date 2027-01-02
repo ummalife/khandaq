@@ -221,7 +221,7 @@ final class AutoDeleteWords
     }
 
     /** KHANDAQ (SYS-08): the line that a setting did not read, from any thread. */
-    private static void notReady(final Context context)
+    static void notReady(final Context context)
     {
         ToastGate.show(context.getApplicationContext(), context.getText(R.string.add_friend_failed_not_ready),
                        Toast.LENGTH_SHORT, ToastGate.Keep.LIFE);

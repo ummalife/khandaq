@@ -408,6 +408,10 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     }
     /// KHANDAQ (task 24, D2): the caption the screen opens with (Send in a personal chat of a group's send).
     var initialCaption = ""
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): where the caption goes in the fields of the first BEGIN of
+    /// the last item, whether a caption, trimmed, has room in them, as the group's preview weighs it
+    /// (ChatGroupInputViewManager.mediaPreview(items:)); nil where it goes as before.
+    var captionRoom: ((String) -> Bool)?
 
     /// KHANDAQ (accessibility A-14): what tells VoiceOver where a thumbnail moved by its action stands now, and the new
     /// place of the item on screen moved by Move earlier or Move later; the tests listen here, as for
@@ -1035,9 +1039,23 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         return offersAlbum && groupSwitch.isOn && (MediaAlbum.minCount...MediaAlbum.maxCount).contains(items.count)
     }
 
-    /// The caption of an album fits its one message; any other caption goes in parts, as before.
+    /// The caption of an album fits its one message; any other caption goes in parts, as before. KHANDAQ (GRP-37,
+    /// docs/LARGE-FILES.md 11.4, Too long): and one that goes in the fields of a BEGIN has room in them.
     var captionFits: Bool {
+        guard captionHasRoom else {
+            return false
+        }
         return !sendsAsAlbum || MediaAlbum.captionFits(captionField.text.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): whether the caption, trimmed, has room in the fields of
+    /// the first BEGIN of the last item, where it goes there (captionRoom); an empty one takes none.
+    var captionHasRoom: Bool {
+        let caption = captionField.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let room = captionRoom, !caption.isEmpty else {
+            return true
+        }
+        return room(caption)
     }
 
     fileprivate var sendAllowed: Bool {
@@ -1045,8 +1063,12 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
     }
 
     /// What the line over Send says: "Album: 5 photos, 12.4 MB", the size once every item is counted; the caption's
-    /// warning past its limit; nil when it says nothing.
+    /// warning past its limit; nil when it says nothing. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): a
+    /// caption with no room in the fields of a BEGIN says so over one item too, and with Group off.
     var albumSummary: String? {
+        guard captionHasRoom else {
+            return String(localized: "media_album_caption_too_long")
+        }
         guard sendsAsAlbum else {
             return nil
         }
@@ -1138,6 +1160,7 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         summaryLabel.textColor = KQColor.mediaInk2
         summaryLabel.adjustsFontSizeToFitWidth = true
         summaryLabel.minimumScaleFactor = 0.8
+        summaryLabel.accessibilityIdentifier = "media.preview.summary"
         groupLabel.text = String(localized: "media_album_group_switch")
         groupLabel.font = KQFont.font(.label)
         groupLabel.textColor = .white
@@ -1176,8 +1199,6 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         }
         groupLabel.isHidden = !several
         groupSwitch.isHidden = !several
-        albumBarHeight?.update(offset: several ? 32 : 0)
-        albumBar.isHidden = !several
         refreshAlbumSummary()
         countItemBytes()
     }
@@ -1195,6 +1216,11 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         let tooLong = !captionFits
         let comes = tooLong && !captionTooLongShows
         captionTooLongShows = tooLong
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): the bar shows over one item too while it says why Send
+        // is held, without the "Group" switch.
+        let barShown = items.count >= MediaAlbum.minCount || !captionHasRoom
+        albumBarHeight?.update(offset: barShown ? 32 : 0)
+        albumBar.isHidden = !barShown
         summaryLabel.text = albumSummary
         summaryLabel.textColor = captionFits ? KQColor.mediaInk2 : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
         sendButton.isEnabled = sendAllowed

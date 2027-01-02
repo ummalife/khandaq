@@ -953,8 +953,9 @@ until the readers of iOS and the desktop are in the stores (29.12.2026): while i
 there as section 12 rule 7 there says. With it on, the preview of a send and an edit of a caption that waits keep the
 caption within its room (Too long, below), and a caption whose file sends no BEGIN stays with the file (One way a
 file, below). iOS writes them under a switch of its own that stays off as well (01.01.2027), by the same rules but
-for those of its preview and its edit and of a caption whose file sends no BEGIN; under that switch a caption of ours
-that did not go says so, and a backup carries the way of a caption, as on Android (Not sent, below). It keeps the
+for those of a caption whose file sends no BEGIN; under that switch the preview of a send and an edit of a caption
+that waits keep the caption within its room (Too long, below), a caption of ours that did not go says so, and a
+backup carries the way of a caption, as on Android (Not sent, below). It keeps the
 bytes a caption went in among the rows of keys of the profile, under `kqfcap:` and the id of the file's row, and the
 file's row keeps their hash: an empty mark for a caption that goes as texts, for a file with none and for one whose
 caption did not go, and no mark while no BEGIN of the file went with the switch on. The rows of a caption in the
@@ -965,8 +966,7 @@ when the main thread does not answer the way within 3 s and the send ends as one
 section 12 rule 7 there makes it wait, its rows with no mark, and the first BEGIN of the file, by its Send again,
 takes the way. The levels after these:
 - On Android a level of one line turns the switch on.
-- On iOS the preview of a send and an edit of a caption that waits keep the caption within its room; then a level of
-  one line turns its switch on.
+- On iOS a level of one line turns its switch on.
 - The desktop reads them. It writes none while its sends do not go by rule 7.
 
 **The fields** follow what a group BEGIN holds today: the poster of a tail of v1 (section 11.3), and the 355 bytes of a
@@ -1014,9 +1014,19 @@ which is drawn as section 11.1 draws it. A client that sends a file of one packe
   rule 2). Android weighs a caption there in the rows its send writes it in, the block of the send's topic opening
   each, in the fields of the first BEGIN of the last item: of v1 or of v2 by the size of that item, of v1 until the
   size is read, and of v1 for a video recorded in the app, which its send may make again inside the box of Camera
-  quality (docs/DESIGN-call-quality.md 8.3). When the group comes to be such between Send and the first BEGIN, such a
-  caption never goes: its rows stay in the author's log with the mark of a message that did not go, and offer no Send
-  again.
+  quality (docs/DESIGN-call-quality.md 8.3). iOS weighs a caption there where rule 7 decides for a file sent to the
+  group now, in the rows its send writes it in, the block of the send's topic opening each, over one item too and with
+  Group off, the line over the caption saying why, and in the fields of a tail of v1 for every photo and video. Here iOS
+  differs from Android, which weighs the last item by its size: a picked video that iOS makes smaller toward 200 MiB may
+  still come out larger (`khandaq-ios/Antidote/VideoSendPreprocessor.swift`, `goesAsExport`), so the version of its
+  BEGIN is known only once the video is made, and a caption with room in a tail of v1 has room in a BEGIN of v2 too.
+  Neither phone weighs the block of the members a caption mentions: at Send the block stays out where it would take from
+  the fields of a BEGIN of v1 or of v2 the room the words have there (GRP-38 in docs/PARITY.md), so a caption the
+  preview of iOS let through goes in the fields of either version. iOS weighs an edit of a row of a caption that waits,
+  the first row or one after it, with the words of its other rows in the version the size of the file makes (none where
+  the file goes in no version), says "Too long to change" as for a text past its limit, and its queue refuses such a
+  change too. When the group comes to be such between Send and the first BEGIN, such a caption never goes: its rows stay
+  in the author's log with the mark of a message that did not go, and offer no Send again.
 
 **One way a file.** The way is taken once for a file, as its first BEGIN goes. Then every BEGIN of the file carries the
 same fields: each attempt, Send again, a resume, a BEGIN to a member that comes, the answer to a REQUEST, and the

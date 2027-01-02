@@ -5,6 +5,9 @@
 #import <objcTox/OCTCall.h>
 #import <objcTox/OCTChat.h>
 #import <objcTox/OCTLargeFileRules.h>
+// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): the room of a caption in the fields of a BEGIN, which the
+// preview of a send to a group weighs a caption by.
+#import <objcTox/OCTBeginCaption.h>
 // KHANDAQ (task 18, I1): Argon2id and XChaCha20-Poly1305 of libsodium 1.0.18, for the lock vault.
 #import <objcTox/OCTLockCrypto.h>
 // KHANDAQ (task 18, I8): the second space's files under its key, and its store for what objcTox keeps.

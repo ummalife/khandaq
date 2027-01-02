@@ -82,6 +82,15 @@ FOUNDATION_EXPORT const NSUInteger kOCTBeginV2MostBytes;
 /// and when it would pass kOCTBeginV2MostBytes, the most of a packet of a file.
 + (nullable NSData *)beginV2:(NSData *)beginV2 withField:(nullable NSData *)field NS_SWIFT_NAME(beginV2(_:withField:));
 
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): whether a caption of `messages`, each a message of the group
+/// as it goes, has room in the fields of a BEGIN of `version`, as the way of a caption takes them
+/// (OCTGroupCaptionFields): a field of at most 14 messages, which in a tail of v1 leaves its poster 0 bytes or more
+/// (posterRoom(field:)), and which in a BEGIN of v2 stays within kOCTBeginV2MostBytes after its 355. NO for no messages
+/// and for any other version. The preview of a send, its Send, for the block of the members its caption mentions
+/// (GRP-38), and the edit of a caption that waits weigh a caption by it.
++ (BOOL)captionOfMessages:(nullable NSArray<NSData *> *)messages hasRoomInVersion:(uint8_t)version
+    NS_SWIFT_NAME(captionHasRoom(messages:version:));
+
 @end
 
 /**

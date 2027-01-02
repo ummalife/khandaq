@@ -65,14 +65,7 @@ static int64_t OCTGroupCaptionFieldsRowMs(NSTimeInterval dateInterval)
 
 + (BOOL)messages:(nullable NSArray<NSData *> *)messages haveRoomInVersion:(uint8_t)version
 {
-    NSData *field = messages.count > 0 ? [OCTBeginCaption captionFieldOfMessages:messages] : nil;
-    if (field == nil) {
-        return NO;
-    }
-    if (version == kOCTLargeFileVersionV1) {
-        return [OCTBeginCaption posterRoomOfField:field] >= 0;
-    }
-    return version == kOCTLargeFileVersionV2 && kOCTLargeFileBeginV2Length + field.length <= kOCTBeginV2MostBytes;
+    return [OCTBeginCaption captionOfMessages:messages hasRoomInVersion:version];
 }
 
 + (nullable NSData *)keptOfMessages:(NSArray<NSData *> *)messages

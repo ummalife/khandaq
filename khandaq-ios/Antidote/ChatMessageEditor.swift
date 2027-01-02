@@ -257,6 +257,11 @@ final class ChatMessageEditor {
     /// KHANDAQ (task 24): deletes a caption saved empty, for everyone, as Delete does: an edit carries words, and Android
     /// and the desktop drop an empty one (the owner's decision D3, 06.12.2026).
     var remove: ((OCTMessageAbstract) -> Void)?
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): whether the new text of the message changed in place, its
+    /// markup with it, leaves the caption it is a row of no room in the fields of the first BEGIN of its file, where
+    /// the caption takes them (OCTSubmanagerGroups ownCaptionRow(_:editHasNoRoomWithText:)); nil where no such room
+    /// is weighed.
+    var captionHasNoRoom: ((OCTMessageAbstract, String) -> Bool)?
 
     /// `message` finds a message by its unique identifier, nil once it is gone; `rules` are asked again at Save, by
     /// `now`; `save` sends the whole new text of one.
@@ -368,7 +373,7 @@ final class ChatMessageEditor {
             // MSG-44, 7.6 rule 2): in a group by the same 4096 characters of words, its markup not counted: a text that
             // waits for its group goes as a whole of more than one message of the group. KHANDAQ (task 50, MSG-44,
             // 7.1): never a caption, which keeps the room of one message, as before (changesACaptionInPlace).
-            let tooLong: String?
+            var tooLong: String?
             if rules == .direct {
                 tooLong = refusal
             }
@@ -377,6 +382,12 @@ final class ChatMessageEditor {
             }
             else {
                 tooLong = ChatMessageEditor.refusalOfAWaitingText(body: body)
+            }
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): nor words that leave the caption of a file of ours,
+            // of which the text is a row, the first or one after it, no room in the fields of the first BEGIN of that
+            // file, still to go, where the caption takes them there, as Android refuses them (HelperMessageEdit).
+            if tooLong == nil, rules == .group, captionHasNoRoom?(message, text) == true {
+                tooLong = String(localized: "chat_edit_too_long")
             }
             if let tooLong = tooLong {
                 onRefused?(tooLong)

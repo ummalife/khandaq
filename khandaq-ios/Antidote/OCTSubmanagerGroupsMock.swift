@@ -595,6 +595,20 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return false
     }
 
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): what the tests say of rule 7 for a file of ours sent to a
+    /// group now, and of the room of the edit of a row of our caption; with groupCaptionFieldsSend off each answers no,
+    /// as objcTox does. No file of the demo world is under rule 7.
+    var ownFileSentNowUnderRule7: ((OCTChat) -> Bool)?
+    var ownCaptionEditHasNoRoom: ((OCTMessageAbstract, String) -> Bool)?
+
+    func ownFileSentNowDecidedByRule7(in chat: OCTChat) -> Bool {
+        return groupCaptionFieldsSend && (ownFileSentNowUnderRule7?(chat) ?? false)
+    }
+
+    func ownCaptionRow(_ row: OCTMessageAbstract, editHasNoRoomWithText text: String) -> Bool {
+        return groupCaptionFieldsSend && (ownCaptionEditHasNoRoom?(row, text) ?? false)
+    }
+
     func removeAllMessages(in chat: OCTChat!, removeChat: Bool, leaveGroup: Bool) {
         // nop
     }

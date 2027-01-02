@@ -379,6 +379,27 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
 - (BOOL)groupMessageWaitsUnderRule7:(nullable OCTMessageAbstract *)message
     NS_SWIFT_NAME(groupMessageWaitsUnderRule7(_:));
 
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): whether rule 7 decides for a file of ours sent to the
+ * group of `chat` now, as it would decide for the send of such a file (DESIGN-ngc-signed-history-sync.md section 12
+ * rule 7): the caption of that send goes in the fields of the first BEGIN of its last file then, and the preview of the
+ * send weighs it by their room. NO while groupCaptionFieldsSend is off, for a chat of no group here, and where rule 7
+ * decides for no such file. Main thread: it reads the Realm.
+ */
+- (BOOL)ownFileSentNowDecidedByRule7InChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(ownFileSentNowDecidedByRule7(in:));
+
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long; docs/LONG-TEXTS.md 7.6 rule 2): whether `text` in place
+ * of the words of `row`, a row of the caption of a file of ours whose first BEGIN is still to go, leaves the caption
+ * with the words of its other rows no room in the fields of that BEGIN (OCTBeginCaption
+ * +captionOfMessages:hasRoomInVersion:, of the version the size of the file makes), where the caption takes the fields
+ * there: rule 7 decides for the file, which is not from before the switch, and the caption does not go as texts. NO
+ * while groupCaptionFieldsSend is off, for any other row, and where the room cannot be weighed. Main thread: it reads
+ * the Realm.
+ */
+- (BOOL)ownCaptionRow:(nonnull OCTMessageAbstract *)row editHasNoRoomWithText:(nonnull NSString *)text
+    NS_SWIFT_NAME(ownCaptionRow(_:editHasNoRoomWithText:));
+
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup;
 
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;
@@ -852,7 +873,9 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * group (groupPendingSend, no message id yet) changed where it waits, on the main queue, where the queue of the group
  * is sent from: it goes with the new words, no packet, no "edited" mark. YES when it still waited and changed; NO when
  * it had left meanwhile or is gone. KHANDAQ (task 50, MSG-44, docs/LONG-TEXTS.md 7.1): NO also for a caption and words
- * longer than one message of the group: a caption is never a whole.
+ * longer than one message of the group: a caption is never a whole. KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too
+ * long): NO also for words that leave the caption of our file no room in the fields of its first BEGIN, where it
+ * takes them there (-ownCaptionRow:editHasNoRoomWithText:).
  */
 - (BOOL)changeQueuedGroupMessage:(OCTMessageAbstract *)message toText:(NSString *)text;
 

@@ -63,7 +63,8 @@ typedef NS_ENUM(NSInteger, OCTGroupCaptionWay) {
     NS_SWIFT_NAME(kept(fileRow:realmManager:));
 
 /// Whether a caption of `messages`, each a message of the group as it goes, has room in the fields of a BEGIN of
-/// `version`: a field of at most 14 messages, which in a tail of v1 leaves its poster 0 bytes or more.
+/// `version`: a field of at most 14 messages, which in a tail of v1 leaves its poster 0 bytes or more. The rule of
+/// OCTBeginCaption +captionOfMessages:hasRoomInVersion:, which the app weighs a caption by (GRP-37 Too long).
 + (BOOL)messages:(nullable NSArray<NSData *> *)messages haveRoomInVersion:(uint8_t)version
     NS_SWIFT_NAME(hasRoom(messages:version:));
 

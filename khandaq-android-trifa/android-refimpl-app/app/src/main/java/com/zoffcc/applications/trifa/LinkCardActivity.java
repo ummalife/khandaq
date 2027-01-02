@@ -455,7 +455,12 @@ public final class LinkCardActivity extends AirScreenActivity
         @Override
         public void unblock(final String publicKey)
         {
-            AirBlockList.unblock(publicKey);
+            // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a list that does not read, read again now, is said so.
+            if (AirBlockList.unblockByThePerson(publicKey) == AirBlockList.Unblocked.NOT_READ)
+            {
+                toast(R.string.add_friend_failed_not_ready);
+                return;
+            }
             AirRepository.requestRefresh();
         }
 

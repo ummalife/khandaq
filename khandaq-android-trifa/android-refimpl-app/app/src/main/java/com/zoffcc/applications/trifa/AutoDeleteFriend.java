@@ -60,6 +60,37 @@ final class AutoDeleteFriend
     private static ScheduledFuture<?> next = null;
     private static long nextAt = 0L;
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what waits for a timer that did not read, by chat (a person's or our own
+     * in a group) and by what it is (a judge again, the default, the end of a row, ours at a connection): one of each,
+     * oldest first. It runs on the sweeper once the timer reads, only in the profile it came in. Under LOCK, as all
+     * below.
+     */
+    private static final Map<String, LinkedHashMap<String, Waiting>> waiting = new LinkedHashMap<>();
+    /** KHANDAQ (SYS-08): at most this many wait, in every chat; past it what comes is not kept (logged). */
+    static final int WAITING_MOST = 512;
+    private static int waitingCount = 0;
+    /** KHANDAQ (SYS-08): the sweeper's next try of what waits, its pause, and whether a try runs now. */
+    private static ScheduledFuture<?> retry = null;
+    private static long retryDelayMs = 0L;
+    private static boolean retrying = false;
+    /** KHANDAQ (SYS-08): counts the times what waits was let go (forgetWaitingLocked): a try under way stops then. */
+    private static int waitingEpoch = 0;
+    private static final long RETRY_LONGEST_MS = 60_000L;
+
+    /** KHANDAQ (SYS-08): one thing that waits for a timer, and the database it came in. */
+    private static final class Waiting
+    {
+        final Object source;
+        final Runnable run;
+
+        Waiting(final Object source, final Runnable run)
+        {
+            this.source = source;
+            this.run = run;
+        }
+    }
+
     private AutoDeleteFriend()
     {
     }
@@ -70,6 +101,7 @@ final class AutoDeleteFriend
         {
             store = s;
             pending.clear();
+            forgetWaitingLocked();
         }
     }
 
@@ -84,18 +116,161 @@ final class AutoDeleteFriend
     // The timer of the chat
     // =============================================================================================
 
+    /**
+     * What this device holds for a chat with a person. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): Held.UNREAD while its
+     * timer does not read: no timer applies and none is kept over it; what came meanwhile is judged again by the
+     * changes kept once it reads.
+     */
     static AutoDeleteBook.Held held(final String pubkey)
     {
         synchronized (LOCK)
         {
-            return AutoDeleteBook.decode(store.timer(AutoDeleteBook.personChat(pubkey)));
+            try
+            {
+                return heldRead(pubkey, false);
+            }
+            catch (AutoDeleteBook.NotRead e)
+            {
+                waitForTimer(AutoDeleteBook.personChat(pubkey), "rejudge", () -> rejudge(pubkey));
+                return AutoDeleteBook.Held.UNREAD;
+            }
         }
     }
 
-    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): held for a backup; a timer that does not read throws. */
+    /** KHANDAQ (SYS-08): held, read now ({@code now}) or past the pause; a timer that does not read throws NotRead. */
+    private static AutoDeleteBook.Held heldRead(final String pubkey, final boolean now)
+    {
+        synchronized (LOCK)
+        {
+            final String chat = AutoDeleteBook.personChat(pubkey);
+            return AutoDeleteBook.decode(now ? store.timerNow(chat) : store.timer(chat));
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): held for the person's chooser and for a backup, read now; a timer that
+     * does not read throws AutoDeleteBook.NotRead.
+     */
     static AutoDeleteBook.Held heldOrFail(final String pubkey)
     {
-        return held(pubkey);
+        return heldRead(pubkey, true);
+    }
+
+    /**
+     * KHANDAQ (SYS-08): {@code run} runs on the sweeper once the timer of {@code chat} reads, in the profile open now;
+     * a second {@code what} of the chat takes the place of the first. The sweeper tries again after the pause of
+     * HelperGeneric.g_opts_unread_pause_ms (1 ms at least), doubled at each try that leaves something waiting, a minute
+     * at most; what runs and finds the timer unread still waits again.
+     */
+    static void waitForTimer(final String chat, final String what, final Runnable run)
+    {
+        synchronized (LOCK)
+        {
+            final Object source = orma;
+            if (source == null)
+            {
+                return;
+            }
+            LinkedHashMap<String, Waiting> of = waiting.get(chat);
+            if (of == null || !of.containsKey(what))
+            {
+                if (waitingCount >= WAITING_MOST)
+                {
+                    Log.i(TAG, "waitForTimer: too many wait, not kept: " + what);
+                    return;
+                }
+                waitingCount++;
+            }
+            if (of == null)
+            {
+                of = new LinkedHashMap<>();
+                waiting.put(chat, of);
+            }
+            of.put(what, new Waiting(source, run));
+            if (!retrying && (retry == null || retry.isDone()))
+            {
+                retryDelayMs = Math.max(1L, HelperGeneric.g_opts_unread_pause_ms);
+                planRetryLocked();
+            }
+        }
+    }
+
+    private static void planRetryLocked()
+    {
+        final long delay = retryDelayMs;
+        retryDelayMs = Math.min(RETRY_LONGEST_MS, delay * 2L);
+        retry = sweeper.schedule(AutoDeleteFriend::retryWaiting, delay, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * KHANDAQ (SYS-08): everything that waits runs once, in the order it came; what still finds its timer unread
+     * waits again.
+     */
+    private static void retryWaiting()
+    {
+        final List<Waiting> runs = new ArrayList<>();
+        final int epoch;
+        synchronized (LOCK)
+        {
+            for (final LinkedHashMap<String, Waiting> of : waiting.values())
+            {
+                runs.addAll(of.values());
+            }
+            waiting.clear();
+            waitingCount = 0;
+            retry = null;
+            retrying = true;
+            epoch = waitingEpoch;
+        }
+        try
+        {
+            for (final Waiting w : runs)
+            {
+                synchronized (LOCK)
+                {
+                    if (epoch != waitingEpoch)
+                    {
+                        return;
+                    }
+                }
+                if (w.source != orma)
+                {
+                    continue;
+                }
+                try
+                {
+                    w.run.run();
+                }
+                catch (Exception e)
+                {
+                    Log.i(TAG, "retryWaiting:EE:" + e.getMessage());
+                }
+            }
+        }
+        finally
+        {
+            synchronized (LOCK)
+            {
+                retrying = false;
+                if (!waiting.isEmpty())
+                {
+                    planRetryLocked();
+                }
+            }
+        }
+    }
+
+    /** KHANDAQ (SYS-08): what waits goes, as the profile it came in may be gone. Under LOCK. */
+    private static void forgetWaitingLocked()
+    {
+        waitingEpoch++;
+        waiting.clear();
+        waitingCount = 0;
+        if (retry != null)
+        {
+            retry.cancel(false);
+            retry = null;
+        }
     }
 
     private static void save(final String pubkey, final AutoDeleteBook.Held held)
@@ -167,6 +342,12 @@ final class AutoDeleteFriend
         synchronized (LOCK)
         {
             final AutoDeleteBook.Held held = held(pubkey);
+            if (held == AutoDeleteBook.Held.UNREAD)
+            {
+                // KHANDAQ (SYS-08): not taken over a timer that did not read; the person's app sends it again at each
+                // connection.
+                return null;
+            }
             o = AutoDelete.take(held.timer, data, length, meKeyLower(ourKey, pubkey));
             if (!o.held.equals(held.timer))
             {
@@ -269,10 +450,30 @@ final class AutoDeleteFriend
         }
     }
 
-    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): defaultPeriod for a backup; a default that does not read throws. */
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): defaultPeriod for what the default begins or applies, and for a backup;
+     * a default that does not read throws AutoDeleteBook.NotRead, never a default of none.
+     */
     static long defaultPeriodOrFail()
     {
-        return defaultPeriod();
+        final String v;
+        try
+        {
+            v = HelperGeneric.read_g_opts(DEFAULT_KEY);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            throw new AutoDeleteBook.NotRead(String.valueOf(e.getMessage()));
+        }
+        try
+        {
+            final long p = v == null || v.isEmpty() ? 0L : Long.parseLong(v);
+            return AutoDelete.validPeriod(p) ? p : 0L;
+        }
+        catch (NumberFormatException e)
+        {
+            return 0L;
+        }
     }
 
     static void setDefaultPeriod(final long seconds)
@@ -281,7 +482,10 @@ final class AutoDeleteFriend
                                                                                                          : 0L));
     }
 
-    /** A contact added here begins with the default timer: a change of ours, made by the default (section 10). */
+    /**
+     * A contact added here begins with the default timer: a change of ours, made by the default (section 10). KHANDAQ
+     * (SYS-08): while the default or the chat's timer does not read, it waits, and begins once they read.
+     */
     static void beginsWithDefault(final String pubkey)
     {
         try
@@ -290,14 +494,18 @@ final class AutoDeleteFriend
             {
                 return;
             }
-            final long period = defaultPeriod();
-            final AutoDeleteBook.Held held = held(pubkey);
+            final long period = defaultPeriodOrFail();
+            final AutoDeleteBook.Held held = heldRead(pubkey, false);
             if (AutoDelete.defaultTimer(AutoDelete.BEGINS_CONTACT, period, System.currentTimeMillis()) == null
                 || held.timer.version > 0)
             {
                 return;
             }
             change(pubkey, period, true);
+        }
+        catch (AutoDeleteBook.NotRead e)
+        {
+            waitForTimer(AutoDeleteBook.personChat(pubkey), "default", () -> beginsWithDefault(pubkey));
         }
         catch (Exception e)
         {
@@ -325,13 +533,16 @@ final class AutoDeleteFriend
         return held.sentAtMs > 0 && nowMs - held.sentAtMs >= AutoDelete.UNCONFIRMED_AFTER_MS ? UNSUPPORTED : WAITING;
     }
 
-    /** A change of the timer made on this device (the row of the chat; the debug hook). Sends it when it goes. */
+    /**
+     * A change of the timer made on this device (the row of the chat; the debug hook). Sends it when it goes. KHANDAQ
+     * (SYS-08): a timer that does not read, read again now, throws AutoDeleteBook.NotRead: nothing is kept or sent.
+     */
     static AutoDelete.Outcome change(final String pubkey, final long period, final boolean byDefault)
     {
         final AutoDelete.Outcome o;
         synchronized (LOCK)
         {
-            final AutoDeleteBook.Held held = held(pubkey);
+            final AutoDeleteBook.Held held = heldRead(pubkey, true);
             o = AutoDelete.set(held.timer, period, System.currentTimeMillis(), byDefault);
             if (o.line != null)
             {
@@ -390,17 +601,29 @@ final class AutoDeleteFriend
             {
                 pending.remove(pubkey.toUpperCase(Locale.ROOT));
             }
-            final AutoDeleteBook.Held held = held(pubkey);
-            // Sent again on each connection (section 5.1, rule 6); the minute of `unsupported` starts at the first
-            // one toxcore takes.
-            if (held.timer.version > 0 && send(pubkey, AutoDelete.timerPacket(held.timer)))
-            {
-                taken(pubkey, System.currentTimeMillis());
-            }
+            sendHeld(pubkey);
         }
         catch (Exception e)
         {
             Log.i(TAG, "onFriendOnline:EE:" + e.getMessage());
+        }
+    }
+
+    /** The timer this device holds goes to the person. KHANDAQ (SYS-08): one that did not read goes once it reads. */
+    private static void sendHeld(final String pubkey)
+    {
+        final AutoDeleteBook.Held held = held(pubkey);
+        if (held == AutoDeleteBook.Held.UNREAD)
+        {
+            // A send then that toxcore refuses (the person went offline meanwhile) waits for the next connection.
+            waitForTimer(AutoDeleteBook.personChat(pubkey), "online", () -> sendHeld(pubkey));
+            return;
+        }
+        // Sent again on each connection (section 5.1, rule 6); the minute of `unsupported` starts at the first
+        // one toxcore takes.
+        if (held.timer.version > 0 && send(pubkey, AutoDelete.timerPacket(held.timer)))
+        {
+            taken(pubkey, System.currentTimeMillis());
         }
     }
 
@@ -576,8 +799,17 @@ final class AutoDeleteFriend
             {
                 return;
             }
-            final long[] end = endOf(m, held(m.tox_friendpubkey),
-                                     (m.direction == 0) && !PushRows.isPushRow(m) ? pendingFor(m, true) : null);
+            final AutoDeleteBook.Held held = held(m.tox_friendpubkey);
+            final AutoDelete.EndPacket carried = (m.direction == 0) && !PushRows.isPushRow(m) ? pendingFor(m, true)
+                                                                                           : null;
+            if (held == AutoDeleteBook.Held.UNREAD && carried == null)
+            {
+                // KHANDAQ (SYS-08): its end by the changes kept waits for the timer to read; an end its packet carried
+                // needs no timer.
+                waitForTimer(AutoDeleteBook.personChat(m.tox_friendpubkey), "row:" + rowId, () -> inserted(m, rowId));
+                return;
+            }
+            final long[] end = endOf(m, held, carried);
             if (end[0] != 0)
             {
                 synchronized (LOCK)
@@ -865,9 +1097,16 @@ final class AutoDeleteFriend
     // The deletion
     // =============================================================================================
 
-    /** At a start: the ends whose message went by another way go; what is due goes; the next end is planned. */
+    /**
+     * At a start: the ends whose message went by another way go; what is due goes; the next end is planned. KHANDAQ
+     * (SYS-08): what waited for a timer of the profile before goes.
+     */
     static void start()
     {
+        synchronized (LOCK)
+        {
+            forgetWaitingLocked();
+        }
         sweeper.execute(() -> {
             try
             {

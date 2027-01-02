@@ -501,6 +501,14 @@ final class GroupContactExchange
 
     private static void onOffer(final String gid, final String member, final GroupContactPackets.Packet packet)
     {
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while the list of blocked keys does not read, the offer waits unseen
+        // and is judged again on WORK once it reads, before its repeat check, so that the one judged again is no
+        // repeat.
+        if (AirBlockList.holdsUntilRead(() -> WORK.execute(() -> onOffer(gid, member, packet))))
+        {
+            Log.i(TAG, "offer: waits for the list of blocked keys to read");
+            return;
+        }
         final long now = System.currentTimeMillis();
         final String from = gid + ":" + member;
         final Long last = LAST_OFFER_FROM.get(from);
@@ -1907,6 +1915,14 @@ final class GroupContactExchange
         final String contact = ContactIds.cleanKey(contactKey);
         if (gid == null || member == null || contact == null || !ROWS.ready() || GROUPS.groupNumber(gid) < 0)
         {
+            return false;
+        }
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while the list of blocked keys does not read, the offer waits and is
+        // made once it reads, as late as it is then.
+        if (AirBlockList.holdsUntilRead(() -> offerToContactLater(groupId, memberKey, contactKey,
+                                                                  invitedMsAgo + (System.currentTimeMillis() - now))))
+        {
+            Log.i(TAG, "offer to a contact: waits for the list of blocked keys to read");
             return false;
         }
         final boolean blocked = AirBlockList.isBlocked(contact);

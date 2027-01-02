@@ -149,10 +149,11 @@ final class CommunityAutoJoin
             {
                 // No toast and no words on screen: the person did not ask for this join. It stops at its next step
                 // once its tox session ended, or once the person left the group (or deleted it) meanwhile.
-                final boolean here = HelperGroup.join_public_group_by_id(KhandaqCommunity.CHAT_ID, null, false, null,
-                                                                         () -> sessionGoesOn(session) && !store.left())
-                                     && inGroup();
-                if (!here && !store.left())
+                // KHANDAQ (SYS-08): a leave mark that does not read stops it too.
+                final boolean here = HelperGroup.join_public_group_by_id(
+                        KhandaqCommunity.CHAT_ID, null, false, null,
+                        () -> sessionGoesOn(session) && !KhandaqCommunity.leftOrUnread(store)) && inGroup();
+                if (!here && !KhandaqCommunity.leftOrUnread(store))
                 {
                     NetworkDiagnosticsLog.log("community", "auto_join: not joined yet, the next connection tries again");
                 }
@@ -444,7 +445,7 @@ final class CommunityAutoJoin
     /**
      * Whether the person left Khandaq Community or deleted it ({@code groupId}), by the profile's own mark, whatever
      * its row says: a row deleted is gone with its own mark. False for any other group, and while the profile's
-     * Tox ID is not known.
+     * Tox ID is not known. KHANDAQ (SYS-08): true while the mark does not read, so a refused join is not tried again.
      */
     static boolean leftByThePerson(final String groupId)
     {
@@ -455,7 +456,7 @@ final class CommunityAutoJoin
         try
         {
             final KhandaqCommunity.Store store = profileStore();
-            return (store != null) && store.left();
+            return (store != null) && KhandaqCommunity.leftOrUnread(store);
         }
         catch (Throwable e)
         {
@@ -552,7 +553,21 @@ final class CommunityAutoJoin
     /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): hintSeen for a backup; a mark that does not read throws. */
     static boolean hintSeenOrFail() throws HelperGeneric.GOptsUnread
     {
-        return hintSeen();
+        final String key = KhandaqCommunity.markKey(KhandaqCommunity.MARK_HINT_SEEN, TRIFAGlobals.global_my_toxid);
+        if (key == null)
+        {
+            return false;
+        }
+        if (key.equals(CARD_SEEN.get()))
+        {
+            return true;
+        }
+        if (MARK_SET.equals(HelperGeneric.read_g_opts(key)))
+        {
+            CARD_SEEN.set(key);
+            return true;
+        }
+        return false;
     }
 
     /** Got it: the card never shows again in the profile now running. False when its Tox ID is not known yet. */
@@ -568,7 +583,23 @@ final class CommunityAutoJoin
         return true;
     }
 
-    /** The marks of the profile now running, or null while its Tox ID is not known. */
+    /** KHANDAQ (SYS-08): a mark of the profile; one that does not read throws, never a mark that is not set. */
+    private static String markOf(final String key)
+    {
+        try
+        {
+            return HelperGeneric.read_g_opts(key);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            throw new KhandaqCommunity.MarkUnread(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /**
+     * The marks of the profile now running, or null while its Tox ID is not known. KHANDAQ (SYS-08): a mark that does
+     * not read throws KhandaqCommunity.MarkUnread, which the rules of KhandaqCommunity take.
+     */
     private static KhandaqCommunity.Store profileStore()
     {
         final String ownToxId = TRIFAGlobals.global_my_toxid;
@@ -585,13 +616,13 @@ final class CommunityAutoJoin
             @Override
             public boolean autoJoinDone()
             {
-                return MARK_SET.equals(HelperGeneric.get_g_opts(doneKey));
+                return MARK_SET.equals(markOf(doneKey));
             }
 
             @Override
             public boolean left()
             {
-                return MARK_SET.equals(HelperGeneric.get_g_opts(leftKey));
+                return MARK_SET.equals(markOf(leftKey));
             }
 
             @Override
@@ -615,7 +646,7 @@ final class CommunityAutoJoin
             @Override
             public long keptMutedUntil()
             {
-                return keptMutedUntilOf(HelperGeneric.get_g_opts(mutedKey));
+                return keptMutedUntilOf(markOf(mutedKey));
             }
 
             @Override
@@ -635,7 +666,7 @@ final class CommunityAutoJoin
             @Override
             public boolean soundRestored()
             {
-                return MARK_SET.equals(HelperGeneric.get_g_opts(soundKey));
+                return MARK_SET.equals(markOf(soundKey));
             }
 
             @Override

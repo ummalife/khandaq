@@ -1358,7 +1358,15 @@ public class GroupInfoActivity extends AirScreenActivity
                 this, title, getString(R.string.air_autodelete_note_own) + "\n"
                              + getString(R.string.air_autodelete_note_old), s.ownPeriod,
                 period -> worker().post(() -> {
-                    AutoDeleteGroup.setOwn(id, period, false);
+                    try
+                    {
+                        AutoDeleteGroup.setOwn(id, period, false);
+                    }
+                    catch (AutoDeleteBook.NotRead e)
+                    {
+                        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): our own timer did not read, read again now.
+                        main.post(() -> toast(R.string.add_friend_failed_not_ready));
+                    }
                     main.post(() -> refresh(false));
                 })));
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row));

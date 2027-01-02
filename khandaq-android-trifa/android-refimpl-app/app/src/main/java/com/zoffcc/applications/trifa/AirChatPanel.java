@@ -3056,7 +3056,18 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        final AutoDeleteBook.Held held = AutoDeleteFriend.held(key);
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the choices never open on a timer that did not read, nor does a pick
+        // go over one.
+        final AutoDeleteBook.Held held;
+        try
+        {
+            held = AutoDeleteFriend.heldOrFail(key);
+        }
+        catch (AutoDeleteBook.NotRead e)
+        {
+            toast(R.string.add_friend_failed_not_ready);
+            return;
+        }
         final StringBuilder notes = new StringBuilder(activity.getString(R.string.air_autodelete_note_person));
         notes.append('\n').append(activity.getString(R.string.air_autodelete_note_old));
         final String notice = autoDeleteNotice(held, System.currentTimeMillis());
@@ -3066,7 +3077,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         AutoDeleteWords.choose(activity, activity.getString(R.string.air_autodelete_title), notes, held.timer.period,
                                period -> new Thread(() -> {
-                                   AutoDeleteFriend.change(key, period, false);
+                                   try
+                                   {
+                                       AutoDeleteFriend.change(key, period, false);
+                                   }
+                                   catch (AutoDeleteBook.NotRead e)
+                                   {
+                                       activity.runOnUiThread(() -> toast(R.string.add_friend_failed_not_ready));
+                                   }
                                    activity.runOnUiThread(this::showDossierAutoDelete);
                                }, "kq-autodelete-set").start());
     }
@@ -3125,8 +3143,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 .setTitle(R.string.air_verify_title)
                 .setView(dialogBox(content))
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.air_verify_match, (d, which) -> worker().post(
-                        () -> AirContactMarks.setVerified(marked, System.currentTimeMillis())))
+                .setPositiveButton(R.string.air_verify_match, (d, which) -> worker().post(() -> {
+                    // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): refused while the marks do not read.
+                    if (!AirContactMarks.setVerified(marked, System.currentTimeMillis()))
+                    {
+                        activity.runOnUiThread(() -> toast(R.string.add_friend_failed_not_ready));
+                    }
+                }))
                 .create();
         showDialog(dialog, false);
     }
@@ -3137,7 +3160,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String key = publicKey;
         if (key != null)
         {
-            worker().post(() -> AirContactMarks.setVerified(key, 0L));
+            worker().post(() -> {
+                // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): refused while the marks do not read.
+                if (!AirContactMarks.setVerified(key, 0L))
+                {
+                    activity.runOnUiThread(() -> toast(R.string.add_friend_failed_not_ready));
+                }
+            });
         }
     }
 
@@ -3442,8 +3471,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                             activity.getString(R.string.air_dossier_block_message),
                             activity.getString(R.string.air_dossier_block), R.drawable.kq_ic_ban, true, () -> {
                     // The key goes on the list first, so a request that lands while the contact is being
-                    // removed is already dropped; then the contact goes the way Remove takes it.
-                    AirBlockList.block(key, System.currentTimeMillis());
+                    // removed is already dropped; then the contact goes the way Remove takes it. KHANDAQ
+                    // (docs/KEEP-HISTORY.md, SYS-08): all or nothing: a list that does not read blocks no one, and
+                    // then neither the request nor the contact goes.
+                    if (!AirBlockList.block(key, System.currentTimeMillis()))
+                    {
+                        toast(R.string.add_friend_failed_not_ready);
+                        return;
+                    }
                     AirRequestStore.remove(key);
                     removeContact(key);
                 });

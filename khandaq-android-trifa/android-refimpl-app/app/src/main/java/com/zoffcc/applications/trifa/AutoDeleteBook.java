@@ -7,6 +7,7 @@ import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 import androidx.annotation.Nullable;
 
@@ -400,8 +401,19 @@ final class AutoDeleteBook
     /** Where the book is kept: the database, or a test's own. */
     interface Store
     {
+        /** KHANDAQ (SYS-08): the line of a chat's timer, null for none; one that does not read throws NotRead. */
         @Nullable
         String timer(String chat);
+
+        /**
+         * KHANDAQ (SYS-08): as timer, read now past the pause that a read that failed leaves: for what the person
+         * asks, and for a backup. A store without a pause reads as timer does.
+         */
+        @Nullable
+        default String timerNow(final String chat)
+        {
+            return timer(chat);
+        }
 
         void putTimer(String chat, String line);
 
@@ -474,6 +486,13 @@ final class AutoDeleteBook
         /** chat -> its timer line as kept ("" for none), read once a chat, kept as the book changes: the header of a
          *  chat asks at each redraw. */
         private final java.util.Map<String, String> timers = new java.util.concurrent.ConcurrentHashMap<>();
+        /**
+         * KHANDAQ (SYS-08): the database where a read of a timer failed last, null for none, and when
+         * (System.nanoTime): a read of it not asked for by the person waits out HelperGeneric.g_opts_unread_pause_ms
+         * after it, so a read that keeps failing is not made again for each redraw.
+         */
+        private volatile Object readFailedIn = null;
+        private volatile long readFailedAtNs = 0L;
 
         /**
          * KHANDAQ (ANR, 17.12.2026): the timer of every chat with a person, read at once off the main thread
@@ -487,9 +506,18 @@ final class AutoDeleteBook
             {
                 return;
             }
+            final List<TRIFADatabaseGlobalsNew> rows;
+            try
+            {
+                rows = HelperGeneric.read_g_opts_like(TIMER_KEY_LIKE);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                // KHANDAQ (SYS-08): nothing is kept of timers that did not read; each chat reads its own as it asks.
+                return;
+            }
             final java.util.Map<String, String> kept = new java.util.HashMap<>();
-            for (final TRIFADatabaseGlobalsNew row : TrifaToxService.orma.selectFromTRIFADatabaseGlobalsNew()
-                    .keyLike(TIMER_KEY_LIKE).toList())
+            for (final TRIFADatabaseGlobalsNew row : rows)
             {
                 if ((row.key != null) && row.key.startsWith(TIMER_KEY_PREFIX))
                 {
@@ -569,16 +597,50 @@ final class AutoDeleteBook
         @Override
         public String timer(final String chat)
         {
+            return timerOf(chat, false);
+        }
+
+        @Override
+        public String timerNow(final String chat)
+        {
+            return timerOf(chat, true);
+        }
+
+        /**
+         * KHANDAQ (SYS-08): a timer that does not read throws NotRead and is not kept, so the next ask reads again; one
+         * not asked for by the person ({@code now} false) once the pause after the read that failed is over.
+         */
+        @Nullable
+        private String timerOf(final String chat, final boolean now)
+        {
             String line = timers.get(chat);
             if (line == null)
             {
-                line = HelperGeneric.get_g_opts(timerKey(chat));
-                line = line == null ? "" : line;
-                if (TrifaToxService.orma != null)
+                final Object source = TrifaToxService.orma;
+                if (source == null)
                 {
                     // Not before a profile is open: nothing could be read then.
-                    timers.put(chat, line);
+                    return null;
                 }
+                if (!now && readFailedIn == source && System.nanoTime() - readFailedAtNs
+                                                      < TimeUnit.MILLISECONDS.toNanos(
+                        HelperGeneric.g_opts_unread_pause_ms))
+                {
+                    throw new NotRead("a timer did not read a moment ago");
+                }
+                try
+                {
+                    line = HelperGeneric.read_g_opts(timerKey(chat));
+                }
+                catch (HelperGeneric.GOptsUnread e)
+                {
+                    readFailedAtNs = System.nanoTime();
+                    readFailedIn = source;
+                    throw new NotRead(String.valueOf(e.getMessage()));
+                }
+                readFailedIn = null;
+                line = line == null ? "" : line;
+                timers.put(chat, line);
             }
             return line.isEmpty() ? null : line;
         }

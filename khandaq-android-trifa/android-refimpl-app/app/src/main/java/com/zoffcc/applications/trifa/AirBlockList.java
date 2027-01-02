@@ -11,12 +11,16 @@ import com.google.gson.JsonParser;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
+
+import androidx.annotation.Nullable;
 
 /**
  * The keys this device blocked (design/DESIGN.md, "Block, on every client"). Tox has no block, so it is
@@ -30,6 +34,13 @@ import java.util.regex.Pattern;
  * <p>Calls may come from any thread: the toxcore request callback reads it, the dossier and the Blocked
  * screen change it. Writes reach the database on one background thread, in order; listeners hear on the
  * main thread.
+ *
+ * <p>KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a list that does not read (its database fails the read) is never taken
+ * for an empty one, and nothing is written over it. Block and Unblock of the person read it again at once and are
+ * refused while it still does not read; the unblock that follows an add waits and is made once it reads; a request
+ * or an offer that comes meanwhile waits unseen (holdsUntilRead) and is judged once it reads. The writer reads it
+ * again by itself meanwhile. A value this version cannot read blocks nothing and stays as it is until a change is
+ * written, which sets it aside under a key of its own first.
  */
 final class AirBlockList
 {
@@ -90,8 +101,43 @@ final class AirBlockList
      */
     private static volatile CachedList cache = null;
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
-    private static ExecutorService writer = null;
+    private static ScheduledExecutorService writer = null;
     private static Handler mainHandler = null;
+
+    /** KHANDAQ (SYS-08): at most this many requests and offers wait for the list; past it the oldest goes. */
+    static final int WAITING_MOST = 64;
+    /** KHANDAQ (SYS-08): the longest pause of the writer between two reads again of a list that does not read. */
+    private static final long RETRY_LONGEST_MS = 60_000L;
+    /**
+     * KHANDAQ (SYS-08): the database whose list did not read, and when (System.nanoTime): a read not asked for by the
+     * person waits out HelperGeneric.g_opts_unread_pause_ms after it. Null while it reads. Under LOCK, as all below.
+     */
+    private static Object unreadSource = null;
+    private static long unreadAtNs = 0L;
+    /** KHANDAQ (SYS-08): a value this version cannot read, of the database unreadableSource; set aside at a write. */
+    private static String unreadable = null;
+    private static Object unreadableSource = null;
+    /** KHANDAQ (SYS-08): the requests and offers that wait, unseen, for the list of their database, oldest first. */
+    private static final List<Waiting> WAITING = new ArrayList<>();
+    /** KHANDAQ (SYS-08): the keys adds took off while the list of unblockSource did not read. */
+    private static final LinkedHashSet<String> UNBLOCKS = new LinkedHashSet<>();
+    private static Object unblockSource = null;
+    /** KHANDAQ (SYS-08): the database the writer reads again for, and its next pause. */
+    private static Object retrySource = null;
+    private static long retryDelayMs = 0L;
+
+    /** KHANDAQ (SYS-08): a request or an offer that waits for the list of {@code source}. */
+    private static final class Waiting
+    {
+        final Object source;
+        final Runnable judgeAgain;
+
+        Waiting(final Object source, final Runnable judgeAgain)
+        {
+            this.source = source;
+            this.judgeAgain = judgeAgain;
+        }
+    }
 
     private AirBlockList()
     {
@@ -99,12 +145,16 @@ final class AirBlockList
 
     // ---- state ----
 
-    /** Every blocked key, oldest first. Reads the database the first time; call it off the main thread. */
+    /**
+     * Every blocked key, oldest first. Reads the database the first time; call it off the main thread. KHANDAQ
+     * (SYS-08): empty while the list does not read, for what shows it; a backup asks snapshotOrFail.
+     */
     static List<Entry> snapshot()
     {
         synchronized (LOCK)
         {
-            return loadedLocked();
+            final List<Entry> list = loadedLocked(false);
+            return list == null ? Collections.<Entry>emptyList() : list;
         }
     }
 
@@ -152,7 +202,22 @@ final class AirBlockList
      */
     static boolean holdsUntilRead(final Runnable judgeAgain)
     {
-        return false;
+        synchronized (LOCK)
+        {
+            final Object source = TrifaToxService.orma;
+            if (source == null || loadedLocked(false) != null)
+            {
+                return false;
+            }
+            if (WAITING.size() >= WAITING_MOST)
+            {
+                // The oldest goes: toxcore hands a request over again after the next start.
+                WAITING.remove(0);
+                Log.i(TAG, "a request that waited for the list went: too many wait");
+            }
+            WAITING.add(new Waiting(source, judgeAgain));
+            return true;
+        }
     }
 
     /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what Unblock pressed by the person came to. */
@@ -164,13 +229,21 @@ final class AirBlockList
     /** KHANDAQ (SYS-08): Unblock pressed by the person, on the Blocked screen or on a link's card. */
     static Unblocked unblockByThePerson(final String publicKey)
     {
-        return unblock(publicKey) ? Unblocked.TAKEN_OFF : Unblocked.NOT_LISTED;
+        return takeOff(publicKey, true);
     }
 
-    /** KHANDAQ (SYS-08): every blocked key for a backup, oldest first; a list that does not read throws. */
+    /** KHANDAQ (SYS-08): every blocked key for a backup, oldest first, read now; a list that does not read throws. */
     static List<Entry> snapshotOrFail() throws HelperGeneric.GOptsUnread
     {
-        return snapshot();
+        synchronized (LOCK)
+        {
+            final List<Entry> list = loadedLocked(true);
+            if (list == null)
+            {
+                throw new HelperGeneric.GOptsUnread("the blocked keys did not read");
+            }
+            return list;
+        }
     }
 
     /** For a unit test: returns once what the writer thread was given until now has run. */
@@ -182,7 +255,8 @@ final class AirBlockList
 
     /**
      * Puts the key on the list; a key already there keeps its place and date. Returns false when the text
-     * is not a 64-hex public key (a whole 76-character ID is not taken either).
+     * is not a 64-hex public key (a whole 76-character ID is not taken either). KHANDAQ (SYS-08): false too when the
+     * list does not read, read again now: nothing is blocked then and nothing is written.
      */
     static boolean block(final String publicKey, final long nowMs)
     {
@@ -193,9 +267,15 @@ final class AirBlockList
             return false;
         }
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Entry> current = loadedLocked();
+            final List<Entry> current = loadedLocked(true);
+            if (current == null)
+            {
+                Log.i(TAG, "block: the list does not read, refused");
+                return false;
+            }
             final List<Entry> next = withBlocked(current, key, nowMs);
             if (next == current)
             {
@@ -203,35 +283,75 @@ final class AirBlockList
             }
             keepLocked(next);
             json = encode(next);
+            aside = takeAsideLocked();
         }
-        persist(json);
+        persist(json, aside);
         notifyListeners();
         return true;
     }
 
-    /** Takes the key off the list. The contact does not come back by itself: that takes a new request. */
+    /**
+     * Takes the key off the list. The contact does not come back by itself: that takes a new request. KHANDAQ
+     * (SYS-08): an add takes a key off so (HelperFriend); while the list does not read, the key is taken off once it
+     * reads, and this returns false.
+     */
     static boolean unblock(final String publicKey)
+    {
+        return takeOff(publicKey, false) == Unblocked.TAKEN_OFF;
+    }
+
+    /** The key off the list: the person's Unblock reads it again now; another one waits for it to read. */
+    private static Unblocked takeOff(final String publicKey, final boolean byThePerson)
     {
         final String key = normalizedKey(publicKey);
         if (key == null)
         {
-            return false;
+            return Unblocked.NOT_LISTED;
         }
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Entry> current = loadedLocked();
+            final List<Entry> current = loadedLocked(byThePerson);
+            if (current == null)
+            {
+                if (!byThePerson)
+                {
+                    waitUnblockLocked(key);
+                }
+                return Unblocked.NOT_READ;
+            }
             final List<Entry> next = without(current, key);
             if (next == current)
             {
-                return false;
+                return Unblocked.NOT_LISTED;
             }
             keepLocked(next);
             json = next.isEmpty() ? null : encode(next);
+            aside = takeAsideLocked();
         }
-        persist(json);
+        persist(json, aside);
         notifyListeners();
-        return true;
+        return Unblocked.TAKEN_OFF;
+    }
+
+    /** KHANDAQ (SYS-08): the key is taken off once the list of the open database reads. Under LOCK. */
+    private static void waitUnblockLocked(final String key)
+    {
+        final Object source = TrifaToxService.orma;
+        if (source == null)
+        {
+            return;
+        }
+        if (unblockSource != source)
+        {
+            UNBLOCKS.clear();
+            unblockSource = source;
+        }
+        if (UNBLOCKS.size() < MAX_KEYS)
+        {
+            UNBLOCKS.add(key);
+        }
     }
 
     static void addListener(final Listener listener)
@@ -247,7 +367,13 @@ final class AirBlockList
         LISTENERS.remove(listener);
     }
 
-    private static List<Entry> loadedLocked()
+    /**
+     * The list of the open database, read the first time. KHANDAQ (SYS-08): null while it does not read; nothing is
+     * kept for it then, and the next access reads again, one not asked for by the person ({@code now} false) once the
+     * pause after the read that failed is over. Once it reads, what waited for it is done.
+     */
+    @Nullable
+    private static List<Entry> loadedLocked(final boolean now)
     {
         final Object source = TrifaToxService.orma;
         final CachedList kept = cache;
@@ -256,13 +382,137 @@ final class AirBlockList
             // The database is not open yet (or any more); nothing can be read or kept.
             return kept == null ? Collections.<Entry>emptyList() : kept.entries;
         }
-        if (kept == null || kept.source != source)
+        if (kept != null && kept.source == source)
         {
-            final CachedList read = new CachedList(decode(HelperGeneric.get_g_opts(OPTS_KEY)), source);
-            cache = read;
-            return read.entries;
+            return kept.entries;
         }
-        return kept.entries;
+        if (!now && unreadSource == source
+            && System.nanoTime() - unreadAtNs < TimeUnit.MILLISECONDS.toNanos(HelperGeneric.g_opts_unread_pause_ms))
+        {
+            return null;
+        }
+        final String stored;
+        try
+        {
+            stored = HelperGeneric.read_g_opts(OPTS_KEY);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            Log.i(TAG, "load: the list does not read, kept as it is");
+            unreadSource = source;
+            unreadAtNs = System.nanoTime();
+            retryLocked(source);
+            return null;
+        }
+        final boolean wasUnread = unreadSource == source;
+        unreadSource = null;
+        retrySource = null;
+        final boolean readable = readable(stored);
+        unreadable = readable ? null : stored;
+        unreadableSource = readable ? null : source;
+        final List<Entry> read = decode(stored);
+        cache = new CachedList(read, source);
+        return settledLocked(source, read, wasUnread);
+    }
+
+    /**
+     * KHANDAQ (SYS-08): the list of {@code source} read: the unblocks of adds first, then the requests and offers. A
+     * screen that showed no one while it did not read hears of it.
+     */
+    private static List<Entry> settledLocked(final Object source, final List<Entry> read, final boolean wasUnread)
+    {
+        List<Entry> list = read;
+        if (unblockSource == source)
+        {
+            for (final String key : UNBLOCKS)
+            {
+                list = without(list, key);
+            }
+        }
+        UNBLOCKS.clear();
+        unblockSource = null;
+        if (list != read)
+        {
+            keepLocked(list);
+            persist(list.isEmpty() ? null : encode(list), takeAsideLocked());
+        }
+        if (list != read || wasUnread)
+        {
+            notifyListeners();
+        }
+        int gone = 0;
+        for (final Waiting waiting : WAITING)
+        {
+            if (waiting.source == source)
+            {
+                writer().execute(waiting.judgeAgain);
+            }
+            else
+            {
+                gone++;
+            }
+        }
+        WAITING.clear();
+        if (gone > 0)
+        {
+            Log.i(TAG, "requests that waited for the list of another profile went: " + gone);
+        }
+        return list;
+    }
+
+    /**
+     * KHANDAQ (SYS-08): the writer reads the list of {@code source} again by itself while it does not read and that
+     * database is open, after a pause of HelperGeneric.g_opts_unread_pause_ms (1 ms at least), doubled each time, a
+     * minute at most. Under LOCK.
+     */
+    private static void retryLocked(final Object source)
+    {
+        if (retrySource == source)
+        {
+            return;
+        }
+        retrySource = source;
+        retryDelayMs = Math.max(1L, HelperGeneric.g_opts_unread_pause_ms);
+        planRetryLocked(source);
+    }
+
+    private static void planRetryLocked(final Object source)
+    {
+        final long delay = retryDelayMs;
+        retryDelayMs = Math.min(RETRY_LONGEST_MS, delay * 2L);
+        writer().schedule(() -> {
+            synchronized (LOCK)
+            {
+                if (retrySource != source)
+                {
+                    return;
+                }
+                if (TrifaToxService.orma != source)
+                {
+                    retrySource = null;
+                    return;
+                }
+                if (loadedLocked(true) == null)
+                {
+                    planRetryLocked(source);
+                }
+                else
+                {
+                    retrySource = null;
+                }
+            }
+        }, delay, TimeUnit.MILLISECONDS);
+    }
+
+    /** KHANDAQ (SYS-08): a value this version could not read, once, for the write that goes over it. Under LOCK. */
+    @Nullable
+    private static String takeAsideLocked()
+    {
+        final CachedList kept = cache;
+        final String aside = kept != null && unreadableSource == kept.source ? unreadable : null;
+        unreadable = null;
+        unreadableSource = null;
+        return aside;
     }
 
     /** The list {@code entries} kept in place of the one before, of the same database; under LOCK. */
@@ -272,13 +522,13 @@ final class AirBlockList
         cache = new CachedList(entries, kept == null ? null : kept.source);
     }
 
-    private static ExecutorService writer()
+    private static ScheduledExecutorService writer()
     {
         synchronized (LOCK)
         {
             if (writer == null)
             {
-                writer = Executors.newSingleThreadExecutor(runnable -> {
+                writer = Executors.newSingleThreadScheduledExecutor(runnable -> {
                     final Thread thread = new Thread(runnable, "air-blocked-writer");
                     thread.setDaemon(true);
                     return thread;
@@ -300,12 +550,17 @@ final class AirBlockList
         }
     }
 
-    private static void persist(final String jsonOrNull)
+    private static void persist(final String jsonOrNull, @Nullable final String aside)
     {
         writer().execute(() -> {
             if (TrifaToxService.orma == null)
             {
                 return;
+            }
+            if (aside != null)
+            {
+                // KHANDAQ (SYS-08): a value this version could not read goes under a key of its own first.
+                HelperGeneric.set_g_opts_aside(OPTS_KEY, aside);
             }
             if (jsonOrNull == null)
             {
@@ -320,6 +575,10 @@ final class AirBlockList
 
     private static void notifyListeners()
     {
+        if (LISTENERS.isEmpty())
+        {
+            return;
+        }
         mainHandler().post(() -> {
             for (Listener listener : LISTENERS)
             {
@@ -432,6 +691,23 @@ final class AirBlockList
             array.add(object);
         }
         return array.toString();
+    }
+
+    /** KHANDAQ (SYS-08): whether this version reads a stored value: none, or a JSON array. */
+    static boolean readable(@Nullable final String json)
+    {
+        if (json == null || json.trim().isEmpty())
+        {
+            return true;
+        }
+        try
+        {
+            return JsonParser.parseString(json).isJsonArray();
+        }
+        catch (RuntimeException e)
+        {
+            return false;
+        }
     }
 
     /**

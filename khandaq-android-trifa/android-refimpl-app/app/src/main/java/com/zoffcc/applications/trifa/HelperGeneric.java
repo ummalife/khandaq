@@ -2340,6 +2340,16 @@ public class HelperGeneric
         }
     }
 
+    /**
+     * KHANDAQ (SYS-08): a value of {@code key} this version could not read, set aside under a key of its own,
+     * {@code key~kept-<Unix ms>}, before a change of the person is written over it. Nothing reads it back: it stays
+     * for a later version, or for a look by hand.
+     */
+    static void set_g_opts_aside(final String key, final String value)
+    {
+        set_g_opts(key + "~kept-" + System.currentTimeMillis(), value);
+    }
+
     static void set_g_opts(String key, String value)
     {
         try

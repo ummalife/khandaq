@@ -201,7 +201,14 @@ static const NSUInteger kOCTBeginCaptionTailHeader = 15;
 
 + (BOOL)captionOfMessages:(nullable NSArray<NSData *> *)messages hasRoomInVersion:(uint8_t)version
 {
-    return NO;
+    NSData *field = messages.count > 0 ? [OCTBeginCaption captionFieldOfMessages:messages] : nil;
+    if (field == nil) {
+        return NO;
+    }
+    if (version == kOCTLargeFileVersionV1) {
+        return [OCTBeginCaption posterRoomOfField:field] >= 0;
+    }
+    return version == kOCTLargeFileVersionV2 && kOCTLargeFileBeginV2Length + field.length <= kOCTBeginV2MostBytes;
 }
 
 @end

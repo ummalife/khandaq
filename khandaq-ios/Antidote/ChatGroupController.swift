@@ -651,6 +651,11 @@ class ChatGroupController: PortraitChatController {
             }
             self.submanagerGroups.deleteGroupMessage(forBoth: caption, in: self.chat)
         }
+        // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): a row of the caption of a file of ours changes in place
+        // only within the room of the fields of its first BEGIN, where the caption takes them, as objcTox weighs it.
+        messageEditor.captionHasNoRoom = { [weak self] message, text in
+            return self?.submanagerGroups?.ownCaptionRow(message, editHasNoRoomWithText: text) ?? false
+        }
         inputViewManager?.messageEditor = messageEditor
 
         ngcVideoOverlay.onQualityToggle = { [weak self] in

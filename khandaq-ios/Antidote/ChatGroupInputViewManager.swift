@@ -697,8 +697,32 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
         controller.imageByteCount = { image in
             GroupImagePreparer.jpegDataForGroupUpload(from: image).map { Int64($0.count) }
         }
+        controller.captionRoom = captionRoom()
         controller.delegate = self
         return controller
+    }
+
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): whether a caption, trimmed, has room in the fields of the
+    /// first BEGIN of the last file of a send, where it goes there: where rule 7 decides for a file sent to the group
+    /// now (OCTSubmanagerGroups ownFileSentNowDecidedByRule7(in:)), asked as the preview opens; its words alone in the
+    /// rows a send writes them in, the block of its topic opening each, as the send leaves out the block of the members
+    /// it mentions where that block would take their room (captionAtSend); in the fields of a tail of v1 for every
+    /// photo and video, whatever the version of the file that goes: a picked video may be made larger than 200 MiB
+    /// (VideoSendPreprocessor.goesAsExport), and a caption with room in a tail of v1 has room in a BEGIN of v2 too. nil
+    /// where it goes as before.
+    private func captionRoom() -> ((String) -> Bool)? {
+        guard let groups = submanagerGroups, let chat = chat, !chat.isInvalidated,
+              groups.ownFileSentNowDecidedByRule7(in: chat) else {
+            return nil
+        }
+        return { [weak self] caption in
+            guard let self = self else {
+                return true
+            }
+            let topic: String? = self.outgoingTopic?() ?? nil
+            let messages = Self.captionRows(caption, of: caption, in: topic).map { Data($0.utf8) }
+            return OCTBeginCaption.captionHasRoom(messages: messages, version: kOCTLargeFileVersionV1)
+        }
     }
 
     /// KHANDAQ (wave 1, 30.11.2026): the items go one after another in their order, with one message_out and the
@@ -817,33 +841,57 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     }
 
     /// The rows of a caption under its file: its parts of up to 1372 bytes, with the block of the members it mentions
-    /// (captionTextComposer). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): of `topic`, that of its files
+    /// (captionAtSend). KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): of `topic`, that of its files
     /// (nil: General), every part opening with its block in the room left after it.
     func captionParts(_ text: String, topic: String?) -> [String] {
-        let outgoing = captionTextComposer?(text) ?? text
-        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text,
+        return Self.captionRows(captionAtSend(text, topic: topic), of: text, in: topic)
+    }
+
+    /// KHANDAQ (GRP-38, docs/PARITY.md; GRP-37, docs/LARGE-FILES.md 11.4, Too long): the caption of a send of files as
+    /// it goes, `words` after the block of the members they mention (captionTextComposer); with groupCaptionFieldsSend
+    /// on, `words` alone, the handles naming the members as words, where the block would take from the fields of a
+    /// BEGIN of v1 or of v2 the room the words alone have there, in the rows of `topic` (nil: General), as Android's
+    /// MediaSendPreviewHelper.groupCaptionAtSend gives it.
+    func captionAtSend(_ words: String, topic: String?) -> String {
+        let outgoing = captionTextComposer?(words) ?? words
+        guard outgoing != words, submanagerGroups?.groupCaptionFieldsSend == true else {
+            return outgoing
+        }
+        let alone = Self.captionRows(words, of: words, in: topic).map { Data($0.utf8) }
+        let composed = Self.captionRows(outgoing, of: words, in: topic).map { Data($0.utf8) }
+        let takesRoom = [kOCTLargeFileVersionV1, kOCTLargeFileVersionV2].contains { version in
+            OCTBeginCaption.captionHasRoom(messages: alone, version: version)
+                && !OCTBeginCaption.captionHasRoom(messages: composed, version: version)
+        }
+        return takesRoom ? words : outgoing
+    }
+
+    /// The rows of a caption of `words`, as `outgoing` puts them together: its parts in the room a message of `topic`
+    /// has, every part opening with the block of `topic` (nil: General).
+    private static func captionRows(_ outgoing: String, of words: String, in topic: String?) -> [String] {
+        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: words,
                                           maxBytes: AirGroupComposeLimit.room(inTopic: topic))
         return ForumTopicWriting.open(parts, in: topic)
     }
 
     // Sends the caption text right after the media and flags it so it renders merged into the bubble.
     // A caption longer than one message goes as several: the first is the caption, the rest follow it.
-    // KHANDAQ (28.11.2026): with the block of the members it mentions, without a reply's header (captionTextComposer).
+    // KHANDAQ (28.11.2026): with the block of the members it mentions, without a reply's header (captionAtSend).
     // KHANDAQ (GRP-16, docs/DESIGN-group-topics.md 12.2 rule 2): of `topic`, that of its files (nil: General), every
     // part opening with its block in the room left after it.
     func sendCaptionMessage(_ text: String, topic: String? = nil) {
-        let outgoing = captionTextComposer?(text) ?? text
+        let outgoing = captionAtSend(text, topic: topic)
         let parts = AirComposeLimit.parts(ofComposed: outgoing, body: text,
                                           maxBytes: AirGroupComposeLimit.room(inTopic: topic))
         sendCaptionParts(ForumTopicWriting.open(parts, in: topic), from: 0)
     }
 
     /// KHANDAQ (task 50, docs/LONG-TEXTS.md 7.1): with no file of its send that went, a caption is a text of ours,
-    /// whole, with the block of the members it mentions (captionTextComposer). KHANDAQ (GRP-16,
+    /// whole, with the block of the members it mentions (captionAtSend). KHANDAQ (GRP-16,
     /// docs/DESIGN-group-topics.md 12.2 rules 2 and 3): into `topic`, that its files were to go into (nil: General),
     /// every part opening with its block in the room left after it.
     func sendCaptionAsText(_ caption: String, topic: String?) {
-        let outgoing = captionTextComposer?(caption) ?? caption
+        let outgoing = captionAtSend(caption, topic: topic)
         sendWhole(outgoing, as: AirTextLimit.groupMessages(ofComposed: outgoing, body: caption,
                                                            room: AirGroupComposeLimit.room(inTopic: topic)),
                   topic: topic)

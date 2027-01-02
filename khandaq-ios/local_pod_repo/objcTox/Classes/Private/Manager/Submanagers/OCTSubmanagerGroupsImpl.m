@@ -14371,6 +14371,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     if (current.isCaption && OCTGroupPartBytes(text) > kOCTToxGroupMaxMessageLength) {
         return NO;
     }
+    // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): nor words that leave the caption of our file, of which
+    // it is a row, no room in the fields of its first BEGIN, still to go, where the caption takes them there.
+    if ([self ownCaptionRow:current editHasNoRoomWithText:text]) {
+        return NO;
+    }
     [realmManager updateObject:current withBlock:^(OCTMessageAbstract *theMessage) {
         theMessage.messageText.text = text;
     }];
@@ -21278,14 +21283,67 @@ static NSArray<NSData *> *OCTGroupCaptionRowTexts(NSArray<OCTMessageAbstract *> 
     return YES;
 }
 
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): whether rule 7 decides for a file of ours sent to the group
+/// of `chat` now, by the rule of the send of one (sendRuleOfGroupNumber:fileTs:knowingMembers:) with the privacy
+/// read now, as Android's preview weighs it (GroupFileHolderServe.weighs). NO with the switch off and for a chat of
+/// no group here. Main thread.
 - (BOOL)ownFileSentNowDecidedByRule7InChat:(OCTChat *)chat
 {
-    return NO;
+    if (! self.groupCaptionFieldsSend || chat.isInvalidated || ! chat.isGroup || chat.groupNumber < 0) {
+        return NO;
+    }
+    const uint32_t groupNumber = (uint32_t)chat.groupNumber;
+    const int64_t now = (int64_t)[[NSDate date] timeIntervalSince1970];
+    OCTGroupFileOwnSendRule *rule = [self sendRuleOfGroupNumber:groupNumber fileTs:now knowingMembers:NO];
+    return rule && [rule decidesInPrivateGroup:[self groupPrivacyReadsPrivateOfGroupNumber:groupNumber]];
 }
 
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): whether `text` in place of the words of `row` leaves the
+/// caption of our file that `row` is a row of no room in the fields of its first BEGIN, still to go, as Android's
+/// GroupCaptionFields.editHasNoRoom weighs it: where the caption takes the fields as that BEGIN goes, the way not
+/// taken, the file not from before the switch (since), rule 7 deciding for it (ownGroupFileDecidedByRule7:) and the
+/// caption not going as texts; with the words of its other rows as they wait, in the version the size of the file
+/// makes. NO with the switch off, for any other row and where the file goes in no version. Main thread.
 - (BOOL)ownCaptionRow:(OCTMessageAbstract *)row editHasNoRoomWithText:(NSString *)text
 {
-    return NO;
+    if (! self.groupCaptionFieldsSend || row.isInvalidated) {
+        return NO;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = row.chatUniqueIdentifier.length > 0
+        ? (OCTChat *)[realmManager objectWithUniqueIdentifier:row.chatUniqueIdentifier class:[OCTChat class]]
+        : nil;
+    if (! chat || chat.isInvalidated || ! chat.isGroup || chat.groupNumber < 0) {
+        return NO;
+    }
+    OCTMessageAbstract *file = [self ownGroupFileOfCaptionRow:row chat:chat];
+    NSString *msgIdHex = file.messageFile.groupMsgIdHashHex;
+    if (msgIdHex.length == 0 || [OCTGroupCaptionFields wayOfFileRow:file] != OCTGroupCaptionWayNotTaken) {
+        return NO;
+    }
+    const int64_t now = (int64_t)[[NSDate date] timeIntervalSince1970];
+    const int64_t since = [OCTGroupCaptionFields sinceOfRealmManager:realmManager nowSeconds:now];
+    if (since <= 0 || OCTGroupFileOwnTime(file) < since
+        || ! [self ownGroupFileDecidedByRule7:msgIdHex groupNumber:(uint32_t)chat.groupNumber]) {
+        return NO;
+    }
+    NSArray<OCTMessageAbstract *> *rows = [OCTGroupCaptionFields captionRowsOfOwnFileRow:file
+                                                                            realmManager:realmManager];
+    if ([OCTGroupCaptionFields captionOfRows:rows goesAsTextsForFileRow:file]) {
+        return NO;
+    }
+    // The words of each row as they wait, the new words in place of those of `row`.
+    NSMutableArray<NSData *> *messages = [NSMutableArray arrayWithCapacity:rows.count];
+    for (OCTMessageAbstract *each in rows) {
+        NSString *words = [each.uniqueIdentifier isEqualToString:row.uniqueIdentifier] ? text : each.messageText.text;
+        [messages addObject:[words dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data]];
+    }
+    const uint8_t version = [OCTLargeFileRules sendVersionOfSize:(uint64_t)MAX(0, file.messageFile.fileSize)
+                                                        v2SendOn:self.largeFileV2Send];
+    if (version != kOCTLargeFileVersionV1 && version != kOCTLargeFileVersionV2) {
+        return NO;
+    }
+    return ! [OCTBeginCaption captionOfMessages:messages hasRoomInVersion:version];
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

@@ -373,7 +373,7 @@ final class ChatMessageEditor {
             // MSG-44, 7.6 rule 2): in a group by the same 4096 characters of words, its markup not counted: a text that
             // waits for its group goes as a whole of more than one message of the group. KHANDAQ (task 50, MSG-44,
             // 7.1): never a caption, which keeps the room of one message, as before (changesACaptionInPlace).
-            let tooLong: String?
+            var tooLong: String?
             if rules == .direct {
                 tooLong = refusal
             }
@@ -382,6 +382,12 @@ final class ChatMessageEditor {
             }
             else {
                 tooLong = ChatMessageEditor.refusalOfAWaitingText(body: body)
+            }
+            // KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): nor words that leave the caption of a file of ours,
+            // of which the text is a row, the first or one after it, no room in the fields of the first BEGIN of that
+            // file, still to go, where the caption takes them there, as Android refuses them (HelperMessageEdit).
+            if tooLong == nil, rules == .group, captionHasNoRoom?(message, text) == true {
+                tooLong = String(localized: "chat_edit_too_long")
             }
             if let tooLong = tooLong {
                 onRefused?(tooLong)

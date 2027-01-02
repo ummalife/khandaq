@@ -119,7 +119,7 @@ A profile on Android is its database (`main.db`, SQLCipher), which holds its his
 copies of the key of its database, the salt of its password, its identity anchor and its name. Android takes no copy
 back by itself and merges none (rules 4 and 5): a profile that does not open is set aside whole, and comes back whole
 when the person opens it. The levels below carry the names the code gives them. In [PARITY.md](PARITY.md) the Android
-cell of SYS-08 is part: the log of the app, and reads of the profile's settings
+cell of SYS-08 is part: reads of the profile's settings
 that still take a read that failed for a value that is not there come with later levels.
 
 ### A profile that does not open (levels A and B)
@@ -285,6 +285,24 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
   files that fails takes none of them. The caches of those rows that the start does not read again forget what went,
   so that nothing writes it back. Nothing of it runs in the second space.
 
+### The log of the app (level H1d)
+
+- The log of the app leaves logcat through one reader (`ReportLog`): a crash file and a crash report read it from the
+  opening of the profile in use only (`logcat -T`, at a mark in the preferences of the device). The opening of a
+  profile writes the mark before its database opens, and an import over the profile writes it before it wipes.
+  Delete profile takes the mark with the flag of the wipe, a set aside with the preferences of the profile, and Erase
+  everything with the preferences of the device.
+- With no mark, a mark that does not read or one later than now (the clock went back), a crash file and a report
+  hold the stack and no line of the log, never all of it. Before, both read logcat from its start.
+- In each line that leaves the app (a crash file, a report, the log of the network on the screen and in the file it
+  exports), each `content://` and `file://` uri, each run of eight hex characters or more and the name after the last
+  slash of a path go: a path in the store of encrypted files goes without the key of its chat and the name of its
+  file. The head of a line of logcat (the time, the process, the thread, the level and the tag) stays. The stack of a
+  crash goes through the same rule before it is written, and the name of a row of `g_opts` follows it.
+- The calls of the log that a release build keeps no longer name a group by its id, a file by its name, path or uri,
+  or a hash of a message or of a file (27 methods). The logs only a debug build writes stay off.
+- A set aside takes the crash files, as a delete does.
+
 ### Moving to another phone (level D)
 
 - A copy of Khandaq keeps its profile over an APK published anywhere but Google Play only when that APK is signed with
@@ -309,6 +327,7 @@ Level H1: `PinsReadOrFailTest`, `PinsKeptOnFailedReadTest`, `ChatPinsTest`. Leve
 `ChatStateDeleteTest`, `KeptProfilesTest`. Level H1c: `ProfileTracesTest`, `RemovedContactTest`,
 `LogsWithoutContactsTest`, `PushOffTest`, `DeleteProfileTest`, `ImportLeftoversTest`. Level R: `BlockListUnreadTest`,
 `ContactMarksUnreadTest`, `RequestsUnreadTest`, `InvitesUnreadTest`, with a step that runs in a read of `InMemoryOrma`.
+Level H1d: `ReportLogTest`, `ProfileStoreTest`, `DeleteProfileTest`, `KeptProfilesTest`.
 A read that fails is made in the tests by a switch of the database in memory (`InMemoryOrma`) or a hook in the SQLite of
 the JVM tests (`SqliteJdbcForTest`).
 
@@ -324,6 +343,8 @@ the JVM tests (`SqliteJdbcForTest`).
 - The translations of the words of the site in 35 languages were checked by script, not read by a speaker of each.
 - The tests of Android do not read the cases of `keep_vectors.json`; the names of the copies follow section 3 in
   `KeptProfilesTest`.
+- The reads of logcat ran against a reader of the tests: `logcat -T` with the seconds and milliseconds of the epoch
+  was not run on a phone.
 
 ### Not handled
 
@@ -360,7 +381,14 @@ the JVM tests (`SqliteJdbcForTest`).
   aside with them.
 - A set aside leaves the exports the person made (`vfs_export`, `fullexport`). Delete profile leaves the link that
   waits for sign-in, and the copies of the files sent while a profile is set aside.
-- The log still names groups by their ids, and files by their names, paths and addresses.
+- The buffer of logcat is the system's, and the app does not clear it: the lines the app wrote before a delete, an
+  erase or a set aside stay there while the system keeps them (not tried on a phone). The calls of the log write the
+  messages of errors there as they are, and those can name a path; the rule of the log takes them only where they
+  leave the app.
+- The logs only a debug build writes (the native one, the traces of the database and the others a flag turns on)
+  can name a profile; a test holds their flags off.
+- The state of the network that the log of the network shows and exports with its lines (the relays and the
+  connections toxcore lists) does not go through the rule of the log.
 - A push token whose deletion did not go is tried again only at the next start of the process; until then the
   profile in use gives out no token. A profile set aside keeps the token it gave out: its contacts still wake this
   phone while another profile is in use, and the next profile takes the same token.

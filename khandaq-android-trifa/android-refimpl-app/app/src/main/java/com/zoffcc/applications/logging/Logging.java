@@ -30,11 +30,10 @@ import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
 import android.util.Log;
 
-import java.io.BufferedReader;
+import com.zoffcc.applications.trifa.ReportLog;
+
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
@@ -45,79 +44,6 @@ public class Logging
 
     private static final String TAG = Logging.class.getName();
     public static AsyncResponse delegate = null;
-
-    // ------------------------------------
-    // thanks to:
-    //
-    // https://github.com/WhisperSystems/Signal-Android/blob/master/src/org/thoughtcrime/securesms/LogSubmitActivity.java
-    //
-    // and new:
-    //
-    // https://github.com/signalapp/Signal-Android/blob/master/app/src/main/java/org/thoughtcrime/securesms/logsubmit/LogSectionLogcat.java
-    //
-    // ------------------------------------
-    private static String grabLogcat()
-    {
-        try
-        {
-            // KHANDAQ (re-review 2026-08-22, KQ-10): argv, and no concatenation.
-            //
-            // It was two string LITERALS joined with `+`, so nothing was ever variable here — but it
-            // is the same shape as an injectable command, and a rule that has to distinguish
-            // "concatenated from literals" from "concatenated from a variable" is a rule with an
-            // exception in it. Runtime.exec(String) splits on whitespace anyway, so the array says
-            // exactly what was already happening.
-            final Process process = Runtime.getRuntime().exec(new String[]{
-                    "logcat", "-d", "-v", "threadtime",
-                    "System.out:I", "AndroidRuntime:E", "*:S"});
-
-            final BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            final StringBuilder log = new StringBuilder();
-            final String separator = System.getProperty("line.separator");
-
-            String line;
-            while ((line = bufferedReader.readLine()) != null)
-            {
-                log.append(line);
-                log.append(separator);
-            }
-
-            if ((log.length() < 100) || (VERSION.SDK_INT < VERSION_CODES.KITKAT))
-            {
-                // some problems with the params?
-                final Process process2 = Runtime.getRuntime().exec("logcat -d");
-                final BufferedReader bufferedReader2 = new BufferedReader(new InputStreamReader(process2.getInputStream()));
-                final StringBuilder log2 = new StringBuilder();
-
-                String line2;
-                while ((line2 = bufferedReader2.readLine()) != null)
-                {
-                    log2.append(line2);
-                    log2.append(separator);
-                }
-
-                Log.i("ZLOGGING", "======== 2 ========");
-                Log.i("ZLOGGING", log2.toString());
-                return log2.toString();
-            }
-            else
-            {
-                Log.i("ZLOGGING", "======== 1 ========");
-                Log.i("ZLOGGING", log.toString());
-                return log.toString();
-            }
-        }
-        catch (IOException ioe)
-        {
-            Log.w(TAG, "IOException when trying to read logcat.", ioe);
-            return null;
-        }
-        catch (Exception e)
-        {
-            Log.w(TAG, "Exception when trying to read logcat.", e);
-            return null;
-        }
-    }
 
     // grab logs --------
     //public void grab_logs(Context context)
@@ -143,7 +69,11 @@ public class Logging
                 return null;
             }
 
-            return buildDescription(context) + "\n" + grabLogcat();
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1d): the log from the opening of the profile in use, without what it
+            // names of a profile; none when that opening is not known (ReportLog). It was all of logcat, with the lines
+            // of a profile deleted, erased or set aside, and all of it again without the filter when it was short.
+            return buildDescription(context) + "\n"
+                   + ReportLog.read(context, "System.out:I", "AndroidRuntime:E", "*:S");
         }
 
         @Override

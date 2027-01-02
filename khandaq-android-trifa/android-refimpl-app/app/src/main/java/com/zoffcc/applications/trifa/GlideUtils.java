@@ -52,7 +52,7 @@ public class GlideUtils
                 info.guardianproject.iocipher.File fileVideo = new info.guardianproject.iocipher.File(
                         filename_with_path);
 
-                Log.w(TAG, "trying to load video: " + filename_with_path);
+                Log.w(TAG, "trying to load a video");
 
                 if (fileVideo.exists())
                 {
@@ -80,7 +80,7 @@ public class GlideUtils
             }
             catch (Exception e)
             {
-                Log.w(TAG, "unable to load video: " + filename_with_path);
+                Log.w(TAG, "unable to load a video: " + e.getClass().getSimpleName());
             }
         }
         else
@@ -122,7 +122,7 @@ public class GlideUtils
             }
             catch (Exception e)
             {
-                Log.w(TAG, "loadImageFromUri:unable to load image: " + uri.toString());
+                Log.w(TAG, "loadImageFromUri:unable to load an image: " + e.getClass().getSimpleName());
             }
         }
         else

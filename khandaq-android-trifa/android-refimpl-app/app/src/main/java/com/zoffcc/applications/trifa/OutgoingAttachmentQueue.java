@@ -255,7 +255,7 @@ public final class OutgoingAttachmentQueue
             if (messageId <= 0L)
             {
                 queueReleaseUri(key, uri);
-                Log.i(TAG, "stageFriendBatch:skip failed uri=" + uri);
+                Log.i(TAG, "stageFriendBatch:skip failed, the file was not staged");
                 continue;
             }
 
@@ -308,7 +308,7 @@ public final class OutgoingAttachmentQueue
                 if (handle == null)
                 {
                     queueReleaseUri(key, uri);
-                    Log.w(TAG, "stageGroupBatch:skip groupId=" + groupId + " uri=" + uri);
+                    Log.w(TAG, "stageGroupBatch:skip, the file was not staged");
                     continue;
                 }
                 handles.add(handle);

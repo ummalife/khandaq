@@ -935,8 +935,7 @@ final class GroupFileSignature
             {
                 if (!f.hasHash(path, expected))
                 {
-                    Log.i(TAG, "check:the bytes do not have the signed hash, signature dropped msg="
-                               + shortId(row.msg_id_hash));
+                    Log.i(TAG, "check:the bytes do not have the signed hash, signature dropped msg=" + row.id);
                     r.keep(row, 0L, null, null, null);
                     GroupFileTails.forget(row.group_identifier, row.msg_id_hash);
                     GroupFileTailBook.forget(row);
@@ -976,11 +975,6 @@ final class GroupFileSignature
             Log.i(TAG, "offTheToxThread:not queued:" + ex.getMessage());
             return false;
         }
-    }
-
-    private static String shortId(@Nullable final String id)
-    {
-        return (id == null) ? "-" : id.substring(0, Math.min(8, id.length()));
     }
 
     private static String offerKey(final String groupId, final String fileIdHex, final String fromKey)

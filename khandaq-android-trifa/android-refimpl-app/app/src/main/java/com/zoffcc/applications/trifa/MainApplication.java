@@ -470,63 +470,13 @@ public class MainApplication extends Application
         }
     }
 
-    private String grabLogcat()
-    {
-        try
-        {
-            // grep -r 'Log\.' *|sed -e 's#^.*Log..("##'|grep -v TAG|sed -e 's#",.*$##'|sort |uniq
-
-            final Process process = Runtime.getRuntime().exec("logcat -d -v threadtime");
-
-            final BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-            final StringBuilder log = new StringBuilder();
-            final String separator = System.getProperty("line.separator");
-
-            String line = "";
-            while ((line = bufferedReader.readLine()) != null)
-            {
-                log.append(line);
-                log.append(separator);
-            }
-
-            if ((log.length() < 100) || (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT))
-            {
-                // some problems with the params?
-                final Process process2 = Runtime.getRuntime().exec("logcat -d");
-                final BufferedReader bufferedReader2 = new BufferedReader(
-                        new InputStreamReader(process2.getInputStream()));
-                final StringBuilder log2 = new StringBuilder();
-
-                String line2;
-                while ((line2 = bufferedReader2.readLine()) != null)
-                {
-                    log2.append(line2);
-                    log2.append(separator);
-                }
-
-                return log2.toString();
-            }
-            else
-            {
-                return log.toString();
-            }
-        }
-        catch (IOException ioe)
-        {
-            Log.i(TAG, "MainApplication:" + randnum + ":" + "IOException when trying to read logcat.");
-            return null;
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "MainApplication:" + randnum + ":" + "Exception when trying to read logcat.");
-            return null;
-        }
-    }
-
     void save_error_msg() throws IOException
     {
 
-        String log_detailed = grabLogcat();
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1d): the log from the opening of the profile in use, without what it names of
+        // a profile; none when that opening is not known (ReportLog). It was all of logcat, with the lines of a profile
+        // deleted, erased or set aside, and a second read of all of it without its time when the first was short.
+        String log_detailed = ReportLog.read(this);
 
         try
         {
@@ -626,6 +576,9 @@ public class MainApplication extends Application
                 Log.i(TAG, "MainApplication:" + randnum + ":" + "stack trace *error* (addon 1)");
             }
         }
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1d): the stack goes into the crash file and out with a report, and its
+        // messages can name a file or a chat of the profile (a path in the store of encrypted files): not there.
+        last_stack_trace_as_string = ReportLog.message(last_stack_trace_as_string);
 
         crashes++;
         PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext()).edit().putInt("crashes",

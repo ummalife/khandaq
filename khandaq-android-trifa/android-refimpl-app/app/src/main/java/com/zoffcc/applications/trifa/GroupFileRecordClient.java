@@ -526,7 +526,7 @@ final class GroupFileRecordClient
             final String groupId = HelperGroup.tox_group_by_groupnum__wrapper(groupNumber);
             final String senderKey = HelperGroup.tox_group_peer_get_public_key__wrapper(groupNumber, peerId);
             final int came = take(groupNumber, groupId, senderKey, r, System.currentTimeMillis());
-            Log.i(TAG, "record " + r.fileIdHex.substring(0, 8) + " signed=" + r.signed() + " withheld=" + r.withheld()
+            Log.i(TAG, "record signed=" + r.signed() + " withheld=" + r.withheld()
                        + " tail=" + r.tail.length + ": " + came);
         }
         catch (Exception e)

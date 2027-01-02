@@ -1777,6 +1777,29 @@ public class KeptProfilesTest
     }
 
     @Test
+    public void a_set_aside_takes_the_crash_files_and_the_mark_of_the_opening() throws Exception
+    {
+        // KHANDAQ (H1d): the crash files hold the log of the app's process, and go as with a delete; with the mark of
+        // the opening gone, no crash file or report takes a line of the log until the next profile opens (ReportLog).
+        final Profile a = new Profile("a");
+        prefs.edit().putLong(ReportLog.SINCE, MOMENT * 1000L).commit();
+        final List<File> crashes = new ArrayList<>();
+        for (final File folder : CrashReportFiles.dirs(context))
+        {
+            crashes.add(touch(new File(folder, "crash_2027-01-01_10_20_30.txt"), bytes("a log", 16)));
+        }
+        assertEquals("the external folder and the internal one", 2, crashes.size());
+
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        a.keptWhole(kept(FIRST));
+        for (final File crash : crashes)
+        {
+            assertFalse(crash.getPath(), crash.exists());
+        }
+        assertFalse(Spaces.devicePreferences(context).contains(ReportLog.SINCE));
+    }
+
+    @Test
     public void a_delete_of_the_profile_in_use_leaves_the_copies_of_the_files_sent_while_one_is_set_aside()
             throws Exception
     {

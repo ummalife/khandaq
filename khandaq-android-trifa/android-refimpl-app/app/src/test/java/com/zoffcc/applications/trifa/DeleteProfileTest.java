@@ -177,4 +177,28 @@ public class DeleteProfileTest
         assertTrue(flagged);
         assertTrue("the token of the profile marked to go first", marked[0]);
     }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1d): with the flag of the wipe, in its commit, the mark of the opening goes:
+     * until the next profile opens, no crash file or report takes a line of the log of the one deleted (ReportLog).
+     */
+    @Test
+    public void with_the_flag_of_the_wipe_the_mark_of_the_opening_goes() throws IOException
+    {
+        profile();
+        prefs.edit().putLong(ReportLog.SINCE, 1_767_350_000_123L).commit();
+        final Activity you = screens.build(YouScreen.class).setup().get();
+        final boolean[] marked = {true};
+        ProfileDetailsActivity.logOut = () -> {
+        };
+        ProfileDetailsActivity.exit = () -> {
+            flagged = prefs.getBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, false);
+            marked[0] = Spaces.devicePreferences(app).contains(ReportLog.SINCE);
+        };
+
+        ProfileDetailsActivity.wipeProfile(you);
+
+        assertTrue(flagged);
+        assertFalse("the mark of the opening gone", marked[0]);
+    }
 }

@@ -176,7 +176,7 @@ public final class MessageDeliveryRetryHelper
             HelperGroup.flush_pending_group_messages(message.group_identifier);
         }
         wakeup_tox_thread();
-        Log.i(TAG, "retryGroup:gid=" + message.group_identifier + " id=" + message.id);
+        Log.i(TAG, "retryGroup:id=" + message.id);
     }
 
     static void retryGroupFile(final GroupMessage message)

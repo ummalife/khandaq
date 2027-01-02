@@ -9117,7 +9117,7 @@ public class HelperGroup
                     HelperGeneric.set_g_opts(ngc_cancel_tombstone_key(groupId, msgIdHash), "1");
                     if (read_persisted_ngc_cancel(groupId, msgIdHash) != NGC_TOMBSTONE_PRESENT)
                     {
-                        Log.i(TAG, "cancel_ngc_file_send_by_user:tombstone not persisted key=" + key);
+                        Log.i(TAG, "cancel_ngc_file_send_by_user:tombstone not persisted");
                     }
                 }
             }
@@ -9382,7 +9382,7 @@ public class HelperGroup
                     HelperGeneric.del_g_opts(ngc_cancel_tombstone_key(groupId, msgIdHash));
                     if (read_persisted_ngc_cancel(groupId, msgIdHash) == NGC_TOMBSTONE_PRESENT)
                     {
-                        Log.i(TAG, "clear_ngc_user_cancel:tombstone survived delete key=" + key);
+                        Log.i(TAG, "clear_ngc_user_cancel:tombstone survived delete");
                     }
                 }
             }
@@ -12461,9 +12461,9 @@ public class HelperGroup
         // header ("N участников · M онлайн") shows peer COUNTS, which say nothing about whether the
         // group is CONNECTED or CONNECTING, and that distinction is what decides whether the
         // stuck-group recovery may act. Rare by construction: this point is reached at most once per
-        // escalation period per group. Names no user — group id (shortened), state, counts.
-        Log.i(TAG, "escalate_if_alone_too_long:id=" + group_identifier_short(group_identifier, false)
-                + " gn=" + group_num + " conn=" + tox_group_is_connected(group_num)
+        // escalation period per group. Names no user and no group (docs/KEEP-HISTORY.md, H1d): its number, state,
+        // counts.
+        Log.i(TAG, "escalate_if_alone_too_long:gn=" + group_num + " conn=" + tox_group_is_connected(group_num)
                 + " online=" + tox_group_peer_count(group_num)
                 + " offline=" + tox_group_offline_peer_count(group_num)
                 + " -> kickstart (reset announce backoff)");

@@ -668,6 +668,30 @@ public class KeptProfilesTest
     }
 
     @Test
+    public void a_delete_of_the_profile_takes_every_preference_a_set_aside_carries()
+    {
+        // KHANDAQ (level F, 02.01.2027): what a set aside takes with a profile is the profile's own, so a delete takes
+        // all of it too, and nothing of the deleted profile is read for the next one.
+        final SharedPreferences.Editor editor = prefs.edit();
+        for (final String key : KeptProfiles.carried(true))
+        {
+            editor.putString(key, "of the deleted profile");
+        }
+        editor.putBoolean("PW_SET_SCREEN_DONE", true).commit();
+
+        DbSecretKeyStorage.wipeUserProfile(context);
+        final List<String> left = new ArrayList<>();
+        for (final String key : KeptProfiles.carried(true))
+        {
+            if ("PW_SET_SCREEN_DONE".equals(key) ? prefs.getBoolean(key, true) : prefs.contains(key))
+            {
+                left.add(key);
+            }
+        }
+        assertEquals("left for the next profile", Collections.emptyList(), left);
+    }
+
+    @Test
     public void the_move_to_level_two_takes_no_key_of_the_keystore_while_a_profile_is_set_aside() throws Exception
     {
         // The Keystore of Android is not there in these tests: the order is held by the source.

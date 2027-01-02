@@ -78,6 +78,17 @@ final class ProfileAppearance
     @Nullable
     private static KqPhotoFolder photos = null;
     /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, level F, 02.01.2027): no photo of the open profile is swept in this session. Its
+     * opening found no document of a profile from before, or a stored one this version does not read, so which photos
+     * the profile's document names is not known. A new profile has none of before. Set by each {@link #open}.
+     */
+    private static boolean sweepHeld = false;
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, level F): the stored document is one this version does not read, and nothing has
+     * been written over it since the opening: a choice that changes nothing writes nothing then ({@link #choose}).
+     */
+    private static boolean storedUnread = false;
+    /**
      * KHANDAQ (task 16, stage 5): the document a preview of an imported look draws its text in, on the thread that
      * draws it and only while it does ({@link #drawIn}); the text settings read it in place of the open profile's.
      */
@@ -103,7 +114,8 @@ final class ProfileAppearance
 
     /**
      * The profile opens: its document, or for a profile without one, a document made of what this phone showed
-     * before ({@code legacyChoice}) or, for a new profile, of the defaults, saved at once. Any thread; nothing is
+     * before ({@code legacyChoice}) or, for a new profile, of the defaults, saved at once. A stored document this
+     * version does not read is in force as one without a document, and stays stored as it is. Any thread; nothing is
      * applied here (see {@link #apply}). Returns the choice of the profile.
      */
     @NonNull
@@ -121,7 +133,14 @@ final class ProfileAppearance
     static synchronized String open(@NonNull final Store profile, @Nullable final String legacyChoice,
                                     @Nullable final String legacyFontStep, final boolean newProfile)
     {
-        AppearanceDocument kept = AppearanceDocument.read(profile.read());
+        final String stored = profile.read();
+        AppearanceDocument kept = AppearanceDocument.read(stored);
+        // KHANDAQ (docs/KEEP-HISTORY.md, level F, 02.01.2027): a stored document this version does not read, one a
+        // newer version wrote perhaps, is never written over here: the profile shows what the phone showed meanwhile,
+        // and the first change of its appearance writes the document of now in its place. Taken for none, it had the
+        // defaults written over it, and the sweep deleted every photo it named.
+        final boolean readWhole = kept != null;
+        final boolean unread = !readWhole && stored != null;
         boolean write = false;
         if (kept == null && newProfile)
         {
@@ -147,12 +166,18 @@ final class ProfileAppearance
                 write = true;
             }
         }
-        if (write)
+        if (write && !unread)
         {
             profile.write(kept.toJson());
         }
         document = kept;
         store = profile;
+        storedUnread = unread;
+        sweepHeld = !readWhole && !newProfile;
+        if (sweepHeld)
+        {
+            Log.i(TAG, "open: no sweep in this session, the document was not read whole");
+        }
         preview = null;
         remake = null;
         generation++;
@@ -172,10 +197,13 @@ final class ProfileAppearance
         photos = folder;
     }
 
-    /** The sweep of the open profile's folder by its document; called holding the lock of the class. */
+    /**
+     * The sweep of the open profile's folder by its document, never in a session whose opening did not read the
+     * document whole (sweepHeld); called holding the lock of the class.
+     */
     private static void sweep()
     {
-        if (photos == null || document == null)
+        if (photos == null || document == null || sweepHeld)
         {
             return;
         }
@@ -229,15 +257,22 @@ final class ProfileAppearance
         {
             if (document != null && store != null)
             {
+                final String before = document.toJson();
                 document.setMode(modeOf(choice));
-                try
+                // KHANDAQ (docs/KEEP-HISTORY.md, level F): a choice that changes nothing writes nothing over a stored
+                // document this version does not read.
+                if (!storedUnread || !before.equals(document.toJson()))
                 {
-                    store.write(document.toJson());
-                }
-                catch (RuntimeException e)
-                {
-                    // In force for this session all the same; the next open reads what was kept before.
-                    Log.i(TAG, "choose:EE:" + e.getMessage());
+                    try
+                    {
+                        store.write(document.toJson());
+                        storedUnread = false;
+                    }
+                    catch (RuntimeException e)
+                    {
+                        // In force for this session all the same; the next open reads what was kept before.
+                        Log.i(TAG, "choose:EE:" + e.getMessage());
+                    }
                 }
             }
         }
@@ -1077,6 +1112,8 @@ final class ProfileAppearance
             Log.i(TAG, "keep:EE:" + e.getMessage());
             return;
         }
+        // KHANDAQ (docs/KEEP-HISTORY.md, level F): the document of now is stored, in place of one not read too.
+        storedUnread = false;
         sweep();
     }
 

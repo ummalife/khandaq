@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 
@@ -27,17 +28,36 @@ import com.google.firebase.messaging.RemoteMessage;
  * level comes here in its own process and goes on to PushRoutes.secondLevelChanged, which revokes its route id at Off
  * and asks for a new one out of it; the main space at Off, as its process read it at the start (started), closes it
  * too (PushRoutes.secondRegisters).
+ *
+ * <p>KHANDAQ (docs/KEEP-HISTORY.md, H1c): Delete profile and Erase everything delete the token the same way, so a
+ * wake to an address the contacts of the profile hold reaches no device, whatever profile comes next. The first
+ * step of each puts a mark in the device's preferences, in the commit of its own marker (markDeleteFirst). Each
+ * start of the main space reads it (started): the token is deleted before one is asked for, and while the mark
+ * stands no token is kept or given out and no route id is asked for (HelperRelay). Once the deletion went the mark
+ * goes, and a new token is asked for and given out as a new token always goes; a deletion that did not go is tried
+ * again at the next start. The second space reads no mark.
  */
 public final class PushOff
 {
     private static final String TAG = "trifa.PushOff";
     private static final String RECEIVE = "com.google.android.c2dm.intent.RECEIVE";
     private static final String RECEIVE_DIRECT_BOOT = "com.google.firebase.messaging.RECEIVE_DIRECT_BOOT";
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the key of the device's preferences that marks the token as still to
+     * be deleted before any is given out (markDeleteFirst).
+     */
+    static final String KEY_DELETE_FIRST = "kq_push_token_delete_first";
 
     /** A token Firebase gave. */
     interface TokenGot
     {
         void got(@NonNull String token);
+    }
+
+    /** A deletion of the token that came back. */
+    interface TokenDeleted
+    {
+        void deleted(boolean went);
     }
 
     /** What is asked of Firebase; a test's own in its place. */
@@ -54,8 +74,8 @@ public final class PushOff
         /** Google Play services may draw a notification message in the app's place. */
         void delegation(boolean on);
 
-        /** Deletes the token; {@code done} once that came back, whether it went or not. */
-        void delete(@NonNull Runnable done);
+        /** Deletes the token; {@code done} once that came back, with whether it went. */
+        void delete(@NonNull TokenDeleted done);
 
         /** Asks for a token; {@code got} with it, nothing when none came. */
         void fetch(@NonNull TokenGot got);
@@ -89,12 +109,11 @@ public final class PushOff
         }
 
         @Override
-        public void delete(@NonNull final Runnable done)
+        public void delete(@NonNull final TokenDeleted done)
         {
             FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener(task -> {
-                Log.i(TAG, task.isSuccessful() ? "level Off: the token deleted"
-                                               : "level Off: the token not deleted yet");
-                done.run();
+                Log.i(TAG, task.isSuccessful() ? "the token deleted" : "the token not deleted yet");
+                done.deleted(task.isSuccessful());
             });
         }
 
@@ -120,6 +139,11 @@ public final class PushOff
     /** A deletion under way, and a token asked for while it was: asked for once it is done. */
     private static boolean deleting = false;
     private static boolean fetchAfterDelete = false;
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the token of a profile deleted or erased is still to be deleted, as this
+     * process read the mark at its start or took it since; the main space's only.
+     */
+    static volatile boolean deleteFirst = false;
 
     private PushOff()
     {
@@ -131,17 +155,37 @@ public final class PushOff
         return NotificationPreference.level(Spaces.devicePreferences(context)) == NotifyLevel.OFF;
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): {@code edit} of the device's preferences with the mark that the token
+     * is deleted before any is given out, for the first step of Delete profile and of Erase everything to commit
+     * with its own marker, so a process that ends right after it leaves both or neither.
+     */
+    @NonNull
+    static SharedPreferences.Editor markDeleteFirst(@NonNull final SharedPreferences.Editor edit)
+    {
+        return edit.putBoolean(KEY_DELETE_FIRST, true);
+    }
+
+    /** Whether the device's preferences hold that mark. */
+    static boolean deleteFirstMarked(@NonNull final SharedPreferences device)
+    {
+        return device.getBoolean(KEY_DELETE_FIRST, false);
+    }
+
     /** At the start of every process (MainApplication.onCreate), before anything gives an address. */
     static void started(@NonNull final Context context)
     {
         appContext = context.getApplicationContext();
         off = mainLevelOff(context);
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1c): the token of a profile deleted or erased, still to go.
+        deleteFirst = !Spaces.secondLive() && deleteFirstMarked(Spaces.devicePreferences(context));
     }
 
     /**
      * Firebase initialized in the main space (KhandaqPushHelper): at Off no token is made or drawn for, and one left
      * from before (a deletion that did not go, or Off picked by a build before SEC-05) is deleted; else what Off
-     * turned off is on again. Says whether a token may be asked for.
+     * turned off is on again, and the token of a profile deleted or erased is deleted before a new one is asked
+     * for (deleteFirst). Says whether a token may be asked for.
      */
     public static boolean firebaseReady()
     {
@@ -155,6 +199,11 @@ public final class PushOff
             // Turned off at Off by this class, as nothing else turns it off: the process ended before Off was left.
             calls.autoInit(true);
             calls.delegation(true);
+        }
+        if (deleteFirst)
+        {
+            deleteThenFetch();
+            return false;
         }
         return true;
     }
@@ -230,19 +279,63 @@ public final class PushOff
             }
             deleting = true;
         }
-        calls.delete(() -> {
-            final boolean fetch;
-            synchronized (LOCK)
+        calls.delete(PushOff::deletionCameBack);
+    }
+
+    /** The token of a profile deleted or erased deleted, and a new one asked for once that went. */
+    private static void deleteThenFetch()
+    {
+        synchronized (LOCK)
+        {
+            fetchAfterDelete = true;
+            if (deleting)
             {
-                deleting = false;
-                fetch = fetchAfterDelete && !off;
-                fetchAfterDelete = false;
+                return;
             }
-            if (fetch)
+            deleting = true;
+        }
+        calls.delete(PushOff::deletionCameBack);
+    }
+
+    /**
+     * A deletion came back. One that went takes the mark of Delete profile and Erase everything with it, with a
+     * commit; then a token asked for meanwhile is asked for, unless the level is Off or the old token is still there.
+     */
+    private static void deletionCameBack(final boolean went)
+    {
+        if (went)
+        {
+            forgetDeleteFirst();
+        }
+        final boolean fetch;
+        synchronized (LOCK)
+        {
+            deleting = false;
+            fetch = fetchAfterDelete && !off && !deleteFirst;
+            fetchAfterDelete = false;
+        }
+        if (fetch)
+        {
+            fetchToken();
+        }
+    }
+
+    private static void forgetDeleteFirst()
+    {
+        if (Spaces.secondLive())
+        {
+            return;
+        }
+        final Context context = appContext;
+        if (context != null)
+        {
+            final SharedPreferences device = Spaces.devicePreferences(context);
+            if (deleteFirstMarked(device))
             {
-                fetchToken();
+                device.edit().remove(KEY_DELETE_FIRST).commit();
             }
-        });
+        }
+        deleteFirst = false;
     }
 
     private static void fetchToken()
@@ -254,6 +347,11 @@ public final class PushOff
                 fetchAfterDelete = true;
                 return;
             }
+        }
+        if (deleteFirst)
+        {
+            deleteThenFetch();
+            return;
         }
         calls.fetch(giveOut);
     }

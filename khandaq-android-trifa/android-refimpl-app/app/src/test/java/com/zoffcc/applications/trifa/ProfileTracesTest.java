@@ -37,7 +37,8 @@ import static org.junit.Assert.assertTrue;
  * Erase everything take the notifications of the main space it showed (the names of its chats and the words of their
  * messages), the crash files (the log of the app's process, which named its contacts) and the plain copies of the
  * files it sent (outgoing). Erase everything takes the link that waits too. The notifications of the second space
- * stay, under tags of its own (SpaceNotifications).
+ * stay, under tags of its own (SpaceNotifications). Erase everything marks the token of the push to go before any
+ * other is given out (PushOff), and keeps that mark through its last clear of the preferences.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -153,6 +154,28 @@ public class ProfileTracesTest
         assertTrue(AppLockHelper.beginErase(context));
         AppLockHelper.finishErase(context);
         assertEquals(Collections.singletonList(SECOND), shown());
+    }
+
+    /** The mark goes with the marker of the erase, and the last clear of the preferences keeps it while it stands. */
+    @Test
+    public void erase_everything_marks_the_token_to_go_first_and_its_last_clear_keeps_the_mark()
+    {
+        assertTrue(AppLockHelper.beginErase(context));
+        assertTrue("the token marked to go first, with the marker of the erase", PushOff.deleteFirstMarked(prefs));
+        AppLockHelper.finishErase(context);
+        assertFalse(AppLockHelper.erasePending(context));
+        assertTrue("the mark taken by the last clear of the preferences", PushOff.deleteFirstMarked(prefs));
+    }
+
+    /** A mark the deletion of the token took before the second step (it went at the start) is not put back. */
+    @Test
+    public void the_last_clear_of_erase_everything_puts_back_no_mark_the_deletion_took()
+    {
+        assertTrue(AppLockHelper.beginErase(context));
+        assertTrue(PushOff.deleteFirstMarked(prefs));
+        prefs.edit().remove(PushOff.KEY_DELETE_FIRST).commit();
+        AppLockHelper.finishErase(context);
+        assertFalse("a mark put back after the token went", PushOff.deleteFirstMarked(prefs));
     }
 
     @Test

@@ -108,10 +108,12 @@ public class ProfileDetailsActivity extends AirScreenActivity
         }
         try
         {
-            PreferenceManager.getDefaultSharedPreferences(activity).edit()
-                    .putBoolean(PREF__pending_profile_wipe, true)
-                    .putBoolean("PW_SET_SCREEN_DONE", false)
-                    .commit();
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1c): with the flag, in its commit, the mark that the token the profile
+            // gave out goes before any is given out again (PushOff): the start that deletes the profile deletes it.
+            PushOff.markDeleteFirst(PreferenceManager.getDefaultSharedPreferences(activity).edit()
+                                           .putBoolean(PREF__pending_profile_wipe, true)
+                                           .putBoolean("PW_SET_SCREEN_DONE", false))
+                   .commit();
             TRIFAGlobals.PREF__DB_secrect_key__user_hash = "";
         }
         catch (Exception ignored)

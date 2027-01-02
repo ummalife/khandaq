@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Looper;
 
 import androidx.preference.PreferenceManager;
@@ -40,7 +41,8 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.2, 10; docs/WAKE.md 5.8): the main space at Off registers no push. It gives
  * contacts no address, deletes its FCM token, makes no new one and lets Google Play services draw nothing for it; a
  * notification message that still comes is dropped before the FCM SDK draws it. Leaving Off gives a new token out.
- * Firebase is the test's own here, and nothing reaches the native core.
+ * After Delete profile or Erase everything the token the profile gave out goes before any is asked for or given
+ * out (docs/KEEP-HISTORY.md, H1c). Firebase is the test's own here, and nothing reaches the native core.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -48,13 +50,15 @@ public class PushOffTest
 {
     private static final String TOKEN = "fcm-token_0123456789:abcdefghij.KLMNOP";
     private static final String ID = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
+    /** A token FCM gives once the old one went. */
+    private static final String OTHER = "fcm-token_9876543210:zyxwvutsrq.PONMLK";
 
     /** What PushOff asked of Firebase; a deletion and a fetch come back when the test says. */
     private static final class Record implements PushOff.Calls
     {
         final List<String> asked = new ArrayList<>();
         boolean autoInit = true;
-        private Runnable deleted;
+        private PushOff.TokenDeleted deleted;
         private PushOff.TokenGot fetched;
 
         @Override
@@ -83,7 +87,7 @@ public class PushOffTest
         }
 
         @Override
-        public void delete(final Runnable done)
+        public void delete(final PushOff.TokenDeleted done)
         {
             asked.add("delete");
             deleted = done;
@@ -96,14 +100,23 @@ public class PushOffTest
             fetched = got;
         }
 
+        /** The deletion came back, gone. */
         void deletionCameBack()
         {
-            final Runnable done = deleted;
+            final PushOff.TokenDeleted done = deleted;
             deleted = null;
             if (done != null)
             {
-                done.run();
+                done.deleted(true);
             }
+        }
+
+        /** The deletion came back, not gone (no network, say). */
+        void deletionFailed()
+        {
+            final PushOff.TokenDeleted done = deleted;
+            deleted = null;
+            done.deleted(false);
         }
 
         void tokenCame(final String token)
@@ -150,6 +163,8 @@ public class PushOffTest
         Spaces.runMain();
         Spaces.spacesOn = Spaces.SPACES;
         PreferenceManager.getDefaultSharedPreferences(app).edit().clear().commit();
+        // What PushOff read of the mark goes with it (PushOff.started reads the device's preferences).
+        PushOff.started(app);
         PushOff.off = offBefore;
         PushOff.calls = callsBefore;
         PushOff.giveOut = giveOutBefore;
@@ -195,6 +210,18 @@ public class PushOffTest
         HelperRelay.TOKEN_THREAD.execute(done::countDown);
         assertTrue(done.await(20, TimeUnit.SECONDS));
         Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** Delete profile or Erase everything left the mark in the device's preferences, and a process starts. */
+    private void markedAndStarted()
+    {
+        assertTrue(PushOff.markDeleteFirst(Spaces.devicePreferences(app).edit()).commit());
+        PushOff.started(app);
+    }
+
+    private boolean marked()
+    {
+        return PushOff.deleteFirstMarked(Spaces.devicePreferences(app));
     }
 
     /** Packet 181, the 190 packets with it and the token to the own relay all take the address from here. */
@@ -287,6 +314,125 @@ public class PushOffTest
         assertEquals(Arrays.asList("autoInit true", "delegation true"), record.asked);
         // As on every other start: nothing asked.
         record.asked.clear();
+        assertTrue(PushOff.firebaseReady());
+        assertTrue(record.asked.isEmpty());
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1c): the mark of a token to delete first is a key of the device. */
+    @Test
+    public void the_mark_of_a_token_to_delete_first_is_kept_in_the_preferences_of_the_device()
+    {
+        final SharedPreferences device = Spaces.devicePreferences(app);
+        assertFalse(PushOff.deleteFirstMarked(device));
+        assertTrue(PushOff.markDeleteFirst(device.edit()).commit());
+        assertTrue(PushOff.deleteFirstMarked(device));
+        assertTrue("the default preferences in the main space",
+                   PreferenceManager.getDefaultSharedPreferences(app).getBoolean(PushOff.KEY_DELETE_FIRST, false));
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): a start after Delete profile or Erase everything deletes the token the
+     * profile gave out before it asks for one, and meanwhile no token goes anywhere: not the one a profile set aside
+     * and opened again has stored, nor one FCM hands over.
+     */
+    @Test(timeout = 30_000L)
+    public void a_start_after_a_delete_deletes_the_token_before_it_asks_and_gives_none_out() throws Exception
+    {
+        markedAndStarted();
+        assertFalse("a token asked for before the old one went", PushOff.firebaseReady());
+        assertEquals(Arrays.asList("delete"), record.asked);
+
+        storeToken();
+        HelperRelay.own_push_token_load();
+        assertNull("the token of the profile gone given to a contact", TRIFAGlobals.global_notification_token);
+        assertFalse(HelperRelay.have_own_pushurl());
+        HelperRelay.apply_notification_token_auto(OTHER);
+        settle();
+        assertEquals("a token kept while the old one is still to go", TOKEN, stored());
+        assertNull(TRIFAGlobals.global_notification_token);
+        assertTrue(givenOut.isEmpty());
+    }
+
+    /** Once the old token went the mark goes with it, and a new one is asked for and given out as every new one. */
+    @Test(timeout = 30_000L)
+    public void once_the_old_token_went_the_mark_goes_and_a_new_one_is_given_out() throws Exception
+    {
+        markedAndStarted();
+        assertFalse(PushOff.firebaseReady());
+        record.deletionCameBack();
+        assertFalse("the mark left after the token went", marked());
+        assertEquals(Arrays.asList("delete", "fetch"), record.asked);
+        record.tokenCame(OTHER);
+        assertEquals(Arrays.asList(OTHER), givenOut);
+        storeToken();
+        HelperRelay.own_push_token_load();
+        assertEquals("the address held back after the mark went", TOKEN, TRIFAGlobals.global_notification_token);
+
+        // The next start asks nothing, as every start.
+        record.asked.clear();
+        PushOff.started(app);
+        assertTrue(PushOff.firebaseReady());
+        assertTrue(record.asked.isEmpty());
+    }
+
+    /**
+     * A deletion that did not go (no network, say) leaves the mark: no token is asked for or given out, and the next
+     * start tries again.
+     */
+    @Test(timeout = 30_000L)
+    public void a_deletion_that_did_not_go_keeps_the_mark_and_the_next_start_tries_again() throws Exception
+    {
+        markedAndStarted();
+        assertFalse(PushOff.firebaseReady());
+        record.deletionFailed();
+        assertTrue("the mark gone with a token that is still there", marked());
+        assertEquals("a token asked for after a deletion that did not go", Arrays.asList("delete"), record.asked);
+        assertTrue(givenOut.isEmpty());
+
+        PushOff.started(app);
+        assertFalse(PushOff.firebaseReady());
+        assertEquals(Arrays.asList("delete", "delete"), record.asked);
+    }
+
+    /** At Off the token goes as before, and once it went the mark goes with it; no token is asked for at Off. */
+    @Test(timeout = 30_000L)
+    public void at_off_the_deletion_of_the_token_takes_the_mark_too() throws Exception
+    {
+        level(NotifyLevel.OFF);
+        markedAndStarted();
+        assertFalse(PushOff.firebaseReady());
+        assertEquals(Arrays.asList("delegation false", "autoInit false", "delete"), record.asked);
+        record.deletionCameBack();
+        assertFalse("the mark left after the token went at Off", marked());
+        assertFalse("a token asked for at Off", record.asked.contains("fetch"));
+    }
+
+    /** Leaving Off while the mark stands deletes the old token before a new one is asked for. */
+    @Test(timeout = 30_000L)
+    public void leaving_off_while_the_mark_stands_deletes_the_old_token_before_it_asks() throws Exception
+    {
+        level(NotifyLevel.OFF);
+        markedAndStarted();
+        assertFalse(PushOff.firebaseReady());
+        record.deletionFailed();
+        record.asked.clear();
+
+        pick(NotifyLevel.NORMAL);
+        assertEquals("a token asked for while the old one is still to go",
+                     Arrays.asList("autoInit true", "delegation true", "delete"), record.asked);
+        record.deletionCameBack();
+        assertEquals("fetch", record.asked.get(record.asked.size() - 1));
+        record.tokenCame(OTHER);
+        assertEquals(Arrays.asList(OTHER), givenOut);
+    }
+
+    /** The second space, off in every build, reads no mark: its process registers as before. */
+    @Test(timeout = 30_000L)
+    public void the_second_space_reads_no_mark() throws Exception
+    {
+        Spaces.spacesOn = true;
+        Spaces.run(new Spaces.Live(ID, "secret", new SpacePreferencesTest.MemoryStore()));
+        markedAndStarted();
         assertTrue(PushOff.firebaseReady());
         assertTrue(record.asked.isEmpty());
     }

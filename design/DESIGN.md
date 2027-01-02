@@ -484,7 +484,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   next to the stars of Favorites, and a deleted chat drops out; the Favorites filter still goes by
   the stars. Only a build of the list whose lists of chats all read takes a pin away: a chat that a
   list which did not read leaves out keeps its pin, and a profile set aside takes its pins with it
-  and gets them back when it opens (level H1 of docs/KEEP-HISTORY.md, 02.01.2027). A pinned row
+  and gets them back when it opens (level H1 of docs/KEEP-HISTORY.md, 02.01.2027). Its stars go
+  and come back with it as well, Delete profile takes the pins and the stars of the profile in use,
+  and while an import over the profile waits for a start to load its chats no build takes a pin
+  away (level H1b, 02.01.2027). A pinned row
   shows a pin where the unread count stands when there is none, and moves in the layout time, at
   once with reduced motion. The desktop pins as well (Desktop wave 1, below).
 - **Pinned chats** (iOS, wave 1, 30.11.2026) stand above all of it, Requests included, without a

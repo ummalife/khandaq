@@ -6687,6 +6687,15 @@ public class MainActivity extends KqActivity
             Log.i(TAG, "friend_request: waits for the list of blocked keys to read");
             return;
         }
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): so while the requests or the offers answered do not read, so that no
+        // request is told or kept against a list that did not read.
+        if (AirRequestStore.holdsUntilRead(() -> TrifaToxService.tox_thread_tasks.run("friend request",
+                () -> android_tox_callback_friend_request_cb_method(friend_public_key, friend_request_message,
+                                                                    length))))
+        {
+            Log.i(TAG, "friend_request: waits for the requests to read");
+            return;
+        }
 
         // KHANDAQ (redesign, block): a request from a key blocked on this device is dropped as it lands,
         // the way Decline drops one: no card, no count, no notification, and nothing goes back.
@@ -8473,6 +8482,15 @@ public class MainActivity extends KqActivity
 
     static void android_tox_callback_conference_invite_cb_method(final long friend_number, final int a_TOX_CONFERENCE_TYPE, final byte[] cookie_buffer, final long cookie_length)
     {
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while the invitations do not read, the invitation waits unseen and
+        // comes again on the tox thread once they read. One that still waits when the app closes is not kept.
+        if (AirInviteStore.holdsUntilRead(() -> TrifaToxService.tox_thread_tasks.run("conference invite",
+                () -> android_tox_callback_conference_invite_cb_method(friend_number, a_TOX_CONFERENCE_TYPE,
+                                                                       cookie_buffer, cookie_length))))
+        {
+            HelperGeneric.logI(TAG, "conference_invite_cb:waits for the invitations to read");
+            return;
+        }
         // KHANDAQ (redesign, E12): nothing is joined without consent. The invitation waits as a card in
         // Requests until Join or Decline (AirInviteStore); Join runs join_conference_invite.
         final String inviter_key = HelperFriend.tox_friend_get_public_key__wrapper(friend_number);
@@ -9052,6 +9070,15 @@ public class MainActivity extends KqActivity
         HelperGeneric.logI(TAG,
               "group_invite_cb:fn=" + friend_number + " invite_data_length=" + invite_data_length + " invite_data=" +
               bytes_to_hex(invite_data) + " groupname=" + group_name);
+
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): as the invitation to a conference, while the invitations do not read.
+        if (AirInviteStore.holdsUntilRead(() -> TrifaToxService.tox_thread_tasks.run("group invite",
+                () -> android_tox_callback_group_invite_cb_method(friend_number, invite_data, invite_data_length,
+                                                                  group_name))))
+        {
+            HelperGeneric.logI(TAG, "group_invite_cb:waits for the invitations to read");
+            return;
+        }
 
         // KHANDAQ (redesign, E12): nothing is joined without consent. Only an invitation that answers our
         // own join by ID (we asked friends for it) is taken at once; any other waits as a card in Requests

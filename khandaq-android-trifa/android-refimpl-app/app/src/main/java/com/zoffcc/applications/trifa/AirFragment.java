@@ -2261,7 +2261,13 @@ public class AirFragment extends Fragment
             acceptGroupContact(request, place);
             return;
         }
-        acceptContactRequest(request.publicKey);
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): requests or marks that do not read, read again now, are said so;
+        // the card stays.
+        if (!acceptContactRequest(request.publicKey))
+        {
+            sayOnCard(getString(R.string.add_friend_failed_not_ready));
+            return;
+        }
         accepted = new Accepted(request, place, true);
     }
 
@@ -2315,14 +2321,22 @@ public class AirFragment extends Fragment
         });
     }
 
-    /** Accept on a contact request: here and on the card of a link from that person (LinkCardActivity). */
-    static void acceptContactRequest(final String publicKey)
+    /**
+     * Accept on a contact request: here and on the card of a link from that person (LinkCardActivity). KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): false, with nothing added, while the requests or the marks of the requests we
+     * accepted do not read, read again now.
+     */
+    static boolean acceptContactRequest(final String publicKey)
     {
         // KHANDAQ (QA live, F2): marked first, so the new contact never reads as our own pending request.
-        AirRequestStore.markAccepted(publicKey);
+        if (!AirRequestStore.markAcceptedByThePerson(publicKey))
+        {
+            return false;
+        }
         HelperFriend.add_friend_to_system(publicKey, false, null);
         AirRequestStore.remove(publicKey);
         AirRepository.requestRefresh();
+        return true;
     }
 
     /**
@@ -2382,6 +2396,18 @@ public class AirFragment extends Fragment
         }
         final String id = request.id;
         new Thread(() -> {
+            // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): invitations that do not read, read again now, are said so.
+            if (!AirInviteStore.readsNow())
+            {
+                handler.post(() -> {
+                    final View current = getView();
+                    if (current != null)
+                    {
+                        AirToast.show(current, getString(R.string.add_friend_failed_not_ready));
+                    }
+                });
+                return;
+            }
             final AirInviteStore.Invite invite = AirInviteStore.find(id);
             final String joined = invite == null ? null : MainActivity.join_invite(invite);
             handler.post(() -> {
@@ -2530,15 +2556,23 @@ public class AirFragment extends Fragment
         {
             return;
         }
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what does not read, read again now, is said so, and the card comes
+        // back.
+        final boolean notRead;
         if (card.invite)
         {
-            AirInviteStore.remove(card.id);
+            notRead = AirInviteStore.removeByThePerson(card.id) == AirInviteStore.Taken.NOT_READ;
         }
         else
         {
             // KHANDAQ (01.12.2026): an offer of a member of a group is kept as answered, so that a copy of it toxcore
             // hands over again asks nothing.
-            AirRequestStore.decline(card.publicKey);
+            notRead = AirRequestStore.declineByThePerson(card.publicKey) == AirRequestStore.Declined.NOT_READ;
+        }
+        if (notRead && getView() != null)
+        {
+            sayOnCard(getString(R.string.add_friend_failed_not_ready));
+            render();
         }
     }
 

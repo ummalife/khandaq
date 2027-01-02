@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
@@ -283,8 +284,20 @@ final class AirRequestStore
     private static Map<String, Pending> restoredCache = null;
     private static Object restoredSource = null;
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
-    private static ExecutorService writer = null;
+    private static ScheduledExecutorService writer = null;
     private static Handler mainHandler = null;
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the reads of the four values, each of which may fail. */
+    private static final SettingRead REQUESTS_READ = new SettingRead(OPTS_KEY, TAG, LOCK, AirRequestStore::writer,
+                                                                     () -> loadedLocked(true) != null);
+    private static final SettingRead ACCEPTED_READ = new SettingRead(ACCEPTED_OPTS_KEY, TAG, LOCK,
+                                                                     AirRequestStore::writer,
+                                                                     () -> acceptedLoadedLocked(true) != null);
+    private static final SettingRead ANSWERED_READ = new SettingRead(ANSWERED_OPTS_KEY, TAG, LOCK,
+                                                                     AirRequestStore::writer,
+                                                                     () -> answeredLoadedLocked(true) != null);
+    private static final SettingRead RESTORED_READ = new SettingRead(RESTORED_OPTS_KEY, TAG, LOCK,
+                                                                     AirRequestStore::writer,
+                                                                     () -> restoredLoadedLocked(true) != null);
 
     private AirRequestStore()
     {
@@ -292,12 +305,16 @@ final class AirRequestStore
 
     // ---- state ----
 
-    /** Pending requests, newest first. Reads the database the first time; call it off the main thread. */
+    /**
+     * Pending requests, newest first. Reads the database the first time; call it off the main thread. KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): none while they do not read.
+     */
     static List<Pending> snapshot()
     {
         synchronized (LOCK)
         {
-            return loadedLocked();
+            final List<Pending> list = loadedLocked(false);
+            return (list == null) ? Collections.<Pending>emptyList() : list;
         }
     }
 
@@ -308,7 +325,10 @@ final class AirRequestStore
     @Nullable
     static List<Pending> readOrNull()
     {
-        return snapshot();
+        synchronized (LOCK)
+        {
+            return loadedLocked(false);
+        }
     }
 
     /**
@@ -317,7 +337,24 @@ final class AirRequestStore
      */
     static boolean holdsUntilRead(final Runnable judgeAgain)
     {
-        return false;
+        synchronized (LOCK)
+        {
+            if (TrifaToxService.orma == null)
+            {
+                return false;
+            }
+            if (loadedLocked(false) == null)
+            {
+                REQUESTS_READ.hold(judgeAgain);
+                return true;
+            }
+            if (answeredLoadedLocked(false) == null)
+            {
+                ANSWERED_READ.hold(judgeAgain);
+                return true;
+            }
+            return false;
+        }
     }
 
     /** For a unit test: returns once what the writer thread was given until now has run. */
@@ -342,16 +379,28 @@ final class AirRequestStore
             return;
         }
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            cache = withAdded(loadedLocked(), incoming);
+            final List<Pending> current = loadedLocked(false);
+            if (current == null)
+            {
+                // KHANDAQ (SYS-08): kept once the requests read.
+                REQUESTS_READ.hold(() -> add(incoming));
+                return;
+            }
+            cache = withAdded(current, incoming);
             json = encode(cache);
+            aside = REQUESTS_READ.takeAside(cacheSource);
         }
-        persist(json);
+        persist(OPTS_KEY, json, aside);
         notifyListeners();
     }
 
-    /** Removes the request from this key and returns it, for an undo; null when there was none. */
+    /**
+     * Removes the request from this key and returns it, for an undo; null when there was none. KHANDAQ (SYS-08): null
+     * too while the requests do not read, and it goes once they read.
+     */
     static Pending remove(String publicKey)
     {
         final Pending probe = Pending.of(publicKey, "", 0);
@@ -361,9 +410,15 @@ final class AirRequestStore
         }
         final Pending removed;
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Pending> current = loadedLocked();
+            final List<Pending> current = loadedLocked(false);
+            if (current == null)
+            {
+                REQUESTS_READ.hold(() -> remove(publicKey));
+                return null;
+            }
             removed = find(current, probe.publicKey);
             if (removed == null)
             {
@@ -371,8 +426,9 @@ final class AirRequestStore
             }
             cache = without(current, Collections.singleton(probe.publicKey));
             json = cache.isEmpty() ? null : encode(cache);
+            aside = REQUESTS_READ.takeAside(cacheSource);
         }
-        persist(json);
+        persist(OPTS_KEY, json, aside);
         notifyListeners();
         return removed;
     }
@@ -396,7 +452,8 @@ final class AirRequestStore
         }
         synchronized (LOCK)
         {
-            return find(loadedLocked(), probe.publicKey);
+            final List<Pending> current = loadedLocked(false);
+            return (current == null) ? null : find(current, probe.publicKey);
         }
     }
 
@@ -408,9 +465,16 @@ final class AirRequestStore
     static void nameMember(String publicKey, String name)
     {
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Pending> current = loadedLocked();
+            final List<Pending> current = loadedLocked(false);
+            if (current == null)
+            {
+                // KHANDAQ (SYS-08): named once the requests read.
+                REQUESTS_READ.hold(() -> nameMember(publicKey, name));
+                return;
+            }
             final List<Pending> named = withMemberNamed(current, publicKey, name);
             if (named == current)
             {
@@ -418,8 +482,9 @@ final class AirRequestStore
             }
             cache = named;
             json = encode(named);
+            aside = REQUESTS_READ.takeAside(cacheSource);
         }
-        persist(json);
+        persist(OPTS_KEY, json, aside);
         notifyListeners();
     }
 
@@ -431,9 +496,15 @@ final class AirRequestStore
             return;
         }
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Pending> current = loadedLocked();
+            final List<Pending> current = loadedLocked(false);
+            if (current == null)
+            {
+                // KHANDAQ (SYS-08): the list is built again once the requests read, and asks this again then.
+                return;
+            }
             final List<Pending> kept = without(current, knownPublicKeys);
             if (kept.size() == current.size())
             {
@@ -441,8 +512,9 @@ final class AirRequestStore
             }
             cache = kept;
             json = kept.isEmpty() ? null : encode(kept);
+            aside = REQUESTS_READ.takeAside(cacheSource);
         }
-        persist(json);
+        persist(OPTS_KEY, json, aside);
         notifyListeners();
     }
 
@@ -454,17 +526,32 @@ final class AirRequestStore
     static void markAccepted(String publicKey)
     {
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final Pending mark = acceptedMark(loadedLocked(), publicKey);
+            // KHANDAQ (SYS-08): marked once both read.
+            final List<Pending> waiting = loadedLocked(false);
+            if (waiting == null)
+            {
+                REQUESTS_READ.hold(() -> markAccepted(publicKey));
+                return;
+            }
+            final List<Pending> accepted = acceptedLoadedLocked(false);
+            if (accepted == null)
+            {
+                ACCEPTED_READ.hold(() -> markAccepted(publicKey));
+                return;
+            }
+            final Pending mark = acceptedMark(waiting, publicKey);
             if (mark == null)
             {
                 return;
             }
-            acceptedCache = withAdded(acceptedLoadedLocked(), mark, MAX_ACCEPTED);
+            acceptedCache = withAdded(accepted, mark, MAX_ACCEPTED);
             json = encode(acceptedCache);
+            aside = ACCEPTED_READ.takeAside(acceptedSource);
         }
-        persist(ACCEPTED_OPTS_KEY, json);
+        persist(ACCEPTED_OPTS_KEY, json, aside);
     }
 
     /**
@@ -473,8 +560,15 @@ final class AirRequestStore
      */
     static boolean markAcceptedByThePerson(final String publicKey)
     {
-        markAccepted(publicKey);
-        return true;
+        synchronized (LOCK)
+        {
+            if (loadedLocked(true) == null || acceptedLoadedLocked(true) == null)
+            {
+                return false;
+            }
+            markAccepted(publicKey);
+            return true;
+        }
     }
 
     /**
@@ -485,7 +579,9 @@ final class AirRequestStore
     {
         synchronized (LOCK)
         {
-            return acceptedMs(acceptedLoadedLocked(), publicKey);
+            // KHANDAQ (SYS-08): marks that do not read show none.
+            final List<Pending> accepted = acceptedLoadedLocked(false);
+            return (accepted == null) ? NOT_ACCEPTED : acceptedMs(accepted, publicKey);
         }
     }
 
@@ -501,18 +597,31 @@ final class AirRequestStore
             return;
         }
         forgetRestored(probe.publicKey);
+        forgetAcceptedMark(probe.publicKey);
+    }
+
+    /** The mark of the request we accepted from this key goes; KHANDAQ (SYS-08): once the marks read. */
+    private static void forgetAcceptedMark(final String publicKey)
+    {
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Pending> current = acceptedLoadedLocked();
-            if (find(current, probe.publicKey) == null)
+            final List<Pending> current = acceptedLoadedLocked(false);
+            if (current == null)
+            {
+                ACCEPTED_READ.hold(() -> forgetAcceptedMark(publicKey));
+                return;
+            }
+            if (find(current, publicKey) == null)
             {
                 return;
             }
-            acceptedCache = without(current, Collections.singleton(probe.publicKey));
+            acceptedCache = without(current, Collections.singleton(publicKey));
             json = acceptedCache.isEmpty() ? null : encode(acceptedCache);
+            aside = ACCEPTED_READ.takeAside(acceptedSource);
         }
-        persist(ACCEPTED_OPTS_KEY, json);
+        persist(ACCEPTED_OPTS_KEY, json, aside);
     }
 
     /**
@@ -530,10 +639,15 @@ final class AirRequestStore
         final ExecutorService executor;
         synchronized (LOCK)
         {
+            // KHANDAQ (SYS-08): read first, so that a value this version cannot read is set aside before these go in
+            // its place; one that does not read is replaced all the same, as before.
+            restoredLoadedLocked(true);
+            final Object source = TrifaToxService.orma;
+            final String aside = RESTORED_READ.takeAside(source);
             restoredCache = byKey(marks);
-            restoredSource = TrifaToxService.orma;
+            restoredSource = source;
             // Queued under the lock: the writes land in the order the mark changed.
-            persist(RESTORED_OPTS_KEY, json);
+            persist(RESTORED_OPTS_KEY, json, aside);
             executor = writer;
         }
         executor.execute(kept);
@@ -560,7 +674,9 @@ final class AirRequestStore
     {
         synchronized (LOCK)
         {
-            return restoredMs(restoredLoadedLocked(), publicKey);
+            // KHANDAQ (SYS-08): marks that do not read show none.
+            final Map<String, Pending> restored = restoredLoadedLocked(false);
+            return (restored == null) ? NOT_RESTORED : restoredMs(restored, publicKey);
         }
     }
 
@@ -577,7 +693,13 @@ final class AirRequestStore
         }
         synchronized (LOCK)
         {
-            final Map<String, Pending> current = restoredLoadedLocked();
+            final Map<String, Pending> current = restoredLoadedLocked(false);
+            if (current == null)
+            {
+                // KHANDAQ (SYS-08): it goes once the marks read.
+                RESTORED_READ.hold(() -> forgetRestored(publicKey));
+                return;
+            }
             if (!current.containsKey(probe.publicKey))
             {
                 return;
@@ -585,7 +707,8 @@ final class AirRequestStore
             final Map<String, Pending> next = new LinkedHashMap<>(current);
             next.remove(probe.publicKey);
             restoredCache = Collections.unmodifiableMap(next);
-            persist(RESTORED_OPTS_KEY, next.isEmpty() ? null : encode(new ArrayList<>(next.values())));
+            persist(RESTORED_OPTS_KEY, next.isEmpty() ? null : encode(new ArrayList<>(next.values())),
+                    RESTORED_READ.takeAside(restoredSource));
         }
     }
 
@@ -615,7 +738,29 @@ final class AirRequestStore
      */
     static Declined declineByThePerson(final String publicKey)
     {
-        return (decline(publicKey) != null) ? Declined.DECLINED : Declined.NOT_WAITING;
+        final Pending probe = Pending.of(publicKey, "", 0);
+        if (probe == null)
+        {
+            return Declined.NOT_WAITING;
+        }
+        synchronized (LOCK)
+        {
+            final List<Pending> current = loadedLocked(true);
+            if (current == null)
+            {
+                return Declined.NOT_READ;
+            }
+            final Pending waiting = find(current, probe.publicKey);
+            if (waiting == null)
+            {
+                return Declined.NOT_WAITING;
+            }
+            if (waiting.group != null && answeredLoadedLocked(true) == null)
+            {
+                return Declined.NOT_READ;
+            }
+            return (decline(publicKey) != null) ? Declined.DECLINED : Declined.NOT_WAITING;
+        }
     }
 
     /** KHANDAQ (01.12.2026): keeps the offer of a member of a group as answered, declined or accepted. */
@@ -627,12 +772,21 @@ final class AirRequestStore
             return;
         }
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            answeredCache = withAnswered(answeredLoadedLocked(), key, MAX_ANSWERED);
+            final List<String> answered = answeredLoadedLocked(false);
+            if (answered == null)
+            {
+                // KHANDAQ (SYS-08): kept as answered once the answers read.
+                ANSWERED_READ.hold(() -> markAnswered(offer));
+                return;
+            }
+            answeredCache = withAnswered(answered, key, MAX_ANSWERED);
             json = encodeAnswered(answeredCache);
+            aside = ANSWERED_READ.takeAside(answeredSource);
         }
-        persist(ANSWERED_OPTS_KEY, json);
+        persist(ANSWERED_OPTS_KEY, json, aside);
     }
 
     /**
@@ -648,7 +802,9 @@ final class AirRequestStore
         }
         synchronized (LOCK)
         {
-            return answeredLoadedLocked().contains(key);
+            // KHANDAQ (SYS-08): an offer that came waits for the answers first (holdsUntilRead).
+            final List<String> answered = answeredLoadedLocked(false);
+            return (answered != null) && answered.contains(key);
         }
     }
 
@@ -665,7 +821,13 @@ final class AirRequestStore
         LISTENERS.remove(listener);
     }
 
-    private static List<Pending> loadedLocked()
+    /**
+     * The requests of the open database, read the first time. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): null while they
+     * do not read, with nothing kept for them (SettingRead); once they read, what waited for them is done, and what
+     * showed none hears. So for the three values below.
+     */
+    @Nullable
+    private static List<Pending> loadedLocked(final boolean now)
     {
         final Object source = TrifaToxService.orma;
         if (source == null)
@@ -675,13 +837,25 @@ final class AirRequestStore
         }
         if (cache == null || cacheSource != source)
         {
-            cache = decode(HelperGeneric.get_g_opts(OPTS_KEY));
+            final boolean wasUnread = REQUESTS_READ.unread(source);
+            final String stored;
+            try
+            {
+                stored = REQUESTS_READ.read(source, now);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                return null;
+            }
+            cache = decode(stored);
             cacheSource = source;
+            settled(REQUESTS_READ, source, wasUnread);
         }
         return cache;
     }
 
-    private static List<Pending> acceptedLoadedLocked()
+    @Nullable
+    private static List<Pending> acceptedLoadedLocked(final boolean now)
     {
         final Object source = TrifaToxService.orma;
         if (source == null)
@@ -690,13 +864,25 @@ final class AirRequestStore
         }
         if (acceptedCache == null || acceptedSource != source)
         {
-            acceptedCache = decode(HelperGeneric.get_g_opts(ACCEPTED_OPTS_KEY), MAX_ACCEPTED);
+            final boolean wasUnread = ACCEPTED_READ.unread(source);
+            final String stored;
+            try
+            {
+                stored = ACCEPTED_READ.read(source, now);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                return null;
+            }
+            acceptedCache = decode(stored, MAX_ACCEPTED);
             acceptedSource = source;
+            settled(ACCEPTED_READ, source, wasUnread);
         }
         return acceptedCache;
     }
 
-    private static List<String> answeredLoadedLocked()
+    @Nullable
+    private static List<String> answeredLoadedLocked(final boolean now)
     {
         final Object source = TrifaToxService.orma;
         if (source == null)
@@ -705,13 +891,25 @@ final class AirRequestStore
         }
         if (answeredCache == null || answeredSource != source)
         {
-            answeredCache = decodeAnswered(HelperGeneric.get_g_opts(ANSWERED_OPTS_KEY), MAX_ANSWERED);
+            final boolean wasUnread = ANSWERED_READ.unread(source);
+            final String stored;
+            try
+            {
+                stored = ANSWERED_READ.read(source, now);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                return null;
+            }
+            answeredCache = decodeAnswered(stored, MAX_ANSWERED);
             answeredSource = source;
+            settled(ANSWERED_READ, source, wasUnread);
         }
         return answeredCache;
     }
 
-    private static Map<String, Pending> restoredLoadedLocked()
+    @Nullable
+    private static Map<String, Pending> restoredLoadedLocked(final boolean now)
     {
         final Object source = TrifaToxService.orma;
         if (source == null)
@@ -720,24 +918,40 @@ final class AirRequestStore
         }
         if (restoredCache == null || restoredSource != source)
         {
-            restoredCache = byKey(decode(HelperGeneric.get_g_opts(RESTORED_OPTS_KEY), MAX_RESTORED));
+            final boolean wasUnread = RESTORED_READ.unread(source);
+            final String stored;
+            try
+            {
+                stored = RESTORED_READ.read(source, now);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                return null;
+            }
+            restoredCache = byKey(decode(stored, MAX_RESTORED));
             restoredSource = source;
+            settled(RESTORED_READ, source, wasUnread);
         }
         return restoredCache;
     }
 
-    private static void persist(final String jsonOrNull)
+    /** KHANDAQ (SYS-08): a value of {@code source} read: what waited for it is done, and what showed none hears. */
+    private static void settled(final SettingRead read, final Object source, final boolean wasUnread)
     {
-        persist(OPTS_KEY, jsonOrNull);
+        read.settled(source);
+        if (wasUnread)
+        {
+            notifyListeners();
+        }
     }
 
-    private static ExecutorService writer()
+    private static ScheduledExecutorService writer()
     {
         synchronized (LOCK)
         {
             if (writer == null)
             {
-                writer = Executors.newSingleThreadExecutor(runnable -> {
+                writer = Executors.newSingleThreadScheduledExecutor(runnable -> {
                     final Thread thread = new Thread(runnable, "air-requests-writer");
                     thread.setDaemon(true);
                     return thread;
@@ -747,12 +961,17 @@ final class AirRequestStore
         }
     }
 
-    private static void persist(final String optsKey, final String jsonOrNull)
+    private static void persist(final String optsKey, final String jsonOrNull, @Nullable final String aside)
     {
         writer().execute(() -> {
             if (TrifaToxService.orma == null)
             {
                 return;
+            }
+            if (aside != null)
+            {
+                // KHANDAQ (SYS-08): a value this version could not read goes under a key of its own first.
+                HelperGeneric.set_g_opts_aside(optsKey, aside);
             }
             if (jsonOrNull == null)
             {

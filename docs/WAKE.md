@@ -529,6 +529,23 @@ and with each new token; it is refreshed after 30 days and revoked at Off (`Push
 profile's database, which no backup carries; neither the route capability nor the route id is logged
 (`PushRoutesTest`).
 
+Delete profile and Erase everything (2 January 2027): each ends the process right after its first step, and the start
+after it deletes the profile with its route capability, so the route id of the profile in use is revoked before the
+process ends (`PushRoutes.Leaving`). The route capability and the way to the relay (the hold and the proxy) are read
+while the profile's database is open, before Tox stops (`ProfileDetailsActivity.wipeProfile`) or the erase begins
+(`AppLockHelper.eraseEverything`), and held in memory only. The revoke is one call, on a thread of its own, not the
+keeper's, whose calls may wait for a challenge; the first screen is asked for and the process ends on the main thread
+once the relay answered or 3 s passed, whichever is first, and once: a second Delete profile or Erase everything
+meanwhile is dropped. Meanwhile the screen says "Delete profile" or "Erase everything". With no route capability, or the
+network held, no revoke goes and the process ends at once, as before. A revoke needs no token (PUSH_RELAY.md
+"Route ids"): once it went the route id wakes nothing, whether the deletion of the token went or not
+(`PushRoutesLeavingTest`). Not handled: a revoke with no answer within 3 s, which may or may not have reached the relay
+and is not tried again; an erase from the lock of a cold start, before the profile opened, which reads no route
+capability; a route id the relay makes after the revoke for a request of the keeper that was under way; the route ids of
+the profiles set aside, whose route capabilities are in databases that do not open, which Delete profile leaves and
+Erase everything deletes with their profiles (`KeptProfiles.deleteAll`); and the route id of the second space. Each
+route id left so stays on the relay, naming the token that the step deletes (`PushOff`).
+
 R2 in the second space (A6, 17 December 2026): while neither its level nor the main space's is Off
 (`PushRoutes.secondRegisters`), the second space registers push by route ids only. Firebase starts for it, and it holds
 the device's token in memory (`HelperRelay.route_space_token`): never in its database, never sent to a relay of its own,

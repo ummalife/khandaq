@@ -91,6 +91,8 @@ public class ProfileDetailsActivity extends AirScreenActivity
      * Stop tox, arm a one-shot wipe flag + reset the onboarding gate, start the app again from its first screen, then
      * kill the process so the encrypted DB files are unlocked. {@link StartMainActivityWrapper} performs the actual
      * deletion in the fresh process that start makes, at once, and routes to onboarding. The You screen asks first.
+     * KHANDAQ (docs/WAKE.md 10): the route id of the profile is revoked before the start and the end, for 3 s at most
+     * (PushRoutes.Leaving).
      */
     static void wipeProfile(final Activity activity)
     {
@@ -99,6 +101,9 @@ public class ProfileDetailsActivity extends AirScreenActivity
             // KHANDAQ (task 18, A9): the second space goes by Delete this space (13.3), never by the main's wipe.
             return;
         }
+        // KHANDAQ (docs/WAKE.md 10): the route capability of the profile and the way to the relay, read while its
+        // database is open.
+        final PushRoutes.Leaving leaving = PushRoutes.leaving();
         try
         {
             logOut.run();
@@ -120,6 +125,12 @@ public class ProfileDetailsActivity extends AirScreenActivity
         {
         }
         Toast.makeText(activity, R.string.pd_delete_profile, Toast.LENGTH_SHORT).show();
+        leaving.thenEnd(() -> restartAndEnd(activity));
+    }
+
+    /** The first screen asked for, then the end of the process: on the main thread, once the revoke is done. */
+    private static void restartAndEnd(final Activity activity)
+    {
         // KHANDAQ (23.12.2026): the first screen is started before the process ends, as Erase everything and Forgot the
         // password? start it, so the profile is deleted at once. Nothing started it before: the database, the file
         // store, the Tox save and the key kept on this phone stayed until Khandaq was opened again.

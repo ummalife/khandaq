@@ -1,11 +1,14 @@
 package com.zoffcc.applications.trifa;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import org.json.JSONArray;
 import org.khandaq.messenger.KhandaqPush;
 import org.khandaq.messenger.WakeAddress;
 
+import java.net.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -19,6 +22,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -1087,6 +1092,121 @@ final class PushRoutes
         onKeeper(kept -> kept.off(false));
     }
 
+    // ---------------------------------------------------------------------------------- a profile that goes
+
+    /** The longest the end of the process waits for the revoke of a profile that goes (Leaving). */
+    static final long LEAVING_WAIT_MS = 3_000L;
+
+    /** POST /route/revoke for a profile that goes; a test's own in its place. */
+    interface LeavingRelay
+    {
+        /** The revoke of {@code capability} through {@code proxy} (null: none); the HTTP status, -1 for no answer. */
+        int revoke(String capability, Proxy proxy);
+    }
+
+    static LeavingRelay leavingRelay = (capability, proxy) -> KhandaqPushCapability.postToRelayBy(
+            REVOKE_URL, "{\"cap\":" + KhandaqPush.jsonString(capability) + "}", proxy);
+
+    /** Where the revoke of a profile that goes runs: a thread of its own; a test's own in its place. */
+    static Consumer<Runnable> leavingThread = task -> {
+        final Thread thread = new Thread(task, "kq-push-route-leaving");
+        thread.setDaemon(true);
+        thread.start();
+    };
+
+    /** The main thread after a delay: the clock of the wait; a test's own in its place. */
+    interface MainLater
+    {
+        void post(Runnable task, long delayMs);
+    }
+
+    static MainLater mainLater = (task, delayMs) -> new Handler(Looper.getMainLooper()).postDelayed(task, delayMs);
+
+    /** Whether the end of a profile that goes waits: a second Delete profile or Erase everything is dropped. */
+    private static final AtomicBoolean LEAVING_WAITS = new AtomicBoolean();
+
+    /**
+     * KHANDAQ (docs/WAKE.md 2.1 P6, 10): Delete profile and Erase everything end the process right after their first
+     * step, and the start after it deletes the profile with its route capability, so the route id of the profile in
+     * use is revoked before the process ends. Its route capability and the way to the relay are read while its
+     * database is open (leaving); the revoke goes on a thread of its own, not the keeper's, whose calls may wait; the
+     * end (the first screen asked for, the process ended) comes on the main thread once the relay answered or
+     * LEAVING_WAIT_MS passed, whichever is first, and once; a second call while it waits, from the same screen or
+     * another, is dropped. With nothing to revoke (no route capability, the network held) the end comes at once, as
+     * before. The capability is held in memory only, and goes with the process.
+     */
+    static final class Leaving
+    {
+        private final String capability;
+        private final Proxy proxy;
+        private final AtomicBoolean begun = new AtomicBoolean();
+
+        private Leaving(final String capability, final Proxy proxy)
+        {
+            this.capability = capability;
+            this.proxy = proxy;
+        }
+
+        /** The revoke, then {@code end} on the main thread, once; {@code end} at once with nothing to revoke. */
+        void thenEnd(final Runnable end)
+        {
+            if (!begun.compareAndSet(false, true))
+            {
+                return;
+            }
+            if (capability == null)
+            {
+                if (!LEAVING_WAITS.get())
+                {
+                    end.run();
+                }
+                return;
+            }
+            if (!LEAVING_WAITS.compareAndSet(false, true))
+            {
+                return;
+            }
+            final AtomicBoolean ended = new AtomicBoolean();
+            final Runnable once = () -> {
+                if (ended.compareAndSet(false, true))
+                {
+                    end.run();
+                    // Reached only where the end does not end the process (a test's own end).
+                    LEAVING_WAITS.set(false);
+                }
+            };
+            mainLater.post(once, LEAVING_WAIT_MS);
+            leavingThread.accept(() -> {
+                int status = -1;
+                try
+                {
+                    status = leavingRelay.revoke(capability, proxy);
+                }
+                catch (Exception e)
+                {
+                    Log.i(TAG, "leaving:EE:" + e.getClass().getSimpleName());
+                }
+                // The kind of the call and its status only: never the route capability.
+                Log.i(TAG, "relay revoke of a profile that goes: " + status);
+                mainLater.post(once, 0);
+            });
+        }
+    }
+
+    /**
+     * The profile in use goes (ProfileDetailsActivity.wipeProfile, AppLockHelper.eraseEverything): its route
+     * capability and the way to the relay, read now, before its database closes.
+     */
+    static Leaving leaving()
+    {
+        final String capability = HelperGeneric.get_g_opts(KEY_CAPABILITY);
+        if ((capability == null) || capability.isEmpty() || KhandaqPushCapability.relayHeld())
+        {
+            return new Leaving(null, null);
+        }
+        return new Leaving(capability, KhandaqPushCapability.relayProxy());
+    }
+
     /** What packet 181 carries to this friend now (HelperFriend.send_pushurl_to_friend). */
     static Give choiceFor(final String friend)
     {
@@ -1104,6 +1224,12 @@ final class PushRoutes
     {
         final String route = heldRoute;
         return (route == null) ? null : WakeAddress.ROUTE_PREFIX + "r=" + route;
+    }
+
+    /** For tests: no end of a profile that goes waits any more. */
+    static void resetLeavingForTests()
+    {
+        LEAVING_WAITS.set(false);
     }
 
     /** For tests: what was queued is dropped, and the next use reads the profile's database again. */

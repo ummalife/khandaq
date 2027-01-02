@@ -557,8 +557,7 @@ final class MessageDeliveryWatchdog
                 resynced_groups.add(group_num);
                 HelperGroup.schedule_group_message_resync(group_num);
                 resync_count++;
-                Log.i(TAG, "group_resync:gn=" + group_num + " gid=" + HelperGroup.group_identifier_short(
-                        gm.group_identifier, false) + " msg_db_id=" + gm.id);
+                Log.i(TAG, "group_resync:gn=" + group_num + " msg_db_id=" + gm.id);
             }
         }
         catch (Exception e)

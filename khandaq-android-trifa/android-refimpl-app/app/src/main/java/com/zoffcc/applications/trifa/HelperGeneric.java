@@ -1246,8 +1246,7 @@ public class HelperGeneric
 
     static void copy_real_file_to_vfs_file(String src_path_name, String src_file_name, String dst_path_name, String dst_file_name)
     {
-        Log.i(TAG, "copy_real_file_to_vfs_file:" + src_path_name + "/" + src_file_name + " -> " + dst_path_name + "/" +
-                   dst_file_name);
+        Log.i(TAG, "copy_real_file_to_vfs_file");
 
         try
         {
@@ -1255,7 +1254,7 @@ public class HelperGeneric
             {
                 File f_real = new File(src_path_name + "/" + src_file_name);
                 String uniq_temp_filename = get_uniq_tmp_filename(f_real.getAbsolutePath(), f_real.length());
-                Log.i(TAG, "copy_real_file_to_vfs_file:uniq_temp_filename=" + uniq_temp_filename);
+                Log.i(TAG, "copy_real_file_to_vfs_file:through a temporary file");
                 info.guardianproject.iocipher.File f2 = new info.guardianproject.iocipher.File(
                         VFS_PREFIX + VFS_TMP_FILE_DIR + "/" + uniq_temp_filename);
                 info.guardianproject.iocipher.File dst_dir = new info.guardianproject.iocipher.File(
@@ -1289,7 +1288,7 @@ public class HelperGeneric
             {
                 File f_real = new File(src_path_name + "/" + src_file_name);
                 String uniq_temp_filename = get_uniq_tmp_filename(f_real.getAbsolutePath(), f_real.length());
-                Log.i(TAG, "copy_real_file_to_vfs_file:uniq_temp_filename=" + uniq_temp_filename);
+                Log.i(TAG, "copy_real_file_to_vfs_file:through a temporary file");
                 File f2 = new File(VFS_PREFIX + VFS_TMP_FILE_DIR + "/" + uniq_temp_filename);
                 File dst_dir = new File(VFS_PREFIX + VFS_TMP_FILE_DIR + "/");
                 dst_dir.mkdirs();
@@ -1702,7 +1701,7 @@ public class HelperGeneric
             final info.guardianproject.iocipher.File vfs_file = vfs_file_at(src_path_name, src_file_name);
             if ((!vfs_file.exists()) || (vfs_file.length() <= 0))
             {
-                Log.i(TAG, "export_vfs_file_to_public_storage:missing:" + vfs_file.getAbsolutePath());
+                Log.i(TAG, "export_vfs_file_to_public_storage:missing");
                 return null;
             }
             try (InputStream in = new info.guardianproject.iocipher.FileInputStream(vfs_file))
@@ -2363,17 +2362,15 @@ public class HelperGeneric
         set_g_opts(key + "~kept-" + System.currentTimeMillis(), value);
     }
 
-    /** A run of eight hex characters or more in the name of a row: a contact's key, a group's id, a message's hash. */
-    private static final Pattern G_OPTS_NAME_ID = Pattern.compile("[0-9A-Fa-f]{8,}");
-
     /**
      * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the name of a row of g_opts as the log shows it, each run of eight hex
      * characters or more in it as "*": the kind of the row stays readable (draft_f_*), the contact or group it is of
-     * does not. The log goes into the crash files and out with a crash report, and a release build keeps it.
+     * does not. The log goes into the crash files and out with a crash report, and a release build keeps it. H1d: by
+     * the rule for any text of the log that goes out (ReportLog.message).
      */
     static String g_opts_key_for_log(@Nullable final String key)
     {
-        return (key == null) ? "null" : G_OPTS_NAME_ID.matcher(key).replaceAll("*");
+        return ReportLog.message(key);
     }
 
     static void set_g_opts(String key, String value)
@@ -3502,7 +3499,7 @@ public class HelperGeneric
             }
             catch (Exception e)
             {
-                Log.w(TAG, "read_chunk_from_SD_file:EE path=" + file_name_with_path + " pos=" + position
+                Log.w(TAG, "read_chunk_from_SD_file:EE pos=" + position
                         + " len=" + file_chunk_length + " real=" + real_file_path + " err=" + e.getMessage());
                 e.printStackTrace();
             }
@@ -3569,7 +3566,7 @@ public class HelperGeneric
             }
             catch (Exception e)
             {
-                Log.w(TAG, "read_chunk_from_SD_file:EE path=" + file_name_with_path + " pos=" + position
+                Log.w(TAG, "read_chunk_from_SD_file:EE pos=" + position
                         + " len=" + file_chunk_length + " real=" + real_file_path + " err=" + e.getMessage());
                 e.printStackTrace();
             }
@@ -4941,7 +4938,7 @@ public class HelperGeneric
             Log.i(TAG, "receive_incoming_message:TOX_FILE_KIND_MESSAGEV2_SEND:raw_msg_len=" + raw_message_length);
             String msg_id_as_hex_string = bytesToHex(msg_id_buffer.array(), msg_id_buffer.arrayOffset(),
                                                      msg_id_buffer.limit());
-            Log.i(TAG, "receive_incoming_message:TOX_FILE_KIND_MESSAGEV2_SEND:MSGv2HASH:2=" + msg_id_as_hex_string);
+            Log.i(TAG, "receive_incoming_message:TOX_FILE_KIND_MESSAGEV2_SEND:MSGv2HASH:2");
             int already_have_message = orma.selectFromMessage().tox_friendpubkeyEq(
                     HelperFriend.tox_friend_get_public_key__wrapper(friend_number_real_sender)).msg_id_hashEq(
                     msg_id_as_hex_string).count();
@@ -5512,8 +5509,10 @@ public class HelperGeneric
 
             // KHANDAQ (docs/KEEP-HISTORY.md, H1b): from the first table wiped until a start has loaded the chats of the
             // imported profile from toxcore (TrifaToxService), they are not in the database. The mark says so, and it
-            // outlives this process: a start after a System.exit below reads it too.
+            // outlives this process: a start after a System.exit below reads it too. H1d: and from here the lines
+            // of the log are of the profile it brings, so its opening is now (ReportLog).
             ImportHold.begin(context);
+            ReportLog.opened(context);
 
             // KHANDAQ #24: every table must be wiped on a profile REPLACE. Previously these deletes
             // were built but never .execute()'d, so old messages / files / filetransfers / relays /

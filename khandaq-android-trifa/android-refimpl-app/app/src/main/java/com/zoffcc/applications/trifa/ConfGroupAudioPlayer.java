@@ -65,7 +65,7 @@ public class ConfGroupAudioPlayer extends KqActivity
         Intent intent = getIntent();
         conf_id = intent.getStringExtra("conf_id");
 
-        Log.i(TAG, "conf_id=" + conf_id);
+        Log.i(TAG, "conf_id given: " + intent.hasExtra("conf_id"));
 
         nmn3 = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
 

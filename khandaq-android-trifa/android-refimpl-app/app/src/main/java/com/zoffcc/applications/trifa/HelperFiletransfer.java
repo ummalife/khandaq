@@ -1426,7 +1426,7 @@ public class HelperFiletransfer
             final String file_id_buffer_hex = HelperGeneric.bytesToHex(file_id_buffer.array(),
                                                                        file_id_buffer.arrayOffset(),
                                                                        file_id_buffer.limit()).toUpperCase();
-            Log.i(TAG, "TOX_FILE_ID_LENGTH=" + TOX_FILE_ID_LENGTH + " file_id_buffer_hex=" + file_id_buffer_hex);
+            Log.i(TAG, "TOX_FILE_ID_LENGTH=" + TOX_FILE_ID_LENGTH);
             if (earlier_id != null)
             {
                 NetworkDiagnosticsLog.log("file_resume", "start_outgoing_ft:offered again mid=" + m.id
@@ -1555,7 +1555,7 @@ public class HelperFiletransfer
 
         Log.w(TAG, "outgoing_chunk_send:res=" + res + " (" + describe_chunk_send_error(res) + ") fn=" + friend_number
                 + " filenum=" + file_number + " pos=" + position + " len=" + length + " ft_id=" + ft.id
-                + " file=" + ft.file_name + " size=" + ft.filesize + " saf=" + ft.storage_frame_work);
+                + " size=" + ft.filesize + " saf=" + ft.storage_frame_work);
 
         if (res == -3 || res == -7)
         {
@@ -1591,7 +1591,7 @@ public class HelperFiletransfer
 
         Log.w(TAG, "filetransfer_cancel:reason=" + reason + " fn=" + friend_number + " filenum=" + file_number
                 + " ft_id=" + f.id + " dir=" + f.direction + " state=" + f.state + " kind=" + f.kind
-                + " file=" + f.file_name + " size=" + f.filesize + " pos=" + f.current_position
+                + " size=" + f.filesize + " pos=" + f.current_position
                 + " saf=" + f.storage_frame_work);
     }
 
@@ -4767,7 +4767,7 @@ public class HelperFiletransfer
             return;
         }
 
-        Log.w(TAG, "fail_incoming_filetransfer:" + f.file_name + " reason=" + reason);
+        Log.w(TAG, "fail_incoming_filetransfer:ft_id=" + f.id + " reason=" + reason);
 
         try
         {

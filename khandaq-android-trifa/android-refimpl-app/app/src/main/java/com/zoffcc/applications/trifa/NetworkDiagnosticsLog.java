@@ -38,7 +38,9 @@ public final class NetworkDiagnosticsLog
     static void log(final String event, final String detail)
     {
         final String ts = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(new Date());
-        final String line = ts + " [" + event + "] " + (detail == null ? "" : detail);
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1d): the line goes to the screen, to logcat and into the file it exports:
+        // without what it names of a profile (ReportLog).
+        final String line = ReportLog.message(ts + " [" + event + "] " + (detail == null ? "" : detail));
 
         synchronized (lock)
         {

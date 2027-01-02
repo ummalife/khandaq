@@ -15,7 +15,7 @@ final class FileTransferDebug
 
     static void logUserSelectedFile(final String path, final long size)
     {
-        Log.d(TAG, "1. User selected file: " + path + ", size: " + size);
+        Log.d(TAG, "1. User selected a file, size: " + size);
     }
 
     static void logPeerConnectionStatus(final long friendNum)
@@ -42,8 +42,7 @@ final class FileTransferDebug
 
     static void logFileRecv(final long friend, final long file, final long fileSize, final String filename)
     {
-        Log.d(TAG, "6. file_recv_cb called: friend=" + friend + ", file=" + file + ", size=" + fileSize
-                + ", name=" + filename);
+        Log.d(TAG, "6. file_recv_cb called: friend=" + friend + ", file=" + file + ", size=" + fileSize);
     }
 
     static void logFileControlResume(final long friend, final long file)

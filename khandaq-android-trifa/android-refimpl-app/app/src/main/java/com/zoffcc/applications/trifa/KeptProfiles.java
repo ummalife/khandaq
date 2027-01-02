@@ -527,6 +527,9 @@ final class KeptProfiles
               .remove("kq_identity_block_count")
               .remove(CheckPasswordActivity.PREF_PROFILE_NOT_OPENED)
               .putBoolean("PW_SET_SCREEN_DONE", false);
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1d): and the mark of its opening: until the next profile opens, no crash file
+        // or report takes a line of the log (ReportLog).
+        ReportLog.forget(editor);
         if (!editor.commit())
         {
             throw new IOException("the preferences of the profile");
@@ -592,6 +595,12 @@ final class KeptProfiles
             DeleteGuard.emptyFolder(app, new File(external, "tmpdir"), null);
         }
         SpaceNotifications.removeMainSpace(app);
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1d): and the crash files, as a delete takes them: the log in them can name
+        // the profile set aside.
+        for (final File crashes : CrashReportFiles.dirs(app))
+        {
+            DeleteGuard.deleteTree(app, crashes);
+        }
         Log.i(TAG, "setAside: done, " + reason);
     }
 

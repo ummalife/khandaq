@@ -441,7 +441,7 @@ final class GroupFileHolderServe
             final int[] asked = GroupFileHolderRequest.read(data, (int) length, chunksOf(row.filesize));
             if (asked == null)
             {
-                Log.i(TAG, "a request to a holder it cannot read, dropped msg=" + shortId(row));
+                Log.i(TAG, "a request to a holder it cannot read, dropped msg=" + row.id);
                 return;
             }
             handle(groupNumber, peerId, groupId, memberKey, row, asked, Arrays.copyOf(data, (int) length), true);
@@ -850,7 +850,7 @@ final class GroupFileHolderServe
                 servingKey = key;
                 servingRow = row;
                 servingPeer = peerId;
-                Log.i(TAG, "serves msg=" + shortId(row) + " to peer=" + peerId
+                Log.i(TAG, "serves msg=" + row.id + " to peer=" + peerId
                            + (whole ? " whole" : " chunks=" + asked.length)
                            + ((answer == JOINS) ? " (joins its serve)" : ""));
                 d.serve(row, peerId, whole ? null : wanted(asked, chunksOf(row.filesize)));
@@ -893,7 +893,7 @@ final class GroupFileHolderServe
             }
             if (!good)
             {
-                Log.i(TAG, "the bytes here do not have the signed hash, not served msg=" + shortId(row));
+                Log.i(TAG, "the bytes here do not have the signed hash, not served msg=" + row.id);
                 return;
             }
             try
@@ -1108,11 +1108,6 @@ final class GroupFileHolderServe
     {
         return groupId.toLowerCase(Locale.ROOT) + "|" + String.valueOf(fileIdHex).toUpperCase(Locale.ROOT) + "|"
                + String.valueOf(sha256Hex).toUpperCase(Locale.ROOT);
-    }
-
-    private static String shortId(final GroupMessage row)
-    {
-        return (row.msg_id_hash == null) ? "-" : row.msg_id_hash.substring(0, Math.min(8, row.msg_id_hash.length()));
     }
 
     private static <V> LinkedHashMap<String, V> keeping()

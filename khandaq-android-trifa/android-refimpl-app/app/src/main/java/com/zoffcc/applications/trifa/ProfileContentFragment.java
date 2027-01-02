@@ -1486,7 +1486,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
                     return R.string.profile_avatar_error_generic;
                 }
 
-                Log.i(TAG, "select_avatar:p=" + ofw.filepath_wrapped + " f=" + ofw.filename_wrapped);
+                Log.i(TAG, "select_avatar:the file picked goes into the store");
                 copy_real_file_to_vfs_file(ofw.filepath_wrapped, ofw.filename_wrapped, VFS_PREFIX + VFS_OWN_AVATAR_DIR,
                                            VFS_OWN_AVATAR_DIR_FILENAME_WITH_EXTENSION);
 

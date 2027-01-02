@@ -176,12 +176,12 @@ final class ForumTopicBook
         if ((updated < 0) || ((updated == 0) && (until != 0L)
                               && (OrmaDatabase.run_update_with_args(MUTE_ROW_SQL, until, g, topicId) != 1)))
         {
-            Log.i(TAG, "mute:EE:" + topicId);
+            Log.i(TAG, "mute:EE");
             return false;
         }
         if ((until == 0L) && (OrmaDatabase.run_update_with_args(NOTHING_SQL, g, topicId) < 0))
         {
-            Log.i(TAG, "mute:EE:row:" + topicId);
+            Log.i(TAG, "mute:EE:row");
         }
         ForumTopicScreens.heldChanged(g);
         return true;

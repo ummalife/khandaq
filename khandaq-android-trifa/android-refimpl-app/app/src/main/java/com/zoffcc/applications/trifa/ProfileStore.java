@@ -261,6 +261,9 @@ final class ProfileStore
         {
             dir.mkdirs();
         }
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1d): the mark of the opening, before the profile writes a line of the log: a
+        // crash file or a report reads the log from here, none of it of a profile before (ReportLog).
+        ReportLog.opened(context);
         if (MainActivity.DB_ENCRYPT)
         {
             opener.open(path, key);

@@ -425,13 +425,25 @@ public class AppLockHelper
      * The second step, in a fresh process before anything of the profile is read (StartMainActivityWrapper): the
      * profiles set aside (KeptProfiles, docs/KEEP-HISTORY.md), then the profile with its files, keys and chat wallpaper
      * photos (wipeUserProfile, which takes the lock again in case the first step was cut short, and the keys of the
-     * Keystore once none is set aside), then the default preferences cleared once more, the marker with them, last. A
-     * start that finds the marker runs it again, whatever stopped the last one.
+     * Keystore once none is set aside), then the plain copies of the files sent and the link that waits, then the
+     * default preferences cleared once more, the marker with them, last. A start that finds the marker runs it again,
+     * whatever stopped the last one.
      */
     static void finishErase(final Context c)
     {
         KeptProfiles.deleteAll(c);
         DbSecretKeyStorage.wipeUserProfile(c);
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1c): the copies whatever the delete of the profiles set aside left (the wipe
+        // keeps them while one is listed), and the link that waits: it came for the profile erased. The mark that Play
+        // was asked for the link of the install stays, so that link does not come a second time.
+        DbSecretKeyStorage.deleteOutgoingCopies(c);
+        try
+        {
+            PendingLinkStore.drop(c);
+        }
+        catch (Exception ignored)
+        {
+        }
         try
         {
             Spaces.devicePreferences(c).edit().clear().commit();

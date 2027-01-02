@@ -634,9 +634,8 @@ public class HelperFriend
                 {
                     if (f.msgv3_capability != new_value)
                     {
-                        Log.i(TAG,
-                              "update_friend_msgv3_capability f=" + get_friend_name_from_num(friend_number) + " new=" +
-                              new_value + " old=" + f.msgv3_capability);
+                        Log.i(TAG, "update_friend_msgv3_capability fn=" + friend_number + " new=" + new_value
+                                   + " old=" + f.msgv3_capability);
                         orma.updateFriendList().
                                 tox_public_key_stringEq(HelperFriend.tox_friend_get_public_key__wrapper(friend_number)).
                                 msgv3_capability(new_value).
@@ -1085,7 +1084,7 @@ public class HelperFriend
     {
         try
         {
-            Log.i(TAG, "delete_ft:ALL for friend=" + friend_pubkey);
+            Log.i(TAG, "delete_ft:ALL of a friend");
             orma.deleteFromFiletransfer().tox_public_key_stringEq(friend_pubkey).execute();
         }
         catch (Exception e)
@@ -1163,6 +1162,12 @@ public class HelperFriend
                 // KHANDAQ (NOT-03, docs/WAKE.md section 2): and when their address came, whether it is dead, and
                 // their schedule of wakes.
                 WakeService.get().forget(friend_pubkey);
+                // KHANDAQ (docs/KEEP-HISTORY.md, H1c): and its draft with the message the draft answers, and its star,
+                // as Delete of the conversation takes them (AirRowActions.deleteConversation): the same key added again
+                // starts without them. Its deletes for both that wait for it stay (HelperMessageDelete): the person
+                // asked for them.
+                ChatDraftHelper.clear_friend_draft(friend_pubkey);
+                ChatFavoritesHelper.chatGone(ChatFavoritesHelper.friendKey(friend_pubkey));
         //    }
         //};
         //t.start();
@@ -1419,7 +1424,7 @@ public class HelperFriend
         }
 
         fn = MainActivity.tox_friend_add_norequest(pk);
-        Log.i(TAG, "ensure_friend_in_tox_core:re-add fn=" + fn + " pk=" + pk.substring(0, 8));
+        Log.i(TAG, "ensure_friend_in_tox_core:re-add fn=" + fn);
         if ((fn >= 0) && (fn != UINT32_MAX_JAVA))
         {
             invalidate_friendnum_cache_for_pubkey(pk);
@@ -3145,8 +3150,8 @@ public class HelperFriend
             }
 
             orma.updateFriendList().tox_public_key_stringEq(friend_pubkey).TOX_CONNECTION_real(live_conn).execute();
-            Log.i(TAG, "reconcile_connection:pk=" + friend_pubkey.substring(friend_pubkey.length() - 8)
-                    + " db=" + fl.TOX_CONNECTION_real + " live=" + live_conn);
+            Log.i(TAG, "reconcile_connection:fn=" + friend_number + " db=" + fl.TOX_CONNECTION_real + " live="
+                       + live_conn);
 
             if (live_conn != TOX_CONNECTION_NONE.value)
             {

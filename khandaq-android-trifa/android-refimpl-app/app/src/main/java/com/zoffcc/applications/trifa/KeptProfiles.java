@@ -583,6 +583,15 @@ final class KeptProfiles
         // contacts hold, never go on to the next profile.
         DeleteGuard.emptyFolder(app, app.getCacheDir(), null);
         PushPreviewStore.wipeAll(app);
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1c): nor the temporary plain copies of its files (shared, forwarded, copied,
+        // recorded), which only the start of a profile took (HelperGeneric.cleanup_temp_dirs), nor the notifications of
+        // the main space, which name its chats and show the words of their messages.
+        final File external = app.getExternalFilesDir(null);
+        if (external != null)
+        {
+            DeleteGuard.emptyFolder(app, new File(external, "tmpdir"), null);
+        }
+        SpaceNotifications.removeMainSpace(app);
         Log.i(TAG, "setAside: done, " + reason);
     }
 

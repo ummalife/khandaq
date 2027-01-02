@@ -159,6 +159,24 @@ final class ChatFavoritesHelper
         return nowFavorite;
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the star of a chat that is gone (a contact removed,
+     * HelperFriend.delete_friend), so that the same key added again starts without it.
+     */
+    static void chatGone(final String key)
+    {
+        final Context context = MainActivity.context_s;
+        if ((context == null) || TextUtils.isEmpty(key))
+        {
+            return;
+        }
+        final Set<String> keys = getFavoriteKeys(context);
+        if (keys.remove(key))
+        {
+            saveFavoriteKeys(context, keys);
+        }
+    }
+
     private static String favoriteKeyForItem(final CombinedFriendsAndConferences item)
     {
         if (item == null)

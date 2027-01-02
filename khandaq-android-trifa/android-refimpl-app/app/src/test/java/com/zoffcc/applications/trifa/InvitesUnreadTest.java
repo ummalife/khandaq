@@ -18,6 +18,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
@@ -278,5 +280,27 @@ public class InvitesUnreadTest
         {
             AirInviteStore.removeListener(listener);
         }
+    }
+
+    @Test
+    public void what_waits_for_the_invitations_is_never_done_in_a_profile_opened_during_their_read() throws Exception
+    {
+        final InMemoryOrma other = new InMemoryOrma();
+        final List<String> judged = new CopyOnWriteArrayList<>();
+        db.failingGlobals.add(AirInviteStore.OPTS_KEY);
+        assertTrue("it waits", AirInviteStore.holdsUntilRead(() -> judged.add("of the profile before")));
+        AirInviteStore.add(AirInviteStore.Kind.GROUP, OTHER, "Group two", bytes(GROUP_TWO), 0, T);
+
+        final CountDownLatch opened = new CountDownLatch(1);
+        db.duringGlobalsRead.put(AirInviteStore.OPTS_KEY, () -> {
+            TrifaToxService.orma = other;
+            opened.countDown();
+        });
+        db.failingGlobals.clear();
+        assertTrue("another profile opened during a read of the invitations", opened.await(10L, TimeUnit.SECONDS));
+        AirInviteStore.awaitWritesForTest();
+        AirInviteStore.awaitWritesForTest();
+        assertEquals(Collections.emptyList(), judged);
+        assertTrue("nothing of the profile before went into this one", AirInviteStore.snapshot().isEmpty());
     }
 }

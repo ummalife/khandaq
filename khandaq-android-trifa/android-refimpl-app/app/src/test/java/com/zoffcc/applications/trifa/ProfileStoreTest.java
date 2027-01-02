@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
 import androidx.annotation.NonNull;
@@ -582,6 +583,32 @@ public class ProfileStoreTest
             final String text = bare(code(source.getName()));
             assertFalse(source.getName(), text.contains("putString(\"dark_mode_pref\""));
         }
+    }
+
+    // ---- where the log of the profile begins (docs/KEEP-HISTORY.md, H1d) ----
+
+    /**
+     * The opening marks the time a crash file and a report read the log from (ReportLog), before the database opens
+     * and the profile writes a line of the log: none of a profile before it goes into either.
+     */
+    @Test
+    public void the_opening_marks_where_the_log_of_the_profile_begins_before_the_database_opens() throws Exception
+    {
+        existingDatabase();
+        final SharedPreferences device = Spaces.devicePreferences(context);
+        device.edit().putLong(ReportLog.SINCE, 1L).commit();
+        final long[] atOpen = {-1L};
+        final ProfileStore.Opener counting = ProfileStore.opener;
+        ProfileStore.opener = (path, key) -> {
+            atOpen[0] = device.getLong(ReportLog.SINCE, -1L);
+            counting.open(path, key);
+        };
+        final long before = System.currentTimeMillis();
+        ProfileStore.open(context, KEY, true);
+        final long after = System.currentTimeMillis();
+        assertTrue("written before the database opens: " + atOpen[0],
+                   (atOpen[0] >= before) && (atOpen[0] <= after));
+        assertEquals("once", atOpen[0], device.getLong(ReportLog.SINCE, -1L));
     }
 
     // ---- helpers ----

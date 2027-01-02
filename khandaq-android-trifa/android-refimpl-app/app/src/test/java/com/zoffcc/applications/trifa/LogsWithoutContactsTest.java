@@ -190,7 +190,7 @@ public class LogsWithoutContactsTest
      * Each call of android.util.Log in the body of the method of {@code file} that {@code signature} begins, whole, its
      * string literals emptied and its spaces made one. HelperGeneric.logI, which a release build does not log, is none.
      */
-    private static List<String> logCalls(final String file, final String signature) throws IOException
+    static List<String> logCalls(final String file, final String signature) throws IOException
     {
         final String code = blank(new String(Files.readAllBytes(Paths.get(JAVA + file)), StandardCharsets.UTF_8));
         final int start = code.indexOf(signature);

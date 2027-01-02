@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import java.io.File;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 /**
  * KHANDAQ (0.2.57, SPEC-community part B): Khandaq Community, the official group of the app. Every profile joins
@@ -57,6 +58,19 @@ final class KhandaqCommunity
     private static final int PUBLIC_KEY_HEX_LENGTH = 64;
     /** A profile is told apart by the start of its public key, as the logs name it: never the whole key. */
     private static final int PROFILE_TAG_LENGTH = 8;
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a mark of the store that did not read (its database failed the read). It
+     * is never a mark that is not set: the app does not join by itself, a leave counts, the lift of the old mute waits
+     * and a new row starts as every group's; what the person or the group did is written all the same.
+     */
+    static final class MarkUnread extends RuntimeException
+    {
+        MarkUnread(final String why)
+        {
+            super(why);
+        }
+    }
 
     /** The profile's marks, and the group's own notification switch. */
     interface Store
@@ -223,6 +237,19 @@ final class KhandaqCommunity
         return connected && !autoJoinDone && !left && !alreadyInGroup;
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): whether the person left it, a mark that does not read counting so. */
+    static boolean leftOrUnread(final Store store)
+    {
+        try
+        {
+            return store.left();
+        }
+        catch (MarkUnread e)
+        {
+            return true;
+        }
+    }
+
     /**
      * Joins it through join when shouldAutoJoin says so, with the marks the store keeps. KHANDAQ (0.2.60): the group
      * comes with its sound on, as every group (the owner's rule, 2026-11-18); a group the app had already (an earlier
@@ -237,12 +264,30 @@ final class KhandaqCommunity
      */
     static boolean autoJoin(final Store store, final boolean connected, final boolean alreadyInGroup, final Join join)
     {
-        if (!shouldAutoJoin(connected, store.autoJoinDone(), store.left(), alreadyInGroup))
+        try
         {
+            if (!shouldAutoJoin(connected, store.autoJoinDone(), store.left(), alreadyInGroup))
+            {
+                return false;
+            }
+        }
+        catch (MarkUnread e)
+        {
+            // KHANDAQ (SYS-08): no join by itself on a mark that did not read; the next connection reads again.
             return false;
         }
         final boolean joined = join.join();
-        if (store.left())
+        boolean left;
+        try
+        {
+            left = store.left();
+        }
+        catch (MarkUnread e)
+        {
+            // KHANDAQ (SYS-08): a leave is only one the person made; the join is not taken back on a guess.
+            left = false;
+        }
+        if (left)
         {
             join.leaveAgain();
             return false;
@@ -259,20 +304,28 @@ final class KhandaqCommunity
      */
     static boolean restoreSoundOnce(final Store store)
     {
-        if (store.soundRestored())
+        final boolean liftsTheMute;
+        try
         {
+            if (store.soundRestored())
+            {
+                return false;
+            }
+            // KHANDAQ (sounds v2, 30.11): only a mute for good, the kind the auto-join left; never one for a time.
+            liftsTheMute = !store.left() && ChatMute.isForever(store.keptMutedUntil());
+        }
+        catch (MarkUnread e)
+        {
+            // KHANDAQ (SYS-08): it waits for the marks to read: nothing is lifted or marked done on a guess.
             return false;
         }
-        boolean unmuted = false;
-        // KHANDAQ (sounds v2, 30.11): only a mute for good, the kind the auto-join left; never one for a time.
-        if (!store.left() && ChatMute.isForever(store.keptMutedUntil()))
+        if (liftsTheMute)
         {
             store.unmute(CHAT_ID);
             store.keepMutedUntil(0L);
-            unmuted = true;
         }
         store.setSoundRestored();
-        return unmuted;
+        return liftsTheMute;
     }
 
     /**
@@ -281,7 +334,7 @@ final class KhandaqCommunity
      */
     static boolean noteGroupKept(final Store store, final boolean kept)
     {
-        if (!kept || store.autoJoinDone())
+        if (!kept || readAndSet(store::autoJoinDone))
         {
             return false;
         }
@@ -290,12 +343,28 @@ final class KhandaqCommunity
     }
 
     /**
+     * KHANDAQ (SYS-08): a mark read before a write of what the person or the group did, to skip a write that changes
+     * nothing; one that does not read is written over, as the write says what happened.
+     */
+    private static boolean readAndSet(final BooleanSupplier mark)
+    {
+        try
+        {
+            return mark.getAsBoolean();
+        }
+        catch (MarkUnread e)
+        {
+            return false;
+        }
+    }
+
+    /**
      * A group was left or deleted by the person: when it is Khandaq Community it is never joined by itself again,
      * however it was joined. True when that changed the store.
      */
     static boolean noteGroupLeft(final Store store, final String groupId)
     {
-        if (!isCommunity(groupId) || store.left())
+        if (!isCommunity(groupId) || readAndSet(store::left))
         {
             return false;
         }
@@ -310,7 +379,7 @@ final class KhandaqCommunity
      */
     static boolean noteRowDeleted(final Store store, final String groupId)
     {
-        if (!isCommunity(groupId) || (store.keptMutedUntil() == 0L))
+        if (!isCommunity(groupId) || readAndSet(() -> store.keptMutedUntil() == 0L))
         {
             return false;
         }
@@ -333,7 +402,16 @@ final class KhandaqCommunity
             return 0L;
         }
         // KHANDAQ (sounds v2, 30.11): the row takes the kept muted_until; one that has run out applies nothing.
-        final long kept = store.keptMutedUntil();
+        final long kept;
+        try
+        {
+            kept = store.keptMutedUntil();
+        }
+        catch (MarkUnread e)
+        {
+            // KHANDAQ (SYS-08): a switch that did not read: the row starts as every group's.
+            return 0L;
+        }
         return ChatMute.isMuted(kept, nowSec) ? kept : 0L;
     }
 
@@ -344,7 +422,7 @@ final class KhandaqCommunity
     static boolean noteSoundChoice(final Store store, final String groupId, final long mutedUntil)
     {
         final long kept = Math.max(0L, mutedUntil);
-        if (!isCommunity(groupId) || (store.keptMutedUntil() == kept))
+        if (!isCommunity(groupId) || readAndSet(() -> store.keptMutedUntil() == kept))
         {
             return false;
         }
@@ -386,12 +464,25 @@ final class KhandaqCommunity
      */
     static boolean noteGroupLetGo(final Store store)
     {
-        if (!store.autoJoinDone())
+        if (!setOrUnread(store::autoJoinDone))
         {
             return false;
         }
         store.clearAutoJoinDone();
         return true;
+    }
+
+    /** KHANDAQ (SYS-08): as readAndSet, for a write that takes a mark back: one that does not read is taken back. */
+    private static boolean setOrUnread(final BooleanSupplier mark)
+    {
+        try
+        {
+            return mark.getAsBoolean();
+        }
+        catch (MarkUnread e)
+        {
+            return true;
+        }
     }
 
     /**

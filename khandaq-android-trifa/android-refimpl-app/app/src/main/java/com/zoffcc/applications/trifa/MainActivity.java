@@ -6677,6 +6677,17 @@ public class MainActivity extends KqActivity
         final String friend_public_key__ = friend_public_key.substring(0, TOX_PUBLIC_KEY_SIZE * 2).toUpperCase();
         final String raw_message = (friend_request_message != null) ? friend_request_message : "";
 
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while the list of blocked keys does not read, the request waits
+        // unseen, and is judged again on the tox thread once it reads. One that still waits when the app closes comes
+        // again from toxcore after the next start.
+        if (AirBlockList.holdsUntilRead(() -> TrifaToxService.tox_thread_tasks.run("friend request",
+                () -> android_tox_callback_friend_request_cb_method(friend_public_key, friend_request_message,
+                                                                    length))))
+        {
+            Log.i(TAG, "friend_request: waits for the list of blocked keys to read");
+            return;
+        }
+
         // KHANDAQ (redesign, block): a request from a key blocked on this device is dropped as it lands,
         // the way Decline drops one: no card, no count, no notification, and nothing goes back.
         if (AirBlockList.isBlocked(friend_public_key__))

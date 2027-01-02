@@ -41,6 +41,13 @@ public class InMemoryOrma extends OrmaDatabase
      * what a read asks of the database.
      */
     public final List<String> groupMessageReads = Collections.synchronizedList(new ArrayList<>());
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while true, a read of TRIFADatabaseGlobalsNew does not go through, as
+     * sorm's on a database that fails: toList() gives none, count() 0, and toListOrFail() throws. Writes go through.
+     */
+    public volatile boolean globalsReadsFail = false;
+    /** KHANDAQ (SYS-08): as {@link #globalsReadsFail}, for the reads that ask for one of these keys (or patterns). */
+    public final java.util.Set<String> failingGlobals = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public InMemoryOrma()
     {
@@ -118,15 +125,50 @@ public class InMemoryOrma extends OrmaDatabase
             this.mode = mode;
         }
 
+        /** Whether this read is one that does not go through now (globalsReadsFail, failingGlobals). */
+        private boolean fails()
+        {
+            if (globalsReadsFail)
+            {
+                return true;
+            }
+            for (final OrmaBindvar bound : bind_where_vars)
+            {
+                if ((bound.value instanceof String) && failingGlobals.contains(bound.value))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         @Override
         public List<TRIFADatabaseGlobalsNew> toList()
         {
+            if (fails())
+            {
+                return new ArrayList<>();
+            }
+            return globals.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public List<TRIFADatabaseGlobalsNew> toListOrFail() throws java.sql.SQLException
+        {
+            if (fails())
+            {
+                throw new java.sql.SQLException("disk I/O error");
+            }
             return globals.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
         @Override
         public int count()
         {
+            if (fails())
+            {
+                return 0;
+            }
             return globals.select(mode, sql_where, bind_where_vars, "", "").size();
         }
 

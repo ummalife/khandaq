@@ -2279,6 +2279,77 @@ public class HelperGeneric
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a read of the profile's globals table that did not go through, or found
+     * no database open. It is never a row that is not there: what a store keeps stays as it is until it reads.
+     */
+    static final class GOptsUnread extends Exception
+    {
+        GOptsUnread(final String why)
+        {
+            super(why);
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the value of a row of the globals table; null only when the profile has
+     * no row of that key. A read that fails throws, where {@link #get_g_opts} says null for both: taken for no row, it
+     * let a store write what it had over what it could not read.
+     */
+    @Nullable
+    static String read_g_opts(final String key) throws GOptsUnread
+    {
+        final List<TRIFADatabaseGlobalsNew> rows = read_rows(key, false);
+        return rows.isEmpty() ? null : rows.get(0).value;
+    }
+
+    /**
+     * KHANDAQ (SYS-08): how long a store whose value did not read waits before a read of its own reads again (a badge,
+     * a row, a request that lands): a read that keeps failing is not made again for each of them. What the person asks
+     * for reads again at once. Not final only so that a unit test need not wait for it.
+     */
+    static volatile long g_opts_unread_pause_ms = 1_000L;
+
+    /** KHANDAQ (SYS-08): the rows whose keys match {@code like} (keyLike, its "_" escaped), as read_g_opts reads. */
+    static List<TRIFADatabaseGlobalsNew> read_g_opts_like(final String like) throws GOptsUnread
+    {
+        return read_rows(like, true);
+    }
+
+    private static List<TRIFADatabaseGlobalsNew> read_rows(final String key, final boolean like) throws GOptsUnread
+    {
+        final com.zoffcc.applications.sorm.OrmaDatabase db = orma;
+        if (db == null)
+        {
+            throw new GOptsUnread("no database is open");
+        }
+        try
+        {
+            final TRIFADatabaseGlobalsNew read = db.selectFromTRIFADatabaseGlobalsNew();
+            final List<TRIFADatabaseGlobalsNew> rows = (like ? read.keyLike(key) : read.keyEq(key)).toListOrFail();
+            if (rows == null)
+            {
+                throw new GOptsUnread("no rows came back");
+            }
+            return rows;
+        }
+        catch (java.sql.SQLException | RuntimeException e)
+        {
+            Log.i(TAG, "read_g_opts:EE:" + e.getClass().getSimpleName());
+            throw new GOptsUnread(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /**
+     * KHANDAQ (SYS-08): a value of {@code key} this version could not read, set aside under a key of its own,
+     * {@code key~kept-<Unix ms>}, before a change of the person is written over it. Nothing reads it back: it stays
+     * for a later version, or for a look by hand.
+     */
+    static void set_g_opts_aside(final String key, final String value)
+    {
+        set_g_opts(key + "~kept-" + System.currentTimeMillis(), value);
+    }
+
     static void set_g_opts(String key, String value)
     {
         try

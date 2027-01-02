@@ -98,9 +98,15 @@ public final class AirBlockedActivity extends AirScreenActivity
         final AirGlyphButton unblock = AirScreenKit.linkButton(this, getString(R.string.air_blocked_unblock),
                                                                R.drawable.kq_ic_lock_open);
         unblock.setOnClickListener(v -> {
-            if (AirBlockList.unblock(publicKey))
+            // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a list that does not read, read again now, is said so.
+            final AirBlockList.Unblocked done = AirBlockList.unblockByThePerson(publicKey);
+            if (done == AirBlockList.Unblocked.TAKEN_OFF)
             {
                 toast(R.string.air_blocked_unblocked);
+            }
+            else if (done == AirBlockList.Unblocked.NOT_READ)
+            {
+                toast(R.string.add_friend_failed_not_ready);
             }
         });
         final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(

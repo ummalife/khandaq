@@ -591,8 +591,9 @@ public class KhandaqCommunityTest
     public void the_join_is_the_join_by_chat_id_with_the_profile_name_and_no_password()
     {
         final String auto = read(JAVA + "CommunityAutoJoin.java");
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a leave mark that does not read stops the join too.
         assertTrue(bare(auto).contains("HelperGroup.join_public_group_by_id(KhandaqCommunity.CHAT_ID,null,false,null,"
-                                       + "()->sessionGoesOn(session)&&!store.left())"));
+                                       + "()->sessionGoesOn(session)&&!KhandaqCommunity.leftOrUnread(store))"));
         // A stand-in identity (#244) joins nothing.
         assertTrue(bare(method(auto, JOIN_IF_DUE)).contains("MainActivity.identity_load_blocked"));
         // KHANDAQ (0.2.60): the lift of an earlier mute turns the group's own switch, the one its dossier turns; the
@@ -660,7 +661,7 @@ public class KhandaqCommunityTest
                            .contains("returngroup_db_row_exists(group_identifier)&&!is_group_we_left(group_identifier)"
                                      + "&&!CommunityAutoJoin.leftByThePerson(group_identifier);"));
         assertTrue(bare(method(read(JAVA + "CommunityAutoJoin.java"), "static boolean leftByThePerson(final String groupId)"))
-                           .contains("return(store!=null)&&store.left();"));
+                           .contains("return(store!=null)&&KhandaqCommunity.leftOrUnread(store);"));
 
         // KHANDAQ (parity GRP-05): the retry of the refusals (GroupRefusals.retryDue) asks it at each try, and forgets a
         // group it says no for, before it would reconnect it.

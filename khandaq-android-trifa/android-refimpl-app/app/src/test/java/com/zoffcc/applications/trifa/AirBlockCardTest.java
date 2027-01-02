@@ -8,7 +8,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (redesign v2, C08): Block, asked from a contact's dossier, is the kit's block card: their tile over the
  * question, the verb with the ban glyph in the danger colour, Cancel under it. The words and what Block does are
- * unchanged: the key goes on the list first, its request goes, then the contact the way Remove takes it.
+ * unchanged: the key goes on the list first, its request goes, then the contact the way Remove takes it; a list
+ * that does not read (docs/KEEP-HISTORY.md, SYS-08) blocks no one and takes nothing.
  */
 public class AirBlockCardTest
 {
@@ -57,7 +58,9 @@ public class AirBlockCardTest
                                   + "activity.getString(R.string.air_dossier_block_message), "
                                   + "activity.getString(R.string.air_dossier_block), "
                                   + "R.drawable.kq_ic_ban, true, () -> {"));
-        final int list = block.indexOf("AirBlockList.block(key, System.currentTimeMillis());");
+        // KHANDAQ (SYS-08): all or nothing: a list that does not read blocks no one, and nothing goes.
+        final int list = block.indexOf("if (!AirBlockList.block(key, System.currentTimeMillis())) "
+                                       + "{ toast(R.string.add_friend_failed_not_ready); return; }");
         final int request = block.indexOf("AirRequestStore.remove(key);");
         final int remove = block.indexOf("removeContact(key);");
         assertTrue(list > 0 && request > list && remove > request);

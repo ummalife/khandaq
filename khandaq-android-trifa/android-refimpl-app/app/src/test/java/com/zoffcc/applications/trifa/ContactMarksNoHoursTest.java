@@ -47,7 +47,7 @@ public class ContactMarksNoHoursTest
         assertFalse(marks.contains("FIELD_HOURS"));
         assertFalse(marks.contains("static Set<Long> hours("));
         assertTrue(marks.contains("static long verifiedMs("));
-        assertTrue(marks.contains("static void setVerified("));
+        assertTrue(marks.contains("static boolean setVerified("));
         assertTrue(marks.contains("static void forget("));
 
         assertFalse(ChatPinsTest.read(JAVA + "TrifaToxService.java").contains("AirContactMarks."));

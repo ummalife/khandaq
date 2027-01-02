@@ -56,6 +56,11 @@ public class AutoDeleteDebugReceiver extends BroadcastReceiver
                                                                      seconds, false);
                 Log.i(TAG, "set " + seconds + " s: line=" + o.line + " sends=" + o.sends + " held=" + o.held);
             }
+            catch (AutoDeleteBook.NotRead e)
+            {
+                // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a timer that does not read is not changed.
+                Log.i(TAG, "refused: the timer did not read");
+            }
             finally
             {
                 result.finish();

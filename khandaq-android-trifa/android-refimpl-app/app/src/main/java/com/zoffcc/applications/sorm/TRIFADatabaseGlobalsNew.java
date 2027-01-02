@@ -9,6 +9,7 @@ import com.zoffcc.applications.sorm.Log;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -127,6 +128,41 @@ public class TRIFADatabaseGlobalsNew
             }
         }
 
+        return list;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the rows as {@link #toList} reads them, on the same connection
+     * (prepare_read), with a read that fails thrown. toList() gives what it had by then, none or some, and count() 0:
+     * a row that did not read was taken for a row that is not there (HelperGeneric.read_g_opts).
+     */
+    public List<TRIFADatabaseGlobalsNew> toListOrFail() throws SQLException
+    {
+        final List<TRIFADatabaseGlobalsNew> list = new ArrayList<>();
+        final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
+        log_bindvars_where(sql, bind_where_count, bind_where_vars);
+        try (PreparedStatement statement = prepare_read(sql))
+        {
+            if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
+            {
+                throw new SQLException("the values of the read were not bound");
+            }
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    final TRIFADatabaseGlobalsNew out = new TRIFADatabaseGlobalsNew();
+                    out.key = rs.getString("key");
+                    out.value = rs.getString("value");
+                    list.add(out);
+                }
+            }
+        }
+        catch (RuntimeException e)
+        {
+            // No connection (sqldb null) or a driver that fails unchecked: a read that did not go through all the same.
+            throw new SQLException(e);
+        }
         return list;
     }
 

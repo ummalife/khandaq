@@ -11,12 +11,15 @@ import com.google.gson.JsonParser;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+
+import androidx.annotation.Nullable;
 
 /**
  * What the conversation screen remembers that the Tox profile and its history do not: when a contact's key was
@@ -33,13 +36,20 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>Calls may come from any thread. Writes are coalesced and reach the database on one background thread; listeners
  * hear on the main thread.
+ *
+ * <p>KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): marks that do not read (their database fails the read) are never taken for
+ * none, and nothing is written over them. Verify and its undo read them again at once and are refused while they still
+ * do not read; a contact removed meanwhile is forgotten once they read; the writer reads them again by itself. A value
+ * this version cannot read verifies no one and stays as it is until a change is written, which sets it aside under a
+ * key of its own first.
  */
 final class AirContactMarks
 {
     private static final String TAG = "trifa.AirMarks";
 
     static final String OPTS_KEY = "air_contact_marks";
-    private static final long WRITE_DELAY_MS = 2_000L;
+    /** Not final only so that a unit test need not wait for the write. */
+    static volatile long writeDelayMs = 2_000L;
 
     private static final String FIELD_VERIFIED_MS = "verified_ms";
 
@@ -75,53 +85,98 @@ final class AirContactMarks
     private static boolean writePending = false;
     private static Handler mainHandler = null;
 
+    /** KHANDAQ (SYS-08): at most this many contacts removed wait for the marks to read. */
+    private static final int FORGETS_MOST = 1000;
+    /** KHANDAQ (SYS-08): the longest pause of the writer between two reads again of marks that do not read. */
+    private static final long RETRY_LONGEST_MS = 60_000L;
+    /**
+     * KHANDAQ (SYS-08): the database whose marks did not read, and when (System.nanoTime): a read not asked for by the
+     * person waits out HelperGeneric.g_opts_unread_pause_ms after it. Null while they read. Under LOCK, as all below.
+     */
+    private static Object unreadSource = null;
+    private static long unreadAtNs = 0L;
+    /** KHANDAQ (SYS-08): a value of the database cacheSource this version cannot read; set aside at the next write. */
+    private static String unreadable = null;
+    /** KHANDAQ (SYS-08): the contacts (hashed keys) removed while the marks of forgetSource did not read. */
+    private static final LinkedHashSet<String> FORGETS = new LinkedHashSet<>();
+    private static Object forgetSource = null;
+    /** KHANDAQ (SYS-08): the database the writer reads again for, and its next pause. */
+    private static Object retrySource = null;
+    private static long retryDelayMs = 0L;
+
     private AirContactMarks()
     {
     }
 
     // ---- the dossier ----
 
-    /** When the key was verified, 0 when it was not. */
+    /** When the key was verified, 0 when it was not. KHANDAQ (SYS-08): 0 too while the marks do not read. */
     static long verifiedMs(final String publicKey)
     {
         synchronized (LOCK)
         {
-            final Map<String, Contact> current = loadedLocked();
+            final Map<String, Contact> current = loadedLocked(false);
             final Contact contact = current == null ? null : current.get(hashedKey(publicKey));
             return contact == null ? 0L : contact.verifiedMs;
         }
     }
 
-    /** {@code whenMs} 0 takes the mark back. */
-    static void setVerified(final String publicKey, final long whenMs)
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): verifiedMs for a backup, read now; marks that do not read throw. */
+    static long verifiedMsOrFail(final String publicKey) throws HelperGeneric.GOptsUnread
+    {
+        synchronized (LOCK)
+        {
+            final Map<String, Contact> current = loadedLocked(true);
+            if (current == null)
+            {
+                throw new HelperGeneric.GOptsUnread("the marks of verified keys did not read");
+            }
+            final Contact contact = current.get(hashedKey(publicKey));
+            return contact == null ? 0L : contact.verifiedMs;
+        }
+    }
+
+    /**
+     * {@code whenMs} 0 takes the mark back. False when nothing was changed: no key, or no profile open. KHANDAQ
+     * (SYS-08): false too when the marks do not read, read again now: nothing is written then.
+     */
+    static boolean setVerified(final String publicKey, final long whenMs)
     {
         final String key = hashedKey(publicKey);
         if (key.isEmpty())
         {
-            return;
+            return false;
         }
         synchronized (LOCK)
         {
-            final Map<String, Contact> current = loadedLocked();
+            final Map<String, Contact> current = loadedLocked(true);
             if (current == null)
             {
-                return;
+                return false;
             }
             cache = withVerified(current, key, whenMs);
         }
         scheduleWrite();
         notifyListeners();
+        return true;
     }
 
-    /** Forgets everything about a contact, when the contact itself is removed. */
+    /**
+     * Forgets everything about a contact, when the contact itself is removed. KHANDAQ (SYS-08): while the marks do not
+     * read, the contact is forgotten once they read.
+     */
     static void forget(final String publicKey)
     {
         final String key = hashedKey(publicKey);
         boolean save = false;
         synchronized (LOCK)
         {
-            final Map<String, Contact> current = loadedLocked();
-            if (current != null && current.containsKey(key))
+            final Map<String, Contact> current = loadedLocked(false);
+            if (current == null)
+            {
+                waitForgetLocked(key);
+            }
+            else if (current.containsKey(key))
             {
                 final Map<String, Contact> next = new HashMap<>(current);
                 next.remove(key);
@@ -151,39 +206,134 @@ final class AirContactMarks
 
     // ---- storage ----
 
-    /** The marks of the open profile, read the first time; null while no database is open. */
-    private static Map<String, Contact> loadedLocked()
+    /**
+     * The marks of the open profile, read the first time; null while no database is open. KHANDAQ (SYS-08): null too
+     * while they do not read; nothing is kept for them then, and the next access reads again, one not asked for by the
+     * person ({@code now} false) once the pause after the read that failed is over.
+     */
+    @Nullable
+    private static Map<String, Contact> loadedLocked(final boolean now)
     {
         final Object source = TrifaToxService.orma;
         if (source == null)
         {
             return null;
         }
-        if (cache == null || cacheSource != source)
+        if (cache != null && cacheSource == source)
         {
-            Map<String, Contact> read;
-            boolean rewrite = false;
-            try
-            {
-                final String stored = HelperGeneric.get_g_opts(OPTS_KEY);
-                read = decode(stored);
-                // A value of an older version holds more than these marks (the hours online): it goes now.
-                rewrite = stored != null && !stored.trim().isEmpty()
+            return cache;
+        }
+        if (!now && unreadSource == source
+            && System.nanoTime() - unreadAtNs < TimeUnit.MILLISECONDS.toNanos(HelperGeneric.g_opts_unread_pause_ms))
+        {
+            return null;
+        }
+        final String stored;
+        try
+        {
+            stored = HelperGeneric.read_g_opts(OPTS_KEY);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            Log.i(TAG, "load: the marks do not read, kept as they are");
+            unreadSource = source;
+            unreadAtNs = System.nanoTime();
+            retryLocked(source);
+            return null;
+        }
+        final boolean wasUnread = unreadSource == source;
+        unreadSource = null;
+        retrySource = null;
+        final boolean readable = readable(stored);
+        unreadable = readable ? null : stored;
+        final Map<String, Contact> read = decode(stored);
+        // A value of an older version holds more than these marks (the hours online): it goes now. One this version
+        // cannot read stays as it is until a mark is changed.
+        boolean rewrite = readable && stored != null && !stored.trim().isEmpty()
                           && !stored.equals(read.isEmpty() ? null : encode(read));
-            }
-            catch (Exception e)
+        if (forgetSource == source)
+        {
+            for (final String key : FORGETS)
             {
-                Log.i(TAG, "load:EE:" + e.getMessage());
-                read = new HashMap<>();
-            }
-            cache = read;
-            cacheSource = source;
-            if (rewrite)
-            {
-                scheduleWrite();
+                rewrite |= read.remove(key) != null;
             }
         }
+        FORGETS.clear();
+        forgetSource = null;
+        cache = read;
+        cacheSource = source;
+        if (rewrite)
+        {
+            scheduleWrite();
+        }
+        if (wasUnread)
+        {
+            notifyListeners();
+        }
         return cache;
+    }
+
+    /** KHANDAQ (SYS-08): the contact is forgotten once the marks of the open database read. Under LOCK. */
+    private static void waitForgetLocked(final String key)
+    {
+        final Object source = TrifaToxService.orma;
+        if (source == null || key.isEmpty())
+        {
+            return;
+        }
+        if (forgetSource != source)
+        {
+            FORGETS.clear();
+            forgetSource = source;
+        }
+        if (FORGETS.size() < FORGETS_MOST)
+        {
+            FORGETS.add(key);
+        }
+    }
+
+    /**
+     * KHANDAQ (SYS-08): the writer reads the marks of {@code source} again by itself while they do not read and that
+     * database is open, after a pause of HelperGeneric.g_opts_unread_pause_ms (1 ms at least), doubled each time, a
+     * minute at most. Under LOCK.
+     */
+    private static void retryLocked(final Object source)
+    {
+        if (retrySource == source)
+        {
+            return;
+        }
+        retrySource = source;
+        retryDelayMs = Math.max(1L, HelperGeneric.g_opts_unread_pause_ms);
+        planRetryLocked(source);
+    }
+
+    private static void planRetryLocked(final Object source)
+    {
+        final long delay = retryDelayMs;
+        retryDelayMs = Math.min(RETRY_LONGEST_MS, delay * 2L);
+        writer().schedule(() -> {
+            synchronized (LOCK)
+            {
+                if (retrySource != source)
+                {
+                    return;
+                }
+                if (TrifaToxService.orma != source)
+                {
+                    retrySource = null;
+                    return;
+                }
+                if (loadedLocked(true) == null)
+                {
+                    planRetryLocked(source);
+                }
+                else
+                {
+                    retrySource = null;
+                }
+            }
+        }, delay, TimeUnit.MILLISECONDS);
     }
 
     /** Takes LOCK itself (reentrant), so loadedLocked may call it. */
@@ -197,6 +347,15 @@ final class AirContactMarks
                 return;
             }
             writePending = true;
+            executor = writer();
+        }
+        executor.schedule(AirContactMarks::writeNow, writeDelayMs, TimeUnit.MILLISECONDS);
+    }
+
+    private static ScheduledExecutorService writer()
+    {
+        synchronized (LOCK)
+        {
             if (writer == null)
             {
                 writer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -205,15 +364,22 @@ final class AirContactMarks
                     return thread;
                 });
             }
-            executor = writer;
+            return writer;
         }
-        executor.schedule(AirContactMarks::writeNow, WRITE_DELAY_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /** For a unit test: returns once what the writer thread was given until now has run (writeDelayMs 0). */
+    static void awaitWritesForTest() throws Exception
+    {
+        writer().schedule(() -> {
+        }, 0L, TimeUnit.MILLISECONDS).get(20, TimeUnit.SECONDS);
     }
 
     private static void writeNow()
     {
         final String json;
         final Object source;
+        final String aside;
         synchronized (LOCK)
         {
             writePending = false;
@@ -223,12 +389,19 @@ final class AirContactMarks
             }
             source = cacheSource;
             json = cache.isEmpty() ? null : encode(cache);
+            aside = unreadable;
+            unreadable = null;
         }
         try
         {
             if (TrifaToxService.orma != source)
             {
                 return;
+            }
+            if (aside != null)
+            {
+                // KHANDAQ (SYS-08): a value this version could not read goes under a key of its own first.
+                HelperGeneric.set_g_opts_aside(OPTS_KEY, aside);
             }
             if (json == null)
             {
@@ -322,6 +495,23 @@ final class AirContactMarks
             root.add(entry.getKey(), contact);
         }
         return root.toString();
+    }
+
+    /** KHANDAQ (SYS-08): whether this version reads a stored value: none, or a JSON object. */
+    static boolean readable(@Nullable final String json)
+    {
+        if (json == null || json.trim().isEmpty())
+        {
+            return true;
+        }
+        try
+        {
+            return JsonParser.parseString(json).isJsonObject();
+        }
+        catch (RuntimeException e)
+        {
+            return false;
+        }
     }
 
     /**

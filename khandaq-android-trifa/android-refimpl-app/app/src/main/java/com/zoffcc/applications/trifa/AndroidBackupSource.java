@@ -109,18 +109,28 @@ final class AndroidBackupSource implements BackupExport.Source
         }
     }
 
-    /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default auto-delete timer of new chats. */
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default auto-delete timer of new chats. KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): one that does not read fails the backup, as every read of the settings below.
+     */
     @Override
     public long autoDeleteDefault()
     {
-        return AutoDeleteFriend.defaultPeriod();
+        return AutoDeleteFriend.defaultPeriodOrFail();
     }
 
     /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community, in this profile. */
     @Override
     public boolean communityHintSeen()
     {
-        return CommunityAutoJoin.hintSeen();
+        try
+        {
+            return CommunityAutoJoin.hintSeenOrFail();
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            throw new IllegalStateException("the mark of Got it did not read", e);
+        }
     }
 
     /** KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9): who sees that the person is online, once it was changed. */
@@ -133,8 +143,17 @@ final class AndroidBackupSource implements BackupExport.Source
     @Override
     public List<String> blocked()
     {
+        final List<AirBlockList.Entry> entries;
+        try
+        {
+            entries = AirBlockList.snapshotOrFail();
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            throw new IllegalStateException("the blocked keys did not read", e);
+        }
         final List<String> keys = new ArrayList<>();
-        for (final AirBlockList.Entry entry : AirBlockList.snapshot())
+        for (final AirBlockList.Entry entry : entries)
         {
             final String key = upperKey(entry.publicKey);
             if (key != null && !keys.contains(key))
@@ -270,7 +289,15 @@ final class AndroidBackupSource implements BackupExport.Source
             h.put("chat", "person");
             h.put("key", key);
             putText(h, "alias", friend.alias_name, BackupContent.NAME_MAX);
-            final long verified = AirContactMarks.verifiedMs(key);
+            final long verified;
+            try
+            {
+                verified = AirContactMarks.verifiedMsOrFail(key);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                throw new IllegalStateException("the marks of verified keys did not read", e);
+            }
             if (verified > 0)
             {
                 h.put("verified", verified);
@@ -289,7 +316,7 @@ final class AndroidBackupSource implements BackupExport.Source
             putText(h, "draft", ChatDraftHelper.load_friend_draft(friend.tox_public_key_string),
                     BackupContent.TEXT_MAX);
             // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timer of the chat, with the changes kept for it.
-            final List<Object> autoDelete = AutoDeleteBook.toBackup(AutoDeleteFriend.held(key), key);
+            final List<Object> autoDelete = AutoDeleteBook.toBackup(AutoDeleteFriend.heldOrFail(key), key);
             if (autoDelete != null)
             {
                 h.put("autoDelete", autoDelete);
@@ -540,7 +567,7 @@ final class AndroidBackupSource implements BackupExport.Source
             // KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of its topics; General's is "draft".
             putTopicDrafts(h, ChatDraftHelper.topic_drafts_of(gid));
             // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): our own auto-delete timer in the group.
-            final long own = AutoDeleteGroup.ownPeriod(gid);
+            final long own = AutoDeleteGroup.ownPeriodOrFail(gid);
             if (own > 0)
             {
                 h.put("autoDeleteOwn", own);

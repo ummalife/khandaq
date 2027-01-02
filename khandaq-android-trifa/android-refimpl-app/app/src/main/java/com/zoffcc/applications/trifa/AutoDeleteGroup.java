@@ -302,16 +302,40 @@ final class AutoDeleteGroup
         return groupId == null || groupId.length() != KEY_HEX || KhandaqCommunity.isCommunity(groupId);
     }
 
-    /** Our own period in the group, 0 for off. */
+    /** Our own period in the group, 0 for off. KHANDAQ (SYS-08): 0 too while it does not read. */
     static long ownPeriod(@Nullable final String groupId)
     {
         if (noTimer(groupId))
         {
             return 0L;
         }
+        try
+        {
+            return ownPeriodRead(groupId, false);
+        }
+        catch (AutoDeleteBook.NotRead e)
+        {
+            return 0L;
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): ownPeriod for a backup, read now; a timer that does not read throws
+     * AutoDeleteBook.NotRead.
+     */
+    static long ownPeriodOrFail(@Nullable final String groupId)
+    {
+        return noTimer(groupId) ? 0L : ownPeriodRead(groupId, true);
+    }
+
+    /** KHANDAQ (SYS-08): our own period, read now ({@code now}) or past the pause; unread, it throws NotRead. */
+    private static long ownPeriodRead(final String groupId, final boolean now)
+    {
         synchronized (AutoDeleteFriend.LOCK)
         {
-            return AutoDeleteBook.decodeOwn(AutoDeleteFriend.store.timer(AutoDeleteBook.groupChat(groupId)));
+            final String chat = AutoDeleteBook.groupChat(groupId);
+            return AutoDeleteBook.decodeOwn(now ? AutoDeleteFriend.store.timerNow(chat)
+                                                : AutoDeleteFriend.store.timer(chat));
         }
     }
 
@@ -329,7 +353,8 @@ final class AutoDeleteGroup
     /**
      * A change of our own timer made here (the row of the group, Apply to chats, the default, the debug hook): it
      * applies to the messages we send from now on, the service line stands on this device only, nothing goes. The key
-     * of the line, or null when nothing changed.
+     * of the line, or null when nothing changed. KHANDAQ (SYS-08): a timer that does not read, read again now, throws
+     * AutoDeleteBook.NotRead: nothing is kept and no line stands.
      */
     @Nullable
     static String setOwn(final String groupId, final long period, final boolean byDefault)
@@ -342,7 +367,8 @@ final class AutoDeleteGroup
         synchronized (AutoDeleteFriend.LOCK)
         {
             final String chat = AutoDeleteBook.groupChat(groupId);
-            line = AutoDelete.ownLine(AutoDeleteBook.decodeOwn(AutoDeleteFriend.store.timer(chat)), period, byDefault);
+            line = AutoDelete.ownLine(AutoDeleteBook.decodeOwn(AutoDeleteFriend.store.timerNow(chat)), period,
+                                      byDefault);
             if (line == null)
             {
                 return null;
@@ -360,15 +386,23 @@ final class AutoDeleteGroup
         return line;
     }
 
-    /** A group this device created or joined (one it did not hold) begins with the default timer as our own. */
+    /**
+     * A group this device created or joined (one it did not hold) begins with the default timer as our own. KHANDAQ
+     * (SYS-08): while the default or our own timer does not read, it waits, and begins once they read.
+     */
     static void beginsWithDefault(final String groupId)
     {
         try
         {
             if (!noTimer(groupId))
             {
-                beginsWith(groupId, AutoDeleteFriend.defaultPeriod());
+                beginsWith(groupId, AutoDeleteFriend.defaultPeriodOrFail());
             }
+        }
+        catch (AutoDeleteBook.NotRead e)
+        {
+            AutoDeleteFriend.waitForTimer(AutoDeleteBook.groupChat(groupId), "default",
+                                          () -> beginsWithDefault(groupId));
         }
         catch (Exception e)
         {
@@ -726,7 +760,17 @@ final class AutoDeleteGroup
                 {
                     return;
                 }
-                final long period = ownPeriod(m.group_identifier);
+                final long period;
+                try
+                {
+                    period = ownPeriodRead(m.group_identifier, false);
+                }
+                catch (AutoDeleteBook.NotRead e)
+                {
+                    // KHANDAQ (SYS-08): its end, and the packet of a text that has its id, wait for our own timer.
+                    AutoDeleteFriend.waitForTimer(chat, "row:" + rowId, () -> inserted(m, rowId));
+                    return;
+                }
                 if (period == 0)
                 {
                     return;

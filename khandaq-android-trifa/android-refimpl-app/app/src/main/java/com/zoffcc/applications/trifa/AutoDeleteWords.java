@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
@@ -186,11 +187,22 @@ final class AutoDeleteWords
      * Privacy: the picker of forwards (MSG-24) with several chosen at once, of the chats with a person and the groups
      * where this device may have a timer (no Saved Messages, no Khandaq Community, no group left; a group where we are
      * an observer dimmed, Read only). Apply makes the default the timer of each chat with a person chosen and our own
-     * timer in each group chosen, as a change made in its row: not marked default.
+     * timer in each group chosen, as a change made in its row: not marked default. KHANDAQ (docs/KEEP-HISTORY.md,
+     * SYS-08): a default that does not read goes to no chat, and a chat whose timer does not read keeps it; both are
+     * said with the line of a messenger still loading.
      */
     static void applyToChats(final Context context)
     {
-        final long period = AutoDeleteFriend.defaultPeriod();
+        final long period;
+        try
+        {
+            period = AutoDeleteFriend.defaultPeriodOrFail();
+        }
+        catch (AutoDeleteBook.NotRead e)
+        {
+            notReady(context);
+            return;
+        }
         AirForwardPicker.pickFor(context, context.getString(R.string.air_autodelete_apply), AutoDeleteWords::takesTimer,
                                  id -> observerIn(id) ? context.getString(R.string.air_forward_read_only) : "",
                                  context.getString(R.string.air_theme_apply), (chats, comment) -> {
@@ -199,8 +211,20 @@ final class AutoDeleteWords
                     {
                         ids.add(chat.id);
                     }
-                    new Thread(() -> apply(ids, period), "kq-autodelete-apply").start();
+                    new Thread(() -> {
+                        if (apply(ids, period) > 0)
+                        {
+                            notReady(context);
+                        }
+                    }, "kq-autodelete-apply").start();
                 }, null);
+    }
+
+    /** KHANDAQ (SYS-08): the line that a setting did not read, from any thread. */
+    static void notReady(final Context context)
+    {
+        ToastGate.show(context.getApplicationContext(), context.getText(R.string.add_friend_failed_not_ready),
+                       Toast.LENGTH_SHORT, ToastGate.Keep.LIFE);
     }
 
     /** Whether a row of the chat list may take a timer here: a person's chat, or a group but Khandaq Community. */
@@ -228,22 +252,34 @@ final class AutoDeleteWords
         }
     }
 
-    /** The period made the timer of each chat by its id of the chat list ("f:" key, "g:" group id), as its row does. */
-    static void apply(final List<String> chatIds, final long period)
+    /**
+     * The period made the timer of each chat by its id of the chat list ("f:" key, "g:" group id), as its row does.
+     * KHANDAQ (SYS-08): a chat whose timer does not read keeps it; the number of such chats.
+     */
+    static int apply(final List<String> chatIds, final long period)
     {
+        int refused = 0;
         for (final String id : chatIds)
         {
-            if (id.startsWith(AirRepository.FRIEND_PREFIX))
+            try
             {
-                AutoDeleteFriend.change(id.substring(AirRepository.FRIEND_PREFIX.length())
-                                          .toUpperCase(java.util.Locale.ROOT), period, false);
+                if (id.startsWith(AirRepository.FRIEND_PREFIX))
+                {
+                    AutoDeleteFriend.change(id.substring(AirRepository.FRIEND_PREFIX.length())
+                                              .toUpperCase(java.util.Locale.ROOT), period, false);
+                }
+                else if (id.startsWith(AirRepository.GROUP_PREFIX))
+                {
+                    AutoDeleteGroup.setOwn(id.substring(AirRepository.GROUP_PREFIX.length())
+                                             .toLowerCase(java.util.Locale.ROOT), period, false);
+                }
             }
-            else if (id.startsWith(AirRepository.GROUP_PREFIX))
+            catch (AutoDeleteBook.NotRead e)
             {
-                AutoDeleteGroup.setOwn(id.substring(AirRepository.GROUP_PREFIX.length())
-                                         .toLowerCase(java.util.Locale.ROOT), period, false);
+                refused++;
             }
         }
+        return refused;
     }
 
 }

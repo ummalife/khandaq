@@ -154,4 +154,27 @@ public class DeleteProfileTest
         assertEquals("the key is gone from memory", "", key);
         assertEquals("nothing starts Tox by itself meanwhile", StartGate.Row.ERASING, row);
     }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): with the flag of the wipe stands the mark that the token the profile gave
+     * out goes before any other is given out (PushOff), when the process ends.
+     */
+    @Test
+    public void with_the_flag_of_the_wipe_the_token_of_the_profile_is_marked_to_go_first() throws IOException
+    {
+        profile();
+        final Activity you = screens.build(YouScreen.class).setup().get();
+        final boolean[] marked = new boolean[1];
+        ProfileDetailsActivity.logOut = () -> {
+        };
+        ProfileDetailsActivity.exit = () -> {
+            flagged = prefs.getBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, false);
+            marked[0] = PushOff.deleteFirstMarked(Spaces.devicePreferences(app));
+        };
+
+        ProfileDetailsActivity.wipeProfile(you);
+
+        assertTrue(flagged);
+        assertTrue("the token of the profile marked to go first", marked[0]);
+    }
 }

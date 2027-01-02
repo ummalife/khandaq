@@ -1166,6 +1166,15 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   the profile is set aside, what it holds is in no store of the app. Delete profile and Erase everything take the
   pins and the state of the chats of the profile in use, that mark, and the notification channels of the chats
   with a sound of their own, every chat's; a profile set aside keeps its pins and its state in its profile.json.
+  What the profile left outside its folders goes as well (level H1c of docs/KEEP-HISTORY.md, 02.01.2027): Delete
+  profile and Erase everything take the notifications of the main space, which name its chats and show the words of
+  their messages (those of the second space stay, under tags of their own), the crash files, whose log of the app's
+  process named its contacts and which no profile marks as its own, and the plain copies of the files it sent
+  (`outgoing`). Delete profile leaves those copies while a profile is set aside, whose messages may point to its own
+  copies in the same folder; Erase everything takes them whatever its delete of the profiles set aside left, with the
+  link that waits for sign-in, but not the mark that Play was asked for the link of the install, so that link does
+  not come a second time. A profile set aside takes the notifications of the main space away too, and the temporary
+  plain copies of its files (`tmpdir`), which before stayed until a profile started.
   The flag of Delete profile
   goes last, so a start cut short in the middle deletes the rest at the next start; a wipe that an exception stops,
   or a file the system refuses to delete, takes the flag all the same, since a flag kept there would delete the

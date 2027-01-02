@@ -437,6 +437,9 @@ Invariants every client MUST keep (and test):
   all kinds; Android after `orma` exists **and** `!AppLockHelper.isGateUp` (AppLockHelper.java:233),
   from both `MainActivity.onCreateContinue` (:900) and `onResume` (:3865-3889); desktop
   `Nexus::showLogin` accepted (nexus.cpp:233-236) and `showMainGUI` (:338-342).
+- Erase everything empties the slot (Android, level H1c of docs/KEEP-HISTORY.md, 02.01.2027): the
+  link came for the profile it erases. The mark that Install Referrer was asked (9.1) stays, so the
+  link of the install does not come a second time. Delete profile does not empty it.
 
 ## 9. Deferred links: after installing
 

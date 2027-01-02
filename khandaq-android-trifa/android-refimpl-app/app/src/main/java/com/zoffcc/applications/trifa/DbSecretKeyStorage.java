@@ -778,6 +778,12 @@ public final class DbSecretKeyStorage
                     .remove(CreateProfileActivity.PREF_ONBOARDING_DISPLAY_NAME)
                     .remove(AirFirstPhoto.PREF_PENDING)
                     .remove(PREFS_PROFILE_NAME)
+                    // KHANDAQ (docs/KEEP-HISTORY.md, level F, 02.01.2027): two more of the profile's own records, which
+                    // a set aside takes with it (KeptProfiles.carried) and a delete left. The next profile read them
+                    // as its own: back from level 2, one with a password got an automatic key (restoreDeviceCopies),
+                    // and a start said once that a change of the password had stopped (consumeRekeyAbortedFlag).
+                    .remove(PREFS_LEVEL2_AUTO_KEY)
+                    .remove(PREFS_REKEY_ABORTED)
                     // The app lock guarded the deleted profile. Kept, it locked the new profile behind a
                     // PIN that whoever made it may not know, and the PIN screen has no way out.
                     .remove(AppLockHelper.PREF_ENABLED)

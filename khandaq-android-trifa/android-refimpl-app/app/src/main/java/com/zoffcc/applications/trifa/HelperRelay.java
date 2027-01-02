@@ -414,6 +414,13 @@ public class HelperRelay
             TRIFAGlobals.global_notification_token = null;
             return;
         }
+        if (PushOff.deleteFirst)
+        {
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1c): nor while the token of a profile deleted or erased is still to go,
+            // which a profile set aside and opened again may have stored (PushOff).
+            TRIFAGlobals.global_notification_token = null;
+            return;
+        }
         if (TRIFAGlobals.global_notification_token == null)
         {
             final String stored = own_push_token_stored();
@@ -546,6 +553,12 @@ public class HelperRelay
             // KHANDAQ (SEC-05): at Off none is kept or given out; leaving Off gives the next (PushOff).
             return;
         }
+        if (PushOff.deleteFirst)
+        {
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1c): the token of a profile deleted or erased is still to go: none is
+            // kept or given out until it went, and then the next comes (PushOff).
+            return;
+        }
         final String normalized = PushUrlValidator.normalizeOwnToken(token);
         if (normalized == null)
         {
@@ -615,9 +628,10 @@ public class HelperRelay
 
     static boolean have_own_pushurl()
     {
-        if (PushOff.off)
+        if (PushOff.off || PushOff.deleteFirst)
         {
             // KHANDAQ (SEC-05): at Off this phone has no address to show; one kept from before is never given.
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1c): nor while the token of a profile deleted or erased is still to go.
             return false;
         }
         try

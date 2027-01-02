@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.TextUtils;
@@ -393,8 +394,10 @@ public class AppLockHelper
         final boolean marked;
         try
         {
-            marked = Spaces.devicePreferences(c).edit().clear()
-                                      .putBoolean(PREF_ERASE_PENDING, true).commit();
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1c): with the marker, the mark that the push token goes before any is
+            // given out again (PushOff).
+            marked = PushOff.markDeleteFirst(Spaces.devicePreferences(c).edit().clear()
+                                                     .putBoolean(PREF_ERASE_PENDING, true)).commit();
         }
         catch (Exception e)
         {
@@ -426,8 +429,8 @@ public class AppLockHelper
      * profiles set aside (KeptProfiles, docs/KEEP-HISTORY.md), then the profile with its files, keys and chat wallpaper
      * photos (wipeUserProfile, which takes the lock again in case the first step was cut short, and the keys of the
      * Keystore once none is set aside), then the plain copies of the files sent and the link that waits, then the
-     * default preferences cleared once more, the marker with them, last. A start that finds the marker runs it again,
-     * whatever stopped the last one.
+     * default preferences cleared once more, the marker with them, last, all but the mark that the push token goes
+     * first while it stands (PushOff). A start that finds the marker runs it again, whatever stopped the last one.
      */
     static void finishErase(final Context c)
     {
@@ -446,7 +449,11 @@ public class AppLockHelper
         }
         try
         {
-            Spaces.devicePreferences(c).edit().clear().commit();
+            // KHANDAQ (docs/KEEP-HISTORY.md, H1c): the deletion of the token this start asked for may not have come
+            // back yet, or may not have gone: its mark stays until it went (PushOff).
+            final SharedPreferences device = Spaces.devicePreferences(c);
+            final SharedPreferences.Editor cleared = device.edit().clear();
+            (PushOff.deleteFirstMarked(device) ? PushOff.markDeleteFirst(cleared) : cleared).commit();
         }
         catch (Exception ignored)
         {

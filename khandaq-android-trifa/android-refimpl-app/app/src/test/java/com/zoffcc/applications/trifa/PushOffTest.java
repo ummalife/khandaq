@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Looper;
 
 import androidx.preference.PreferenceManager;
@@ -54,7 +55,7 @@ public class PushOffTest
     {
         final List<String> asked = new ArrayList<>();
         boolean autoInit = true;
-        private Runnable deleted;
+        private PushOff.TokenDeleted deleted;
         private PushOff.TokenGot fetched;
 
         @Override
@@ -83,7 +84,7 @@ public class PushOffTest
         }
 
         @Override
-        public void delete(final Runnable done)
+        public void delete(final PushOff.TokenDeleted done)
         {
             asked.add("delete");
             deleted = done;
@@ -96,13 +97,14 @@ public class PushOffTest
             fetched = got;
         }
 
+        /** The deletion came back, gone. */
         void deletionCameBack()
         {
-            final Runnable done = deleted;
+            final PushOff.TokenDeleted done = deleted;
             deleted = null;
             if (done != null)
             {
-                done.run();
+                done.deleted(true);
             }
         }
 
@@ -289,6 +291,18 @@ public class PushOffTest
         record.asked.clear();
         assertTrue(PushOff.firebaseReady());
         assertTrue(record.asked.isEmpty());
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1c): the mark of a token to delete first is a key of the device. */
+    @Test
+    public void the_mark_of_a_token_to_delete_first_is_kept_in_the_preferences_of_the_device()
+    {
+        final SharedPreferences device = Spaces.devicePreferences(app);
+        assertFalse(PushOff.deleteFirstMarked(device));
+        assertTrue(PushOff.markDeleteFirst(device.edit()).commit());
+        assertTrue(PushOff.deleteFirstMarked(device));
+        assertTrue("the default preferences in the main space",
+                   PreferenceManager.getDefaultSharedPreferences(app).getBoolean(PushOff.KEY_DELETE_FIRST, false));
     }
 
     @Test(timeout = 30_000L)

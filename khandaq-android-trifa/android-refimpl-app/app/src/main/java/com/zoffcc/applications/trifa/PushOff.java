@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.util.Log;
 
@@ -33,11 +34,22 @@ public final class PushOff
     private static final String TAG = "trifa.PushOff";
     private static final String RECEIVE = "com.google.android.c2dm.intent.RECEIVE";
     private static final String RECEIVE_DIRECT_BOOT = "com.google.firebase.messaging.RECEIVE_DIRECT_BOOT";
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the key of the device's preferences that marks the token as still to
+     * be deleted before any is given out (markDeleteFirst).
+     */
+    static final String KEY_DELETE_FIRST = "kq_push_token_delete_first";
 
     /** A token Firebase gave. */
     interface TokenGot
     {
         void got(@NonNull String token);
+    }
+
+    /** A deletion of the token that came back. */
+    interface TokenDeleted
+    {
+        void deleted(boolean went);
     }
 
     /** What is asked of Firebase; a test's own in its place. */
@@ -54,8 +66,8 @@ public final class PushOff
         /** Google Play services may draw a notification message in the app's place. */
         void delegation(boolean on);
 
-        /** Deletes the token; {@code done} once that came back, whether it went or not. */
-        void delete(@NonNull Runnable done);
+        /** Deletes the token; {@code done} once that came back, with whether it went. */
+        void delete(@NonNull TokenDeleted done);
 
         /** Asks for a token; {@code got} with it, nothing when none came. */
         void fetch(@NonNull TokenGot got);
@@ -89,12 +101,12 @@ public final class PushOff
         }
 
         @Override
-        public void delete(@NonNull final Runnable done)
+        public void delete(@NonNull final TokenDeleted done)
         {
             FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener(task -> {
                 Log.i(TAG, task.isSuccessful() ? "level Off: the token deleted"
                                                : "level Off: the token not deleted yet");
-                done.run();
+                done.deleted(task.isSuccessful());
             });
         }
 
@@ -129,6 +141,22 @@ public final class PushOff
     static boolean mainLevelOff(@NonNull final Context context)
     {
         return NotificationPreference.level(Spaces.devicePreferences(context)) == NotifyLevel.OFF;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): {@code edit} of the device's preferences with the mark that the token
+     * is deleted before any is given out, for a step to commit with its own marker. Nothing sets or reads it yet.
+     */
+    @NonNull
+    static SharedPreferences.Editor markDeleteFirst(@NonNull final SharedPreferences.Editor edit)
+    {
+        return edit.putBoolean(KEY_DELETE_FIRST, true);
+    }
+
+    /** Whether the device's preferences hold that mark. */
+    static boolean deleteFirstMarked(@NonNull final SharedPreferences device)
+    {
+        return device.getBoolean(KEY_DELETE_FIRST, false);
     }
 
     /** At the start of every process (MainApplication.onCreate), before anything gives an address. */
@@ -230,7 +258,7 @@ public final class PushOff
             }
             deleting = true;
         }
-        calls.delete(() -> {
+        calls.delete(went -> {
             final boolean fetch;
             synchronized (LOCK)
             {

@@ -316,6 +316,57 @@ public class DraftsUnreadTest
         assertEquals("the words kept", stored(PEER_TEXT));
     }
 
+    @Test
+    public void a_clear_made_after_a_read_of_the_drafts_failed_leaves_the_draft_as_it_is() throws Exception
+    {
+        orma.store(GROUP_TEXT, "old line");
+        // The writer is held from before the read that fails until the reads go through again, so that nothing it is
+        // given meanwhile (a read again by itself, what the clear asks) runs before then.
+        final CountDownLatch writerHeld = new CountDownLatch(1);
+        ChatDraftHelper.WRITER.execute(() -> {
+            try
+            {
+                writerHeld.await(20, TimeUnit.SECONDS);
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+            }
+        });
+        orma.globalsReadsFail = true;
+        // The group's row asks its draft, and the read fails.
+        assertNull(ChatDraftHelper.load_group_draft(GROUP));
+        // A text sent in the group clears its field then: the draft that did not read stays all the same.
+        ChatDraftHelper.clear_group_draft(GROUP);
+        orma.globalsReadsFail = false;
+        writerHeld.countDown();
+        settle();
+        assertEquals("nothing written over a draft that did not read", "old line", stored(GROUP_TEXT));
+        assertEquals("the draft shows once it reads", "old line", ChatDraftHelper.load_group_draft(GROUP));
+        settle();
+        assertEquals("old line", stored(GROUP_TEXT));
+    }
+
+    @Test
+    public void words_left_once_the_drafts_read_before_the_chat_got_its_draft_set_it_aside_first() throws Exception
+    {
+        orma.store(PEER_TEXT, "old words");
+        orma.globalsReadsFail = true;
+        final List<ChatDraftHelper.Draft> late = new CopyOnWriteArrayList<>();
+        assertNull(ChatDraftHelper.open_friend(PEER, late::add));
+        orma.globalsReadsFail = false;
+        // The drafts read again; the chat has not got its draft yet, for the main thread has not run since.
+        await("the drafts never read again", () -> "old words".equals(ChatDraftHelper.load_friend_draft(PEER)));
+        settle();
+        // The leave, as onPause makes it: words of the chat's own, over the draft it never showed.
+        ChatDraftHelper.save_friend_draft(PEER, "new words");
+        settle();
+        assertEquals("new words", stored(PEER_TEXT));
+        assertEquals(Collections.singletonList("old words"), keptAside(PEER_TEXT));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("words of the chat's own: the draft read late does not come in", Collections.emptyList(), late);
+    }
+
     private static MessageReplyHelper.ReplyMeta reply(final String words)
     {
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();

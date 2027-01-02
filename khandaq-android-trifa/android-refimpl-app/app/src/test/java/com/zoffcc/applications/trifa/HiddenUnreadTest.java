@@ -34,7 +34,8 @@ import static org.robolectric.Shadows.shadowOf;
  * read not asked for by the person waits out a pause after a read that failed. Once it reads, the texts of a member
  * hidden that came meanwhile are kept read, as a hide keeps them, and what shows the list hears. A list this version
  * cannot read stays as it is until Hide or Show writes, which sets it aside under a key of its own first. A backup
- * fails while it does not read.
+ * fails while it does not read. Nobody counts as hidden while it does not read, whatever the list of the profile open
+ * before held.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -44,6 +45,8 @@ public class HiddenUnreadTest
     private static final String K1 = "A1".repeat(32);
     private static final String K2 = "B2".repeat(32);
     private static final String K3 = "C3".repeat(32);
+    private static final String K4 = "D4".repeat(32);
+    private static final String K5 = "E5".repeat(32);
     private static final String KEY = GroupHiddenMembers.OPTS_KEY;
 
     private InMemoryOrma db;
@@ -146,6 +149,23 @@ public class HiddenUnreadTest
     }
 
     @Test
+    public void nobody_counts_as_hidden_while_the_list_does_not_read_whatever_the_profile_before_hid()
+    {
+        // The list of the profile open before, read: a member is hidden there.
+        final InMemoryOrma before = new InMemoryOrma();
+        TrifaToxService.orma = before;
+        HelperGeneric.set_g_opts(KEY, line(K1));
+        assertTrue(GroupHiddenMembers.isHidden(GROUP, K1));
+        assertTrue(GroupHiddenMembers.isHiddenKey(K1));
+        // This profile opens, and its list does not read.
+        TrifaToxService.orma = db;
+        db.globalsReadsFail = true;
+        assertFalse("hidden in the profile before", GroupHiddenMembers.isHidden(GROUP, K1));
+        assertFalse("its key hidden in the profile before", GroupHiddenMembers.isHiddenKey(K1));
+        assertTrue("the list of the profile before", GroupHiddenMembers.snapshot().isEmpty());
+    }
+
+    @Test
     public void hide_and_show_of_the_person_read_again_and_are_refused_while_the_list_does_not_read() throws Exception
     {
         final String stored = line(K1) + "\n" + line(K2);
@@ -217,17 +237,24 @@ public class HiddenUnreadTest
     @Test
     public void the_texts_of_a_member_hidden_that_came_meanwhile_are_kept_read_once_the_list_reads() throws Exception
     {
-        HelperGeneric.set_g_opts(KEY, line(K1));
-        final long first = text(K1, "one");
-        final long second = text(K1, "two");
-        final long shown = text(K2, "three");
+        // Members of this test alone: the lists of the tests before it, of other members, may still be drawn again
+        // late, by threads of their own, in the profile open now.
+        HelperGeneric.set_g_opts(KEY, line(K4));
+        final long first = text(K4, "one");
+        final long second = text(K4, "two");
+        final long shown = text(K5, "three");
         final List<String> heard = new CopyOnWriteArrayList<>();
-        final GroupHiddenMembers.Listener listener = (groupId, memberKey, hidden) -> heard.add(groupId);
+        final GroupHiddenMembers.Listener listener = (groupId, memberKey, hidden) -> {
+            if (K4.equals(memberKey))
+            {
+                heard.add(groupId);
+            }
+        };
         GroupHiddenMembers.addListener(listener);
         try
         {
             db.globalsReadsFail = true;
-            assertFalse(GroupHiddenMembers.isHidden(GROUP, K1));
+            assertFalse(GroupHiddenMembers.isHidden(GROUP, K4));
             db.globalsReadsFail = false;
             await("the texts of the member hidden stay unread", () -> !unread(first) && !unread(second));
             assertTrue("the text of a member shown stays unread", unread(shown));

@@ -2,8 +2,8 @@
 
 The rule (the owner, 01.01.2027): an update never loses the history of a profile or resets its settings. No update,
 downgrade or failed open makes them vanish, and no client destroys a copy of the history it kept. This document holds
-the rules every client follows and, for each platform, how it follows them and what it leaves. The section of iOS is
-below; Android and the desktop add theirs with their own changes ([PARITY.md](PARITY.md), SYS-08).
+the rules every client follows and, for each platform, how it follows them and what it leaves. The sections of the
+clients are below, each added with its own change ([PARITY.md](PARITY.md), SYS-08).
 
 | File | What |
 |---|---|
@@ -111,6 +111,222 @@ the database the TestFlight build wrote. So:
 - A record behind the App Store refuses more, never less: a build not recorded is refused.
 
 The first build with the iOS section below goes to the App Store first, and to testers once it is out.
+
+## Android
+
+A profile on Android is its database (`main.db`, SQLCipher), which holds its history and the settings kept in it
+(`g_opts`), its file store (`files.db`, IOCipher), its Tox save, and the preferences of the app that are its own: the
+copies of the key of its database, the salt of its password, its identity anchor and its name. Android takes no copy
+back by itself and merges none (rules 4 and 5): a profile that does not open is set aside whole, and comes back whole
+when the person opens it. The levels below carry the names the code gives them. In [PARITY.md](PARITY.md) the Android
+cell of SYS-08 is part: what an import over a profile leaves, the log of the app, and reads of the profile's settings
+that still take a read that failed for a value that is not there come with later levels.
+
+### A profile that does not open (levels A and B)
+
+- Copies of the key of the profile that open nothing stay while its database is there (`DbSecretKeyStorage`); with no
+  database they go as before. Before, a start that found no copy opening the database took all of them away with the
+  flags of the first launch, and the next start could begin a first launch over an existing profile.
+- Only a database with no `orma_schema` table is new. A table that is there and does not read, or a database that
+  does not say whether it is there, stops the open with nothing written, and the next start reads the version again.
+  The steps from 0 refuse a database whose tables hold rows; empty tables (a first start cut short) still go through
+  them.
+- A profile whose files do not open gets its page at sign-in: "Update Khandaq and try again.", Update (the page of
+  Khandaq on Play for a copy Play installed, the downloads on khandaq.org for any other) and Set aside and create new.
+  Forgot the password? sets the profile aside too. Both questions say that the profile stays on the phone with its
+  contacts and history.
+- A set aside (`KeptProfiles`) is noted by the screen, which ends its process; the next start, before anything of the
+  profile opens, writes `profile.json` into a folder of its own under `app_kept`, named by section 3
+  (`profile.kept-<time>`), and moves the parts of the profile there by renames: the file store, a staged restore, the
+  Tox save and its copies, the first photo, the chat wallpapers, at level 2 the folder of the lock (its only key), and
+  the database last. `profile.json` keeps the preferences that were the profile's own, which leave the preferences of
+  the phone before any file moves. Nothing of the history is copied or deleted. Every step can run again and the note
+  goes last, so a start cut short finishes the move; meanwhile nothing starts Tox by itself.
+- The database moves last when a profile is set aside and first when one comes back. A profile found in the places
+  while a move waits is never moved, cleared or written over, and the one waiting stays listed.
+- No key of the Android Keystore goes while a profile is set aside: not with Delete profile, not when level 2 drops
+  the copies of the key on the device (`DbSecretKeyStorage.wipeUserProfile`, `dropDeviceCopies`).
+- The first launch (over Move a profile) and the foot of the You screen list every profile set aside: "Set-aside
+  profile", its name and when. A tap: Open, which brings it back at the next start as it was, the profile in use set
+  aside the same way first (a place that holds anything is never written over: that part stays set aside, listed), or
+  Delete, asked once more in the words of deleting a profile. Nothing goes by itself, however old.
+- No start takes the identity anchor away or lets the core make a key pair, however many starts find no save. From
+  the tenth the profile is noted as one that does not open, and the next start asks the person on its page
+  ([DESIGN-start-without-screen.md](DESIGN-start-without-screen.md)).
+- The manifest says `android:hasFragileUserData="true"`.
+
+### The schema (level C)
+
+- A step of the schema that fails stops the open, at any start: the step goes back whole and is counted, the start
+  goes to the page of a profile that does not open, and the next start runs the step again. The third start of a step
+  that failed twice, which runs it one statement at a time, passes over a statement that adds a column or makes a
+  table only when SQLite says it is there already ("duplicate column", "already exists").
+- The version of the schema is never written lower. The highest version written is kept also in
+  `PRAGMA user_version`, written first in the transaction of each step, so a step that fails takes it back; the open
+  takes the higher of the two, and one that does not read fails the open. The database of a newer build keeps its
+  version, and the open writes nothing of it.
+- A database whose tables hold rows and that says no version opens from the first schema of Khandaq (10242) when its
+  tables have the column of that schema; the steps after it run again, and every row stays. Rows without that column
+  open nothing.
+- After the steps, the open adds each column that a step after 10242 adds and the database lacks, with the statement
+  of that step; a column that does not go in fails the open
+  ([DESIGN-start-without-screen.md](DESIGN-start-without-screen.md) section 6).
+
+### The appearance (levels A and F)
+
+- A read of the appearance that fails writes nothing over it and deletes none of its photos: the open counts it as
+  not read, and a later open reads it again.
+- A stored document of the appearance that this version does not read (a text that is not JSON, not an object,
+  without the format of the appearance or with another format) is in force as none, and stays stored as it is. The
+  first change of the appearance writes the document of now in its place; a choice of the mode in force writes
+  nothing. A document of the format of the appearance, of any version, is read whole, with the keys it does not know
+  kept.
+- No wallpaper photo is swept in a session whose opening found no document of a profile from before, or one this
+  version does not read.
+
+### The settings of the profile (levels H2a and H2b1)
+
+- A read of a value of the profile's settings tells a read that failed from a value that is not there
+  (`HelperGeneric.read_g_opts`, `SettingRead`). Nothing is kept or written for a read that failed; the next access
+  reads again, one not asked for by the person once a pause is over. The blocked keys, the marks of a key check and
+  the values of level H2b1 are read again by themselves, the timers while something waits for them, after a pause of
+  a second, doubled each time, a minute at most.
+- Level H2a: the blocked keys, the marks of a key check, the marks of Khandaq Community and the auto-delete timers.
+  Level H2b1: the requests that wait for an answer, the offers of members, the marks of the requests accepted, the
+  offers answered, the marks of the contacts a restore brought, and the invitations to groups.
+- While one of them does not read, what shows it shows none. Block, Unblock, Verify and its undo, a change of a
+  timer, Accept, Decline and Join read it again at once and, while it still does not read, change nothing and say
+  "Messenger is still loading. Try again in a few seconds."; Block does all or nothing. A mark of Khandaq Community
+  that does not read never joins by itself, and what the person or the group did is written all the same.
+- A request, an offer of a member or an invitation that comes meanwhile waits unseen in memory, 64 at most, and is
+  judged once the value reads, in the same profile only. What the app changes by itself waits for the read and is
+  made then.
+- A value this version cannot read stays as it is, and is set aside under a key of its own before a change is written
+  over it (`HelperGeneric.set_g_opts_aside`).
+- A backup fails while a value of level H2a does not read, as a backup that cannot be written does.
+
+### A new password (level G)
+
+A change of the password re-encrypts the database and the file store at the next start (`DbRekeyHelper`): copies on
+the new key take the place of the originals, which wait beside them, both are opened with the new key and the save
+moves; only then does the last step write the salt of the new password and delete the originals and the staging.
+Once that salt is written, the start finishes the change whatever stops it, and nothing says that the password was not
+changed. Before it, every start whose staged keys do not read, and every abort, goes back to the old password.
+
+### The pins and the state of the chats (levels H1 and H1b)
+
+- Only a build of the chat list whose lists of chats all read takes a pin away (`AirRepository.ListReads`, sorm's
+  `toListOrFail` beside `toList`). A pinned message whose read does not go through keeps its pin
+  (`MessagePins.NotRead`); the plate and its count leave it out until it reads.
+- A mark among the preferences of the profile (`ImportHold`) says that an import emptied the tables of the chats and
+  no start has loaded them yet: written before the first table is emptied, read from its file after the process
+  ended, and taken away by the start that loaded the friends, the conferences and the groups. While it holds, no build
+  takes a pin away.
+- A profile set aside takes into its `profile.json`, beside `prefs`, its pins (`pins`: the pinned chats and Saved
+  Messages unpinned, the slots and lists of the pinned messages) and the state of its chats (`chatState`: the stars of
+  the chats, the places the chats were left, the topics of a group shown as messages, the circles played, what its
+  groups show a new member, their hidden lists and their moderation). It leaves none of them in the stores of the app,
+  and Open puts exactly those back. A `profile.json` of an earlier version, without them, leaves the stores as they
+  are. The version of the format stays 1.
+
+### What goes with a profile (levels B, F, H1b and H1c)
+
+- Delete profile on the You screen deletes the profile in use; the profiles set aside stay. With it go the note of
+  level 2 that the profile had no password of its own and the note of a password change that stopped (level F).
+- Erase everything deletes every profile set aside first, then the keys go as before (level B).
+- Delete profile and Erase everything take the pins, the state of the chats and the mark of an import of the profile
+  in use, and the notification channel of every chat with a sound of its own; the channels of the app stay, and a
+  profile set aside keeps its pins and its state in its `profile.json` (level H1b).
+- Delete profile and Erase everything take every notification of the main space, the crash files, and the copies of
+  the files sent while no profile is set aside. Erase everything then takes those copies whatever its delete of the
+  profiles set aside left, and the link that waits for sign-in (level H1c).
+- A set aside takes the plain copies in the cache and the push previews, as a delete does (level B), empties tmpdir
+  and takes the notifications of the main space away (level H1c).
+- Delete profile and Erase everything delete the push token, as Off does, before any token is given out again
+  (`PushOff`, level H1c): their first step puts a mark in the preferences of the device, and while it stands each
+  start of the main space deletes the token before one is asked for, and keeps or gives out none. A deletion that
+  went takes the mark, then a new token is asked for; one that did not go leaves it, and the next start tries again.
+- Removing a contact takes its draft, with the message the draft answers, and its star, as Delete of the
+  conversation does (level H1c).
+- The log names a row of `g_opts` with each run of eight hex characters or more as `*`, and the eight other calls of
+  the log that named contacts no longer log a key, a part of one, a name or the bytes of a message (level H1c).
+
+### Moving to another phone (level D)
+
+- A copy of Khandaq keeps its profile over an APK published anywhere but Google Play only when that APK is signed with
+  the key of Google Play. After a release, `scripts/published_apks.py` reads the signers of the APK on khandaq.org and
+  of every APK of every release on GitHub, by range requests, and holds them to the rule of `scripts/site_apk.py`
+  ([UPDATES.md](UPDATES.md) 12.5, step 7).
+- The site says that Export profile makes an encrypted backup with the chats and files, that a copy of another key
+  makes one before it is removed, that the new app takes it at its first start (Move a profile from another device),
+  and that the `.tox` file carries only the ID and contacts.
+
+### Tests
+
+Level A: `OrphanedKeyEntriesTest`, `OpenCutShortTest`, `AppearanceReadFailsTest`. Level B: `KeptProfilesTest` (the
+names of section 3 among them), `SetAsideFromSignInTest`, `KeptProfileScreensTest`, `KeptProfileWordsTest`,
+`IdentityRulesTest`, `OneStartTest`, `AirFirstLaunchPagesTest`, `FragileUserDataTest`. Level C: `OpenCutShortTest`,
+`ReaderConnectionTest`, check 13 of `scripts/check-main-thread-blocking.py`. Level D: `scripts/test_published_apks.py`
+(`--self-test`). Level F: `AppearanceNotReadTest`, `ProfileAppearanceTest`, `KeptProfilesTest`. Level G:
+`PasswordChangeCutShortTest`. Level H2a: `GlobalsReadOrFailTest`, `BlockListUnreadTest`, `ContactMarksUnreadTest`,
+`CommunityMarksUnreadTest`, `TimersUnreadTest`, `DefaultTimerUnreadTest`, `BackupReadFailsTest`, `UnreadWiringTest`.
+Level H1: `PinsReadOrFailTest`, `PinsKeptOnFailedReadTest`, `ChatPinsTest`. Level H2b1: `RequestsUnreadTest`,
+`InvitesUnreadTest`, `RequestsInvitesWiringTest`. Level H1b: `ImportHoldTest`, `PinsKeptThroughImportTest`,
+`ChatStateDeleteTest`, `KeptProfilesTest`. Level H1c: `ProfileTracesTest`, `RemovedContactTest`,
+`LogsWithoutContactsTest`, `PushOffTest`, `DeleteProfileTest`. A read that fails is made in the tests by a switch
+of the database in memory (`InMemoryOrma`) or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
+
+### Not checked
+
+- No phone and no emulator: every level ran in the JVM tests. What makes a read fail on a phone was not looked for;
+  the Keystore of a phone and Firebase were not run; the page of a profile that does not open, Update, a set aside,
+  the rows and an open were not used by hand.
+- The uninstall dialog with `hasFragileUserData` was not tried: by the documentation of Android it can offer to keep
+  the data of the app on Android 10 and later.
+- The way back: the version that does not know the pins or the state of the chats is `KeptProfiles` as it was before
+  them, run in the tests; no earlier release was installed over a later one.
+- The translations of the words of the site in 35 languages were checked by script, not read by a speaker of each.
+- The tests of Android do not read the cases of `keep_vectors.json`; the names of the copies follow section 3 in
+  `KeptProfilesTest`.
+
+### Not handled
+
+- A profile set aside at level 2 opens with its PIN only while the keys of its lock in the Keystore stay; a new lock
+  or a delete of the profile in use replaces them, and then it opens only with its password, if it has one.
+- A password change of the profile in use may replace the staging key of an unfinished password change of a profile
+  set aside, and Delete profile deletes that key.
+- A rename that keeps failing in the middle of a move leaves the note, and every start tries again (the profile stays
+  whole, in two places); no word on the screen says so.
+- A part whose place was taken on the way back stays in its folder, listed under the name of the profile.
+- While a second space is live (the switch of S2, off in every build), `KeptProfiles.list` sees no profile set aside.
+- A profile set aside because no save was found has its history but no save: opened again, it counts its starts
+  without a save from nothing, and meets the same page from the tenth.
+- The push previews of a profile set aside go at the set aside, with the previews of texts waiting for their chats
+  (NOT-06).
+- The way back: an earlier version brings a profile set aside by a later one back whole, without its pins and the
+  state of its chats.
+- A step of the schema that fails because the disk is full or the database is busy leads to the page that says
+  "Update Khandaq and try again.". A table or an index of a step that the database lacks is not made again; only
+  columns are added. A released build older than level C, opened after one with it, still writes its own lower
+  version into `orma_schema`; the next start with level C takes the highest version again.
+- After the first change of the appearance in a version that does not read the stored document, the document of now
+  takes its place; the two are not merged. The sweep by a document read whole deletes every file of the folder that
+  is not a photo the document names, one of a newer version too.
+- A request, an offer of a member or an invitation that waits when the app closes is lost; a contact request comes
+  again while the app of its sender still sends it.
+- While a value of the settings does not read, what shows it shows none (the badges of blocked keys, the timer in
+  the header of a chat, the card of Khandaq Community).
+- While a profile is set aside, the names of its chats with a sound of their own stay in the notification settings of
+  the phone. Delete profile and Erase everything take the channel of every chat, those of the chats of a profile set
+  aside with them.
+- A set aside leaves the exports the person made (`vfs_export`, `fullexport`). Delete profile leaves the link that
+  waits for sign-in, and the copies of the files sent while a profile is set aside.
+- The log still names groups by their ids, and files by their names, paths and addresses.
+- A push token whose deletion did not go is tried again only at the next start of the process; until then the
+  profile in use gives out no token. A profile set aside keeps the token it gave out: its contacts still wake this
+  phone while another profile is in use, and the next profile takes the same token.
+- `scripts/published_apks.py` runs by hand after a release. Versions before 0.2.10 (`org.khandaq.messenger`) have no
+  encrypted backup: their history cannot move.
 
 ## iOS
 

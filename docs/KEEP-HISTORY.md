@@ -232,7 +232,7 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
   and Open puts exactly those back. A `profile.json` of an earlier version, without them, leaves the stores as they
   are. The version of the format stays 1.
 
-### What goes with a profile (levels B, F, H1b and H1c)
+### What goes with a profile (levels B, F, H1b, H1c and W5)
 
 - Delete profile on the You screen deletes the profile in use; the profiles set aside stay. With it go the note of
   level 2 that the profile had no password of its own and the note of a password change that stopped (level F).
@@ -249,6 +249,9 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
   (`PushOff`, level H1c): their first step puts a mark in the preferences of the device, and while it stands each
   start of the main space deletes the token before one is asked for, and keeps or gives out none. A deletion that
   went takes the mark, then a new token is asked for; one that did not go leaves it, and the next start tries again.
+- Delete profile and Erase everything revoke the route id of the profile in use before the process ends, by the route
+  capability read while its database was open, and wait 3 s at most for the relay (`PushRoutes.Leaving`, WAKE.md 10,
+  level W5).
 - Removing a contact takes its draft, with the message the draft answers, and its star, as Delete of the
   conversation does (level H1c).
 - The log names a row of `g_opts` with each run of eight hex characters or more as `*`, and the eight other calls of
@@ -361,6 +364,10 @@ the JVM tests (`SqliteJdbcForTest`).
 - A push token whose deletion did not go is tried again only at the next start of the process; until then the
   profile in use gives out no token. A profile set aside keeps the token it gave out: its contacts still wake this
   phone while another profile is in use, and the next profile takes the same token.
+- The route id of the profile in use stays on the relay when its revoke had no answer within 3 s, when the erase came
+  from the lock before the profile opened, and when the relay makes one after the revoke for a request that was under
+  way; so do the route ids of the profiles set aside, at Delete profile and at Erase everything
+  (`KeptProfiles.deleteAll`). Each names the token that the step deletes (WAKE.md 10).
 - `scripts/published_apks.py` runs by hand after a release. Versions before 0.2.10 (`org.khandaq.messenger`) have no
   encrypted backup: their history cannot move.
 - After an import over a profile, what the document of the appearance keeps for each chat stays, with another own key

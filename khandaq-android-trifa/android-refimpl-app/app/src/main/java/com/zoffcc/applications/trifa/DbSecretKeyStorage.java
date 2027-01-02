@@ -796,6 +796,9 @@ public final class DbSecretKeyStorage
                     // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the mark of an import over the deleted profile whose chats
                     // no start loaded yet (ImportHold): it holds no chat of the next profile.
                     .remove(ImportHold.PREF)
+                    // KHANDAQ (docs/KEEP-HISTORY.md, H1c): and what stands beside it (ImportLeftovers).
+                    .remove(ImportHold.KEY_BEFORE)
+                    .remove(ImportHold.SWEPT)
                     .putBoolean("PW_SET_SCREEN_DONE", false)
                     .commit();
         }

@@ -900,6 +900,23 @@ final class HelperMessageSeen
     private static ScheduledExecutorService executor = null;
     private static Handler main = null;
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile took rows of this store at the start
+     * (ImportLeftovers): what was read of them goes, so that nothing writes it back, and they are read again.
+     */
+    static void forgetRead()
+    {
+        watermarks = new Watermarks(G_OPTS);
+        try
+        {
+            // The reader is its executor's alone.
+            executor().execute(() -> reader = new Reader(G_OPTS, TOX));
+        }
+        catch (java.util.concurrent.RejectedExecutionException ignored)
+        {
+        }
+    }
+
     /** Swaps the store and toxcore for the tests' own, with nothing remembered. */
     static void resetForTest(final Store store, final Port port)
     {

@@ -23,10 +23,10 @@ final class ImportHold
     static final String PREF = "kq_import_holds_chats";
     /**
      * KHANDAQ (docs/KEEP-HISTORY.md, H1c): beside the mark, the own key of the profile before the import (its
-     * identity anchor), for the rule of the own key (ImportLeftovers). Nothing writes or reads it yet.
+     * identity anchor, as begin found it), for the rule of the own key (ImportLeftovers); none when it was not known.
      */
     static final String KEY_BEFORE = "kq_import_key_before";
-    /** And that the start took away what the import left (ImportLeftovers). Nothing writes or reads it yet. */
+    /** And that the start took away what the import left (ImportLeftovers): once for an import. */
     static final String SWEPT = "kq_import_leftovers_gone";
 
     private ImportHold()
@@ -41,7 +41,23 @@ final class ImportHold
 
     static boolean begin(final SharedPreferences prefs)
     {
-        final boolean written = prefs.edit().putBoolean(PREF, true).commit();
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1c): the own key before goes with the mark, in its commit, and the rule runs
+        // for this import. A second import before a start loaded the chats keeps the key before the first; a mark
+        // without one (of a build before this one) keeps it not known, since the anchor follows the save by then.
+        final SharedPreferences.Editor edit = prefs.edit().putBoolean(PREF, true).remove(SWEPT);
+        if (!holds(prefs))
+        {
+            final String anchor = anchor(prefs);
+            if (anchor == null)
+            {
+                edit.remove(KEY_BEFORE);
+            }
+            else
+            {
+                edit.putString(KEY_BEFORE, anchor);
+            }
+        }
+        final boolean written = edit.commit();
         if (!written)
         {
             Log.w(TAG, "begin: the mark was not written");
@@ -60,9 +76,26 @@ final class ImportHold
 
     static void chatsLoaded(final SharedPreferences prefs)
     {
-        if (prefs.contains(PREF) && !prefs.edit().remove(PREF).commit())
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1c): the key before and the mark that the rule ran go with it, in its commit.
+        if ((prefs.contains(PREF) || prefs.contains(KEY_BEFORE) || prefs.contains(SWEPT))
+            && !prefs.edit().remove(PREF).remove(KEY_BEFORE).remove(SWEPT).commit())
         {
             Log.w(TAG, "chatsLoaded: the mark stays for the next start");
+        }
+    }
+
+    /** The identity anchor of the profile (MainActivity.accept_loaded_identity); null for none. */
+    @Nullable
+    private static String anchor(final SharedPreferences prefs)
+    {
+        try
+        {
+            final String anchor = prefs.getString("kq_own_tox_pubkey", null);
+            return ((anchor == null) || anchor.isEmpty()) ? null : anchor;
+        }
+        catch (ClassCastException e)
+        {
+            return null;
         }
     }
 

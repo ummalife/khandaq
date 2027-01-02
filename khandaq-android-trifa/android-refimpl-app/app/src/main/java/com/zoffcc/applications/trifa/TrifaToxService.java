@@ -1031,6 +1031,10 @@ public class TrifaToxService extends Service
                 HelperGeneric.logI(TAG, "is_tox_started=" + is_tox_started);
                 HelperGeneric.logI(TAG, "is_tox_started:==============================");
 
+                // KHANDAQ (docs/KEEP-HISTORY.md, H1c): what an import over the profile left outside the tables it
+                // wiped goes first, by the rule of the own key, before anything here reads those rows again.
+                ImportLeftovers.atStart(TrifaToxService.this, ImportLeftovers.TOXCORE);
+
                 // KHANDAQ (QA live, F11): groups the app was leaving when it stopped go before anything can read the
                 // groups of this tox instance into the list or the database.
                 HelperGroup.leave_groups_pending_at_last_stop();

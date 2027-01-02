@@ -615,6 +615,10 @@ final class KeptProfiles
         // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the mark of an import whose chats no start loaded yet (ImportHold), the
         // profile's: it goes and comes back with it, and the next profile starts without it.
         keys.add(ImportHold.PREF);
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1c): and what stands beside it, for the rule of the own key
+        // (ImportLeftovers).
+        keys.add(ImportHold.KEY_BEFORE);
+        keys.add(ImportHold.SWEPT);
         if (levelTwo)
         {
             // Level 1: the lock goes as with a delete, its record and the names of its keys with it (setAside).

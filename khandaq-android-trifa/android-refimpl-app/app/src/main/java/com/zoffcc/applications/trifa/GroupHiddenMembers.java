@@ -250,6 +250,21 @@ final class GroupHiddenMembers
         thread.start();
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile took rows of this store at the start
+     * (ImportLeftovers): what was read of them goes, so that nothing writes it back, and they are read again.
+     */
+    static void forgetRead()
+    {
+        synchronized (LOCK)
+        {
+            cache = null;
+            cacheIds = Collections.emptySet();
+            cacheKeys = Collections.emptySet();
+            cacheSource = null;
+        }
+    }
+
     static void addListener(@Nullable final Listener listener)
     {
         if (listener != null)

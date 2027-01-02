@@ -9766,6 +9766,23 @@ public class HelperGroup
     private static final java.util.Map<String, Boolean> ngc_incoming_stopped =
             new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile took rows of this store at the start
+     * (ImportLeftovers): what was read of them goes, so that nothing writes it back, and they are read again.
+     */
+    static void forget_group_rows_read()
+    {
+        synchronized (group_departed_peers_lock)
+        {
+            group_departed_peers.clear();
+        }
+        ngc_user_cancelled_sends.clear();
+        ngc_cancel_lookup_clean.clear();
+        ngc_incoming_stopped.clear();
+        ngc_waits_for_tap.clear();
+        ngc_asked_here.clear();
+    }
+
     private static String ngc_stopped_key(final String groupId, final String msgIdHash)
     {
         return STOPPED_PREFIX + groupId.toLowerCase(Locale.ROOT) + "|" + msgIdHash.toLowerCase(Locale.ROOT);

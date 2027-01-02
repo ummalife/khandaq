@@ -292,12 +292,34 @@ final class DeleteGuard
     }
 
     /**
-     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): in the encrypted store, a delete inside the folder of the files of
-     * the chats (TRIFAGlobals.VFS_FILE_DIR), never that folder itself, for what an import left there
-     * (ImportLeftovers). Refuses everything yet, and nothing asks it.
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): in the encrypted store, a delete inside the folder of the files of the
+     * chats (TRIFAGlobals.VFS_FILE_DIR), never that folder itself nor a name with ".." in it, for what an import left
+     * there (ImportLeftovers, the one that asks). Whether it may go into {@code path}; a refusal is written to the log.
      */
     static boolean allowsInChatFiles(@Nullable final String path)
     {
+        final String files = TRIFAGlobals.VFS_PREFIX + TRIFAGlobals.VFS_FILE_DIR;
+        final String reason = goesUp(path) ? "a name that goes up" : refusal(path, Collections.singletonList(files));
+        if (reason != null)
+        {
+            Log.w(TAG, "refused in the files of the chats: " + reason, new Throwable());
+        }
+        return reason == null;
+    }
+
+    /** Whether a part of the name is "..", whichever the separator. */
+    private static boolean goesUp(@Nullable final String path)
+    {
+        if (path != null)
+        {
+            for (final String part : path.replace('\\', '/').split("/"))
+            {
+                if (part.equals(".."))
+                {
+                    return true;
+                }
+            }
+        }
         return false;
     }
 

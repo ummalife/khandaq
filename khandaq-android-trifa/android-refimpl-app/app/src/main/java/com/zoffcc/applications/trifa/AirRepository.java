@@ -1155,8 +1155,8 @@ final class AirRepository
      * KHANDAQ (wave 1, 30.11.2026): the rows pinned to the top (ChatPins): Saved Messages until the person unpins it,
      * then the chats the person pinned, the one pinned last first; Khandaq Community keeps the place the product gives
      * it. A pinned chat that is no longer among the rows (deleted, or gone from the database) drops out of the store.
-     * KHANDAQ (docs/KEEP-HISTORY.md, H1): {@code whole}, whether every list of chats of the build went through
-     * (ListReads).
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): only after a build whose lists of chats all went through ({@code whole},
+     * ListReads): a chat that a list which did not read left out is not known to be gone, and keeps its pin.
      */
     static void pinEntries(final Context context, final List<AirModel.Entry> entries, final Map<String, Source> sources,
                            final boolean whole)
@@ -1171,7 +1171,10 @@ final class AirRepository
                 existing.add(key);
             }
         }
-        ChatPins.retain(prefs, existing);
+        if (whole)
+        {
+            ChatPins.retain(prefs, existing);
+        }
         final List<String> pinned = ChatPins.pinned(prefs);
         final boolean savedPinned = ChatPins.savedPinned(prefs);
         for (int i = 0; i < entries.size(); i++)

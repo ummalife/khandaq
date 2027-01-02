@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -58,6 +59,9 @@ import java.util.regex.Pattern;
  * The lock: at level 2 its key.bin holds the profile's only key, so the lock's folder goes with the profile. At level
  * 1 the profile opens with the copies of its key, and the lock goes as with a delete (a PIN of a profile set aside
  * would stand over the new one); the keys of the Keystore stay either way.
+ * <p>
+ * KHANDAQ (docs/KEEP-HISTORY.md, H1): its pins go with it, in profile.json beside its preferences, and come back with
+ * it: they name its chats and the rows of its database, none of the next profile's.
  */
 final class KeptProfiles
 {
@@ -72,6 +76,17 @@ final class KeptProfiles
     static final String INFO = "profile.json";
     static final String FORMAT = "khandaq-kept-profile";
     static final int FORMAT_VERSION = 1;
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): in profile.json beside "prefs", the pins of the profile: of its chats
+     * (ChatPins, under "chats") and of their messages (MessagePins, under "messages"), typed as "prefs" is. Never
+     * among "prefs": an earlier version puts "prefs" back into the preferences of the app and reads no other member,
+     * so it brings the profile back whole, without its pins.
+     */
+    static final String PINS = "pins";
+    static final String PINS_CHATS = "chats";
+    static final String PINS_MESSAGES = "messages";
+    /** The keys of ChatPins that are the profile's: its pinned chats, and Saved Messages unpinned. */
+    private static final List<String> CHAT_PINS = Arrays.asList(ChatPins.PINNED, ChatPins.SAVED_UNPINNED);
 
     /**
      * The work the next start does: "aside:REASON" then "aside:REASON:FOLDER" once its folder is named; "open:FOLDER",
@@ -471,10 +486,12 @@ final class KeptProfiles
             json.put("versionCode", BuildConfig.VERSION_CODE);
             json.put("levelTwo", levelTwo);
             json.put("prefs", saved);
+            json.put(PINS, pins(app));
             writeAtomically(info, json.toString().getBytes(StandardCharsets.UTF_8));
         }
         // What profile.json says decides, in a start that finishes one cut short too.
-        final boolean keptLevelTwo = new JSONObject(readText(info)).optBoolean("levelTwo", levelTwo);
+        final JSONObject written = new JSONObject(readText(info));
+        final boolean keptLevelTwo = written.optBoolean("levelTwo", levelTwo);
         if (madeSince(app, kept))
         {
             Log.w(TAG, "setAside: a profile made since stays in its places");
@@ -498,6 +515,13 @@ final class KeptProfiles
             throw new IOException("the preferences of the profile");
         }
         TRIFAGlobals.PREF__DB_secrect_key__user_hash = "";
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1): its pins with them, when profile.json holds them: they name its chats
+        // and the rows of its database, none of the next profile's. profile.json an earlier version wrote holds none,
+        // and the pins stay as that version left them.
+        if (written.optJSONObject(PINS) != null)
+        {
+            putPins(app, null);
+        }
 
         // The database last: until every other part is aside it stays in its place, and the start does not go on to
         // the first launch (StartMainActivityWrapper.route) with a part of this profile in the places of the next.
@@ -623,6 +647,13 @@ final class KeptProfiles
             throw new IOException("the preferences of the profile");
         }
         TRIFAGlobals.PREF__DB_secrect_key__user_hash = "";
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1): its pins as they were, in place of any there, before profile.json goes.
+        // profile.json an earlier version wrote holds none, and the pins stay as they are.
+        final JSONObject pins = json.optJSONObject(PINS);
+        if (pins != null)
+        {
+            putPins(app, pins);
+        }
 
         final String[] left = kept.list();
         if (left != null && left.length == 1 && INFO.equals(left[0]))
@@ -812,6 +843,13 @@ final class KeptProfiles
     private static void restore(final SharedPreferences.Editor editor, @Nullable final JSONObject saved)
             throws JSONException
     {
+        restore(editor, saved, key -> true);
+    }
+
+    /** As {@link #restore(SharedPreferences.Editor, JSONObject)}, of the keys {@code taken} says only. */
+    private static void restore(final SharedPreferences.Editor editor, @Nullable final JSONObject saved,
+                                final Predicate<String> taken) throws JSONException
+    {
         if (saved == null)
         {
             return;
@@ -819,6 +857,10 @@ final class KeptProfiles
         for (final Iterator<String> keys = saved.keys(); keys.hasNext(); )
         {
             final String key = keys.next();
+            if (!taken.test(key))
+            {
+                continue;
+            }
             final JSONObject typed = saved.getJSONObject(key);
             if (typed.has("string"))
             {
@@ -840,6 +882,57 @@ final class KeptProfiles
             {
                 editor.putFloat(key, (float) typed.getDouble("float"));
             }
+        }
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1): the pins of the profile in use, typed as the preferences of profile.json. */
+    private static JSONObject pins(final Context app) throws JSONException
+    {
+        final SharedPreferences messages = MessagePins.prefs(app);
+        return new JSONObject().put(PINS_CHATS, snapshot(ChatPins.prefs(app), CHAT_PINS))
+                               .put(PINS_MESSAGES, snapshot(messages, messagePinKeys(messages)));
+    }
+
+    private static List<String> messagePinKeys(final SharedPreferences messages)
+    {
+        final List<String> keys = new ArrayList<>();
+        for (final String key : messages.getAll().keySet())
+        {
+            if (MessagePins.isPinKey(key))
+            {
+                keys.add(key);
+            }
+        }
+        return keys;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): the pins in the stores of the app made those of {@code pins} (the member of
+     * profile.json), exactly; none for null. The other keys of those stores, the stars of the chats and the places
+     * they were left, stay as they are.
+     */
+    private static void putPins(final Context app, @Nullable final JSONObject pins) throws IOException, JSONException
+    {
+        final SharedPreferences.Editor chats = ChatPins.prefs(app).edit();
+        for (final String key : CHAT_PINS)
+        {
+            chats.remove(key);
+        }
+        restore(chats, pins == null ? null : pins.optJSONObject(PINS_CHATS), CHAT_PINS::contains);
+        if (!chats.commit())
+        {
+            throw new IOException("the pins of the chats");
+        }
+        final SharedPreferences messages = MessagePins.prefs(app);
+        final SharedPreferences.Editor editor = messages.edit();
+        for (final String key : messagePinKeys(messages))
+        {
+            editor.remove(key);
+        }
+        restore(editor, pins == null ? null : pins.optJSONObject(PINS_MESSAGES), MessagePins::isPinKey);
+        if (!editor.commit())
+        {
+            throw new IOException("the pins of the messages");
         }
     }
 

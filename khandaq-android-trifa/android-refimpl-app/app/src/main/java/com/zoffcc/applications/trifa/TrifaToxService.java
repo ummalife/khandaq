@@ -1444,12 +1444,14 @@ public class TrifaToxService extends Service
                 // -------- add log friend --------
                 // -------- add log friend --------
 
+                boolean chats_loaded = true;
                 try
                 {
                     load_and_add_all_conferences();
                 }
                 catch (Throwable e)
                 {
+                    chats_loaded = false;
                     e.printStackTrace();
                 }
 
@@ -1459,7 +1461,15 @@ public class TrifaToxService extends Service
                 }
                 catch (Throwable e) // KHANDAQ #202: also catch Error (OOM/UnsatisfiedLinkError) so import survives
                 {
+                    chats_loaded = false;
                     e.printStackTrace();
+                }
+                // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the friends (above), the conferences and the groups of toxcore
+                // are in the database now, when there are none too: an import over the profile no longer holds it
+                // (ImportHold). A load that threw leaves the mark to the next start.
+                if (chats_loaded)
+                {
+                    ImportHold.chatsLoaded(TrifaToxService.this);
                 }
 
                 global_last_activity_for_battery_savings_ts = System.currentTimeMillis();

@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Consumer;
 
 import androidx.annotation.Nullable;
@@ -66,7 +67,7 @@ final class ChatDraftHelper
      */
     private static final HashMap<String, Object> waiting = new HashMap<>();
     /** One writer: the changes land in the order they were made, and a read on it comes after those made before. */
-    static final Executor WRITER = Executors.newSingleThreadExecutor(runnable -> {
+    static final ScheduledExecutorService WRITER = Executors.newSingleThreadScheduledExecutor(runnable -> {
         final Thread thread = new Thread(runnable, "kq-drafts");
         thread.setDaemon(true);
         return thread;
@@ -240,6 +241,18 @@ final class ChatDraftHelper
         return load_draft(draft_key_for_group(group_identifier));
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): a chat's draft for a backup; as load_friend_draft, for now. */
+    static String load_friend_draft_or_fail(final String friend_pubkey) throws HelperGeneric.GOptsUnread
+    {
+        return load_friend_draft(friend_pubkey);
+    }
+
+    /** KHANDAQ (SYS-08): a group's draft for a backup; as load_group_draft, for now. */
+    static String load_group_draft_or_fail(final String group_identifier) throws HelperGeneric.GOptsUnread
+    {
+        return load_group_draft(group_identifier);
+    }
+
     /**
      * KHANDAQ (GRP-16, docs/PROFILE-BACKUP.md 4.7): the drafts of the topics of a group for a backup, each by its
      * topic's id (16 small hex digits), the smallest id first: their words alone, the reply begun with them is not one
@@ -277,6 +290,13 @@ final class ChatDraftHelper
             }
         }
         return drafts;
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the drafts of the topics of a group for a backup; as topic_drafts_of. */
+    static TreeMap<String, String> topic_drafts_of_or_fail(final String group_identifier)
+            throws HelperGeneric.GOptsUnread
+    {
+        return topic_drafts_of(group_identifier);
     }
 
     static void clear_friend_draft(final String friend_pubkey)

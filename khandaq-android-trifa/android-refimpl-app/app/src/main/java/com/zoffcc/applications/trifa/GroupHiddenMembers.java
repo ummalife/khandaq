@@ -16,8 +16,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 import androidx.annotation.Nullable;
@@ -90,7 +91,7 @@ final class GroupHiddenMembers
     private static Object cacheSource = null;
     private static Store testStore = null;
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
-    private static ExecutorService writer = null;
+    private static ScheduledExecutorService writer = null;
     private static Handler mainHandler = null;
 
     private GroupHiddenMembers()
@@ -145,6 +146,22 @@ final class GroupHiddenMembers
         return !GroupContactPackets.isOfferPacket(data, length) || !isHidden(groupId, memberKey);
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): whether what asks the list (an offer that came, one we make) waits for it
+     * to read, {@code again} asking it then; never, for now.
+     */
+    static boolean holdsUntilRead(final Runnable again)
+    {
+        return false;
+    }
+
+    /** KHANDAQ (SYS-08): the notification of a member's text, {@code post}: posted now, for now. */
+    static void notifyUnlessHidden(@Nullable final String groupId, @Nullable final String memberKey,
+                                   final Runnable post)
+    {
+        post.run();
+    }
+
     /** Every hidden member, oldest first. */
     static List<Entry> snapshot()
     {
@@ -171,6 +188,12 @@ final class GroupHiddenMembers
             }
         }
         return keys;
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the keys hidden in one group for a backup; as keysIn, for now. */
+    static Set<String> keysInOrFail(@Nullable final String groupId) throws HelperGeneric.GOptsUnread
+    {
+        return keysIn(groupId);
     }
 
     /**
@@ -201,6 +224,19 @@ final class GroupHiddenMembers
         persist(value);
         notifyListeners(group, key, hidden);
         return true;
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what Hide or Show pressed by the person came to. */
+    enum Changed
+    {
+        CHANGED, UNCHANGED, NOT_READ
+    }
+
+    /** KHANDAQ (SYS-08): Hide or Show pressed by the person, in the dossier or the list of a member; as setHidden. */
+    static Changed setHiddenByThePerson(@Nullable final String groupId, @Nullable final String memberKey,
+                                        final boolean hidden)
+    {
+        return setHidden(groupId, memberKey, hidden) ? Changed.CHANGED : Changed.UNCHANGED;
     }
 
     /**
@@ -291,6 +327,13 @@ final class GroupHiddenMembers
         }
     }
 
+    /** For a unit test: returns once what the writer thread was given until now has run. */
+    static void awaitWritesForTest() throws Exception
+    {
+        writer().submit(() -> {
+        }).get(20, TimeUnit.SECONDS);
+    }
+
     private static List<Entry> loadedLocked()
     {
         final Object source = (testStore != null) ? testStore : TrifaToxService.orma;
@@ -349,13 +392,13 @@ final class GroupHiddenMembers
         });
     }
 
-    private static ExecutorService writer()
+    private static ScheduledExecutorService writer()
     {
         synchronized (LOCK)
         {
             if (writer == null)
             {
-                writer = Executors.newSingleThreadExecutor(runnable -> {
+                writer = Executors.newSingleThreadScheduledExecutor(runnable -> {
                     final Thread thread = new Thread(runnable, "group-hidden-writer");
                     thread.setDaemon(true);
                     return thread;

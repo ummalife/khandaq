@@ -3,9 +3,11 @@ package com.zoffcc.applications.trifa;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,8 +57,17 @@ final class OnlineAsks
         boolean has(String groupId, String memberKey);
     }
 
+    /**
+     * The rows whose keys start with prefix, found by the keyLike pattern like (its "_" escaped). KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): a read that does not go through throws.
+     */
+    interface Scan
+    {
+        List<Map.Entry<String, String>> rows(String like, String prefix) throws HelperGeneric.GOptsUnread;
+    }
+
     static volatile GroupMessageTombstones.Rows ROWS = HelperMessageDelete.G_OPTS_ROWS;
-    static volatile GroupContactExchange.Scan SCAN = GroupContactExchange::scanDatabase;
+    static volatile Scan SCAN = GroupContactExchange::scanDatabase;
     static volatile Members MEMBERS = (groupId, memberKey) ->
             HelperGroup.lookup_group_peer_by_pubkey(groupId, memberKey) != null;
     /** The profile whose rows are read and written: its database. */
@@ -118,15 +129,34 @@ final class OnlineAsks
         return kept().told;
     }
 
-    /** The person chose who sees that they are online. The same choice again does nothing. */
-    static void choose(final OnlineSeenBy now)
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what the others are told, for a backup; as told, for now. */
+    @Nullable
+    static OnlineSeenBy toldOrFail() throws HelperGeneric.GOptsUnread
+    {
+        return told();
+    }
+
+    /**
+     * KHANDAQ (SYS-08): whether what this profile keeps reads, read again now, for the choice of the person in
+     * Settings; always, for now.
+     */
+    static boolean readsNow()
+    {
+        return true;
+    }
+
+    /**
+     * The person chose who sees that they are online. The same choice again does nothing. KHANDAQ (SYS-08): whether
+     * the choice is kept; always, for now.
+     */
+    static boolean choose(final OnlineSeenBy now)
     {
         final Kept k = kept();
         synchronized (k)
         {
             if (k.setting == now)
             {
-                return;
+                return true;
             }
             k.setting = now;
         }
@@ -138,6 +168,7 @@ final class OnlineAsks
             OnlineAskSender.settingChosen(before, chosen);
         });
         SHOWN.everybody();
+        return true;
     }
 
     /**
@@ -423,7 +454,16 @@ final class OnlineAsks
     private static Kept read(final Object profile)
     {
         final Kept k = new Kept(profile);
-        for (final Map.Entry<String, String> row : SCAN.rows(ROWS_LIKE, ROWS_START))
+        List<Map.Entry<String, String>> rows;
+        try
+        {
+            rows = SCAN.rows(ROWS_LIKE, ROWS_START);
+        }
+        catch (HelperGeneric.GOptsUnread e)
+        {
+            rows = Collections.emptyList();
+        }
+        for (final Map.Entry<String, String> row : rows)
         {
             final String key = row.getKey();
             if (SETTING_ROW.equals(key))

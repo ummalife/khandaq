@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.preference.PreferenceManager;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.khandaq.messenger.BuildConfig;
@@ -87,6 +88,21 @@ final class KeptProfiles
     static final String PINS_MESSAGES = "messages";
     /** The keys of ChatPins that are the profile's: its pinned chats, and Saved Messages unpinned. */
     private static final List<String> CHAT_PINS = Arrays.asList(ChatPins.PINNED, ChatPins.SAVED_UNPINNED);
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1b): in profile.json beside "pins", the state of the profile's chats that the app
+     * keeps outside its database, by the file that holds it (STATE_FILES), typed as "prefs" is, a set of strings as
+     * "stringSet". Never among "prefs", for the reason of the pins.
+     */
+    static final String CHAT_STATE = "chatState";
+    /**
+     * The files of the state of the chats, each with the keys of it that are that state as its store writes them
+     * (stateKey): the stars of the chats; the places the chats were left and the topics of a group shown as messages;
+     * the circles played; what the groups show a new member; their hidden lists; their moderation. The pins beside them
+     * in the first two files go with PINS.
+     */
+    private static final String[] STATE_FILES = {ChatPins.PREFS_NAME, MessagePins.PREFS_NAME, CircleRows.SEEN,
+                                                 NewMemberHistoryStore.PREFS_NAME, GroupHiddenList.PREFS_NAME,
+                                                 GroupModeration.PREFS_NAME};
 
     /**
      * The work the next start does: "aside:REASON" then "aside:REASON:FOLDER" once its folder is named; "open:FOLDER",
@@ -487,6 +503,7 @@ final class KeptProfiles
             json.put("levelTwo", levelTwo);
             json.put("prefs", saved);
             json.put(PINS, pins(app));
+            json.put(CHAT_STATE, chatState(app));
             writeAtomically(info, json.toString().getBytes(StandardCharsets.UTF_8));
         }
         // What profile.json says decides, in a start that finishes one cut short too.
@@ -521,6 +538,13 @@ final class KeptProfiles
         if (written.optJSONObject(PINS) != null)
         {
             putPins(app, null);
+        }
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the state of its chats with them, when profile.json holds it: the stars,
+        // the places, the circles played and the rest name its chats and the rows of its database. profile.json an
+        // earlier version wrote holds none, and the state stays as that version left it.
+        if (written.optJSONObject(CHAT_STATE) != null)
+        {
+            putChatState(app, null);
         }
 
         // The database last: until every other part is aside it stays in its place, and the start does not go on to
@@ -579,6 +603,9 @@ final class KeptProfiles
         final List<String> keys = new ArrayList<>(Arrays.asList(DbSecretKeyStorage.profilePrefs()));
         keys.addAll(Arrays.asList("kq_own_tox_pubkey", MainActivity.PREF_IDENTITY_REANCHOR_ONCE, "PW_SET_SCREEN_DONE",
                                   CreateProfileActivity.PREF_ONBOARDING_DISPLAY_NAME, AirFirstPhoto.PREF_PENDING));
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the mark of an import whose chats no start loaded yet (ImportHold), the
+        // profile's: it goes and comes back with it, and the next profile starts without it.
+        keys.add(ImportHold.PREF);
         if (levelTwo)
         {
             // Level 1: the lock goes as with a delete, its record and the names of its keys with it (setAside).
@@ -653,6 +680,13 @@ final class KeptProfiles
         if (pins != null)
         {
             putPins(app, pins);
+        }
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the state of its chats as it was, in place of any there, only the keys
+        // of that state, each into its own file; none from profile.json an earlier version wrote.
+        final JSONObject state = json.optJSONObject(CHAT_STATE);
+        if (state != null)
+        {
+            putChatState(app, state);
         }
 
         final String[] left = kept.list();
@@ -831,6 +865,20 @@ final class KeptProfiles
             {
                 typed.put("float", ((Float) value).doubleValue());
             }
+            else if (value instanceof Set)
+            {
+                // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the stars of the chats.
+                final List<String> items = new ArrayList<>();
+                for (final Object item : (Set<?>) value)
+                {
+                    if (item instanceof String)
+                    {
+                        items.add((String) item);
+                    }
+                }
+                Collections.sort(items);
+                typed.put("stringSet", new JSONArray(items));
+            }
             else
             {
                 continue;
@@ -881,6 +929,16 @@ final class KeptProfiles
             else if (typed.has("float"))
             {
                 editor.putFloat(key, (float) typed.getDouble("float"));
+            }
+            else if (typed.has("stringSet"))
+            {
+                final JSONArray items = typed.getJSONArray("stringSet");
+                final Set<String> set = new HashSet<>();
+                for (int i = 0; i < items.length(); i++)
+                {
+                    set.add(items.getString(i));
+                }
+                editor.putStringSet(key, set);
             }
         }
     }
@@ -934,6 +992,91 @@ final class KeptProfiles
         {
             throw new IOException("the pins of the messages");
         }
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1b): whether {@code key} of {@code file} is of the state of the chats. */
+    private static boolean stateKey(final String file, final String key)
+    {
+        switch (file)
+        {
+            case ChatPins.PREFS_NAME:
+                return ChatFavoritesHelper.PREFS_KEY.equals(key);
+            case MessagePins.PREFS_NAME:
+                return key.startsWith(ChatResumeStore.PREFIX) || key.startsWith(ForumTopicScreens.FEED_KEY_PREFIX);
+            case CircleRows.SEEN:
+                return CircleRows.isSeenKey(key);
+            case NewMemberHistoryStore.PREFS_NAME:
+                return NewMemberHistoryStore.isStoreKey(key);
+            case GroupHiddenList.PREFS_NAME:
+                return GroupHiddenList.isStoreKey(key);
+            case GroupModeration.PREFS_NAME:
+                return GroupModeration.isStoreKey(key);
+            default:
+                return false;
+        }
+    }
+
+    /** The keys of the state of the chats in {@code file}, whose store is {@code store}. */
+    private static List<String> stateKeys(final String file, final SharedPreferences store)
+    {
+        final List<String> keys = new ArrayList<>();
+        for (final String key : store.getAll().keySet())
+        {
+            if (stateKey(file, key))
+            {
+                keys.add(key);
+            }
+        }
+        return keys;
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1b): the state of the chats of the profile in use, file by file, typed. */
+    private static JSONObject chatState(final Context app) throws JSONException
+    {
+        final JSONObject state = new JSONObject();
+        for (final String file : STATE_FILES)
+        {
+            final SharedPreferences store = app.getSharedPreferences(file, Context.MODE_PRIVATE);
+            state.put(file, snapshot(store, stateKeys(file, store)));
+        }
+        return state;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1b): the state of the chats in the stores of the app made that of {@code state}
+     * (the member of profile.json), exactly, file by file; none for null. Only the keys of that state go into each
+     * file (stateKey), and no file or key profile.json names beyond them is put: the other keys of those files, the
+     * pins among them, stay as they are.
+     */
+    private static void putChatState(final Context app, @Nullable final JSONObject state)
+            throws IOException, JSONException
+    {
+        for (final String file : STATE_FILES)
+        {
+            final SharedPreferences store = app.getSharedPreferences(file, Context.MODE_PRIVATE);
+            final SharedPreferences.Editor editor = store.edit();
+            for (final String key : stateKeys(file, store))
+            {
+                editor.remove(key);
+            }
+            restore(editor, state == null ? null : state.optJSONObject(file), key -> stateKey(file, key));
+            if (!editor.commit())
+            {
+                throw new IOException("the state of the chats");
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1b): Delete profile and Erase everything (DbSecretKeyStorage.wipeUserProfile):
+     * the pins and the state of the chats of the profile in use go, all of what a set aside takes with it. Those of a
+     * profile set aside are in its profile.json and stay there.
+     */
+    static void forgetChats(@NonNull final Context context) throws IOException, JSONException
+    {
+        final Context app = context.getApplicationContext();
+        putPins(app, null);
+        putChatState(app, null);
     }
 
     /** The bytes into a file beside {@code file}, synced, then renamed over it: whole or not there at all. */

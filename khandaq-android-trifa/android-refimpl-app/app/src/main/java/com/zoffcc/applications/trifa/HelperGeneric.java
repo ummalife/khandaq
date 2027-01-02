@@ -5485,8 +5485,8 @@ public class HelperGeneric
             final boolean tox_is_down = !is_tox_started;
 
             // KHANDAQ (docs/KEEP-HISTORY.md, H1b): from the first table wiped until a start has loaded the chats of the
-            // imported profile from toxcore (TrifaToxService), they are not in the database. The mark says so to the
-            // next start too, when this process ends before that (the restart below, System.exit).
+            // imported profile from toxcore (TrifaToxService), they are not in the database. The mark says so, and it
+            // outlives this process: a start after a System.exit below reads it too.
             ImportHold.begin(context);
 
             // KHANDAQ #24: every table must be wiped on a profile REPLACE. Previously these deletes

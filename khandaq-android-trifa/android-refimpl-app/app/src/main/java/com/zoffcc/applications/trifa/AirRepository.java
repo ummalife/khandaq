@@ -1157,6 +1157,8 @@ final class AirRepository
      * it. A pinned chat that is no longer among the rows (deleted, or gone from the database) drops out of the store.
      * KHANDAQ (docs/KEEP-HISTORY.md, H1): only after a build whose lists of chats all went through ({@code whole},
      * ListReads): a chat that a list which did not read left out is not known to be gone, and keeps its pin.
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1b): nor while an import over the profile holds its chats (ImportHold): their
+     * tables are wiped until a start loads them from toxcore, and none of them is known to be gone.
      */
     static void pinEntries(final Context context, final List<AirModel.Entry> entries, final Map<String, Source> sources,
                            final boolean whole)
@@ -1171,7 +1173,7 @@ final class AirRepository
                 existing.add(key);
             }
         }
-        if (whole)
+        if (whole && !ImportHold.holds(context))
         {
             ChatPins.retain(prefs, existing);
         }

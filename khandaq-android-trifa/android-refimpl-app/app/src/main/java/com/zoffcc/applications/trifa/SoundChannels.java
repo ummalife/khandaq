@@ -644,6 +644,30 @@ final class SoundChannels
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1b): Delete profile and Erase everything: the channel of every chat goes, named
+     * after a chat of the profile; the channels of the app stay. A profile set aside leaves them: it may come back.
+     */
+    static void chatsGone(@Nullable final NotificationManager nm)
+    {
+        if (nm == null)
+        {
+            return;
+        }
+        synchronized (LOCK)
+        {
+            for (final NotificationChannel channel : new ArrayList<>(nm.getNotificationChannels()))
+            {
+                final ChatMade made = parseChat(channel.getId());
+                if (made != null)
+                {
+                    nm.deleteNotificationChannel(made.id);
+                    Log.i(TAG, "deleted " + made.id);
+                }
+            }
+        }
+    }
+
     // ---- a sound set in the phone's settings ----
 
     /** A sound the person set in the phone's settings (null: none) for the channel of messages that posts now. */

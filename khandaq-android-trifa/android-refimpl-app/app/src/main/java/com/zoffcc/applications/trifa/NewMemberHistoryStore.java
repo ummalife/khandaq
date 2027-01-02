@@ -37,6 +37,13 @@ final class NewMemberHistoryStore
         return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1b): whether a key of this file is one this store writes. */
+    static boolean isStoreKey(final String key)
+    {
+        return SERVES.equals(key) || key.startsWith(HELD) || key.startsWith(OWN) || key.startsWith(JOINED)
+               || key.startsWith(ATTEMPT) || key.startsWith(SERVED) || key.startsWith(PREVIEW);
+    }
+
     private static String group(final String groupId)
     {
         return groupId == null ? "" : groupId.toLowerCase(Locale.ROOT);

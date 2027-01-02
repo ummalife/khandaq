@@ -19,7 +19,7 @@ import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBIN
 final class ChatFavoritesHelper
 {
     private static final String PREFS_NAME = "chat_favorites";
-    private static final String PREFS_KEY = "favorite_keys";
+    static final String PREFS_KEY = "favorite_keys";
 
     private ChatFavoritesHelper()
     {

@@ -597,6 +597,12 @@ final class GroupHiddenList
         });
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1b): whether a key of this file is one this contract writes. */
+    static boolean isStoreKey(final String key)
+    {
+        return key.startsWith(AT) || key.startsWith(HIDDEN);
+    }
+
     void allGone()
     {
         platform.run(() -> {

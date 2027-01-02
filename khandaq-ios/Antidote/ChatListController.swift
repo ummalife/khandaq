@@ -227,6 +227,11 @@ class ChatListController: UIViewController {
                                                selector: #selector(refreshLock),
                                                name: .khandaqProfileSettingsDidChange,
                                                object: nil)
+        // KHANDAQ (docs/KEEP-HISTORY.md): the notice of the history that waited under a lock shows as the lock goes.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(lockCoverDidChange),
+                                               name: .khandaqLockCoverDidChange,
+                                               object: nil)
     }
 
     override func viewWillLayoutSubviews() {
@@ -283,6 +288,8 @@ class ChatListController: UIViewController {
         }
         // KHANDAQ (task 15): the window of a new version shows over this screen only.
         UpdateFlow.shared.mainAppeared()
+        // KHANDAQ (docs/KEEP-HISTORY.md, D3 and D5): what became of the history of the profile, said once, here.
+        KeepNotice.show(objects: submanagerObjectsForCommand, in: view)
         // KHANDAQ (PWR-01, inbox #87): the idle pace while the list is the only screen.
         IdleIterationPolicy.listShown(self, true)
         paceCheck?.invalidate()
@@ -553,6 +560,16 @@ private extension ChatListController {
             return
         }
         header.setLockShown(LockSession.app(oldPin: ProfileOldPin(objects: submanagerObjectsForCommand)).hasLock)
+    }
+
+    /// KHANDAQ (docs/KEEP-HISTORY.md): a lock came or went; the notice of the history shows once none is up, while the
+    /// list is the screen in front.
+    @objc func lockCoverDidChange() {
+        guard isViewLoaded, view.window != nil, presentedViewController == nil,
+              navigationController?.topViewController === self else {
+            return
+        }
+        KeepNotice.show(objects: submanagerObjectsForCommand, in: view)
     }
 
     /// KHANDAQ (task 15): a dot on Settings while a new version is out for this copy (docs/UPDATES.md section 7); since

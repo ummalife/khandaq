@@ -84,7 +84,9 @@ extern const NSUInteger kOCTSpaceFilesChunkSize;
 
 /**
  * Every plain file in the open space's folder sealed, but those `skipNames` names (whose own encryption keeps them:
- * the Tox save, the database, key.bin, the settings) and anything under a folder of those names. The number sealed.
+ * the Tox save, the database, key.bin, the settings) and anything under a folder of those names, and at the top of the
+ * folder what is kept with the history of a database of those names (OCTKeepHistory, docs/KEEP-HISTORY.md): a start
+ * reads it as it was written. The number sealed.
  */
 + (NSUInteger)sweepFolderSkipping:(NSSet<NSString *> *)skipNames;
 

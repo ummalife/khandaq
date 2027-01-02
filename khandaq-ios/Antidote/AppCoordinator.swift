@@ -459,9 +459,21 @@ extension AppCoordinator {
                 }
                 self.activeCoordinator = self.createRunningCoordinatorWithManager(manager, options: nil,
                                                                                     skipAuthorizationChallenge: true)
-            }, failureBlock: { _ in
+            }, failureBlock: { error in
                 log("The second space did not open")
-                self?.closeSecondSpace(deleted: false)
+                guard let self = self else {
+                    return
+                }
+                // KHANDAQ (docs/KEEP-HISTORY.md, D1): a database of the space a newer version wrote: the one who gave
+                // its PIN sees the screen of it, the space sealed under it, and the main space starts once it closes.
+                guard AirKeepNewerController.isNewerDatabase(error) else {
+                    self.closeSecondSpace(deleted: false)
+                    return
+                }
+                self.sealSecondSpace(deleted: false)
+                self.presentKeepNewer { [weak self] in
+                    self?.startMainSpaceAgain()
+                }
             })
         }
     }
@@ -472,6 +484,12 @@ extension AppCoordinator {
      files go; deleted, its folder goes too. The main space starts again, locked.
      */
     func closeSecondSpace(deleted: Bool) {
+        sealSecondSpace(deleted: deleted)
+        startMainSpaceAgain()
+    }
+
+    /// What closing the second space does before the main space starts again (closeSecondSpace).
+    func sealSecondSpace(deleted: Bool) {
         showRestartPlaceholder()
         (activeCoordinator as? RunningCoordinator)?.leaveLock()
         teardownActiveRunningCoordinator()
@@ -483,8 +501,28 @@ extension AppCoordinator {
             SpaceFolders.app.removeAll()
         }
         SpaceCalls.configure()
+    }
+
+    /// The main space starts again, locked, once the second space is sealed.
+    func startMainSpaceAgain() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             self?.recreateActiveCoordinator()
+        }
+    }
+
+    /// KHANDAQ (docs/KEEP-HISTORY.md, D1): the screen of a database a newer version wrote, over what the window shows
+    /// once it has shown it; `closed` runs once Close took it away. With nothing in the window, `closed` runs at once.
+    func presentKeepNewer(closed: (() -> Void)? = nil) {
+        DispatchQueue.main.async { [weak self] in
+            guard let root = self?.window.rootViewController else {
+                closed?()
+                return
+            }
+            var host = root
+            while let presented = host.presentedViewController, !presented.isBeingDismissed {
+                host = presented
+            }
+            AirKeepNewerController.present(over: host, closed: closed)
         }
     }
 }
@@ -714,12 +752,17 @@ private extension AppCoordinator {
                 ToxFactory.createToxWithConfiguration(configuration,
                                                       encryptPassword: password,
                                                       successBlock: successBlock,
-                                                      failureBlock: { [weak self] _ in
+                                                      failureBlock: { [weak self] error in
                     log("Cannot create tox with configuration \(configuration)")
                     if let onToxOptionsRestartComplete = onToxOptionsRestartComplete {
                         onToxOptionsRestartComplete(false)
                     } else {
                         self?.activeCoordinator = self?.createLoginCoordinator(options)
+                        // KHANDAQ (docs/KEEP-HISTORY.md, D1): a database a newer version wrote says so at once, over
+                        // the sign-in page.
+                        if AirKeepNewerController.isNewerDatabase(error) {
+                            self?.presentKeepNewer()
+                        }
                     }
                 })
         }

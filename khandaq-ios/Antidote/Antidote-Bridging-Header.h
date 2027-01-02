@@ -21,6 +21,9 @@
 #import <objcTox/OCTAutoDelete.h>
 #import <objcTox/OCTAutoDeleteBook.h>
 #import <objcTox/OCTOnlineSeen.h>
+// KHANDAQ (docs/KEEP-HISTORY.md): the copies of a profile's history beside its database, and what the chat list
+// says of them once.
+#import <objcTox/OCTKeepHistory.h>
 #import <objcTox/OCTGroupPasswordJoin.h>
 #import <objcTox/OCTDefaultFileStorage.h>
 // KHANDAQ (task 50, docs/LONG-TEXTS.md 6.1): the bytes the packets 186 of version 2 carry, the limit of an edit

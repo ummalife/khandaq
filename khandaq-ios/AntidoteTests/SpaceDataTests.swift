@@ -260,6 +260,40 @@ final class SpaceDataTests: XCTestCase {
         XCTAssertEqual(OCTSpaceFiles.sweepFolderSkipping(OpenSpace.ownEncryption), 0, "a second sweep finds nothing")
     }
 
+    /**
+     KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): what the second space keeps with the history of its database, beside it
+     at the top of its folder, is left as it was written by the sweep that runs as the space opens and closes: the
+     copies (which the database's key keeps), the clone being taken back and its side files, the count of the tries,
+     and the file and the mark of a compaction. A start reads each of them; sealed, a copy would never come back, a
+     compaction's file would take the place of the database sealed, and the counts would start again at each opening.
+     A file of such a name deeper in the folder, and one that only begins with the database's name, are sealed.
+     */
+    func testTheSweepLeavesWhatIsKeptWithTheHistoryOfTheDatabase() throws {
+        let root = base.appendingPathComponent("space", isDirectory: true)
+        OCTSpaceFiles.openSpace(withKey: primitives.random(32), root: root.path,
+                                plainDirectory: base.appendingPathComponent("tmp/open").path)
+        let keptNames = ["database.corrupt", "database.corrupt.attempts", "database.kept-20270101T102030Z",
+                         "database.kept-20270101T102030Z-2", "database.kept-20270101T102030Z-2.attempts",
+                         "database.restored-20270101T102030Z", "database.fallback-20270101T102030Z",
+                         "database.restoring", "database.restoring.lock", "database.restoring.management/access_control",
+                         "database.precompact", "database.compacting"]
+        let plainNames = ["files/database.corrupt", "files/database.kept-20270101T102030Z", "database-notes.txt"]
+        for name in keptNames + plainNames {
+            let url = root.appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("as written \(name)".utf8).write(to: url)
+        }
+
+        XCTAssertEqual(OCTSpaceFiles.sweepFolderSkipping(OpenSpace.ownEncryption), UInt(plainNames.count))
+        for name in keptNames {
+            let url = root.appendingPathComponent(name)
+            XCTAssertEqual(try Data(contentsOf: url), Data("as written \(name)".utf8), name)
+        }
+        for name in plainNames {
+            XCTAssertTrue(OCTSpaceFiles.isSealedFile(atPath: root.appendingPathComponent(name).path), name)
+        }
+    }
+
     // MARK: - Settings into the profile
 
     func testTheSpaceKeepsItsSettingsSealedInItsFolderAndNotInUserDefaults() throws {

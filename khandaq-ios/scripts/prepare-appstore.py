@@ -10,7 +10,8 @@ The display type follows the image size; a 6.9" set (1320x2868) is scaled down f
 Without --build the version keeps the build it already has.
 """
 from __future__ import annotations
-import argparse, hashlib, json, os, time, urllib.error, urllib.parse, urllib.request
+import argparse, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+from pathlib import Path
 import jwt
 
 BUNDLE_ID = "org.khandaq.messenger"
@@ -293,6 +294,14 @@ def wait_processed(cfg, uploaded, timeout=300):
     print(f"{len(uploaded)} screenshots processed")
 
 
+def refuse_older_schema(build_number):
+    """KHANDAQ (docs/KEEP-HISTORY.md, "Releases"): a build whose database schema is older than that of a build testers
+    have never goes to the App Store: installed over that TestFlight build, it could not open its database."""
+    tool = Path(__file__).resolve().parents[2] / "tools" / "keep-history" / "check_store_schema.py"
+    if subprocess.run([sys.executable, "-I", str(tool), "--candidate", str(build_number)]).returncode != 0:
+        sys.exit(f"build {build_number} is not attached, and nothing was changed: see the line above")
+
+
 def attach_build(cfg, app_id, ver_id, build_number):
     builds = api(cfg, "GET", f"/v1/builds?filter[app]={app_id}&sort=-uploadedDate&limit=20").get("data", [])
     target = next((b for b in builds if b["attributes"].get("version") == str(build_number)), None)
@@ -321,6 +330,8 @@ def main():
                     help="delete the version's current iPhone screenshots before uploading")
     args = ap.parse_args()
     DRY = args.dry_run
+    if args.build:
+        refuse_older_schema(args.build)
 
     meta = json.load(open(args.meta))
     validate(meta)

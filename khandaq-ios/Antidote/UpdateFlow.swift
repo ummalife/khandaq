@@ -20,9 +20,10 @@ import UIKit
  The dot on Settings is any decision but none. A check that the person asked for shows its window over the screen in
  front, busy or not (Update waits for it).
 
- Update opens the App Store page of Khandaq on the appstore channel, the TestFlight app on the testflight channel and,
- when that does not open, the public TestFlight page; all three addresses are compiled in, never taken from the
- manifest.
+ Update opens the App Store page of Khandaq on the appstore channel and the TestFlight app on the testflight channel;
+ both addresses are compiled in, never taken from the manifest. KHANDAQ (docs/KEEP-HISTORY.md, D10): the testflight
+ channel never opens the App Store, whose version may be older and not open a profile a build of TestFlight wrote:
+ when TestFlight does not open, the words say to open it.
  */
 final class UpdateFlow {
     static let shared = UpdateFlow()
@@ -30,6 +31,8 @@ final class UpdateFlow {
     static let didChange = Notification.Name("KhandaqUpdateDidChange")
 
     static let appStoreName = "App Store"
+    /// KHANDAQ (docs/KEEP-HISTORY.md, D10): the store the TestFlight channel names when it does not open.
+    static let testFlightName = "TestFlight"
 
     let check: UpdateCheck
     /// What holds the window and Update (UpdateBusy); the tests put their own.
@@ -403,23 +406,27 @@ final class UpdateFlow {
     // MARK: - Update
 
     /**
-     Update for channel: the App Store page, or the TestFlight app and then the App Store page. failed hears, on the
-     required screen, the store that did not open; from the window a toast says it.
+     Update for channel: the App Store page, or the TestFlight app only (D10). failed hears, on the required screen,
+     the store that did not open; from the window a toast says it.
      */
     func update(channel: String?, failed: ((String) -> Void)?) {
         guard !busy() else {
             return
         }
+        openStore(channel: channel, failed: failed)
+    }
+
+    /**
+     KHANDAQ (docs/KEEP-HISTORY.md, D1): the store of channel opened as Update opens it, with nothing to wait for: the
+     screen of a database a newer version wrote stands where no profile is open, which holds Update everywhere else
+     (UpdateBusy).
+     */
+    func openStore(channel: String?, failed: ((String) -> Void)?) {
         let open = opener
         if channel == UpdatePolicy.testFlight {
             open(UpdateCheck.testFlightURL) { opened in
-                if opened {
-                    return
-                }
-                open(UpdateCheck.appStoreURL) { shown in
-                    if !shown {
-                        UpdateFlow.storeFailed(UpdateFlow.appStoreName, failed)
-                    }
+                if !opened {
+                    UpdateFlow.storeFailed(UpdateFlow.testFlightName, failed)
                 }
             }
             return

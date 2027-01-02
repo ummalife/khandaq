@@ -745,6 +745,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-parity.py
           python3 scripts/check-parity.py --self-test
+      # KHANDAQ (docs/KEEP-HISTORY.md): the cases every client runs of keeping a profile's history are what their
+      # reference says, and the builds of TestFlight agree with each other and with the tree: a schema number taken by
+      # two schemas, or an App Store build older than a build of testers, is refused.
+      - name: The history of a profile is kept by the same rules everywhere
+        run: |
+          set -euo pipefail
+          python3 -I tools/keep-history/build_keep_vectors.py --check
+          python3 -I tools/keep-history/check_store_schema.py --check
+          python3 -I tools/keep-history/check_store_schema.py --self-test
       # KHANDAQ (22.12.2026): 17 pictures of the iOS tests had a colon in their names, and a clone of the repository
       # did not check out on Windows. No tracked path may hold a name Windows refuses or differ from another only by
       # case, and each case the check knows must be caught on a spoiled copy of the paths.

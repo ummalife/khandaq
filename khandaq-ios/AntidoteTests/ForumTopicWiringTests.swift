@@ -169,8 +169,9 @@ final class ForumTopicWiringTests: XCTestCase {
     /// Task 48: the groups with topics are read as a profile opens, before a row of it is stored.
     func testAProfileReadsItsGroupsWithTopicsAsItOpens() throws {
         let methods = Self.methods(of: try Self.source(Self.realmManager))
-        let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
-        try Self.assertInOrder(open, ["[OCTRealmManager createRealmWithFileURL:fileURL encryptionKey:encryptionKey error:nil];",
+        // KHANDAQ (docs/KEEP-HISTORY.md): the open that tells why a database did not open, which the other calls.
+        let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:error:"])
+        try Self.assertInOrder(open, ["[OCTRealmManager createRealmWithFileURL:fileURL encryptionKey:encryptionKey error:&realmError];",
                                       "[strongSelf createSettingsStorage];",
                                       "[OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];",
                                       "[self convertAllCallsToMessages];"])
@@ -211,7 +212,7 @@ final class ForumTopicWiringTests: XCTestCase {
         }
         XCTAssertEqual(Self.count("[self walkTopicTimesIfWantedOfChat:", in: source), 8,
                        "after each write that places a row or labels a group")
-        let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:"])
+        let open = try XCTUnwrap(methods["initWithDatabaseFileURL:encryptionKey:error:"])
         try Self.assertInOrder(open, ["_topicWalkQueue = dispatch_queue_create(\"OCTRealmManager topic walk\"",
                                       "[OCTForumTopicPlaces readGroupsWithTopicsInRealm:self->_realm];",
                                       "if ([OCTForumTopicPlaces walksWaitInRealm:self->_realm]) {",

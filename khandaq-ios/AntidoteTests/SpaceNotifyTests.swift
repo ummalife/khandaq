@@ -146,8 +146,13 @@ final class SpaceNotifyTests: XCTestCase {
         SpaceNotifications.removeDelivered(center: center)
         XCTAssertEqual(center.removed, [], "a removal asked with nothing of the second space delivered")
 
+        // The close seals the space first (sealSecondSpace), which the screen of a newer database also does before the
+        // main space starts again (docs/KEEP-HISTORY.md, D1).
         let close = try Self.declaration("func closeSecondSpace(deleted: Bool) {", in: "Antidote/AppCoordinator.swift")
-        XCTAssertTrue(close.contains(Self.bare("SpaceNotifications.removeDelivered()")), "the close leaves them")
+        XCTAssertTrue(close.contains(Self.bare("sealSecondSpace(deleted: deleted) startMainSpaceAgain()")),
+                      "the close seals the space, then starts the main space")
+        let seal = try Self.declaration("func sealSecondSpace(deleted: Bool) {", in: "Antidote/AppCoordinator.swift")
+        XCTAssertTrue(seal.contains(Self.bare("SpaceNotifications.removeDelivered()")), "the close leaves them")
         let start = try Self.declaration("private func finishApplicationLaunch(", in: "Antidote/AppDelegate.swift")
         XCTAssertTrue(start.contains(Self.bare("if LockSession.spacesOn { SpaceFolders.app.cleanAtStart()"
                                                    + " SpaceNotifications.removeDelivered()")),

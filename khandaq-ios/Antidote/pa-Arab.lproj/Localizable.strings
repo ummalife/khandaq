@@ -3994,3 +3994,12 @@
 
 /* Task 57: the line under a row from a push that says the start of a longer text; %@ is the name of the person */
 "chat_push_row_rest_comes" = "باقی حصہ %@ دے آن لائن ہوݨ اُتے آوے گا";
+
+/* SYS-08 (docs/KEEP-HISTORY.md): the screen of a profile a newer version of the app wrote, under the title update_title_required */
+"keep_newer_body" = "Khandaq دے نویں ورژن نے تہاڈیاں چیٹاں سنبھالیاں، تے ایہہ ورژن اوہناں نوں نہیں کھول سکدا۔ اوہناں وچ کجھ نہیں بدلیا گیا۔ اوہناں نوں کھولݨ لئی Khandaq اپ ڈیٹ کرو۔";
+
+/* SYS-08: what the chat list says once when the profile's database did not open and was kept aside on the device */
+"keep_kept_notice" = "تہاڈیاں پچھلیاں چیٹاں نہیں کھل سکیاں، ایس لئی Khandaq خالی لسٹ نال شروع ہویا۔ اوہ ایس ڈیوائس اُتے رکھیاں ہوئیاں نیں۔";
+
+/* SYS-08: what the chat list says once when the chats kept aside are back in the profile */
+"keep_restored_notice" = "تہاڈیاں پچھلیاں چیٹاں واپس آ گئیاں نیں۔";

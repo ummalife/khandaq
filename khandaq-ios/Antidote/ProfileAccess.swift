@@ -183,6 +183,8 @@ enum ProfileOpenFailure: Equatable {
     case wrongPassword
     case damaged(details: String)
     case noAccess(details: String)
+    /// KHANDAQ (docs/KEEP-HISTORY.md): a newer version of the app wrote the profile's database, which stays as it is.
+    case newerThanApp(details: String)
     case other(title: String, message: String?, details: String)
 
     /// The extra length tox_pass_encrypt adds: magic, salt, nonce and MAC. A shorter "encrypted" file
@@ -212,6 +214,13 @@ enum ProfileOpenFailure: Equatable {
             case .toxFileDecryptNull, .toxFileDecryptBadFormat, .databaseKeyDecryptNull, .databaseKeyDecryptBadFormat,
                  .createToxBadFormat, .createToxEncrypted, .databaseKeyMigrationToEncryptedFailed:
                 return .damaged(details: details)
+            case .databaseNewerThanApp:
+                return .newerThanApp(details: details)
+            case .databaseUnavailable:
+                // The database stays as it is; a later start opens it (docs/KEEP-HISTORY.md).
+                return .other(title: String(localized: "air_signin_failed_title"),
+                              message: String(localized: "error_try_again_message"),
+                              details: details)
             case .databaseKeyCannotCreateKey, .createToxUnknown, .createToxMemoryError, .createToxPortAlloc,
                  .createToxProxyBadType, .createToxProxyBadHost, .createToxProxyBadPort, .createToxProxyNotFound:
                 let words = code.strings()
@@ -258,6 +267,8 @@ enum ProfileOpenFailure: Equatable {
                 return String(localized: "air_signin_damaged")
             case .noAccess:
                 return String(localized: "air_signin_no_access")
+            case .newerThanApp:
+                return String(localized: "keep_newer_body")
             case .other(let title, let message, _):
                 return ErrorAlert.line(title, message)
         }
@@ -278,7 +289,7 @@ enum ProfileOpenFailure: Equatable {
         switch self {
             case .wrongPassword:
                 return nil
-            case .damaged(let details), .noAccess(let details):
+            case .damaged(let details), .noAccess(let details), .newerThanApp(let details):
                 return details
             case .other(_, _, let details):
                 return details
@@ -317,10 +328,13 @@ enum ProfileOpening {
     /// A history key without a history was left by an attempt with a wrong password on a profile that
     /// had none yet (an imported file): objcTox sealed a new key with that password, and the right one
     /// would never open it again. It guards nothing, so it goes, and the next attempt makes a new one.
+    /// KHANDAQ (docs/KEEP-HISTORY.md): a copy of the history beside the database, kept aside or taken back, is a
+    /// history the key opens: the key stays.
     static func removeKeyWithoutHistory(_ configuration: OCTManagerConfiguration) {
         let storage = configuration.fileStorage
         let fileManager = FileManager.default
         guard !fileManager.fileExists(atPath: storage.pathForDatabase),
+              !OCTKeepHistory.folderHoldsHistory(ofDatabaseAtPath: storage.pathForDatabase),
               fileManager.fileExists(atPath: storage.pathForDatabaseEncryptionKey) else {
             return
         }

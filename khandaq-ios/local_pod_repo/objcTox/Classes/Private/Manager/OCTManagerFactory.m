@@ -5,6 +5,7 @@
 #import "OCTManagerFactory.h"
 #import "OCTManagerImpl.h"
 #import "OCTManagerConfiguration.h"
+#import "OCTKeepHistory+Private.h"
 #import "OCTLogging.h"
 #import "OCTOnlineSeen.h"
 #import "OCTRealmManager.h"
@@ -90,11 +91,22 @@ static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPr
                                                               password:encryptPassword
                                                                  error:&decryptRealmError];
 
-        // KHANDAQ (task 48): a file grown large is compacted here, before the main thread opens it.
-        if (realmEncryptionKey) {
-            [OCTRealmManager compactDatabaseIfNeededAtURL:[NSURL fileURLWithPath:configuration.fileStorage.pathForDatabase]
-                                            encryptionKey:realmEncryptionKey];
+        if (! realmEncryptionKey) {
+            return;
         }
+        NSURL *databaseFileURL = [NSURL fileURLWithPath:configuration.fileStorage.pathForDatabase];
+
+        // KHANDAQ (docs/KEEP-HISTORY.md): a database a newer version wrote, or one that cannot be reached now, stops the
+        // start here, nothing of the profile touched; else the copies of the history kept aside come back first.
+        NSError *prepareError = nil;
+
+        if (! [OCTKeepHistory prepareDatabaseAtURL:databaseFileURL encryptionKey:realmEncryptionKey error:&prepareError]) {
+            decryptRealmError = prepareError;
+            return;
+        }
+
+        // KHANDAQ (task 48): a file grown large is compacted here, before the main thread opens it.
+        [OCTRealmManager compactDatabaseIfNeededAtURL:databaseFileURL encryptionKey:realmEncryptionKey];
     });
 
 
@@ -169,7 +181,18 @@ static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPr
         // Realm is thread-confined; manager and all UI access must run on main.
         dispatch_async(dispatch_get_main_queue(), ^{
             NSURL *databaseFileURL = [NSURL fileURLWithPath:configuration.fileStorage.pathForDatabase];
-            OCTRealmManager *realmManager = [[OCTRealmManager alloc] initWithDatabaseFileURL:databaseFileURL encryptionKey:realmEncryptionKey];
+            NSError *openError = nil;
+            OCTRealmManager *realmManager = [[OCTRealmManager alloc] initWithDatabaseFileURL:databaseFileURL
+                                                                               encryptionKey:realmEncryptionKey
+                                                                                       error:&openError];
+
+            // KHANDAQ (docs/KEEP-HISTORY.md): the database left as it is; toxcore goes with this block.
+            if (! realmManager) {
+                if (failureBlock) {
+                    failureBlock(openError);
+                }
+                return;
+            }
 
             // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rules 2, 5 and 6): a Tox save moved in, or a profile
             // back from a backup of the phone, marks the setting of who sees us online before toxcore starts.
@@ -368,6 +391,10 @@ static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPr
         case OCTManagerInitErrorCreateToxBadFormat:
             failureReason = @"Cannot create tox. Data has bad format.";
             break;
+        case OCTManagerInitErrorDatabaseNewerThanApp:
+        case OCTManagerInitErrorDatabaseUnavailable:
+            *error = [OCTKeepHistory stopErrorWithCode:code underlyingError:nil];
+            return YES;
     }
 
     *error = [NSError errorWithDomain:kOCTManagerErrorDomain code:code userInfo:@{

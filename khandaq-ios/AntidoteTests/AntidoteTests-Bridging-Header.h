@@ -2125,3 +2125,16 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
                                                                            NSString *_Nonnull filePath,
                                                                            BOOL alone);
 @end
+
+// KHANDAQ (docs/KEEP-HISTORY.md): a profile's history kept across versions: the start of a profile's database
+// (OCTKeepHistory) and the open that tells why a database did not open (OldProfileMigrationTests,
+// AirProfileAccessTests). objcTox is unchanged by these declarations.
+#import <objcTox/OCTKeepHistory.h>
+
+@interface OCTRealmManager (KeepHistory)
++ (uint64_t)currentSchemaVersion;
+- (nullable instancetype)initWithDatabaseFileURL:(nonnull NSURL *)fileURL
+                                   encryptionKey:(nullable NSData *)encryptionKey
+                                           error:(NSError *_Nullable *_Nullable)error
+    NS_SWIFT_NAME(init(openingDatabaseAt:encryptionKey:));
+@end

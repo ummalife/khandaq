@@ -262,6 +262,10 @@ docs/**
 # KHANDAQ (task 54, 28.12.2026): the line under the name of a chat in the list, never empty, the same on every client,
 # with tools/chatlist-line/ (the reference and the vectors); it travels with the code, like the other contracts.
 !docs/CHATLIST-LINE.md
+# KHANDAQ (SYS-08, 01.01.2027): an update never loses the history of a profile or resets its settings, the same
+# rules on every client, with tools/keep-history/ (the reference, the vectors and the builds of iOS); it travels
+# with the code, like the other contracts.
+!docs/KEEP-HISTORY.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

@@ -20,6 +20,7 @@
 @class OCTForumTopicOffer;
 @class RLMResults;
 @class RLMRealm;
+@class RLMRealmConfiguration;
 
 /// KHANDAQ (#170): the name of a group file without the "NNN_" prefixes a stored copy gets, so that copies of one file
 /// compare equal. Also what OCTGroupMessageTombstones remembers a deleted file by.
@@ -71,12 +72,47 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 + (BOOL)compactDatabaseIfNeededAtURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey;
 
 /**
+ * KHANDAQ (docs/KEEP-HISTORY.md): puts back the file as it was before a compaction that did not end, as
+ * +compactDatabaseIfNeededAtURL:encryptionKey: does before it reads the file, keeping the file it replaces aside under
+ * a name of its own (a hard link): a compaction that ended but left the file as it was beside it may have been written
+ * to since. The database put back is marked as made in place of that copy, which a start then takes back.
+ *
+ * @return The name of the copy kept aside, nil when nothing was put back or nothing needed keeping.
+ */
++ (nullable NSString *)putBackUnfinishedCompactionAtURL:(NSURL *)fileURL encryptionKey:(nullable NSData *)encryptionKey;
+
+/// KHANDAQ (docs/KEEP-HISTORY.md): the schema of the database this build writes.
++ (uint64_t)currentSchemaVersion;
+
+/// KHANDAQ (docs/KEEP-HISTORY.md): whether this build leaves a database a newer version wrote as it is
+/// (kOCTKeepsNewerDatabase, which tools/keep-history/check_store_schema.py records for each build).
++ (BOOL)keepsNewerDatabase;
+
+/// The configuration every open of a profile's file uses (task 48), and every open of a copy of its history.
++ (RLMRealmConfiguration *)configurationWithFileURL:(NSURL *)fileURL encryptionKey:(nullable NSData *)encryptionKey;
+
+/// KHANDAQ (docs/KEEP-HISTORY.md): the message `chat` shows last among all its rows in `realm`, as the adds and the
+/// removals of rows leave it (lastMessageSortDescriptorsOfChat:, lastMessageOfPersonChatAmongRows:).
++ (nullable OCTMessageAbstract *)lastMessageOfChat:(OCTChat *)chat inRealm:(RLMRealm *)realm;
+
+/**
  * Create RealmManager.
  *
  * @param fileURL path to Realm file. File will be created if it doesn't exist.
  * @param encryptionKey A 64-byte key to use to encrypt the data, or nil if encryption is not enabled.
  */
 - (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey;
+
+/**
+ * KHANDAQ (docs/KEEP-HISTORY.md): creates the realm manager, or tells why the database did not open. A database a
+ * newer version wrote (OCTManagerInitErrorDatabaseNewerThanApp) or one that cannot be reached now
+ * (OCTManagerInitErrorDatabaseUnavailable) is left as it is and nil comes back. One that never opens is kept aside
+ * under a name of its own, never over an earlier copy, and an empty database takes its place, marked as made in place
+ * of that copy, with a notice for the chat list.
+ */
+- (nullable instancetype)initWithDatabaseFileURL:(NSURL *)fileURL
+                                   encryptionKey:(nullable NSData *)encryptionKey
+                                           error:(NSError **)error NS_SWIFT_NAME(init(openingDatabaseAt:encryptionKey:));
 
 - (NSURL *)realmFileURL;
 

@@ -1,0 +1,998 @@
+{
+ "rule": "docs/KEEP-HISTORY.md",
+ "spaceMarginBytes": 209715200,
+ "maxUnfinishedAttempts": 2,
+ "kinds": [
+  "kept",
+  "restored",
+  "fallback"
+ ],
+ "names": [
+  {
+   "what": "a copy kept aside, by the UTC second",
+   "base": "database",
+   "kind": "kept",
+   "utcSeconds": 1798798830,
+   "existing": [],
+   "expect": "database.kept-20270101T102030Z"
+  },
+  {
+   "what": "a copy taken back",
+   "base": "database",
+   "kind": "restored",
+   "utcSeconds": 1798798830,
+   "existing": [],
+   "expect": "database.restored-20270101T102030Z"
+  },
+  {
+   "what": "the database made in place of a copy, kept once the copy took its place",
+   "base": "database",
+   "kind": "fallback",
+   "utcSeconds": 1798798830,
+   "existing": [],
+   "expect": "database.fallback-20270101T102030Z"
+  },
+  {
+   "what": "a name taken in the same second gets a number",
+   "base": "database",
+   "kind": "kept",
+   "utcSeconds": 1798798830,
+   "existing": [
+    "database",
+    "database.kept-20270101T102030Z"
+   ],
+   "expect": "database.kept-20270101T102030Z-2"
+  },
+  {
+   "what": "the next free number",
+   "base": "database",
+   "kind": "kept",
+   "utcSeconds": 1798798830,
+   "existing": [
+    "database.kept-20270101T102030Z",
+    "database.kept-20270101T102030Z-2"
+   ],
+   "expect": "database.kept-20270101T102030Z-3"
+  },
+  {
+   "what": "a name taken in another case is taken",
+   "base": "database",
+   "kind": "kept",
+   "utcSeconds": 1798798830,
+   "existing": [
+    "DATABASE.KEPT-20270101T102030Z"
+   ],
+   "expect": "database.kept-20270101T102030Z-2"
+  },
+  {
+   "what": "the name of the file the client gives",
+   "base": "profile.realm",
+   "kind": "kept",
+   "utcSeconds": 1798798830,
+   "existing": [],
+   "expect": "profile.realm.kept-20270101T102030Z"
+  },
+  {
+   "what": "the last second of a year",
+   "base": "database",
+   "kind": "kept",
+   "utcSeconds": 1798761599,
+   "existing": [],
+   "expect": "database.kept-20261231T235959Z"
+  }
+ ],
+ "candidates": [
+  {
+   "what": "the legacy copy and the copies kept aside, none of their side files",
+   "base": "database",
+   "entries": [
+    "database",
+    "database.lock",
+    "database.note",
+    "database.management",
+    "database.encryptionkey",
+    "database.corrupt",
+    "database.kept-20270101T102030Z",
+    "database.kept-20270101T102030Z-2",
+    "database.kept-20270101T102030Z.attempts",
+    "database.kept-20270101T102030Z.lock",
+    "database.restored-20270101T102030Z",
+    "database.fallback-20270101T102030Z",
+    "database.restoring",
+    "database.restoring.lock",
+    "database.compacting",
+    "database.precompact",
+    "database.kept-2027",
+    "database.kept-20270101T102030ZX",
+    "save.tox",
+    "files",
+    "other.kept-20270101T102030Z"
+   ],
+   "expect": [
+    "database.corrupt",
+    "database.kept-20270101T102030Z",
+    "database.kept-20270101T102030Z-2"
+   ]
+  },
+  {
+   "what": "nothing to take back",
+   "base": "database",
+   "entries": [
+    "database",
+    "database.lock",
+    "database.restored-20270101T102030Z"
+   ],
+   "expect": []
+  }
+ ],
+ "recovery": [
+  {
+   "what": "the database was made in place of this copy: the copy takes its place",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "swap"
+  },
+  {
+   "what": "the database is missing: the copy takes its place",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": false,
+    "liveFallbackOf": null,
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "swap"
+  },
+  {
+   "what": "the database holds its own history: the copy goes into it",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": null,
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "merge"
+  },
+  {
+   "what": "the database was made in place of another copy: this one goes into it",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20261230T080000Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "merge"
+  },
+  {
+   "what": "the legacy copy, named by the mark written as it was renamed",
+   "input": {
+    "candidate": "database.kept-20270101T102031Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102031Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "swap"
+  },
+  {
+   "what": "no room for the copy and the margin",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 262143999,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "skip-space"
+  },
+  {
+   "what": "just room for the copy and the margin",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 262144000,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "swap"
+  },
+  {
+   "what": "one try of this build did not end",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 1,
+    "attemptBuild": "143060",
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "swap"
+  },
+  {
+   "what": "two tries of this build did not end",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 2,
+    "attemptBuild": "143060",
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "skip-attempts"
+  },
+  {
+   "what": "two tries of another build did not end: this build tries",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 2,
+    "attemptBuild": "143059",
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "swap"
+  },
+  {
+   "what": "a newer version wrote the copy",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 61,
+    "appSchema": 60
+   },
+   "expect": "skip-newer"
+  },
+  {
+   "what": "the copy is of this version",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": null,
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": 60,
+    "appSchema": 60
+   },
+   "expect": "merge"
+  },
+  {
+   "what": "the version of the copy is not read: its open decides",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 0,
+    "attemptBuild": null,
+    "build": "143060",
+    "copySchema": null,
+    "appSchema": 60
+   },
+   "expect": "swap"
+  },
+  {
+   "what": "no room is told before the tries",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 0,
+    "unfinished": 5,
+    "attemptBuild": "143060",
+    "build": "143060",
+    "copySchema": 57,
+    "appSchema": 60
+   },
+   "expect": "skip-space"
+  },
+  {
+   "what": "the tries are told before the version",
+   "input": {
+    "candidate": "database.kept-20270101T102030Z",
+    "liveExists": true,
+    "liveFallbackOf": "database.kept-20270101T102030Z",
+    "copyBytes": 52428800,
+    "freeBytes": 4294967296,
+    "unfinished": 2,
+    "attemptBuild": "143060",
+    "build": "143060",
+    "copySchema": 61,
+    "appSchema": 60
+   },
+   "expect": "skip-attempts"
+  }
+ ],
+ "duplicates": [
+  {
+   "what": "the same key",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "m1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Other",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": true
+  },
+  {
+   "what": "the same hash of a message in the same chat",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "ab12",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Other",
+     "date": 1767262830.25,
+     "msgv3": "ab12",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": true
+  },
+  {
+   "what": "the same hash of a group message in the same chat",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "cd34",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262900.0,
+     "msgv3": "",
+     "groupMsgId": "cd34",
+     "fileId": ""
+    }
+   ],
+   "expect": true
+  },
+  {
+   "what": "the same hash in another case",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "ab12",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "AB12",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": true
+  },
+  {
+   "what": "the same hash in another chat",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "ab12",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-2",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "ab12",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "the same file in the same chat",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "file",
+    "text": "",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": "f00d"
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "file",
+     "text": "",
+     "date": 1767262999.0,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": "f00d"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "what": "the same file with its id in another case",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "file",
+    "text": "",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": "f00d"
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "file",
+     "text": "",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": "F00D"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "what": "the same file in another chat",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "file",
+    "text": "",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": "f00d"
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-2",
+     "sender": null,
+     "kind": "file",
+     "text": "",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": "f00d"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "a file without an id is never the same file",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "file",
+    "text": "",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "file",
+     "text": "",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "a text without hashes: chat, author, kind, words and second",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.9,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": true
+  },
+  {
+   "what": "a second apart",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262831.0,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "another author",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": "friend-1",
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "other words",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello!",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "another kind",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "action",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "a text with a hash against one without",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "ab12",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "a text without a hash against one with another",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "ef56",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "a call is never the same but by its key",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "call",
+    "text": "",
+    "date": 1767262830.25,
+    "msgv3": "",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "call",
+     "text": "",
+     "date": 1767262830.25,
+     "msgv3": "",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": false
+  },
+  {
+   "what": "the first of several that matches",
+   "source": {
+    "uid": "m1",
+    "chat": "chat-1",
+    "sender": null,
+    "kind": "text",
+    "text": "Hello",
+    "date": 1767262830.25,
+    "msgv3": "ab12",
+    "groupMsgId": "",
+    "fileId": ""
+   },
+   "target": [
+    {
+     "uid": "x1",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "ffff",
+     "groupMsgId": "",
+     "fileId": ""
+    },
+    {
+     "uid": "x2",
+     "chat": "chat-2",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "ab12",
+     "groupMsgId": "",
+     "fileId": ""
+    },
+    {
+     "uid": "x3",
+     "chat": "chat-1",
+     "sender": null,
+     "kind": "text",
+     "text": "Hello",
+     "date": 1767262830.25,
+     "msgv3": "ab12",
+     "groupMsgId": "",
+     "fileId": ""
+    }
+   ],
+   "expect": true
+  }
+ ],
+ "realmErrors": [
+  {
+   "what": "a schema of the same version with other properties",
+   "domain": "RLMErrorDomain",
+   "code": 10,
+   "message": "",
+   "expect": "newer"
+  },
+  {
+   "what": "a version below the file's",
+   "domain": "RLMErrorDomain",
+   "code": 1,
+   "message": "Provided schema version 56 is less than last set version 59.",
+   "expect": "newer"
+  },
+  {
+   "what": "no access to the file",
+   "domain": "RLMErrorDomain",
+   "code": 3,
+   "message": "",
+   "expect": "unavailable"
+  },
+  {
+   "what": "the file is in the way",
+   "domain": "RLMErrorDomain",
+   "code": 4,
+   "message": "",
+   "expect": "unavailable"
+  },
+  {
+   "what": "the file is not found",
+   "domain": "RLMErrorDomain",
+   "code": 5,
+   "message": "",
+   "expect": "unavailable"
+  },
+  {
+   "what": "the lock file of another version",
+   "domain": "RLMErrorDomain",
+   "code": 8,
+   "message": "",
+   "expect": "unavailable"
+  },
+  {
+   "what": "the file is open as it is deleted",
+   "domain": "RLMErrorDomain",
+   "code": 12,
+   "message": "",
+   "expect": "unavailable"
+  },
+  {
+   "what": "an error of the system",
+   "domain": "NSPOSIXErrorDomain",
+   "code": 28,
+   "message": "",
+   "expect": "unavailable"
+  },
+  {
+   "what": "an error of the system Realm does not name",
+   "domain": "RLMUnknownSystemErrorDomain",
+   "code": 5,
+   "message": "",
+   "expect": "unavailable"
+  },
+  {
+   "what": "any other failure",
+   "domain": "RLMErrorDomain",
+   "code": 1,
+   "message": "Migration failed.",
+   "expect": "unopenable"
+  },
+  {
+   "what": "the file is damaged or its key is not its own",
+   "domain": "RLMErrorDomain",
+   "code": 2,
+   "message": "Realm file decryption failed",
+   "expect": "unopenable"
+  },
+  {
+   "what": "a file format to upgrade",
+   "domain": "RLMErrorDomain",
+   "code": 6,
+   "message": "",
+   "expect": "unopenable"
+  },
+  {
+   "what": "the address space runs out",
+   "domain": "RLMErrorDomain",
+   "code": 9,
+   "message": "",
+   "expect": "unopenable"
+  },
+  {
+   "what": "an error of another domain",
+   "domain": "org.example",
+   "code": 1,
+   "message": "",
+   "expect": "unopenable"
+  }
+ ]
+}

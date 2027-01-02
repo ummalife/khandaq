@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTSpaceFiles.h"
+#import "OCTKeepHistory.h"
 
 #import <CommonCrypto/CommonDigest.h>
 #import <stdio.h>
@@ -35,6 +36,7 @@ static NSString *sPlainDirectory = nil;
 static NSMutableDictionary<NSString *, NSString *> *sMadeFrom = nil;
 
 static size_t OCTSpaceFilesReadFull(FILE *file, uint8_t *buffer, size_t count);
+static BOOL OCTSpaceFilesIsKeptWithHistory(NSString *name, NSSet<NSString *> *skipNames);
 static void OCTSpaceFilesNonce(uint8_t *nonce, const uint8_t *header, uint64_t index);
 static void OCTSpaceFilesAssociated(uint8_t *associated, const uint8_t *header, uint64_t index, BOOL last);
 
@@ -448,7 +450,8 @@ static NSString *const kTransferCopies = @"transfer";
     while ((relative = [walk nextObject]) != nil) {
         NSString *name = relative.lastPathComponent;
         NSString *type = walk.fileAttributes[NSFileType];
-        if ([skipNames containsObject:name]) {
+        BOOL top = ! [relative containsString:@"/"];
+        if ([skipNames containsObject:name] || (top && OCTSpaceFilesIsKeptWithHistory(name, skipNames))) {
             if ([type isEqualToString:NSFileTypeDirectory]) {
                 [walk skipDescendants];
             }
@@ -547,6 +550,21 @@ static size_t OCTSpaceFilesReadFull(FILE *file, uint8_t *buffer, size_t count)
         total += read;
     }
     return total;
+}
+
+/**
+ * Whether `name`, at the top of the space's folder, is kept with the history of a database of one of the `skipNames`
+ * names (OCTKeepHistory): the database's key keeps its copies, the rest hold no message, and a start reads each as it
+ * was written. A file of that name deeper in the folder is sealed as any other.
+ */
+static BOOL OCTSpaceFilesIsKeptWithHistory(NSString *name, NSSet<NSString *> *skipNames)
+{
+    for (NSString *base in skipNames) {
+        if ([OCTKeepHistory isKeptFileName:name base:base]) {
+            return YES;
+        }
+    }
+    return NO;
 }
 
 /** The temporary file beside `destination`, protected as the space's folder is. */

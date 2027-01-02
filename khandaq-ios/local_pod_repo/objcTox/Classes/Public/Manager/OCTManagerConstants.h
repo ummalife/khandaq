@@ -305,6 +305,21 @@ typedef NS_ENUM(NSInteger, OCTManagerInitError) {
      * causes this error.
      */
     OCTManagerInitErrorCreateToxBadFormat,
+
+    /** ---------------------------------------- */
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md): a newer version of the app wrote the profile's database. Nothing of the profile
+     * was touched; a version that knows its schema opens it.
+     */
+    OCTManagerInitErrorDatabaseNewerThanApp,
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md): the profile's database cannot be reached now (no access to the file, the file
+     * open elsewhere, a lock of another version). Nothing of the profile was touched; NSUnderlyingErrorKey holds the
+     * error of the open.
+     */
+    OCTManagerInitErrorDatabaseUnavailable,
 };
 
 typedef NS_ENUM(NSInteger, OCTSetUserAvatarError) {

@@ -1,0 +1,74 @@
+{
+ "comment": "The builds of the iOS app uploaded to TestFlight, each with the schema of the database it writes, what its schema number added (the first entry of the comment of kCurrentSchemeVersion), the Realm it links and whether it keeps a database of a newer schema as it is (keepsNewer, kOCTKeepsNewerDatabase of its tree); appStore says what became of a build in the App Store. check_store_schema.py --record adds a build after its upload, --testers tells whether a build may go to testers, --candidate whether it may go to the App Store, and --released marks the build the App Store sells (docs/KEEP-HISTORY.md, \"Releases\"). The builds up to 143059 were entered by hand from the history of the releases; a version is given where it is known.",
+ "builds": [
+  {
+   "build": 143051,
+   "version": "1.4.44",
+   "schema": 52,
+   "schemaAdds": "+OCTChat.groupPhotoSetAt/groupPhotoSize/groupPhotoHash/groupPhotoData",
+   "realm": "10.36.0",
+   "keepsNewer": false,
+   "appStore": "released"
+  },
+  {
+   "build": 143052,
+   "version": "1.4.45",
+   "schema": 56,
+   "schemaAdds": "+OCTMessageFile.fileSigTs/fileSha256/fileSig/fileTailSha256/fileTail",
+   "realm": "10.36.0",
+   "keepsNewer": false,
+   "appStore": "released"
+  },
+  {
+   "build": 143053,
+   "schema": 57,
+   "schemaAdds": "+OCTGroupMember.firstSeenDateInterval",
+   "realm": "10.36.0",
+   "keepsNewer": false
+  },
+  {
+   "build": 143054,
+   "schema": 57,
+   "schemaAdds": "+OCTGroupMember.firstSeenDateInterval",
+   "realm": "10.36.0",
+   "keepsNewer": false
+  },
+  {
+   "build": 143055,
+   "schema": 59,
+   "schemaAdds": "+OCTMessageAbstract.groupWholeFirst/groupWholeIndex and +OCTMessageText.groupWholeWords/groupWholeMap",
+   "realm": "10.36.0",
+   "keepsNewer": false
+  },
+  {
+   "build": 143056,
+   "schema": 59,
+   "schemaAdds": "+OCTMessageAbstract.groupWholeFirst/groupWholeIndex and +OCTMessageText.groupWholeWords/groupWholeMap",
+   "realm": "10.36.0",
+   "keepsNewer": false
+  },
+  {
+   "build": 143057,
+   "schema": 59,
+   "schemaAdds": "+OCTMessageAbstract.groupWholeFirst/groupWholeIndex and +OCTMessageText.groupWholeWords/groupWholeMap",
+   "realm": "10.36.0",
+   "keepsNewer": false
+  },
+  {
+   "build": 143058,
+   "schema": 59,
+   "schemaAdds": "+OCTMessageAbstract.groupWholeFirst/groupWholeIndex and +OCTMessageText.groupWholeWords/groupWholeMap",
+   "realm": "10.36.0",
+   "keepsNewer": false
+  },
+  {
+   "build": 143059,
+   "version": "1.4.46",
+   "schema": 59,
+   "schemaAdds": "+OCTMessageAbstract.groupWholeFirst/groupWholeIndex and +OCTMessageText.groupWholeWords/groupWholeMap",
+   "realm": "10.36.0",
+   "keepsNewer": false,
+   "appStore": "submitted for review on 2027-01-01"
+  }
+ ]
+}

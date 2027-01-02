@@ -135,6 +135,14 @@ the Swift of the pods and of the builds (`Pods`, `build`, `DerivedData`, `.build
 
 TestFlight upload (maintainers only): `khandaq-ios/scripts/upload-testflight.sh` — requires App Store Connect API key in `~/.appstoreconnect/config` (not in repo).
 
+The builds of iOS keep an order between testers and the App Store ([KEEP-HISTORY.md](KEEP-HISTORY.md) section 6):
+`upload-testflight.sh` refuses a tree whose schema number another schema took, and a tree for testers whose
+schema is above that of the build the App Store sells while that build moves a newer database aside; such a
+build is uploaded with `APP_STORE_FIRST=1`, for the App Store alone, and given to testers by
+`distribute-testflight.py` once it is there. Each build uploaded is recorded in
+`tools/keep-history/ios_builds.json`, committed with the release; `prepare-appstore.py --build` refuses a build
+not recorded or older than a build of testers.
+
 ## Verify Linux portable bundle
 
 ```bash

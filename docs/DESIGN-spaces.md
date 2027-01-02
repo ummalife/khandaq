@@ -87,7 +87,10 @@ file sent from the space is read from a copy for its transfer (CompleteUnlessOpe
 locks), and a forwarded one is written plain for its send only. Every copy goes when the space closes, and the
 temporary folder at a start after the app ended with it open. The risk left: while such a viewer or transfer is open,
 a plain copy of that file is on the disk; Complete makes a viewer's copy unreadable while the phone is locked, and iOS
-erases each file's own key with the file when it goes.
+erases each file's own key with the file when it goes. What is left plain in the folder is sealed as the space opens
+and closes, but the files of their own encryption (the save, the database, `key.bin`, the settings) and, beside the
+database, what is kept with its history ([KEEP-HISTORY.md](KEEP-HISTORY.md), 01.01.2027: its copies, which the key
+of the database keeps, and the counts and marks beside them), which a start reads as it was written.
 
 How the desktop keeps the second space's files (D9, 8 December 2026): while the space is open, what its window writes
 and reads (files that came by themselves, voice notes, video messages, pasted pictures, the files of its groups, the

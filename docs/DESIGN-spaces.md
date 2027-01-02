@@ -1147,7 +1147,10 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   space; the switch is off in every build. The sign-in page deletes nothing any more (level B of docs/KEEP-HISTORY.md,
   01.01.2027; its Delete and create new was the second such delete): Set aside and create new moves the profile into
   a folder of its own, at level 2 with the lock's folder, at level 1 with the lock dropped as with a delete, the keys
-  of the Keystore kept either way; a second space is no part of it (below). The flag of Delete profile
+  of the Keystore kept either way; a second space is no part of it (below). Nothing a set aside takes with a profile
+  as its own (`KeptProfiles.carried`) stays after Delete profile (level F of docs/KEEP-HISTORY.md, 02.01.2027; before,
+  the note of level 2 and that of a password change that stopped stayed, and the next profile read them as its own).
+  The flag of Delete profile
   goes last, so a start cut short in the middle deletes the rest at the next start; a wipe that an exception stops,
   or a file the system refuses to delete, takes the flag all the same, since a flag kept there would delete the
   profile made after it at the next start, so what that wipe left stays on the phone, no later start tries again,

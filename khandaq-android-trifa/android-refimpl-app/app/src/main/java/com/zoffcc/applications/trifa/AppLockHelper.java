@@ -10,8 +10,11 @@ import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.preference.PreferenceManager;
+
+import org.khandaq.messenger.R;
 
 import java.io.File;
 import java.security.MessageDigest;
@@ -463,9 +466,12 @@ public class AppLockHelper
     /**
      * Erase everything from the lock screen or Settings: the first step, then the process ends and the app starts
      * again, where the second step runs before the first start's screens. False when the erase could not begin.
+     * KHANDAQ (docs/WAKE.md 10): the route id of the profile in use is revoked before the start and the end, for 3 s
+     * at most (PushRoutes.Leaving); its route capability and the way to the relay are read before the erase begins.
      */
     static boolean eraseEverything(final Activity a)
     {
+        final PushRoutes.Leaving leaving = PushRoutes.leaving();
         if (!beginErase(a))
         {
             return false;
@@ -477,6 +483,14 @@ public class AppLockHelper
         catch (Exception ignored)
         {
         }
+        Toast.makeText(a, R.string.air_lock_erase_everything, Toast.LENGTH_SHORT).show();
+        leaving.thenEnd(() -> restartAndEnd(a));
+        return true;
+    }
+
+    /** The first screen asked for, then the end of the process: on the main thread, once the revoke is done. */
+    private static void restartAndEnd(final Activity a)
+    {
         try
         {
             final Intent restart = new Intent(a.getApplicationContext(), StartMainActivityWrapper.class);
@@ -494,7 +508,6 @@ public class AppLockHelper
             }
         }
         System.exit(0);
-        return true;
     }
 
     /** The old PIN record removed, written at once: the vault that replaces it is already on disk. */

@@ -501,6 +501,15 @@ public final class KhandaqPushCapability
         return postJson(url, body, out);
     }
 
+    /**
+     * KHANDAQ (docs/WAKE.md 10): the revoke of a profile that goes (PushRoutes.Leaving), by the way read while it was
+     * open: relayHeld() was false then, and {@code proxy} is what relayProxy() gave then (null: none).
+     */
+    static int postToRelayBy(final String url, final String body, final Proxy proxy)
+    {
+        return postJson(url, body, null, proxy);
+    }
+
     private static int postJson(final String url, final String body, final String[] out)
     {
         if (relayHeld())

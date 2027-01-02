@@ -4,9 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * KHANDAQ (inbox #137): what a device keeps for the history of new members (docs/DESIGN-history-new-members.md), in
@@ -145,6 +147,48 @@ final class NewMemberHistoryStore
         for (final String key : prefs.getAll().keySet())
         {
             if (key.startsWith(SERVED + g + ":") || key.startsWith(PREVIEW + g + ":"))
+            {
+                edit.remove(key);
+            }
+        }
+        edit.apply();
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): the groups this store keeps anything of, by their ids as kept (small
+     * letters), for an import over the profile (ImportLeftovers).
+     */
+    static Set<String> groups(final SharedPreferences prefs)
+    {
+        final Set<String> groups = new HashSet<>();
+        for (final String key : prefs.getAll().keySet())
+        {
+            for (final String start : new String[]{HELD, OWN, JOINED, ATTEMPT})
+            {
+                if (key.startsWith(start) && (key.length() > start.length()))
+                {
+                    groups.add(key.substring(start.length()));
+                }
+            }
+            for (final String start : new String[]{SERVED, PREVIEW})
+            {
+                final int end = key.startsWith(start) ? key.indexOf(':', start.length()) : -1;
+                if (end > start.length())
+                {
+                    groups.add(key.substring(start.length(), end));
+                }
+            }
+        }
+        return groups;
+    }
+
+    /** KHANDAQ (H1c): an import over the profile with another own key: all this store keeps goes. */
+    static void forgetAll(final SharedPreferences prefs)
+    {
+        final SharedPreferences.Editor edit = prefs.edit();
+        for (final String key : prefs.getAll().keySet())
+        {
+            if (isStoreKey(key))
             {
                 edit.remove(key);
             }

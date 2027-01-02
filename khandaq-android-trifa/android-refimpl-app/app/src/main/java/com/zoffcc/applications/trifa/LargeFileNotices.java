@@ -53,6 +53,18 @@ final class LargeFileNotices
         this.store = store;
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile took rows of this store at the start
+     * (ImportLeftovers): what was read of them goes, so that nothing writes it back, and they are read again.
+     */
+    static void forgetRead()
+    {
+        synchronized (SHARED.begins)
+        {
+            SHARED.begins.clear();
+        }
+    }
+
     /** The one of the app, its marks in g_opts. */
     static final LargeFileNotices SHARED = new LargeFileNotices(new Store()
     {

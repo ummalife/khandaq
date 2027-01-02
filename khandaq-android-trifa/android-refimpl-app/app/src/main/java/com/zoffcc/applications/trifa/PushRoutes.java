@@ -1015,6 +1015,26 @@ final class PushRoutes
         });
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile with another own key took the friends' word
+     * (KEY_FRIENDS, ImportLeftovers): Giving forgets it too, so that no save writes it back.
+     */
+    static void forgetRead()
+    {
+        run(STATE, () -> {
+            synchronized (LOCK)
+            {
+                if (giving != null)
+                {
+                    for (final String key : giving.wakesRoute())
+                    {
+                        giving.forget(key);
+                    }
+                }
+            }
+        });
+    }
+
     /** A friend deleted (HelperFriend.delete_friend): what it said goes with it. */
     static void forgetFriend(final String friend)
     {

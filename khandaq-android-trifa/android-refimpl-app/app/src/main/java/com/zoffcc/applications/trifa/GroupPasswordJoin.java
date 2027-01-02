@@ -452,6 +452,19 @@ final class GroupPasswordJoin
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile took rows of this store at the start
+     * (ImportLeftovers): what was read of them goes, so that nothing writes it back, and they are read again.
+     */
+    static void forgetRead()
+    {
+        synchronized (GroupPasswordJoin.class)
+        {
+            GROUPS.clear();
+            source = null;
+        }
+    }
+
     /** The group synced, or was left: nothing of its invitation is kept (section 2, rule 6; 9.6). */
     static void forget(@Nullable final String chatId)
     {

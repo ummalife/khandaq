@@ -191,6 +191,20 @@ final class AirContactMarks
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile took rows of this store at the start
+     * (ImportLeftovers): what was read of them goes, so that nothing writes it back, and they are read again.
+     */
+    static void forgetRead()
+    {
+        synchronized (LOCK)
+        {
+            cache = null;
+            cacheSource = null;
+        }
+        notifyListeners();
+    }
+
     static void addListener(final Listener listener)
     {
         if (listener != null)

@@ -354,7 +354,7 @@ public class DeleteGuardTest
                                              + "|AppLockHelper\\.(deleteTree|eraseLock|beginErase|finishErase"
                                              + "|eraseEverything)\\(|wipeUserProfile\\(|finishPendingWipe\\("
                                              + "|SpaceKeeper\\.(eraseAll"
-                                             + "|emptyTemporary|atStart)\\("
+                                             + "|emptyTemporary|atStart)\\(|ImportLeftovers\\.atStart\\("
                                              + "|removeOldDiskCache\\(|BackupSpill\\.sweep\\("
                                              + "|dropReports\\(|ProfileRestore\\.discard\\(|new KqPhotoFolder\\("
                                              + "|KqPhotoFolder\\.of\\(|ToxStart\\.alone\\("

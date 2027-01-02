@@ -119,7 +119,7 @@ A profile on Android is its database (`main.db`, SQLCipher), which holds its his
 copies of the key of its database, the salt of its password, its identity anchor and its name. Android takes no copy
 back by itself and merges none (rules 4 and 5): a profile that does not open is set aside whole, and comes back whole
 when the person opens it. The levels below carry the names the code gives them. In [PARITY.md](PARITY.md) the Android
-cell of SYS-08 is part: what an import over a profile leaves, the log of the app, and reads of the profile's settings
+cell of SYS-08 is part: the log of the app, and reads of the profile's settings
 that still take a read that failed for a value that is not there come with later levels.
 
 ### A profile that does not open (levels A and B)
@@ -251,6 +251,34 @@ changed. Before it, every start whose staged keys do not read, and every abort, 
 - The log names a row of `g_opts` with each run of eight hex characters or more as `*`, and the eight other calls of
   the log that named contacts no longer log a key, a part of one, a name or the bytes of a message (level H1c).
 
+### What an import over a profile leaves (level H1c)
+
+- An import over the profile in use writes the own key of the profile before it (its identity anchor) beside its
+  mark (`ImportHold`), in the same commit. A second import before a start loaded the chats keeps the key before the
+  first; a mark written by a build before this level keeps it not known. The load of the chats takes the key with the
+  mark; Delete profile takes it and a set aside carries it, with the mark that the rule below ran.
+- The start of toxcore that loads the save the import brought takes, once for the import and before anything reads
+  those rows again, what the import left outside the tables it wiped (`ImportLeftovers`), by the rule of the own key:
+  - With another own key, every row of `g_opts` kept by the key of a contact or of a group goes, with the records of
+    contacts and groups kept under one key each, the stars and the pins of the chats, what the groups show a new
+    member, the push previews with their master key, and the notification channel of every chat. The blocks stay,
+    and so does whether Saved Messages is unpinned: a choice of the person, not a row of a contact.
+  - With the same own key, or a key before that is not known, only what is kept for the chats the save does not have
+    goes: their rows, their stars, what their groups show a new member, the keys of their push previews and their
+    channels. The build of the chat list takes their pins (level H1).
+  - The marks of Khandaq Community stay with any key, each under the start of its own key
+    (`KhandaqCommunity.markKey`): one who left Khandaq Community is not put back in it by an import there and back.
+  - The rows of messages and of files go either way, and so do the notifications of the main space and, while no
+    profile is set aside, the copies of the files sent.
+- The files of the chats in the encrypted store that no row names go, a map of the parts of a file with its file, and
+  the folder of a chat the save does not have once it is empty. Each delete asks `DeleteGuard.allowsInChatFiles`,
+  which lets one go strictly inside that folder, never the folder itself nor through "..", and writes a refusal to the
+  log.
+- The chats of the save are read from toxcore itself. Chats that do not read take nothing kept by a key and no folder
+  with the same own key; with another, what is kept by a key goes all the same. A read of the rows or of a holder of
+  files that fails takes none of them. The caches of those rows that the start does not read again forget what went,
+  so that nothing writes it back. Nothing of it runs in the second space.
+
 ### Moving to another phone (level D)
 
 - A copy of Khandaq keeps its profile over an APK published anywhere but Google Play only when that APK is signed with
@@ -273,8 +301,8 @@ names of section 3 among them), `SetAsideFromSignInTest`, `KeptProfileScreensTes
 Level H1: `PinsReadOrFailTest`, `PinsKeptOnFailedReadTest`, `ChatPinsTest`. Level H2b1: `RequestsUnreadTest`,
 `InvitesUnreadTest`, `RequestsInvitesWiringTest`. Level H1b: `ImportHoldTest`, `PinsKeptThroughImportTest`,
 `ChatStateDeleteTest`, `KeptProfilesTest`. Level H1c: `ProfileTracesTest`, `RemovedContactTest`,
-`LogsWithoutContactsTest`, `PushOffTest`, `DeleteProfileTest`. A read that fails is made in the tests by a switch
-of the database in memory (`InMemoryOrma`) or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
+`LogsWithoutContactsTest`, `PushOffTest`, `DeleteProfileTest`, `ImportLeftoversTest`. A read that fails is made in
+the tests by a switch of the database in memory (`InMemoryOrma`) or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
 
 ### Not checked
 
@@ -327,6 +355,12 @@ of the database in memory (`InMemoryOrma`) or a hook in the SQLite of the JVM te
   phone while another profile is in use, and the next profile takes the same token.
 - `scripts/published_apks.py` runs by hand after a release. Versions before 0.2.10 (`org.khandaq.messenger`) have no
   encrypted backup: their history cannot move.
+- After an import over a profile, what the document of the appearance keeps for each chat stays, with another own key
+  too.
+- With a key before that is not known, the records of contacts and groups kept under one key each stay, whether the
+  own key changed or not.
+- The rows of a group the save has and the start lets go of later, after the rule ran, stay.
+- A part of the rule whose read does not go through leaves its rows, and the rule does not run again for that import.
 
 ## iOS
 

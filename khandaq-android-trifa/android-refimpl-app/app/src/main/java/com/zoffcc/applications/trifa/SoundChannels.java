@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -660,6 +661,39 @@ final class SoundChannels
             {
                 final ChatMade made = parseChat(channel.getId());
                 if (made != null)
+                {
+                    nm.deleteNotificationChannel(made.id);
+                    Log.i(TAG, "deleted " + made.id);
+                }
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile with the same own key (ImportLeftovers): the
+     * channels of the chats whose keys are not in {@code keep} go, those of the chats in it and the channels of the app
+     * stay. Nothing goes without {@code keep}: the chats of the save did not read.
+     */
+    static void chatsGone(@Nullable final NotificationManager nm, @Nullable final Collection<String> keep)
+    {
+        if ((nm == null) || (keep == null))
+        {
+            return;
+        }
+        final Set<String> kept = new HashSet<>();
+        for (final String key : keep)
+        {
+            if ((key != null) && !key.isEmpty())
+            {
+                kept.add(chatPart(key));
+            }
+        }
+        synchronized (LOCK)
+        {
+            for (final NotificationChannel channel : new ArrayList<>(nm.getNotificationChannels()))
+            {
+                final ChatMade made = parseChat(channel.getId());
+                if ((made != null) && !kept.contains(made.chat))
                 {
                     nm.deleteNotificationChannel(made.id);
                     Log.i(TAG, "deleted " + made.id);

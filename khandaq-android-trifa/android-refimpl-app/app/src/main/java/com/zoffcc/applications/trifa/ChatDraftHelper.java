@@ -659,6 +659,21 @@ final class ChatDraftHelper
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1c): an import over the profile took rows of this store at the start
+     * (ImportLeftovers): what was read of them goes, so that nothing writes it back, and they are read again.
+     */
+    static void forget_all_read()
+    {
+        synchronized (LOCK)
+        {
+            kept.clear();
+            waiting.clear();
+            all_read = false;
+            source = null;
+        }
+    }
+
     /** Under LOCK: what was kept goes when another database is open. */
     private static void follow(final Object db)
     {

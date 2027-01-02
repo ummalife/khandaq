@@ -51,8 +51,8 @@ public class InMemoryOrma extends OrmaDatabase
     public final java.util.Set<String> failingGlobals = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /**
      * KHANDAQ (docs/KEEP-HISTORY.md, H1): the tables whose reads do not go through now (FriendList, GroupDB,
-     * ConferenceDB, Message, GroupMessage), as sorm's on a database that fails: toList() gives none, count() 0, and
-     * toListOrFail() throws. Writes go through.
+     * ConferenceDB, Message, GroupMessage, and FileDB since H1c), as sorm's on a database that fails: toList() gives
+     * none, count() 0, and toListOrFail() throws. Writes go through.
      */
     public final java.util.Set<String> failingTables = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -650,12 +650,30 @@ public class InMemoryOrma extends OrmaDatabase
         @Override
         public List<FileDB> toList()
         {
+            if (failingTables.contains("FileDB"))
+            {
+                return new ArrayList<>();
+            }
+            return files.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public List<FileDB> toListOrFail() throws java.sql.SQLException
+        {
+            if (failingTables.contains("FileDB"))
+            {
+                throw new java.sql.SQLException("disk I/O error");
+            }
             return files.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
         @Override
         public int count()
         {
+            if (failingTables.contains("FileDB"))
+            {
+                return 0;
+            }
             return files.select(mode, sql_where, bind_where_vars, "", "").size();
         }
 

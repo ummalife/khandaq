@@ -287,7 +287,9 @@ public class AcceptedCardFocusTest
                       "finalintplace=list!=null?AirFocusKeep.spokenRow(list,control):RecyclerView.NO_POSITION;",
                       "if(request.kind==AirModel.Request.Kind.GROUP_CONTACT){acceptGroupContact(request,place);"
                       + "return;}",
-                      "acceptContactRequest(request.publicKey);accepted=newAccepted(request,place,true);");
+                      "if(!acceptContactRequest(request.publicKey))"
+                      + "{sayOnCard(getString(R.string.add_friend_failed_not_ready));return;}"
+                      + "accepted=newAccepted(request,place,true);");
         assertInOrder(body(source, "privatevoidacceptGroupContact("),
                       "GroupContactExchange.accept(context,pending,(text,failed)->{said[0]=true;"
                       + "returnsayOnCard(text);});",

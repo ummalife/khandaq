@@ -211,7 +211,9 @@ public class DeclinedCardFocusTest
                       "endWaiting();if(undoBar!=null){undoBar.dismiss();undoBar=null;}");
         assertInOrder(body(source, "privatevoidendDecline("),
                       "declining.remove(card.id);if(undo){return;}",
-                      "if(card.invite){AirInviteStore.remove(card.id);}else{AirRequestStore.decline(card.publicKey);}");
+                      "if(card.invite){notRead=AirInviteStore.removeByThePerson(card.id)"
+                      + "==AirInviteStore.Taken.NOT_READ;}else{notRead=AirRequestStore.declineByThePerson("
+                      + "card.publicKey)==AirRequestStore.Declined.NOT_READ;}");
     }
 
     /** The card {@code name} back in the list at {@code place}, as Undo brings it, and the focus given it then. */

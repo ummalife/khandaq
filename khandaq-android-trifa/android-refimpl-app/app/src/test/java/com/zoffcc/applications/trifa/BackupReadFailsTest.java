@@ -37,7 +37,7 @@ public class BackupReadFailsTest
 {
     private static final String TOX_ID = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
                                          + "1122334455AA";
-    private static final String BILAL = "B1".repeat(32);
+    private static final String CONTACT = "B1".repeat(32);
     private static final String BLOCKED = "A1".repeat(32);
     private static final String GROUP = "7a".repeat(32);
 
@@ -58,7 +58,7 @@ public class BackupReadFailsTest
         AutoDeleteFriend.useStoreForTest(new AutoDeleteBook.DatabaseStore());
 
         final FriendList friend = new FriendList();
-        friend.tox_public_key_string = BILAL;
+        friend.tox_public_key_string = CONTACT;
         db.insertIntoFriendList(friend);
         final GroupDB group = new GroupDB();
         group.group_identifier = GROUP;
@@ -69,12 +69,12 @@ public class BackupReadFailsTest
         blocked.add(new AirBlockList.Entry(BLOCKED, 1L));
         HelperGeneric.set_g_opts(AirBlockList.OPTS_KEY, AirBlockList.encode(blocked));
         final Map<String, AirContactMarks.Contact> marks = new HashMap<>();
-        marks.put(AirContactMarks.hashedKey(BILAL), new AirContactMarks.Contact(111L));
+        marks.put(AirContactMarks.hashedKey(CONTACT), new AirContactMarks.Contact(111L));
         HelperGeneric.set_g_opts(AirContactMarks.OPTS_KEY, AirContactMarks.encode(marks));
         final List<AutoDelete.Change> changes = new ArrayList<>();
         // Made by us: a change whose changer was not kept never goes into a backup (AutoDeleteBook.toBackup).
         changes.add(new AutoDelete.Change(1, AutoDelete.DAY, 1_000L, AutoDelete.Timer.ME, false));
-        HelperGeneric.set_g_opts(AutoDeleteBook.timerKey(AutoDeleteBook.personChat(BILAL)), AutoDeleteBook.encode(
+        HelperGeneric.set_g_opts(AutoDeleteBook.timerKey(AutoDeleteBook.personChat(CONTACT)), AutoDeleteBook.encode(
                 new AutoDeleteBook.Held(new AutoDelete.Timer(AutoDelete.DAY, 1, AutoDelete.Timer.ME, 1_000L, false),
                                         true, changes)));
         HelperGeneric.set_g_opts(AutoDeleteBook.timerKey(AutoDeleteBook.groupChat(GROUP)), "3600");
@@ -157,7 +157,7 @@ public class BackupReadFailsTest
     {
         final AndroidBackupSource source = source();
         final BackupExport.Chat person = chat(source, 0);
-        fails(AutoDeleteBook.timerKey(AutoDeleteBook.personChat(BILAL)), "a chat without its timer", person::header);
+        fails(AutoDeleteBook.timerKey(AutoDeleteBook.personChat(CONTACT)), "a chat without its timer", person::header);
     }
 
     @Test

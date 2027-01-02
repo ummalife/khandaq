@@ -208,6 +208,23 @@ that still take a read that failed for a value that is not there come with later
   over it (`HelperGeneric.set_g_opts_aside`).
 - A backup fails while a value of level H2a does not read, as a backup that cannot be written does.
 
+### Hidden members, drafts and who sees the person online (level H2b2)
+
+- The members of groups this profile hides (`GroupHiddenMembers`), the drafts of the chats (`ChatDraftHelper`) and
+  who sees that the person is online (`OnlineAsks`) read through the reader of the settings (`SettingRead`), as the
+  values of levels H2a and H2b1 do, and none of them is taken for none while its read fails.
+- While the hidden members do not read, nobody counts as hidden. Hide and Show read the list again at once and are
+  refused in the same words; an offer of a member and the notification of a text wait, and go once the list reads,
+  in the same profile only and unless the member is hidden then; the texts of a member hidden that came meanwhile are
+  kept read.
+- A chat opened while the drafts do not read waits, and gets its draft once they read. A change of a draft whose
+  stored value is not known yet waits for the read and is written then, a stored value it goes over set aside first;
+  an empty leave or a clear leaves a draft that does not read as it is.
+- While who sees the person online does not read, everybody counts as asking, so nobody is shown online, and nothing
+  is told. The choice in Settings is refused; what a contact or a member says, and a profile that came from a file,
+  wait; everybody is told the setting again once it reads. A setting this version cannot read counts as Nobody.
+- A backup fails while any of the three does not read.
+
 ### A new password (level G)
 
 A change of the password re-encrypts the database and the file store at the next start (`DbRekeyHelper`): copies on
@@ -328,8 +345,9 @@ Level H1: `PinsReadOrFailTest`, `PinsKeptOnFailedReadTest`, `ChatPinsTest`. Leve
 `LogsWithoutContactsTest`, `PushOffTest`, `DeleteProfileTest`, `ImportLeftoversTest`. Level R: `BlockListUnreadTest`,
 `ContactMarksUnreadTest`, `RequestsUnreadTest`, `InvitesUnreadTest`, with a step that runs in a read of `InMemoryOrma`.
 Level H1d: `ReportLogTest`, `ProfileStoreTest`, `DeleteProfileTest`, `KeptProfilesTest`.
-A read that fails is made in the tests by a switch of the database in memory (`InMemoryOrma`) or a hook in the SQLite of
-the JVM tests (`SqliteJdbcForTest`).
+Level H2b2: `HiddenUnreadTest`, `DraftsUnreadTest`, `OnlineUnreadTest`, `HiddenDraftsOnlineWiringTest`,
+`HiddenMembersRowsTest`. A read that fails is made in the tests by a switch of the database in memory (`InMemoryOrma`)
+or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
 
 ### Not checked
 
@@ -371,6 +389,11 @@ the JVM tests (`SqliteJdbcForTest`).
   is not a photo the document names, one of a newer version too.
 - A request, an offer of a member or an invitation that waits when the app closes is lost; a contact request comes
   again while the app of its sender still sends it.
+- Words left over a draft that does not read wait in memory only: the app closing first, or another profile
+  opening, loses them. Delete of a conversation, the removal of a contact and a text sent, while the drafts do
+  not read, leave the draft stored; it shows again once they read. A draft set aside is shown nowhere.
+- While the hidden members do not read, push previews and the sets that wake the phone count nobody as hidden,
+  and the notification of a whole long text, of a file or of a reaction of a member hidden goes.
 - While a value of the settings does not read, what shows it shows none (the badges of blocked keys, the timer in
   the header of a chat, the card of Khandaq Community).
 - What waited for a value goes to the writer of its store once the value reads, and the block list, the requests

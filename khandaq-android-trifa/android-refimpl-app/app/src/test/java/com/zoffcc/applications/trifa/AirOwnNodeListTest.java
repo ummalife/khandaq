@@ -72,7 +72,7 @@ public class AirOwnNodeListTest
         assertEquals(-1, build.indexOf("AirModel.NetworkState.from("));
         // The log says what the list shows of presence, from the rows as they go to the screen.
         assertTrue(build.trim().endsWith("logPresence(network, entries);"));
-        final String load = between(build, "pinEntries(context, entries, sources);", "AirRequestStore.forget(");
+        final String load = between(build, "pinEntries(context, entries, sources, reads.whole());", "AirRequestStore.forget(");
         assertTrue(load.contains("entries.set(i, entries.get(i).known(network));"));
         // KHANDAQ (NET-01): a person's row takes it before its mark and its count in transit are made.
         final int row = build.indexOf("friendEntry(context, friend, publicKey, now, nowSeconds, selfLinkSettling,");

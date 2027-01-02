@@ -482,8 +482,11 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   Telegram; at most five chats, Saved Messages and Khandaq Community not counted; a sixth says so
   in a toast and changes nothing. Khandaq Community offers no Pin. The pins stay on this device,
   next to the stars of Favorites, and a deleted chat drops out; the Favorites filter still goes by
-  the stars. A pinned row shows a pin where the unread count stands when there is none, and moves
-  in the layout time, at once with reduced motion. The desktop pins as well (Desktop wave 1, below).
+  the stars. Only a build of the list whose lists of chats all read takes a pin away: a chat that a
+  list which did not read leaves out keeps its pin, and a profile set aside takes its pins with it
+  and gets them back when it opens (level H1 of docs/KEEP-HISTORY.md, 02.01.2027). A pinned row
+  shows a pin where the unread count stands when there is none, and moves in the layout time, at
+  once with reduced motion. The desktop pins as well (Desktop wave 1, below).
 - **Pinned chats** (iOS, wave 1, 30.11.2026) stand above all of it, Requests included, without a
   heading: Saved messages, then the chats you pinned, the one pinned last first, then Khandaq
   Community, which the app pins. Pin and Unpin stand first in the row menu, before Mute
@@ -1586,6 +1589,9 @@ what differs from iOS, or is particular to Android, is listed here.
   - Unpin in the menu of a message takes its pin away; the plate keeps the pin it showed, or shows the latest when
     the one it showed was unpinned.
   - A message that is deleted, here or by its author, takes its pin with it, and the count follows.
+  - On Android a message the database does not read is not taken for deleted (level H1 of docs/KEEP-HISTORY.md,
+    02.01.2027): its pin stays, and the plate and its count leave it out until it reads; before, such a read took
+    its pin away.
   - Storage: each client keeps the list of a chat's pins in its local store, in the order they were made. An
     earlier version of the app reads one pin, so each client also keeps the latest pin where it kept the one pin
     before (Android: the `long` under the chat key in SharedPreferences `message_pins`; iOS: UserDefaults

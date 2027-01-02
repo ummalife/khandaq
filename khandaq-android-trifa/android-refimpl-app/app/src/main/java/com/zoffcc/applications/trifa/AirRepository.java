@@ -22,6 +22,7 @@ import com.zoffcc.applications.sorm.Message;
 import org.khandaq.messenger.BuildConfig;
 import org.khandaq.messenger.R;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -37,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_OFFLINE;
@@ -969,7 +971,10 @@ final class AirRepository
         final Map<String, Integer> directTransit = directTransitCounts(context);
         final Map<String, Integer> groupTransit = groupTransitCounts(context);
 
-        final List<FriendList> friends = TrifaToxService.orma.selectFromFriendList().is_relayNotEq(true).toList();
+        // KHANDAQ (docs/KEEP-HISTORY.md, H1): each list of chats read with its failure told.
+        final ListReads reads = new ListReads();
+        final FriendList friendRows = TrifaToxService.orma.selectFromFriendList().is_relayNotEq(true);
+        final List<FriendList> friends = reads.rows(friendRows::toListOrFail, friendRows::toList);
         final Map<String, Integer> nameUses = new HashMap<>();
         for (final FriendList friend : friends)
         {
@@ -1001,7 +1006,8 @@ final class AirRepository
             sources.put(entry.id, new Source(friend, null, null));
         }
 
-        final List<GroupDB> groups = TrifaToxService.orma.selectFromGroupDB().toList();
+        final GroupDB groupRows = TrifaToxService.orma.selectFromGroupDB();
+        final List<GroupDB> groups = reads.rows(groupRows::toListOrFail, groupRows::toList);
         final Set<String> memberOf = new HashSet<>();
         for (final GroupDB group : groups)
         {
@@ -1029,7 +1035,8 @@ final class AirRepository
             }
         }
 
-        final List<ConferenceDB> conferences = TrifaToxService.orma.selectFromConferenceDB().toList();
+        final ConferenceDB conferenceRows = TrifaToxService.orma.selectFromConferenceDB();
+        final List<ConferenceDB> conferences = reads.rows(conferenceRows::toListOrFail, conferenceRows::toList);
         for (final ConferenceDB conference : conferences)
         {
             if (TextUtils.isEmpty(conference.conference_identifier))
@@ -1042,7 +1049,7 @@ final class AirRepository
         }
 
         entries.add(savedEntry(context));
-        pinEntries(context, entries, sources);
+        pinEntries(context, entries, sources, reads.whole());
         // KHANDAQ (redesign v2, C02): the bell off of a muted chat, on the clock of this read; the list reads again
         // when the first mute for a time runs out.
         final long nowSec = now / 1000L;
@@ -1107,12 +1114,52 @@ final class AirRepository
     }
 
     /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): the lists of chats of one build, each read with its failure told
+     * (toListOrFail), and whether all of them went through. sorm's toList swallows a read that fails and gives what it
+     * had by then, none or some, so a chat that did not read looked like a chat that is not there. A list whose read
+     * failed is read again as before (toList), and its rows show as they did.
+     */
+    static final class ListReads
+    {
+        /** A read of rows that tells its failure (toListOrFail). */
+        interface OrFail<T>
+        {
+            List<T> read() throws SQLException;
+        }
+
+        private boolean whole = true;
+
+        /** The rows of {@code orFail}; when it fails, those of {@code asBefore}, and the build is not whole. */
+        <T> List<T> rows(final OrFail<T> orFail, final Supplier<List<T>> asBefore)
+        {
+            try
+            {
+                return orFail.read();
+            }
+            catch (SQLException e)
+            {
+                whole = false;
+                Log.i(TAG, "build: a list of chats did not read: " + e.getClass().getSimpleName());
+                return asBefore.get();
+            }
+        }
+
+        /** Whether every list read so far went through. */
+        boolean whole()
+        {
+            return whole;
+        }
+    }
+
+    /**
      * KHANDAQ (wave 1, 30.11.2026): the rows pinned to the top (ChatPins): Saved Messages until the person unpins it,
      * then the chats the person pinned, the one pinned last first; Khandaq Community keeps the place the product gives
      * it. A pinned chat that is no longer among the rows (deleted, or gone from the database) drops out of the store.
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): only after a build whose lists of chats all went through ({@code whole},
+     * ListReads): a chat that a list which did not read left out is not known to be gone, and keeps its pin.
      */
-    private static void pinEntries(final Context context, final List<AirModel.Entry> entries,
-                                   final Map<String, Source> sources)
+    static void pinEntries(final Context context, final List<AirModel.Entry> entries, final Map<String, Source> sources,
+                           final boolean whole)
     {
         final SharedPreferences prefs = ChatPins.prefs(context);
         final Set<String> existing = new HashSet<>();
@@ -1124,7 +1171,10 @@ final class AirRepository
                 existing.add(key);
             }
         }
-        ChatPins.retain(prefs, existing);
+        if (whole)
+        {
+            ChatPins.retain(prefs, existing);
+        }
         final List<String> pinned = ChatPins.pinned(prefs);
         final boolean savedPinned = ChatPins.savedPinned(prefs);
         for (int i = 0; i < entries.size(); i++)

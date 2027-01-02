@@ -1150,6 +1150,12 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   of the Keystore kept either way; a second space is no part of it (below). Nothing a set aside takes with a profile
   as its own (`KeptProfiles.carried`) stays after Delete profile (level F of docs/KEEP-HISTORY.md, 02.01.2027; before,
   the note of level 2 and that of a password change that stopped stayed, and the next profile read them as its own).
+  A profile set aside takes its pins with it (level H1 of docs/KEEP-HISTORY.md, 02.01.2027): the chats it pinned,
+  Saved Messages unpinned and the pinned messages of its chats go into its profile.json as the member `pins`, beside
+  its preferences and never among them (the version stays 1), leave the stores of the app with its preferences, and
+  are put back, exactly those, when it opens. A profile.json of an earlier version holds no pins, and the pins stay
+  as that version left them; an earlier version opens a profile.json with pins whole, without its pins. The stars
+  of the chats and the places the chats were left stay the app's.
   The flag of Delete profile
   goes last, so a start cut short in the middle deletes the rest at the next start; a wipe that an exception stops,
   or a file the system refuses to delete, takes the flag all the same, since a flag kept there would delete the

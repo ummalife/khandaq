@@ -24,7 +24,9 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -167,6 +169,8 @@ public class KeptProfilesTest
         context = ApplicationProvider.getApplicationContext();
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         prefs.edit().clear().commit();
+        ChatPins.prefs(context).edit().clear().commit();
+        MessagePins.prefs(context).edit().clear().commit();
         AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
         moverBefore = KeptProfiles.mover;
         clockBefore = KeptProfiles.clock;
@@ -182,6 +186,8 @@ public class KeptProfilesTest
         TRIFAGlobals.PREF__DB_secrect_key__user_hash = userHashBefore;
         AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
         prefs.edit().clear().commit();
+        ChatPins.prefs(context).edit().clear().commit();
+        MessagePins.prefs(context).edit().clear().commit();
     }
 
     private static String anchor(final String tag)
@@ -228,6 +234,141 @@ public class KeptProfilesTest
         final String text = new String(Files.readAllBytes(new File(folder, KeptProfiles.INFO).toPath()),
                                        StandardCharsets.UTF_8);
         return new JSONObject(text).getJSONObject("prefs");
+    }
+
+    private static JSONObject keptInfo(final File folder) throws Exception
+    {
+        return new JSONObject(new String(Files.readAllBytes(new File(folder, KeptProfiles.INFO).toPath()),
+                                         StandardCharsets.UTF_8));
+    }
+
+    // ---- KHANDAQ (docs/KEEP-HISTORY.md, H1): the pins of a profile, by its tag ----
+
+    private static String person(final String tag)
+    {
+        return ChatFavoritesHelper.friendKey(anchor(tag));
+    }
+
+    /** The id of a group of the profile. */
+    private static String circleId(final String tag)
+    {
+        return anchor(tag + "d").toLowerCase(Locale.ROOT);
+    }
+
+    private static String circle(final String tag)
+    {
+        return ChatFavoritesHelper.groupKey(circleId(tag));
+    }
+
+    /**
+     * The pins the person of the profile made: a person's chat, then a group's, so the group stands first; Saved
+     * Messages unpinned in profile "a"; two messages of the person's chat and one of the group's. Pinned already, they
+     * stay as they are.
+     */
+    private void pin(final String tag)
+    {
+        final SharedPreferences chats = ChatPins.prefs(context);
+        if (!ChatPins.isPinned(chats, person(tag)))
+        {
+            assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(chats, person(tag)));
+        }
+        if (!ChatPins.isPinned(chats, circle(tag)))
+        {
+            assertEquals(ChatPins.Toggle.PINNED, ChatPins.toggle(chats, circle(tag)));
+        }
+        ChatPins.setSavedPinned(chats, !"a".equals(tag));
+        final SharedPreferences messages = MessagePins.prefs(context);
+        MessagePins.pin(messages, MessagePins.directKey(anchor(tag)), 41L);
+        MessagePins.pin(messages, MessagePins.directKey(anchor(tag)), 57L);
+        MessagePins.pin(messages, MessagePins.groupKey(circleId(tag)), 7L);
+    }
+
+    /** The pins of the profile, and none other, in the stores of the app. */
+    private void pinsInPlace(final String tag)
+    {
+        final SharedPreferences chats = ChatPins.prefs(context);
+        assertEquals(Arrays.asList(circle(tag), person(tag)), ChatPins.pinned(chats));
+        assertEquals("Saved Messages", !"a".equals(tag), ChatPins.savedPinned(chats));
+        final SharedPreferences messages = MessagePins.prefs(context);
+        assertEquals(Arrays.asList(41L, 57L), MessagePins.pinnedIds(messages, MessagePins.directKey(anchor(tag))));
+        assertEquals("the slot an earlier version reads", 57L,
+                     messages.getLong(MessagePins.directKey(anchor(tag)), MessagePins.NONE));
+        assertEquals(Collections.singletonList(7L),
+                     MessagePins.pinnedIds(messages, MessagePins.groupKey(circleId(tag))));
+        assertEquals("the pins of its messages, no other", 4, pinKeys(messages).size());
+    }
+
+    /** No pin of any profile in the stores of the app. */
+    private void noPins()
+    {
+        final SharedPreferences chats = ChatPins.prefs(context);
+        assertEquals("no chat pinned", Collections.emptyList(), ChatPins.pinned(chats));
+        assertTrue("Saved Messages pinned, as in a new profile", ChatPins.savedPinned(chats));
+        assertEquals("no message pinned", Collections.emptyList(), pinKeys(MessagePins.prefs(context)));
+    }
+
+    private static List<String> pinKeys(final SharedPreferences messages)
+    {
+        final List<String> keys = new ArrayList<>();
+        for (final String key : messages.getAll().keySet())
+        {
+            if (key.startsWith("f:") || key.startsWith("g:") || key.startsWith("list:"))
+            {
+                keys.add(key);
+            }
+        }
+        Collections.sort(keys);
+        return keys;
+    }
+
+    /** No pin was let in among the preferences of the app, nor among those of profile.json. */
+    private static void noPinAmong(final Iterator<String> keys)
+    {
+        while (keys.hasNext())
+        {
+            final String key = keys.next();
+            assertFalse("a pin among the preferences: " + key,
+                        "pins".equals(key) || ChatPins.PINNED.equals(key) || ChatPins.SAVED_UNPINNED.equals(key)
+                        || key.startsWith("f:") || key.startsWith("g:") || key.startsWith("list:"));
+        }
+    }
+
+    /** The pins of the profile in the stores of the app cleared, as a set aside of this version leaves them. */
+    private void clearPins()
+    {
+        ChatPins.prefs(context).edit().remove(ChatPins.PINNED).remove(ChatPins.SAVED_UNPINNED).commit();
+        final SharedPreferences messages = MessagePins.prefs(context);
+        final SharedPreferences.Editor editor = messages.edit();
+        for (final String key : pinKeys(messages))
+        {
+            editor.remove(key);
+        }
+        editor.commit();
+    }
+
+    /** profile.json in {@code folder}, with its member "pins" as this version writes it, or without it. */
+    private static void rewriteInfo(final File folder, final String tag, final boolean withPins) throws Exception
+    {
+        final JSONObject info = keptInfo(folder);
+        if (!withPins)
+        {
+            info.remove("pins");
+        }
+        else if (!info.has("pins"))
+        {
+            final String chat = MessagePins.directKey(anchor(tag));
+            final String group = MessagePins.groupKey(circleId(tag));
+            info.put("pins", new JSONObject()
+                    .put("chats", new JSONObject()
+                            .put(ChatPins.PINNED, new JSONObject().put("string", circle(tag) + "\n" + person(tag)))
+                            .put(ChatPins.SAVED_UNPINNED, new JSONObject().put("boolean", true)))
+                    .put("messages", new JSONObject()
+                            .put(chat, new JSONObject().put("long", 57L))
+                            .put(MessagePins.listKey(chat), new JSONObject().put("string", "41,57"))
+                            .put(group, new JSONObject().put("long", 7L))
+                            .put(MessagePins.listKey(group), new JSONObject().put("string", "7"))));
+        }
+        Files.write(new File(folder, KeptProfiles.INFO).toPath(), info.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private StartGate.Row gate()
@@ -765,5 +906,245 @@ public class KeptProfilesTest
         assertFalse(prefs.contains(AppLockHelper.PREF_ERASE_AFTER_TEN));
         assertFalse(keptPrefs(kept(FIRST)).has(AppLockHelper.PREF_ENABLED));
         assertEquals("enc-a", keptPrefs(kept(FIRST)).getJSONObject("DB_secrect_key_enc").getString("string"));
+    }
+
+    // ---- KHANDAQ (docs/KEEP-HISTORY.md, H1): the pins go with the profile and come back with it ----
+
+    @Test
+    public void the_pins_of_a_profile_set_aside_go_with_it_and_come_back_with_it() throws Exception
+    {
+        final Profile a = new Profile("a");
+        pin("a");
+        // A star and a place a chat was left: the app's, not the profile's; they stay where they are.
+        final String star = ChatFavoritesHelper.friendKey(anchor("s"));
+        assertTrue(ChatFavoritesHelper.toggleFavoriteKey(context, star));
+        final SharedPreferences messages = MessagePins.prefs(context);
+        final String place = ChatResumeStore.placeKey(MessagePins.directKey(anchor("a")));
+        messages.edit().putString(place, "41,1765500000000,12").commit();
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+
+        // In profile.json beside its preferences, never among them: an earlier version puts "prefs" back into the
+        // preferences of the app and reads no other member.
+        final JSONObject info = keptInfo(kept(FIRST));
+        assertEquals(KeptProfiles.FORMAT_VERSION, info.getInt("version"));
+        assertEquals(1, KeptProfiles.FORMAT_VERSION);
+        final JSONObject chats = info.getJSONObject("pins").getJSONObject("chats");
+        assertEquals(circle("a") + "\n" + person("a"), chats.getJSONObject(ChatPins.PINNED).getString("string"));
+        assertTrue(chats.getJSONObject(ChatPins.SAVED_UNPINNED).getBoolean("boolean"));
+        assertEquals(2, chats.length());
+        final JSONObject pinned = info.getJSONObject("pins").getJSONObject("messages");
+        final String chat = MessagePins.directKey(anchor("a"));
+        final String group = MessagePins.groupKey(circleId("a"));
+        assertEquals("41,57", pinned.getJSONObject(MessagePins.listKey(chat)).getString("string"));
+        assertEquals(57L, pinned.getJSONObject(chat).getLong("long"));
+        assertEquals("7", pinned.getJSONObject(MessagePins.listKey(group)).getString("string"));
+        assertEquals(7L, pinned.getJSONObject(group).getLong("long"));
+        assertEquals("the pins of its messages, no place and no star", 4, pinned.length());
+        noPinAmong(info.getJSONObject("prefs").keys());
+        // None stays for the next profile.
+        noPins();
+        assertTrue(ChatFavoritesHelper.isFavorite(context, star));
+        assertEquals("41,1765500000000,12", messages.getString(place, ""));
+
+        // The next profile pins its own; Open sets it aside with them and brings the first back with its own.
+        KeptProfiles.clock = () -> MOMENT + 3600;
+        new Profile("b");
+        pin("b");
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        a.prefsInPlace();
+        pinsInPlace("a");
+        noPinAmong(prefs.getAll().keySet().iterator());
+        assertTrue(ChatFavoritesHelper.isFavorite(context, star));
+        assertEquals("41,1765500000000,12", messages.getString(place, ""));
+        final String second = "profile.kept-20270101T112030Z";
+        final JSONObject other = keptInfo(kept(second)).getJSONObject("pins");
+        assertEquals(circle("b") + "\n" + person("b"),
+                     other.getJSONObject("chats").getJSONObject(ChatPins.PINNED).getString("string"));
+        assertFalse("Saved Messages pinned there", other.getJSONObject("chats").has(ChatPins.SAVED_UNPINNED));
+        assertEquals("41,57", other.getJSONObject("messages")
+                                   .getJSONObject(MessagePins.listKey(MessagePins.directKey(anchor("b"))))
+                                   .getString("string"));
+        assertFalse("the folder of the one opened goes, empty", kept(FIRST).exists());
+    }
+
+    @Test
+    public void a_set_aside_cut_short_keeps_the_pins_in_profile_json_for_the_next_start() throws Exception
+    {
+        final Profile a = new Profile("a");
+        pin("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_FORGOT));
+        KeptProfiles.mover = (from, to) -> {
+            if (from.getName().equals(KqPhotoFolder.WALLPAPERS))
+            {
+                throw new ProcessEnds();
+            }
+            return from.renameTo(to);
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        // The pins went with the preferences, before the files, into profile.json.
+        noPins();
+        assertEquals(circle("a") + "\n" + person("a"), keptInfo(kept(FIRST)).getJSONObject("pins")
+                                                                        .getJSONObject("chats")
+                                                                        .getJSONObject(ChatPins.PINNED)
+                                                                        .getString("string"));
+
+        // The next start finishes the set aside and writes profile.json no second time: the pins stay in it.
+        KeptProfiles.clock = () -> MOMENT + 60;
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.keptWhole(kept(FIRST));
+        noPins();
+
+        // Opened from the first launch, the profile comes back with them.
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        pinsInPlace("a");
+    }
+
+    @Test
+    public void a_profile_json_of_an_earlier_version_leaves_the_pins_as_they_are() throws Exception
+    {
+        // KHANDAQ (H1, the one way): an earlier version began the set aside; profile.json holds no pins, and that
+        // version left the pins in the stores of the app. This one finishes it and opens it: the profile comes back
+        // whole, and the pins stay as that version left them.
+        final Profile a = new Profile("a");
+        pin("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_FORGOT));
+        KeptProfiles.mover = (from, to) -> {
+            throw new ProcessEnds();
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        rewriteInfo(kept(FIRST), "a", false);
+        pin("a");
+        assertTrue(KeptProfiles.pending(context));
+
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.keptWhole(kept(FIRST));
+        a.gone();
+        pinsInPlace("a");
+
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        a.prefsInPlace();
+        pinsInPlace("a");
+        assertTrue("nothing of it stays set aside", KeptProfiles.list(context).isEmpty());
+    }
+
+    @Test
+    public void a_profile_json_with_pins_is_read_whole_by_a_version_that_does_not_know_them() throws Exception
+    {
+        // KHANDAQ (H1, the other way): profile.json as this version writes it, with its pins (by hand where the
+        // version under test writes none), read by a version that reads no pins: listed, and brought back whole.
+        final Profile a = new Profile("a");
+        pin("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        rewriteInfo(kept(FIRST), "a", true);
+        clearPins();
+        final List<KeptProfiles.Kept> list = KeptProfiles.list(context);
+        assertEquals(1, list.size());
+        assertEquals("Name a", list.get(0).name);
+        assertEquals(KeptProfiles.REASON_NOT_OPENED, list.get(0).reason);
+        assertEquals(MOMENT, list.get(0).setAsideAt);
+
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        a.prefsInPlace();
+        noPinAmong(prefs.getAll().keySet().iterator());
+        assertTrue("nothing of it stays set aside", KeptProfiles.list(context).isEmpty());
+    }
+
+    @Test
+    public void a_profile_made_while_a_set_aside_waits_keeps_its_pins() throws Exception
+    {
+        final Profile a = new Profile("a");
+        pin("a");
+        assertTrue(KeptProfiles.askSetAside(context, KeptProfiles.REASON_NOT_OPENED));
+        // The work stops just after the database, the last part, moved: the note waits, the places are free.
+        KeptProfiles.mover = (from, to) -> {
+            final boolean moved = from.renameTo(to);
+            if (from.getName().equals("app_dbs"))
+            {
+                throw new ProcessEnds();
+            }
+            return moved;
+        };
+        try
+        {
+            KeptProfiles.finishPending(context);
+            fail("the process ends in the middle of the work");
+        }
+        catch (ProcessEnds ended)
+        {
+        }
+        finally
+        {
+            KeptProfiles.mover = moverBefore;
+        }
+        a.keptWhole(kept(FIRST));
+
+        // A profile made in those places meanwhile pins its own: the rest of the work takes none of them.
+        final Profile b = new Profile("b");
+        clearPins();
+        pin("b");
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        b.inPlace();
+        pinsInPlace("b");
+    }
+
+    @Test
+    public void an_open_never_puts_pins_over_those_of_a_profile_made_while_it_waits() throws Exception
+    {
+        final Profile a = new Profile("a");
+        pin("a");
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        clearPins();
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        // The database of the one opened does not come back (its move is the first), and a profile is made meanwhile.
+        KeptProfiles.mover = (from, to) -> !from.getParentFile().getName().equals(FIRST) && from.renameTo(to);
+        KeptProfiles.finishPending(context);
+        KeptProfiles.mover = moverBefore;
+        assertTrue(KeptProfiles.pending(context));
+        final Profile b = new Profile("b");
+        pin("b");
+
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        b.inPlace();
+        pinsInPlace("b");
+        a.keptWhole(kept(FIRST));
+        assertEquals("the one set aside stays listed", Collections.singletonList(FIRST), folders());
     }
 }

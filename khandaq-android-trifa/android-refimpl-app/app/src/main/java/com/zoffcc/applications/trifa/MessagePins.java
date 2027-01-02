@@ -30,7 +30,21 @@ final class MessagePins
     /** Whether the message with this row id is still in the chat. */
     interface Exists
     {
-        boolean exists(long id);
+        /** @throws NotRead when its read did not go through: nothing is known of the message. */
+        boolean exists(long id) throws NotRead;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): a read of a pinned message that did not go through (toListOrFail of Message
+     * or GroupMessage), which sorm's toList gave as no row: nothing is known of the message, and it is not a message
+     * that is gone.
+     */
+    static final class NotRead extends Exception
+    {
+        NotRead(final Throwable cause)
+        {
+            super(cause);
+        }
     }
 
     private MessagePins()
@@ -119,7 +133,11 @@ final class MessagePins
         }
     }
 
-    /** The chat's pins whose messages are still there; the pins of the ones gone are taken away. */
+    /**
+     * The chat's pins whose messages are still there; the pins of the ones gone are taken away. KHANDAQ
+     * (docs/KEEP-HISTORY.md, H1): a message whose read did not go through ({@link NotRead}) is not known to be gone:
+     * its pin stays, and it is not among those returned until it reads.
+     */
     static List<Long> resolve(final SharedPreferences prefs, final String chatKey, final Exists exists)
     {
         final List<Long> ids = pinnedIds(prefs, chatKey);
@@ -128,18 +146,36 @@ final class MessagePins
             return ids;
         }
         final List<Long> kept = new ArrayList<>(ids.size());
+        final List<Long> stay = new ArrayList<>(ids.size());
         for (final long id : ids)
         {
-            if (exists.exists(id))
+            try
             {
-                kept.add(id);
+                if (exists.exists(id))
+                {
+                    kept.add(id);
+                    stay.add(id);
+                }
+            }
+            catch (NotRead e)
+            {
+                stay.add(id);
             }
         }
-        if (kept.size() != ids.size())
+        if (stay.size() != ids.size())
         {
-            store(prefs, chatKey, kept);
+            store(prefs, chatKey, stay);
         }
         return kept;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): whether {@code key} of this file holds a pin, the slot of a chat or its list;
+     * the places of ChatResumeStore and the other keys of the file hold none.
+     */
+    static boolean isPinKey(final String key)
+    {
+        return key.startsWith("f:") || key.startsWith("g:") || key.startsWith("list:");
     }
 
     /**
@@ -152,7 +188,7 @@ final class MessagePins
         boolean changed = false;
         for (final String key : prefs.getAll().keySet())
         {
-            if (key.startsWith("f:") || key.startsWith("g:") || key.startsWith("list:"))
+            if (isPinKey(key))
             {
                 edit.remove(key);
                 changed = true;

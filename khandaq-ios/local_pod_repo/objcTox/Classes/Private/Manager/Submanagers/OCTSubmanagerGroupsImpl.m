@@ -21278,6 +21278,16 @@ static NSArray<NSData *> *OCTGroupCaptionRowTexts(NSArray<OCTMessageAbstract *> 
     return YES;
 }
 
+- (BOOL)ownFileSentNowDecidedByRule7InChat:(OCTChat *)chat
+{
+    return NO;
+}
+
+- (BOOL)ownCaptionRow:(OCTMessageAbstract *)row editHasNoRoomWithText:(NSString *)text
+{
+    return NO;
+}
+
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)
 
 /// An end of a message of a group: 66 77 88 11 34 35 02 68, of any length (the book drops a wrong one).

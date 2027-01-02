@@ -931,6 +931,11 @@ private final class CaptionFieldsBed {
         source.tox = CaptionFieldsTox()
     }
 
+    /// The group reads to what asks it as `tox` answers, as rule 7 reads its privacy (OCTCaptionRoomTests).
+    func readGroup(from tox: NSObject) {
+        source.tox = tox
+    }
+
     /// Our texts in the chat, in the order of their times.
     func ownTexts() throws -> [OCTMessageAbstract] {
         let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
@@ -1345,5 +1350,287 @@ private final class CaptionSendBed {
             lock.unlock()
         }
         return body()
+    }
+}
+
+// MARK: - The room of a caption, as the app asks it
+
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): what the app asks objcTox of the room of a caption in the
+/// fields of the first BEGIN of its file, as Android's GroupCaptionFields answers it: the rule of that room
+/// (OCTBeginCaption captionHasRoom(messages:version:)), the one the way of a caption takes them by; whether rule 7
+/// decides for a file of ours sent to a group now (ownFileSentNowDecidedByRule7(in:)), where the preview of a send
+/// weighs its caption; whether new words in a row of the caption of a file of ours whose first BEGIN is still to go
+/// leave the caption no room there (ownCaptionRow(_:editHasNoRoomWithText:)), which the queue of the group refuses as
+/// the edit does. With the switch off none of it weighs or refuses anything. The profiles are of the tests' own, their
+/// group read as private by a stand-in for Tox, the time of rule 7 an hour before the files.
+final class OCTCaptionRoomTests: XCTestCase {
+    /// A caption whose field is 12,288 bytes long, all a tail of v1 holds: a first row of 20 bytes, eight of 1,372 and
+    /// a last of 1,268.
+    private static let caption = ["The sea this morning"]
+        + Array(repeating: String(repeating: "a", count: 1_372), count: 8) + [String(repeating: "b", count: 1_268)]
+    /// The first row with one byte more.
+    private static let firstLonger = "The sea this morning!"
+    /// A file of v1, and one over 200 MiB, of v2 while v2 sending is on.
+    private static let sizeV1: OCTToxFileSize = 3_600_000
+    private static let sizeV2: OCTToxFileSize = 300 * 1_024 * 1_024
+    /// When this device first ran with the condition of rule 7 in a private group, as the profile keeps it.
+    private static let ruleKey = "kqgroupfile_private_rule_since"
+
+    private var folder: URL!
+    private var beds: [CaptionFieldsBed] = []
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("caption-room-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        beds = []
+        if let folder = folder {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        super.tearDown()
+    }
+
+    /// The rule of the room the app asks is the one the way of a caption takes the fields by, on every caption of
+    /// tailFieldsWrite of the vectors every client runs: in v1 where its field leaves the poster 0 bytes or more, in v2
+    /// wherever a field is written; none where none is, in any other version, and for no messages.
+    func testTheRoomIsTheRuleTheWayTakesTheFieldsByOnEveryCaptionOfTheVectors() throws {
+        let all = try Self.writeVectors()
+        XCTAssertEqual(all.count, 10)
+        for one in all {
+            let what = one["what"] as? String ?? "?"
+            let messages = (one["messageLengths"] as? [NSNumber] ?? [])
+                .map { Data(repeating: 0x61, count: max(0, $0.intValue)) }
+            let written = one["expectFieldsLength"] is NSNumber
+            let roomInV1 = one["expectPosterRoom"] is NSNumber
+            let versions: [(version: UInt8, room: Bool)] = [(kOCTLargeFileVersionV1, roomInV1),
+                                                            (kOCTLargeFileVersionV2, written), (0, false), (3, false)]
+            for (version, room) in versions {
+                XCTAssertEqual(OCTBeginCaption.captionHasRoom(messages: messages, version: version), room,
+                               "\(what) in v\(version)")
+                XCTAssertEqual(OCTGroupCaptionFields.hasRoom(messages: messages, version: version), room,
+                               "\(what) in v\(version), as the way weighs it")
+            }
+        }
+        XCTAssertFalse(OCTBeginCaption.captionHasRoom(messages: nil, version: kOCTLargeFileVersionV1))
+        XCTAssertFalse(OCTBeginCaption.captionHasRoom(messages: nil, version: kOCTLargeFileVersionV2))
+    }
+
+    /// Rule 7 decides for a file of ours sent now to a group whose privacy reads as private, its history for new
+    /// members not Visible, after the time this device first ran with that condition, as it decides for the send of
+    /// one: not in a group whose privacy reads as public, nor while that time is not kept or not before now, nor for a
+    /// chat of no group, nor for a group with no number here.
+    func testRule7DecidesForAFileSentNowWhereItDecidesForTheSendOfOne() throws {
+        let bed = try start()
+        XCTAssertTrue(bed.api.ownFileSentNowDecidedByRule7(in: bed.chat), "in a private group")
+        read(bed, as: .public)
+        XCTAssertFalse(bed.api.ownFileSentNowDecidedByRule7(in: bed.chat), "in a public group")
+
+        read(bed, as: .private)
+        bed.realmManager.removeNgcValue(forKey: Self.ruleKey)
+        XCTAssertFalse(bed.api.ownFileSentNowDecidedByRule7(in: bed.chat), "with no time of rule 7 kept")
+        let later = Int64(Date().timeIntervalSince1970) + 600
+        XCTAssertTrue(bed.realmManager.setNgcValue("\(later)", forKey: Self.ruleKey))
+        XCTAssertFalse(bed.api.ownFileSentNowDecidedByRule7(in: bed.chat), "with the time of rule 7 after now")
+        XCTAssertTrue(bed.realmManager.setNgcValue("\(Int64(CaptionValues.fileDate()) - 3_600)", forKey: Self.ruleKey))
+        XCTAssertTrue(bed.api.ownFileSentNowDecidedByRule7(in: bed.chat), "in a private group again")
+
+        let person = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        bed.realmManager.add(person)
+        XCTAssertFalse(bed.api.ownFileSentNowDecidedByRule7(in: person), "for a chat of no group")
+        let realm: RLMRealm = bed.realmManager.realm
+        realm.beginWriteTransaction()
+        bed.chat.groupNumber = -1
+        try realm.commitWriteTransaction()
+        XCTAssertFalse(bed.api.ownFileSentNowDecidedByRule7(in: bed.chat), "for a group with no number here")
+    }
+
+    /// New words in a row of the caption of a file of ours of v1 whose first BEGIN is still to go are weighed with the
+    /// words of its other rows, in the fields of a tail of v1, by their bytes: a caption of all the 12,288 bytes they
+    /// hold keeps its room with the same bytes or fewer and has none with one byte more, in its first row as in its
+    /// last. Nothing of the rows changes.
+    func testAnEditIsWeighedWithTheOtherRowsInTheFieldsOfItsFile() throws {
+        XCTAssertEqual(CaptionValues.field(Self.caption).count, 12_288)
+        let bed = try start()
+        let rows = try ownFile(in: bed, size: Self.sizeV1).rows
+        let first = try XCTUnwrap(rows.first)
+        let last = try XCTUnwrap(rows.last)
+
+        XCTAssertTrue(bed.api.ownCaptionRow(first, editHasNoRoomWithText: Self.firstLonger), "one byte more, first row")
+        XCTAssertFalse(bed.api.ownCaptionRow(first, editHasNoRoomWithText: "The sea this morning"), "the same words")
+        XCTAssertFalse(bed.api.ownCaptionRow(first, editHasNoRoomWithText: "The sea this mornin"), "one byte fewer")
+        XCTAssertTrue(bed.api.ownCaptionRow(last, editHasNoRoomWithText: String(repeating: "b", count: 1_269)),
+                      "one byte more, last row")
+        XCTAssertFalse(bed.api.ownCaptionRow(last, editHasNoRoomWithText: String(repeating: "b", count: 1_267)))
+        // A letter of two bytes counts two: 1,268 bytes, then 1,269.
+        let fits = String(repeating: "b", count: 1_266) + "\u{E9}"
+        let over = String(repeating: "b", count: 1_267) + "\u{E9}"
+        XCTAssertFalse(bed.api.ownCaptionRow(last, editHasNoRoomWithText: fits))
+        XCTAssertTrue(bed.api.ownCaptionRow(last, editHasNoRoomWithText: over))
+        XCTAssertEqual(rows.map { $0.messageText?.text ?? "" }, Self.caption, "a row changed")
+    }
+
+    /// The room an edit is weighed in is of the version the size of its file makes (OCTLargeFileRules
+    /// sendVersion(size:v2SendOn:)), as its BEGIN goes: in a BEGIN of v2 one byte more has room, a row longer than a
+    /// message of the group none; a file over 200 MiB with v2 sending off goes in no version, and no room is weighed.
+    func testTheRoomOfAnEditIsOfTheVersionTheSizeOfItsFileMakes() throws {
+        let bed = try start()
+        bed.api.largeFileV2Send = true
+        let (file, rows) = try ownFile(in: bed, size: Self.sizeV1)
+        let first = try XCTUnwrap(rows.first)
+        XCTAssertTrue(bed.api.ownCaptionRow(first, editHasNoRoomWithText: Self.firstLonger), "in v1")
+
+        let realm: RLMRealm = bed.realmManager.realm
+        realm.beginWriteTransaction()
+        file.messageFile?.fileSize = Self.sizeV2
+        try realm.commitWriteTransaction()
+        XCTAssertFalse(bed.api.ownCaptionRow(first, editHasNoRoomWithText: Self.firstLonger), "in v2")
+        let overOneMessage = String(repeating: "c", count: 1_373)
+        XCTAssertTrue(bed.api.ownCaptionRow(first, editHasNoRoomWithText: overOneMessage), "over a message, in v2")
+        bed.api.largeFileV2Send = false
+        XCTAssertFalse(bed.api.ownCaptionRow(first, editHasNoRoomWithText: overOneMessage), "in no version")
+    }
+
+    /// An edit weighs no room where the caption takes no fields of its file: its way taken, as texts or as fields; rule
+    /// 7 deciding for no such file; a file from before this device first ran with the switch on; a caption of which a
+    /// row went as a text; a text of ours of its own right under the file. The same edit of a caption that takes them
+    /// has none.
+    func testAnEditWeighsNoRoomWhereTheCaptionTakesNoFieldsOfItsFile() throws {
+        let taking = try start()
+        let takingRows = try ownFile(in: taking, size: Self.sizeV1).rows
+        XCTAssertTrue(taking.api.ownCaptionRow(takingRows[0], editHasNoRoomWithText: Self.firstLonger),
+                      "where it takes them")
+
+        for tail in [Data(), Data(repeating: 0x5A, count: 32)] {
+            let bed = try start()
+            let (file, rows) = try ownFile(in: bed, size: Self.sizeV1)
+            try write(in: bed) {
+                file.messageFile?.beginCaptionTail = tail
+            }
+            XCTAssertFalse(bed.api.ownCaptionRow(rows[0], editHasNoRoomWithText: Self.firstLonger),
+                           "its way taken (\(tail.count) bytes)")
+        }
+
+        let publicGroup = try start(privacy: .public)
+        let publicRows = try ownFile(in: publicGroup, size: Self.sizeV1).rows
+        XCTAssertFalse(publicGroup.api.ownCaptionRow(publicRows[0], editHasNoRoomWithText: Self.firstLonger),
+                       "rule 7 not deciding")
+
+        let before = try start()
+        let after = Int64(CaptionValues.fileDate()) + 60
+        XCTAssertTrue(before.realmManager.setNgcValue("\(after)", forKey: "kqfcap_since"))
+        let beforeRows = try ownFile(in: before, size: Self.sizeV1).rows
+        XCTAssertFalse(before.api.ownCaptionRow(beforeRows[0], editHasNoRoomWithText: Self.firstLonger),
+                       "a file from before the switch")
+
+        let went = try start()
+        let wentRows = try ownFile(in: went, size: Self.sizeV1, wentFirst: true).rows
+        XCTAssertFalse(went.api.ownCaptionRow(wentRows[9], editHasNoRoomWithText: String(repeating: "b", count: 1_269)),
+                       "a caption that goes as texts")
+
+        let plain = try start()
+        let plainRows = try ownFile(in: plain, size: Self.sizeV1).rows
+        try write(in: plain) {
+            plainRows[0].isCaption = false
+        }
+        XCTAssertFalse(plain.api.ownCaptionRow(plainRows[0], editHasNoRoomWithText: Self.firstLonger),
+                       "a text of ours of its own")
+    }
+
+    /// The queue of the group refuses a change in place that leaves the caption of a file of ours no room in the fields
+    /// of its first BEGIN, as the edit does, and the row keeps its words; a change within the room goes as before.
+    func testTheQueueRefusesAChangeThatLeavesTheCaptionNoRoom() throws {
+        let bed = try start()
+        let rows = try ownFile(in: bed, size: Self.sizeV1).rows
+        XCTAssertFalse(bed.api.changeQueuedGroupMessage(rows[0], toText: Self.firstLonger), "one byte more, first row")
+        XCTAssertFalse(bed.api.changeQueuedGroupMessage(rows[9], toText: String(repeating: "b", count: 1_269)),
+                       "one byte more, last row")
+        XCTAssertEqual(rows.map { $0.messageText?.text ?? "" }, Self.caption, "the words of a row changed")
+
+        XCTAssertTrue(bed.api.changeQueuedGroupMessage(rows[0], toText: "The sea at dawn"))
+        XCTAssertEqual(rows[0].messageText?.text, "The sea at dawn")
+        // The last row takes the five bytes the first left.
+        XCTAssertTrue(bed.api.changeQueuedGroupMessage(rows[9], toText: String(repeating: "b", count: 1_273)))
+        XCTAssertEqual(rows[9].messageText?.text?.utf8.count, 1_273)
+    }
+
+    /// With the switch off none of it weighs anything: rule 7 decides for no file sent now, new words leave a caption
+    /// room whatever their bytes, and the queue changes them in place as before.
+    func testWithTheSwitchOffNothingIsWeighedAndTheQueueRefusesNothing() throws {
+        let bed = try start()
+        bed.api.groupCaptionFieldsSend = false
+        let rows = try ownFile(in: bed, size: Self.sizeV1).rows
+        XCTAssertFalse(bed.api.ownFileSentNowDecidedByRule7(in: bed.chat))
+        XCTAssertFalse(bed.api.ownCaptionRow(rows[0], editHasNoRoomWithText: Self.firstLonger))
+        XCTAssertFalse(bed.api.ownCaptionRow(rows[9], editHasNoRoomWithText: String(repeating: "b", count: 1_300)))
+        XCTAssertTrue(bed.api.changeQueuedGroupMessage(rows[0], toText: Self.firstLonger))
+        XCTAssertEqual(rows[0].messageText?.text, Self.firstLonger)
+    }
+
+    // MARK: - Helpers
+
+    /// A profile of the test's own whose group reads as `privacy`, the time of rule 7 an hour before its files.
+    private func start(privacy: OCTToxGroupPrivacyState = .private) throws -> CaptionFieldsBed {
+        let bed = try CaptionFieldsBed(file: folder.appendingPathComponent("profile-\(UUID().uuidString).realm"))
+        beds.append(bed)
+        read(bed, as: privacy)
+        XCTAssertTrue(bed.realmManager.setNgcValue("\(Int64(CaptionValues.fileDate()) - 3_600)", forKey: Self.ruleKey))
+        return bed
+    }
+
+    /// The group of `bed` reads as `privacy` from now on.
+    private func read(_ bed: CaptionFieldsBed, as privacy: OCTToxGroupPrivacyState) {
+        let tox = CaptionRoomTox()
+        tox.privacy = privacy
+        bed.readGroup(from: tox)
+    }
+
+    /// Our file of `size` bytes as its row is written, and the rows of its caption (`texts`, the caption of the tests
+    /// for none) as a send writes them, each waiting to go; with `wentFirst` the first went as a text already.
+    private func ownFile(in bed: CaptionFieldsBed, size: OCTToxFileSize, texts: [String]? = nil,
+                         wentFirst: Bool = false) throws -> (file: OCTMessageAbstract, rows: [OCTMessageAbstract]) {
+        let file = try bed.ownFile(path: folder.appendingPathComponent("IMG_3001.jpg").path, hex: CaptionValues.fileHex)
+        try write(in: bed) {
+            file.messageFile?.fileSize = size
+        }
+        return (file, try bed.caption(texts ?? Self.caption, of: file, wentFirst: wentFirst))
+    }
+
+    /// `change` in one write of the profile of `bed`.
+    private func write(in bed: CaptionFieldsBed, _ change: () -> Void) throws {
+        let realm: RLMRealm = bed.realmManager.realm
+        realm.beginWriteTransaction()
+        change()
+        try realm.commitWriteTransaction()
+    }
+
+    /// tailFieldsWrite of tools/large-files/large_file_vectors.json.
+    private static func writeVectors() throws -> [[String: Any]] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/large-files/large_file_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable")
+        let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try XCTUnwrap(vectors["tailFieldsWrite"] as? [[String: Any]], "the vectors have no tailFieldsWrite")
+    }
+}
+
+/// The stand-in for Tox that reads the privacy of the group as a test sets it, of a group whose shared state is here
+/// (its name), as rule 7 reads them; nothing else.
+private final class CaptionRoomTox: NSObject {
+    var privacy: OCTToxGroupPrivacyState = .private
+
+    @objc(groupPrivacyStateForGroupNumber:error:)
+    func groupPrivacyState(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> OCTToxGroupPrivacyState {
+        return privacy
+    }
+
+    @objc(groupNameForGroupNumber:error:)
+    func groupName(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> String? {
+        return "Caption"
     }
 }

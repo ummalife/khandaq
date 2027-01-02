@@ -1419,3 +1419,255 @@ final class DemoGroupQueueTests: XCTestCase {
         return (groups, chat)
     }
 }
+
+/**
+ KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): a row of the caption of a file of ours that waits for the first
+ BEGIN of its file changes in place only within the room of that BEGIN's fields, with the words of its other rows, as
+ objcTox weighs it (OCTSubmanagerGroups ownCaptionRow(_:editHasNoRoomWithText:)), the first row and those after it: past
+ that room the field keeps the words and says why, as for a caption longer than one message. Where no room is weighed,
+ an edit goes as before. The group's screen weighs it as objcTox answers, nothing with the switch off.
+ */
+final class CaptionRoomEditTests: XCTestCase {
+    private var host: UIView!
+    private var input: ChatInputView!
+    private var replyController: ChatReplyController!
+    private var editor: ChatMessageEditor!
+    private var messages: [String: OCTMessageAbstract] = [:]
+    private var saved: [String] = []
+    private var refusals: [String] = []
+    private var changedInPlace: [String] = []
+    /// What the room was weighed for, the row and its whole new text, and whether it has none.
+    private var weighed: [(id: String, text: String)] = []
+    private var noRoom = true
+    /// The profile and the group's screen with what it holds weakly, let go in this order.
+    private var kept: [AnyObject] = []
+    private var directories: [URL] = []
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        let theme = try defaultTheme()
+        host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        input = ChatInputView(theme: theme)
+        input.useAirStyle()
+        host.addSubview(input)
+        input.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            input.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            input.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            input.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+        ])
+        replyController = ChatReplyController()
+        replyController.install(in: host, above: input, theme: theme)
+        editor = makeEditor(rules: .group, theme: theme)
+        host.layoutIfNeeded()
+    }
+
+    override func tearDown() {
+        editor = nil
+        replyController = nil
+        input = nil
+        host = nil
+        messages = [:]
+        saved = []
+        refusals = []
+        changedInPlace = []
+        weighed = []
+        noRoom = true
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    /// A row of the caption whose new words leave it no room is refused as too long, the first row and one after it:
+    /// the field keeps the words, nothing changes in place, and the room was weighed for that row with the block of the
+    /// members it mentions kept before the words.
+    func testARowWhoseWordsLeaveTheCaptionNoRoomIsRefusedAsTooLong() throws {
+        let sailor = GroupMentionHelper.MentionEntry(pubkey: String(repeating: "A1", count: 32), handle: "sailor")
+        let block = GroupMentionHelper.block(for: [sailor])
+        for first in [true, false] {
+            let row = try begin(block + "The sea this morning, @sailor", isCaption: first)
+            input.text = "The sea this morning, @sailor!"
+            XCTAssertEqual(editor.submit(), .tooLong, "a row with no room changed in place (first row: \(first))")
+            XCTAssertTrue(editor.isEditing)
+            XCTAssertEqual(input.text, "The sea this morning, @sailor!", "the words of the edit were lost")
+            XCTAssertEqual(refusals.last, String(localized: "chat_edit_too_long"))
+            XCTAssertEqual(weighed.last?.id, row.uniqueIdentifier)
+            XCTAssertEqual(weighed.last?.text, block + "The sea this morning, @sailor!")
+            editor.cancel()
+        }
+        XCTAssertEqual(refusals.count, 2)
+        XCTAssertTrue(changedInPlace.isEmpty, "a row with no room changed in place")
+    }
+
+    /// Where the caption keeps its room, or no room is weighed, the edit goes as before: it changes in place. A caption
+    /// longer than one message is refused by that limit, its room never weighed; an edit that goes as its packet, and a
+    /// change in place in a chat with a person, weigh none though it would have none.
+    func testWhereTheCaptionKeepsItsRoomOrNoneIsWeighedTheEditGoesAsBefore() throws {
+        noRoom = false
+        try begin("The sea this morning", isCaption: true)
+        input.text = "The sea at dawn"
+        XCTAssertEqual(editor.submit(), .changingInPlace)
+        editor.captionHasNoRoom = nil
+        try begin("The sea this morning", isCaption: false)
+        input.text = "The sea at noon"
+        XCTAssertEqual(editor.submit(), .changingInPlace, "an edit with no room weighed was refused")
+        XCTAssertEqual(changedInPlace, ["The sea at dawn", "The sea at noon"])
+
+        noRoom = true
+        editor = makeEditor(rules: .group, theme: try defaultTheme())
+        let long = try begin("The sea this morning", isCaption: true)
+        input.text = String(repeating: "a", count: AirComposeLimit.bytes + 1)
+        XCTAssertEqual(editor.submit(), .tooLong)
+        XCTAssertEqual(refusals, [String(localized: "chat_edit_too_long")])
+        editor.cancel()
+        let packet = try begin("The sea this morning", isCaption: true, messageId: 7, waitsForGroup: false)
+        input.text = "The sea at dusk"
+        XCTAssertEqual(editor.submit(), .saved)
+        XCTAssertEqual(saved, ["The sea at dusk"])
+
+        editor = makeEditor(rules: .direct, theme: try defaultTheme())
+        let person = try begin("See you at six", isCaption: false, messageId: -1, waitsForGroup: false)
+        input.text = "See you at seven"
+        XCTAssertEqual(editor.submit(), .changingInPlace)
+        XCTAssertEqual(changedInPlace.last, "See you at seven")
+        let never: Set<String> = Set([long, packet, person].map { $0.uniqueIdentifier })
+        XCTAssertTrue(weighed.filter { never.contains($0.id) }.isEmpty, "a room was weighed where an edit weighs none")
+    }
+
+    /// The group's screen weighs the room of an edit as the groups submanager answers it, for the row and the words
+    /// asked: no room with the switch on where objcTox finds none, room with the switch off.
+    func testTheGroupsScreenWeighsTheRoomOfAnEditAsObjcToxAnswersIt() throws {
+        let (screen, groups) = try groupScreen()
+        let weigh = try XCTUnwrap(screen.messageEditor.captionHasNoRoom, "the group's screen weighs no room")
+        let row = try storedText("The sea this morning", messageId: 0, delivered: false, waitsForGroup: true)
+        var asked: [(id: String, text: String)] = []
+        groups.ownCaptionEditHasNoRoom = { message, text in
+            asked.append((message.uniqueIdentifier, text))
+            return true
+        }
+        XCTAssertFalse(weigh(row, "The sea this morning!"), "with the switch off")
+        groups.groupCaptionFieldsSend = true
+        XCTAssertTrue(weigh(row, "The sea this morning!"))
+        XCTAssertEqual(asked.map { $0.id }, [row.uniqueIdentifier])
+        XCTAssertEqual(asked.map { $0.text }, ["The sea this morning!"])
+    }
+
+    /// With the switch off the group's screen changes a row of a caption that waits in place as before, where objcTox
+    /// would find the caption no room: its whole new text, the block of the members it mentions and its words, goes to
+    /// the queue of the group byte for byte, the row takes it, and no room is asked.
+    func testWithTheSwitchOffTheGroupsScreenChangesTheRowInPlaceAsBefore() throws {
+        let (screen, groups) = try groupScreen()
+        var asked = 0
+        groups.ownCaptionEditHasNoRoom = { _, _ in
+            asked += 1
+            return true
+        }
+        let sailor = GroupMentionHelper.MentionEntry(pubkey: String(repeating: "A1", count: 32), handle: "sailor")
+        let block = GroupMentionHelper.block(for: [sailor])
+        let old = block + "The sea this morning, @sailor"
+        let row = try storedText(old, messageId: 0, delivered: false, waitsForGroup: true)
+        row.isCaption = true
+        let realm = try XCTUnwrap(groups.realm)
+        realm.beginWriteTransaction()
+        realm.add(row)
+        try realm.commitWriteTransaction()
+
+        let editor = try XCTUnwrap(screen.messageEditor)
+        editor.begin(row, parts: GroupMentionHelper.editableParts(old), isSaved: false, isCaption: true)
+        screen.chatInputView.text = "The sea this morning, @sailor!"
+        XCTAssertEqual(editor.submit(), .changingInPlace, "the edit was refused with the switch off")
+        XCTAssertEqual(groups.changedQueuedMessages.map { $0.messageId }, [row.uniqueIdentifier])
+        XCTAssertEqual(groups.changedQueuedMessages.map { $0.text }, [block + "The sea this morning, @sailor!"])
+        XCTAssertEqual(row.messageText?.text, block + "The sea this morning, @sailor!")
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertEqual(asked, 0, "a room was asked with the switch off")
+    }
+
+    // MARK: - Helpers
+
+    /// A text of ours in the editor's field: one that waits for its group by default, the row of a caption with
+    /// `isCaption` (the first row of one; a row after it without).
+    @discardableResult
+    private func begin(_ text: String,
+                       isCaption: Bool,
+                       messageId: OCTToxMessageId = 0,
+                       waitsForGroup: Bool = true) throws -> OCTMessageAbstract {
+        let message = try storedText(text, messageId: messageId, delivered: messageId != -1 && !waitsForGroup,
+                                     waitsForGroup: waitsForGroup)
+        message.isCaption = isCaption
+        messages[message.uniqueIdentifier] = message
+        editor.begin(message, parts: GroupMentionHelper.editableParts(text), isSaved: false, isCaption: isCaption)
+        return message
+    }
+
+    private func makeEditor(rules: ChatMessageEditor.Rules, theme: Theme) -> ChatMessageEditor {
+        let editor = ChatMessageEditor(inputView: input,
+                                       replyController: replyController,
+                                       theme: theme,
+                                       message: { [unowned self] id in self.messages[id] },
+                                       rules: rules,
+                                       inPlace: { [unowned self] _, text, done in
+                                           self.changedInPlace.append(text)
+                                           done(true)
+                                       },
+                                       save: { [unowned self] _, text in self.saved.append(text) })
+        editor.onRefused = { [unowned self] notice in
+            self.refusals.append(notice)
+        }
+        editor.captionHasNoRoom = { [unowned self] message, text in
+            self.weighed.append((message.uniqueIdentifier, text))
+            return self.noRoom
+        }
+        return editor
+    }
+
+    /// The group's screen over a group of a profile of the test's own, in a navigation stack that is in no window, its
+    /// submanagers mocks, as the group screen tests open it (GroupPrivateReplyTests).
+    private func groupScreen() throws -> (ChatGroupController, OCTSubmanagerGroupsMock) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("caption-room-edit-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 12
+        chat.groupName = "Book club"
+        realmManager.add(chat)
+        kept.append(realmManager)
+        let realm: RLMRealm = realmManager.realm
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietCaptionRoomGroup()
+        let screen = ChatGroupController(theme: ThemeAppearance.resolvedTheme(),
+                                         chat: chat,
+                                         submanagerGroups: groups,
+                                         submanagerObjects: objects,
+                                         submanagerFriends: friends,
+                                         submanagerChats: chats,
+                                         submanagerUser: user,
+                                         delegate: delegate)
+        let navigation = UINavigationController(rootViewController: screen)
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        // The stack first, so it goes before the submanagers its screens hold weakly.
+        kept += [navigation, groups, objects, friends, chats, user, delegate]
+        return (screen, groups)
+    }
+}
+
+/// The group screen's delegate in a test: nothing to open.
+private final class QuietCaptionRoomGroup: ChatGroupControllerDelegate {
+    func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}
+    func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
+    func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
+    func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
+}

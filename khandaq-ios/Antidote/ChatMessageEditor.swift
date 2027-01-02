@@ -257,6 +257,11 @@ final class ChatMessageEditor {
     /// KHANDAQ (task 24): deletes a caption saved empty, for everyone, as Delete does: an edit carries words, and Android
     /// and the desktop drop an empty one (the owner's decision D3, 06.12.2026).
     var remove: ((OCTMessageAbstract) -> Void)?
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): whether the new text of the message changed in place, its
+    /// markup with it, leaves the caption it is a row of no room in the fields of the first BEGIN of its file, where
+    /// the caption takes them (OCTSubmanagerGroups ownCaptionRow(_:editHasNoRoomWithText:)); nil where no such room
+    /// is weighed.
+    var captionHasNoRoom: ((OCTMessageAbstract, String) -> Bool)?
 
     /// `message` finds a message by its unique identifier, nil once it is gone; `rules` are asked again at Save, by
     /// `now`; `save` sends the whole new text of one.

@@ -408,6 +408,10 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     }
     /// KHANDAQ (task 24, D2): the caption the screen opens with (Send in a personal chat of a group's send).
     var initialCaption = ""
+    /// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): where the caption goes in the fields of the first BEGIN of
+    /// the last item, whether a caption, trimmed, has room in them, as the group's preview weighs it
+    /// (ChatGroupInputViewManager.mediaPreview(items:)); nil where it goes as before.
+    var captionRoom: ((String) -> Bool)?
 
     /// KHANDAQ (accessibility A-14): what tells VoiceOver where a thumbnail moved by its action stands now, and the new
     /// place of the item on screen moved by Move earlier or Move later; the tests listen here, as for
@@ -1138,6 +1142,7 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         summaryLabel.textColor = KQColor.mediaInk2
         summaryLabel.adjustsFontSizeToFitWidth = true
         summaryLabel.minimumScaleFactor = 0.8
+        summaryLabel.accessibilityIdentifier = "media.preview.summary"
         groupLabel.text = String(localized: "media_album_group_switch")
         groupLabel.font = KQFont.font(.label)
         groupLabel.textColor = .white

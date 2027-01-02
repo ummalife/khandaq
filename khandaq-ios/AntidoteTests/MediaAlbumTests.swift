@@ -3885,3 +3885,479 @@ final class MediaAlbumProgressTests: XCTestCase {
         return view.subviews.lazy.compactMap { self.progressLabel(in: $0) }.first
     }
 }
+
+// MARK: - The room of a caption in the fields of a BEGIN
+
+/// KHANDAQ (GRP-37, docs/LARGE-FILES.md 11.4, Too long): where the caption of a send to a group goes in the fields of
+/// the first BEGIN of its last file (MediaSendPreviewController.captionRoom), a caption with no room in them holds Send
+/// as a caption too long for an album does: the line over the caption says so, once to VoiceOver as it comes, and the
+/// field reads it as its hint; over one item too, in the bar over the caption without the "Group" switch, and with
+/// Group off. The group's preview weighs a caption where rule 7 decides for a file sent to the group now, its words
+/// alone in the rows a send writes them in, the block of its topic opening each, in the fields of a tail of v1 for
+/// every photo and video: the block of the members it mentions is not weighed, as the send leaves it out where it
+/// would take their room (CaptionBlockAtSendTests). With the switch off, and where rule 7 decides for no such file, it
+/// weighs nothing, and the preview is as before (ChatGroupInputViewManager.mediaPreview(items:)).
+final class CaptionRoomPreviewTests: XCTestCase {
+    /// A topic of the group, whose block opens each row of a caption sent into it.
+    private static let topic = "5e36ec6f20716a9c"
+
+    private var kept: [AnyObject] = []
+    /// Let go before `kept`: an input manager says "not typing" through its submanagers as it goes.
+    private var screens: [AnyObject] = []
+    private var directories: [URL] = []
+
+    override func tearDown() {
+        screens.removeAll()
+        kept.removeAll()
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories.removeAll()
+        super.tearDown()
+    }
+
+    /// Over one photo a caption with no room holds Send, and the bar over the caption says why, without the "Group"
+    /// switch; the field reads the words as its hint. The room is asked of the caption trimmed, and an empty one takes
+    /// none. Once the caption has room the bar goes.
+    func testOverOneItemACaptionWithNoRoomHoldsSendAndTheBarSaysWhy() throws {
+        var asked: [String] = []
+        let preview = make(["IMG_1.jpg"]) { caption in
+            asked.append(caption)
+            return caption.count <= 5
+        }
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let send = try XCTUnwrap(button("media.preview.send", in: preview.view))
+        let summary = try XCTUnwrap(label("media.preview.summary", in: preview.view))
+        let bar = try XCTUnwrap(summary.superview)
+        let words = String(localized: "media_album_caption_too_long")
+
+        field.text = "  Sea \n"
+        preview.textViewDidChange(field)
+        XCTAssertEqual(asked.last, "Sea", "the room was not asked of the caption trimmed")
+        XCTAssertTrue(send.isEnabled)
+        XCTAssertTrue(bar.isHidden, "the bar shows over one item whose caption has room")
+
+        field.text = "Seaside"
+        preview.textViewDidChange(field)
+        XCTAssertFalse(preview.captionFits)
+        XCTAssertFalse(send.isEnabled, "a caption with no room can be sent")
+        XCTAssertEqual(send.alpha, 0.4, accuracy: 0.001)
+        XCTAssertEqual(preview.albumSummary, words)
+        XCTAssertEqual(summary.text, words)
+        XCTAssertFalse(bar.isHidden, "the bar does not say why Send is held")
+        preview.view.layoutIfNeeded()
+        XCTAssertEqual(bar.frame.height, 32, accuracy: 0.5)
+        XCTAssertTrue(preview.groupSwitch.isHidden, "the Group switch shows over one item")
+        XCTAssertEqual(field.accessibilityHint, words)
+
+        let weighed = asked.count
+        field.text = " \n "
+        preview.textViewDidChange(field)
+        XCTAssertEqual(asked.count, weighed, "an empty caption was weighed")
+        XCTAssertTrue(send.isEnabled)
+        XCTAssertTrue(bar.isHidden, "the bar stays once the caption has room")
+        XCTAssertNil(field.accessibilityHint)
+    }
+
+    /// The line that says a caption has no room is said once as it comes, after what VoiceOver says, not again at the
+    /// keys that leave it; a caption with room again, then none again, is said again.
+    func testACaptionWithNoRoomIsSaidOnceAsItsLineComes() throws {
+        let ear = AlbumGateEar()
+        defer { ear.stop() }
+        let preview = make(["IMG_1.jpg"]) { $0.count <= 5 }
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let words = String(localized: "media_album_caption_too_long")
+        field.text = "Sea"
+        preview.textViewDidChange(field)
+        XCTAssertTrue(ear.said.isEmpty, "a caption with room was said: \(ear.said)")
+
+        field.text = "Seaside"
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said, [words], "the line that came was not said, or not once")
+        XCTAssertEqual(ear.queued, [true], "the words did not wait for what VoiceOver says")
+        field.text = "Seasides"
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said.count, 1, "the keys that left the line as it was said it again")
+
+        field.text = "Sea"
+        preview.textViewDidChange(field)
+        field.text = "Seaside"
+        preview.textViewDidChange(field)
+        XCTAssertEqual(ear.said, [words, words], "the line that came again was not said")
+    }
+
+    /// Three photos whose caption has no room: Send is held while they go as an album, the caption fitting the one
+    /// message of an album, and with Group off too, the caption then going under the last of them.
+    func testAnAlbumAndItsItemsOneByOneAreHeldByTheRoomToo() throws {
+        let preview = make(["a.jpg", "b.jpg", "c.jpg"]) { _ in false }
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let send = try XCTUnwrap(button("media.preview.send", in: preview.view))
+        let words = String(localized: "media_album_caption_too_long")
+        field.text = "Trip to Alanya"
+        preview.textViewDidChange(field)
+        XCTAssertTrue(preview.sendsAsAlbum)
+        XCTAssertFalse(send.isEnabled, "an album whose caption has no room can be sent")
+        XCTAssertEqual(preview.albumSummary, words)
+
+        preview.groupSwitch.isOn = false
+        preview.refreshAlbumControls()
+        XCTAssertFalse(preview.sendsAsAlbum)
+        XCTAssertFalse(send.isEnabled, "the items one by one can be sent with a caption with no room")
+        XCTAssertEqual(preview.albumSummary, words)
+        XCTAssertFalse(preview.groupSwitch.isHidden)
+    }
+
+    /// With no room to weigh, as in a chat with a person, with the switch off and where rule 7 decides for no file sent
+    /// now, a long caption over one item goes as before: Send on, no bar, no hint, nothing said.
+    func testWithNoRoomToWeighTheCaptionGoesAsBefore() throws {
+        let ear = AlbumGateEar()
+        defer { ear.stop() }
+        let preview = make(["IMG_1.jpg"], room: nil)
+        let field = try XCTUnwrap(textView(in: preview.view))
+        let send = try XCTUnwrap(button("media.preview.send", in: preview.view))
+        let summary = try XCTUnwrap(label("media.preview.summary", in: preview.view))
+        field.text = String(repeating: "a", count: 12_267)
+        preview.textViewDidChange(field)
+        XCTAssertTrue(preview.captionFits)
+        XCTAssertTrue(send.isEnabled)
+        XCTAssertNil(preview.albumSummary)
+        XCTAssertTrue(try XCTUnwrap(summary.superview).isHidden, "the bar shows over one item")
+        XCTAssertNil(field.accessibilityHint)
+        XCTAssertTrue(ear.said.isEmpty, "something was said: \(ear.said)")
+    }
+
+    /// The group's preview weighs a caption where rule 7 decides for a file sent to the group now, asked once as it
+    /// opens: its words alone in the rows a send writes them in, within the 12,288 bytes of the fields of a tail of v1,
+    /// the block of its topic counted in them and not the block of the members it mentions, for a video over 200 MiB
+    /// too. With the switch off, and where rule 7 decides for no such file, it weighs nothing.
+    func testTheGroupsPreviewWeighsTheWordsOfACaptionInTheFieldsOfATailOfV1() throws {
+        let (screen, groups) = try groupScreen()
+        let photos: [MediaSendPreviewItem] = [.image(photo(), fileName: "IMG_1.jpg")]
+        groups.ownFileSentNowUnderRule7 = { _ in true }
+        XCTAssertNil(screen.mediaPreview(items: photos).captionRoom, "with the switch off")
+        groups.groupCaptionFieldsSend = true
+        groups.ownFileSentNowUnderRule7 = nil
+        XCTAssertNil(screen.mediaPreview(items: photos).captionRoom, "where rule 7 decides for no file sent now")
+
+        var asked = 0
+        groups.ownFileSentNowUnderRule7 = { _ in
+            asked += 1
+            return true
+        }
+        let room = try XCTUnwrap(screen.mediaPreview(items: photos).captionRoom, "where rule 7 decides")
+        XCTAssertEqual(asked, 1, "rule 7 was not asked once as the preview opened")
+        XCTAssertTrue(room(String(repeating: "a", count: 12_266)), "all the fields of a tail of v1")
+        XCTAssertFalse(room(String(repeating: "a", count: 12_267)), "one byte more")
+        XCTAssertEqual(asked, 1, "rule 7 was asked again as the caption was weighed")
+
+        let topic = Self.topic
+        XCTAssertEqual(ForumTopicWriting.block(of: topic).utf8.count, 24)
+        screen.outgoingTopic = { topic }
+        XCTAssertTrue(room(String(repeating: "a", count: 12_050)), "nine rows in a topic")
+        XCTAssertFalse(room(String(repeating: "a", count: 12_051)), "one byte more in a topic")
+        screen.outgoingTopic = nil
+
+        let sailor = GroupMentionHelper.MentionEntry(pubkey: String(repeating: "A1", count: 32), handle: "sailor")
+        let head = GroupMentionHelper.block(for: [sailor])
+        screen.captionTextComposer = { head + $0 }
+        XCTAssertTrue(room(String(repeating: "a", count: 12_266)), "the block of the members weighed")
+        XCTAssertFalse(room(String(repeating: "a", count: 12_267)), "one byte more with a block of the members")
+        screen.outgoingTopic = { topic }
+        XCTAssertTrue(room(String(repeating: "a", count: 12_050)), "the block of the members weighed in a topic")
+        XCTAssertFalse(room(String(repeating: "a", count: 12_051)), "one byte more in a topic with a block")
+        screen.outgoingTopic = nil
+        screen.captionTextComposer = nil
+
+        let video: [MediaSendPreviewItem] = [.video(try bigVideo(), fileName: "VID_1.mov")]
+        let roomOfVideo = try XCTUnwrap(screen.mediaPreview(items: video).captionRoom, "no room weighed for a video")
+        XCTAssertFalse(roomOfVideo(String(repeating: "a", count: 12_267)), "a video over 200 MiB weighed as of v2")
+    }
+
+    /// With the switch off the group's preview is as before where rule 7 would decide, in a topic, with a block of the
+    /// members: a caption no tail holds leaves Send on over one photo and over three sent one by one, no bar over one
+    /// item, no hint, the line over the caption the one it had with no caption, and nothing said.
+    func testWithTheSwitchOffTheGroupsPreviewIsAsBefore() throws {
+        let ear = AlbumGateEar()
+        defer { ear.stop() }
+        let (screen, groups) = try groupScreen()
+        groups.ownFileSentNowUnderRule7 = { _ in true }
+        let topic = Self.topic
+        screen.outgoingTopic = { topic }
+        let sailor = GroupMentionHelper.MentionEntry(pubkey: String(repeating: "A1", count: 32), handle: "sailor")
+        let head = GroupMentionHelper.block(for: [sailor])
+        screen.captionTextComposer = { head + $0 }
+        for names in [["IMG_1.jpg"], ["a.jpg", "b.jpg", "c.jpg"]] {
+            let preview = screen.mediaPreview(items: names.map { .image(photo(), fileName: $0) })
+            preview.loadViewIfNeeded()
+            preview.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            preview.view.layoutIfNeeded()
+            if names.count > 1 {
+                preview.groupSwitch.isOn = false
+                preview.refreshAlbumControls()
+            }
+            XCTAssertNil(preview.captionRoom, "a room weighed with the switch off over \(names.count)")
+            let field = try XCTUnwrap(textView(in: preview.view))
+            let send = try XCTUnwrap(button("media.preview.send", in: preview.view))
+            let summary = try XCTUnwrap(label("media.preview.summary", in: preview.view))
+            let bar = try XCTUnwrap(summary.superview)
+            let before = preview.albumSummary
+            let barBefore = bar.isHidden
+            field.text = String(repeating: "a", count: 12_267)
+            preview.textViewDidChange(field)
+            XCTAssertTrue(preview.captionFits, "over \(names.count)")
+            XCTAssertTrue(send.isEnabled, "over \(names.count)")
+            XCTAssertEqual(preview.albumSummary, before, "the line over the caption changed over \(names.count)")
+            XCTAssertEqual(bar.isHidden, barBefore, "the bar changed over \(names.count)")
+            XCTAssertNil(field.accessibilityHint, "over \(names.count)")
+        }
+        XCTAssertTrue(ear.said.isEmpty, "something was said: \(ear.said)")
+    }
+
+    // MARK: - Helpers
+
+    /// The preview of `names`, photos, as the group's offers them, the room of its caption weighed by `room`.
+    private func make(_ names: [String], room: ((String) -> Bool)?) -> MediaSendPreviewController {
+        let preview = MediaSendPreviewController(items: names.map { .image(photo(), fileName: $0) }, maxItemCount: 10,
+                                                 offersAlbum: true)
+        preview.imageByteCount = { _ in 1_000 }
+        preview.captionRoom = room
+        preview.loadViewIfNeeded()
+        preview.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        preview.view.layoutIfNeeded()
+        return preview
+    }
+
+    /// The input of a group's screen over a group of a profile of the test's own, its submanagers mocks.
+    private func groupScreen() throws -> (ChatGroupInputViewManager, OCTSubmanagerGroupsMock) {
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try captionGroupScreen(over: groups, kept: &kept, screens: &screens, directories: &directories)
+        return (screen, groups)
+    }
+
+    /// A video of 300 MiB in a folder of the test's own, as a file system keeps one whose bytes were never written.
+    private func bigVideo() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("caption-room-video-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let url = directory.appendingPathComponent("VID_1.mov")
+        XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: 300 * 1_024 * 1_024)
+        try handle.close()
+        return url
+    }
+
+    private func textView(in view: UIView) -> UITextView? {
+        if let field = view as? UITextView {
+            return field
+        }
+        return view.subviews.lazy.compactMap { self.textView(in: $0) }.first
+    }
+
+    private func label(_ identifier: String, in view: UIView) -> UILabel? {
+        if let label = view as? UILabel, label.accessibilityIdentifier == identifier {
+            return label
+        }
+        return view.subviews.lazy.compactMap { self.label(identifier, in: $0) }.first
+    }
+
+    private func button(_ identifier: String, in view: UIView) -> UIButton? {
+        if let button = view as? UIButton, button.accessibilityIdentifier == identifier {
+            return button
+        }
+        return view.subviews.lazy.compactMap { self.button(identifier, in: $0) }.first
+    }
+}
+
+// MARK: - The block of the members in the caption of a send
+
+/// KHANDAQ (GRP-38, docs/PARITY.md; GRP-37, docs/LARGE-FILES.md 11.4, Too long): the caption of a send of files to a
+/// group goes with the block of the members it mentions (captionTextComposer), but with groupCaptionFieldsSend on as
+/// its words alone, the handles naming the members as words, where the block would take from the fields of a BEGIN of
+/// v1 or of v2 the room its words have there, as Android's MediaSendPreviewHelper.groupCaptionAtSend gives it: in the
+/// rows it is held in, goes under rule 7 in and keeps the room of its send for (captionParts), sent after its file
+/// (sendCaptionMessage) and as a text once no file of its send went (sendCaptionAsText). A caption the group's preview
+/// let through so has room in the fields of either version (CaptionRoomPreviewTests). With the switch off it goes as
+/// before, byte for byte.
+final class CaptionBlockAtSendTests: XCTestCase {
+    /// A topic of the group, whose block opens each row of a caption sent into it.
+    private static let topic = "5e36ec6f20716a9c"
+    /// The block of one member a caption mentions, before its words.
+    private static let head = GroupMentionHelper.block(for: [
+        GroupMentionHelper.MentionEntry(pubkey: String(repeating: "A1", count: 32), handle: "sailor"),
+    ])
+
+    private var kept: [AnyObject] = []
+    /// Let go before `kept`: an input manager says "not typing" through its submanagers as it goes.
+    private var screens: [AnyObject] = []
+    private var directories: [URL] = []
+
+    override func tearDown() {
+        screens.removeAll()
+        kept.removeAll()
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories.removeAll()
+        super.tearDown()
+    }
+
+    /// Words that all the fields of a tail of v1 hold, in General and in a topic, go alone where the block would leave
+    /// them no room there: in the rows of the caption, sent after the file and as a text.
+    func testWhereTheBlockTakesTheRoomItsWordsHaveInV1TheCaptionGoesAsItsWords() throws {
+        let (screen, groups) = try sendScreen(switchOn: true)
+        for (topic, count) in [(nil, 12_266), (Self.topic, 12_050)] as [(String?, Int)] {
+            let words = Self.letters(count)
+            XCTAssertEqual(screen.captionParts(words, topic: topic), Self.rows(words, of: words, in: topic),
+                           "the rows of \(count) letters in \(topic ?? "General") kept the block")
+        }
+        let words = Self.letters(12_266)
+        let rows = Self.rows(words, of: words, in: nil)
+        screen.sendCaptionMessage(words)
+        runMainLoop(seconds: 10) { groups.sentTexts.count >= rows.count }
+        XCTAssertEqual(groups.sentTexts, rows, "the caption sent after its file kept the block")
+        screen.sendCaptionAsText(words, topic: nil)
+        XCTAssertEqual(groups.texts.last.map { $0.joined().joined() }, words,
+                       "the caption sent as a text kept the block")
+    }
+
+    /// Words of fourteen whole messages, which only the fields of a BEGIN of v2 hold, go alone where the block would
+    /// make them fifteen.
+    func testWhereTheBlockTakesTheRoomItsWordsHaveInV2TheCaptionGoesAsItsWords() throws {
+        let (screen, groups) = try sendScreen(switchOn: true)
+        let words = Self.letters(14 * 1_372)
+        let rows = Self.rows(words, of: words, in: nil)
+        XCTAssertEqual(rows.count, 14)
+        XCTAssertEqual(Self.rows(Self.head + words, of: words, in: nil).count, 15)
+        XCTAssertEqual(screen.captionParts(words, topic: nil), rows, "the rows kept the block")
+        screen.sendCaptionMessage(words)
+        runMainLoop(seconds: 10) { groups.sentTexts.count >= rows.count }
+        XCTAssertEqual(groups.sentTexts, rows, "the caption sent after its file kept the block")
+        screen.sendCaptionAsText(words, topic: nil)
+        XCTAssertEqual(groups.texts.last.map { $0.joined().joined() }, words,
+                       "the caption sent as a text kept the block")
+    }
+
+    /// The block stays where its words keep their room with it, in General and in a topic, and where the words alone
+    /// have no room in the fields of either version; a caption that mentions nobody goes as it is.
+    func testWhereTheBlockLeavesTheWordsTheirRoomOrTheyHaveNoneItStays() throws {
+        let (screen, groups) = try sendScreen(switchOn: true)
+        let head = Self.head.utf8.count
+        let captions: [(String?, Int)] = [(nil, 12_266 - head), (Self.topic, 12_050 - head), (nil, 15 * 1_372)]
+        for (topic, count) in captions {
+            let words = Self.letters(count)
+            XCTAssertEqual(screen.captionParts(words, topic: topic), Self.rows(Self.head + words, of: words, in: topic),
+                           "the rows of \(count) letters in \(topic ?? "General") lost the block")
+        }
+        let words = Self.letters(12_266 - head)
+        let rows = Self.rows(Self.head + words, of: words, in: nil)
+        screen.sendCaptionMessage(words)
+        runMainLoop(seconds: 10) { groups.sentTexts.count >= rows.count }
+        XCTAssertEqual(groups.sentTexts, rows, "the caption sent after its file lost the block")
+        screen.sendCaptionAsText(words, topic: nil)
+        XCTAssertEqual(groups.texts.last.map { $0.joined().joined() }, Self.head + words)
+
+        screen.captionTextComposer = { $0 }
+        let long = Self.letters(12_267)
+        XCTAssertEqual(screen.captionParts(long, topic: nil), Self.rows(long, of: long, in: nil))
+    }
+
+    /// With the switch off the caption of a send goes as before, byte for byte, its block with it, where the block
+    /// would take the room of its words in v1 or in v2: in the rows of the caption, sent after the file and as a text.
+    func testWithTheSwitchOffTheCaptionOfASendIsAsBefore() throws {
+        let (screen, groups) = try sendScreen(switchOn: false)
+        for (topic, count) in [(nil, 12_266), (Self.topic, 12_050), (nil, 14 * 1_372)] as [(String?, Int)] {
+            let words = Self.letters(count)
+            XCTAssertEqual(screen.captionParts(words, topic: topic), Self.rows(Self.head + words, of: words, in: topic),
+                           "the rows of \(count) letters in \(topic ?? "General")")
+        }
+        var sent: [String] = []
+        for count in [12_266, 14 * 1_372] {
+            let words = Self.letters(count)
+            sent += Self.rows(Self.head + words, of: words, in: nil)
+            screen.sendCaptionMessage(words)
+            runMainLoop(seconds: 10) { groups.sentTexts.count >= sent.count }
+            XCTAssertEqual(groups.sentTexts, sent, "the caption of \(count) letters sent after its file")
+            screen.sendCaptionAsText(words, topic: nil)
+            XCTAssertEqual(groups.texts.last.map { $0.joined().joined() }, Self.head + words,
+                           "the caption of \(count) letters sent as a text")
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// The input of a group's screen that records what it sends, a member mentioned in each caption, the switch as
+    /// `switchOn`.
+    private func sendScreen(switchOn: Bool) throws -> (ChatGroupInputViewManager, CaptionSendRecorder) {
+        let groups = CaptionSendRecorder()
+        groups.groupCaptionFieldsSend = switchOn
+        let screen = try captionGroupScreen(over: groups, kept: &kept, screens: &screens, directories: &directories)
+        screen.captionTextComposer = { Self.head + $0 }
+        return (screen, groups)
+    }
+
+    /// The rows a caption of `words`, as `outgoing`, was written in before: its parts in the room of a message of the
+    /// group, the block of `topic` opening each.
+    private static func rows(_ outgoing: String, of words: String, in topic: String?) -> [String] {
+        let parts = AirComposeLimit.parts(ofComposed: outgoing, body: words,
+                                          maxBytes: AirGroupComposeLimit.room(inTopic: topic))
+        return ForumTopicWriting.open(parts, in: topic)
+    }
+
+    private static func letters(_ count: Int) -> String {
+        return String(repeating: "a", count: count)
+    }
+
+    private func runMainLoop(seconds: TimeInterval, until condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(seconds)
+        while !condition() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+    }
+}
+
+/// The groups submanager of a test that records each text handed to it, one message at a time or whole.
+private final class CaptionSendRecorder: OCTSubmanagerGroupsMock {
+    private(set) var sentTexts: [String] = []
+    private(set) var texts: [[[String]]] = []
+
+    override func sendMessage(to chat: OCTChat!, text: String!, type: OCTToxMessageType,
+                              successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        sentTexts.append(text ?? "")
+        successBlock?(nil)
+    }
+
+    override func sendText(to chat: OCTChat, messages: [[String]], writtenMs: Int64,
+                           successBlock: (([OCTMessageAbstract]) -> Void)?, failureBlock: ((UInt, Error?) -> Void)?) {
+        texts.append(messages)
+        successBlock?([])
+    }
+}
+
+/// The input of a group's screen over a group of a profile of the test's own, its submanagers mocks, `groups` among
+/// them: `kept` takes what it holds weakly, `screens` the screen, which goes before them, `directories` the profile's.
+private func captionGroupScreen(over groups: OCTSubmanagerGroupsMock, kept: inout [AnyObject],
+                                screens: inout [AnyObject],
+                                directories: inout [URL]) throws -> ChatGroupInputViewManager {
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("caption-room-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+    directories.append(directory)
+    let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+    let file = directory.appendingPathComponent("profile.realm")
+    let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: file, encryptionKey: nil))
+    let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+    chat.isGroup = true
+    chat.groupNumber = 12
+    chat.groupName = "Book club"
+    realmManager.add(chat)
+    kept.append(realmManager)
+    let input = ChatInputView(theme: try defaultTheme())
+    let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+    let presenter = UIViewController()
+    let screen = ChatGroupInputViewManager(inputView: input,
+                                           chat: chat,
+                                           submanagerGroups: groups,
+                                           submanagerObjects: objects,
+                                           presentingViewController: presenter)
+    kept += [input, groups, objects, presenter]
+    screens.append(screen)
+    return screen
+}

@@ -199,6 +199,11 @@ static const NSUInteger kOCTBeginCaptionTailHeader = 15;
     return begin;
 }
 
++ (BOOL)captionOfMessages:(nullable NSArray<NSData *> *)messages hasRoomInVersion:(uint8_t)version
+{
+    return NO;
+}
+
 @end
 
 /// A caption that waits: when it came here.

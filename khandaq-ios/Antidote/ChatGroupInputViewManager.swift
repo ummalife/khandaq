@@ -678,6 +678,16 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
     /// `problem`: what of the choice was not taken, said over the preview once it is up (task 14).
     func presentMediaPreview(items: [MediaSendPreviewItem], problem: Error? = nil) {
         presentingViewController.view.endEditing(true)
+        let controller = mediaPreview(items: items)
+        presentingViewController.present(controller, animated: true) {
+            if let problem = problem {
+                PickedMediaLoader.showProblem(problem)
+            }
+        }
+    }
+
+    /// The send preview of `items` as the group opens it, this manager its delegate.
+    func mediaPreview(items: [MediaSendPreviewItem]) -> MediaSendPreviewController {
         // KHANDAQ (wave 1, 30.11.2026): the send preview of the group takes as many photos and videos as a chat with
         // a person does, and "Add" picks more up to that. KHANDAQ (media albums): it refuses the 21st with a word, and
         // two to twenty go as one album; its size counts the photos as the group encodes them.
@@ -688,11 +698,7 @@ extension ChatGroupInputViewManager: MediaSendPreviewControllerDelegate {
             GroupImagePreparer.jpegDataForGroupUpload(from: image).map { Int64($0.count) }
         }
         controller.delegate = self
-        presentingViewController.present(controller, animated: true) {
-            if let problem = problem {
-                PickedMediaLoader.showProblem(problem)
-            }
-        }
+        return controller
     }
 
     /// KHANDAQ (wave 1, 30.11.2026): the items go one after another in their order, with one message_out and the

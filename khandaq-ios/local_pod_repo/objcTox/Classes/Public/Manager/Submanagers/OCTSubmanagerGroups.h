@@ -379,6 +379,27 @@ didReceiveInviteFromFriendNumber:(OCTToxFriendNumber)friendNumber
 - (BOOL)groupMessageWaitsUnderRule7:(nullable OCTMessageAbstract *)message
     NS_SWIFT_NAME(groupMessageWaitsUnderRule7(_:));
 
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long): whether rule 7 decides for a file of ours sent to the
+ * group of `chat` now, as it would decide for the send of such a file (DESIGN-ngc-signed-history-sync.md section 12
+ * rule 7): the caption of that send goes in the fields of the first BEGIN of its last file then, and the preview of the
+ * send weighs it by their room. NO while groupCaptionFieldsSend is off, for a chat of no group here, and where rule 7
+ * decides for no such file. Main thread: it reads the Realm.
+ */
+- (BOOL)ownFileSentNowDecidedByRule7InChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(ownFileSentNowDecidedByRule7(in:));
+
+/**
+ * KHANDAQ (GRP-37, docs/LARGE-FILES.md section 11.4, Too long; docs/LONG-TEXTS.md 7.6 rule 2): whether `text` in place
+ * of the words of `row`, a row of the caption of a file of ours whose first BEGIN is still to go, leaves the caption
+ * with the words of its other rows no room in the fields of that BEGIN (OCTBeginCaption
+ * +captionOfMessages:hasRoomInVersion:, of the version the size of the file makes), where the caption takes the fields
+ * there: rule 7 decides for the file, which is not from before the switch, and the caption does not go as texts. NO
+ * while groupCaptionFieldsSend is off, for any other row, and where the room cannot be weighed. Main thread: it reads
+ * the Realm.
+ */
+- (BOOL)ownCaptionRow:(nonnull OCTMessageAbstract *)row editHasNoRoomWithText:(nonnull NSString *)text
+    NS_SWIFT_NAME(ownCaptionRow(_:editHasNoRoomWithText:));
+
 - (void)removeAllMessagesInChat:(OCTChat *)chat removeChat:(BOOL)removeChat leaveGroup:(BOOL)leaveGroup;
 
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;

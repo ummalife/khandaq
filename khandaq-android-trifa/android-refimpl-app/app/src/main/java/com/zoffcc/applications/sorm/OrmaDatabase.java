@@ -806,10 +806,62 @@ public class OrmaDatabase
         return done;
     }
 
-    /** KHANDAQ (docs/KEEP-HISTORY.md, W8b): the call ImportSwapTest uses, with nothing behind it yet. */
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, W8b): every row of each of {@code tables} goes, in one transaction: all of them,
+     * or none when a statement or the driver fails. True when the commit went through. The import of a Tox save over
+     * the profile wipes the tables of its chats this way at the start (trifa.ImportSwap); deleteFrom...().execute()
+     * keeps no failure, and a wipe cut short left some tables of the profile before beside the save of the new one.
+     */
     public static boolean delete_all_rows_in_one_transaction(final String... tables)
     {
-        return false;
+        final Connection db = sqldb;
+        if (db == null)
+        {
+            return false;
+        }
+        boolean done = false;
+        orma_global_sqlfreehand_lock.lock();
+        try
+        {
+            db.setAutoCommit(false);
+            for (final String table : tables)
+            {
+                try (Statement statement = db.createStatement())
+                {
+                    statement.executeUpdate("DELETE FROM \"" + table + "\"");
+                }
+            }
+            db.commit();
+            done = true;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "ERR:DELALL:001:" + e.getMessage());
+        }
+        finally
+        {
+            if (!done)
+            {
+                try
+                {
+                    db.rollback();
+                }
+                catch (Exception e)
+                {
+                    Log.i(TAG, "ERR:DELALL:002:" + e.getMessage());
+                }
+            }
+            try
+            {
+                db.setAutoCommit(true);
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "ERR:DELALL:003:" + e.getMessage());
+            }
+            orma_global_sqlfreehand_lock.unlock();
+        }
+        return done;
     }
 
     private static boolean check_db_open()

@@ -924,15 +924,19 @@ public class TrifaToxService extends Service
      */
     static void sayProfileNotOpened(final Context context, final boolean parked)
     {
-        Toast.makeText(context,
-                       parked ? R.string.air_profile_load_failed_parked : R.string.air_profile_load_failed_kept,
-                       Toast.LENGTH_LONG).show();
+        sayProfileNotOpened(context, parked, false);
     }
 
-    /** KHANDAQ (docs/KEEP-HISTORY.md, W8b): the call ToastGateSitesTest uses, with nothing behind it yet. */
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, W8b): and the save of an import over the profile that did not open, whose place
+     * the save before it took back (ImportSwap.notLoaded): the import did not go through.
+     */
     static void sayProfileNotOpened(final Context context, final boolean parked, final boolean importBack)
     {
-        sayProfileNotOpened(context, parked);
+        Toast.makeText(context, importBack ? R.string.settings_import_tox_profile_failed
+                                           : parked ? R.string.air_profile_load_failed_parked
+                                                    : R.string.air_profile_load_failed_kept,
+                       Toast.LENGTH_LONG).show();
     }
 
     void tox_thread_start_fg()
@@ -962,6 +966,10 @@ public class TrifaToxService extends Service
                 if (get_my_toxid() == null)
                 {
                     HelperGeneric.logI(TAG, "tox_thread_start_fg:tox init FAILED (NULL tox)");
+                    // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the save of an import over the profile that does not open
+                    // gives its place back to the save before it, whose chats the tables still hold (ImportSwap).
+                    final boolean import_back = ImportSwap.notLoaded(TrifaToxService.this,
+                                                                     new File(MainActivity.app_files_directory));
                     boolean parked_now = false;
                     try
                     {
@@ -974,7 +982,11 @@ public class TrifaToxService extends Service
                         // file, fail loudly, stay recoverable. Park under a timestamped name so an
                         // earlier good parked copy is never clobbered either.
                         final File current_savedata = new File(MainActivity.app_files_directory, "savedata.tox");
-                        if (current_savedata.exists() && !MainActivity.has_identity_anchor(context_s))
+                        if (import_back)
+                        {
+                            HelperGeneric.logI(TAG, "tox_thread_start_fg:the save before the import is back");
+                        }
+                        else if (current_savedata.exists() && !MainActivity.has_identity_anchor(context_s))
                         {
                             parked_now = current_savedata.renameTo(new File(MainActivity.app_files_directory,
                                                                "savedata.tox.broken." + System.currentTimeMillis()));
@@ -1011,7 +1023,7 @@ public class TrifaToxService extends Service
                         {
                             try
                             {
-                                sayProfileNotOpened(context_s, savedata_parked);
+                                sayProfileNotOpened(context_s, savedata_parked, import_back);
                             }
                             catch (Exception ignored)
                             {
@@ -1031,14 +1043,45 @@ public class TrifaToxService extends Service
                     return;
                 }
 
+                // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the tables of the chats an import over the profile left to this
+                // start go in one transaction, before anything reads a row. A wipe that failed deleted no row; it, or
+                // an identity refused, ends the start as one whose profile did not open, and the next does it again.
+                if (!ImportSwap.atStart(TrifaToxService.this, new File(MainActivity.app_files_directory),
+                                        MainActivity.identity_load_blocked))
+                {
+                    if (main_handler_s != null)
+                    {
+                        main_handler_s.post(() ->
+                        {
+                            try
+                            {
+                                sayProfileNotOpened(context_s, false);
+                            }
+                            catch (Exception ignored)
+                            {
+                            }
+                        });
+                    }
+                    try
+                    {
+                        Thread.sleep(4000); // let the user read the toast
+                    }
+                    catch (Exception ignored)
+                    {
+                    }
+                    System.exit(0);
+                    return;
+                }
+
                 // ------ correct startup order ------
                 boolean old_is_tox_started = is_tox_started;
                 HelperGeneric.logI(TAG, "is_tox_started:==============================");
                 HelperGeneric.logI(TAG, "is_tox_started=" + is_tox_started);
                 HelperGeneric.logI(TAG, "is_tox_started:==============================");
 
-                // KHANDAQ (docs/KEEP-HISTORY.md, H1c): what an import over the profile left outside the tables it
-                // wiped goes first, by the rule of the own key, before anything here reads those rows again.
+                // KHANDAQ (docs/KEEP-HISTORY.md, H1c): what an import over the profile left outside the tables of the
+                // chats (wiped just above since W8b) goes first, by the rule of the own key, before anything here reads
+                // those rows again.
                 ImportLeftovers.atStart(TrifaToxService.this, ImportLeftovers.TOXCORE);
 
                 // KHANDAQ (QA live, F11): groups the app was leaving when it stopped go before anything can read the
@@ -1477,8 +1520,10 @@ public class TrifaToxService extends Service
                 // KHANDAQ (docs/KEEP-HISTORY.md, H1b): the friends (above), the conferences and the groups of toxcore
                 // are in the database now, when there are none too: an import over the profile no longer holds it
                 // (ImportHold). A load that threw leaves the mark to the next start.
+                // KHANDAQ (docs/KEEP-HISTORY.md, W8b): and the copy of the save from before it goes (ImportSwap).
                 if (chats_loaded)
                 {
+                    ImportSwap.chatsLoaded(TrifaToxService.this, new File(MainActivity.app_files_directory));
                     ImportHold.chatsLoaded(TrifaToxService.this);
                 }
 

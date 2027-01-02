@@ -13,7 +13,8 @@ import androidx.preference.PreferenceManager;
  * toxcore (TrifaToxService.tox_thread_start_fg). A mark in the profile's preferences, written with a commit before the
  * first table goes, so that a process that ends in between (the restart of the import, System.exit) leaves it to the
  * next start; it goes once a start has loaded the friends, the conferences and the groups of toxcore, when there are
- * none too. A load that threw leaves it to the next start.
+ * none too. A load that threw leaves it to the next start. Since W8b the import writes it before its save takes the
+ * place of the live one, and the start that opened that save wipes the tables (ImportSwap).
  */
 final class ImportHold
 {
@@ -41,10 +42,24 @@ final class ImportHold
 
     static boolean begin(final SharedPreferences prefs)
     {
+        final boolean written = begin(prefs, prefs.edit()).commit();
+        if (!written)
+        {
+            Log.w(TAG, "begin: the mark was not written");
+        }
+        return written;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, W8b): the mark into {@code edit}, which the caller commits with what goes with it
+     * (ImportSwap: the state of the swap and the one-time permission of the new identity, in one commit).
+     */
+    static SharedPreferences.Editor begin(final SharedPreferences prefs, final SharedPreferences.Editor edit)
+    {
         // KHANDAQ (docs/KEEP-HISTORY.md, H1c): the own key before goes with the mark, in its commit, and the rule runs
         // for this import. A second import before a start loaded the chats keeps the key before the first; a mark
         // without one (of a build before this one) keeps it not known, since the anchor follows the save by then.
-        final SharedPreferences.Editor edit = prefs.edit().putBoolean(PREF, true).remove(SWEPT);
+        edit.putBoolean(PREF, true).remove(SWEPT);
         if (!holds(prefs))
         {
             final String anchor = anchor(prefs);
@@ -57,12 +72,7 @@ final class ImportHold
                 edit.putString(KEY_BEFORE, anchor);
             }
         }
-        final boolean written = edit.commit();
-        if (!written)
-        {
-            Log.w(TAG, "begin: the mark was not written");
-        }
-        return written;
+        return edit;
     }
 
     /** A start loaded the chats of toxcore into the database, none among them too: the mark goes. */

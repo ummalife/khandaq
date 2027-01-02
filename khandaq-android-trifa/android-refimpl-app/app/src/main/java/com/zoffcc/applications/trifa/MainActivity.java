@@ -3122,6 +3122,9 @@ public class MainActivity extends KqActivity
         android.content.SharedPreferences prefs = null;
         try { prefs = PreferenceManager.getDefaultSharedPreferences(context); } catch (Exception ignored) {}
         own_nodes_only_to_native(prefs);
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): what an import over the profile, or a start after it, left halfway is
+        // taken back or finished before the save is read (ImportSwap).
+        ImportSwap.settle(context, new java.io.File(app_files_directory));
 
         // KHANDAQ (#244): the identity anchor — the own public key of the profile that last loaded
         // successfully. Its ONLY job is to make "we already had an identity" a hard, checkable fact,

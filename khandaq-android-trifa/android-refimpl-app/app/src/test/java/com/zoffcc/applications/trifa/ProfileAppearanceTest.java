@@ -412,9 +412,11 @@ public class ProfileAppearanceTest
         assertNull(AppearanceDocument.read("{\"mode\":\"dark\"}"));
         assertNull(AppearanceDocument.read("{\"format\":\"other\",\"mode\":\"dark\"}"));
         assertNull(AppearanceDocument.read("not json"));
-        // A profile whose row is broken takes what the phone showed, as one without a row.
+        // A profile whose row is broken takes what the phone showed, as one without a row, and its row stays as it was
+        // (docs/KEEP-HISTORY.md, level F: a newer version may have written it).
         final Row row = new Row("[\"dark\"]");
         assertEquals(ProfileAppearance.LIGHT, ProfileAppearance.open(row, ProfileAppearance.LIGHT, false));
-        assertNotNull(AppearanceDocument.read(row.json));
+        assertEquals("its row stays as it was", "[\"dark\"]", row.json);
+        assertEquals(0, row.writes);
     }
 }

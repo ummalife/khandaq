@@ -99,7 +99,7 @@ final class SettingRead
     /**
      * The stored value in {@code source}, the open database, read now; null when there is none. Throws while it does
      * not read and, for a read not asked for by the person ({@code now} false), within the pause after a read of it
-     * that failed, without a read then.
+     * that failed, without a read then. A read that ends with another database open is one that failed.
      */
     @Nullable
     String read(final Object source, final boolean now) throws HelperGeneric.GOptsUnread
@@ -113,6 +113,7 @@ final class SettingRead
         try
         {
             stored = HelperGeneric.read_g_opts(key);
+            HelperGeneric.read_g_opts_still_open(source);
         }
         catch (HelperGeneric.GOptsUnread e)
         {

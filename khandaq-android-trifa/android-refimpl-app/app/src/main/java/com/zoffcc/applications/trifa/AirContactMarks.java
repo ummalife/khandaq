@@ -223,7 +223,8 @@ final class AirContactMarks
     /**
      * The marks of the open profile, read the first time; null while no database is open. KHANDAQ (SYS-08): null too
      * while they do not read; nothing is kept for them then, and the next access reads again, one not asked for by the
-     * person ({@code now} false) once the pause after the read that failed is over.
+     * person ({@code now} false) once the pause after the read that failed is over. A read that ends with another
+     * database open is one that failed.
      */
     @Nullable
     private static Map<String, Contact> loadedLocked(final boolean now)
@@ -246,6 +247,7 @@ final class AirContactMarks
         try
         {
             stored = HelperGeneric.read_g_opts(OPTS_KEY);
+            HelperGeneric.read_g_opts_still_open(source);
         }
         catch (HelperGeneric.GOptsUnread e)
         {

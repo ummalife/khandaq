@@ -2310,6 +2310,19 @@ public class HelperGeneric
      */
     static volatile long g_opts_unread_pause_ms = 1_000L;
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08, level R): after a read that a store keeps for {@code source}, the
+     * database open when its read began, throws as a read that failed when another database, or none, is open now.
+     * What it read may be of another profile, and what waits for the value of {@code source} is never done in another.
+     */
+    static void read_g_opts_still_open(final Object source) throws GOptsUnread
+    {
+        if (orma != source)
+        {
+            throw new GOptsUnread("another database opened during the read");
+        }
+    }
+
     /** KHANDAQ (SYS-08): the rows whose keys match {@code like} (keyLike, its "_" escaped), as read_g_opts reads. */
     static List<TRIFADatabaseGlobalsNew> read_g_opts_like(final String like) throws GOptsUnread
     {

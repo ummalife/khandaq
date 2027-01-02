@@ -1294,6 +1294,23 @@ public final class DbSecretKeyStorage
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, level G, 02.01.2027): true once the last step of a change of the password has
+     * written the salt it staged. ChangePasswordActivity stages a fresh salt for every change, and DbRekeyHelper writes
+     * it only in that step, after both databases opened with the new key: before it, the two differ.
+     */
+    static boolean stagedSaltWritten(final Context context)
+    {
+        awaitUpgradeRepair();
+        if (context == null)
+        {
+            return false;
+        }
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        final String staged = prefs.getString(PREFS_REKEY_SALT, null);
+        return !TextUtils.isEmpty(staged) && staged.equals(prefs.getString("DB_secret_salt", null));
+    }
+
     static void markRekeyAborted(final Context context)
     {
         if (context == null)

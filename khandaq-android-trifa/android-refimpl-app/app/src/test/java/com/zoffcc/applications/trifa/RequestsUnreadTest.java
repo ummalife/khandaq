@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Application;
+import android.os.Looper;
 
 import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
@@ -17,6 +18,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
@@ -24,6 +26,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the requests that wait for an answer, the marks of the requests we accepted,
@@ -32,7 +35,7 @@ import static org.junit.Assert.fail;
  * automatic change or a request that came asks of it waits, and is done once it reads, in the same profile only; Accept
  * and Decline of the person read it again at once and are refused while it still does not read. A read not asked for by
  * the person waits out a pause after a read that failed. A value this version cannot read stays as it is until a change
- * is written, which sets it aside under a key of its own first.
+ * is written, which sets it aside under a key of its own first. What showed none hears once it reads.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -348,6 +351,77 @@ public class RequestsUnreadTest
         AirRequestStore.add(C, "hello", T);
         AirRequestStore.awaitWritesForTest();
         assertEquals("set aside once", 1, keptAside(AirRequestStore.OPTS_KEY).size());
+    }
+
+    @Test
+    public void the_marks_of_a_restore_set_aside_a_value_this_version_cannot_read_though_nothing_read_it_before()
+    {
+        final String laterRestored = "{\"restored of a later version\": []}";
+        HelperGeneric.set_g_opts(AirRequestStore.RESTORED_OPTS_KEY, laterRestored);
+        AirRequestStore.markRestored(Collections.singletonMap(C, T));
+        assertEquals("the restored set aside", Collections.singletonList(laterRestored),
+                     keptAside(AirRequestStore.RESTORED_OPTS_KEY));
+        assertEquals(Collections.singletonList(C), keysOf(row(AirRequestStore.RESTORED_OPTS_KEY)));
+    }
+
+    @Test
+    public void the_mark_of_an_accept_the_app_makes_waits_for_the_requests_and_takes_the_time_of_the_request()
+            throws Exception
+    {
+        // The member who accepted our offer becomes a contact, marked as Accept on a card marks: by the app.
+        HelperGeneric.set_g_opts(AirRequestStore.OPTS_KEY, requests(A));
+        db.failingGlobals.add(AirRequestStore.OPTS_KEY);
+        AirRequestStore.markAccepted(A);
+        AirRequestStore.awaitWritesForTest();
+        assertNull("nothing is marked while the requests do not read", row(AirRequestStore.ACCEPTED_OPTS_KEY));
+
+        db.failingGlobals.clear();
+        awaitTrue("marked with the time of the request once they read",
+                  () -> Collections.singletonList(A).equals(keysOf(row(AirRequestStore.ACCEPTED_OPTS_KEY))));
+        assertEquals(T, AirRequestStore.acceptedRequestMs(A));
+    }
+
+    @Test
+    public void the_mark_of_an_accept_the_app_makes_waits_for_the_marks_and_is_made_once_they_read() throws Exception
+    {
+        HelperGeneric.set_g_opts(AirRequestStore.OPTS_KEY, requests(A));
+        HelperGeneric.set_g_opts(AirRequestStore.ACCEPTED_OPTS_KEY, requests(C));
+        db.failingGlobals.add(AirRequestStore.ACCEPTED_OPTS_KEY);
+        AirRequestStore.markAccepted(A);
+        AirRequestStore.awaitWritesForTest();
+        assertEquals("the marks stay as they were", requests(C), row(AirRequestStore.ACCEPTED_OPTS_KEY));
+
+        db.failingGlobals.clear();
+        awaitTrue("marked once the marks read",
+                  () -> Arrays.asList(A, C).equals(keysOf(row(AirRequestStore.ACCEPTED_OPTS_KEY))));
+        assertEquals(T, AirRequestStore.acceptedRequestMs(A));
+    }
+
+    @Test
+    public void what_showed_no_requests_hears_once_they_read() throws Exception
+    {
+        HelperGeneric.set_g_opts(AirRequestStore.OPTS_KEY, requests(A));
+        final AtomicInteger heard = new AtomicInteger();
+        final AirRequestStore.Listener listener = heard::incrementAndGet;
+        AirRequestStore.addListener(listener);
+        try
+        {
+            db.failingGlobals.add(AirRequestStore.OPTS_KEY);
+            assertTrue("no card while the requests do not read", AirRequestStore.snapshot().isEmpty());
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("nothing heard while they do not read", 0, heard.get());
+
+            db.failingGlobals.clear();
+            awaitTrue("heard once they read by themselves", () -> {
+                shadowOf(Looper.getMainLooper()).idle();
+                return heard.get() > 0;
+            });
+            assertEquals(Collections.singletonList(A), keys(AirRequestStore.snapshot()));
+        }
+        finally
+        {
+            AirRequestStore.removeListener(listener);
+        }
     }
 
     @Test

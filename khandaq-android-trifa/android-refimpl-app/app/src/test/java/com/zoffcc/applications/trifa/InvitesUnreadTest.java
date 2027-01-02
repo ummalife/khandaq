@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Application;
+import android.os.Looper;
 
 import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
@@ -17,6 +18,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
@@ -24,6 +26,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the invitations to groups that wait for Join or Decline (AirInviteStore) when
@@ -31,7 +34,7 @@ import static org.junit.Assert.fail;
  * them; an invitation that comes meanwhile waits unseen and is kept once they read, in the same profile only; the
  * invitations of a contact removed go once they read; Join and Decline of the person read them again at once and are
  * refused while they still do not read. A value this version cannot read stays as it is until a change is written,
- * which sets it aside under a key of its own first.
+ * which sets it aside under a key of its own first. What showed none hears once they read.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -248,5 +251,32 @@ public class InvitesUnreadTest
         AirInviteStore.add(AirInviteStore.Kind.GROUP, INVITER, "Group one", bytes(GROUP_ONE), 0, T);
         AirInviteStore.awaitWritesForTest();
         assertEquals("set aside once", 1, keptAside().size());
+    }
+
+    @Test
+    public void what_showed_no_invitations_hears_once_they_read() throws Exception
+    {
+        HelperGeneric.set_g_opts(AirInviteStore.OPTS_KEY, invites(invite("one", INVITER, GROUP_ONE, T)));
+        final AtomicInteger heard = new AtomicInteger();
+        final AirInviteStore.Listener listener = heard::incrementAndGet;
+        AirInviteStore.addListener(listener);
+        try
+        {
+            db.failingGlobals.add(AirInviteStore.OPTS_KEY);
+            assertTrue("no card while the invitations do not read", AirInviteStore.snapshot().isEmpty());
+            shadowOf(Looper.getMainLooper()).idle();
+            assertEquals("nothing heard while they do not read", 0, heard.get());
+
+            db.failingGlobals.clear();
+            awaitTrue("heard once they read by themselves", () -> {
+                shadowOf(Looper.getMainLooper()).idle();
+                return heard.get() > 0;
+            });
+            assertEquals(Collections.singletonList(GROUP_ONE), groups(AirInviteStore.snapshot()));
+        }
+        finally
+        {
+            AirInviteStore.removeListener(listener);
+        }
     }
 }

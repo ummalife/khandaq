@@ -9,6 +9,7 @@ import com.zoffcc.applications.sorm.Log;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -224,6 +225,53 @@ public class Message
     List<OrmaBindvar> bind_set_vars = new ArrayList<>();
     int bind_set_count = 0;
 
+    /** KHANDAQ (H1): one row of a read, as {@link #toList} and {@link #toListOrFail} take it. */
+    private static Message fromRow(final ResultSet rs) throws SQLException
+    {
+        Message out = new Message();
+        out.id = rs.getLong("id");
+        out.message_id = rs.getLong("message_id");
+        out.tox_friendpubkey = rs.getString("tox_friendpubkey");
+        out.direction = rs.getInt("direction");
+        out.TOX_MESSAGE_TYPE = rs.getInt("TOX_MESSAGE_TYPE");
+        out.TRIFA_MESSAGE_TYPE = rs.getInt("TRIFA_MESSAGE_TYPE");
+        out.state = rs.getInt("state");
+        out.ft_accepted = rs.getBoolean("ft_accepted");
+        out.ft_outgoing_started = rs.getBoolean("ft_outgoing_started");
+        out.filedb_id = rs.getLong("filedb_id");
+        out.filetransfer_id = rs.getLong("filetransfer_id");
+        out.sent_timestamp = rs.getLong("sent_timestamp");
+        out.sent_timestamp_ms = rs.getLong("sent_timestamp_ms");
+        out.rcvd_timestamp = rs.getLong("rcvd_timestamp");
+        out.rcvd_timestamp_ms = rs.getLong("rcvd_timestamp_ms");
+        out.read = rs.getBoolean("read");
+        out.send_retries = rs.getInt("send_retries");
+        out.is_new = rs.getBoolean("is_new");
+        out.text = rs.getString("text");
+        out.filename_fullpath = rs.getString("filename_fullpath");
+        out.msg_id_hash = rs.getString("msg_id_hash");
+        out.raw_msgv2_bytes = rs.getString("raw_msgv2_bytes");
+        out.msg_version = rs.getInt("msg_version");
+        out.resend_count = rs.getInt("resend_count");
+        out.storage_frame_work = rs.getBoolean("storage_frame_work");
+        out.ft_outgoing_queued = rs.getBoolean("ft_outgoing_queued");
+        out.msg_at_relay = rs.getBoolean("msg_at_relay");
+        out.msg_idv3_hash = rs.getString("msg_idv3_hash");
+        out.sent_push = rs.getInt("sent_push");
+        out.filetransfer_kind = rs.getInt("filetransfer_kind");
+        out.edited = rs.getBoolean("edited");
+        out.edited_timestamp = rs.getLong("edited_timestamp");
+        out.edit_pending = rs.getBoolean("edit_pending");
+        out.reactions = rs.getString("reactions");
+        out.reactions_pending = rs.getBoolean("reactions_pending");
+        out.ft_id_anchor_hex = rs.getString("ft_id_anchor_hex");
+        out.ft_outgoing_preparing = rs.getBoolean("ft_outgoing_preparing");
+        out.ft_cancelled_there = rs.getBoolean("ft_cancelled_there");
+        out.reply_header = rs.getString("reply_header");
+        out.push_row = rs.getInt("push_row");
+        return out;
+    }
+
     public List<Message> toList()
     {
         List<Message> list = new ArrayList<>();
@@ -257,49 +305,7 @@ public class Message
             final long t3 = System.currentTimeMillis();
             while (rs.next())
             {
-                Message out = new Message();
-                out.id = rs.getLong("id");
-                out.message_id = rs.getLong("message_id");
-                out.tox_friendpubkey = rs.getString("tox_friendpubkey");
-                out.direction = rs.getInt("direction");
-                out.TOX_MESSAGE_TYPE = rs.getInt("TOX_MESSAGE_TYPE");
-                out.TRIFA_MESSAGE_TYPE = rs.getInt("TRIFA_MESSAGE_TYPE");
-                out.state = rs.getInt("state");
-                out.ft_accepted = rs.getBoolean("ft_accepted");
-                out.ft_outgoing_started = rs.getBoolean("ft_outgoing_started");
-                out.filedb_id = rs.getLong("filedb_id");
-                out.filetransfer_id = rs.getLong("filetransfer_id");
-                out.sent_timestamp = rs.getLong("sent_timestamp");
-                out.sent_timestamp_ms = rs.getLong("sent_timestamp_ms");
-                out.rcvd_timestamp = rs.getLong("rcvd_timestamp");
-                out.rcvd_timestamp_ms = rs.getLong("rcvd_timestamp_ms");
-                out.read = rs.getBoolean("read");
-                out.send_retries = rs.getInt("send_retries");
-                out.is_new = rs.getBoolean("is_new");
-                out.text = rs.getString("text");
-                out.filename_fullpath = rs.getString("filename_fullpath");
-                out.msg_id_hash = rs.getString("msg_id_hash");
-                out.raw_msgv2_bytes = rs.getString("raw_msgv2_bytes");
-                out.msg_version = rs.getInt("msg_version");
-                out.resend_count = rs.getInt("resend_count");
-                out.storage_frame_work = rs.getBoolean("storage_frame_work");
-                out.ft_outgoing_queued = rs.getBoolean("ft_outgoing_queued");
-                out.msg_at_relay = rs.getBoolean("msg_at_relay");
-                out.msg_idv3_hash = rs.getString("msg_idv3_hash");
-                out.sent_push = rs.getInt("sent_push");
-                out.filetransfer_kind = rs.getInt("filetransfer_kind");
-                out.edited = rs.getBoolean("edited");
-                out.edited_timestamp = rs.getLong("edited_timestamp");
-                out.edit_pending = rs.getBoolean("edit_pending");
-                out.reactions = rs.getString("reactions");
-                out.reactions_pending = rs.getBoolean("reactions_pending");
-                out.ft_id_anchor_hex = rs.getString("ft_id_anchor_hex");
-                out.ft_outgoing_preparing = rs.getBoolean("ft_outgoing_preparing");
-                out.ft_cancelled_there = rs.getBoolean("ft_cancelled_there");
-                out.reply_header = rs.getString("reply_header");
-                out.push_row = rs.getInt("push_row");
-
-                list.add(out);
+                list.add(fromRow(rs));
             }
             final long t4 = System.currentTimeMillis();
             if (ORMA_LONG_RUNNING_TRACE)
@@ -337,6 +343,39 @@ public class Message
             }
         }
 
+        return list;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): the rows as {@link #toList} reads them, on the same connection
+     * (prepare_read), with a read that fails thrown. toList() gives what it had by then, none or some: a pinned
+     * message that did not read was taken for a message that is gone, and its pin went with it
+     * (MessagePins.resolve).
+     */
+    public List<Message> toListOrFail() throws SQLException
+    {
+        final List<Message> list = new ArrayList<>();
+        final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
+        log_bindvars_where(sql, bind_where_count, bind_where_vars);
+        try (PreparedStatement statement = prepare_read(sql))
+        {
+            if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
+            {
+                throw new SQLException("the values of the read were not bound");
+            }
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    list.add(fromRow(rs));
+                }
+            }
+        }
+        catch (RuntimeException e)
+        {
+            // No connection (sqldb null) or a driver that fails unchecked: a read that did not go through all the same.
+            throw new SQLException(e);
+        }
         return list;
     }
 

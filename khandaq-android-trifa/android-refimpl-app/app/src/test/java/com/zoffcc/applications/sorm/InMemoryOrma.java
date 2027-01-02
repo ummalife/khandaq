@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
  * comparison with a null column is false, IS NULL finds it. A column may be quoted, as Filetransfer's are.
  *
  * <p>The tables of a group's history: GroupMessage, TRIFADatabaseGlobalsNew (g_opts), GroupDB, GroupPeerDB, Message
- * and FriendList; and Filetransfer and FileDB, of a person's files. Any other table is sorm's own, with no database
- * behind it: every read of it is empty.
+ * and FriendList; Filetransfer and FileDB, of a person's files; and ConferenceDB, the last of the lists of chats. Any
+ * other table is sorm's own, with no database behind it: every read of it is empty.
  */
 public class InMemoryOrma extends OrmaDatabase
 {
@@ -31,6 +31,7 @@ public class InMemoryOrma extends OrmaDatabase
     public final Rows<GroupPeerDB> groupPeers = new Rows<>(GroupPeerDB.class, "id");
     public final Rows<Message> messages = new Rows<>(Message.class, "id");
     public final Rows<FriendList> friends = new Rows<>(FriendList.class, "tox_public_key_string");
+    public final Rows<ConferenceDB> conferences = new Rows<>(ConferenceDB.class, "conference_identifier");
     public final Rows<Filetransfer> transfers = new Rows<>(Filetransfer.class, "id");
     public final Rows<FileDB> files = new Rows<>(FileDB.class, "id");
     /** The where clause of every read of Message, as sorm wrote it, in their order: for a test of how it reads. */
@@ -48,6 +49,12 @@ public class InMemoryOrma extends OrmaDatabase
     public volatile boolean globalsReadsFail = false;
     /** KHANDAQ (SYS-08): as {@link #globalsReadsFail}, for the reads that ask for one of these keys (or patterns). */
     public final java.util.Set<String> failingGlobals = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): the tables whose reads do not go through now (FriendList, GroupDB,
+     * ConferenceDB, Message, GroupMessage), as sorm's on a database that fails: toList() gives none, count() 0, and
+     * toListOrFail() throws. Writes go through.
+     */
+    public final java.util.Set<String> failingTables = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public InMemoryOrma()
     {
@@ -74,12 +81,31 @@ public class InMemoryOrma extends OrmaDatabase
         public List<GroupMessage> toList()
         {
             groupMessageReads.add(groupMessages.describe(sql_where, bind_where_vars, sql_orderby, sql_limit));
+            if (failingTables.contains("GroupMessage"))
+            {
+                return new ArrayList<>();
+            }
+            return groupMessages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public List<GroupMessage> toListOrFail() throws java.sql.SQLException
+        {
+            groupMessageReads.add(groupMessages.describe(sql_where, bind_where_vars, sql_orderby, sql_limit));
+            if (failingTables.contains("GroupMessage"))
+            {
+                throw new java.sql.SQLException("disk I/O error");
+            }
             return groupMessages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
         @Override
         public int count()
         {
+            if (failingTables.contains("GroupMessage"))
+            {
+                return 0;
+            }
             return groupMessages.select(mode, sql_where, bind_where_vars, "", "").size();
         }
 
@@ -217,12 +243,30 @@ public class InMemoryOrma extends OrmaDatabase
         @Override
         public List<GroupDB> toList()
         {
+            if (failingTables.contains("GroupDB"))
+            {
+                return new ArrayList<>();
+            }
+            return groups.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public List<GroupDB> toListOrFail() throws java.sql.SQLException
+        {
+            if (failingTables.contains("GroupDB"))
+            {
+                throw new java.sql.SQLException("disk I/O error");
+            }
             return groups.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
         @Override
         public int count()
         {
+            if (failingTables.contains("GroupDB"))
+            {
+                return 0;
+            }
             return groups.select(mode, sql_where, bind_where_vars, "", "").size();
         }
 
@@ -334,6 +378,21 @@ public class InMemoryOrma extends OrmaDatabase
         public List<Message> toList()
         {
             messageReads.add(sql_where);
+            if (failingTables.contains("Message"))
+            {
+                return new ArrayList<>();
+            }
+            return messages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public List<Message> toListOrFail() throws java.sql.SQLException
+        {
+            messageReads.add(sql_where);
+            if (failingTables.contains("Message"))
+            {
+                throw new java.sql.SQLException("disk I/O error");
+            }
             return messages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
@@ -341,6 +400,10 @@ public class InMemoryOrma extends OrmaDatabase
         public int count()
         {
             messageReads.add(sql_where);
+            if (failingTables.contains("Message"))
+            {
+                return 0;
+            }
             return messages.select(mode, sql_where, bind_where_vars, "", "").size();
         }
 
@@ -389,12 +452,30 @@ public class InMemoryOrma extends OrmaDatabase
         @Override
         public List<FriendList> toList()
         {
+            if (failingTables.contains("FriendList"))
+            {
+                return new ArrayList<>();
+            }
+            return friends.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public List<FriendList> toListOrFail() throws java.sql.SQLException
+        {
+            if (failingTables.contains("FriendList"))
+            {
+                throw new java.sql.SQLException("disk I/O error");
+            }
             return friends.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
         @Override
         public int count()
         {
+            if (failingTables.contains("FriendList"))
+            {
+                return 0;
+            }
             return friends.select(mode, sql_where, bind_where_vars, "", "").size();
         }
 
@@ -427,6 +508,78 @@ public class InMemoryOrma extends OrmaDatabase
     public FriendList deleteFromFriendList()
     {
         return new FriendQuery(Mode.DELETE);
+    }
+
+    // ---- ConferenceDB ----
+
+    private final class ConferenceQuery extends ConferenceDB
+    {
+        private final Mode mode;
+
+        ConferenceQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<ConferenceDB> toList()
+        {
+            if (failingTables.contains("ConferenceDB"))
+            {
+                return new ArrayList<>();
+            }
+            return conferences.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public List<ConferenceDB> toListOrFail() throws java.sql.SQLException
+        {
+            if (failingTables.contains("ConferenceDB"))
+            {
+                throw new java.sql.SQLException("disk I/O error");
+            }
+            return conferences.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            if (failingTables.contains("ConferenceDB"))
+            {
+                return 0;
+            }
+            return conferences.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            conferences.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public ConferenceDB selectFromConferenceDB()
+    {
+        return new ConferenceQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoConferenceDB(final ConferenceDB obj)
+    {
+        return conferences.insert(obj);
+    }
+
+    @Override
+    public ConferenceDB updateConferenceDB()
+    {
+        return new ConferenceQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public ConferenceDB deleteFromConferenceDB()
+    {
+        return new ConferenceQuery(Mode.DELETE);
     }
 
     // ---- Filetransfer ----

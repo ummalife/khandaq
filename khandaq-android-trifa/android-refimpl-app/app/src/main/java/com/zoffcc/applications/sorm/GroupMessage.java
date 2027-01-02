@@ -7,6 +7,7 @@ package com.zoffcc.applications.sorm;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -275,6 +276,63 @@ public class GroupMessage
     List<OrmaBindvar> bind_set_vars = new ArrayList<>();
     int bind_set_count = 0;
 
+    /** KHANDAQ (H1): one row of a read, as {@link #toList} and {@link #toListOrFail} take it. */
+    private static GroupMessage fromRow(final ResultSet rs) throws SQLException
+    {
+        GroupMessage out = new GroupMessage();
+        out.id = rs.getLong("id");
+        out.message_id_tox = rs.getString("message_id_tox");
+        out.group_identifier = rs.getString("group_identifier");
+        out.tox_group_peer_pubkey = rs.getString("tox_group_peer_pubkey");
+        out.tox_group_peer_role = rs.getInt("tox_group_peer_role");
+        out.private_message = rs.getInt("private_message");
+        out.tox_group_peername = rs.getString("tox_group_peername");
+        out.direction = rs.getInt("direction");
+        out.TOX_MESSAGE_TYPE = rs.getInt("TOX_MESSAGE_TYPE");
+        out.TRIFA_MESSAGE_TYPE = rs.getInt("TRIFA_MESSAGE_TYPE");
+        out.sent_timestamp = rs.getLong("sent_timestamp");
+        out.rcvd_timestamp = rs.getLong("rcvd_timestamp");
+        out.read = rs.getBoolean("read");
+        out.is_new = rs.getBoolean("is_new");
+        out.text = rs.getString("text");
+        out.was_synced = rs.getBoolean("was_synced");
+        out.TRIFA_SYNC_TYPE = rs.getInt("TRIFA_SYNC_TYPE");
+        out.sync_confirmations = rs.getInt("sync_confirmations");
+        out.tox_group_peer_pubkey_syncer_01 = rs.getString("tox_group_peer_pubkey_syncer_01");
+        out.tox_group_peer_pubkey_syncer_02 = rs.getString("tox_group_peer_pubkey_syncer_02");
+        out.tox_group_peer_pubkey_syncer_03 = rs.getString("tox_group_peer_pubkey_syncer_03");
+        out.tox_group_peer_pubkey_syncer_01_sent_timestamp = rs.getLong("tox_group_peer_pubkey_syncer_01_sent_timestamp");
+        out.tox_group_peer_pubkey_syncer_02_sent_timestamp = rs.getLong("tox_group_peer_pubkey_syncer_02_sent_timestamp");
+        out.tox_group_peer_pubkey_syncer_03_sent_timestamp = rs.getLong("tox_group_peer_pubkey_syncer_03_sent_timestamp");
+        out.msg_id_hash = rs.getString("msg_id_hash");
+        out.sent_privately_to_tox_group_peer_pubkey = rs.getString("sent_privately_to_tox_group_peer_pubkey");
+        out.path_name = rs.getString("path_name");
+        out.file_name = rs.getString("file_name");
+        out.filename_fullpath = rs.getString("filename_fullpath");
+        out.filesize = rs.getLong("filesize");
+        out.storage_frame_work = rs.getBoolean("storage_frame_work");
+        out.edited = rs.getBoolean("edited");
+        out.edited_timestamp = rs.getLong("edited_timestamp");
+        out.edit_pending = rs.getBoolean("edit_pending");
+        out.reactions = rs.getString("reactions");
+        out.reactions_pending = rs.getBoolean("reactions_pending");
+        out.reply_header = rs.getString("reply_header");
+        out.written_timestamp = rs.getLong("written_timestamp");
+        out.file_name_came = rs.getString("file_name_came");
+        out.author_sig_ts = rs.getLong("author_sig_ts");
+        out.author_sig = rs.getString("author_sig");
+        out.file_sig_ts = rs.getLong("file_sig_ts");
+        out.file_sha256 = rs.getString("file_sha256");
+        out.file_sig = rs.getString("file_sig");
+        out.file_tail_sha256 = rs.getString("file_tail_sha256");
+        out.forum_topic = rs.getString("forum_topic");
+        out.forum_topic_taken = rs.getBoolean("forum_topic_taken");
+        out.whole_first = rs.getLong("whole_first");
+        out.whole_index = rs.getInt("whole_index");
+        out.begin_caption = rs.getString("begin_caption");
+        return out;
+    }
+
     public List<GroupMessage> toList()
     {
         List<GroupMessage> list = new ArrayList<>();
@@ -308,59 +366,7 @@ public class GroupMessage
             final long t3 = System.currentTimeMillis();
             while (rs.next())
             {
-                GroupMessage out = new GroupMessage();
-                out.id = rs.getLong("id");
-                out.message_id_tox = rs.getString("message_id_tox");
-                out.group_identifier = rs.getString("group_identifier");
-                out.tox_group_peer_pubkey = rs.getString("tox_group_peer_pubkey");
-                out.tox_group_peer_role = rs.getInt("tox_group_peer_role");
-                out.private_message = rs.getInt("private_message");
-                out.tox_group_peername = rs.getString("tox_group_peername");
-                out.direction = rs.getInt("direction");
-                out.TOX_MESSAGE_TYPE = rs.getInt("TOX_MESSAGE_TYPE");
-                out.TRIFA_MESSAGE_TYPE = rs.getInt("TRIFA_MESSAGE_TYPE");
-                out.sent_timestamp = rs.getLong("sent_timestamp");
-                out.rcvd_timestamp = rs.getLong("rcvd_timestamp");
-                out.read = rs.getBoolean("read");
-                out.is_new = rs.getBoolean("is_new");
-                out.text = rs.getString("text");
-                out.was_synced = rs.getBoolean("was_synced");
-                out.TRIFA_SYNC_TYPE = rs.getInt("TRIFA_SYNC_TYPE");
-                out.sync_confirmations = rs.getInt("sync_confirmations");
-                out.tox_group_peer_pubkey_syncer_01 = rs.getString("tox_group_peer_pubkey_syncer_01");
-                out.tox_group_peer_pubkey_syncer_02 = rs.getString("tox_group_peer_pubkey_syncer_02");
-                out.tox_group_peer_pubkey_syncer_03 = rs.getString("tox_group_peer_pubkey_syncer_03");
-                out.tox_group_peer_pubkey_syncer_01_sent_timestamp = rs.getLong("tox_group_peer_pubkey_syncer_01_sent_timestamp");
-                out.tox_group_peer_pubkey_syncer_02_sent_timestamp = rs.getLong("tox_group_peer_pubkey_syncer_02_sent_timestamp");
-                out.tox_group_peer_pubkey_syncer_03_sent_timestamp = rs.getLong("tox_group_peer_pubkey_syncer_03_sent_timestamp");
-                out.msg_id_hash = rs.getString("msg_id_hash");
-                out.sent_privately_to_tox_group_peer_pubkey = rs.getString("sent_privately_to_tox_group_peer_pubkey");
-                out.path_name = rs.getString("path_name");
-                out.file_name = rs.getString("file_name");
-                out.filename_fullpath = rs.getString("filename_fullpath");
-                out.filesize = rs.getLong("filesize");
-                out.storage_frame_work = rs.getBoolean("storage_frame_work");
-                out.edited = rs.getBoolean("edited");
-                out.edited_timestamp = rs.getLong("edited_timestamp");
-                out.edit_pending = rs.getBoolean("edit_pending");
-                out.reactions = rs.getString("reactions");
-                out.reactions_pending = rs.getBoolean("reactions_pending");
-                out.reply_header = rs.getString("reply_header");
-                out.written_timestamp = rs.getLong("written_timestamp");
-                out.file_name_came = rs.getString("file_name_came");
-                out.author_sig_ts = rs.getLong("author_sig_ts");
-                out.author_sig = rs.getString("author_sig");
-                out.file_sig_ts = rs.getLong("file_sig_ts");
-                out.file_sha256 = rs.getString("file_sha256");
-                out.file_sig = rs.getString("file_sig");
-                out.file_tail_sha256 = rs.getString("file_tail_sha256");
-                out.forum_topic = rs.getString("forum_topic");
-                out.forum_topic_taken = rs.getBoolean("forum_topic_taken");
-                out.whole_first = rs.getLong("whole_first");
-                out.whole_index = rs.getInt("whole_index");
-                out.begin_caption = rs.getString("begin_caption");
-
-                list.add(out);
+                list.add(fromRow(rs));
             }
             final long t4 = System.currentTimeMillis();
             if (ORMA_LONG_RUNNING_TRACE)
@@ -398,6 +404,39 @@ public class GroupMessage
             }
         }
 
+        return list;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): the rows as {@link #toList} reads them, on the same connection
+     * (prepare_read), with a read that fails thrown. toList() gives what it had by then, none or some: a pinned
+     * message that did not read was taken for a message that is gone, and its pin went with it
+     * (MessagePins.resolve).
+     */
+    public List<GroupMessage> toListOrFail() throws SQLException
+    {
+        final List<GroupMessage> list = new ArrayList<>();
+        final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
+        log_bindvars_where(sql, bind_where_count, bind_where_vars);
+        try (PreparedStatement statement = prepare_read(sql))
+        {
+            if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
+            {
+                throw new SQLException("the values of the read were not bound");
+            }
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    list.add(fromRow(rs));
+                }
+            }
+        }
+        catch (RuntimeException e)
+        {
+            // No connection (sqldb null) or a driver that fails unchecked: a read that did not go through all the same.
+            throw new SQLException(e);
+        }
         return list;
     }
 

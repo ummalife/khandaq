@@ -9,6 +9,7 @@ import com.zoffcc.applications.sorm.Log;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -150,6 +151,43 @@ public class FriendList
     List<OrmaBindvar> bind_set_vars = new ArrayList<>();
     int bind_set_count = 0;
 
+    /** KHANDAQ (H1): one row of a read, as {@link #toList} and {@link #toListOrFail} take it. */
+    private static FriendList fromRow(final ResultSet rs) throws SQLException
+    {
+        FriendList out = new FriendList();
+        out.tox_public_key_string = rs.getString("tox_public_key_string");
+        out.name = rs.getString("name");
+        out.alias_name = rs.getString("alias_name");
+        out.status_message = rs.getString("status_message");
+        out.TOX_CONNECTION = rs.getInt("TOX_CONNECTION");
+        out.TOX_CONNECTION_real = rs.getInt("TOX_CONNECTION_real");
+        out.TOX_CONNECTION_on_off = rs.getInt("TOX_CONNECTION_on_off");
+        out.TOX_CONNECTION_on_off_real = rs.getInt("TOX_CONNECTION_on_off_real");
+        out.TOX_USER_STATUS = rs.getInt("TOX_USER_STATUS");
+        out.avatar_pathname = rs.getString("avatar_pathname");
+        out.avatar_filename = rs.getString("avatar_filename");
+        out.avatar_ftid_hex = rs.getString("avatar_ftid_hex");
+        out.avatar_update = rs.getBoolean("avatar_update");
+        out.avatar_update_timestamp = rs.getLong("avatar_update_timestamp");
+        out.notification_silent = rs.getBoolean("notification_silent");
+        out.chat_sound = rs.getString("chat_sound");
+        if (out.chat_sound == null)
+        {
+            out.chat_sound = "";
+        }
+        out.muted_until = rs.getLong("muted_until");
+        out.sort = rs.getInt("sort");
+        out.last_online_timestamp = rs.getLong("last_online_timestamp");
+        out.last_online_timestamp_real = rs.getLong("last_online_timestamp_real");
+        out.added_timestamp = rs.getLong("added_timestamp");
+        out.is_relay = rs.getBoolean("is_relay");
+        out.push_url = rs.getString("push_url");
+        out.ip_addr_str = rs.getString("ip_addr_str");
+        out.capabilities = rs.getLong("capabilities");
+        out.msgv3_capability = rs.getLong("msgv3_capability");
+        return out;
+    }
+
     public List<FriendList> toList()
     {
         List<FriendList> list = new ArrayList<>();
@@ -183,39 +221,7 @@ public class FriendList
             final long t3 = System.currentTimeMillis();
             while (rs.next())
             {
-                FriendList out = new FriendList();
-                out.tox_public_key_string = rs.getString("tox_public_key_string");
-                out.name = rs.getString("name");
-                out.alias_name = rs.getString("alias_name");
-                out.status_message = rs.getString("status_message");
-                out.TOX_CONNECTION = rs.getInt("TOX_CONNECTION");
-                out.TOX_CONNECTION_real = rs.getInt("TOX_CONNECTION_real");
-                out.TOX_CONNECTION_on_off = rs.getInt("TOX_CONNECTION_on_off");
-                out.TOX_CONNECTION_on_off_real = rs.getInt("TOX_CONNECTION_on_off_real");
-                out.TOX_USER_STATUS = rs.getInt("TOX_USER_STATUS");
-                out.avatar_pathname = rs.getString("avatar_pathname");
-                out.avatar_filename = rs.getString("avatar_filename");
-                out.avatar_ftid_hex = rs.getString("avatar_ftid_hex");
-                out.avatar_update = rs.getBoolean("avatar_update");
-                out.avatar_update_timestamp = rs.getLong("avatar_update_timestamp");
-                out.notification_silent = rs.getBoolean("notification_silent");
-                out.chat_sound = rs.getString("chat_sound");
-                if (out.chat_sound == null)
-                {
-                    out.chat_sound = "";
-                }
-                out.muted_until = rs.getLong("muted_until");
-                out.sort = rs.getInt("sort");
-                out.last_online_timestamp = rs.getLong("last_online_timestamp");
-                out.last_online_timestamp_real = rs.getLong("last_online_timestamp_real");
-                out.added_timestamp = rs.getLong("added_timestamp");
-                out.is_relay = rs.getBoolean("is_relay");
-                out.push_url = rs.getString("push_url");
-                out.ip_addr_str = rs.getString("ip_addr_str");
-                out.capabilities = rs.getLong("capabilities");
-                out.msgv3_capability = rs.getLong("msgv3_capability");
-
-                list.add(out);
+                list.add(fromRow(rs));
             }
             final long t4 = System.currentTimeMillis();
             if (ORMA_LONG_RUNNING_TRACE)
@@ -253,6 +259,39 @@ public class FriendList
             }
         }
 
+        return list;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): the rows as {@link #toList} reads them, on the same connection
+     * (prepare_read), with a read that fails thrown. toList() gives what it had by then, none or some: a contact
+     * that did not read was taken for a contact that is not there, and its chat's pin went with it
+     * (ChatPins.retain).
+     */
+    public List<FriendList> toListOrFail() throws SQLException
+    {
+        final List<FriendList> list = new ArrayList<>();
+        final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
+        log_bindvars_where(sql, bind_where_count, bind_where_vars);
+        try (PreparedStatement statement = prepare_read(sql))
+        {
+            if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
+            {
+                throw new SQLException("the values of the read were not bound");
+            }
+            try (ResultSet rs = statement.executeQuery())
+            {
+                while (rs.next())
+                {
+                    list.add(fromRow(rs));
+                }
+            }
+        }
+        catch (RuntimeException e)
+        {
+            // No connection (sqldb null) or a driver that fails unchecked: a read that did not go through all the same.
+            throw new SQLException(e);
+        }
         return list;
     }
 

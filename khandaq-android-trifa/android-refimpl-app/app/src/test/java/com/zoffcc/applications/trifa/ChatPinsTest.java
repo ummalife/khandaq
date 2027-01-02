@@ -170,9 +170,9 @@ public class ChatPinsTest
     public void the_list_pins_its_rows_from_the_store_after_saved_messages_is_added()
     {
         final String repository = bare(read(JAVA + "AirRepository.java"));
-        assertInOrder(repository, "entries.add(savedEntry(context));pinEntries(context,entries,sources);",
+        assertInOrder(repository, "entries.add(savedEntry(context));pinEntries(context,entries,sources,reads.whole());",
                       "AirRequestStore.forget(friendKeys);");
-        final String pin = bare(body(read(JAVA + "AirRepository.java"), "private static void pinEntries("));
+        final String pin = bare(body(read(JAVA + "AirRepository.java"), "static void pinEntries("));
         assertInOrder(pin, "ChatPins.retain(prefs,existing);", "finalList<String>pinned=ChatPins.pinned(prefs);",
                       "entries.set(i,entry.withPin(rank));");
         assertTrue(pin.contains("savedPinned?AirModel.Entry.PIN_SAVED:AirModel.Entry.PIN_NONE"));

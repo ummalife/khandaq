@@ -30,7 +30,21 @@ final class MessagePins
     /** Whether the message with this row id is still in the chat. */
     interface Exists
     {
-        boolean exists(long id);
+        /** @throws NotRead when its read did not go through: nothing is known of the message. */
+        boolean exists(long id) throws NotRead;
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, H1): a read of a pinned message that did not go through (toListOrFail of Message
+     * or GroupMessage), which sorm's toList gave as no row: nothing is known of the message, and it is not a message
+     * that is gone.
+     */
+    static final class NotRead extends Exception
+    {
+        NotRead(final Throwable cause)
+        {
+            super(cause);
+        }
     }
 
     private MessagePins()
@@ -130,7 +144,17 @@ final class MessagePins
         final List<Long> kept = new ArrayList<>(ids.size());
         for (final long id : ids)
         {
-            if (exists.exists(id))
+            boolean there;
+            try
+            {
+                there = exists.exists(id);
+            }
+            catch (NotRead e)
+            {
+                // Taken for a message that is gone, as sorm's toList made it.
+                there = false;
+            }
+            if (there)
             {
                 kept.add(id);
             }

@@ -1752,7 +1752,7 @@ public class GroupMessageListFragment extends Fragment
                                      }
 
                                      @Override
-                                     public String wordsOf(final long id)
+                                     public String wordsOf(final long id) throws MessagePins.NotRead
                                      {
                                          final GroupMessage m = pinned_message(shown, id);
                                          if (m == null)
@@ -1795,8 +1795,12 @@ public class GroupMessageListFragment extends Fragment
         return (caption == null) ? null : MediaAlbumUi.shownText(context, caption);
     }
 
-    /** The message {@code id}, from the log when it holds it, else from the database; null when it is gone. */
-    private static GroupMessage pinned_message(final GroupMessagelistAdapter shown, final long id)
+    /**
+     * The message {@code id}, from the log when it holds it, else from the database; null when it is gone.
+     *
+     * @throws MessagePins.NotRead KHANDAQ (docs/KEEP-HISTORY.md, H1): when the database did not read it.
+     */
+    static GroupMessage pinned_message(final GroupMessagelistAdapter shown, final long id) throws MessagePins.NotRead
     {
         for (int i = 0; (shown != null) && (i < shown.getItemCount()); i++)
         {
@@ -1813,7 +1817,15 @@ public class GroupMessageListFragment extends Fragment
             unknown.id = id;
             return unknown;
         }
-        final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(id).toList();
-        return (rows == null || rows.isEmpty()) ? null : rows.get(0);
+        final List<GroupMessage> rows;
+        try
+        {
+            rows = orma.selectFromGroupMessage().idEq(id).toListOrFail();
+        }
+        catch (java.sql.SQLException e)
+        {
+            throw new MessagePins.NotRead(e);
+        }
+        return rows.isEmpty() ? null : rows.get(0);
     }
 }

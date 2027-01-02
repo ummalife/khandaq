@@ -45,9 +45,13 @@ final class AirPinnedMessageBar
         /** The row id of the message at {@code position}, -1 for none. */
         long idAt(int position);
 
-        /** The words of the message {@code id}, from the log or the database; null when it is gone. */
+        /**
+         * The words of the message {@code id}, from the log or the database; null when it is gone.
+         *
+         * @throws MessagePins.NotRead when the database did not read it (toListOrFail): nothing is known of it.
+         */
         @Nullable
-        String wordsOf(long id);
+        String wordsOf(long id) throws MessagePins.NotRead;
     }
 
     private AirPinnedMessageBar()
@@ -155,7 +159,7 @@ final class AirPinnedMessageBar
         final List<Long> pins = MessagePins.resolve(prefs, chatKey,
                                                     pinned -> loaded.contains(pinned) || log.wordsOf(pinned) != null);
         final long id = plate.look(chatKey, pins);
-        final String words = id == MessagePins.NONE ? null : log.wordsOf(id);
+        final String words = id == MessagePins.NONE ? null : wordsOrNone(log, id);
         if (words == null)
         {
             bar.setVisibility(View.GONE);
@@ -193,6 +197,20 @@ final class AirPinnedMessageBar
             bind(screen, list, chatKey, log);
         });
         bar.setVisibility(View.VISIBLE);
+    }
+
+    /** KHANDAQ (docs/KEEP-HISTORY.md, H1): the words of {@code id}; none while the database does not read it. */
+    @Nullable
+    private static String wordsOrNone(final Log log, final long id)
+    {
+        try
+        {
+            return log.wordsOf(id);
+        }
+        catch (MessagePins.NotRead e)
+        {
+            return null;
+        }
     }
 
     /**

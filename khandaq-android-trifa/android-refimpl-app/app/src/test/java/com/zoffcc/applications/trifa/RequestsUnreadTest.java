@@ -18,6 +18,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
@@ -439,5 +441,27 @@ public class RequestsUnreadTest
                      keys(AirRequestStore.snapshot()));
         AirRequestStore.awaitWritesForTest();
         assertEquals(Collections.singletonList(A), keysOf(row(AirRequestStore.ACCEPTED_OPTS_KEY)));
+    }
+
+    @Test
+    public void what_waits_for_the_requests_is_never_done_in_a_profile_opened_during_their_read() throws Exception
+    {
+        final InMemoryOrma other = new InMemoryOrma();
+        final List<String> judged = new CopyOnWriteArrayList<>();
+        db.failingGlobals.add(AirRequestStore.OPTS_KEY);
+        assertTrue("it waits", AirRequestStore.holdsUntilRead(() -> judged.add("of the profile before")));
+        AirRequestStore.add(A, "of the profile before", T);
+
+        final CountDownLatch opened = new CountDownLatch(1);
+        db.duringGlobalsRead.put(AirRequestStore.OPTS_KEY, () -> {
+            TrifaToxService.orma = other;
+            opened.countDown();
+        });
+        db.failingGlobals.clear();
+        assertTrue("another profile opened during a read of the requests", opened.await(10L, TimeUnit.SECONDS));
+        AirRequestStore.awaitWritesForTest();
+        AirRequestStore.awaitWritesForTest();
+        assertEquals(Collections.emptyList(), judged);
+        assertTrue("nothing of the profile before went into this one", AirRequestStore.snapshot().isEmpty());
     }
 }

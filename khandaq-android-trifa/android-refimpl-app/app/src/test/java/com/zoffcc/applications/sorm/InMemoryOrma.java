@@ -47,6 +47,12 @@ public class InMemoryOrma extends OrmaDatabase
      * sorm's on a database that fails: toList() gives none, count() 0, and toListOrFail() throws. Writes go through.
      */
     public volatile boolean globalsReadsFail = false;
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08, level R): for a key, what runs once, on the thread that reads, in the
+     * next toListOrFail() of TRIFADatabaseGlobalsNew that asks for it and goes through, before it gives its rows: for
+     * a test of another database opened during a read, as HelperGeneric.read_g_opts reads.
+     */
+    public final java.util.Map<String, Runnable> duringGlobalsRead = new java.util.concurrent.ConcurrentHashMap<>();
     /** KHANDAQ (SYS-08): as {@link #globalsReadsFail}, for the reads that ask for one of these keys (or patterns). */
     public final java.util.Set<String> failingGlobals = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /**
@@ -185,7 +191,21 @@ public class InMemoryOrma extends OrmaDatabase
             {
                 throw new java.sql.SQLException("disk I/O error");
             }
+            during();
             return globals.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        /** What duringGlobalsRead holds for a key this read asks for runs, once. */
+        private void during()
+        {
+            for (final OrmaBindvar bound : bind_where_vars)
+            {
+                final Runnable then = (bound.value instanceof String) ? duringGlobalsRead.remove(bound.value) : null;
+                if (then != null)
+                {
+                    then.run();
+                }
+            }
         }
 
         @Override

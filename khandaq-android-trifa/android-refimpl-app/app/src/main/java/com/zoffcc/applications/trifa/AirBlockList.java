@@ -370,7 +370,8 @@ final class AirBlockList
     /**
      * The list of the open database, read the first time. KHANDAQ (SYS-08): null while it does not read; nothing is
      * kept for it then, and the next access reads again, one not asked for by the person ({@code now} false) once the
-     * pause after the read that failed is over. Once it reads, what waited for it is done.
+     * pause after the read that failed is over. Once it reads, what waited for it is done. A read that ends with
+     * another database open is one that failed.
      */
     @Nullable
     private static List<Entry> loadedLocked(final boolean now)
@@ -395,6 +396,7 @@ final class AirBlockList
         try
         {
             stored = HelperGeneric.read_g_opts(OPTS_KEY);
+            HelperGeneric.read_g_opts_still_open(source);
         }
         catch (HelperGeneric.GOptsUnread e)
         {

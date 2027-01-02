@@ -17,10 +17,13 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -191,5 +194,44 @@ public class ContactMarksUnreadTest
         {
             // the backup fails: it never says that the key was not verified
         }
+    }
+
+    @Test
+    public void a_removal_waits_for_the_marks_of_its_profile_though_another_opened_during_their_read() throws Exception
+    {
+        final InMemoryOrma other = new InMemoryOrma();
+        HelperGeneric.set_g_opts(AirContactMarks.OPTS_KEY, marks(A, 111L, B, 222L));
+        db.failingGlobals.add(AirContactMarks.OPTS_KEY);
+        AirContactMarks.forget(A);
+
+        final CountDownLatch opened = new CountDownLatch(1);
+        db.duringGlobalsRead.put(AirContactMarks.OPTS_KEY, () -> {
+            TrifaToxService.orma = other;
+            opened.countDown();
+        });
+        db.failingGlobals.clear();
+        assertTrue("another profile opened during a read of the marks", opened.await(10L, TimeUnit.SECONDS));
+        AirContactMarks.awaitWritesForTest();
+        AirContactMarks.awaitWritesForTest();
+        assertNull("nothing of the profile before is written into this one", rowIn(other, AirContactMarks.OPTS_KEY));
+
+        TrifaToxService.orma = db;
+        assertEquals(222L, AirContactMarks.verifiedMs(B));
+        AirContactMarks.awaitWritesForTest();
+        assertEquals("forgotten once the marks read in their profile", marks(B, 222L), row(AirContactMarks.OPTS_KEY));
+        assertEquals(0L, AirContactMarks.verifiedMs(A));
+    }
+
+    /** The value of {@code key} in {@code orma} as it keeps it. */
+    private static String rowIn(final InMemoryOrma orma, final String key)
+    {
+        for (final TRIFADatabaseGlobalsNew row : orma.globals.all())
+        {
+            if (key.equals(row.key))
+            {
+                return row.value;
+            }
+        }
+        return null;
     }
 }

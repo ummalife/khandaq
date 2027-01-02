@@ -15,6 +15,8 @@ import org.robolectric.annotation.Config;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import static org.junit.Assert.assertEquals;
@@ -248,5 +250,41 @@ public class BlockListUnreadTest
         {
             // the backup fails: it never says that no one is blocked
         }
+    }
+
+    @Test
+    public void what_waits_for_the_list_is_never_done_in_a_profile_opened_during_its_read() throws Exception
+    {
+        final InMemoryOrma other = new InMemoryOrma();
+        HelperGeneric.set_g_opts(AirBlockList.OPTS_KEY, list(A, B));
+        db.failingGlobals.add(AirBlockList.OPTS_KEY);
+        assertFalse("not taken off now", AirBlockList.unblock(A));
+        final List<String> judged = Collections.synchronizedList(new ArrayList<>());
+        assertTrue("it waits", AirBlockList.holdsUntilRead(() -> judged.add("of the profile before")));
+
+        final CountDownLatch opened = new CountDownLatch(1);
+        db.duringGlobalsRead.put(AirBlockList.OPTS_KEY, () -> {
+            TrifaToxService.orma = other;
+            opened.countDown();
+        });
+        db.failingGlobals.clear();
+        assertTrue("another profile opened during a read of the list", opened.await(10L, TimeUnit.SECONDS));
+        AirBlockList.awaitWritesForTest();
+        AirBlockList.awaitWritesForTest();
+        assertEquals(Collections.emptyList(), judged);
+        assertNull("nothing of the profile before is written into this one", rowIn(other, AirBlockList.OPTS_KEY));
+    }
+
+    /** The value of {@code key} in {@code orma} as it keeps it. */
+    private static String rowIn(final InMemoryOrma orma, final String key)
+    {
+        for (final TRIFADatabaseGlobalsNew row : orma.globals.all())
+        {
+            if (key.equals(row.key))
+            {
+                return row.value;
+            }
+        }
+        return null;
     }
 }

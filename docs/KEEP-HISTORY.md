@@ -184,7 +184,7 @@ that still take a read that failed for a value that is not there come with later
 - No wallpaper photo is swept in a session whose opening found no document of a profile from before, or one this
   version does not read.
 
-### The settings of the profile (levels H2a and H2b1)
+### The settings of the profile (levels H2a, H2b1 and R)
 
 - A read of a value of the profile's settings tells a read that failed from a value that is not there
   (`HelperGeneric.read_g_opts`, `SettingRead`). Nothing is kept or written for a read that failed; the next access
@@ -201,6 +201,9 @@ that still take a read that failed for a value that is not there come with later
 - A request, an offer of a member or an invitation that comes meanwhile waits unseen in memory, 64 at most, and is
   judged once the value reads, in the same profile only. What the app changes by itself waits for the read and is
   made then.
+- Level R: a read that ends with another database open is one that failed (`HelperGeneric.read_g_opts_still_open`),
+  for the blocked keys, the marks of a key check and the values of level H2b1: what waited for the value of the
+  profile before is not done in the one open.
 - A value this version cannot read stays as it is, and is set aside under a key of its own before a change is written
   over it (`HelperGeneric.set_g_opts_aside`).
 - A backup fails while a value of level H2a does not read, as a backup that cannot be written does.
@@ -301,8 +304,10 @@ names of section 3 among them), `SetAsideFromSignInTest`, `KeptProfileScreensTes
 Level H1: `PinsReadOrFailTest`, `PinsKeptOnFailedReadTest`, `ChatPinsTest`. Level H2b1: `RequestsUnreadTest`,
 `InvitesUnreadTest`, `RequestsInvitesWiringTest`. Level H1b: `ImportHoldTest`, `PinsKeptThroughImportTest`,
 `ChatStateDeleteTest`, `KeptProfilesTest`. Level H1c: `ProfileTracesTest`, `RemovedContactTest`,
-`LogsWithoutContactsTest`, `PushOffTest`, `DeleteProfileTest`, `ImportLeftoversTest`. A read that fails is made in
-the tests by a switch of the database in memory (`InMemoryOrma`) or a hook in the SQLite of the JVM tests (`SqliteJdbcForTest`).
+`LogsWithoutContactsTest`, `PushOffTest`, `DeleteProfileTest`, `ImportLeftoversTest`. Level R: `BlockListUnreadTest`,
+`ContactMarksUnreadTest`, `RequestsUnreadTest`, `InvitesUnreadTest`, with a step that runs in a read of `InMemoryOrma`.
+A read that fails is made in the tests by a switch of the database in memory (`InMemoryOrma`) or a hook in the SQLite of
+the JVM tests (`SqliteJdbcForTest`).
 
 ### Not checked
 
@@ -344,6 +349,9 @@ the tests by a switch of the database in memory (`InMemoryOrma`) or a hook in th
   again while the app of its sender still sends it.
 - While a value of the settings does not read, what shows it shows none (the badges of blocked keys, the timer in
   the header of a chat, the card of Khandaq Community).
+- What waited for a value goes to the writer of its store once the value reads, and the block list, the requests
+  and the invitations are written on it into the database open when the write runs: if another database opens in
+  between, both go to that one. By the code, not reproduced.
 - While a profile is set aside, the names of its chats with a sound of their own stay in the notification settings of
   the phone. Delete profile and Erase everything take the channel of every chat, those of the chats of a profile set
   aside with them.

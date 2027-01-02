@@ -1649,12 +1649,20 @@ public class HelperMsgNotification
         {
             return;
         }
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while the requests or the invitations do not read, no card is known
+        // answered: none is taken back.
+        final List<AirRequestStore.Pending> requests = AirRequestStore.readOrNull();
+        final List<AirInviteStore.Invite> invites = AirInviteStore.readOrNull();
+        if (requests == null || invites == null)
+        {
+            return;
+        }
         final Set<String> waiting = new HashSet<>();
-        for (final AirRequestStore.Pending request : AirRequestStore.snapshot())
+        for (final AirRequestStore.Pending request : requests)
         {
             waiting.add(request_card(request.publicKey));
         }
-        for (final AirInviteStore.Invite invite : AirInviteStore.snapshot())
+        for (final AirInviteStore.Invite invite : invites)
         {
             waiting.add(invite_card(invite));
         }

@@ -341,6 +341,17 @@ final class AirGroupPasswordPrompt
         }
         final String id = request.id;
         ask(activity, R.string.air_invite_join_password, null, false, typed -> new Thread(() -> {
+            // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): invitations that do not read, read again now, are said so.
+            if (!AirInviteStore.readsNow())
+            {
+                MAIN.post(() -> {
+                    if (anchor.isAttachedToWindow())
+                    {
+                        AirToast.show(anchor, activity.getString(R.string.add_friend_failed_not_ready));
+                    }
+                });
+                return;
+            }
             final AirInviteStore.Invite invite = AirInviteStore.find(id);
             final String joined = invite == null ? null : MainActivity.join_invite(invite, typed);
             MAIN.post(() -> {

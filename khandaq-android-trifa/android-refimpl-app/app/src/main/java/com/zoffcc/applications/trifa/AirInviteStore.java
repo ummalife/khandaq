@@ -3,6 +3,8 @@ package com.zoffcc.applications.trifa;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.annotation.Nullable;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -17,8 +19,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.regex.Pattern;
 
 /**
@@ -34,6 +36,7 @@ import java.util.regex.Pattern;
 final class AirInviteStore
 {
     static final String OPTS_KEY = "air_group_invites";
+    private static final String TAG = "trifa.AirInvites";
     static final int MAX_INVITES = 50;
     /** A group name is at most TOX_GROUP_MAX_GROUP_NAME_LENGTH (48) bytes; the cap only guards the store. */
     static final int MAX_NAME_LENGTH = 48;
@@ -194,8 +197,11 @@ final class AirInviteStore
     /** The database the cache was read from: a profile switch replaces it, and the cache goes. */
     private static Object cacheSource = null;
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
-    private static ExecutorService writer = null;
+    private static ScheduledExecutorService writer = null;
     private static Handler mainHandler = null;
+    /** KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the read of the invitations, which may fail. */
+    private static final SettingRead INVITES_READ = new SettingRead(OPTS_KEY, TAG, LOCK, AirInviteStore::writer,
+                                                                    () -> loadedLocked(true) != null);
 
     private AirInviteStore()
     {
@@ -203,12 +209,16 @@ final class AirInviteStore
 
     // ---- state ----
 
-    /** Waiting invitations, newest first. Reads the database the first time; call it off the main thread. */
+    /**
+     * Waiting invitations, newest first. Reads the database the first time; call it off the main thread. KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): none while they do not read.
+     */
     static List<Invite> snapshot()
     {
         synchronized (LOCK)
         {
-            return loadedLocked();
+            final List<Invite> list = loadedLocked(false);
+            return (list == null) ? Collections.<Invite>emptyList() : list;
         }
     }
 
@@ -216,7 +226,12 @@ final class AirInviteStore
     {
         synchronized (LOCK)
         {
-            for (Invite invite : loadedLocked())
+            final List<Invite> current = loadedLocked(false);
+            if (current == null)
+            {
+                return null;
+            }
+            for (Invite invite : current)
             {
                 if (invite.id.equals(id))
                 {
@@ -227,7 +242,10 @@ final class AirInviteStore
         }
     }
 
-    /** Keeps an invitation; a newer one from the same contact to the same group takes its place. */
+    /**
+     * Keeps an invitation; a newer one from the same contact to the same group takes its place. KHANDAQ
+     * (docs/KEEP-HISTORY.md, SYS-08): while the invitations do not read, it is kept once they read.
+     */
     static Invite add(final Kind kind, final String inviterKey, final String groupName, final byte[] data,
                       final int conferenceType, final long receivedMs)
     {
@@ -237,25 +255,118 @@ final class AirInviteStore
         {
             return null;
         }
-        final String json;
-        synchronized (LOCK)
-        {
-            cache = withAdded(loadedLocked(), incoming);
-            json = encode(cache);
-        }
-        persist(json);
-        notifyListeners();
+        keep(incoming);
         return incoming;
     }
 
-    /** Removes the invitation and returns it; null when it was not there. */
+    private static void keep(final Invite incoming)
+    {
+        final String json;
+        final String aside;
+        synchronized (LOCK)
+        {
+            final List<Invite> current = loadedLocked(false);
+            if (current == null)
+            {
+                INVITES_READ.hold(() -> keep(incoming));
+                return;
+            }
+            cache = withAdded(current, incoming);
+            json = encode(cache);
+            aside = INVITES_READ.takeAside(cacheSource);
+        }
+        persist(json, aside);
+        notifyListeners();
+    }
+
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the waiting invitations as {@link #snapshot} gives them, null while they
+     * do not read.
+     */
+    @Nullable
+    static List<Invite> readOrNull()
+    {
+        synchronized (LOCK)
+        {
+            return loadedLocked(false);
+        }
+    }
+
+    /**
+     * KHANDAQ (SYS-08): whether an invitation that came waits, unseen, for the invitations to read, {@code judgeAgain}
+     * judging it then. False while nothing waits: the caller keeps it now.
+     */
+    static boolean holdsUntilRead(final Runnable judgeAgain)
+    {
+        synchronized (LOCK)
+        {
+            if (TrifaToxService.orma == null || loadedLocked(false) != null)
+            {
+                return false;
+            }
+            INVITES_READ.hold(judgeAgain);
+            return true;
+        }
+    }
+
+    /**
+     * KHANDAQ (SYS-08): whether the invitations read, read again now, for Join pressed by the person: false while they
+     * do not, and nothing is joined then.
+     */
+    static boolean readsNow()
+    {
+        synchronized (LOCK)
+        {
+            return loadedLocked(true) != null;
+        }
+    }
+
+    /** KHANDAQ (SYS-08): what Decline of an invitation pressed by the person came to. */
+    enum Taken
+    {
+        TAKEN, NOT_WAITING, NOT_READ
+    }
+
+    /**
+     * KHANDAQ (SYS-08): Decline of an invitation pressed by the person, as {@link #remove} removes it; NOT_READ when
+     * the invitations do not read, read again now: nothing changes then, and the card stays.
+     */
+    static Taken removeByThePerson(final String id)
+    {
+        synchronized (LOCK)
+        {
+            if (loadedLocked(true) == null)
+            {
+                return Taken.NOT_READ;
+            }
+            return (remove(id) != null) ? Taken.TAKEN : Taken.NOT_WAITING;
+        }
+    }
+
+    /** For a unit test: returns once what the writer thread was given until now has run. */
+    static void awaitWritesForTest() throws Exception
+    {
+        writer().submit(() -> {
+        }).get(20, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /**
+     * Removes the invitation and returns it; null when it was not there. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): null
+     * too while the invitations do not read, and it goes once they read.
+     */
     static Invite remove(final String id)
     {
         final Invite removed;
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Invite> current = loadedLocked();
+            final List<Invite> current = loadedLocked(false);
+            if (current == null)
+            {
+                INVITES_READ.hold(() -> remove(id));
+                return null;
+            }
             removed = findIn(current, id);
             if (removed == null)
             {
@@ -263,8 +374,9 @@ final class AirInviteStore
             }
             cache = without(current, id, null);
             json = cache.isEmpty() ? null : encode(cache);
+            aside = INVITES_READ.takeAside(cacheSource);
         }
-        persist(json);
+        persist(json, aside);
         notifyListeners();
         return removed;
     }
@@ -277,9 +389,16 @@ final class AirInviteStore
             return;
         }
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Invite> current = loadedLocked();
+            final List<Invite> current = loadedLocked(false);
+            if (current == null)
+            {
+                // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): they go once the invitations read.
+                INVITES_READ.hold(() -> removeFrom(inviterKey));
+                return;
+            }
             final List<Invite> kept = without(current, null, inviterKey);
             if (kept.size() == current.size())
             {
@@ -287,8 +406,9 @@ final class AirInviteStore
             }
             cache = kept;
             json = kept.isEmpty() ? null : encode(kept);
+            aside = INVITES_READ.takeAside(cacheSource);
         }
-        persist(json);
+        persist(json, aside);
         notifyListeners();
     }
 
@@ -303,9 +423,16 @@ final class AirInviteStore
             return;
         }
         final String json;
+        final String aside;
         synchronized (LOCK)
         {
-            final List<Invite> current = loadedLocked();
+            final List<Invite> current = loadedLocked(false);
+            if (current == null)
+            {
+                // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the list is built again once the invitations read, and asks
+                // this again then.
+                return;
+            }
             final List<Invite> kept = withoutGroups(current, groupIds);
             if (kept.size() == current.size())
             {
@@ -313,8 +440,9 @@ final class AirInviteStore
             }
             cache = kept;
             json = kept.isEmpty() ? null : encode(kept);
+            aside = INVITES_READ.takeAside(cacheSource);
         }
-        persist(json);
+        persist(json, aside);
         notifyListeners();
     }
 
@@ -331,7 +459,13 @@ final class AirInviteStore
         LISTENERS.remove(listener);
     }
 
-    private static List<Invite> loadedLocked()
+    /**
+     * The invitations of the open database, read the first time. KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): null while
+     * they do not read, with nothing kept for them (SettingRead); once they read, what waited for them is done, and
+     * what showed none hears.
+     */
+    @Nullable
+    private static List<Invite> loadedLocked(final boolean now)
     {
         final Object source = TrifaToxService.orma;
         if (source == null)
@@ -340,31 +474,54 @@ final class AirInviteStore
         }
         if (cache == null || cacheSource != source)
         {
-            cache = decode(HelperGeneric.get_g_opts(OPTS_KEY));
+            final boolean wasUnread = INVITES_READ.unread(source);
+            final String stored;
+            try
+            {
+                stored = INVITES_READ.read(source, now);
+            }
+            catch (HelperGeneric.GOptsUnread e)
+            {
+                return null;
+            }
+            cache = decode(stored);
             cacheSource = source;
+            INVITES_READ.settled(source);
+            if (wasUnread)
+            {
+                notifyListeners();
+            }
         }
         return cache;
     }
 
-    private static void persist(final String jsonOrNull)
+    private static ScheduledExecutorService writer()
     {
-        final ExecutorService executor;
         synchronized (LOCK)
         {
             if (writer == null)
             {
-                writer = Executors.newSingleThreadExecutor(runnable -> {
+                writer = Executors.newSingleThreadScheduledExecutor(runnable -> {
                     final Thread thread = new Thread(runnable, "air-invites-writer");
                     thread.setDaemon(true);
                     return thread;
                 });
             }
-            executor = writer;
+            return writer;
         }
-        executor.execute(() -> {
+    }
+
+    private static void persist(final String jsonOrNull, @Nullable final String aside)
+    {
+        writer().execute(() -> {
             if (TrifaToxService.orma == null)
             {
                 return;
+            }
+            if (aside != null)
+            {
+                // KHANDAQ (SYS-08): a value this version could not read goes under a key of its own first.
+                HelperGeneric.set_g_opts_aside(OPTS_KEY, aside);
             }
             if (jsonOrNull == null)
             {

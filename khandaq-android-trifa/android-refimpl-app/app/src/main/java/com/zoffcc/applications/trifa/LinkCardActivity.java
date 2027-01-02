@@ -478,7 +478,11 @@ public final class LinkCardActivity extends AirScreenActivity
                 AirBand.openRequests(LinkCardActivity.this);
                 return;
             }
-            AirFragment.acceptContactRequest(publicKey);
+            // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): requests or marks that do not read, read again now, are said so.
+            if (!AirFragment.acceptContactRequest(publicKey))
+            {
+                toast(R.string.add_friend_failed_not_ready);
+            }
         }
 
         @Override

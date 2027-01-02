@@ -509,6 +509,13 @@ final class GroupContactExchange
             Log.i(TAG, "offer: waits for the list of blocked keys to read");
             return;
         }
+        // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): so while the requests or the offers answered do not read: whether it
+        // is a copy of one answered is never judged against answers that did not read.
+        if (AirRequestStore.holdsUntilRead(() -> WORK.execute(() -> onOffer(gid, member, packet))))
+        {
+            Log.i(TAG, "offer: waits for the requests to read");
+            return;
+        }
         final long now = System.currentTimeMillis();
         final String from = gid + ":" + member;
         final Long last = LAST_OFFER_FROM.get(from);

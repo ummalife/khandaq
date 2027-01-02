@@ -693,21 +693,10 @@ final class AirBlockList
         return array.toString();
     }
 
-    /** KHANDAQ (SYS-08): whether this version reads a stored value: none, or a JSON array. */
+    /** KHANDAQ (SYS-08): whether this version reads a stored value: none, or a JSON array (SettingRead). */
     static boolean readable(@Nullable final String json)
     {
-        if (json == null || json.trim().isEmpty())
-        {
-            return true;
-        }
-        try
-        {
-            return JsonParser.parseString(json).isJsonArray();
-        }
-        catch (RuntimeException e)
-        {
-            return false;
-        }
+        return SettingRead.readable(json);
     }
 
     /**

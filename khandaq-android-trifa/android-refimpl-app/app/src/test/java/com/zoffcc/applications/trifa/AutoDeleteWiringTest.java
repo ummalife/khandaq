@@ -423,7 +423,9 @@ public class AutoDeleteWiringTest
     @Test
     public void the_backup_writes_the_default_timer_of_the_profile()
     {
-        has("AndroidBackupSource.java", "public long autoDeleteDefault() { return AutoDeleteFriend.defaultPeriod(); }");
+        // KHANDAQ (SYS-08): a default that does not read fails the backup, never "none".
+        has("AndroidBackupSource.java",
+            "public long autoDeleteDefault() { return AutoDeleteFriend.defaultPeriodOrFail(); }");
         has("BackupExport.java", "if (autoDeleteDefault > 0) { profile.put(\"autoDeleteDefault\", autoDeleteDefault); }");
         has("BackupContent.java", "sink.autoDeleteDefault(checkAutoDeleteDefault(profile));");
     }

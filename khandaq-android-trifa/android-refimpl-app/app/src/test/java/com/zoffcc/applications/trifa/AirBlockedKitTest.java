@@ -32,8 +32,12 @@ public class AirBlockedKitTest
                                    + "getString(R.string.air_blocked_unblock),R.drawable.kq_ic_lock_open);"));
         assertTrue(screen.contains("params.gravity=Gravity.CENTER_HORIZONTAL;"));
         assertTrue(screen.contains("card.addView(unblock,params);"));
-        // Unblock does what it did.
-        assertTrue(screen.contains("if(AirBlockList.unblock(publicKey)){toast(R.string.air_blocked_unblocked);}"));
+        // Unblock does what it did; a list that does not read, even read again, says so (SYS-08).
+        assertTrue(screen.contains("finalAirBlockList.Unblockeddone=AirBlockList.unblockByThePerson(publicKey);"
+                                   + "if(done==AirBlockList.Unblocked.TAKEN_OFF)"
+                                   + "{toast(R.string.air_blocked_unblocked);}"
+                                   + "elseif(done==AirBlockList.Unblocked.NOT_READ)"
+                                   + "{toast(R.string.add_friend_failed_not_ready);}"));
     }
 
     @Test

@@ -268,8 +268,8 @@ public class GroupWholeBookTest
     {
         assertTrue(bare(read(JAVA + "TrifaToxService.java")).contains(
                 "GroupWholeBook.start();load_and_add_all_friends();GroupFileTailBook.start();"));
-        assertInOrder(bare(body(read(JAVA + "HelperGeneric.java"), "static void import_toxsave_file_unsecure(")),
-                      "orma.deleteFromGroupMessage().execute();", "ForumTopics.everythingGone();",
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): at the start after the import, the tables first (ImportSwap).
+        assertInOrder(bare(read(JAVA + "ImportSwap.java")), "\"GroupMessage\",", "ForumTopics.everythingGone();",
                       "GroupWholeBook.everythingGone();");
         for (final String file : new String[]{"AndroidBackupSource.java", "AndroidBackupImport.java"})
         {

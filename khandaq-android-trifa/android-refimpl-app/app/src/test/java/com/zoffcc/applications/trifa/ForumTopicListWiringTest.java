@@ -105,9 +105,10 @@ public class ForumTopicListWiringTest
         ChatPinsTest.assertInOrder(ChatPinsTest.body(helper, "static void delete_group(final String group_identifier)"),
                                    "GroupHiddenList.groupGone(group_identifier);",
                                    "ForumTopics.groupLeft(group_identifier);");
-        final String generic = BubbleTokens.read(TRIFA + "HelperGeneric.java");
-        ChatPinsTest.assertInOrder(generic, "GroupFileTailBook.everythingGone();", "ForumTopics.everythingGone();");
-        assertEquals(1, generic.split("ForumTopics\\.everythingGone\\(\\);", -1).length - 1);
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): at the start after the import (ImportSwap).
+        final String swap = BubbleTokens.read(TRIFA + "ImportSwap.java");
+        ChatPinsTest.assertInOrder(swap, "GroupFileTailBook.everythingGone();", "ForumTopics.everythingGone();");
+        assertEquals(1, swap.split("ForumTopics\\.everythingGone\\(\\);", -1).length - 1);
     }
 
     @Test

@@ -74,8 +74,8 @@ public class GroupPhotoWiringTest
         // Clear the history is not a delete of the group.
         assertFalse(bare(read(JAVA + "AirGroupDossierActivity.java")).contains("GroupPhotos.groupGone"));
         assertEquals(1, count(bare(read(JAVA + "HelperGroup.java")), "GroupPhotos.groupGone("));
-        // A profile imported over this one takes every photo with every group.
-        assertInOrder(bare(read(JAVA + "HelperGeneric.java")), "orma.deleteFromGroupDB().execute();",
+        // A profile imported over this one takes every photo with every group, at the start after it (ImportSwap).
+        assertInOrder(bare(read(JAVA + "ImportSwap.java")), "\"GroupDB\",",
                       "ChatBadgeBook.everythingGone();", "GroupPhotos.everythingGone();");
     }
 

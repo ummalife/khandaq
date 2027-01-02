@@ -806,6 +806,12 @@ public class OrmaDatabase
         return done;
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, W8b): the call ImportSwapTest uses, with nothing behind it yet. */
+    public static boolean delete_all_rows_in_one_transaction(final String... tables)
+    {
+        return false;
+    }
+
     private static boolean check_db_open()
     {
         boolean ret2 = false;

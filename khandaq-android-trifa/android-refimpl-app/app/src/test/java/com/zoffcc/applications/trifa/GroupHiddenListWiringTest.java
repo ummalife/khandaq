@@ -103,7 +103,7 @@ public class GroupHiddenListWiringTest
         // Leave and keep the history keeps it (rule 4).
         assertFalse(method("GroupListHolder.java", "static void leave_group(final String group_identifier)")
                             .contains("GroupHiddenList"));
-        assertInOrder(bare(read(JAVA + "HelperGeneric.java")), "GroupPhotos.everythingGone();",
+        assertInOrder(bare(read(JAVA + "ImportSwap.java")), "GroupPhotos.everythingGone();",
                       "GroupHiddenList.everythingGone();");
         final List<String> backup = Arrays.asList("AndroidBackupSource.java", "AndroidBackupImport.java",
                                                   "BackupContent.java", "BackupExport.java", "BackupV2.java",

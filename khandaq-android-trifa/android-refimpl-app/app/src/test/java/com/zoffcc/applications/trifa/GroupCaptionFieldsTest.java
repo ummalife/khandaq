@@ -739,8 +739,9 @@ public class GroupCaptionFieldsTest
         assertNull(keptValue(elsewhere));
         assertEquals("1:AAAA", HelperGeneric.get_g_opts(tails));
         assertEquals("words", HelperGeneric.get_g_opts("draft_test"));
-        assertTrue("as a profile imported over this one takes every row", bare(read(JAVA + "HelperGeneric.java"))
-                .contains(bare("orma.deleteFromGroupMessage().execute();")));
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): at the start after the import (ImportSwap).
+        assertTrue("as a profile imported over this one takes every row", bare(read(JAVA + "ImportSwap.java"))
+                .contains("\"GroupMessage\","));
     }
 
     /**

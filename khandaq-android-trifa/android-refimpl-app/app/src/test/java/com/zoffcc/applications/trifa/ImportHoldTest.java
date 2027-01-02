@@ -100,18 +100,25 @@ public class ImportHoldTest
         assertFalse(ImportHold.holds(context));
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, W8b): the import wipes no table now, the start after it does once its save opened
+     * (ImportSwap); the mark goes in with the state of the swap, in the commit before the rename.
+     */
     @Test
-    public void the_import_writes_the_mark_before_it_wipes_the_first_table()
+    public void the_import_writes_the_mark_in_the_commit_before_its_save_takes_the_place_of_the_live_one()
     {
         final String importing = method(read(JAVA + "HelperGeneric.java"),
                                         "static void import_toxsave_file_unsecure(");
-        final int mark = importing.indexOf("ImportHold.begin(context);");
+        assertFalse(importing.contains("ImportHold.begin("));
+        assertFalse(importing.contains("orma.deleteFrom"));
+        final int swap = importing.indexOf("ImportSwap.swapIn(");
+        assertTrue(swap > 0);
+        assertTrue("once toxcore stopped", importing.indexOf("final boolean tox_is_down = !is_tox_started;") < swap);
+        final String swapIn = method(read(JAVA + "ImportSwap.java"), "static boolean swapIn(");
+        final int mark = swapIn.indexOf("ImportHold.begin(prefs, prefs.edit())");
         assertTrue(mark > 0);
-        assertEquals("written in one place", mark, importing.lastIndexOf("ImportHold.begin("));
-        final int wipe = importing.indexOf("orma.deleteFrom");
-        assertTrue(wipe > 0);
-        assertTrue("before the first table goes", mark < wipe);
-        assertTrue("once toxcore stopped", importing.indexOf("final boolean tox_is_down = !is_tox_started;") < mark);
+        assertEquals("written in one place", mark, swapIn.lastIndexOf("ImportHold.begin("));
+        assertTrue("before the rename", mark < swapIn.indexOf("disk.move(staged, live);"));
     }
 
     @Test
@@ -131,7 +138,10 @@ public class ImportHoldTest
         // A load that threw keeps it; how many chats there are does not.
         final String loads = start.substring(start.lastIndexOf("boolean chats_loaded = true;", conferences), taken);
         assertEquals(2, count(loads, "chats_loaded = false;"));
-        assertTrue(loads.replaceAll("\\s+", " ").endsWith(" if (chats_loaded) { "));
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the copy of the save from before the import goes first (ImportSwap).
+        final String copyGoes = " if (chats_loaded) { ImportSwap.chatsLoaded(TrifaToxService.this,"
+                                + " new File(MainActivity.app_files_directory)); ";
+        assertTrue(loads.replaceAll("\\s+", " ").endsWith(copyGoes));
     }
 
     private static int count(final String text, final String part)

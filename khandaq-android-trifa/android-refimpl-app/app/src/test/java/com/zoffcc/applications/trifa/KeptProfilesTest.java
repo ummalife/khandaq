@@ -1740,6 +1740,39 @@ public class KeptProfilesTest
         assertFalse("the other had none", keptPrefs(kept("profile.kept-20270101T112030Z")).has(ImportHold.PREF));
     }
 
+    @Test
+    public void the_copies_of_an_import_and_its_state_go_aside_with_their_profile_and_come_back_with_it()
+            throws Exception
+    {
+        // KHANDAQ (W8b): the new save of an import over profile "a" is in place and its tables wait (ImportSwap), with
+        // the copy of the save from before it and a copy parked. They are the profile's: they go and come back with it,
+        // and the next profile starts without them.
+        final Profile a = new Profile("a");
+        final File files = context.getFilesDir();
+        final String parked = ImportSwap.BEFORE + ".1767225600000";
+        touch(new File(files, ImportSwap.BEFORE), bytes("a before", 96));
+        touch(new File(files, parked), bytes("a parked", 96));
+        prefs.edit().putString(ImportSwap.PREF, ImportSwap.SWAPPED).commit();
+        setAside(KeptProfiles.REASON_NOT_OPENED);
+        same(bytes("a before", 96), new File(kept(FIRST), "files/" + ImportSwap.BEFORE));
+        same(bytes("a parked", 96), new File(kept(FIRST), "files/" + parked));
+        assertEquals(ImportSwap.SWAPPED, keptPrefs(kept(FIRST)).getJSONObject(ImportSwap.PREF).getString("string"));
+        assertFalse(new File(files, ImportSwap.BEFORE).exists());
+        assertFalse(new File(files, parked).exists());
+        assertFalse("the next profile starts without it", prefs.contains(ImportSwap.PREF));
+
+        KeptProfiles.clock = () -> MOMENT + 3600;
+        new Profile("b");
+        assertTrue(KeptProfiles.askOpen(context, FIRST));
+        KeptProfiles.finishPending(context);
+        assertFalse(KeptProfiles.pending(context));
+        a.inPlace();
+        same(bytes("a before", 96), new File(files, ImportSwap.BEFORE));
+        same(bytes("a parked", 96), new File(files, parked));
+        assertEquals("back with its profile", ImportSwap.SWAPPED, prefs.getString(ImportSwap.PREF, null));
+        assertFalse("the other had none", keptPrefs(kept("profile.kept-20270101T112030Z")).has(ImportSwap.PREF));
+    }
+
     /** A copy of a file sent, in a folder of its own under outgoing (HelperFiletransfer.claim_outgoing_copy). */
     private File outgoing(final String folder, final String name)
     {

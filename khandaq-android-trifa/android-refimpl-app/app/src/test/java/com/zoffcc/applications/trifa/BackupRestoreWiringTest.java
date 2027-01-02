@@ -111,7 +111,8 @@ public class BackupRestoreWiringTest
     @Test
     public void the_import_of_a_tox_file_forgets_the_pins_of_old_rows_too()
     {
-        final String imported = body(java("HelperGeneric.java"), "static void import_toxsave_file_unsecure(");
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): at the start after it, with the tables (ImportSwap).
+        final String imported = body(java("ImportSwap.java"), "static void storesGone(");
         assertTrue(imported.contains("MessagePins.everythingGone(MessagePins.prefs(context));"));
         assertTrue(imported.contains("CircleRows.everythingGone(context);"));
     }

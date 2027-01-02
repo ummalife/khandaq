@@ -407,7 +407,7 @@ public class ChatBadgeBookTest
         calls.put("GroupOutgoingCopy.java", new String[]{"ChatBadgeBook.groupMessageGone(m.group_identifier, m.id);"});
         calls.put("HelperFriend.java", new String[]{"ChatBadgeBook.chatGone(ChatBadgeBook.friendChat(friend_pubkey));"});
         calls.put("AirGroupDossierActivity.java", new String[]{"ChatBadgeBook.chatGone(ChatBadgeBook.groupChat(id));"});
-        calls.put("HelperGeneric.java", new String[]{"ChatBadgeBook.everythingGone();"});
+        calls.put("ImportSwap.java", new String[]{"ChatBadgeBook.everythingGone();"});
         calls.put("AirRepository.java", new String[]{
                 "entries.set(i, entries.get(i).withBadges(ChatBadgeBook.summaryOf(entries.get(i).id)));"});
         for (final Map.Entry<String, String[]> one : calls.entrySet())
@@ -418,10 +418,11 @@ public class ChatBadgeBookTest
                 assertTrue(one.getKey() + ": " + call, code.contains(call));
             }
         }
-        // The import of a .tox file over this one. A restored backup (PRF-02) replaces the database file whose
-        // ChatBadgeMark table holds the marks: it brings its own, and nothing is left to clear.
-        final String generic = source("HelperGeneric.java");
-        assertEquals(1, generic.split(Pattern.quote("ChatBadgeBook.everythingGone();"), -1).length - 1);
+        // The import of a .tox file over this one, at the start after it (ImportSwap, W8b). A restored backup (PRF-02)
+        // replaces the database file whose ChatBadgeMark table holds the marks: it brings its own, and nothing is left
+        // to clear.
+        final String swap = source("ImportSwap.java");
+        assertEquals(1, swap.split(Pattern.quote("ChatBadgeBook.everythingGone();"), -1).length - 1);
         // Every message of a group is stored in one place, whatever brought it (live, a relay, the history sync).
         final String group = source("HelperGroup.java");
         assertEquals(1, group.split(Pattern.quote("orma.insertIntoGroupMessage("), -1).length - 1);

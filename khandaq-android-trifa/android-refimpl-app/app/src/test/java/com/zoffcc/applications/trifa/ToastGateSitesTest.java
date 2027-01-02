@@ -263,9 +263,17 @@ public class ToastGateSitesTest
         assertEquals(2, ShadowToast.shownToastCount());
         assertEquals(strings.getText(R.string.air_profile_load_failed_kept).toString(),
                      ShadowToast.getTextOfLatestToast());
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the save of an import that did not open, the save before it back.
+        TrifaToxService.sayProfileNotOpened(strings, true, true);
+        assertEquals(3, ShadowToast.shownToastCount());
+        assertEquals(strings.getText(R.string.settings_import_tox_profile_failed).toString(),
+                     ShadowToast.getTextOfLatestToast());
         assertTrue(ToastGate.HELD.isEmpty());
-        assertTrue(bare(read(TRIFA + "TrifaToxService.java")).contains(
-                "main_handler_s.post(()->{try{sayProfileNotOpened(context_s,savedata_parked);}"));
+        final String service = bare(read(TRIFA + "TrifaToxService.java"));
+        assertTrue(service.contains(
+                "main_handler_s.post(()->{try{sayProfileNotOpened(context_s,savedata_parked,import_back);}"));
+        // And a start whose wipe after an import failed (ImportSwap.atStart).
+        assertTrue(service.contains("main_handler_s.post(()->{try{sayProfileNotOpened(context_s,false);}"));
     }
 
     @Test

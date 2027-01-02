@@ -929,6 +929,12 @@ public class TrifaToxService extends Service
                        Toast.LENGTH_LONG).show();
     }
 
+    /** KHANDAQ (docs/KEEP-HISTORY.md, W8b): the call ToastGateSitesTest uses, with nothing behind it yet. */
+    static void sayProfileNotOpened(final Context context, final boolean parked, final boolean importBack)
+    {
+        sayProfileNotOpened(context, parked);
+    }
+
     void tox_thread_start_fg()
     {
         HelperGeneric.logI(TAG, "tox_thread_start_fg");

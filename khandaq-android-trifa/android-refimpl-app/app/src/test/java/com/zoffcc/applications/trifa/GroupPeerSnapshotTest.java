@@ -172,7 +172,9 @@ public class GroupPeerSnapshotTest
                            || next.startsWith("GroupPeerSnapshot.renamed(existing.peer_name, peer_name);"));
             }
         }
-        assertEquals("the writes of names and members", 7, writes);
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the import's went into the one transaction of the start after it, and
+        // GroupPeerSnapshot.changed() follows it there (ImportSwap).
+        assertEquals("the writes of names and members", 6, writes);
         final String log = read("GroupMessageListFragment.java");
         final int load = log.indexOf("LogRead read_log(final boolean unread)");
         assertTrue(load > 0);

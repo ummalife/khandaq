@@ -344,8 +344,10 @@ public class ToxStartTest
         assertInOrder(bare(body(read(JAVA[0] + "ProfileContentFragment.java"), "private void performLogout()")),
                       "while(is_tox_started&&guard<200)", "ToxStart.stopped();if(act!=null)");
         final String helpers = bare(read(JAVA[0] + "HelperGeneric.java"));
+        // KHANDAQ (docs/KEEP-HISTORY.md, W8b): the one-time permission of the new identity goes in before the rename,
+        // with the marks of the import (ImportSwap.swapIn).
         assertInOrder(helpers, "finalbooleanrestart_in_process=copied&&tox_is_down;if(restart_in_process){",
-                      "putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE,true)", "ToxStart.stopped();}",
+                      "ToxStart.stopped();}",
                       "while((restart_guard<100)&&(!ToxStart.started()))", "if(!ToxStart.started()){Log.i(TAG,");
         assertInOrder(bare(read(JAVA[0] + "MainApplication.java")), "TrifaToxService.trifa_service_thread=null;",
                       "ToxStart.stopped();finalThread.UncaughtExceptionHandlersystem=systemHandler;");

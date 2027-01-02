@@ -315,14 +315,19 @@ public class ReportLogTest
         assertEquals("once", at, crash.lastIndexOf(scrub));
     }
 
-    /** An import over the profile: its lines from the wipe of the tables on are of the profile it brings. */
+    /**
+     * An import over the profile: its lines from the wipe of the tables on are of the profile it brings. W8b: the
+     * import wipes no table, the start after it does (ImportSwap); the mark comes before its save takes the place of
+     * the live one.
+     */
     @Test
     public void an_import_over_the_profile_marks_its_opening_before_it_wipes() throws IOException
     {
         final String code = bare(code(JAVA + "HelperGeneric.java"));
-        final int at = code.indexOf("ImportHold.begin(context);ReportLog.opened(context);");
+        final int at = code.indexOf("ReportLog.opened(context);");
         assertTrue(at > 0);
-        assertTrue(at < code.indexOf("orma.deleteFromFriendList().execute();", at));
+        assertTrue(at < code.indexOf("ImportSwap.swapIn(context,", at));
+        assertEquals("once", at, code.lastIndexOf("ReportLog.opened(context);"));
     }
 
     /** Erase everything clears the device's preferences as it begins: the mark goes with them. */

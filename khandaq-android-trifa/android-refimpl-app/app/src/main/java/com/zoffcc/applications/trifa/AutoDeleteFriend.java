@@ -799,17 +799,12 @@ final class AutoDeleteFriend
             {
                 return;
             }
-            final AutoDeleteBook.Held held = held(m.tox_friendpubkey);
-            final AutoDelete.EndPacket carried = (m.direction == 0) && !PushRows.isPushRow(m) ? pendingFor(m, true)
-                                                                                           : null;
-            if (held == AutoDeleteBook.Held.UNREAD && carried == null)
+            final long[] end = endOrWait(m, rowId, held(m.tox_friendpubkey),
+                                         (m.direction == 0) && !PushRows.isPushRow(m) ? pendingFor(m, true) : null);
+            if (end == null)
             {
-                // KHANDAQ (SYS-08): its end by the changes kept waits for the timer to read; an end its packet carried
-                // needs no timer.
-                waitForTimer(AutoDeleteBook.personChat(m.tox_friendpubkey), "row:" + rowId, () -> inserted(m, rowId));
                 return;
             }
-            final long[] end = endOf(m, held, carried);
             if (end[0] != 0)
             {
                 synchronized (LOCK)
@@ -823,6 +818,22 @@ final class AutoDeleteFriend
         {
             Log.i(TAG, "inserted:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (SYS-08): the end of a row just stored, or null while it waits: an end its packet carried needs no timer,
+     * and one by the changes kept waits for a timer that does not read, and is kept once it reads.
+     */
+    @Nullable
+    private static long[] endOrWait(final Message m, final long rowId, final AutoDeleteBook.Held held,
+                                    @Nullable final AutoDelete.EndPacket carried)
+    {
+        if (held == AutoDeleteBook.Held.UNREAD && carried == null)
+        {
+            waitForTimer(AutoDeleteBook.personChat(m.tox_friendpubkey), "row:" + rowId, () -> inserted(m, rowId));
+            return null;
+        }
+        return endOf(m, held, carried);
     }
 
     /** The packet callback: 166 from a friend, for a message of theirs here, or one still to come. */

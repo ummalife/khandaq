@@ -6680,8 +6680,7 @@ public class MainActivity extends KqActivity
         // KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): while the list of blocked keys does not read, the request waits
         // unseen, and is judged again on the tox thread once it reads. One that still waits when the app closes comes
         // again from toxcore after the next start.
-        if (AirBlockList.holdsUntilRead(() -> TrifaToxService.tox_thread_tasks.run(
-                "friend request",
+        if (AirBlockList.holdsUntilRead(() -> TrifaToxService.tox_thread_tasks.run("friend request",
                 () -> android_tox_callback_friend_request_cb_method(friend_public_key, friend_request_message,
                                                                     length))))
         {

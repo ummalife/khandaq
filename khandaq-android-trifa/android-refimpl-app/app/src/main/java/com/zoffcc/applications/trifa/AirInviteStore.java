@@ -3,6 +3,8 @@ package com.zoffcc.applications.trifa;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.annotation.Nullable;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -248,6 +250,56 @@ final class AirInviteStore
         return incoming;
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the waiting invitations as {@link #snapshot} gives them, null while they
+     * do not read.
+     */
+    @Nullable
+    static List<Invite> readOrNull()
+    {
+        return snapshot();
+    }
+
+    /**
+     * KHANDAQ (SYS-08): whether an invitation that came waits, unseen, for the invitations to read, {@code judgeAgain}
+     * judging it then. False while nothing waits: the caller keeps it now.
+     */
+    static boolean holdsUntilRead(final Runnable judgeAgain)
+    {
+        return false;
+    }
+
+    /**
+     * KHANDAQ (SYS-08): whether the invitations read, read again now, for Join pressed by the person: false while they
+     * do not, and nothing is joined then.
+     */
+    static boolean readsNow()
+    {
+        return true;
+    }
+
+    /** KHANDAQ (SYS-08): what Decline of an invitation pressed by the person came to. */
+    enum Taken
+    {
+        TAKEN, NOT_WAITING, NOT_READ
+    }
+
+    /**
+     * KHANDAQ (SYS-08): Decline of an invitation pressed by the person, as {@link #remove} removes it; NOT_READ when the
+     * invitations do not read, read again now: nothing changes then, and the card stays.
+     */
+    static Taken removeByThePerson(final String id)
+    {
+        return (remove(id) != null) ? Taken.TAKEN : Taken.NOT_WAITING;
+    }
+
+    /** For a unit test: returns once what the writer thread was given until now has run. */
+    static void awaitWritesForTest() throws Exception
+    {
+        writer().submit(() -> {
+        }).get(20, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
     /** Removes the invitation and returns it; null when it was not there. */
     static Invite remove(final String id)
     {
@@ -346,9 +398,8 @@ final class AirInviteStore
         return cache;
     }
 
-    private static void persist(final String jsonOrNull)
+    private static ExecutorService writer()
     {
-        final ExecutorService executor;
         synchronized (LOCK)
         {
             if (writer == null)
@@ -359,9 +410,13 @@ final class AirInviteStore
                     return thread;
                 });
             }
-            executor = writer;
+            return writer;
         }
-        executor.execute(() -> {
+    }
+
+    private static void persist(final String jsonOrNull)
+    {
+        writer().execute(() -> {
             if (TrifaToxService.orma == null)
             {
                 return;

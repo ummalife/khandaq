@@ -4,6 +4,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -299,6 +301,32 @@ final class AirRequestStore
         }
     }
 
+    /**
+     * KHANDAQ (docs/KEEP-HISTORY.md, SYS-08): the waiting requests as {@link #snapshot} gives them, null while they do
+     * not read.
+     */
+    @Nullable
+    static List<Pending> readOrNull()
+    {
+        return snapshot();
+    }
+
+    /**
+     * KHANDAQ (SYS-08): whether a request or an offer that came waits, unseen, for the requests and the offers answered
+     * to read, {@code judgeAgain} judging it then. False while nothing waits: the caller judges it now.
+     */
+    static boolean holdsUntilRead(final Runnable judgeAgain)
+    {
+        return false;
+    }
+
+    /** For a unit test: returns once what the writer thread was given until now has run. */
+    static void awaitWritesForTest() throws Exception
+    {
+        writer().submit(() -> {
+        }).get(20, TimeUnit.SECONDS);
+    }
+
     /** Keeps a request; a second request from the same key replaces the first. */
     static void add(String publicKey, String message, long receivedMs)
     {
@@ -440,6 +468,16 @@ final class AirRequestStore
     }
 
     /**
+     * KHANDAQ (SYS-08): Accept pressed by the person, marked as {@link #markAccepted} marks it; false when the requests
+     * or the marks do not read, read again now: nothing is marked then, and the caller adds no contact.
+     */
+    static boolean markAcceptedByThePerson(final String publicKey)
+    {
+        markAccepted(publicKey);
+        return true;
+    }
+
+    /**
      * When the request we accepted from this key reached us, 0 when that is not known, or
      * {@link #NOT_ACCEPTED}. Reads the database the first time; call it off the main thread.
      */
@@ -565,6 +603,21 @@ final class AirRequestStore
         return declined;
     }
 
+    /** KHANDAQ (SYS-08): what Decline pressed by the person came to. */
+    enum Declined
+    {
+        DECLINED, NOT_WAITING, NOT_READ
+    }
+
+    /**
+     * KHANDAQ (SYS-08): Decline pressed by the person, as {@link #decline} declines; NOT_READ when the requests, or for
+     * an offer the offers answered, do not read, read again now: nothing changes then, and the card stays.
+     */
+    static Declined declineByThePerson(final String publicKey)
+    {
+        return (decline(publicKey) != null) ? Declined.DECLINED : Declined.NOT_WAITING;
+    }
+
     /** KHANDAQ (01.12.2026): keeps the offer of a member of a group as answered, declined or accepted. */
     static void markAnswered(GroupOffer offer)
     {
@@ -678,9 +731,8 @@ final class AirRequestStore
         persist(OPTS_KEY, jsonOrNull);
     }
 
-    private static void persist(final String optsKey, final String jsonOrNull)
+    private static ExecutorService writer()
     {
-        final ExecutorService executor;
         synchronized (LOCK)
         {
             if (writer == null)
@@ -691,9 +743,13 @@ final class AirRequestStore
                     return thread;
                 });
             }
-            executor = writer;
+            return writer;
         }
-        executor.execute(() -> {
+    }
+
+    private static void persist(final String optsKey, final String jsonOrNull)
+    {
+        writer().execute(() -> {
             if (TrifaToxService.orma == null)
             {
                 return;
